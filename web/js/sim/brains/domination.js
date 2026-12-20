@@ -133,7 +133,7 @@ export const domination = {
       if (!best || s > best.s) best = { r, s, price: o.price, offer: o.offer, p: o.p };
     }
     if (!best) return;
-    // Garder les navires qui paient (jusqu'à la limite sans frais de siège qui pèsent trop), vendre le reste aussitôt.
+    // Garder les navires qui paient (jusqu'à la limite sans frais de grande flotte qui pèsent trop), vendre le reste aussitôt.
     const mine = x.ships.length, cap = x.shipTarget();
     const theirs = shipsOf(st, best.r.id).sort((a, b) => x.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi - x.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi);
     const sell = theirs.slice(Math.max(0, cap - mine)).map((s) => s.id);

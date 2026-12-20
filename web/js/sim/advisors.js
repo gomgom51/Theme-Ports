@@ -15,7 +15,7 @@ import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, sha
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
-import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
+import { hon, deedCount, recordsHeld, recordCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, BREAK, sizeRatio, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { DARK_KINDS, SANCTION, darkPorts, vendettaOf } from './dark.js';
 import { MAFIA, STAR_NAMES, starAt, familyIn, DARK_FLAGS } from './mafia.js';
@@ -333,7 +333,7 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'leo') {
-    const n = recordsHeld(state, c.id).length, need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays);
+    const n = recordCount(state, c.id), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays);
     const prog = () => `Records : ${n} / ${need}`;
     return [
       stage('pick', 'Choisir ses records', 'Détenir un premier record',
@@ -707,9 +707,9 @@ function pathTip(state, c) {
   const id = c.advisor.id;
   if (id === 'max') {
     const worth = netWorth(state, c.id);
-    // Passé FLEET.free navires, un navire de plus paie des frais de siège : un plus gros à la place d'un petit.
+    // Passé FLEET.free navires, un navire de plus paie des frais de grande flotte : un plus gros à la place d'un petit.
     if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: shipsOf(state, c.id).length >= FLEET.free
-      ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
+      ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de grande flotte. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
       : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
   } else if (id === 'petruta') {
     // Votre dette d'abord (la porte s'ouvre aussi contre vous), puis un concurrent à briser, puis un qui s'en approche.

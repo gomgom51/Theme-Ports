@@ -8,7 +8,8 @@ import { holderLine, recordProgress, perkLine, perkRule } from './victory.js';
 import { reputationGuide } from './reputation.js';
 import { TRUST } from '../sim/core.js';
 
-const card = (art, name, text, extra = null, cls = '', perk = null) => h('div.codex-card', { class: cls }, [art, h('div.grow', [h('b', name), h('div.small', text), perk, extra])]);
+// Le guide donne les règles entières : le but en une ligne, puis son détail (`more`, sim/honours.js).
+const card = (art, name, text, extra = null, cls = '', perk = null, more = null) => h('div.codex-card', { class: cls }, [art, h('div.grow', [h('b', name), h('div.small', text), more ? h('div.small.muted', more) : null, perk, extra])]);
 const medal = (id) => h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, DEEDS[id].icon) })]);
 const trophy = (kind, id) => h('div.codex-art', { html: honourSVG(kind, id, { size: 60 }) });
 
@@ -31,7 +32,7 @@ function deedsList(app) {
     perkRule('deed'),
     h('div.codex-list', DEED_IDS.map((id) => {
       const got = H.deeds[id], p = got ? null : DEEDS[id].progress(app.state, me);
-      return card(medal(id), DEEDS[id].name, DEEDS[id].text, got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]), got ? 'got' : '', perkLine(DEEDS[id]));
+      return card(medal(id), DEEDS[id].name, DEEDS[id].text, got ? h('div.small.good', `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]), got ? 'got' : '', perkLine(DEEDS[id]), DEEDS[id].more);
     })),
   ]);
 }
@@ -45,7 +46,7 @@ function recordsList(app, kind) {
     perkRule(kind === 'evil' ? 'evil' : 'record'),
     h('div.codex-list', ids.map((id) => card(trophy(kind === 'evil' ? 'evil' : 'record', id), L[id].name, L[id].text,
       h('div', [h('div.small', holderLine(state, recordHolder(state, id, kind), L[id], cid, kind === 'evil' ? null : id)), recordHolder(state, id, kind)?.holder === cid ? null : recordProgress(state, state.companies[cid], kind, id)]),
-      kind === 'evil' ? 'dark' : '', perkLine(L[id])))),
+      kind === 'evil' ? 'dark' : '', perkLine(L[id]), L[id].more))),
   ]);
 }
 

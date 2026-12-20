@@ -5,7 +5,7 @@
 // glaces, les ports nouveaux (Toutes les escales), les livraisons à l'heure (Réglé comme une horloge), le plus gros voyage
 // (Le coup de l'année) ; les familles qui manquent parmi les navires qui rapportent (La flotte complète) ; L'Armada (une
 // flotte de HONOURS.armada gardée six mois, toute au travail en même temps : pas de désarmement) quand le bénéfice de la
-// flotte en porte les frais de siège. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
+// flotte en porte les frais de grande flotte. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
 // Choix du propriétaire 2026-12-19 : pas seulement dans la légalité : les pays sous embargo (ils paient, et Toutes les
 // escales les compte ; l'amende attendue entre dans le prix du voyage) et des colis sur une partie de la flotte. Avant
 // le 2026-12-19 : des sommes fixes par voyage (2,5 M$ une marchandise nouvelle…), « riche » à 150 M$, l'Armada à 60 M$ en
@@ -39,7 +39,7 @@ export const legend = {
   init(x) { x.mem = { targets: [], planM: null }; },
   denounce: () => false,
   // Les records visés : les plus à portée, VICTORY.legendRecords plus un. L'Armada seulement quand la flotte en porte les
-  // frais de siège (armadaOk).
+  // frais de grande flotte (armadaOk).
   replan(x) {
     const { st, c } = x;
     const rows = RECORD_IDS.filter((id) => id !== 'armada' || this.armadaOk(x)).map((id) => ({ id, r: recordReach(st, id, c) }));
@@ -48,9 +48,9 @@ export const legend = {
   target(x, id) { return (x.mem.targets || []).includes(id); }, // (une sauvegarde d'avant le 2026-12-19 : rien avant le premier jour)
   // La flotte de L'Armada : la sienne s'il la tient, sinon un navire de plus que le détenteur (HONOURS.armada au moins).
   armadaSize(x) { const h = recordHolder(x.st, 'armada'); return h?.holder === x.cid ? h.value : recordNeed(x.st, 'armada', x.cid); },
-  // L'Armada se paie en frais de siège et, au-delà de la limite du pacte des actionnaires, en part de leur bénéfice
-  // (sim/pact.js cutShare) : le résultat du mois écoulé, frais de siège et rachats mis à part, moins cette part, doit couvrir
-  // les frais de siège d'une flotte à sa taille.
+  // L'Armada se paie en frais de grande flotte et, au-delà de la limite du pacte des actionnaires, en part de leur bénéfice
+  // (sim/pact.js cutShare) : le résultat du mois écoulé, frais de grande flotte et rachats mis à part, moins cette part, doit couvrir
+  // les frais de grande flotte d'une flotte à sa taille.
   armadaOk(x) {
     const L = x.c.lastMonth || {}, n = this.armadaSize(x);
     const result = (bookTotal(L) - (L.siege || 0) - (L.rachats || 0)) * (1 - cutShare(n - pactRoom(x.c)));

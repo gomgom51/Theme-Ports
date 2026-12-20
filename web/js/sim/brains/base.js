@@ -12,7 +12,7 @@
 // navires comme un armateur soigneux et défend la compagnie.
 // Un armateur, un plan (choix du propriétaire 2026-12-19, option A, « gagner et grandir toute la partie, le but par-dessus ») :
 // - l'armateur, le même pour tous : chaque navire prend le travail qui paie le mieux par jour, en vrai argent ; la flotte
-//   grandit tant que le navire suivant paie ses frais de siège (shipTarget), puis échange son plus faible contre un
+//   grandit tant que le navire suivant paie ses frais de grande flotte (shipTarget), puis échange son plus faible contre un
 //   nettement meilleur ; la trésorerie de sécurité et le crédit gardé libre suivent l'appétit pour le risque du dirigeant ;
 // - le plan, un par victoire : chaque pas a un vrai prix (le bénéfice perdu face au meilleur voyage, l'allure plus lente,
 //   le navire, la campagne ou le coup acheté) et un gain sur l'échelle de proximité (sim/closeness.js). Un pas presque aussi
@@ -444,7 +444,7 @@ export class Expert {
   monthlyFixed() { return this.ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], this.c.flag, sh.status, 0, sh.crew) * 30, 0); }
 
   // ---------- L'argent : sécurité, crédit, bourse du plan (option A) ----------
-  // Les frais d'un mois quoi qu'il arrive : ceux des navires et les frais de siège du mois écoulé (ce que le joueur lit dans
+  // Les frais d'un mois quoi qu'il arrive : ceux des navires et les frais de grande flotte du mois écoulé (ce que le joueur lit dans
   // ses comptes : la règle qui les calcule peut changer sans toucher au cerveau).
   costsMonth() { return this.monthlyFixed() + Math.max(0, -(this.c.lastMonth?.siege || 0)); }
   // La trésorerie gardée pour les mauvais mois (R.months de frais), plus le coussin, plus le dividende promis aux
@@ -479,10 +479,10 @@ export class Expert {
   }
   // De quoi acheter un navire : la caisse libre, plus le crédit qu'on s'autorise.
   budget(extraDebt = true) { return Math.max(0, this.freeCash() + (extraDebt ? this.room() : 0)); }
-  // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de siège.
+  // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de grande flotte.
   fleetCount() { return this.ships.length + this.st.orders.filter((o) => o.owner === this.cid).length; }
   siegeNext() { return fleetStep(this.fleetCount() + 1, fleetFree(this.st, this.cid)); }
-  // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de siège, et un navire qui rapporte est à
+  // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de grande flotte, et un navire qui rapporte est à
   // vendre dans son budget, intérêts payés (bestListing). Un navire hors de portée ne compte pas : sinon, une compagnie qui
   // gagne lentement « grandissait » toujours (le pacte relève sa limite chaque juillet) et sa bourse ne se remplissait
   // jamais (parties du 2026-12-19 : bourses à 0-3 M$, légende à 0-20 %).
@@ -758,7 +758,7 @@ export class Expert {
   }
   // Ce qu'il attend du pacte. Les navires : ceux que l'année qui vient paierait (la trésorerie au-dessus de la sécurité, un
   // an de bénéfice et le crédit qu'on s'autorise, au prix de la meilleure occasion qui paie ses intérêts), au plus la taille
-  // où le suivant paie ses frais de siège (fleetTarget), au-delà de la limite sans promesse (o.base). Le crédit : sans
+  // où le suivant paie ses frais de grande flotte (fleetTarget), au-delà de la limite sans promesse (o.base). Le crédit : sans
   // prêteur de l'ombre, quand la dette dépasse ce que prête le plancher.
   pactNeed(o) {
     const { st, c } = this;
@@ -928,11 +928,11 @@ export class Expert {
     const yearly = perTrip * trips * reach - dep - surveys - incidents - upkeep;
     return { yearly, roi: yearly / (price + fix) };
   }
-  // Combien de navires garder : ceux qui ne paient pas de frais de siège, plus ceux dont le pas reste sous ce que
+  // Combien de navires garder : ceux qui ne paient pas de frais de grande flotte, plus ceux dont le pas reste sous ce que
   // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
   // actionnaires la borne (pactRoom).
   shipTarget() { return Math.min(this.fleetTarget(), pactRoom(this.c)); } // la limite du pacte des actionnaires (sim/pact.js)
-  // La taille où le navire suivant paie encore ses frais de siège, sans le pacte (au-delà de sa limite, grow pèse la part
+  // La taille où le navire suivant paie encore ses frais de grande flotte, sans le pacte (au-delà de sa limite, grow pèse la part
   // des actionnaires).
   fleetTarget() {
     const free = fleetFree(this.st, this.cid), g = Math.max(0, this.c.perShip ?? 0);
@@ -942,7 +942,7 @@ export class Expert {
   }
   // Ce qu'un navire à soi rapporte par an (le même calcul que pour une annonce).
   shipYearly(s) { return this.yieldOf(s.type, eco.ageYears(this.st, s), s.condition, Math.max(1, eco.shipValue(this.st, s))).yearly; }
-  // L'armateur : sous la taille où le navire suivant paie ses frais de siège, acheter l'occasion qui rapporte le plus par
+  // L'armateur : sous la taille où le navire suivant paie ses frais de grande flotte, acheter l'occasion qui rapporte le plus par
   // dollar, celle que veut le plan à K.tie près (brain.shipWish) ; flotte faite, améliorer. Un échange à la fois, aucune
   // minuterie : dès que la caisse et le crédit sûr le paient. Pendant un rachat, seulement avec la trésorerie nette au-dessus
   // de sa réserve, sans emprunt (reserved ; avant le 2026-12-20, plus aucun achat tant qu'il s'épargnait).
@@ -962,7 +962,7 @@ export class Expert {
       const b = this.bestListing(budget, ok, score);
       return b && budget / Math.max(1, b.l.price) > this.shipTarget() - n ? this.buyUsed(budget, ok, net) : this.buyUsed(budget, ok, score);
     }
-    // Au-delà de la limite du pacte, tant que les frais de siège le permettent : un navire qui rapporte plus que ce qu'il
+    // Au-delà de la limite du pacte, tant que les frais de grande flotte le permettent : un navire qui rapporte plus que ce qu'il
     // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
     // K.better fois ce que rapporte le navire le plus faible, celui que la part ferait vendre ensuite (overLimit). Même
     // barre qu'un remplacement (improve) : avant (choix du propriétaire, 2026-12-19), un dirigeant achetait puis revendait
@@ -1021,7 +1021,7 @@ export class Expert {
   buyUsed(budget, filter, score, own) { const b = this.bestListing(budget, filter, score, own); return b ? this.buyListing(b.l) : null; }
   // Un navire que veut le plan (une famille, un géant, l'Armada, une coque propre…), payé par la bourse à son vrai prix :
   // ce qu'il fait perdre face au navire qu'il remplace (swap), face au meilleur achat (flotte à compléter), ou, flotte faite,
-  // les frais de siège et la part des actionnaires qu'il ajoute (au-delà de la limite du pacte) moins ce qu'il rapporte ;
+  // les frais de grande flotte et la part des actionnaires qu'il ajoute (au-delà de la limite du pacte) moins ce qu'il rapporte ;
   // sur `months` mois (le temps où le plan en a besoin).
   buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
     const { st } = this, B = this.brain;

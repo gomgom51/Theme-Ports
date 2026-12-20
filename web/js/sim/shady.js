@@ -10,14 +10,14 @@ import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costS
 import { HOURS_PER_DAY, formatDate, rand01 } from './util.js';
 import { shipValue } from './economy.js';
 import { equipMod } from './equipment.js';
-import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
+import { onDirty, onEmbargoTrade, onStain, onParcel, onPortDeal } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
 import { onMission, loseMission, mafiaFriend, untouchable, MAFIA } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
-import { taintDays, concealSteps, gangPayK } from './perks.js';
+import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
@@ -45,7 +45,7 @@ export function taintShip(state, ship, port, value) {
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
 }
 // Durée d'un nouveau tampon pour ce navire (jours), et fin d'un tampon posé (heures de jeu).
-export const markDays = (state, ship) => taintDays(state, ship.owner, TAINT_DAYS);
+export const markDays = () => TAINT_DAYS; // (le méfait « Briseur d'embargo » ne l'écourte plus : choix du propriétaire 2026-12-20)
 export const taintEnd = (taint) => taint.t + (taint.days ?? TAINT_DAYS) * D;
 export function taintActive(state, ship) {
   return ship.taint && state.t < taintEnd(ship.taint) ? ship.taint : null;
@@ -340,6 +340,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     book(state, company, cb.pay, 'discret', ship);
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
+    onPortDeal(company, cb.from); onPortDeal(company, port); // « Toutes les escales » : colis pris et remis
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles

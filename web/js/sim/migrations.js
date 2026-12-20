@@ -202,8 +202,8 @@ function fillDefaults(state) {
     c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
-    c.perShip ??= null; // résultat mensuel moyen d'un navire (frais de siège : game.js, ai.js)
-    c.siegeTold ??= false; // la règle des frais de siège déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
+    c.perShip ??= null; // résultat mensuel moyen d'un navire (frais de grande flotte : game.js, ai.js)
+    c.siegeTold ??= false; // la règle des frais de grande flotte déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
     c.taxLoss ??= Math.max(0, -(bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0))); // pertes à déduire des prochains bénéfices (sim/home.js taxDue) ; une partie d'avant reporte la perte du mois dernier, pas encore déduite
     c.taxWarned ??= 0; // date du prélèvement déjà annoncé (game.taxWarn)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)

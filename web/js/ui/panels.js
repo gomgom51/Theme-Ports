@@ -18,7 +18,7 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
   shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
-  standing, repLimit, trustCap, virtueCap, bankShare,
+  standing, repLimit, trustCap, virtueCap, creditShare,
 } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
 import { netCash } from '../sim/takeover.js';
@@ -338,7 +338,7 @@ function purchase(app, price, order = false) {
   const p = act.buyingPower(app.state, company, price);
   const verb = order ? 'Commander' : 'Acheter';
   // `why` : la ligne de la carte (prêt, somme qui manque). `note` : la même pour la fenêtre d'inspection, où l'on décide,
-  // avec les frais de siège du navire de plus (ui/fleetcost.js ; sur la liste, la ligne en tête d'onglet les dit une fois).
+  // avec les frais de grande flotte du navire de plus (ui/fleetcost.js ; sur la liste, la ligne en tête d'onglet les dit une fois).
   const fee = fleetFee(app.state, company.id), out = (r) => ({ ...r, note: r.why && fee ? h('div.buy-notes', [r.why.cloneNode(true), fee]) : r.why || fee });
   if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: null });
   if (!p.short) {
@@ -850,8 +850,9 @@ function financeTab(app) {
     stat('Plafond de crédit', money(limit)),
     stat('Taux d\'intérêt', `${num1(interestRate(c) * 100)} %/an`),
   ]));
-  // La part de la flotte que prête la banque : celle du pacte des actionnaires, ou du prêteur de l'ombre (sim/core.js bankShare).
-  const share = pctOf(bankShare(c)), who = c.lender ? 'le prêteur de l\'ombre, qui ignore le pacte des actionnaires' : c.pact?.bank != null ? 'votre pacte des actionnaires (Bureau → Actionnaires)' : 'la règle d\'avant le pacte, jusqu\'à la réunion de fin juin';
+  // La part de la flotte que prête la banque : celle du pacte des actionnaires, du prêteur de l'ombre ou de la banque de
+  // l'ombre de la liste noire (sim/core.js creditShare).
+  const share = pctOf(creditShare(state, c)), who = c.blacklisted ? 'la banque de l\'ombre de la liste noire, qui ignore le pacte des actionnaires' : c.lender ? 'le prêteur de l\'ombre, qui ignore le pacte des actionnaires' : c.pact?.bank != null ? 'votre pacte des actionnaires (Bureau → Actionnaires)' : 'la règle d\'avant le pacte, jusqu\'à la réunion de fin juin';
   box.append(h('p.hint', { title: `La banque prête jusqu'à ${share} de la valeur de votre flotte (${who}), plus une part selon votre confiance. Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.` }, `Crédit : ${share} de la flotte, plus selon votre confiance · découvert à 20 %/an, saisie s'il est trop profond.`));
   box.append(loanTerms(c));
   box.append(taxLine(state, c));

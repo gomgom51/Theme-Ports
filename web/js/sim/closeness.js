@@ -24,7 +24,7 @@ import { assetWorth, levelOf, infamyTotal } from './core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead } from './victory.js';
 import { TAKEOVER, sizeGauge, pendingBid, breakOf } from './takeover.js';
-import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon } from './honours.js';
+import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon, recordWeight } from './honours.js';
 import { DARK_FLAGS, starIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
@@ -87,9 +87,9 @@ export function closeness(state, c, kind) {
   const hold = holdOf(state, c, kind);
   if (kind === 'legend') {
     const recs = RECORD_IDS.map((id) => ({ id, frac: recordReach(state, id, c) }));
-    const top = best(recs.map((r) => r.frac), VICTORY.legendRecords);
+    const top = best(recs.flatMap((r) => Array(recordWeight(r.id)).fill(r.frac)), VICTORY.legendRecords); // « Toutes les escales » compte pour deux
     const parts = [{ key: 'records', frac: top }, { key: 'hold', frac: hold }];
-    return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.filter((r) => r.frac >= 1).length };
+    return { kind, frac: avg(parts.map((p) => p.frac)), parts, records: recs, held: recs.reduce((n, r) => n + (r.frac >= 1 ? recordWeight(r.id) : 0), 0) };
   }
   if (kind === 'reputation') {
     const rep = c.repHold ? 1 : clamp01((c.reputation - 50) / 50);

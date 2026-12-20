@@ -82,8 +82,10 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
 2. Port fee; automatic refuel for 2029+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
-   from a seasonal port counts for "Le brise-glace"); first visit to a port → trust +0.5 × (1 − trust/110) (and
-   "Toutes les escales" record progress).
+   from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
+   in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
+   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110) and "Toutes les escales" progress
+   (owner's pick 2026-12-20).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
    `darkOnArrival` (gang grudge, dark cargo, dark-job offer).
@@ -111,9 +113,12 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   review).
 - `iceRisk(state, id, tArr, ship)` = probability the place is frozen at arrival, from the known
   window — shown before departure.
-- Escort fee (`escortFee(ship, state)`; 0 for the holder of the record « Le brise-glace », read when it is paid and
-  written « 0 $ (record « Le brise-glace ») » by `escortText`, [15](15-victories-honours.md)) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
-  one, or when the NSR refreezes before the ship crosses.
+- Escort fee (`escortFee(ship)`, written by `escortText`) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter
+  a frozen port, to leave one, or when the NSR refreezes before the ship crosses.
+- « Maître du Nord » (record « Le brise-glace », owner's pick 2026-12-20; free escorts before): the holder's ice-class
+  ships use the NSR all year as if it had no ice (`polarFree` in `iceOpen('nsr')` and `nsrUsable`). A voyage that
+  leaves with it keeps it to the end (`voyage.polar`, read in `sailHour`), even if the record changes hands on the way
+  (rule 1). Frozen ports still need their escort ([15](15-victories-honours.md)).
 - Contracts: no offers from a seasonal port unless ice-free for 4 days; destination seasonal only if
   deliverable before the freeze, or (end of season) reserved to ice-class ships at ×1.3 pay. On
   freeze, open offers from/to that port are removed.

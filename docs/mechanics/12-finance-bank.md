@@ -11,7 +11,7 @@ loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » un
 
 `book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
-insurance), siege (head-office costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
+insurance), siege (large-fleet costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
 shippers' funds received, 0.053 and 0.054 only: the seas were removed in 0.055, the label stays for those saves' books),
 actionnaires (the shareholders' cut, a make-good), divers`. Some flows bypass books on purpose
@@ -41,12 +41,14 @@ largest acceptable embargo fine, campaign prices.
 
 ## Bank
 
-- **Credit limit** = `(bankShare × fleetValue + 25 000 × trust) × cut`; `bankShare(company)` = the bank ceiling of the
-  shareholders' pact (`company.pact.bank`: 30 % in the starting charter, 40 / 50 / 60 % by tier, see below), or
-  `BANK.lend` (0.6, the rule before the pact) for the shadow lender's clients and for a save from before the pact until
-  its first June meeting; cut = rival's bank-pressure attack
-  (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
-  company on the blacklist, [15](15-victories-honours.md)).
+- **Credit limit** = `creditShare × fleetValue + 25 000 × trust` (`creditLimit`). `creditShare(state, company)` (`sim/core.js`):
+  - not blacklisted: `bankShare(company)` = the bank ceiling of the shareholders' pact (`company.pact.bank`: 30 % in the
+    starting charter, 40 / 50 / 60 % by tier, see below), or `BANK.lend` (0.6, the rule before the pact) for the shadow
+    lender's clients and for a save from before the pact until its first June meeting;
+  - blacklisted: the shadow bank, which ignores the pact: `SHADOW_BANK.credit` 40 % of the fleet, `SHADOW_BANK.full`
+    60 % for the holder of the misdeed « Ennemi public numéro un » (owner's pick 2026-12-20, « make it 40% and this perk
+    will raise it to 60% »; before: the pact's share halved, the whole share for the first company on the blacklist,
+    [15](15-victories-honours.md)). The credit hint in Office → Finances names it.
 - **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
   blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
   stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », « start at 10, then 9,
@@ -116,13 +118,16 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
 ## Costs paid automatically each day
 
 Insurance premium (plan rate × ship value / 365), crew wages (armed guards are paid per voyage at departure, under « equipage »), opex (aged), laid-up
-reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md). Head-office costs past twelve ships: below.
+reductions — see [04](04-economy-market.md) and [09](09-sea-risks.md). Large-fleet costs past twelve ships: below.
 
-## Head-office costs (« Frais de siège », `FLEET` in `sim/core.js`)
+## Large-fleet costs (« Frais de grande flotte », `FLEET` in `sim/core.js`)
+
+Renamed from « Frais de siège » (head-office costs) on 2026-12-20 (owner: « "Frais de grande flotte" sounds better »);
+the book key stays `siege`, the save field `siegeTold`.
 
 Owner's pick 2026-12-08 ("handling 20 ships or more can quickly become a nightmare for a playing human"; rivals were
-winning with 21 to 38 ships). Up to `FLEET.free` (12) ships a company pays nothing (13 for the holder of the record
-« L'Armada »: `fleetFree(state, cid)`, [15](15-victories-honours.md)). Each ship beyond costs `FLEET.step`
+winning with 21 to 38 ships). Up to `FLEET.free` (12) ships a company pays nothing (14 for the holder of the record
+« L'Armada », `PERKS.freeShips` 2 since 2026-12-20: `fleetFree(state, cid)`, [15](15-victories-honours.md)). Each ship beyond costs `FLEET.step`
 (250 k$) a month more than the one before: the 13th 250 k$, the 14th 500 k$… so `fleetOverhead(n)` =
 step × k (k + 1) / 2 with k = n − 12 (15 ships 1.5 M$ a month, 18 ships 5.25 M$, 20 ships 9 M$). Every ship of the company
 counts, laid-up ones included; yard orders count once delivered. Charged each day (a thirtieth) in `game.daily`, booked
@@ -132,11 +137,11 @@ What the player has to learn: twelve ships are free, a bigger fleet is a choice 
 the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
 Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
 the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
-(`fleetFee`: « Navire n° 14 : + 500 k$ de frais de siège par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
+(`fleetFee`: « Navire n° 14 : + 500 k$ de frais de grande flotte par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
 costs after the buyout (see [14](14-rivalry-takeovers.md)). A company that pays for the first time gets the rule once
 as a note (`company.siegeTold`): a save from before the rule with more than twelve ships is told on its first day.
 
-`company.perShip` (monthly, in `game.monthly`) is the moving average of what one ship earns a month, head-office costs
+`company.perShip` (monthly, in `game.monthly`) is the moving average of what one ship earns a month, large-fleet costs
 and buyouts left out: what a player reads in Office → Résultats before adding a ship, and what the rivals weigh
 ([16](16-ai.md)). Measured before the build (2026-12-08, `docs/balance/history.md`): rivals' fleets settle at 12 to 13
 ships from year 5 with ships twice as big and the same monthly income; a ship earns about 0.4 M$ a month in years 4–6,
@@ -201,7 +206,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   6 / 18 / 36 / 60 %, never more than the whole profit). Extra ships are counted as an average over the month
   (`pact.over / pact.days`), booked on the 1st under `actionnaires` (`BOOK_LABELS`, « Part des actionnaires »), left out
   of `company.perShip`. A flat 6 % per ship would have left the best profit about six ships over the limit; the rising
-  cut puts it at one or two. Head-office costs past twelve ships (above) still apply on top.
+  cut puts it at one or two. Large-fleet costs past twelve ships (above) still apply on top.
 - **The bank ceiling is hard**: past it the bank stops lending (nothing is called in, nothing is seized).
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
@@ -246,7 +251,7 @@ delayed) were removed with the other dirty tricks. A rival's campaign costs mone
 The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
-- Head-office costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
+- Large-fleet costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
   1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
   fleet-size requirements came down with it: Armada 18 (26 before; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
