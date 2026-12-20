@@ -3,6 +3,47 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.058
+
+Rival campaigns become the **War room** (« QG stratégique »), a new record rewards carrying the goods of the future,
+« Mers propres » gets a new advantage and the computer reputation player stops wasting virtue. **None of the new numbers
+are balance-tested**: the war room's prices and effects, the new record's 6 goods and +20 % advantage, the 110 virtue
+cap and the computer players' 24-month swap rule wait for the test games that follow this release.
+
+### Changes
+
+- **War room « QG stratégique »** (Office, fifth tab, also under the domination medal) replaces rival campaigns. Five
+  moves against a rival, each aimed at one victory path: contest a record (the legend countdown waits until the holder
+  redoes a proof), sow doubt (trust or virtue −4/−6/−8, the reputation hold waits for 100 again), bar its buyouts (−15
+  to −30 points on the shareholders' vote for 6 months), bring down a mafia contact (one gang star lost, the shadow
+  clock waits until it is won back) and hit its business (2 to 4× the money price, in two hits). Each move is paid
+  officially or under the table with one to three resources (money, trust, virtue, infamy, an honour in pawn for 6
+  months, a gang star, a ship lent 60 days, shipper loyalty, ship wear, a crew level…) for a stronger effect. Under the
+  table can leak (30 %). The same move on the same rival waits 6 months. No more cash parry or informant clicks:
+  yearly defences (lawyers, press office, security, 1 % of your net worth) take one step off the moves they cover.
+  « Contre vous » lists every move against you, and a frozen countdown is an urgent alert. Computer players make one
+  move a quarter at most and pay with what their own path doesn't need.
+- **New record « Tout l'avenir à bord »:** carry 6 of the 8 goods of the future on real voyages. Its value is your
+  smallest tonnage among your 6 most carried, so it can be beaten. It **counts as two records** (legend, image, the
+  pact's honours promise) and its holder's contracts of the future pay 20 % more. New trophy: a glass dome over the
+  eight goods; the two double records stand taller in the office case, which keeps 8 spots.
+- **« Mers propres »:** virtue can now rise to 110 (it was: image shippers pay their best price whatever the virtue).
+  Above 100 virtue brings nothing more, but a virtue loss doesn't touch your reputation while virtue stays above trust.
+- **Computer players:** no ship is swapped for a better one before 24 months, and it is judged on what it really
+  earned since purchase. The respected leader repairs rust first, avoids every virtue loss during her countdown, enters
+  every Salon naval until « Grand pavois » and keeps her clean hulls until « École de la mer ».
+- **New game screen:** the ticked « La plus respectée » chip now has a thick gold outline (the old beige one was hard
+  to see).
+- **Test tools (not in the game):** the analysis report counts records the way the game does (« Toutes les escales »
+  as two).
+
+### Saves
+
+- Save format 10: running campaigns and joint-campaign invitations from older saves stop silently; voyages now keep
+  their tonnes (an older voyage uses its contract's quantity) and « Tout l'avenir à bord » starts at zero. A v0.057
+  save (`tests/saves/v9-bundle57`, 6 years) is checked on every test run, with the older saves that hold running
+  campaigns.
+
 ## v0.057
 
 The honours are reworked: every deed, record and misdeed card now reads name, goal in one line, gauge and advantage

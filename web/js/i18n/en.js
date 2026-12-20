@@ -7289,7 +7289,7 @@ export default {
   "Équipages neufs : +{0} points": "New crews: +{0} points",
   "Chaque nouvel équipage arrive avec {0} points d'expérience.": "Every new crew arrives with {0} experience points.",
   "Vertu jusqu'à {0}": "Virtue up to {0}",
-  "Votre vertu peut monter jusqu'à {0}. Au-dessus de 100 elle ne rapporte rien de plus, mais une perte de vertu n'entame pas votre réputation tant qu'elle reste au-dessus de votre confiance. Une campagne de presse frappe les deux notes.": "Your virtue can rise to {0}. Above 100 it brings nothing more, but a loss of virtue doesn't dent your reputation as long as virtue stays above your trust. A press campaign hits both scores.",
+  "Votre vertu peut monter jusqu'à {0}. Au-dessus de 100 elle ne rapporte rien de plus, mais une perte de vertu n'entame pas votre réputation tant qu'elle reste au-dessus de votre confiance. « Semer le doute » officiel vise votre confiance : là, le matelas ne sert à rien.": "Your virtue can rise to {0}. Above 100 it brings nothing more, but a loss of virtue doesn't dent your reputation as long as virtue stays above your trust. An official « Sow doubt » aims at your trust: there, the mattress doesn't help.",
   "Presse contre vous : −{0}": "Press against you: −{0}",
   "Une campagne de presse lancée contre votre image frappe {0} moins fort.": "A press campaign launched against your image hits {0} less hard.",
   "Attaques de pirates : −{0}": "Pirate attacks: −{0}",

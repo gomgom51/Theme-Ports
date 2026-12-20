@@ -22,7 +22,7 @@ cards and today's target with its parts.
   both scores) by 1 each, for the first five. The deed « Mers propres » sets the virtue cap to `PERKS.virtueCap` 110
   (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port
   inspections and the oil loss read it capped at 100), it only keeps virtue losses off the reputation while virtue stays
-  above trust. Press campaigns hit both scores, so they still reach the reputation through trust.
+  above trust. An official « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits trust, so it still reaches the reputation.
 - `earnTrust` / `earnVirtue` gains shrink near the top: `× (1 − score/110)`.
 - On-time deliveries no longer add a fixed amount: they pull trust toward a target set against the rivals
   (see "Trust vs rivals" below).

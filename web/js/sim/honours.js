@@ -315,7 +315,7 @@ export const DEEDS = {
     name: 'Mers propres', icon: '🌊', get text() { return `${HONOURS.seasYears} ans sans cargaison polluante ☣, ${HONOURS.seasDeliveries} livraisons.`; },
     more: '☣ : pétrole brut, produits raffinés, chimie, engrais. Une fois gagné, il se garde.',
     get perk() { return `Vertu jusqu'à ${PERKS.virtueCap}`; },
-    get perkMore() { return `Votre vertu peut monter jusqu'à ${PERKS.virtueCap}. Au-dessus de 100 elle ne rapporte rien de plus, mais une perte de vertu n'entame pas votre réputation tant qu'elle reste au-dessus de votre confiance. Une campagne de presse frappe les deux notes.`; },
+    get perkMore() { return `Votre vertu peut monter jusqu'à ${PERKS.virtueCap}. Au-dessus de 100 elle ne rapporte rien de plus, mais une perte de vertu n'entame pas votre réputation tant qu'elle reste au-dessus de votre confiance. « Semer le doute » officiel vise votre confiance : là, le matelas ne sert à rien.`; },
     progress: (s, c) => {
       const H = hon(c);
       H.lastPolluting ??= s.t; // ancienne sauvegarde : on compte à partir d'aujourd'hui
