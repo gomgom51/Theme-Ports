@@ -233,10 +233,11 @@ export function boatShowDaily(state, ctx, notes) {
 // Le Pavillon d'honneur relève aussi la cible de confiance des vainqueurs, l'année du salon (le suivant le remplace) :
 // une ligne « Pavillon d'honneur » dans la cible (sim/trust.js, Guide, rapport trimestriel). Choix du propriétaire,
 // 2026-12-19 : « could the winner of the boat gala actually win respect points, meaning virtue and trust? », carte
-// « +3 sur la cible pendant un an ». Rien si l'écluse sabotée a bloqué la parade (comme la vertu du Pavillon).
+// « +3 sur la cible pendant un an ». Gardée même si l'écluse sabotée a bloqué la parade (propriétaire, 2026-12-20 :
+// « They do not lose virtue. However, they do not win it either. Only the trust gets credited. »).
 export function showTrustBonus(state, company) {
   const L = state.boatShowLast;
-  if (!L || yearOf(state.t) !== L.year || !L.winners.includes(company.id) || (L.fireship && !L.fireship.caught)) return 0;
+  if (!L || yearOf(state.t) !== L.year || !L.winners.includes(company.id)) return 0;
   return SHOW.trust;
 }
 
