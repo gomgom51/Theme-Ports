@@ -3,6 +3,58 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.057
+
+The honours are reworked: every deed, record and misdeed card now reads name, goal in one line, gauge and advantage
+(the full sentence on hover), several goals and advantages change, and one rule decides who takes a record. The
+computer leaders learn those rules and get the fixes from the first analysis report. A ship's sheet also gets a ❮
+button before its name. **None of the new numbers are balance-tested**: the new honour goals and advantages (Armada
+2 ships, golden deals +30 %, tenders +10 %, no port fees, Sans tache's +10 % credit, Corsaire 7, 10 shippers, 10
+ships, the embargo pass every 30 days, the shadow bank's 40 / 60 %, Le fossoyeur +30 %), the leaders' respect rule
+(10 % of profit) and every computer change wait for the test games that follow this release.
+
+### Changes
+
+- **Honour cards in one line:** name, goal, gauge, advantage in a few words (« Contrats : +3 % », « Crédit : +10 %
+  de la flotte »); the full sentence is on hover, on the cards, in the office and on the Salon naval screen. Each
+  honours tab shows « Vos N distinctions » and what they add to your value.
+- **What counts for a record:** only real voyages (hold at least half full, earning more than they cost) and ships
+  kept 3 months count, from the start (Le brise-glace, Tout ce qui flotte, La flotte complète). The « on paper / for
+  real » split and the « honest move » are gone.
+- **One rule to take a record or a misdeed:** be first over the bar, then do more than the holder. Tout ce qui flotte
+  and La flotte complète can now be beaten. Toutes les escales (66 of 66) can't, so it stays with the first company;
+  if that company disappears, matching it is enough.
+- **Records:** Toutes les escales counts a port once you do business there (contract, cargo bought or sold, parcel),
+  not on arrival alone; it frees you from port fees and **counts as two records** (legend victory, the pact's honours
+  promise, image). Le brise-glace: the holder's ice-class ships sail the Northern Sea Route all year (free escorts are
+  gone). Le coup de l'année: golden deals +30 % (was +10 %).
+- **Deeds:** L'Armada frees 2 ships from large-fleet costs (was 1); « Frais de siège » are now « Frais de grande
+  flotte ». L'ami des villes: tender deliveries +10 % (was a one-day lead). Main tendue: aid paid at full price.
+  Sans tache: 12 months without an incident at office level 3, no ship or delivery minimum, and the bank lends 10 %
+  more of the fleet above the pact's ceiling (was cheaper insurance); the hover lists every incident. Corsaire: 7
+  repelled attacks (was 12). Partenaires fidèles: 10 shippers (was 14). École de la mer: 10 ships (was 12).
+- **Misdeeds:** « Le couteau dans le bureau » is now « Menace mondiale ». Briseur d'embargo: on the blacklist, one ship
+  every 30 days may sail into a closed port (voyages only; contracts there are still refused). Ennemi public numéro un
+  goes to the highest infamy on the blacklist; the shadow bank lends 40 % of the fleet, 60 % for its holder, whatever
+  the pact says. Le fossoyeur: the holder's moves towards disorder weigh 30 % more on the order of the seas.
+- **Computer leaders:** the sole master asks its board for buyouts only when a rival can be bought or broken now
+  (otherwise for ships); swaps must also pay the broker's cut; ship earnings estimates learn from what each model
+  really earns in the game; the respected leader trades like any shipowner and spends reputation when she can afford
+  it; the shadow leader counts its credit when weighing a mafia fine, so it takes parcels and dark jobs again; leaders
+  count records the way the game now does.
+- **❮ ❯ around the ship's name:** the ❮ (previous ship, like Shift+Tab) sits just before the name and the ❯ (next
+  ship, like Tab) just after it (after the Embargo stamp when there is one): same button, same shape, on the name's
+  line. Each button does one thing (the ❯ no longer goes back with Shift held). The keyboard help (☰ → « Comment
+  jouer ») names the ❮ too.
+- **Test tools (not in the game):** an analysis report of what each computer leader did, month by month, with charts
+  and checks (`tools/analysis/`, guide in `docs/testing/analysis.md`).
+
+### Saves
+
+- No save format change. On load, a record that had a « paper » part keeps only its real part (Le brise-glace, Tout ce
+  qui flotte, La flotte complète), and the paper field is dropped. A v0.056 save holding records
+  (`tests/saves/v9-bundle56`, 10 years) is checked on every test run.
+
 ## v0.056
 
 The shareholders' pact brakes less: the bank lends more at every tier but the top one, and the board asks for its

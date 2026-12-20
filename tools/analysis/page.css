@@ -1,0 +1,85 @@
+/* La page du rapport d'analyse (tools/analysis/report.mjs). Couleurs des séries : palette catégorielle vérifiée (ordre
+   fixe), sombre choisi à part ; les états (bon, faible, en échec) gardent un symbole en plus de leur couleur. */
+.viz-root {
+  color-scheme: light;
+  --bg: #ffffff; --panel: #f6f6f4; --line: #e3e3df; --ink: #191919; --ink2: #666666;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2;
+  --s-dom: #257de0; --s-rep: #00b894; --s-leg: #f2a600; --s-sha: #6a4ce2;
+  --good: #0aac23; --warn: #b07800; --bad: #dc3c3d; --band: rgba(220, 60, 61, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --bg: #191919; --panel: #222220; --line: #383838; --ink: #efefef; --ink2: #9c9c9c;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef;
+    --s-dom: #338ced; --s-rep: #00a888; --s-leg: #d28e05; --s-sha: #9887ef;
+    --good: #0aac23; --warn: #fbb315; --bad: #eb6263; --band: rgba(235, 98, 99, 0.12);
+  }
+}
+/* Le thème choisi par la visionneuse (data-theme sur la racine) l'emporte dans les deux sens. */
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --bg: #191919; --panel: #222220; --line: #383838; --ink: #efefef; --ink2: #9c9c9c;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef;
+  --s-dom: #338ced; --s-rep: #00a888; --s-leg: #d28e05; --s-sha: #9887ef;
+  --good: #0aac23; --warn: #fbb315; --bad: #eb6263; --band: rgba(235, 98, 99, 0.12);
+}
+html, body { margin: 0; }
+body { background: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body { background: #191919; } }
+:root[data-theme="dark"] body { background: #191919; }
+.viz-root { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); max-width: 1500px; margin: 0 auto; padding: 24px 32px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 32px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+h3 { font-size: 17px; margin: 0; }
+.sub { color: var(--ink2); font-weight: normal; font-size: 14px; }
+.help { color: var(--ink2); max-width: 1000px; }
+a { color: var(--c1); }
+table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+th, td { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+th { color: var(--ink2); font-weight: 600; }
+table.num td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; border-radius: 10px; padding: 0 8px; margin-left: 4px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.pill.good { color: var(--good); } .pill.weak { color: var(--warn); } .pill.failing { color: var(--bad); }
+.area { display: inline-block; min-width: 124px; color: var(--ink2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+details { margin: 6px 0; }
+summary { cursor: pointer; }
+details.pattern { background: var(--panel); border-radius: 6px; padding: 6px 10px; }
+details.pattern ul { margin: 6px 0 4px 18px; padding: 0; }
+.results .leaders > div { margin: 2px 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.tabs button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-color: var(--c1); color: var(--c1); font-weight: 600; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 16px 0; background: var(--bg); }
+.nick { color: var(--ink2); font-weight: normal; }
+.grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0; }
+.grade { background: var(--panel); border-radius: 6px; padding: 8px 10px; }
+.grade ul { margin: 6px 0 0 16px; padding: 0; font-size: 13px; }
+.grade li.high b { color: var(--bad); }
+.ladder ol { margin: 4px 0 0 18px; padding: 0; font-size: 13px; columns: 2; }
+.yr { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+.fig { margin: 8px 0; }
+figcaption { font-weight: 600; font-size: 13px; }
+.unit { color: var(--ink2); font-weight: normal; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink2); margin: 2px 0; }
+.lkey { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--k); vertical-align: middle; margin-right: 4px; }
+.lkey.dash { border-top-style: dashed; }
+.lkey.bar { height: 9px; border: 0; background: var(--k); border-radius: 2px; width: 9px; }
+.chartbox { position: relative; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart .grid { stroke: var(--line); stroke-width: 1; }
+svg.chart .axis { stroke: var(--ink2); stroke-width: 1; }
+svg.chart .tick { fill: var(--ink2); font-size: 10px; }
+svg.chart .endlabel { fill: var(--ink); font-size: 10px; }
+svg.chart .mark { font-size: 9px; cursor: default; }
+svg.chart .band { fill: var(--band); }
+svg.chart .hair { stroke: var(--ink2); stroke-width: 1; }
+svg.chart rect[tabindex]:focus { outline: none; }
+.tip { position: absolute; top: 0; width: 220px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.12); pointer-events: none; z-index: 2; }
+.tiphead { color: var(--ink2); margin-bottom: 2px; }
+.tiprow .key { display: inline-block; width: 12px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; background: none !important; }
+.tiprow b { font-variant-numeric: tabular-nums; }
+.tipnote { color: var(--ink2); margin-top: 2px; }
+ol.notes { font-size: 12px; max-height: 360px; overflow: auto; margin: 4px 0; padding-left: 24px; }
+@media (max-width: 1100px) { .grid, .grades { grid-template-columns: 1fr; } .ladder ol { columns: 1; } }

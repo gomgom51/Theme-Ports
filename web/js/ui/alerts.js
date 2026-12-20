@@ -1,7 +1,7 @@
 // Notifications importantes : tout ce qui demande votre attention, rassemblé en un
 // seul endroit (navires non assurés, retenus, à court de fuel, découvert, etc.),
 // pour ne pas avoir à ouvrir chaque navire et chaque port.
-import { SHADOW_LENDER, shadowRate } from '../sim/core.js';
+import { SHADOW_LENDER, SHADOW_BANK, shadowRate } from '../sim/core.js';
 import { portStormOf } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -323,8 +323,8 @@ export function computeAlerts(state, ctx, companyId) {
   }
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
   if (company.blacklisted) add('info', '⛔', shadowCreditFull(state, company)
-    ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (tout son crédit pour l'Ennemi public numéro un, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`
-    : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (deux fois moins, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
+    ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(SHADOW_BANK.full)} de votre flotte pour l'Ennemi public numéro un, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`
+    : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(SHADOW_BANK.credit)} de votre flotte, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
   else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
   // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
@@ -386,7 +386,7 @@ export function computeAlerts(state, ctx, companyId) {
     if (o.bankrupt || !o.legendHold) continue;
     const day = date(o.legendHold.since + VICTORY.legendHoldDays * 24, true);
     if (o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » le ${day} si vous les gardez.`, { panel: 'victory', id: 'legend', tab: 'records' }, [`${VICTORY.legendRecords} records`, `victoire le ${day}`]);
-    else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record (tenu sur le papier, il se reprend pour de vrai).`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
+    else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record en faisant plus que lui.`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);

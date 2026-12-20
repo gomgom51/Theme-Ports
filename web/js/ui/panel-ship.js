@@ -24,7 +24,7 @@ import { shipStats, radarEl } from './radar.js';
 import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
 import { clientLine, riskLine, riskSummary, talkLine, foulLine } from './payment.js';
-import { contractK, PERKS } from '../sim/perks.js';
+import { contractK, hasDeed, PERKS } from '../sim/perks.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, qtyText } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
@@ -231,9 +231,13 @@ export function nextShip(app, ship, dir = 1) {
   app.open('ship', next.id);
   app.focusShip(next.id, { quiet: true });
 }
-function nextShipBtn(app, ship) {
-  if (shipsOf(app.state, ship.owner).length < 2) return null;
-  return h('button.icon-btn.ship-next', { title: 'Navire suivant (Tab ; Maj+Tab : le précédent)', 'aria-label': 'Navire suivant', onclick: (e) => nextShip(app, ship, e.shiftKey ? -1 : 1) }, '❯');
+// ❮ ❯ autour du nom, même bouton, même forme, sur la ligne du nom (choix du propriétaire 2026-12-19, option B).
+function shipFlipBtns(app, ship) {
+  if (shipsOf(app.state, ship.owner).length < 2) return {};
+  return {
+    titlePrev: h('button.icon-btn.ship-flip', { title: 'Navire précédent (Maj+Tab)', 'aria-label': 'Navire précédent', onclick: () => nextShip(app, ship, -1) }, '❮'),
+    titleNext: h('button.icon-btn.ship-flip', { title: 'Navire suivant (Tab)', 'aria-label': 'Navire suivant', onclick: () => nextShip(app, ship, 1) }, '❯'),
+  };
 }
 
 // Les équipements posés, en petites images sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : le nom
@@ -299,10 +303,10 @@ export function shipPanel(app, id, tab) {
   ]);
 
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
-  const titleNext = nextShipBtn(app, ship); // le navire suivant de la même flotte, après le nom (et le tampon)
+  const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
   if (!mine) {
     return {
-      title: shipTitle(app, ship), titleStamp, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
+      title: shipTitle(app, ship), titleStamp, titlePrev, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
       headerActions: [gearStrip(app, ship, false)].filter(Boolean),
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
@@ -344,6 +348,7 @@ export function shipPanel(app, id, tab) {
   return {
     title: shipTitle(app, ship),
     titleStamp,
+    titlePrev,
     titleNext,
     subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`],
     color: company.color,
@@ -1346,9 +1351,11 @@ function greenTag(company, c) {
 }
 
 // Records « Réglé comme une horloge » et « Le coup de l'année » (sim/perks.js) : contrat mieux payé (compris dans le prix affiché).
+// Haut fait « Main tendue » : une aide d'urgence payée au prix plein.
 function honourPayTag(state, company, c) {
   const k = contractK(state, company.id, c);
   if (k === 1) return null;
+  if (c.charity && hasDeed(company, 'aide')) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
   return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
 }
 // Transporteur de confiance (sim/clients.js) : à réputation 90 ou plus, chaque chargeur paie un peu plus (compris dans le prix affiché).
@@ -1592,7 +1599,7 @@ function departTab(app, ship) {
       ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
       portStormTag(state, r.p), // ouragan : port fermé, annoncé, ou quais engorgés (sim/hurricanes.js)
       lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
-      !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire escale compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
+      !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: 'Jamais desservi par votre compagnie : y faire affaire (contrat, achat, vente, colis) compte pour le record « Toutes les escales », et donne un peu de confiance.' }, '✚ nouveau port') : null,
       r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
       !r.why && r.contracts ? h('span.tag', { class: r.fit ? 'good' : '' }, [h('span', r.contracts > 1 ? `${r.contracts} contrats` : `${r.contracts} contrat`), r.fit ? ' · ' : null, r.fit ? h('span', `${r.fit} pour ce navire`) : null]) : null,
       !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,

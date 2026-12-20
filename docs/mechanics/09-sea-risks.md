@@ -80,8 +80,7 @@ becomes debt; contract removed.
 
 ## Insurance (`sim/insurance.js`)
 
-Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (a quarter less with the
-deed « Sans tache », `insuranceK`, [15](15-victories-honours.md); × 1.3 to × 0.85 with the order of the seas of the day, [10](10-world-events.md)).
+Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (× 1.3 to × 0.85 with the order of the seas of the day, [10](10-world-events.md)).
 
 | Plan | rate/yr | hull | P&I (claims, pollution) | traded cargo |
 |---|---|---|---|---|

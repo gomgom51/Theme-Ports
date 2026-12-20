@@ -350,6 +350,8 @@ screens count it from its announcement.
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
   slots for its 3 to 5 weeks.
+- Pay: `CHARITY.payShare` (45 %) of the voyage's estimated cost (`charity.share` on the contract); the holder of the deed
+  « Main tendue » is paid the whole cost (`PERKS.aidPay`, fixed at signing, owner's pick 2026-12-20, [15](15-victories-honours.md)).
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
   A call served in full (every one of its contracts delivered on time by the same company; `n` on the call in
   `state.aidCalls`, 0 for calls from before 0.051) counts each of its deliveries `HONOURS.aidFull` (2) times for

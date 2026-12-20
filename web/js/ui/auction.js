@@ -70,7 +70,7 @@ export async function auctionDialog(app) {
         h('div.muted', `Mis en vente : ${a.why}.`),
         h('div', [h('span', 'Valeur estimée :'), ' ', h('b', money(a.value)), h('span.muted', ` · revendu aussitôt ≈ ${money(auctionResale(state, a))}`)]),
         h('div.muted', `Vente le ${date(a.until, true)}. Trésorerie : ${money(company.cash)}.`),
-        fleetFee(state, cid), // frais de siège du navire de plus (règle n° 1)
+        fleetFee(state, cid), // frais de grande flotte du navire de plus (règle n° 1)
       ]),
     ]),
     rolesEl(a.type, { age: a.age }),

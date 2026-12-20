@@ -7,11 +7,12 @@
 // Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
 // garde la valeur du jour où on l'a pris (`customsK` d'un colis ou d'une cargaison noire) ; ce qui se paie au jour
 // le jour (l'assurance) suit la valeur du jour ; les offres du jour (contrats premium) suivent celle du jour.
-// Ce module ne lit que l'état et les données (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
+// Ce module ne lit que l'état et les données (aucun import de la simulation, sauf perks.js qui ne lit que l'état) : chaque règle l'appelle là où elle se calcule, pour que
 // l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents. L'apparence de la jauge est ailleurs
 // (interface) : elle lit orderOf, orderRules et orderMonth.
 import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
 import { clamp } from './util.js';
+import { disorderK } from './perks.js'; // (perks.js ne lit que l'état, comme ce module)
 
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
@@ -137,6 +138,7 @@ function orderState(state) {
 // Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
 // monde). Retenu par cause et par compagnie pour le bilan du mois (ce que la jauge montre au clic).
 export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
+  if (cid != null && delta < 0) delta *= disorderK(state, cid); // méfait « Le fossoyeur » : 30 % de plus vers le désordre
   if (!delta) return;
   const o = orderState(state);
   const v = clamp(o.v + delta, 0, 100);

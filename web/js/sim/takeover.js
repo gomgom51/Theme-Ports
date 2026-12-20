@@ -31,10 +31,10 @@
 //    (core.js creditLimit) peut être reprise sans la règle de taille ni le vote par celle qui a le plus dépensé contre
 //    elle sur douze mois (campagnes, chargeurs débauchés, dénonciations : honours.js), qui dépose une créance. Prix :
 //    l'offre la plus basse, payée comptant, dettes reprises, sans frais ; les mêmes suites qu'un rachat (navires sous la
-//    limite du pacte, frais de siège, réputation qui déteint, une tentative accordée par le conseil), et BREAK.virtue de
+//    limite du pacte, frais de grande flotte, réputation qui déteint, une tentative accordée par le conseil), et BREAK.virtue de
 //    vertu en moins. La cible a BREAK.graceDays jours pour ramener sa dette sous sa limite : la créance tombe alors.
 //  Navires : un joueur choisit dans la fenêtre du rachat ceux qu'il garde ; les autres sont repris par le courtier le
-//    jour même, voyage en cours compris (frais de siège, core.js : une flotte rachetée dépasse vite les 12 navires
+//    jour même, voyage en cours compris (frais de grande flotte, core.js : une flotte rachetée dépasse vite les 12 navires
 //    sans frais ; règle n° 2, pas de corvée de vente). L'ordinateur revend de lui-même (ai.js).
 //  Cible humaine : l'offre est annoncée, avec la chance du vote, figée ce jour-là (règle n° 1) ; ses actionnaires votent
 //    au bout de 30 jours (TAKEOVER.bidDays, le temps de répondre) si l'offre tient toujours (taille, trésorerie). Le dirigeant peut demander six mois aux
@@ -234,7 +234,7 @@ export function takeoverPreview(state, buyerId, targetId, offer = TAKEOVER.offer
 export const buyoutSale = (state, ship) => salePrice(state, ship) + (ship.cargo && !ship.cargo.contractId ? ship.cargo.cost || 0 : 0);
 // Un navire pris dans une affaire qui ne se revend pas (affaire noire, colis discret, pirates, saisie) reste à l'acheteur.
 export const buyoutLock = (ship) => (ship.dark ? 'affaire noire à bord' : ship.contraband ? 'colis discret à bord' : ship.hijacked ? 'aux mains des pirates' : ship.seized ? 'saisi' : null);
-// La flotte de la cible telle que la fenêtre du rachat la présente, et les frais de siège du racheteur selon ce qu'il vend.
+// La flotte de la cible telle que la fenêtre du rachat la présente, et les frais de grande flotte du racheteur selon ce qu'il vend.
 export function buyoutFleet(state, buyerId, targetId, sell = []) {
   const ships = shipsOf(state, targetId).map((ship) => ({ ship, price: buyoutSale(state, ship), lock: buyoutLock(ship) }));
   const gone = ships.filter((x) => !x.lock && sell.includes(x.ship.id));

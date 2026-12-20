@@ -2,7 +2,6 @@
 // Quelle que soit la formule, l'assureur ne paie rien pour un navire parti en mauvais
 // état (moins de SEAWORTHY %).
 import { shipValue } from './economy.js';
-import { insuranceK } from './perks.js';
 import { orderK } from './order.js';
 
 export const SEAWORTHY = 40;
@@ -30,9 +29,9 @@ export function coverage(company, startCond) {
   return { plan: P, seaworthy: ok, hull: ok ? P.hull : 0, pi: ok && P.pi, cargo: ok ? P.cargo : 0 };
 }
 export function premiumPerDay(state, ship, company) {
-  // Haut fait « Sans tache » : un quart de moins ; l'ordre des mers du jour : plus chère en mers sans loi (sim/order.js).
-  return (shipValue(state, ship) * planOf(company).rate * insuranceK(company) * orderK(state, 'insurance')) / 365;
+  // L'ordre des mers du jour : plus chère en mers sans loi (sim/order.js).
+  return (shipValue(state, ship) * planOf(company).rate * orderK(state, 'insurance')) / 365;
 }
 export function fleetPremium(state, company, ships, planId) {
-  return ships.reduce((s, sh) => s + shipValue(state, sh) * PLANS[planId].rate, 0) * insuranceK(company) * orderK(state, 'insurance');
+  return ships.reduce((s, sh) => s + shipValue(state, sh) * PLANS[planId].rate, 0) * orderK(state, 'insurance');
 }
