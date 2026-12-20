@@ -324,12 +324,13 @@ balance-measured.
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
 - **On screen**: the 🚩 medal's « La course » tab shows « Vos concurrents » (`rivalTable` in `ui/victory.js`), one row
-  per rival: badge and name, a tag (« ✓ éliminée » with how, « créance » or « offre » with its date, « à briser » in red
-  when you can file a claim on it, « rachetable » in teal when you have the size, « à l'abri » otherwise), the reason on
-  hover (`.rv-why`: your net worth against its own and what a buyout needs; its debt against its limit and who can break
-  it), « vous ×N » (your size against its) and « dette X % » of its limit (red over 100 %). Footer: offers and claims
-  are in the Rivals tab. The map has no sea tint any more (☰ → Affichage lost « Mers sur la carte »; `ui/seamap.js` and
-  `ui/seaheld.js` removed).
+  per rival: badge and name (⛔ after a blacklisted one), a tag (« ✓ éliminée » with how, « créance » or « offre » with
+  its date, « à briser » in navy when you can file a claim on it, « rachetable » in teal when you have the size, « à
+  l'abri » otherwise), one short line (`.rv-why`: the claim's price, or the offer range and the vote's odds; the whole
+  sentence on hover), « vous ×N » (your size against its) and « dette X % » of its limit (bold navy over 100 %: the
+  target's loss is your gain, never red). Header: « N / M éliminés » (the victory rule on the title's hover, where offers
+  and claims live on the count's hover). Less text on purpose (design review 2026-12-20). The map has no sea tint any
+  more (☰ → Affichage lost « Mers sur la carte »; `ui/seamap.js` and `ui/seaheld.js` removed).
 - **Warnings** (rule 1, `ui/alerts.js`): a claim on you, your debt over your limit while the top spender could act, your
   debt past 85 % of your limit, your own claim, a pirate hunt; the takeover warnings as before.
 - **Old saves**: the seas' state (`seaRulers`, `seaBlock`, `seaN`, `seaFunds`, `seaLevyBlock`, `company.seaPts`,

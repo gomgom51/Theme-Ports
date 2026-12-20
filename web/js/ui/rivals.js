@@ -58,14 +58,15 @@ export function rivalsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const T = TK.TAKEOVER;
   const box = h('div.rivals');
-  box.append(h('p.small.muted', { title: takeoverRuleTip() },
-    `Racheter un concurrent : peser ${dec(T.size, 1)} fois sa valeur nette, puis faire une offre à ses actionnaires, de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette, payée comptant s'ils acceptent. Chaque tentative coûte ${pctOf(T.fee)} de sa valeur nette. Dès le niveau ${T.minLevel + 1}.`));
-  box.append(h('p.small.muted', { title: breakRuleTip() },
-    `Briser un concurrent : endetté au-delà de sa limite de crédit, il se reprend sans vote ni frais, par celui qui a le plus dépensé contre lui en un an (campagnes, chargeurs débauchés, dénonciations). Il a ${TK.BREAK.graceDays} jours pour se redresser ; ${TK.BREAK.virtue} points de vertu en moins pour vous.`));
+  // Les deux portes en une ligne chacune, la règle entière au survol (revue du design, 2026-12-20 : le moins de texte possible).
+  box.append(h('div.small.muted.rival-rules', [
+    h('div', { title: takeoverRuleTip() }, `Racheter : peser ${dec(T.size, 1)} fois sa valeur nette, offrir de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)}, ses actionnaires votent ; ${pctOf(T.fee)} de frais par essai. Dès le niveau ${T.minLevel + 1}.`),
+    h('div', { title: breakRuleTip() }, `Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle en un an ; ${TK.BREAK.graceDays} jours pour se redresser, ${TK.BREAK.virtue} points de vertu en moins.`),
+  ]));
   const left = buysLeft(me);
-  if (Number.isFinite(left)) box.append(h('p.small', { class: left ? '' : 'muted' }, left
-    ? `Vos actionnaires vous ont accordé ${left} tentative(s) de rachat d'ici la réunion de fin juin : chaque offre ou créance en use une, qu'elle aboutisse ou non.`
-    : 'Vos actionnaires ne vous ont accordé aucune tentative de rachat d\'ici la réunion de fin juin : promettez-leur des rachats (Bureau → Actionnaires), et tenez la promesse.'));
+  if (Number.isFinite(left)) box.append(h('p.small', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats ».' }, left
+    ? `Tentatives de rachat : ${left}, jusqu'à la réunion de fin juin.`
+    : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
   const bid = TK.pendingBid(state, me.id);
@@ -131,7 +132,7 @@ function breakBox(app, me, c) {
   const limit = creditLimit(state, c), debt = c.debt || 0, top = TK.breakerOf(state, c);
   const spent = TK.spentAgainst(state, c).find((x) => x.c === me);
   const lines = [
-    h('div', { title: breakRuleTip() }, [h('span', 'Sa dette : '), h('b', { class: TK.overLimit(state, c) ? 'neg' : '' }, `${money(debt)} pour une limite de crédit de ${money(limit)}`)]),
+    h('div', { title: breakRuleTip() }, [h('span', 'Sa dette : '), h('b', { class: TK.overLimit(state, c) ? 'over' : '' }, `${money(debt)} pour une limite de crédit de ${money(limit)}`)]),
     h('div.small.muted', top
       ? (top.c === me ? `Vous avez le plus dépensé contre elle en un an : ${money(top.cost)}.` : `${top.c.name} a le plus dépensé contre elle en un an : ${money(top.cost)}. Vous : ${money(spent?.cost || 0)}.`)
       : 'Personne n\'a dépensé contre elle en un an.'),

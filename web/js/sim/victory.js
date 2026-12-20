@@ -18,7 +18,7 @@ import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, recordsHeld, RECORD_IDS } from './honours.js';
 import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { TAKEOVER, BREAK } from './takeover.js';
+import { TAKEOVER } from './takeover.js';
 import { dec, pctOf } from './format.js';
 import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
@@ -42,7 +42,7 @@ export const VICTORY = {
 };
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
-  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter ou briser tous ses concurrents, au niveau ${TAKEOVER.minLevel + 1}. Un rachat demande de peser ${dec(TAKEOVER.size, 1)} fois la cible, et ses actionnaires votent. Un concurrent endetté au-delà de sa limite de crédit peut être brisé par celui qui a le plus dépensé contre lui en un an : il a ${BREAK.graceDays} jours pour se redresser. Chaque offre ou créance use une tentative de rachat, que vos actionnaires accordent à leur réunion si vous avez tenu une promesse « rachats ». Une faillite compte aussi.`; } },
+  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${dec(TAKEOVER.size, 1)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois.`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },

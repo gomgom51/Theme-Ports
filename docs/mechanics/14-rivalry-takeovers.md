@@ -216,11 +216,13 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
-Rivals tab (`ui/rivals.js`): one line of rule at the top (full rule on hover, `takeoverRuleTip`); per rival, "Votre
+Rivals tab (`ui/rivals.js`): two short lines of rule at the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the
+full rules on hover, `takeoverRuleTip` and `breakRuleTip`); per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
-claim box (`breakBox`, below). The top of the tab says the break rule and how many attempts you have left (or that you
-have none, and how to earn them). A blacklisted rival adds one line on what dismantling it would give today
+claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
+Under the rules, one line: « Tentatives de rachat : N, jusqu'à la réunion de fin juin » (or none, and how to earn them;
+the use rule on hover). A blacklisted rival adds one line on what dismantling it would give today
 (`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
 net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
 (`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on

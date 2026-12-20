@@ -84,6 +84,7 @@ function outText(state, r) {
   if (A.broken) return `brisée par ${by}`;
   return `rachetée par ${by}`;
 }
+const footTip = () => `Les offres et les créances : onglet Concurrents. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
 function rivalTable(state, me) {
   const T = TAKEOVER, rivals = state.companies.filter((c) => c.id !== me.id);
   const out = rivals.filter((c) => c.bankrupt).length;
@@ -91,25 +92,29 @@ function rivalTable(state, me) {
     if (r.bankrupt) return h('div.rv-row.out', [badge(r, 20), h('b.rv-name', { 'data-no-tr': '' }, r.name), h('span.rv-tag.out', '✓ éliminée'), h('span.rv-why', outText(state, r))]);
     const buy = canTakeover(state, me.id, r.id), brk = canBreak(state, me.id, r.id);
     const limit = creditLimit(state, r), debt = r.debt || 0, over = overLimit(state, r), claim = breakOf(state, r.id), bid = pendingBid(state, r.id);
-    let tag, cls, why;
+    let tag, cls, why, tip = null;
     if (claim) { tag = 'créance'; cls = 'break'; why = claim.by === me.id ? `Votre créance : échéance le ${date(claim.until, true)}, si sa dette reste au-dessus de sa limite.` : `Créance de ${state.companies[claim.by].name} : échéance le ${date(claim.until, true)}.`; }
     else if (bid) { tag = 'offre'; cls = 'buy'; why = bid.by === me.id ? `Votre offre : ses actionnaires votent le ${date(bid.until, true)}.` : `Offre de ${state.companies[bid.by].name} : ses actionnaires votent le ${date(bid.until, true)}.`; }
-    else if (brk.ok) { tag = 'à briser'; cls = 'break'; why = `Sa dette dépasse sa limite de crédit, et vous avez le plus dépensé contre elle : sans vote, pour ${money(brk.price)}, dettes reprises.`; }
-    else if (buy.ok) { tag = 'rachetable'; cls = 'buy'; why = `De ${money(takeoverPrice(state, r, me, T.offerMin))} à ${money(takeoverPrice(state, r, me, T.offerMax))} ; ses actionnaires vendraient : ${oddsText(takeoverOdds(state, me, r, T.offerMin).p)} à ${oddsText(takeoverOdds(state, me, r, T.offerMax).p)}.`; }
+    // Une ligne courte par concurrent ; la phrase entière au survol (revue du design, 2026-12-20 : le moins de texte possible).
+    else if (brk.ok) { tag = 'à briser'; cls = 'break'; why = `${money(brk.price)}, sans vote, dettes reprises`; tip = `Sa dette dépasse sa limite de crédit, et vous avez le plus dépensé contre elle : sans vote, pour ${money(brk.price)}, dettes reprises.`; }
+    else if (buy.ok) {
+      const lo = money(takeoverPrice(state, r, me, T.offerMin)), hi = money(takeoverPrice(state, r, me, T.offerMax));
+      const pLo = oddsText(takeoverOdds(state, me, r, T.offerMin).p), pHi = oddsText(takeoverOdds(state, me, r, T.offerMax).p);
+      tag = 'rachetable'; cls = 'buy'; why = `${lo} à ${hi} · vote ${pLo} à ${pHi}`; tip = `De ${lo} à ${hi} ; ses actionnaires vendraient : ${pLo} à ${pHi}.`;
+    }
     else { tag = 'à l\'abri'; cls = 'safe'; why = over ? brk.why : buy.why; }
     return h('div.rv-row', { class: cls }, [
       badge(r, 20), h('b.rv-name', [h('span', { 'data-no-tr': '' }, r.name),
         r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet Concurrents : ce que vous en tireriez).' }, ' ⛔') : null]),
       h('span.rv-tag', { class: cls }, tag),
-      h('span.rv-why', why),
+      h('span.rv-why', tip ? { title: tip } : {}, why),
       h('span.rv-size', { title: `Votre valeur nette (${money(netWorth(state, me.id))}) face à la sienne (${money(netWorth(state, r.id))}) : un rachat demande ${times(T.size)}.` }, `vous ${times(sizeRatio(state, me, r))}`),
       h('span.rv-debt', { class: over ? 'over' : '', title: `Sa dette (${money(debt)}) face à sa limite de crédit (${money(limit)}) : au-delà, celui qui a le plus dépensé contre elle en un an peut la briser.` }, `dette ${pctOf(debt / Math.max(1, limit))}`),
     ]);
   });
   return h('div.vic-card.rv-table', [
-    h('div.rv-title', { title: VICTORY_INFO.domination.text }, [h('b', 'Vos concurrents'), h('span.small.muted', `${out} / ${rivals.length} éliminés · racheter : peser ${times(T.size)} la cible · briser : sa dette au-delà de sa limite de crédit`)]),
+    h('div.rv-title', [h('b', { title: VICTORY_INFO.domination.text }, 'Vos concurrents'), h('span.small.muted', { title: footTip() }, `${out} / ${rivals.length} éliminés`)]),
     ...rows,
-    h('p.small.muted.rv-foot', `Les offres et les créances : onglet Concurrents. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`),
   ]);
 }
 // Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
