@@ -20,10 +20,10 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
-import { MAX_LOYALTY, IMAGE_PAY } from './clients.js';
+import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, pctOf, tonnes } from './format.js';
 import { goodGen } from './tech.js';
-import { PERKS } from './perks.js';
+import { PERKS, virtueTop } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
 import { leaderSay } from './leadersay.js';
 
@@ -288,8 +288,8 @@ export const DEEDS = {
   merspropres: {
     name: 'Mers propres', icon: '🌊', get text() { return `${HONOURS.seasYears} ans sans cargaison polluante ☣, ${HONOURS.seasDeliveries} livraisons.`; },
     more: '☣ : pétrole brut, produits raffinés, chimie, engrais. Une fois gagné, il se garde.',
-    perk: 'Meilleur prix des chargeurs d\'image',
-    get perkMore() { return `Les chargeurs soucieux de leur image vous paient leur meilleur prix (+${pctOf(IMAGE_PAY.up)}), quelle que soit votre vertu.`; },
+    get perk() { return `Vertu jusqu'à ${PERKS.virtueCap}`; },
+    get perkMore() { return `Votre vertu peut monter jusqu'à ${PERKS.virtueCap}. Au-dessus de 100 elle ne rapporte rien de plus, mais une perte de vertu n'entame pas votre réputation tant qu'elle reste au-dessus de votre confiance. Une campagne de presse frappe les deux notes.`; },
     progress: (s, c) => {
       const H = hon(c);
       H.lastPolluting ??= s.t; // ancienne sauvegarde : on compte à partir d'aujourd'hui
@@ -423,7 +423,10 @@ function checkDeeds(state, company, notes) {
     const n = deedCount(company);
     if (n <= 5) changeReputation(company, HONOURS.deedRep, 'hauts faits'); // le plafond vient de monter d'un point
     news(state, `${company.name} gagne le haut fait « ${DEEDS[id].name} ».`, { company: company.id, kind: 'event' });
-    say(state, notes, company, 'deed', n <= 5 ? `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance et de votre vertu monte à ${95 + n}. Avantage : ${DEEDS[id].perk}.` : `Haut fait : « ${DEEDS[id].name} ». Avantage : ${DEEDS[id].perk}.`, { deed: id });
+    const text = n > 5 ? `Haut fait : « ${DEEDS[id].name} ». Avantage : ${DEEDS[id].perk}.`
+      : virtueTop(company) ? `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance monte à ${95 + n}, celui de votre vertu est à ${PERKS.virtueCap}. Avantage : ${DEEDS[id].perk}.`
+        : `Haut fait : « ${DEEDS[id].name} ». Le plafond de votre confiance et de votre vertu monte à ${95 + n}. Avantage : ${DEEDS[id].perk}.`;
+    say(state, notes, company, 'deed', text, { deed: id });
   }
 }
 function checkRecords(state, notes, kind) {

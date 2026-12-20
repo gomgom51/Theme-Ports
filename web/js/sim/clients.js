@@ -14,7 +14,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
-import { reserveK, imageTop } from './perks.js';
+import { reserveK } from './perks.js';
 import { moveOrder, familyOn } from './order.js';
 
 const D = HOURS_PER_DAY;
@@ -63,8 +63,7 @@ function relation(company, id) {
 export const IMAGE_PAY = { up: 0.12, down: 0.06 };
 export function imageFactor(company, id) {
   if (!id || !CLIENTS[id]?.image || !company) return 1;
-  if (imageTop(company)) return 1 + IMAGE_PAY.up; // haut fait « Mers propres » : leur meilleur prix, quelle que soit la vertu
-  const V = company.virtue ?? company.reputation ?? 50;
+  const V = Math.min(100, company.virtue ?? company.reputation ?? 50); // au-dessus de 100 (« Mers propres ») : rien de plus
   return V >= 50 ? 1 + IMAGE_PAY.up * (V - 50) / 50 : 1 - IMAGE_PAY.down * (50 - V) / 50;
 }
 // Transporteur de confiance (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : à réputation

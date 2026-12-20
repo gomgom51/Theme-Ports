@@ -20,6 +20,9 @@ export const PERKS = {
   crewXp: 2,       // École de la mer : points d'expérience d'un nouvel équipage
   pirates: 0.5,    // Corsaire : × la fréquence des attaques de pirates
   press: 0.5,      // Grand pavois : part des points d'une campagne de presse en moins (fixée au lancement de la campagne)
+  // Mers propres : choix du propriétaire 2026-12-20 (« it allows virtue to reach 110. now she got a mattress ») ; avant, le
+  // meilleur prix des chargeurs soucieux de leur image (+12 %), quelle que soit la vertu.
+  virtueCap: 110,  // Mers propres : plafond de la vertu (au-dessus de 100, elle ne rapporte rien de plus : un matelas)
   // Records
   // Choix du propriétaire 2026-12-20 (revue des distinctions) : Armada 2 navires, appels d'offres payés 10 % de plus,
   // affaires en or +30 %, passage du pôle pour « Le brise-glace », plus aucun droit de port pour « Toutes les escales ».
@@ -59,8 +62,8 @@ export const seesFoulPlay = (company) => hasDeed(company, 'alerte');
 export const loanCut = (company) => (hasDeed(company, 'mainspropres') ? PERKS.loan : 0);
 // École de la mer : points d'expérience d'un équipage qui arrive.
 export const crewStart = (company) => (hasDeed(company, 'ecole') ? PERKS.crewXp : 0);
-// Mers propres : les chargeurs soucieux de leur image paient leur meilleur prix.
-export const imageTop = (company) => hasDeed(company, 'merspropres');
+// Mers propres : la vertu peut monter jusqu'à PERKS.virtueCap (sim/core.js virtueCap) ; 0 sans le haut fait.
+export const virtueTop = (company) => (hasDeed(company, 'merspropres') ? PERKS.virtueCap : 0);
 // Corsaire : attaques de pirates deux fois moins fréquentes. Les pirates d'une compagnie démantelée (sim/takeover.js
 // DISMANTLE) chassent son racheteur : pirateHunt.k en plus, jusqu'à la date dite.
 export const piratesK = (company) => (hasDeed(company, 'pirates') ? PERKS.pirates : 1) * (1 + (company?.pirateHunt?.k || 0));

@@ -316,7 +316,7 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Lanceur d'alerte | The trick a shipper has in store (partial payment, unjustified deduction, late payment) is marked on the contract before signing | — | `foulPlay` / `foulLine`, see [05](05-contracts-clients-payments.md) |
 | Le Juste | Bank 2 points cheaper (floor 1 %) | `loan` 0.02 | `loanCut` in `interestRate` |
 | École de la mer | A new crew starts with 2 experience points (ship bought or delivered, crew replaced after a seizure) | `crewXp` 2 | `crew.newCrewXp` in `createShip`, `dark.js` |
-| Mers propres | Image-minded customers pay their top price whatever the virtue | — | `imageTop` in `clients.imageFactor` |
+| Mers propres | Virtue can rise to 110, whatever the number of deeds: above 100 it brings nothing more (every effect of virtue stops at 100), but a virtue loss doesn't touch reputation while virtue stays above trust (a mattress; press campaigns hit both scores). Owner's pick 2026-12-20 (« it allows virtue to reach 110. now she got a mattress, she doesnt need C2 »); before, image-minded shippers paid their top price whatever the virtue | `virtueCap` 110 | `virtueTop` in `core.virtueCap`; the HUD, the company's scores and the reputation page show virtue out of 110 |
 | Grand pavois | Press (image) campaigns against you hit half as hard | `press` 0.5 | `pressK` in `plots.campaignForecast` (image front `points`), fixed at launch |
 | Corsaire | Pirates attack half as often | `pirates` 0.5 | `piratesK` in `piracyRisk`, `piracyHour` |
 | L'Armada | Two more ships free of large-fleet costs (owner's pick 2026-12-20, one before) | `freeShips` 2 | `core.fleetFree` (daily charge, buyout window, AI ship limit, `ui/fleetcost.js`) |

@@ -19,6 +19,7 @@ import { proposeParcel, acceptProposal, SEIZURE_VIRTUE } from '../shady.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
+import { fxOf } from '../defects.js';
 import { VICTORY } from '../victory.js';
 import { dateOf } from '../util.js';
 import { D, m } from './base.js';
@@ -39,6 +40,10 @@ const WORKABLE = ['aide', 'fideles', 'pavois'];
 //               font plus vivre la compagnie). Bénéfice : celui que chaque chargement promettait au départ (afterLoad).
 //  months     : la fenêtre de ce compte, et de la tendance de la réputation (trendOk).
 export const RESPECT = { cleanShare: 0.1, months: 12 };
+// Le compte à rebours de « La plus respectée » court (sim/victory.js) : rien qui coûte ou risque de la vertu ou de la confiance
+// (choix du propriétaire 2026-12-20, après l'analyse des parties de la v0.057 : un point perdu sous 100 se regagne mal en
+// VICTORY.repHoldGrace jours, les gains étant réduits près du plafond).
+const counting = (x) => !!x.c.repHold;
 const monthOf = (st) => { const d = dateOf(st.t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 // Une coque propre de 30 ans au plus que le budget paie aujourd'hui (buyFilter), revu une fois par jour.
 function youngFits(x) {
@@ -50,8 +55,9 @@ function youngFits(x) {
 export const reputation = {
   id: 'reputation', kind: 'reputation', homes: ['vancouver', 'auckland', 'sydney'],
   knobs: { repairBelow: 74, repairTo: 95 },
-  // Le commerce sous embargo : pas pendant la garde du « Juste », ni quand il coûterait ce haut fait sans que l'année le permette.
-  avoidEmbargo(x) { return this.guard(x, 'mainspropres') || !this.affordable(x, justAtRisk(x.c) ? HONOURS.justLoss : 0); },
+  // Le commerce sous embargo : pas pendant la garde du « Juste », ni quand il coûterait ce haut fait sans que l'année le permette,
+  // ni pendant le compte à rebours (une amende de sanctions plus tard : −8 de vertu, sim/shady.js).
+  avoidEmbargo(x) { return counting(x) || this.guard(x, 'mainspropres') || !this.affordable(x, justAtRisk(x.c) ? HONOURS.justLoss : 0); },
   finance: true,
   bribes: false,
   promise: ['respect', 'profit', 'honours'], // sa promesse aux actionnaires, à marge égale (base.js promise)
@@ -102,23 +108,28 @@ export const reputation = {
     return c.reputation >= repCap(c) - 0.5 || c.reputation >= (R[0] ?? c.reputation);
   },
   // Ce que coûte (ou risque) un travail en vertu : payé par la vertu au-dessus de la confiance (elle ne compte pas dans la
-  // réputation, le plus bas des deux), sinon seulement quand l'année reste en hausse.
+  // réputation, le plus bas des deux), sinon seulement quand l'année reste en hausse. Jamais pendant le compte à rebours :
+  // tout point perdu sous 100 le met en danger (VICTORY.repHoldGrace jours pour y revenir).
+  // Au-dessus de 100 (« Mers propres » : jusqu'à PERKS.virtueCap), la vertu est le matelas du compte à rebours : jamais
+  // dépensée (choix du propriétaire 2026-12-20, « now she got a mattress »).
   affordable(x, cost) {
     const s = standing(x.c);
+    if (cost > 0 && (counting(x) || s.virtue > 100)) return false;
     return cost <= Math.max(0, s.virtue - s.confidence) || this.trendOk(x);
   },
-  // Une cargaison : rien de ☣ pendant la garde de « Mers propres » ; du pétrole (de la vertu à chaque départ) quand on peut se
-  // le permettre.
+  // Une cargaison : rien de ☣ pendant la garde de « Mers propres » ni pendant le compte à rebours (une marée noire coûte de
+  // la vertu) ; du pétrole (de la vertu à chaque départ) quand on peut se le permettre.
   cargoOk(x, g) {
     const oil = OIL_GOODS.includes(g);
-    if ((oil || dirty(g)) && this.guard(x, 'merspropres')) return false;
+    if ((oil || dirty(g)) && (this.guard(x, 'merspropres') || counting(x))) return false;
     return !oil || this.affordable(x, oilVirtueLoss(x.c));
   },
   denounce: () => true, // vertu, ordre des mers et « Lanceur d'alerte »
-  // Un contrat avec de la marge sur le délai seulement quand « Sans tache » est visé (un retard en remet le compte à zéro).
+  // Un contrat avec de la marge sur le délai seulement quand « Sans tache » est visé (un retard en remet le compte à zéro) ou
+  // pendant le compte à rebours (un retard coûte de la confiance, sim/game.js).
   keep(x, ship, o) {
     if (!this.cargoOk(x, o.kind === 'contract' ? o.c.good : o.good)) return false;
-    if (o.kind === 'contract' && this.deedTarget(x, 'sanstache') && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
+    if (o.kind === 'contract' && (this.deedTarget(x, 'sanstache') || counting(x)) && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
     return true;
   },
   // Après un chargement : son bénéfice au compte du mois ; après un contrat signé, le colis proposé (comme à l'écran du
@@ -175,6 +186,9 @@ export const reputation = {
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
+  // Au salon naval tant que « Grand pavois » manque : ses plus beaux navires chaque année, sans compter (base.js showAll ; choix
+  // du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets the deed »).
+  mustShow: (x) => !hon(x.c).deeds.pavois,
   // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
   prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },
   // L'allure économique (sim/core.js slowVirtue) tant que la vertu tient la réputation en dessous de la confiance et sous son
@@ -222,6 +236,17 @@ export const reputation = {
     x.note(`part à vide vers ${PORTS[best.k.from].name} pour un appel d'aide`);
     return true;
   },
+  // Les avaries qui coûtent de la vertu (data/defects.js, fx.virtue : « Coque rouillée à vue », −1 à chaque escale dans un port
+  // soucieux de son image, et refusée au défilé du salon naval) : réparées au premier chantier qui sait le faire (base.js fixNow),
+  // quel que soit l'état du navire (choix du propriétaire 2026-12-20 : « repairing rusty hull and all potential virtue losing
+  // parts is a priority » ; avant, réparée seulement sous l'état 74 et pas forcément la première).
+  // Ses coques propres ne se vendent pas tant que « École de la mer » manque (choix du propriétaire 2026-12-20 : « the clean boats
+  // should never be sold until the deed is reached ») : ni échange (base.js improve), ni vente au-delà de la limite du pacte
+  // (overLimit). Un échange jette l'expérience de l'équipage (un navire neuf repart de zéro, sim/crew.js). Restent les ventes
+  // de sauvetage (découvert, dette au-delà de la limite de crédit) et la vieille coque dont la remise en état ou la refonte
+  // coûte plus qu'elle ne vaut.
+  keepShip: (x, s) => !hon(x.c).deeds.ecole && clean(s.type),
+  mustFix: (x, ship) => (ship.defects || []).filter((e) => (fxOf(e).virtue || 0) < 0).map((e) => e.id),
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],
   // Les achats de l'armateur : seulement des coques propres, dès le premier navire (choix du propriétaire, 2026-12-20 : « make

@@ -369,7 +369,8 @@ a campaign against a rival (`plots.js`), a different thing.
 ## Infamy and the blacklist (`shadow.js`)
 
 - Infamy only grows (dark jobs, caught cargo, takeover inheritance). Both reputation caps =
-  `min(100 − min(80, infamy), 95 + deeds)`, public infamy only.
+  `min(100 − min(80, infamy), 95 + deeds)`, public infamy only (virtue with « Mers propres »: `110 − min(80, infamy)`,
+  [13](13-reputation.md)).
 - Mafia ties for campaigns now come from the stars, not infamy: +5 % per star above ★1, all gangs together, up to +80 %
   (`mafiaTies` in `sim/mafia.js`, [14](14-rivalry-takeovers.md)).
 - **Secret file** (owner's call 2026-11-29: infamy strikes when you are found out). While nobody knows (public
