@@ -96,13 +96,15 @@ A grade is *failing* with one serious signal or three signals, *weak* with one, 
 | Stuck on the same step | role | 36 months or more on the same stuck step |
 | Plan not moving | role | the plan's closeness (before any countdown) gains under 5 points in 24 months |
 | Plan changes | role | 3 changes of course, or 2 within 2 years |
-| Idle cash | decisions | 12 months with net cash over 30 % of net worth, fleet not growing, under the pact limit |
+| Buy attempts it could not use | role | 12 months holding buy attempts from the shareholders while no rival can be bought (too big, or its shareholders would refuse) |
+| Idle cash | decisions | 12 months with net cash over 30 % of net worth (and 5 M$), fleet not growing, under the pact limit |
+| Rich, but held at the shareholders' limit | decisions | 24 months at the pact's ship limit with net cash over 30 % of net worth and 20 M$ (and which rewards its promises asked for) |
 | Fleet stalled while profitable | decisions | no hull added in 24 months, profitable, under the pact limit |
 | Plan savings empty | decisions | 12 months under 1 M$ saved while plan steps are refused |
 | Debt over the credit limit | decisions | 6 months with 15 days or more over the limit |
 | Promises not kept in a row | decisions | 2 shareholders' promises in a row short or broken |
 | Company without ships | decisions | 3 months with no ship and no order |
-| Bought, then gone within a year | decisions | 2 ships or more |
+| Bought, then gone within a year | decisions | 2 ships or more (split by the brain's own sale notes: swapped for a better ship, sold over the limit, to cover an overdraft, gone without a note) |
 | Ships earning far less than expected | decisions | 2 ships or more held a year at under half the expected yearly result |
 | Ships waiting in port | decisions | over 25 % of ship-days idle |
 | Offers and claims falling through | decisions | 3 or more on the day |

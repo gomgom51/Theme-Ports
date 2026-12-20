@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyseGame, patterns } from './checks.mjs';
+import { analyseGame, patterns, saleReason } from './checks.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const NOTES_MAX = 600; // notes gardées par compagnie dans la page (les plus anciennes d'abord)
@@ -28,7 +28,11 @@ export function loadRun(dir, label) {
 function trim(data) {
   const per = {};
   const events = data.events.filter((e) => e.k !== 'other' || !/^part à vide/.test(e.text)).filter((e) => (per[e.cid] = (per[e.cid] || 0) + 1) <= NOTES_MAX);
-  return { ...data, events };
+  // Le départ de chaque navire, d'après les notes (échange, au-delà de la limite, découvert), avant de couper les notes.
+  const ships = data.ships.map((s) => (s.t1 != null ? { ...s, sale: saleReason(data, s) } : s));
+  // (relevés d'avant le 2026-12-20 11 h : « no board attempt » s'appelle « no buy attempt left »)
+  for (const list of Object.values(data.months)) for (const m of list) if (m.stuck?.step === 'no board attempt') m.stuck.step = 'no buy attempt left';
+  return { ...data, events, ships };
 }
 
 // La page : le style, les données (« </ » échappé), le script.
@@ -41,6 +45,7 @@ export function buildPage(runs) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How the computer leaders played</title>
+<meta name="claude:search" content="A report on how the computer players of a shipping management game behaved over a series of games. It lists the warning signs found across games, the results, then one card per player with month-by-month charts of ships, cash, debt, closeness to each victory and plan savings, plus tables of promises, ships, offers and missed opportunities.">
 <style>
 ${css}
 </style>

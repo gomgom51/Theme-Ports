@@ -11,7 +11,9 @@
 // Les seuils (CHECKS) sont ceux de l'outil, pas des règles du jeu ; le texte des faits est en anglais (la page du rapport).
 
 export const CHECKS = {
-  idleCash: { months: 12, share: 0.3 },     // trésorerie nette au-dessus de 30 % de la valeur, flotte sans croissance
+  idleCash: { months: 12, share: 0.3, min: 5 }, // trésorerie nette au-dessus de 30 % de la valeur (et de 5 M$), flotte sans croissance
+  capped: { months: 24, share: 0.3, min: 20 }, // à la limite du pacte, riche (30 % de la valeur et 20 M$ en trésorerie nette)
+  unusedBuys: { months: 12 },               // des tentatives de rachat accordées, sans concurrent qu'il puisse acheter
   fleetStalled: { months: 24 },             // aucune coque de plus en 24 mois, bénéficiaire, sous la limite du pacte
   purseStarved: { months: 12, purse: 1 },   // bourse du plan sous 1 M$ avec des pas refusés
   overLimit: { months: 6, days: 15 },       // mois avec au moins 15 jours de dette au-delà du plafond de crédit
@@ -33,6 +35,22 @@ export const CHECKS = {
 };
 
 const AREAS = ['role', 'decisions', 'opportunities'];
+export const TIERS = ['prudent', 'ambitious', 'bold']; // les paliers du pacte (sim/pact.js PACT.tiers), dans l'ordre
+const tierName = (t) => TIERS[t] ?? t;
+// Pourquoi un navire est parti, d'après les notes du cerveau (« remplacera le X », « vendra le X : au-delà de la limite… »,
+// « vend le X pour couvrir un découvert ») : la dernière note qui le nomme avant son départ.
+const SALE_NOTES = [
+  ['swap', /^remplacera le (.+)$/], ['over limit', /^vendra le (.+?) : /], ['overdraft', /^vend le (.+?) pour couvrir/],
+  ['sold', /^vend le (.+?) (?:plutôt|:|pour)/],
+];
+export function saleReason(data, ship) {
+  let why = null;
+  for (const e of data.events) {
+    if (e.cid !== ship.cid || e.k !== 'sell' || e.y < ship.t0 || e.y > ship.t1 + 0.003) continue;
+    for (const [k, re] of SALE_NOTES) { const m = re.exec(e.text); if (m && m[1] === ship.name) { why = k; break; } }
+  }
+  return why;
+}
 const r1 = (v) => Math.round(v * 10) / 10;
 const span = (a, b) => `year ${r1(a)}–${r1(b)}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -92,11 +110,29 @@ export function checkCompany(data, cid) {
   // ---------- L'argent et la flotte ----------
   {
     const K = CHECKS.idleCash;
-    const r = longest(months, (m, i) => m.worth > 0 && m.cash - m.debt > K.share * m.worth && fleet(m) <= fleet(months[Math.max(0, i - 12)])
+    const r = longest(months, (m, i) => m.worth > 0 && m.cash - m.debt > Math.max(K.min, K.share * m.worth) && fleet(m) <= fleet(months[Math.max(0, i - 12)])
       && (m.pact == null || fleet(m) < m.pact));
     if (r.len >= K.months) {
       const m = months[r.i1];
       add('idleCash', 'decisions', r.len >= K.months * 2, 'Idle cash', `${plural(r.len, 'month')} with net cash over ${K.share * 100} % of its worth (${m.cash - m.debt} of ${m.worth} M$ at the end), fleet not growing, under the shareholders' limit (${fleet(m)} of ${m.pact ?? '—'}).${planAt(m) === 'domination' ? ' (May be saving for a takeover: see offers.)' : ''}`, run(months, r));
+    }
+  }
+  {
+    const K = CHECKS.capped;
+    const r = longest(months, (m) => m.pact != null && fleet(m) >= m.pact && m.cash - m.debt > Math.max(K.min, K.share * m.worth));
+    if (r.len >= K.months) {
+      const m = months[r.i1], P = data.pacts.filter((p) => p.cid === cid && p.promise && p.y >= months[r.i0].y - 1 && p.y <= m.y);
+      const rewards = {};
+      for (const p of P) rewards[p.promise.reward] = (rewards[p.promise.reward] || 0) + 1;
+      add('capped', 'decisions', r.len >= K.months * 2, 'Rich, but held at the shareholders\' limit', `${plural(r.len, 'month')} at its ship limit (${m.pact}) with ${m.cash - m.debt} M$ of net cash (${m.purse ?? 0} M$ saved for the plan) at the end; promises picked meanwhile: ${Object.entries(rewards).map(([k, v]) => `${v} rewarded in ${k}`).join(', ') || 'none'}.`, run(months, r));
+    }
+  }
+  {
+    const K = CHECKS.unusedBuys, dead = ['no rival small enough', 'shareholders would refuse', 'shareholders would never sell'];
+    const r = longest(months, (m) => m.buys > 0 && dead.includes(m.stuck?.step));
+    if (r.len >= K.months) {
+      const m = months[r.i1];
+      add('unusedBuys', 'role', r.len >= K.months * 2, 'Buy attempts it could not use', `${plural(r.len, 'month')} holding ${m.buys} buy attempts from the shareholders while « ${m.stuck.step} » (${m.stuck.why}); a promise rewarded in ships would have raised its limit instead.`, run(months, r));
     }
   }
   {
@@ -127,15 +163,21 @@ export function checkCompany(data, cid) {
     const K = CHECKS.promises, P = data.pacts.filter((p) => p.cid === cid && p.verdict);
     let row = 0, worst = 0, at = null;
     for (const p of P) { row = p.verdict.grade === 'kept' ? 0 : row + 1; if (row > worst) { worst = row; at = p; } }
-    if (worst >= K.row) add('promises', 'decisions', worst >= K.row + 1, 'Promises not kept in a row', `${worst} shareholders' promises in a row not kept (last: ${at.verdict.kind} ${at.verdict.tier}, ${at.verdict.grade}, ${at.year}).`, { y0: at.y, y1: at.y });
+    if (worst >= K.row) add('promises', 'decisions', worst >= K.row + 1, 'Promises not kept in a row', `${worst} shareholders' promises in a row not kept (last: ${at.verdict.kind} ${tierName(at.verdict.tier)}, rewarded in ${at.verdict.reward}, ${at.verdict.grade}, ${at.year}).`, { y0: at.y, y1: at.y });
   }
   {
     const K = CHECKS.empty, r = longest(months, (m) => fleet(m) === 0);
     if (r.len >= K.months) add('empty', 'decisions', true, 'Company without ships', `${plural(r.len, 'month')} with no ship and no order.`, run(months, r));
   }
   {
-    const K = CHECKS.quickSale, mine = data.ships.filter((s) => s.cid === cid && (s.how === 'used' || s.how === 'new') && s.t1 != null && s.left !== 'changed hands' && s.t1 - s.t0 < K.years);
-    if (mine.length >= K.count) add('quickSale', 'decisions', mine.length >= K.count * 3, 'Bought, then gone within a year', mine.slice(0, 6).map((s) => `${s.type} (${s.price} M$, year ${r1(s.t0)} → ${r1(s.t1)})`).join(', ') + (mine.length > 6 ? `, and ${mine.length - 6} more` : ''), { y0: mine[0].t0, y1: mine.at(-1).t1 });
+    const K = CHECKS.quickSale, all = data.ships.filter((s) => s.cid === cid && (s.how === 'used' || s.how === 'new'));
+    const mine = all.filter((s) => s.t1 != null && s.left !== 'changed hands' && s.t1 - s.t0 < K.years);
+    if (mine.length >= K.count) {
+      const why = {};
+      for (const s of mine) { const k = saleReason(data, s) || 'no note'; why[k] = (why[k] || 0) + 1; }
+      const words = { swap: 'swapped for a better ship', 'over limit': 'sold over the shareholders\' limit', overdraft: 'sold to cover an overdraft', sold: 'sold', 'no note': 'gone without a note (lost, seized or sold by the bank)' };
+      add('quickSale', 'decisions', mine.length >= K.count * 3, 'Bought, then gone within a year', `${mine.length} of ${all.length} ships bought (${Object.entries(why).map(([k, v]) => `${v} ${words[k]}`).join(', ')}): ` + mine.slice(0, 4).map((s) => `${s.type} ${s.price} M$, year ${r1(s.t0)} → ${r1(s.t1)}`).join('; ') + (mine.length > 4 ? '…' : '.'), { y0: mine[0].t0, y1: mine.at(-1).t1 });
+    }
   }
   {
     const K = CHECKS.notPaying;

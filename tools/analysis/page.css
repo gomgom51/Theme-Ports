@@ -8,7 +8,7 @@
   --good: #0aac23; --warn: #b07800; --bad: #dc3c3d; --band: rgba(220, 60, 61, 0.08);
 }
 @media (prefers-color-scheme: dark) {
-  .viz-root {
+  :root:where(:not([data-theme="light"])) .viz-root {
     color-scheme: dark;
     --bg: #191919; --panel: #222220; --line: #383838; --ink: #efefef; --ink2: #9c9c9c;
     --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef;
@@ -16,7 +16,18 @@
     --good: #0aac23; --warn: #fbb315; --bad: #eb6263; --band: rgba(235, 98, 99, 0.12);
   }
 }
-html, body { margin: 0; background: var(--bg); }
+/* Le thème choisi par la visionneuse (data-theme sur la racine) l'emporte dans les deux sens. */
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --bg: #191919; --panel: #222220; --line: #383838; --ink: #efefef; --ink2: #9c9c9c;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef;
+  --s-dom: #338ced; --s-rep: #00a888; --s-leg: #d28e05; --s-sha: #9887ef;
+  --good: #0aac23; --warn: #fbb315; --bad: #eb6263; --band: rgba(235, 98, 99, 0.12);
+}
+html, body { margin: 0; }
+body { background: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) body { background: #191919; } }
+:root[data-theme="dark"] body { background: #191919; }
 .viz-root { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); max-width: 1500px; margin: 0 auto; padding: 24px 32px 64px; }
 h1 { font-size: 26px; margin: 0 0 4px; }
 h2 { font-size: 19px; margin: 32px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }

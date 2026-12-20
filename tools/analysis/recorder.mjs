@@ -34,6 +34,7 @@ import { LEADER_ROSTER } from '../../web/js/data/leaders.js';
 const M = (v) => Math.round((v || 0) / 1e5) / 10; // millions de dollars, à 0,1 près
 const pc = (v) => Math.round((v || 0) * 1000) / 10; // pour cent, à 0,1 près
 const yr = (t) => Math.round((t / YEAR) * 1000) / 1000;
+const r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 
 // Le genre d'une note (le texte vient des cerveaux, sim/brains/*.js, en français).
 const NOTE_KINDS = [
@@ -305,7 +306,7 @@ class Recorder {
       this.pactLast.set(c.id, P.last);
       this.data.pacts.push({
         cid: c.id, y: this.y(), year: dateOf(st.t).getUTCFullYear(),
-        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, reward: last.reward, have: last.money ? M(last.have) : last.have, need: last.money ? M(last.need) : last.need, money: !!last.money, paid: M(last.paid) } : null,
+        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, reward: last.reward, have: last.money ? M(last.have) : r1(last.have), need: last.money ? M(last.need) : r1(last.need), money: !!last.money, paid: M(last.paid) } : null,
         promise: P.kind ? { kind: P.kind, tier: P.tier, reward: P.reward } : null, limit: P.limit, buys: P.buys || 0, bank: pc(P.bank), watch: !!P.watch,
       });
     }
@@ -495,6 +496,7 @@ class Recorder {
     const low = parts.filter((p) => p.frac < 0.999).sort((a, b) => a.frac - b.frac)[0];
     if (!low) return { step: PART_WORDS.hold, why: `${pc(x.parts.find((p) => p.key === 'hold')?.frac)} %` };
     const why = low.key === 'deeds' ? `${x.done} of ${VICTORY.repDeeds}` : low.key === 'records' ? `${x.held} of ${VICTORY.legendRecords} held` : low.key === 'rep' ? `reputation ${Math.round(c.reputation)}`
+      : low.key === 'level' ? `level ${levelOf(c) + 1} of ${VICTORY.repLevel + 1}, ${pc(low.frac)} % of the way`
       : low.key === 'order' ? `order ${Math.round(orderOf(st))}, line ${VICTORY.shadowOrder}` : low.key === 'stars' ? `${x.family} countries at ✮4` : `${pc(low.frac)} %`;
     return { step: PART_WORDS[low.key] || low.key, why };
   }
@@ -506,7 +508,7 @@ class Recorder {
     if (k.small) return overLimit(st, r) ? { rank: 3, step: 'rival in debt, not its top attacker', why: `${r.name} over its credit limit` } : { rank: 1, step: 'no rival small enough', why: `${r.name}: ${Math.round((k.ratio || 0) * 10) / 10}× of ${TAKEOVER.size}×` };
     if (k.never) return { rank: 2, step: 'shareholders would never sell', why: r.name };
     if (k.wait || k.reprieve) return { rank: 4, step: 'waiting after a refusal or reprieve', why: r.name };
-    if (k.noBuys) return { rank: 5, step: 'no board attempt', why: `${r.name} is in reach` };
+    if (k.noBuys) return { rank: 5, step: 'no buy attempt left', why: `${r.name} is in reach; the shareholders grant attempts for a promise rewarded in buys` };
     if ((k.cash ?? 0) < (k.price || 0) + (k.fee || 0)) return { rank: 6, step: 'cash short', why: `${r.name}: net cash ${M(k.cash)} of ${M((k.price || 0) + (k.fee || 0))} M$` };
     return { rank: 0, step: 'other', why: `${r.name}: ${k.why || ''}` };
   }
