@@ -25,7 +25,12 @@ down, one floor slab per level gained (and the rooms in between), the new room s
 lights the new level, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
 (`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
-In the Office panel's room, records stand in the trophy case, misdeeds on a dark side table and, in the wide room,
+In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own
+spot, a record without one, « Tout l'avenir à bord », takes the first free spot, `slotsOf` in `ui/officepx.js`; owner's
+pick 2026-12-20, « nobody needs 9 places. No game goes above 5 trophies in the case »). The two records that count as two
+(« Toutes les escales », « Tout l'avenir à bord ») stand 1.3 times taller in their spot (`DOUBLE_SIZE`, owner's pick 2026-12-20);
+the new record's trophy is a glass dome over the eight goods of the future, drawn as on their market tiles, and the city key
+of « L'ami des villes » leans in its cup so its bit shows (`ui/trophyart.js`). Misdeeds stand on a dark side table and, in the wide room,
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`). A company under watch of its shareholders' pact
 ([12](12-finance-bank.md)) has the board's auditor standing beside its desk, the only person ever drawn in the room
@@ -166,6 +171,23 @@ before `techShow`.
 | produits | Tout ce qui flotte | 15 of 18 goods carried on real voyages (`solid.goods`); numbered since 2026-12-20, up to 18 |
 | ports (complete) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. Complete (`binary`): nobody can do more than 66, so the first to finish keeps it |
 | familles | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`); numbered since 2026-12-20, up to 10 |
+| avenir | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), so doing more takes it. **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
+
+**Tout l'avenir à bord** (owner's ask 2026-12-20: « the record is basically the one player that transported all the new
+goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be beaten). This record would
+also count as 2 »; then « let's say 6 goods of 8. That will allow players to try it sooner, but... it's a tough one, you
+need a lot of recent ships »). Each real voyage of a good of the future (`onTripPaid`, contract delivered, hold half
+full, paid) adds its tonnes to `hon.solid.future[good]` (the trip keeps its tonnes, `trip.qty`, since 2026-12-20; a
+voyage that left before uses its contract's quantity). The value (`futureValue`) is the 6th largest of the 8 tonnages,
+0 while fewer than 6 goods were carried; the bar is 1 t, so the first company with 6 goods takes it, then a bigger
+smallest tonnage takes it. The goods arrive one every nine months (January 2028 to April 2033) and each needs a ship of
+its year or newer (`goodGen`): the first six can all be carried from October 2031 (year 4.75 of a game starting in
+2027), with at least four new ships (a bulk-capable or general cargo ship, a heavy-lift or car carrier, an LNG carrier and
+a chemical or product tanker, from 2028 to 2031). Under the bar, the gauge counts the goods (`progress`: « 3 / 6
+marchandises d'avenir »; held by a rival, it is half the way and « puis plus de N t » follows), and so does
+`recordReach` in `sim/closeness.js` (the AI's legend plan and the victory %): goods first, then half for the goods and
+half for doing more than the holder. The « Il vous manque » list names each missing good with the ship year it needs.
+Old saves start at zero for this record (`fillDefaults`: `hon.solid.future`).
 
 **L'Armada, kept and at work** (owner's pick 2026-12-10: "keep 18 ships for 6 months, and make sure they are all
 delivering, loading, unloading or shipping at the same time at least 2 times"; 15 ships since the owner's pick of 2026-12-19:
@@ -263,7 +285,7 @@ image line in money (below). The codex keeps the long text: goal, then `more` in
 
 Each honour held (deed, record, misdeed) adds to the company's net worth `IMAGE.k` 2 % × n² of its assets, capped at
 `IMAGE.cap` 50 % (`imageShare`, [12](12-finance-bank.md)): the first counts little, three already +18 %. « Toutes les
-escales » counts as two (`recordCount` in `honoursHeld`). The three honours tabs say it in money under their header
+escales » and « Tout l'avenir à bord » count as two (`recordCount` in `honoursHeld`). The three honours tabs say it in money under their header
 (`imageLine` in `ui/victory.js`: « Vos 3 distinctions : +X (proportionnel à votre valeur) », the rule on hover; owner's
 pick 2026-12-20, « just display how much it is »). It makes a
 company harder and dearer to buy, but never blocks a buyout, never counts for
@@ -305,6 +327,7 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Tout ce qui flotte | Price trends shown: ▲ ▼ on every trade line of every ship (as Vieux briscards rank 3) and on the selling prices of Markets → Goods (one month ahead) | — | `seesTrends` in `ui/intel.js` (`feelsTrend`, `marketTrendTag`), `trade.marketTrend` |
 | Toutes les escales | No more port fees (owner's pick 2026-12-20, 15 % off before) | `portFees` 1 | `portFeeK` |
 | La flotte complète | Yards deliver 20 % sooner | `yard` 0.2 | `yardK` in `actions.buildDays`, fixed at the order |
+| Tout l'avenir à bord | Contracts of the future pay 20 % more (proposed 2026-12-20, kept by the owner without another pick) | `future` 0.2 | `contractK`, fixed at signing |
 | Menace mondiale | Gangs pay 15 % more (parcels and dark jobs; the fine, 3 × the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
 | Le passeur | Ships one step more discreet at port customs (not sea patrols) | `conceal` 1 | `shady.stepUp`, `cargoSteps`, see [11](11-grey-black-trade.md) |
 | Briseur d'embargo | On the blacklist, one ship every 30 days may sail into a port closed to you (owner's pick 2026-12-20, « allows 1 boat per month to go to a port that is excluding you »: the misdeed usually comes with the blacklist, so the old six-month mark did nothing). Voyages only: a contract to a closed port is still refused. The pass is taken at departure (`company.closedPass`, ship log line); the Set sail error gives the next pass date | `passDays` 30 | `closedPassReady`, `closedPassAt` in `actions.planVoyage`, `launch` |
@@ -321,7 +344,7 @@ the next full balance check.
 |---|---|---|
 | domination | Seul maître à bord | « Racheter ou briser » (owner's pick 2026-12-19/20, replaced « Maître des mers », the seven seas of 2026-12-15 to 2026-12-19): every rival bought, broken or bankrupt (`dominationRivals`: every rival counts, blacklisted ones included since 2026-12-20), the winner at office level 3 (`TAKEOVER.minLevel` 2) or more, which buyouts and claims need anyway. No countdown |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
-| legend | Compagnie légendaire | hold 5 of the 8 records at once (« Toutes les escales » counts as two, `recordCount`), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
+| legend | Compagnie légendaire | hold 5 of the 9 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 11 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
 - Progress (`victoryProgress`) = mean of parts. Domination has one part, « Concurrents éliminés » (rivals out /
@@ -654,7 +677,8 @@ above say how the code does it). Keep them up to date with the code like the res
   buyying attempts will sacrifice his growth. »). None of it measured yet. The other paths: the most respected (reputation 100: ordinary gains stop at 95,
   each of the first five of nine deeds raises the cap by one; level 3 (owner's pick 2026-12-10, level 4 asked for the
   sole master's 100 M$); then held six months at 100, with 30 days to get back after a fall (`repHoldGrace`),
-  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 8 exclusive records for 6 months;
+  so rivals warned at 75–90 % have a window to strike), legendary (hold 5 of 9 exclusive records for 6 months, two of
+  them counting double;
   numbered records can be broken; owner's pick 2026-12-20 (X1, X2): only real voyages and kept ships count, and one rule
   takes a record: be first over the bar, then do more than the holder; a complete record stays with the first (the
   paper records of 2026-12-06 are gone); owner's pick 2026-11-29: records you go after,
@@ -706,6 +730,12 @@ above say how the code does it). Keep them up to date with the code like the res
   ships count for a record from the start (the paper / solid split and the honest move are gone); X2, one rule to take
   any record or misdeed, be first over the bar then do more than the holder, a complete record (66 of 66 ports) staying
   with the first. None of it balance-tested.
+- New record « Tout l'avenir à bord » (owner's asks 2026-12-20): « the record is basically the one player that
+  transported all the new goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be
+  beaten). This record would also count as 2 »; « let's say 6 goods of 8. That will allow players to try it sooner,
+  but... it's a tough one, you need a lot of recent ships »; « Ask the designer to create a new trophee. For the office
+  case: nobody needs 9 places. No game goes above 5 trophies in the case ». Name and advantage (contracts of the future
+  +20 %) were the proposal's defaults; the legend still needs 5 points, now of 11. Not measured.
 - The most respected, round 2 (owner's notes on the respect proposals, 2026-12-19): the floor of 95 was « a pretty big
   pass »; instead, a fall under 100 must be won back within a set time (`repHoldGrace` 30 days) or the six months start
   over. A « super power » for council members, shaped as an event: the council's backing (90 days, +5 for the hold, no

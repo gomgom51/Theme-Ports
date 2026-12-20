@@ -2,9 +2,11 @@
 //  Hauts faits (9 badges) : chaque compagnie peut tous les gagner. Ils ouvrent les cinq derniers
 //    points de réputation (la réputation ordinaire plafonne à 95) : cinq hauts faits, et la
 //    réputation parfaite devient possible.
-//  Records (8 trophées) : un seul détenteur à la fois. Une seule règle (choix du propriétaire 2026-12-20, X2) : le
+//  Records (9 trophées) : un seul détenteur à la fois. Une seule règle (choix du propriétaire 2026-12-20, X2) : le
 //    premier qui atteint le seuil le prend, faire plus que le détenteur le lui prend. Seul « Toutes les escales »
-//    (66 ports sur 66) ne peut pas être dépassé : il reste au premier. Ils trônent sur l'étagère du bureau.
+//    (66 ports sur 66) ne peut pas être dépassé : il reste au premier. « Toutes les escales » et « Tout l'avenir à
+//    bord » comptent pour deux (weight). Ils trônent sur l'étagère du bureau (huit places : un record sans place à
+//    lui prend la première libre, ui/officepx.js).
 //    Ne comptent que les voyages pour de vrai (choix du propriétaire 2026-12-20, X1 ; il remplace le « papier » et le
 //    coup honnête du 2026-12-06) : chargés au moins à moitié et payants, navires gardés trois mois.
 //  Méfaits (6 preuves sinistres) : les records de l'ombre, mêmes règles, exposés sur le bureau.
@@ -13,13 +15,14 @@
 //    un record ou un méfait le perd avec son détenteur.
 // Les compteurs sont tenus ici (crochets appelés par la simulation) et vérifiés chaque jour.
 import { PORT_IDS, PORTS } from '../data/ports.js';
-import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
+import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
 import { pointsEarned, XP_STEPS } from './crew.js';
 import { MAX_LOYALTY, IMAGE_PAY } from './clients.js';
-import { money, num, num1, pctOf } from './format.js';
+import { money, num, num1, pctOf, tonnes } from './format.js';
+import { goodGen } from './tech.js';
 import { PERKS } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
 import { leaderSay } from './leadersay.js';
@@ -50,6 +53,10 @@ export const HONOURS = {
   handsYears: 2, justLoss: 15, // « Le Juste » : 2 ans propres ; perdu au premier écart avec 15 de vertu, regagné après 2 ans (choix du propriétaire 2026-12-09)
   seasYears: 2, seasDeliveries: 100, // des années sans transporter de cargaison polluante (avec de l'activité) ; 2 ans : choix du propriétaire 2026-12-10 (3 le 2026-12-09, 4 avant)
   armada: 15, streak: 320, families: 7, goods: 15,
+  // « Tout l'avenir à bord » (choix du propriétaire 2026-12-20 : « let's say 6 goods of 8. That will allow players to try
+  // it sooner ») : HONOURS.future marchandises d'avenir sur 8 transportées pour de vrai ; la valeur du record est le plus
+  // petit tonnage parmi les HONOURS.future plus transportées.
+  future: 6,
   // L'Armada (choix du propriétaire 2026-12-10) : la flotte gardée armadaDays jours sans descendre sous sa taille, tous ses
   // navires au travail en même temps (en mer, au chargement ou au déchargement) au moins armadaBusy jours. Une flotte
   // achetée d'un coup pour prendre le record ne suffit plus. 15 navires (choix du propriétaire 2026-12-19, 18 avant) : la
@@ -81,7 +88,7 @@ export function hon(company) {
     // compte les voyages pour de vrai, solid.ice, depuis le 2026-12-20)
     best: { fleet: 0, streak: 0, crew: 0 }, deeds: {},
     armada: { since: [], busy: [], today: 0 }, // L'Armada : pour n navires (case n − 1), depuis quand la flotte en compte au moins n, et combien de jours ils ont tous travaillé en même temps
-    solid: { ice: 0, goods: {}, ports: {} }, // part solide (voyages chargés à moitié et payants)
+    solid: { ice: 0, goods: {}, ports: {}, future: {} }, // part solide (voyages chargés à moitié et payants) ; future : tonnes par marchandise d'avenir
     forgiven: [], // crédit moral : dates des livraisons pardonnées (MORAL)
     aidPorts: {}, // villes aidées à temps (avantage de « Main tendue » : plus de droits de port chez elles, sim/perks.js)
     won: 0, // distinctions gagnées depuis le début : haut fait ou méfait 1, record 2 (promesse « honneurs » du pacte, sim/pact.js)
@@ -89,7 +96,12 @@ export function hon(company) {
 }
 // Les voyages pour de vrai (onTripPaid) : marchandises et voyages des glaces qui comptent pour les records (anciennes
 // sauvegardes comprises : ils partent de zéro).
-const solidOf = (company) => (hon(company).solid ??= { ice: 0, goods: {}, ports: {} });
+const solidOf = (company) => (hon(company).solid ??= { ice: 0, goods: {}, ports: {}, future: {} });
+// « Tout l'avenir à bord » : tonnes transportées pour de vrai de chaque marchandise d'avenir, combien en ont été
+// transportées, et la valeur du record (le plus petit tonnage des HONOURS.future plus transportées, 0 tant qu'il en manque).
+const futureTons = (company) => FUTURE_GOODS.map((g) => solidOf(company).future?.[g] || 0);
+const futureDone = (company) => futureTons(company).filter((t) => t > 0).length;
+const futureValue = (company) => futureTons(company).sort((a, b) => b - a)[HONOURS.future - 1] || 0;
 // Navires gardés assez longtemps pour compter (La flotte complète).
 const keptShips = (state, company) => shipsOf(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
@@ -156,12 +168,14 @@ export function onTenderWon(company) { hon(company).cities++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
 export function onVoyageProfit(company, profit) { const H = hon(company); H.bestTrip = Math.max(H.bestTrip, Math.round(profit)); }
 // Un voyage dont la recette vient d'être inscrite (livraison ou vente à destination) : s'il est chargé au moins à
-// moitié et payant, il compte pour les records (marchandise : Tout ce qui flotte ; glaces : Le brise-glace).
+// moitié et payant, il compte pour les records (marchandise : Tout ce qui flotte ; glaces : Le brise-glace ; tonnes d'une
+// marchandise d'avenir : Tout l'avenir à bord).
 export function onTripPaid(company, tr) {
   if (!tr || tr.rev == null || !['contrat', 'negoce', 'aide'].includes(tr.kind)) return;
   if ((tr.fill ?? 0) < HONOURS.solidFill || tr.rev - (tr.cost || 0) <= 0) return;
   const S = solidOf(company);
   if (tr.good) S.goods[tr.good] = true;
+  if (GOODS[tr.good]?.future && tr.qty > 0) { S.future ??= {}; S.future[tr.good] = (S.future[tr.good] || 0) + tr.qty; }
   if (ICE_SET.has(tr.from) || ICE_SET.has(tr.to)) S.ice++;
 }
 // « Toutes les escales » (choix du propriétaire 2026-12-20 : « a delivery, a trade sell, a contract signed or a trade buy
@@ -314,6 +328,10 @@ export const RECORDS = {
   // droit de port ; compte pour deux records (weight : légende, promesse « honneurs », image).
   ports: { get perk() { return PERKS.portFees >= 1 ? 'Plus aucun droit de port' : `Droits de port : −${pctOf(PERKS.portFees)}`; }, get perkMore() { return PERKS.portFees >= 1 ? 'Vous ne payez plus aucun droit de port, nulle part.' : `Vos droits de port coûtent ${pctOf(PERKS.portFees)} de moins, partout.`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')), name: 'Toutes les escales', get text() { return `Faire affaire dans les ${PORT_IDS.length} ports du monde.`; }, more: 'Livrer ou signer un contrat, acheter ou vendre une cargaison, prendre ou remettre un colis : le port compte. Le premier qui fait le tour le garde. Ce record compte pour deux.', weight: 2, binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, unit: 'ports', fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
   familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Faire plus le prend.`; }, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  // Tout l'avenir à bord (choix du propriétaire 2026-12-20) : HONOURS.future marchandises d'avenir sur 8 transportées pour de
+  // vrai ; la valeur est le plus petit tonnage parmi les plus transportées, donc on le prend en en faisant plus. Compte pour
+  // deux records. Sous le seuil, progress compte les marchandises (onglet Records, sim/closeness.js recordReach).
+  avenir: { get perk() { return `Contrats d'avenir : +${pctOf(PERKS.future)}`; }, get perkMore() { return `Le fret des contrats d'avenir que vous signez est payé ${pctOf(PERKS.future)} de plus.`; }, missing: (s, c) => FUTURE_GOODS.filter((g) => !(solidOf(c).future?.[g] > 0)).map((g) => `${GOODS[g].name} (navire ${goodGen(g)}+)`), name: 'Tout l\'avenir à bord', get text() { return `Transporter ${HONOURS.future} des ${FUTURE_GOODS.length} marchandises d'avenir.`; }, get more() { return `Votre valeur : le plus petit tonnage parmi vos ${HONOURS.future} marchandises d'avenir les plus transportées. Elles arrivent une à une de ${goodGen(FUTURE_GOODS[0])} à ${goodGen(FUTURE_GOODS[FUTURE_GOODS.length - 1])}, chacune pour les navires de son année ou plus récents. Cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend. Ce record compte pour deux.`; }, weight: 2, min: () => 1, value: (s, c) => futureValue(c), progress: (s, c) => { const n = Math.min(HONOURS.future, futureDone(c)); return { frac: n / HONOURS.future, text: `${n} / ${HONOURS.future} marchandises d'avenir` }; }, fmt: tonnes },
 };
 export const EVIL = {
   // Menace mondiale (« Le couteau dans le bureau » avant : choix du propriétaire 2026-12-20, « it's the description of the
@@ -337,9 +355,18 @@ const heldOf = (state, kind) => (kind === 'evil' ? (state.evil ??= {}) : (state.
 export const recordHolder = (state, id, kind = 'record') => heldOf(state, kind)[id] || null;
 // (seulement les records d'aujourd'hui : une ancienne partie garde ceux qui ont été remplacés, sans qu'ils comptent)
 export const recordsHeld = (state, cid, kind = 'record') => Object.entries(heldOf(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
-// Records comptés : « Toutes les escales » compte pour deux (RECORDS.weight ; légende, promesse « honneurs », image).
+// Records comptés : « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (RECORDS.weight ; légende,
+// promesse « honneurs », image).
 export const recordWeight = (id) => RECORDS[id]?.weight || 1;
 export const recordCount = (state, cid) => recordsHeld(state, cid).reduce((n, id) => n + recordWeight(id), 0);
+// La phrase des règles qui nomme les records comptés deux fois (victoire, conseillers, image).
+const DOUBLE_IDS = RECORD_IDS.filter((id) => recordWeight(id) > 1);
+export const doublesNote = () => {
+  const n = DOUBLE_IDS.map((id) => RECORDS[id].name);
+  if (n.length === 1) return `« ${n[0]} » compte pour deux.`;
+  if (n.length === 2) return `« ${n[0]} » et « ${n[1]} » comptent pour deux.`;
+  return n.length ? `${n.slice(0, -1).map((x) => `« ${x} »`).join(', ')} et « ${n[n.length - 1]} » comptent pour deux.` : '';
+};
 
 // ---------- L'Armada ----------
 // Au travail : en mer (ni détourné, ni saisi), ou à quai à charger ou décharger.

@@ -7,7 +7,7 @@
 import { ramp, mix, renderShipCanvas } from './pixelship.js';
 import { logoMarkup, emblemInk, isLightColor, shade } from './logos.js';
 import { honourSVG, DEED_ART } from './trophyart.js';
-import { RECORD_IDS, EVIL_IDS, DEEDS } from '../sim/honours.js';
+import { RECORD_IDS, EVIL_IDS, DEEDS, recordWeight } from '../sim/honours.js';
 import { BAYER } from './pixel.js';
 
 export const CORE_W = 320;
@@ -144,8 +144,32 @@ const SLOTS = [
   { record: [...row(4, 270, 11, -47, 15), ...row(4, 270, 11, -21, 15)], evil: [...row(3, 62, 11, -27, 14), ...row(3, 62, 11, -9, 14)] },
   { record: [...row(4, 268, 12, -45, 16), ...row(4, 268, 12, -18, 16)], evil: [...row(3, 82, 11, -27, 14), ...row(3, 82, 11, -9, 14)] },
 ];
-// Place d'un trophée (kind 'record') ou d'un méfait ('evil') au niveau tier : { x, b, h } (coordonnées du décor).
-export const honourSpot = (tier, kind, id) => SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'][(kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id)] || null;
+// Place de chaque distinction tenue (ids) dans une vitrine de n places : la sienne (son rang dans RECORD_IDS ou EVIL_IDS)
+// quand la vitrine l'a, sinon la première place libre. Le 9e record (« Tout l'avenir à bord ») n'a pas de place à lui :
+// huit suffisent (choix du propriétaire 2026-12-20 : « nobody needs 9 places. No game goes above 5 trophies in the case »).
+function slotsOf(kind, ids, n) {
+  const all = kind === 'evil' ? EVIL_IDS : RECORD_IDS, out = new Map(), used = new Set();
+  for (const id of ids) { const k = all.indexOf(id); if (k >= 0 && k < n) { out.set(id, k); used.add(k); } }
+  for (const id of ids) {
+    if (out.has(id)) continue;
+    let k = 0;
+    while (used.has(k)) k++;
+    if (k < n) { out.set(id, k); used.add(k); }
+  }
+  return out;
+}
+// Place d'un trophée (kind 'record') ou d'un méfait ('evil') au niveau tier : { x, b, h } (coordonnées du décor). held : les
+// autres distinctions du même genre déjà exposées (une sans place à elle prend la première libre).
+export const honourSpot = (tier, kind, id, held = []) => {
+  const list = SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'];
+  return sized(kind, id, list?.[slotsOf(kind, [...held.filter((x) => x !== id), id], list.length).get(id)]) || null;
+};
+// Un record qui compte pour deux (RECORDS.weight) trône plus grand dans la vitrine, à la même place (choix du propriétaire
+// 2026-12-20 : « make this one … bigger (they count as 2) »). 1,3 : il tient encore entre ses voisins, 11 pixels d'axe à axe.
+const DOUBLE_SIZE = 1.3;
+function sized(kind, id, sl) {
+  return sl && kind === 'record' && recordWeight(id) > 1 ? { ...sl, h: Math.round(sl.h * DOUBLE_SIZE) } : sl;
+}
 
 // Pièce large : quand le panneau du Bureau tient WIDE_W pixels, le décor s'étale et la vitrine inclinée des hauts
 // faits trouve sa place, tout à l'échelle de la pièce étroite ; chaque distinction s'affiche en grand au survol.
@@ -2212,8 +2236,8 @@ export function paintOffice(o) {
   const honours = [], spots = []; // spots : où survoler chaque distinction (pixels du dessin)
   if (held) {
     const slots = (wide ? SLOTS_WIDE : SLOTS)[tier];
-    const place = (kind, ids, list) => ids.forEach((id, n) => {
-      const k = kind === 'deed' ? n : (kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id), sl = list?.[k];
+    const place = (kind, ids, list) => { const at = kind === 'deed' ? null : slotsOf(kind, ids, list?.length || 0); ids.forEach((id, n) => {
+      const k = kind === 'deed' ? n : at.get(id), sl = sized(kind, id, list?.[k]);
       if (!sl) return;
       const s = kind === 'deed' ? medalSprite(id, Math.round(sl.h * S), !!o.smooth, slots.tilt || 1) : honourSprite(kind, id, Math.round(sl.h * S), !!o.smooth);
       if (!s) return;
@@ -2221,7 +2245,7 @@ export function paintOffice(o) {
       tint(Math.round(sl.x - wa / 2), F + sl.b, Math.ceil(wa), 1, DEEP, 0.4);
       honours.push({ s, X: Math.round((sl.x + ox) * S - s.w / 2), Y: (F + sl.b) * S - s.h });
       spots.push({ kind, id, x: sl.x + ox - wa / 2, y: F + sl.b - ha, w: wa, h: ha });
-    });
+    }); };
     place('record', held.record || [], slots.record);
     place('evil', held.evil || [], slots.evil);
     place('deed', held.deed || [], slots.deed);

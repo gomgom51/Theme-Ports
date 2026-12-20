@@ -337,7 +337,9 @@ each good once (`state.goodsOpen`; a loaded save starts with the goods already t
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets → Goods shows them on their own shelf,
 « Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panels.js`,
 where the film's « Marchés » button leads); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
-time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Their drawings, and the
+time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Six of
+the eight carried on real voyages take the record « Tout l'avenir à bord » (counts as two; its holder's contracts of the
+future pay 20 % more), see [15](15-victories-honours.md). Their drawings, and the
 rigid sail ⛵ and electric ⚡ step icons (also the Électrique build option), are in `tools/icons/more.mjs` (owner's OK
 on samples, 2026-11-28); the emoji were picked so the system fallback still makes sense.
 
