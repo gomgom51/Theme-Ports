@@ -42,7 +42,7 @@ largest acceptable embargo fine, campaign prices.
 ## Bank
 
 - **Credit limit** = `(bankShare × fleetValue + 25 000 × trust) × cut`; `bankShare(company)` = the bank ceiling of the
-  shareholders' pact (`company.pact.bank`: 20 % in the starting charter, 30 / 45 / 60 % by tier, see below), or
+  shareholders' pact (`company.pact.bank`: 30 % in the starting charter, 40 / 50 / 60 % by tier, see below), or
   `BANK.lend` (0.6, the rule before the pact) for the shadow lender's clients and for a save from before the pact until
   its first June meeting; cut = rival's bank-pressure attack
   (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
@@ -144,7 +144,7 @@ master): the promises are shares of the company's own assets, or reputation poin
 
 - **Fiscal year July to June**; the meeting is held at the end of June (`PACT.month` 6: the first day of July, once June
   is booked, in `pactDaily` called from `game.daily` after `monthly`). The game starts on 1 January.
-- **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 20 % of fleet value). At the end of June of
+- **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 30 % of fleet value). At the end of June of
   year 1 the board introduces itself and asks for the first promise (owner's pick 2026-12-20, "let's start the first
   share holder meeting on year 1"; note `pactMeeting` with `first`, welcome film then the meeting window): limits rise
   from July of year 1, and that promise is judged at the end of June of year 2. Saves from v0.053–v0.055 that had
@@ -154,7 +154,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   promise, then the player picks a kind and a tier for the year ahead, or no promise. A human has `PACT.pickDays` (7)
   days; with no answer, no promise (`pactAuto`). Nothing can be changed during the year (owner: "Player need to play
   safely. Warn them."; the board is "here to make money, not hear excuses").
-- **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 30 %, Ambitious +2 / 45 %, Bold +3 / 60 %, on top of last year's
+- **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 40 %, Ambitious +2 / 50 %, Bold +3 / 60 %, on top of last year's
   limit.
 - **Ships or buyouts, not both** (owner's idea 2026-12-20: « The right to try a buy out is earned during the share holder
   meeting. If you want to buy a company, you need to convince your board first, by delivering. The board will give you
@@ -168,7 +168,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
   without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
   brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
-  judged. No promise: the limit stays, the ceiling falls to 20 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
+  judged. No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
   any pact; under `repLow` 30: −1 (never below +0).
 - **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
   left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
@@ -180,7 +180,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
   to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
   (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
-  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 20 %. While under watch, the
+  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
   stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
@@ -252,7 +252,10 @@ above say how the code does it). Keep them up to date with the code like the res
   holder meeting would actually fix the ceiling of the bank, and the max number of ship I can get"); never key the brake
   to money or office level ("All these solutions favor sole master"); the meeting at the end of June ("makes more sense
   with fiscal years, and avoids too many things on jan"); year 1 first only met the board, then (2026-12-20, "The share
-  holder slow down is impacting too much") the first promise moved to the end of June of year 1; promises of respect, not
+  holder slow down is impacting too much") the first promise moved to the end of June of year 1 and the bank ceilings
+  rose from 20 / 30 / 45 / 60 % to 30 / 40 / 50 / 60 % ("Let's give a higher number for bank debt", then "No, the best
+  should still be 60%": Bold stays at 60 %, only the lower tiers rise; saves keep their tier, `fillDefaults` lifts a
+  stored 20 / 30 / 45 % once); promises of respect, not
   reliability ("aligns a lot better with what a respect oriented company would ask for"); a fourth kind, honours (1 record
   = 2 deeds; "It allows late game players to chase something else"; one short = short, "prudent that didn't do anything
   will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play

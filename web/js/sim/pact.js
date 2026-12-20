@@ -35,8 +35,8 @@ const D = HOURS_PER_DAY;
 // ce que coûtera la réunion, dividende ou dédommagement, pour mettre l'argent de côté) ; pickDays : jours pour choisir la
 // promesse après la réunion.
 export const PACT = {
-  charter: 4, floor: 0.2,
-  tiers: [{ id: 'prudent', ships: 1, bank: 0.3 }, { id: 'ambitieux', ships: 2, bank: 0.45 }, { id: 'audacieux', ships: 3, bank: 0.6 }],
+  charter: 4, floor: 0.3, // plafonds relevés (choix du propriétaire 2026-12-20, « the best should still be 60% ») : 30 / 40 / 50 / 60 %, avant 20 / 30 / 45 / 60 %
+  tiers: [{ id: 'prudent', ships: 1, bank: 0.4 }, { id: 'ambitieux', ships: 2, bank: 0.5 }, { id: 'audacieux', ships: 3, bank: 0.6 }],
   goal: { profit: [0.1, 0.25, 0.45], respect: [5, 10, 15], dividend: [0.03, 0.06, 0.1], honours: [1, 2, 3] },
   hold: [85, 90, 95], holdFrom: 85, holdShort: 5,
   short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
@@ -64,6 +64,7 @@ export const newPact = (state, c) => ({
   reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
   start: snap(state, c), last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
   over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
+  ceilings: 2, // la table des plafonds bancaires du pacte (2 : 30 / 40 / 50 / 60 %, 2026-12-20 ; sim/migrations.js relève les anciens)
 });
 // Partie d'avant le pacte : la flotte qu'elle a, au plafond bancaire d'avant (bankShare, sim/core.js), jusqu'à sa
 // première réunion de fin juin, qui ouvre son premier pacte.
