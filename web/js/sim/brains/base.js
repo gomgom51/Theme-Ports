@@ -697,9 +697,10 @@ export class Expert {
     const { st, c } = this, P = c.pact;
     if (!P?.open) { this.overLimit(); return; }
     const v = P.open.verdict, pay = this.makeGood(v);
-    // Le bénéfice de l'exercice clos (P.profit, pas encore remis à zéro) sur la valeur d'aujourd'hui, sur laquelle la
-    // promesse se chiffre (goalOf) : le même bénéfice pèse moins dans une compagnie qui a grandi.
-    const stats = { ...P.open.stats, profit: P.profit / Math.max(1e6, P.open.start.worth) };
+    // L'exercice clos tel que le lit la réunion (sim/pact.js yearStats) : le bénéfice sur la valeur d'aujourd'hui, sur
+    // laquelle la promesse se chiffre (le même bénéfice pèse moins dans une compagnie qui a grandi), et porté à douze mois
+    // à la première réunion (an 1, six mois).
+    const stats = P.open.stats;
     // Navires ou rachats (sim/pact.js, 2026-12-20) : le cerveau qui veut racheter (brain.reward) promet des rachats, au palier
     // le plus haut que l'exercice clos aurait tenu ; sinon, ou s'il n'en tiendrait aucun, la promesse à navires.
     const o = pactOutcome(c, v, pay), buys = this.brain.reward?.(this) === 'buys' ? this.buysPromise(stats, o) : null;
