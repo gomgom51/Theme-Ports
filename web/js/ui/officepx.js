@@ -7,7 +7,7 @@
 import { ramp, mix, renderShipCanvas } from './pixelship.js';
 import { logoMarkup, emblemInk, isLightColor, shade } from './logos.js';
 import { honourSVG, DEED_ART } from './trophyart.js';
-import { RECORD_IDS, EVIL_IDS, DEEDS } from '../sim/honours.js';
+import { RECORD_IDS, EVIL_IDS, DEEDS, recordWeight } from '../sim/honours.js';
 import { BAYER } from './pixel.js';
 
 export const CORE_W = 320;
@@ -162,8 +162,14 @@ function slotsOf(kind, ids, n) {
 // autres distinctions du même genre déjà exposées (une sans place à elle prend la première libre).
 export const honourSpot = (tier, kind, id, held = []) => {
   const list = SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'];
-  return list?.[slotsOf(kind, [...held.filter((x) => x !== id), id], list.length).get(id)] || null;
+  return sized(kind, id, list?.[slotsOf(kind, [...held.filter((x) => x !== id), id], list.length).get(id)]) || null;
 };
+// Un record qui compte pour deux (RECORDS.weight) trône plus grand dans la vitrine, à la même place (choix du propriétaire
+// 2026-12-20 : « make this one … bigger (they count as 2) »). 1,3 : il tient encore entre ses voisins, 11 pixels d'axe à axe.
+const DOUBLE_SIZE = 1.3;
+function sized(kind, id, sl) {
+  return sl && kind === 'record' && recordWeight(id) > 1 ? { ...sl, h: Math.round(sl.h * DOUBLE_SIZE) } : sl;
+}
 
 // Pièce large : quand le panneau du Bureau tient WIDE_W pixels, le décor s'étale et la vitrine inclinée des hauts
 // faits trouve sa place, tout à l'échelle de la pièce étroite ; chaque distinction s'affiche en grand au survol.
@@ -2231,7 +2237,7 @@ export function paintOffice(o) {
   if (held) {
     const slots = (wide ? SLOTS_WIDE : SLOTS)[tier];
     const place = (kind, ids, list) => { const at = kind === 'deed' ? null : slotsOf(kind, ids, list?.length || 0); ids.forEach((id, n) => {
-      const k = kind === 'deed' ? n : at.get(id), sl = list?.[k];
+      const k = kind === 'deed' ? n : at.get(id), sl = sized(kind, id, list?.[k]);
       if (!sl) return;
       const s = kind === 'deed' ? medalSprite(id, Math.round(sl.h * S), !!o.smooth, slots.tilt || 1) : honourSprite(kind, id, Math.round(sl.h * S), !!o.smooth);
       if (!s) return;

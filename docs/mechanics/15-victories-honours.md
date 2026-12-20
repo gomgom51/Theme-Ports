@@ -27,7 +27,10 @@ lights the new level, confetti. The office turning ostentatious on the blacklist
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own
 spot, a record without one, « Tout l'avenir à bord », takes the first free spot, `slotsOf` in `ui/officepx.js`; owner's
-pick 2026-12-20, « nobody needs 9 places. No game goes above 5 trophies in the case »), misdeeds on a dark side table and, in the wide room,
+pick 2026-12-20, « nobody needs 9 places. No game goes above 5 trophies in the case »). The two records that count as two
+(« Toutes les escales », « Tout l'avenir à bord ») stand 1.3 times taller in their spot (`DOUBLE_SIZE`, owner's pick 2026-12-20);
+the new record's trophy is a glass dome over the eight goods of the future, drawn as on their market tiles, and the city key
+of « L'ami des villes » leans in its cup so its bit shows (`ui/trophyart.js`). Misdeeds stand on a dark side table and, in the wide room,
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`). A company under watch of its shareholders' pact
 ([12](12-finance-bank.md)) has the board's auditor standing beside its desk, the only person ever drawn in the room
