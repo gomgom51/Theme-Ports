@@ -186,8 +186,9 @@ export const reputation = {
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
-  // Au salon naval tant que « Grand pavois » manque : ses plus beaux navires chaque année, sans compter (base.js showAll ; choix
-  // du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets the deed »).
+  // Au salon naval tant que « Grand pavois » manque : son plus beau navire chaque année, sans compter, et deux autres quand la
+  // bourse les paie sous la limite de crédit (base.js showAll ; choix du propriétaire 2026-12-20, « Hard code something so she
+  // is participating to the salon until she gets the deed », et 2026-12-21 pour l'argent des deux autres).
   mustShow: (x) => !hon(x.c).deeds.pavois,
   // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
   prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },

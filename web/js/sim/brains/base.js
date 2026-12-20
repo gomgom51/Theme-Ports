@@ -885,20 +885,33 @@ export class Expert {
   // aiShowMove). Choix du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets
   // the deed » : avant, un seul regard le jour de l'annonce, seulement les navires à SHOW.aiLead jours du port, et une
   // inscription payée par la bourse (les dirigeants « réputation » de la partie 2 de la v0.056 : 10 salons sur 83).
+  // Le premier inscrit (le plus beau) sans compter ; les deux autres seulement quand la bourse paie leur remise en état et
+  // le mois de fret perdu (SHOW.aiLead jours de ce que rapporte le navire) et que la dette reste sous la limite de crédit.
+  // Choix du propriétaire 2026-12-21 (« Yes, all three ») : sans ce regard, deux ou trois de ses trois à cinq navires
+  // partaient chaque année ; ventes forcées (dette au-dessus de la limite) un à trois mois après le salon, rachetée dans
+  // cinq parties sur sept (petit test v0.058, graines 1 à 8).
   showAll(S) {
-    const { st, ctx, cid } = this, have = entriesOf(st, cid);
+    const { st, ctx, cid, c } = this, have = entriesOf(st, cid);
     if (have.length >= SHOW.max) return;
     const rows = [];
     for (const s of this.ships) {
       if (have.includes(s.id) || canEnter(st, s)) continue;
       const at = reachT(st, ctx, s, S.port);
       if (at == null || at > S.t - 2 * D) continue;
-      const now = showAnchors(st, s).anchors, fix = afterRepair(st, s, S.port);
-      const a = fix && fix.r.anchors > now ? fix.r.anchors : now;
-      if (a > 0) rows.push({ s, a, at });
+      const now = showAnchors(st, s).anchors, fix = afterRepair(st, s, S.port), better = !!fix && fix.r.anchors > now;
+      const a = better ? fix.r.anchors : now;
+      if (a > 0) rows.push({ s, a, at, price: (better ? fix.q.cost : 0) + (Math.max(0, this.shipYearly(s)) * SHOW.aiLead) / 365 });
     }
     rows.sort((p, q) => q.a - p.a || p.at - q.at);
-    const ok = rows.slice(0, SHOW.max - have.length).filter((r) => enterShow(st, cid, r.s.id).ok);
+    const ok = [];
+    for (const r of rows) {
+      if (have.length + ok.length >= SHOW.max) break;
+      const extra = have.length + ok.length > 0;
+      if (extra && (r.price > this.spendable() || c.debt >= creditLimit(st, c))) continue;
+      if (!enterShow(st, cid, r.s.id).ok) continue;
+      if (extra) this.spend(r.price, 'salon');
+      ok.push(r);
+    }
     if (ok.length) this.note(`salon naval ${S.year} : inscrit ${ok.map((r) => r.s.name).join(', ')} (Grand pavois visé)`);
   }
   // Saboter l'écluse du salon (sim/boatshow.js sendFireship, ✮2 dans un gang) : pour le plan de l'ombre (brain.sabotage :

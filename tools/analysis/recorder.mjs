@@ -25,7 +25,7 @@ import { recordCount, deedCount } from '../../web/js/sim/honours.js';
 // records : le compte du jeu (recordCount : « Toutes les escales » compte double depuis la PR 306), pas le nombre de records tenus.
 import { orderOf } from '../../web/js/sim/order.js';
 import { clockOf } from '../../web/js/sim/brains/counter.js';
-import { holdFor, ageYears, exportsGood, portHandles, fitsPort } from '../../web/js/sim/economy.js';
+import { holdFor, ageYears, exportsGood, portHandles, fitsPort, isEmbargoedPort } from '../../web/js/sim/economy.js';
 import { PORT_IDS } from '../../web/js/data/ports.js';
 import { showOf, showOpen, entriesOf } from '../../web/js/sim/boatshow.js';
 import { shipDwt } from '../../web/js/sim/tech.js';
@@ -34,6 +34,7 @@ import { trustTarget } from '../../web/js/sim/trust.js';
 import { warMoves } from '../../web/js/sim/warroom.js';
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import { LEADER_ROSTER } from '../../web/js/data/leaders.js';
+import { OIL_GOODS } from '../../web/js/data/goods.js';
 
 const M = (v) => Math.round((v || 0) / 1e5) / 10; // millions de dollars, à 0,1 près
 const pc = (v) => Math.round((v || 0) * 1000) / 10; // pour cent, à 0,1 près
@@ -86,12 +87,59 @@ function wrapBrains() {
   });
   around('buyListing', function buyListing(orig, a) { const ship = orig.apply(this, a); if (ship) live?.onBought(this, ship); return ship; });
   around('orderNew', function orderNew(orig, a) { const ok = orig.apply(this, a); if (ok) live?.onOrdered(this, a[0]); return ok; });
+  // recorder 6 : un navire libre à quai (shipStep) qui part à vide, et pourquoi (le geste qui l'a envoyé : repositionnement,
+  // chantier, appel d'aide du plan ; sinon le salon naval d'après sa destination) ; ou qui attend ; et les chargements
+  // qu'écartent les règles du plan (options, brain.keep).
+  const sailWhy = (why) => function sentBy(orig, a) {
+    if (!live) return orig.apply(this, a);
+    const before = live.sailWhy;
+    live.sailWhy = why;
+    const out = orig.apply(this, a);
+    if (!out) live.sailWhy = before;
+    return out;
+  };
+  around('reposition', sailWhy('reposition'));
+  around('repair', sailWhy('yard'));
+  around('fixNow', sailWhy('yard'));
+  around('toYard', sailWhy('yard'));
+  around('shipStep', function shipStep(orig, a) {
+    if (!live) return orig.apply(this, a);
+    const ship = a[0], before = { status: ship.status, plan: !!ship.plan, from: ship.port };
+    live.sailWhy = null; live.looked = false;
+    hookBrain(this.brain);
+    const out = orig.apply(this, a);
+    live.onStep(this, ship, before);
+    return out;
+  });
+  around('options', function options(orig, a) {
+    if (!live || live.probing) return orig.apply(this, a);
+    live.looked = true;
+    const opts = orig.apply(this, a);
+    live.onOptions(this, a[0], opts, orig);
+    return opts;
+  });
   around('purseMonth', function purseMonth(orig, a) {
     const before = this.mind.purse || 0, key = this.mind.purseM;
     const out = orig.apply(this, a);
     if (live && this.mind.purseM !== key) live.onPurse(this, before);
     return out;
   });
+}
+
+// Les gestes propres à un plan (objets brain, partagés par les compagnies du même plan), enveloppés une fois : un chargement
+// écarté par brain.keep (compté hors sonde), un départ décidé par brain.shipHook (l'appel d'aide de la réputation).
+const hooked = new WeakSet();
+function hookBrain(B) {
+  if (!B || hooked.has(B)) return;
+  hooked.add(B);
+  if (typeof B.keep === 'function') {
+    const keep = B.keep;
+    B.keep = function keptByPlan(x, ship, o) { const ok = keep.call(this, x, ship, o); if (!ok && live && !live.probing) live.onRefused(x, ship, o); return ok; };
+  }
+  if (typeof B.shipHook === 'function') {
+    const hook = B.shipHook;
+    B.shipHook = function planHook(x, ship) { const ok = hook.call(this, x, ship); if (ok && live) live.sailWhy = B.kind === 'reputation' ? 'aid' : 'plan hook'; return ok; };
+  }
 }
 
 export function attachRecorder(st, ctx, { experts = [], meta = {} } = {}) {
@@ -106,13 +154,16 @@ class Recorder {
     this.st = st; this.ctx = ctx;
     this.xs = new Map(experts.map((x) => [x.cid, x])); // le cerveau de chaque compagnie (les dirigeants s'ajoutent à leur premier appel)
     this.buyWhy = null;
+    this.sailWhy = null; this.looked = false; this.probing = false; // recorder 6 : le tour de navire en cours (shipStep)
     const D0 = dateOf(st.t);
     this.data = {
       // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender) ; 3 : voyages, meilleurs
       // voyages et pirates par compagnie (honoursDaily) ; 4 : la route de chaque chemin chaque mois (road, dès la PR 305) ;
       // 5 : les coups du QG stratégique (war) et, chaque mois, la cible de confiance et les jours de tenue de la réputation
-      // (repHold : tenus, en attente après « Semer le doute », dans les 30 jours pour revenir à 100).
-      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 5, companies: st.companies.map((c) => this.companyMeta(c)) },
+      // (repHold : tenus, en attente après « Semer le doute », dans les 30 jours pour revenir à 100) ; 6 : chaque mois, les
+      // départs à vide et leur raison, les attentes, les chargements écartés par le plan, et pour la réputation ce que ses
+      // règles lui ont fait laisser au port (jobs).
+      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 6, companies: st.companies.map((c) => this.companyMeta(c)) },
       months: Object.fromEntries(st.companies.map((c) => [c.id, []])),
       order: [], events: [], ships: [], bids: [], breaks: [], pacts: [], opps: [], threats: [], salons: [], plans: [],
       // Records et hauts faits (recorder 3) : voyages finis par compagnie et par an, les meilleurs voyages, les attaques de pirates.
@@ -148,7 +199,8 @@ class Recorder {
   judged(c) { return !c.bankrupt && !!(c.ai?.leader || this.xs.has(c.id)); }
   month(cid) {
     let m = this.cur.get(cid);
-    if (!m) this.cur.set(cid, (m = { spent: {}, purseIn: 0, purseWhy: null, refused: 0, refusedWhy: {}, planTrips: 0, planCost: 0, counterTrips: 0, idle: 0, laid: 0, days: 0, over: 0, hold: 0, paused: 0, grace: 0, plansTried: {}, plansBought: {} }));
+    if (!m) this.cur.set(cid, (m = { spent: {}, purseIn: 0, purseWhy: null, refused: 0, refusedWhy: {}, planTrips: 0, planCost: 0, counterTrips: 0, idle: 0, laid: 0, days: 0, over: 0, hold: 0, paused: 0, grace: 0, plansTried: {}, plansBought: {},
+      jobs: { looks: 0, paying: 0, waits: 0, refused: {}, lost: {}, lostM: {}, empty: {}, emptyNm: {} } }));
     return m;
   }
   y() { return yr(this.st.t); }
@@ -170,6 +222,50 @@ class Recorder {
   // Un pas du plan pris (payé par la bourse ou gratuit), ou des pas voulus mais refusés : pourquoi (la bourse vide, une
   // promesse de bénéfice en retard qui la ferme, ou un pas plus cher que ce qu'elle a). spendable, sprint et
   // promiseBehind viennent d'être lus par l'originale à la même heure : leurs caches ne bougent pas.
+  // recorder 6. Un chargement que brain.keep écarte, par raison (pour la réputation : pétrole, ☣, marge sur le délai).
+  refusedWhy(x, ship, o) {
+    const B = x.brain, g = o.kind === 'contract' ? o.c.good : o.good;
+    if (B?.kind !== 'reputation') return 'plan rule';
+    if (B.cargoOk && !B.cargoOk(x, g)) return OIL_GOODS.includes(g) ? 'oil' : 'dirty';
+    return o.kind === 'contract' ? 'deadline' : 'plan rule';
+  }
+  onRefused(x, ship, o) {
+    const J = this.month(x.cid).jobs, k = this.refusedWhy(x, ship, o);
+    J.refused[k] = (J.refused[k] || 0) + 1;
+  }
+  // Un regard d'un navire libre (options). Pour la réputation, une sonde : les mêmes chargements sans les règles du plan
+  // (keep, avoidEmbargo, portBlocked, skip), sans rien écrire ni tirer au sort ; quand le meilleur sans règles paie plus
+  // que le meilleur avec, la règle qui l'a écarté et l'argent laissé (l'écart de bénéfice par jour sur ses jours).
+  onOptions(x, ship, opts, orig) {
+    const J = this.month(x.cid).jobs;
+    J.looks++;
+    if (opts[0]?.score > 0) J.paying++;
+    const B = x.brain;
+    if (B?.kind !== 'reputation') return;
+    const free = Object.create(B, { keep: { value: () => true }, avoidEmbargo: { value: () => false }, portBlocked: { value: undefined }, skip: { value: undefined } });
+    let all;
+    this.probing = true;
+    try { x.brain = free; all = orig.call(x, ship); } finally { x.brain = B; this.probing = false; }
+    const p = all[0], have = Math.max(0, opts[0]?.score ?? 0);
+    if (!p || !(p.score > have * 1.01 + 100)) return;
+    let k;
+    this.probing = true;
+    try { k = B.keep && !B.keep(x, ship, p) ? this.refusedWhy(x, ship, p) : null; } finally { this.probing = false; }
+    if (!k) k = (p.kind === 'contract' ? p.c.embargo : isEmbargoedPort(p.to)) ? 'embargo' : 'blocked port';
+    J.lost[k] = (J.lost[k] || 0) + 1;
+    J.lostM[k] = (J.lostM[k] || 0) + (p.score - have) * Math.max(1, p.days);
+  }
+  // La fin d'un tour de navire libre : parti à vide (et pourquoi, et combien de milles), ou resté à quai après avoir regardé.
+  onStep(x, ship, before) {
+    const { st } = this, J = this.month(x.cid).jobs;
+    const left = (before.status === 'port' && ship.status === 'sea') || (!before.plan && !!ship.plan);
+    if (!left) { if (this.looked && ship.status === 'port' && !ship.cargo && !ship.plan) J.waits++; return; }
+    if (ship.cargo || ship.contraband) return;
+    const to = ship.status === 'sea' ? ship.voyage?.to : ship.plan?.to, S = showOf(st);
+    const k = this.sailWhy || (S && showOpen(st) && to === S.port && entriesOf(st, ship.owner).includes(ship.id) ? 'salon' : ship.dark ? 'dark' : 'other');
+    J.empty[k] = (J.empty[k] || 0) + 1;
+    J.emptyNm[k] = (J.emptyNm[k] || 0) + Math.round(this.ctx.distanceInfo(before.from, to)?.nm || 0);
+  }
   onChoose(x, opts, pick) {
     this.seen(x);
     const m = this.month(x.cid);
@@ -567,6 +663,7 @@ class Recorder {
       idle: m.days ? pc(m.idle / m.days) : 0, laid: m.days ? pc(m.laid / m.days) : 0, overDays: m.over,
       spent: per(m.spent), purseIn: M(m.purseIn), purseWhy: m.purseWhy, refused: m.refused, refusedWhy: m.refusedWhy,
       planTrips: m.planTrips, planCost: M(m.planCost), counterTrips: m.counterTrips, plansTried: m.plansTried, plansBought: m.plansBought,
+      ...(m.jobs.looks || Object.keys(m.jobs.empty).length ? { jobs: { ...m.jobs, lostM: Object.fromEntries(Object.entries(m.jobs.lostM).map(([k, v]) => [k, M(v)])) } } : {}),
       stuck: plan ? this.stuckOf(c, plan) : null,
     });
   }
