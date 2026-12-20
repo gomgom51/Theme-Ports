@@ -1641,9 +1641,9 @@ html.no-motion .slot .input.refused { animation: none; }
 .setup-card .chip.vic-pick:not(.active) { background: transparent; border-style: dashed; color: var(--muted); }
 .setup-card .chip.vic-pick.active { color: #fff; }
 .setup-card .chip.vic-pick.active[data-vic="domination"] { background: #b8392f; border-color: #b8392f; }
-/* Réputation : pastille blanche, cerclée d'or épais (l'or de l'étoile) ; le liseré beige fin ne se voyait pas
+/* Réputation : pastille blanche, cerclée d'or épais (l'or du liseré de sa médaille, --vic-edge) ; le liseré beige fin ne se voyait pas
    (demande du propriétaire, 2026-12-20, « bigger, and in gold »). */
-.setup-card .chip.vic-pick.active[data-vic="reputation"] { background: #fff; border-color: var(--star); color: var(--ink); box-shadow: inset 0 0 0 3px var(--star); }
+.setup-card .chip.vic-pick.active[data-vic="reputation"] { background: #fff; border-color: var(--vic-edge); color: var(--ink); box-shadow: inset 0 0 0 3px var(--vic-edge); }
 .setup-card .chip.vic-pick.active[data-vic="legend"] { background: #2459b3; border-color: #2459b3; }
 .setup-card .chip.vic-pick.active[data-vic="shadow"] { background: #5b3a8c; border-color: #5b3a8c; }
 .big-result { font-size: 17px; font-weight: 800; margin: 12px 0; display: flex; align-items: center; gap: 8px; }
