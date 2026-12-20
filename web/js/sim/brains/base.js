@@ -51,7 +51,7 @@ import { canProspect, startProspect } from '../prospect.js';
 import { tankOf } from '../tech.js';
 import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
 import { isSeasonal } from '../ice.js';
-import { deedCount, recordsHeld } from '../honours.js';
+import { deedCount, recordCount } from '../honours.js';
 import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurricanes.js';
 import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
@@ -794,7 +794,7 @@ export class Expert {
   overLimit() {
     const k = this.ships.length - pactRoom(this.c);
     if (k <= 0 || this.retire.keys().length) return;
-    const weak = this.ships.map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0];
+    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s)).map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0];
     if (!weak || weak.y >= this.cutFor(k, weak.y, this.yearProfit() - Math.max(0, weak.y))) return;
     this.retire.add(weak.s.id);
     this.note(`vendra le ${weak.s.name} : au-delà de la limite du pacte, il rapporte moins que la part des actionnaires`);
@@ -1033,7 +1033,8 @@ export class Expert {
   // du jour et sans le courtier, Zafir achetait 87 navires pour en garder 6, la plupart repartis dans l'année.
   improve(budget, ok, wish) {
     const { st } = this;
-    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => ({ s, y: this.shipYearly(s, true) }));
+    // (brain.keepShip : un navire que le plan garde, le seul d'une famille pour « La flotte complète », legend.js)
+    const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup' && !this.brain.keepShip?.(this, s)).map((s) => ({ s, y: this.shipYearly(s, true) }));
     const weak = kept.sort((a, b) => a.y - b.y)[0];
     if (!weak) return null;
     const bar = Math.max(0, weak.y) * this.K.better;
@@ -1131,7 +1132,7 @@ export class Expert {
     for (let lv = 1; lv <= 4; lv++) if (levelOf(c) >= lv) this.mark(`level${lv + 1}`);
     const d = deedCount(c);
     for (let i = 1; i <= d; i++) this.mark(`deed${i}`);
-    const r = recordsHeld(st, this.cid).length;
+    const r = recordCount(st, this.cid); // comptés comme la victoire (« Toutes les escales » pour deux)
     for (let i = 1; i <= r; i++) this.mark(`records${i}`);
     if (c.blacklisted) this.mark('blacklist');
     this.brain.marks?.(this);
@@ -1142,7 +1143,7 @@ export class Expert {
     this.sheet.push({
       y: +this.year().toFixed(2), worth: Math.round(netWorth(st, this.cid) / 1e5) / 10, assets: Math.round(assetWorth(st, this.cid) / 1e5) / 10,
       cash: Math.round(c.cash / 1e5) / 10, debt: Math.round(c.debt / 1e5) / 10, ships: this.ships.length, level: levelOf(c) + 1,
-      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordsHeld(st, this.cid).length,
+      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordCount(st, this.cid),
       path: Math.round(this.progress(c, this.brain.kind) * 100),
       // la bourse du plan (k$) et ce qu'il a payé ce mois-ci, par poste (k$) : « 2 M$ de son mois de 9 M$ pour l'aide »
       purse: Math.round((this.mind.purse || 0) / 1000), spent: Object.fromEntries(Object.entries(this.spent).map(([k, v]) => [k, Math.round(v / 1000)])),

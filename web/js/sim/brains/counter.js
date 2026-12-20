@@ -25,7 +25,7 @@ import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
 import { VICTORY, VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
 import { ownBid, ownBreak } from '../takeover.js';
 import { leaderSay } from '../leadersay.js';
-import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld } from '../honours.js';
+import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld, recordWeight } from '../honours.js';
 import { tenderAt } from '../trade.js';
 import { shipDwt } from '../tech.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
@@ -63,28 +63,32 @@ export function recordNeed(st, id, cid) {
 // Ce qu'un voyage ajoute à un record, dans son unité (une marchandise nouvelle, un appel d'offres remporté, un voyage des
 // glaces, un port nouveau, une livraison à l'heure, le bénéfice de plus qu'un plus gros voyage) : les gestes que compte
 // sim/honours.js, en vrai voyage (cale à moitié pleine et payant, onTripPaid) quand le record le demande. 0 si aucun.
+// Depuis la revue des distinctions (choix du propriétaire 2026-12-20, X1) : Tout ce qui flotte et Le brise-glace ne comptent
+// que les vrais voyages, payants compris (avant : la cale à moitié pleine suffisait ici) ; Toutes les escales compte un port
+// dès qu'on y fait affaire (honours.js onPortDeal : le contrat signé ou la cargaison achetée ici, livrée ou vendue là-bas),
+// sans condition de cale (avant : un voyage à moitié plein vers un port nouveau).
 export function recordUnits(x, ship, o, id) {
   const { st, c } = x, S = hon(c).solid || { goods: {} };
   const g = o.kind === 'contract' ? o.c.good : o.good, qty = o.kind === 'contract' ? o.c.qty : o.qty;
-  const full = qty >= shipDwt(ship) * HONOURS.solidFill;
-  if (id === 'produits') return full && LEGAL_GOODS.includes(g) && !S.goods?.[g] ? 1 : 0;
+  const real = qty >= shipDwt(ship) * HONOURS.solidFill && o.profit > 0;
+  if (id === 'produits') return real && LEGAL_GOODS.includes(g) && !S.goods?.[g] ? 1 : 0;
   if (id === 'ponctuel') return o.kind === 'contract' && st.t + (o.days * 1.15 + 2) * D <= o.c.deadline ? 1 : 0;
   if (id === 'villes') { const t = o.kind === 'trade' && tenderAt(st, o.to, g, c); return t && qty >= t.qty * HONOURS.cityShare ? 1 : 0; }
-  if (id === 'glace') return full && (ICE.has(ship.port) || ICE.has(o.to)) ? 1 : 0;
-  if (id === 'ports') return full && !(c.portsServed || []).includes(o.to) ? 1 : 0;
+  if (id === 'glace') return real && (ICE.has(ship.port) || ICE.has(o.to)) ? 1 : 0;
+  if (id === 'ports') { const done = c.portsServed || []; return (done.includes(ship.port) ? 0 : 1) + (o.to !== ship.port && !done.includes(o.to) ? 1 : 0); }
   if (id === 'coup') return Math.max(0, o.profit - RECORDS.coup.value(st, c));
   return 0;
 }
 // La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
 // ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
-// l'échelle, l'autre est le compte à rebours).
+// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » compte pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
-  if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou « premier arrivé, pour toujours »
+  if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)
   const u = recordUnits(x, ship, o, id);
   if (!(u > 0)) return 0;
   const need = recordNeed(x.st, id, x.cid), left = Math.max(0, need - RECORDS[id].value(x.st, x.c));
-  return Math.min(u, left) / need / VICTORY.legendRecords / 2;
+  return (Math.min(u, left) / need / VICTORY.legendRecords / 2) * recordWeight(id);
 }
 
 // Qui contrer, et avec quel effort ? x.mem.counter = { by, kind, e, record? } ou null.
@@ -105,7 +109,7 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Le record qu'il tient et qu'on approche le plus (pas un record « premier arrivé, pour toujours » : il ne se reprend pas).
+// Le record qu'il tient et qu'on approche le plus (pas « Toutes les escales » complet : personne ne fait plus que 66 ports).
 function recordToBeat(x, by) {
   const held = recordsHeld(x.st, by);
   let id = null, r = -1;

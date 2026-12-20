@@ -14,7 +14,7 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { bookTotal, fleetOverhead, fleetFree } from '../core.js';
 import { pactRoom, cutShare } from '../pact.js';
-import { HONOURS, RECORD_IDS, recordHolder, recordsHeld } from '../honours.js';
+import { HONOURS, RECORD_IDS, FAMILIES, recordHolder, recordsHeld, recordWeight } from '../honours.js';
 import { recordReach } from '../closeness.js';
 import { VICTORY } from '../victory.js';
 import { dateOf } from '../util.js';
@@ -24,7 +24,7 @@ import { shadow } from './shadow.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
-// Les sept familles les moins chères à réunir (La flotte complète).
+// Les sept familles les moins chères à réunir (La flotte complète) ; toutes quand il en faut plus (families).
 const SEVEN = ['divers', 'vrac', 'conteneurs', 'liquide', 'chimique', 'lourd', 'frigo'];
 // Les cales qui ouvrent les dernières marchandises de « Tout ce qui flotte » (gaz, voitures).
 const EXTRA = ['gpl', 'gnl', 'vehicules'];
@@ -38,12 +38,25 @@ export const legend = {
   promise: ['honours', 'profit', 'respect'], // un record compte double dans la promesse « honneurs » (sim/pact.js)
   init(x) { x.mem = { targets: [], planM: null }; },
   denounce: () => false,
-  // Les records visés : les plus à portée, VICTORY.legendRecords plus un. L'Armada seulement quand la flotte en porte les
-  // frais de grande flotte (armadaOk).
+  // Les records visés : les plus à portée, jusqu'à VICTORY.legendRecords plus un, comptés comme la victoire les compte
+  // (« Toutes les escales » pour deux, recordWeight, depuis la revue des distinctions du 2026-12-20). L'Armada seulement quand
+  // la flotte en porte les frais de grande flotte (armadaOk).
   replan(x) {
     const { st, c } = x;
-    const rows = RECORD_IDS.filter((id) => id !== 'armada' || this.armadaOk(x)).map((id) => ({ id, r: recordReach(st, id, c) }));
-    x.mem.targets = rows.sort((a, b) => b.r - a.r).slice(0, VICTORY.legendRecords + 1).map((r) => r.id);
+    const rows = RECORD_IDS.filter((id) => id !== 'armada' || this.armadaOk(x)).map((id) => ({ id, r: recordReach(st, id, c) })).sort((a, b) => b.r - a.r);
+    const out = [];
+    for (let i = 0, n = 0; i < rows.length && n < VICTORY.legendRecords + 1; i++) { out.push(rows[i].id); n += recordWeight(rows[i].id); }
+    x.mem.targets = out;
+  },
+  // Les familles à réunir : les sept moins chères, toutes quand le détenteur en a déjà sept ou plus (le record se prend en
+  // faisant plus que lui, jusqu'à dix : revue des distinctions, X2).
+  families(x) { return recordNeed(x.st, 'familles', x.cid) > SEVEN.length ? FAMILIES : SEVEN; },
+  // La flotte complète visée et pas encore à soi : le seul navire d'une famille ne s'échange pas (un navire ne compte
+  // qu'après HONOURS.solidDays jours dans la flotte, X1 ; base.js improve et overLimit).
+  keepShip(x, s) {
+    if (!this.target(x, 'familles') || recordsHeld(x.st, x.cid).includes('familles')) return false;
+    const f = fam(s.type);
+    return x.ships.filter((o) => fam(o.type) === f).length === 1;
   },
   target(x, id) { return (x.mem.targets || []).includes(id); }, // (une sauvegarde d'avant le 2026-12-19 : rien avant le premier jour)
   // La flotte de L'Armada : la sienne s'il la tient, sinon un navire de plus que le détenteur (HONOURS.armada au moins).
@@ -77,7 +90,7 @@ export const legend = {
   // dernières marchandises, un géant, selon les records visés.
   shipWish(x, type) {
     const f = fam(type);
-    if (this.target(x, 'familles') && SEVEN.includes(f) && !x.ships.some((s) => fam(s.type) === f)) return true;
+    if (this.target(x, 'familles') && this.families(x).includes(f) && !x.ships.some((s) => fam(s.type) === f)) return true;
     if (this.target(x, 'produits') && EXTRA.includes(f) && !x.ships.some((s) => EXTRA.includes(fam(s.type)))) return true;
     return this.target(x, 'coup') && SHIP_TYPES[type].dwt >= GIANT;
   },
@@ -88,9 +101,9 @@ export const legend = {
     const held = recordsHeld(x.st, x.cid), ships = x.ships;
     // La flotte complète : une famille qui manque, à la place d'un doublon quand la flotte est faite.
     if (this.target(x, 'familles') && !held.includes('familles')) {
-      const have = new Set(ships.map((s) => fam(s.type)));
-      const missing = (l) => SEVEN.includes(fam(l.type)) && !have.has(fam(l.type));
-      if (SEVEN.some((f) => !have.has(f))) {
+      const have = new Set(ships.map((s) => fam(s.type))), want = this.families(x);
+      const missing = (l) => want.includes(fam(l.type)) && !have.has(fam(l.type));
+      if (have.size < recordNeed(x.st, 'familles', x.cid)) {
         const twice = x.fleetCount() >= x.shipTarget() ? ships.filter((s) => ships.filter((o) => fam(o.type) === fam(s.type)).length > 1).sort((a, b) => x.shipYearly(a) - x.shipYearly(b))[0] : null;
         if (x.buyPlan(missing, { swap: twice, why: 'familles' })) return;
       }
