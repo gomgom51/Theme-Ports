@@ -644,7 +644,12 @@ last twelve months).
   `vote` (expected tries 1/p, `TAKEOVER.waitDays` between two refusals, `bidDays` for a player's company; never if his
   shareholders refuse even at +100 %); **break**, only for his top spender = `debt` (his debt towards his credit limit,
   at the pace of the gap), `cash` (his price), then `BREAK.graceDays`. A rival part weighs the time to take him out
-  (size and cash together, then the vote or claim), at most the whole game; a rival the company took out itself
+  (size and cash together, then the vote or claim), at most the whole game; where both ways exist, its % is the more
+  advanced way (among those with an end at the company's pace, if any), its length the shorter, its date the sooner, so
+  switching from buy to break no longer jumps; `size` and `cash` are read over three months (today and the weekly net
+  worth readings of both companies; today and the last two monthly cash readings), only today saying the rule is met
+  (the accuracy verdict of 2026-12-20: sole master moved over 5 points in 18.5 % of months, drops from cash 127, size
+  116, buy / break switches 114); a rival the company took out itself
   (bought, broken, dismantled) is road done and weighs the average; one gone without it (bankrupt, bought by another) leaves its road.
   `board` = the board's buying attempts (`pact.buys`) against those needed (the votes' expected tries, one per claim),
   weighing the July meetings it takes to grant them (`PACT.buys` 3 at best a year). The estimate takes them one by

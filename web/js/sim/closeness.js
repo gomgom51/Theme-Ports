@@ -283,15 +283,29 @@ function earnOf(state, c) {
   const a = paceOf(state, c, 'cash'), b = paceOf(state, c, 'assets');
   return a == null && b == null ? null : Math.max(a ?? -Infinity, b ?? -Infinity);
 }
+// Lissé sur trois mois (test de justesse du 2026-12-20 : Seul maître à bord bougeait de plus de 5 points un mois sur
+// cinq, la trésorerie et la taille face à un concurrent montant et descendant avec les navires achetés et les cargaisons).
+// La trésorerie : aujourd'hui et les deux derniers relevés du mois. La taille : aujourd'hui et les relevés hebdomadaires
+// des deux compagnies sur trois mois. Aujourd'hui seul dit si la règle est remplie (done).
+function steadyCash(state, c) {
+  const L = (c.closeLog || []).slice(-2).map((e) => e.v?.cash).filter((x) => x != null);
+  return (liveOf(state, c).cash + L.reduce((a, x) => a + x, 0)) / (1 + L.length);
+}
+function steadyRatio(state, c, r) {
+  const since = state.t - 3 * MONTH, w = (x) => Math.max(TAKEOVER.minWorth, x);
+  const theirs = new Map((r.history || []).filter((e) => e.t > since).map((e) => [e.t, e.nw]));
+  const xs = (c.history || []).filter((e) => e.t > since && theirs.has(e.t)).map((e) => w(e.nw) / w(theirs.get(e.t)));
+  return (sizeRatio(state, c, r) + xs.reduce((a, x) => a + x, 0)) / (1 + xs.length);
+}
 function rivalRoute(state, c, r, level) {
   const t = state.t, gap = (u) => (u != null && u > t ? (u - t) / D : 0);
   const after = Math.max(gap(reprieveOf(state, r)?.until), gap(bidWaitOf(state, c, r.id)));
   const g = growthOf(state, c), gr = growthOf(state, r), best = refGrowth(state);
-  const ratio = Math.max(0.01, sizeRatio(state, c, r));
+  const ratio = Math.max(0.01, steadyRatio(state, c, r)), cashNow = steadyCash(state, c);
   const k = OFFERS.find((x) => takeoverOdds(state, c, r, x).p >= TAKEOVER.aiOdds) ?? TAKEOVER.offerMax, p = takeoverOdds(state, c, r, k).p;
   const price = takeoverPrice(state, r, c, k) + takeoverFee(state, r), cashMine = earnOf(state, c), cashRef = Math.max(TAKEOVER.minWorth, liveOf(state, c).assets) * best; // ce que ses actifs rapporteraient à la plus forte croissance du monde
-  const size = leg('size', { id: r.id, have: Math.log(ratio), need: Math.log(TAKEOVER.size), mine: g == null || gr == null ? null : g - gr, ref: best, done: ratio >= TAKEOVER.size }); // longueur : distancer un concurrent qui ne grandirait pas, à la plus forte croissance (son rythme moins le sien, 0 quand il est le plus rapide, donnait la partie entière)
-  const cash = leg('cash', { id: r.id, have: liveOf(state, c).cash, need: price, mine: cashMine, ref: cashRef });
+  const size = leg('size', { id: r.id, have: Math.log(ratio), need: Math.log(TAKEOVER.size), mine: g == null || gr == null ? null : g - gr, ref: best, done: sizeRatio(state, c, r) >= TAKEOVER.size }); // longueur : distancer un concurrent qui ne grandirait pas, à la plus forte croissance (son rythme moins le sien, 0 quand il est le plus rapide, donnait la partie entière)
+  const cash = leg('cash', { id: r.id, have: cashNow, need: price, mine: cashMine, ref: cashRef });
   const wait = r.human ? TAKEOVER.bidDays : TAKEOVER.voteDays, tries = p > 0 ? 1 / p : Infinity;
   const bid = pendingBid(state, r.id), mineBid = bid?.by === c.id;
   const voteLen = wait + (tries - 1) * (TAKEOVER.waitDays + wait);
@@ -305,7 +319,7 @@ function rivalRoute(state, c, r, level) {
   } else if (breakerOf(state, r)?.c === c) {
     const lim = creditLimit(state, r), dm = paceOf(state, r, 'debt'), lm = paceOf(state, r, 'limit');
     const debt = leg('debt', { id: r.id, have: r.debt || 0, need: lim + 1, mine: dm == null || lm == null ? null : dm - lm, ref: refOf(state, 'debt'), done: overLimit(state, r) }); // longueur : au plus fort rythme d'endettement de la partie (son rythme du jour, souvent lent, donnait la partie entière)
-    const bprice = takeoverPrice(state, r, c, TAKEOVER.offerMin), bcash = leg('cash', { id: r.id, have: liveOf(state, c).cash, need: bprice, mine: cashMine, ref: cashRef });
+    const bprice = takeoverPrice(state, r, c, TAKEOVER.offerMin), bcash = leg('cash', { id: r.id, have: cashNow, need: bprice, mine: cashMine, ref: cashRef });
     const grace = { key: 'claim', id: r.id, frac: 0, days: BREAK.graceDays, len: BREAK.graceDays };
     brk = { legs: [debt, bcash, grace], ready: Math.max(level.days, debt.days, bcash.days), decide: BREAK.graceDays, price: bprice, tries: 1 };
   }
@@ -316,7 +330,7 @@ function rivalRoute(state, c, r, level) {
   // null : les relevés manquent encore (premier mois de partie, ou d'une sauvegarde d'avant la route).
   const why = Number.isFinite(end(pick)) ? null : !Number.isFinite(size.days) && g != null && gr != null ? 'grow'
     : !Number.isFinite(level.days) && g != null ? 'level' : !Number.isFinite(cash.days) && cashMine != null ? 'cash' : !Number.isFinite(tries) ? 'vote' : null;
-  return { ...pick, why };
+  return { ...pick, why, alt: pick === buy ? brk : buy }; // alt : l'autre voie (le % prend la plus avancée des deux)
 }
 // Le temps pour les sortir tous : un par un, du premier prêt au dernier (un vote ou une créance à la fois), la trésorerie
 // de chacun s'ajoutant à celle des précédents, et les tentatives que le conseil accorde (au plus PACT.buys le meilleur,
@@ -351,15 +365,22 @@ function dominationRoad(state, c) {
   // sim/leaders.js, et devenir conquérant : il garde sa route, que lit son changement de cap).
   if (c.blacklisted || (!mayBuy(c) && !c.ai?.leader)) return { frac: 0, pre: 0, eta: Infinity, parts: [level], stuck: { why: c.blacklisted ? 'list' : 'never', ids: [] }, rivals: [], held: R.out, left: R.left.length, level: level.frac };
   const routes = R.left.map((r) => ({ r, ...rivalRoute(state, c, r, level) }));
-  weigh(state, [level, ...routes.flatMap((x) => x.legs)]); // les longueurs, sur tout le chemin
+  weigh(state, [level, ...routes.flatMap((x) => [...x.legs, ...(x.alt?.legs || [])])]); // les longueurs, sur tout le chemin
   // Un concurrent pèse le temps de le sortir (la taille et la trésorerie ensemble, puis le vote ou la créance), au plus la
   // partie entière ; son % mêle ses parts au poids de chacune.
   const F = far(state);
-  const rivals = routes.map(({ r, legs, ready, decide }) => {
-    const sum = legs.reduce((a, l) => a + l.len, 0), last = legs[legs.length - 1];
-    return { key: 'rival', id: r.id, frac: sum > 0 ? legs.reduce((a, l) => a + l.len * l.frac, 0) / sum : 0, days: ready + decide,
-      len: Math.min(F, Math.max(0, ...legs.slice(0, -1).map((l) => l.len)) + last.len),
-      legs: legs.map(({ key, frac, days, len }) => ({ key, frac, days, len })) }; // size, cash, vote (ou debt, cash, claim)
+  // Racheter ou briser : le % prend la voie la plus avancée (parmi celles qui ont une fin à ce rythme, s'il y en a), la
+  // longueur la plus courte, la date la plus proche ; passer d'une voie à l'autre ne fait plus sauter la route (test de
+  // justesse du 2026-12-20 : 114 des 368 chutes de plus de 5 points).
+  const way = (x) => {
+    const sum = x.legs.reduce((a, l) => a + l.len, 0), last = x.legs[x.legs.length - 1];
+    return { frac: sum > 0 ? x.legs.reduce((a, l) => a + l.len * l.frac, 0) / sum : 0, len: Math.min(F, Math.max(0, ...x.legs.slice(0, -1).map((l) => l.len)) + last.len), end: x.ready + x.decide };
+  };
+  const rivals = routes.map((x) => {
+    const both = [x, x.alt].filter(Boolean).map(way), live = both.filter((w) => Number.isFinite(w.end));
+    return { key: 'rival', id: x.r.id, frac: Math.max(...(live.length ? live : both).map((w) => w.frac)), days: x.ready + x.decide,
+      len: Math.min(...both.map((w) => w.len)),
+      legs: x.legs.map(({ key, frac, days, len }) => ({ key, frac, days, len })) }; // size, cash, vote (ou debt, cash, claim) de la voie la plus rapide
   });
   // Un concurrent que la compagnie a sorti (racheté, brisé, démantelé) est un bout de route fait, de la longueur d'un
   // rachat type au meilleur rythme : distancer de TAKEOVER.size, puis le vote (la moyenne des concurrents debout, quand
