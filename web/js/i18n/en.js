@@ -7219,4 +7219,14 @@ export default {
   "Votre dette dépasse votre limite. J'ai déposé une créance. … Je compte les jours.": "Your debt is above your limit. I have filed a claim. … I am counting the days.",
   "Une créance. … Je vends une pièce de la collection, et je rembourse.": "A claim. … I sell one piece of the collection, and I pay back.",
   "Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet Concurrents : ce que vous en tireriez).": "On the blacklist: bought or broken, it would be dismantled (Rivals tab: what you would get from it).",
+  // Faillite d'une compagnie sans navire ni commande, la dette au-delà de sa limite (game.checkEmpty, 0.056)
+  "Vos créanciers sont rassurés : plus de menace de faillite.": "Your creditors are reassured: no more threat of bankruptcy.",
+  "{0} n'a plus de navire et doit plus que sa limite de crédit : faillite le {1} si elle ne se reprend pas.": "{0} has no ships left and owes more than its credit limit: bankrupt on {1} unless it recovers.",
+  "Plus aucun navire, et votre dette ({0}) dépasse votre limite de crédit ({1}) : vos créanciers vous laissent jusqu'au {2}. Achetez ou commandez un navire, ou remboursez jusqu'à la limite ; sinon, ils prendront votre trésorerie, et ce sera la faillite.": "No ships left, and your debt ({0}) is above your credit limit ({1}): your creditors give you until {2}. Buy or order a ship, or repay down to the limit; otherwise they will take your cash, and it will be bankruptcy.",
+  "Vos créanciers ont pris {0} dans votre trésorerie : votre dette revient à votre limite de crédit, pas de faillite.": "Your creditors took {0} from your cash: your debt is back at your credit limit, no bankruptcy.",
+  "{0} est en faillite : plus aucun navire, et une dette au-delà de sa limite de crédit.": "{0} is bankrupt: no ships left, and debt beyond its credit limit.",
+  "Plus aucun navire, et votre dette ({0}) dépasse votre limite de crédit ({1}) : faillite le {2}, sauf si vous achetez ou commandez un navire, ou remboursez jusqu'à la limite.": "No ships left, and your debt ({0}) is above your credit limit ({1}): bankruptcy on {2}, unless you buy or order a ship, or repay down to the limit.",
+  "Faillite le {0}": "Bankruptcy on {0}",
+  "dette {0} · limite {1}": "debt {0} · limit {1}",
+  "C'est votre dernier navire : sans lui, votre dette ({0}) dépasserait votre limite de crédit ({1}). Vous auriez {2} jours pour acheter ou commander un navire, ou rembourser jusqu'à la limite ; sinon, la faillite.": "This is your last ship: without it, your debt ({0}) would be above your credit limit ({1}). You would have {2} days to buy or order a ship, or repay down to the limit; otherwise, bankruptcy.",
 };

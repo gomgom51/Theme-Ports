@@ -316,7 +316,8 @@ balance-measured.
 - **Two doors** ([14](14-rivalry-takeovers.md)): the buyout (weigh 2.5 times the target, an offer of +20 to +100 %, a
   3 % fee per try, the shareholders' vote a week later) and the claim (a rival in debt beyond its credit limit, filed by
   whoever spent the most against it in a year: 30 days to recover, then handed over without vote or fee for its net
-  worth + 20 %, its debts taken on, −10 virtue). A bankruptcy counts too.
+  worth + 20 %, its debts taken on, −10 virtue). A bankruptcy counts too, including a company left with no ship and a
+  debt over its limit for 30 days ([12](12-finance-bank.md), owner 2026-12-20: it used to stay in the game and block the win).
 - **Attempts from the shareholders** ([12](12-finance-bank.md)): each offer or claim uses a buyout attempt, earned by a
   « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by tier), in place of that promise's extra ships.
   Owner: « If you want to buy a company, you need to convince your board first, by delivering. »

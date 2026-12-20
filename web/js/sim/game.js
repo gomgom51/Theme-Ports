@@ -10,7 +10,7 @@ import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, standing, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
@@ -143,7 +143,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
@@ -1059,6 +1059,7 @@ function daily(state, ctx, rng, notes) {
       }
     }
     checkBank(state, ctx, company, notes);
+    checkEmpty(state, company, notes);
     if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
     else if (!company.human) {
       aiDaily(state, ctx, rng, company);
@@ -1203,6 +1204,40 @@ function checkBank(state, ctx, company, notes) {
     news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
     if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite.` });
   }
+}
+
+// Sans navire ni commande, la dette au-delà de la limite de crédit (choix du propriétaire, 2026-12-20 : une compagnie vide
+// restait en jeu, et « Seul maître à bord » ne pouvait plus être gagné). Pour tous, joueurs et ordinateurs (règles 1 et 2) :
+// BANK.emptyDays jours pour s'en sortir (acheter ou commander un navire, rembourser), compte à rebours dans les
+// notifications importantes ; au bout, les créanciers prennent la trésorerie, et la faillite si la dette reste au-delà.
+function checkEmpty(state, company, notes) {
+  if (company.bankrupt) return;
+  const limit = creditLimit(state, company);
+  if (!isEmpty(state, company) || (company.debt || 0) <= limit) {
+    if (company.emptyUntil && company.human) notes.push({ kind: 'info', company: company.id, text: 'Vos créanciers sont rassurés : plus de menace de faillite.' });
+    company.emptyUntil = 0;
+    return;
+  }
+  if (!company.emptyUntil) {
+    company.emptyUntil = state.t + BANK.emptyDays * D;
+    const until = formatDate(company.emptyUntil);
+    news(state, `${company.name} n'a plus de navire et doit plus que sa limite de crédit : faillite le ${until} si elle ne se reprend pas.`, { company: company.id });
+    if (company.human) notes.push({ kind: 'banker', company: company.id, text: `Plus aucun navire, et votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(limit)}) : vos créanciers vous laissent jusqu'au ${until}. Achetez ou commandez un navire, ou remboursez jusqu'à la limite ; sinon, ils prendront votre trésorerie, et ce sera la faillite.` });
+    return;
+  }
+  if (state.t < company.emptyUntil) return;
+  // L'échéance : les créanciers prennent ce qu'il y a en caisse, jusqu'à ramener la dette à la limite.
+  const pay = Math.min(Math.max(0, company.cash), company.debt - limit);
+  if (pay > 0) { company.cash -= pay; company.debt -= pay; }
+  company.emptyUntil = 0;
+  if (company.debt <= limit) {
+    if (company.human) notes.push({ kind: 'info', company: company.id, text: `Vos créanciers ont pris ${money(pay)} dans votre trésorerie : votre dette revient à votre limite de crédit, pas de faillite.` });
+    return;
+  }
+  company.bankrupt = true;
+  onEliminated(state, company);
+  news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
+  if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite : plus aucun navire, et une dette au-delà de sa limite de crédit.` });
 }
 
 export function recordHistory(state) {
