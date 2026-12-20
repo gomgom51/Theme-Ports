@@ -81,7 +81,7 @@ export function recordUnits(x, ship, o, id) {
 }
 // La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
 // ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
-// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » compte pour deux (recordWeight, comme la victoire).
+// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
   if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)

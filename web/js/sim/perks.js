@@ -29,6 +29,8 @@ export const PERKS = {
   contracts: 0.03, // Réglé comme une horloge : fret de chaque contrat en plus
   portFees: 1,     // Toutes les escales : part des droits de port en moins (1 : plus aucun)
   yard: 0.2,       // La flotte complète : part du délai de livraison des chantiers en moins
+  // Tout l'avenir à bord (proposé au propriétaire le 2026-12-20, retenu sans autre choix de sa part ; non mesuré).
+  future: 0.2,     // Tout l'avenir à bord : fret des contrats d'avenir en plus
   // Méfaits
   gangPay: 0.15,   // Menace mondiale : paie des gangs en plus (colis discrets, affaires noires)
   conceal: 1,      // Le passeur : crans de discrétion en plus à la douane
@@ -72,8 +74,10 @@ export const freeShips = (state, cid) => (holdsRecord(state, cid, 'armada') ? PE
 export const tenderPayK = (state, cid) => (holdsRecord(state, cid, 'villes') ? 1 + PERKS.tenderPay : 1);
 // Main tendue : une aide d'urgence payée PERKS.aidPay de son coût, au lieu de la part de l'appel (contract.charity.share).
 const aidK = (state, cid, contract) => (contract?.charity?.share && hasDeed(state?.companies?.[cid], 'aide') ? PERKS.aidPay / contract.charity.share : 1);
-// Le coup de l'année (affaires en or), Réglé comme une horloge (tous les contrats), Main tendue (aides) : fret ×, fixé à la signature.
-export const contractK = (state, cid, contract) => (holdsRecord(state, cid, 'ponctuel') ? 1 + PERKS.contracts : 1) * (contract?.golden && holdsRecord(state, cid, 'coup') ? 1 + PERKS.golden : 1) * aidK(state, cid, contract);
+// Le coup de l'année (affaires en or), Réglé comme une horloge (tous les contrats), Tout l'avenir à bord (contrats d'avenir),
+// Main tendue (aides) : fret ×, fixé à la signature.
+export const contractK = (state, cid, contract) => (holdsRecord(state, cid, 'ponctuel') ? 1 + PERKS.contracts : 1) * (contract?.golden && holdsRecord(state, cid, 'coup') ? 1 + PERKS.golden : 1)
+  * (contract?.future && holdsRecord(state, cid, 'avenir') ? 1 + PERKS.future : 1) * aidK(state, cid, contract);
 // Le brise-glace, « Maître du Nord » : les navires de classe glace de son détenteur passent le passage du Nord-Est comme
 // s'il n'y avait pas de glace (sim/ice.js ; fixé au départ sur le voyage, voyage.polar).
 export const polarPass = (state, cid) => holdsRecord(state, cid, 'glace');

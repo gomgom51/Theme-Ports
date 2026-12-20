@@ -1350,13 +1350,13 @@ function greenTag(company, c) {
   return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers votre port d'attache rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
 }
 
-// Records « Réglé comme une horloge » et « Le coup de l'année » (sim/perks.js) : contrat mieux payé (compris dans le prix affiché).
-// Haut fait « Main tendue » : une aide d'urgence payée au prix plein.
+// Records « Réglé comme une horloge », « Le coup de l'année » et « Tout l'avenir à bord » (sim/perks.js) : contrat mieux
+// payé (compris dans le prix affiché). Haut fait « Main tendue » : une aide d'urgence payée au prix plein.
 function honourPayTag(state, company, c) {
   const k = contractK(state, company.id, c);
   if (k === 1) return null;
   if (c.charity && hasDeed(company, 'aide')) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
-  return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
+  return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)} ; « Tout l'avenir à bord », les contrats d'avenir +${pctOf(PERKS.future)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
 }
 // Transporteur de confiance (sim/clients.js) : à réputation 90 ou plus, chaque chargeur paie un peu plus (compris dans le prix affiché).
 function trustedTag(company, c) {

@@ -18,7 +18,7 @@ import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { TAKEOVER } from '../sim/takeover.js';
-import { RECORD_IDS } from '../sim/honours.js';
+import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
@@ -72,7 +72,7 @@ const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
-  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
+  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);

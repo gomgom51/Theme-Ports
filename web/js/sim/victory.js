@@ -5,7 +5,8 @@
 //                       endetté, sim/takeover.js) ou en faillite. Une compagnie de la liste noire compte comme les autres :
 //                       rachetée, elle est démantelée (choix du propriétaire 2026-12-20).
 //  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3.
-//  Légendaire         : détenir cinq des huit records en même temps.
+//  Légendaire         : détenir cinq records en même temps (sur neuf ; « Toutes les escales » et « Tout l'avenir à bord »
+//                       comptent pour deux, sim/honours.js recordCount).
 //  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
 //                       propriétaire 2026-12-10), et l'ordre des mers tombé à 10 puis tenu six mois (tout le monde
 //                       prévenu ; au-dessus de 10, le compte repart de zéro) : la compagnie qui l'a le plus fait descendre
@@ -15,7 +16,7 @@
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { deedCount, recordCount, RECORD_IDS } from './honours.js';
+import { deedCount, recordCount, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
@@ -44,7 +45,7 @@ export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${dec(TAKEOVER.size, 1)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
-  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps cinq des huit records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois. « Toutes les escales » compte pour deux.`; } },
+  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois. ${doublesNote()}`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
@@ -99,7 +100,7 @@ export function victoryProgress(state, company, kind) {
         : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
   } else if (kind === 'legend') {
-    const n = recordCount(state, company.id); // « Toutes les escales » compte pour deux
+    const n = recordCount(state, company.id); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
     const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
     parts = [
       part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),

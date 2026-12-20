@@ -842,6 +842,7 @@ function deliverContract(state, ship, rng, notes) {
   const st = shipTrack(state, ship), tr = lastTrip(state, ship);
   if (tr && tr.rev == null) {
     tr.rev = Math.round(pay);
+    tr.qty ??= c.qty; // voyage parti avant que les voyages gardent leurs tonnes (record « Tout l'avenir à bord »)
     if (!c.charity && !isEmbargoed(c.from) && !isEmbargoed(c.to)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
     onTripPaid(company, tr); // ce qui compte pour les records
   }
