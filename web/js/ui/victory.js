@@ -46,6 +46,8 @@ const STUCK = {
   grow: { text: 'doit grandir plus vite que ses rivaux', each: (n) => `${n} grandit au moins aussi vite.`, rule: () => `Pour racheter un concurrent, il faut peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette.` },
   level: { text: 'doit grandir', rule: () => ['Sa valeur nette n\'a pas monté sur ses douze derniers mois.', `Les rachats s'ouvrent au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).`] },
   cash: { text: 'doit mettre de l\'argent de côté', each: (n) => `${n} : pas de quoi payer son rachat.`, rule: () => 'Sa trésorerie et ses actifs n\'ont pas monté sur ses douze derniers mois.' },
+  list: { text: 'sur la liste noire', rule: () => 'Sur la liste noire, une compagnie ne rachète ni ne brise personne.' },
+  never: { text: 'ne rachète personne', rule: () => 'Parmi les compagnies de l\'ordinateur, seules les conquérantes rachètent ou brisent leurs concurrents.' },
   vote: { text: 'leurs actionnaires refusent', each: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.` },
 };
 function etaEl(state, c, kind, p) {

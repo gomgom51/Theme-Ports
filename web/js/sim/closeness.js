@@ -26,7 +26,7 @@ import { assetWorth, netWorth, levelOf, infamyTotal, repCap, creditLimit } from 
 import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead, shadowReady, setRoad } from './victory.js';
-import { TAKEOVER, BREAK, OFFERS, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
+import { TAKEOVER, BREAK, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordSolid, stealFloor, DEEDS, DEED_IDS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, familyIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
@@ -153,12 +153,10 @@ function weigh(state, legs) {
   const tot = legs.reduce((a, l) => a + l.len, 0);
   return tot > 0 ? legs.reduce((a, l) => a + l.len * l.frac, 0) / tot : 0;
 }
-// Le % d'un chemin, en groupes de parts { legs, k } (k parts sur n suffisent : cinq records sur huit ; sans k, toutes) :
-// pour chaque groupe, la somme des k plus petits restes (longueur × ce qui reste) sur celle des k plus courtes longueurs.
-// Continu : une part qui en dépasse une autre ne fait pas sauter le % (les cinq plus proches changeaient d'un mois à
-// l'autre, test de justesse du 2026-12-20), et il ne monte qu'avec les parts. pre : sans le compte à rebours (hold).
-function scale(state, groups) {
-  weigh(state, groups.flatMap((g) => g.legs));
+// La part faite de la route, chaque part à sa longueur commune (au meilleur rythme de la partie). Par groupes { legs, k }
+// (k parts sur n suffisent : cinq records sur huit ; sans k, toutes) : les k plus petits restes (longueur × ce qui
+// reste) sur les k plus courtes longueurs, continu quand une part en dépasse une autre. pre : sans le compte à rebours.
+function share(groups) {
   const low = (xs, k) => xs.sort((a, b) => a - b).slice(0, k).reduce((a, x) => a + x, 0);
   let rest = 0, full = 0, rest0 = 0, full0 = 0;
   for (const { legs, k = legs.length } of groups) {
@@ -166,10 +164,19 @@ function scale(state, groups) {
     rest += r; full += f;
     if (legs.some((l) => l.key !== 'hold')) { rest0 += r; full0 += f; }
   }
-  return { frac: full > 0 ? 1 - rest / full : 0, pre: full0 > 0 ? 1 - rest0 / full0 : 0 };
+  return { p: full > 0 ? 1 - rest / full : 0, p0: full0 > 0 ? 1 - rest0 / full0 : 0 };
 }
-// Les k parts au plus petit reste (celles que lit le %), dans l'ordre.
-const leastLeft = (legs, k) => [...legs].sort((a, b) => a.len * (1 - a.frac) - b.len * (1 - b.frac)).slice(0, k);
+// Le % d'un chemin, en temps (test de justesse du 2026-12-20 : la part faite seule passait 75 % pour des compagnies à
+// deux ou trois ans de la victoire, ou bloquées ; 21 fois pour une victoire) : la route faite, en jours (p × T, T : la
+// route entière au meilleur rythme de la partie, ses parts enchaînées comme la règle les enchaîne), sur elle plus le
+// temps qu'il reste à la compagnie à son rythme (eta ; jamais à ce rythme : la partie entière). Il monte quand une part
+// avance et quand le temps qui reste baisse ; à 75 %, il reste le tiers de la route faite. 0 au départ, 1 à la victoire.
+function timePct(state, p, T, eta) {
+  const done = p * T, left = Math.min(far(state), eta);
+  return done + left > 0 ? done / (done + left) : 0;
+}
+// Les k plus courtes longueurs, la k-ième (k parts sur n, faites ensemble).
+const kth = (legs, k) => [...legs].map((l) => l.len).sort((a, b) => a - b)[Math.min(k, legs.length) - 1] ?? 0;
 // Les n parts les plus proches dans le temps (puis les plus avancées) : celles que la compagnie fera d'abord.
 const nearest = (legs, n) => [...legs].sort((a, b) => a.days - b.days || b.frac - a.frac).slice(0, n);
 const latest = (legs) => Math.max(0, ...legs.map((l) => l.days));
@@ -202,8 +209,9 @@ function levelLeg(state, c, want) {
 // « Compagnie légendaire » : les cinq records les plus proches, puis le compte à rebours.
 function legendRoad(state, c) {
   const all = RECORD_IDS.map((id) => recordLeg(state, c, id)), top = nearest(all, VICTORY.legendRecords), hold = holdLeg(state, c, 'legend');
-  const S = scale(state, [{ legs: all, k: VICTORY.legendRecords }, { legs: [hold] }]);
-  return { ...S, eta: latest(top) + hold.days, parts: [...leastLeft(all, VICTORY.legendRecords), hold],
+  weigh(state, [...all, hold]);
+  const S = share([{ legs: all, k: VICTORY.legendRecords }, { legs: [hold] }]), T = kth(all, VICTORY.legendRecords), eta = latest(top) + hold.days;
+  return { frac: timePct(state, S.p, T + hold.len, eta), pre: timePct(state, S.p0, T, latest(top)), eta, parts: [...top, hold],
     records: all.map((l) => ({ id: l.id, frac: l.frac, days: l.days })), held: all.filter((l) => recordHolder(state, l.id)?.holder === c.id).length };
 }
 // « La plus respectée » : le niveau, les cinq hauts faits les plus proches, la réputation vers 100 (le plafond monte d'un
@@ -215,8 +223,10 @@ function repRoad(state, c) {
   const r = leg('rep', { have: rep, need: 100, from: 50, mine: paceOf(state, c, 'rep'), ref: refOf(state, 'rep'), done: !!c.repHold });
   if (!c.repHold) { const mine = paceOf(state, c, 'rep'); r.days = rep >= cap - 0.5 ? 0 : mine > 0 ? (cap - rep) / mine : Infinity; }
   const hold = holdLeg(state, c, 'reputation');
-  const S = scale(state, [{ legs: [level] }, { legs: deeds, k: VICTORY.repDeeds }, { legs: [r] }, { legs: [hold] }]);
-  return { ...S, eta: Math.max(level.days, r.days, latest(top)) + hold.days, parts: [level, ...leastLeft(deeds, VICTORY.repDeeds), r, hold], done: deedCount(c) };
+  weigh(state, [level, ...deeds, r, hold]);
+  const S = share([{ legs: [level] }, { legs: deeds, k: VICTORY.repDeeds }, { legs: [r] }, { legs: [hold] }]);
+  const T = Math.max(level.len, kth(deeds, VICTORY.repDeeds), r.len), before = Math.max(level.days, r.days, latest(top));
+  return { frac: timePct(state, S.p, T + hold.len, before + hold.days), pre: timePct(state, S.p0, T, before), eta: before + hold.days, parts: [level, ...top, r, hold], done: deedCount(c) };
 }
 // « La flotte fantôme » : l'infamie vers la liste noire, les missions vers ✮4 dans chaque pays, l'ordre des mers vers sa
 // ligne (la jauge du monde : son rythme, ou la plus forte traction d'une compagnie moins la remontée du mois), puis le
@@ -229,7 +239,10 @@ function shadowRoad(state, c) {
   const order = leg('order', { have: ORDER.rest - v, need: ORDER.rest - VICTORY.shadowOrder, mine, ref: Math.max(mine || 0, pull), done: v <= VICTORY.shadowOrder });
   const hold = holdLeg(state, c, 'shadow'), parts = [list, ...stars, order, hold];
   const behind = hold.frac > 0 && shadowLead(state, c).frac < 1;
-  return { frac: weigh(state, parts), eta: behind ? Infinity : Math.max(list.days, order.days, latest(stars)) + hold.days, parts, family: familyIn(c).length };
+  weigh(state, parts);
+  const S = share([{ legs: [list, ...stars, order] }, { legs: [hold] }]), T = Math.max(list.len, order.len, ...stars.map((l) => l.len));
+  const before = Math.max(list.days, order.days, latest(stars)), eta = behind ? Infinity : before + hold.days;
+  return { frac: timePct(state, S.p, T + hold.len, eta), pre: timePct(state, S.p0, T, before), eta, parts, family: familyIn(c).length };
 }
 
 // « Seul maître à bord » : pour chaque concurrent debout, le chemin le plus court pour le sortir de la course.
@@ -251,7 +264,7 @@ function rivalRoute(state, c, r, level) {
   const ratio = Math.max(0.01, sizeRatio(state, c, r));
   const k = OFFERS.find((x) => takeoverOdds(state, c, r, x).p >= TAKEOVER.aiOdds) ?? TAKEOVER.offerMax, p = takeoverOdds(state, c, r, k).p;
   const price = takeoverPrice(state, r, c, k) + takeoverFee(state, r), cashMine = earnOf(state, c), cashRef = Math.max(TAKEOVER.minWorth, liveOf(state, c).assets) * best; // ce que ses actifs rapporteraient à la plus forte croissance du monde
-  const size = leg('size', { id: r.id, have: Math.log(ratio), need: Math.log(TAKEOVER.size), mine: g == null || gr == null ? null : g - gr, ref: Math.max(0, best - Math.max(0, gr ?? 0)), done: ratio >= TAKEOVER.size });
+  const size = leg('size', { id: r.id, have: Math.log(ratio), need: Math.log(TAKEOVER.size), mine: g == null || gr == null ? null : g - gr, ref: best, done: ratio >= TAKEOVER.size }); // longueur : distancer un concurrent qui ne grandirait pas, à la plus forte croissance (son rythme moins le sien, 0 quand il est le plus rapide, donnait la partie entière)
   const cash = leg('cash', { id: r.id, have: liveOf(state, c).cash, need: price, mine: cashMine, ref: cashRef });
   const wait = r.human ? TAKEOVER.bidDays : TAKEOVER.voteDays, tries = p > 0 ? 1 / p : Infinity;
   const bid = pendingBid(state, r.id), mineBid = bid?.by === c.id;
@@ -307,6 +320,10 @@ function dominationRoad(state, c) {
   const R = dominationRivals(state, c), level = levelLeg(state, c, TAKEOVER.minLevel);
   if (!R.counted.length) return { frac: 0, eta: Infinity, parts: [level], rivals: [], held: 0, left: 0, level: level.frac };
   if (!R.left.length) return { frac: 1, eta: 0, parts: [{ key: 'rivals', id: null, frac: 1, days: 0, len: 1 }], rivals: [], held: R.out, left: 0, level: 1 };
+  // Qui ne peut ni racheter ni briser (sim/takeover.js mayBuy) n'a pas de route : 0 et pas de date. Sur la liste noire ;
+  // ou une compagnie de l'ordinateur qui n'est pas conquérante et ne le deviendra pas (un dirigeant peut changer de plan,
+  // sim/leaders.js, et devenir conquérant : il garde sa route, que lit son changement de cap).
+  if (c.blacklisted || (!mayBuy(c) && !c.ai?.leader)) return { frac: 0, pre: 0, eta: Infinity, parts: [level], stuck: { why: c.blacklisted ? 'list' : 'never', ids: [] }, rivals: [], held: R.out, left: R.left.length, level: level.frac };
   const routes = R.left.map((r) => ({ r, ...rivalRoute(state, c, r, level) }));
   weigh(state, [level, ...routes.flatMap((x) => x.legs)]); // les longueurs, sur tout le chemin
   // Un concurrent pèse le temps de le sortir (la taille et la trésorerie ensemble, puis le vote ou la créance), au plus la
@@ -329,7 +346,6 @@ function dominationRoad(state, c) {
   if (Number.isFinite(S.left) && Number.isFinite(S.need) && S.need > 0) {
     parts.push({ key: 'board', id: null, frac: clamp01(S.left / S.need), days: S.board, len: Math.min(F, (S.need / Math.max(...PACT.buys)) * 365) });
   }
-  const tot = parts.reduce((a, l) => a + l.len, 0);
   // Pas de date à ce rythme : pourquoi (stuck.why, « grow » d'abord, sinon la raison du premier concurrent bloqué ;
   // « cash » aussi quand chacun se rachète seul mais que la trésorerie ne grossit pas pour payer le suivant) et les
   // concurrents en cause (stuck.ids). null : une date existe, ou les relevés manquent encore.
@@ -337,7 +353,15 @@ function dominationRoad(state, c) {
   const why = Number.isFinite(S.t) ? null : !late.length ? (earnOf(state, c) != null ? 'cash' : null)
     : late.some((x) => x.why === 'grow') ? 'grow' : late.find((x) => x.why)?.why ?? null;
   const ids = late.filter((x) => x.why === why).map((x) => x.r.id);
-  return { frac: tot > 0 ? parts.reduce((a, l) => a + l.len * l.frac, 0) / tot : 0, eta: S.t, parts, stuck: why ? { why, ids } : null,
+  // La route entière au meilleur rythme : le niveau, la taille (ou la dette) de chacun en même temps, la trésorerie de
+  // chacun l'une après l'autre (elle s'additionne), les tentatives du conseil ; puis chaque vote (ou créance) l'un après
+  // l'autre, et ceux qu'elle a déjà sortis.
+  const firstOf = (x) => (x.legs.length > 1 ? x.legs[0].len : 0), cashOf = (x) => (x.legs.length > 2 ? x.legs[1].len : 0);
+  const board = parts.find((x) => x.key === 'board')?.len ?? 0;
+  const T = Math.max(level.len, board, ...routes.map(firstOf), routes.reduce((a, x) => a + cashOf(x), 0))
+    + routes.reduce((a, x) => a + x.legs[x.legs.length - 1].len, 0) + each * mine.length;
+  const frac = timePct(state, share([{ legs: parts }]).p, T, S.t);
+  return { frac, pre: frac, eta: S.t, parts, stuck: why ? { why, ids } : null,
     rivals: parts.filter((x) => x.key === 'rival').map((x) => ({ id: x.id, frac: x.frac, days: x.days })), held: R.out, left: R.left.length, level: level.frac };
 }
 

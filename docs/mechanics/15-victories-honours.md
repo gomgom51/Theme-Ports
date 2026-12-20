@@ -578,18 +578,31 @@ Each victory is cut into **parts**, each a value of the game going from where it
   Their reference is the best average growth of a company since its oldest weekly reading (once it is 6 months old;
   before, the best of the last 12 months): a long average barely moves from month to month.
 
-**The %** (`frac`) = the share of the road done, each part weighing its length: it rises as soon as a part moves.
-Where k parts of n are enough (5 records of 8, 5 deeds of 8), that group counts the sum of its k smallest remainders
-(length × what is left) over the sum of its k shortest lengths: the % stays continuous when one part overtakes another.
-`pre` is the same % without the countdown (`beforeClock`).
+**The %** (`frac`) is a share of time: the road done over the road done plus the time left to the company,
+`p·T / (p·T + eta)`.
+- `p` = the share of the road done, each part at its common length (`len`). Where k parts of n are enough (5 records
+  of 8, 5 deeds of 8), that group counts its k smallest remainders over its k shortest lengths, so it stays continuous
+  when one part overtakes another.
+- `T` = the whole road at the game's best pace, its parts chained as the rule chains them: parts together, the longest;
+  5 of 8, the fifth shortest; the countdown after; for sole master, the level, each rival's size (or debt) and the
+  board's attempts together, every rival's cash one after the other, then each vote or claim.
+- `eta` = the time left at the company's own pace (below), the whole game when there is none.
+So the % rises when a part moves and when the time left falls, and falls when the company stalls. At 75 % the time
+left is a third of the road done; 0 at the start, 100 at the win. `pre` = the same % without the countdown
+(`beforeClock`). A company that can never buy or break (blacklisted, or a computer company that is not a conqueror
+and has no leader who could switch plan) has no sole master road: 0, no estimate (« sur la liste noire », « ne rachète
+personne »).
 **Accuracy test (2026-12-20, 8 leaders' games, 12 years, `tools/analysis/accuracy.mjs` on PR 302):** office level,
 deeds and countdowns were estimated right (real ÷ estimate ≈ 1.0); both winners ranked first on that path's % 12 and 6
-months before winning; 3 months out both estimates were right. It also found three faults, fixed since: board
-attempts counted a year early; the 5 nearest records or deeds were picked again each month (legend and respect % moved
-more from that than from progress); money lengths followed today's best growth. A part with no pace for 12 months was
-done later in under 10 % of cases for records, deeds, rivals and reputation (42 % for office level; none for stars,
-list and order), so « pas à ce rythme » stays: the best pace seen in the game would also have been 2× too fast for
-rivals and 6-7× for records and reputation.
+months before winning; 3 months out both estimates were right. It also found what this section fixes: the % was the
+share done alone, so companies two or three years from a win, or stalled on their last part, passed 75 % (21 first
+crossings for one win; Amani at 89 % two years before her legend win), and the owner refused to move the warnings
+instead (« Your solution is to cut the alarms relying on your % estimate rather than fix your shit »); board attempts
+counted a year early; the 5 nearest records or deeds were picked again each month; money lengths followed today's best
+growth, and a rival growing as fast as the best weighed the whole game; three computer leaders off the conqueror plan
+had a sole master road. A part with no pace for 12 months was done later in under 10 % of cases for records, deeds,
+rivals and reputation (42 % for office level; none for stars, list and order), so « pas à ce rythme » stays: the best
+pace seen in the game would also have been 2× too fast for rivals and 6-7× for records and reputation.
 **The estimate** (`eta`, days; `null` = not at the company's pace) chains the parts' times the way the rule does: parts
 needed together, the longest; five of eight, the fifth shortest; the countdown after. The victory page shows it beside
 each company's % (« ≈ 8 mois », « ≈ 3 ans », « après la date limite », « pas à ce rythme »; title: at the pace of its
