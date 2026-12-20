@@ -2,6 +2,7 @@
 // et ce qui s'y rattache (hauts faits, records, méfaits ; concurrents et classement dans panels.js).
 import { h, date, money, num, pctOf, dec, confirmBox, oddsText } from './dom.js';
 import { logoBadge } from './logos.js';
+import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth, imageValue, infamyTotal } from '../sim/core.js';
@@ -217,9 +218,10 @@ function armadaProgress(state, me, rec, bar, who = []) {
 export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', { title: D.perkMore || null }, [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
 // Le but d'une distinction, en une ligne (texte `text`) ; le détail au survol (`more`), et un mot à survoler (`term` : la
 // liste des ports arctiques de « Le brise-glace », par exemple).
+// Phrase et mot traduits avant la coupe : en anglais, les morceaux d'avant et d'après le mot n'ont pas de clé à eux.
 export function goalLine(D) {
-  const t = D.text, T = D.term, at = T ? t.indexOf(T.word) : -1;
-  const parts = at < 0 ? [t] : [t.slice(0, at), h('span.honour-term', { title: T.tip }, T.word), t.slice(at + T.word.length)];
+  const t = tr(D.text), T = D.term, w = T && tr(T.word), at = T ? t.indexOf(w) : -1;
+  const parts = at < 0 ? [t] : [t.slice(0, at), h('span.honour-term', { title: T.tip }, w), t.slice(at + w.length)];
   return h('div.small.honour-goal', { title: D.more || null }, parts);
 }
 // L'image des distinctions tenues (sim/honours.js IMAGE), en argent : ce qu'elles ajoutent à votre valeur nette (choix du
