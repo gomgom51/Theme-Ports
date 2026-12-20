@@ -77,7 +77,7 @@ export const MOVES = {
     line: 'Des points de chance en moins au vote de sa prochaine offre de rachat.' },
   contact: { name: 'Faire tomber un contact', icon: '🗡', path: 'shadow', official: ['argent', 'navire', 'hautfait'], under: ['etoile', 'argent', 'infamie'],
     line: 'Une étoile de gang de moins ; son compte à rebours attend qu\'il la regagne.' },
-  frapper: { name: 'Frapper ses affaires', icon: '💥', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
+  frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
 };
 // Le coup qui vise chaque chemin de victoire.
@@ -93,10 +93,10 @@ export const RES = {
   fidelite: { name: 'La fidélité d\'un chargeur', icon: '📦' },
   vertu: { name: 'Vertu', icon: '💚' },
   infamie: { name: 'Infamie', icon: '🕳' },
-  mefait: { name: 'Un méfait en gage', icon: '🗝', pawn: 'evil' },
+  mefait: { name: 'Un méfait en gage', icon: '🕴', pawn: 'evil' },
   etoile: { name: 'Une étoile de gang', icon: '✮' },
   usure: { name: 'L\'usure d\'un navire', icon: '🔧' },
-  equipage: { name: 'L\'expérience d\'un équipage', icon: '🎓' },
+  equipage: { name: 'L\'expérience d\'un équipage', icon: '🧔' },
 };
 // Les défenses (une à la fois par sorte, pour un an) : ce qu'elles couvrent.
 export const DEFENCES = {
@@ -401,10 +401,10 @@ export function launchWar(state, rng, byId, plan) {
   (state.war ??= []).push(m);
   // Règle n° 1 : la cible est prévenue aujourd'hui ; un coup officiel porte le nom de l'attaquant (et passe aux nouvelles).
   const names = f.payers.map((id) => state.companies[id].name);
-  const who = names.length > 1 ? `${names[0]} et ${names[1]}` : names[0];
   if (plan.route === 'official') {
-    news(state, `${who} : « ${M.name} » contre ${tg.name}.`, { company: byId, kind: 'event' });
-    queue(state, tg, 'threat', `QG stratégique : ${who} joue « ${M.name} » contre vous. ${effect}${todo ? ` ${todo}` : ''}`, { warId: m.id });
+    const more = todo ? ` ${todo}` : '';
+    news(state, names.length > 1 ? `${names[0]} et ${names[1]} : « ${M.name} » contre ${tg.name}.` : `${names[0]} : « ${M.name} » contre ${tg.name}.`, { company: byId, kind: 'event' });
+    queue(state, tg, 'threat', names.length > 1 ? `QG stratégique : ${names[0]} et ${names[1]} jouent « ${M.name} » contre vous. ${effect}${more}` : `QG stratégique : ${names[0]} joue « ${M.name} » contre vous. ${effect}${more}`, { warId: m.id });
   } else {
     queue(state, tg, 'threat', `Rumeurs : quelqu'un joue « ${M.name} » contre vous. ${effect}${todo ? ` ${todo}` : ''} Un informateur peut dire qui.`, { warId: m.id });
   }

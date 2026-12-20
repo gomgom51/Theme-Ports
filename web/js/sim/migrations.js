@@ -199,7 +199,6 @@ function fillDefaults(state) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
     c.voteMalus ??= null; c.doubt ??= null; c.warHit ??= null;
-    if (c.pact) c.pact.lent ??= 0; // places de navire cédées jusqu'à la réunion (sim/pact.js)
   }
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   for (const c of state.contracts) { c.giant ??= null; c.giantPay ??= false; } // cargaison géante : son géant, prime de grand volume (sim/economy.js GIANT)
@@ -285,7 +284,7 @@ function fillDefaults(state) {
     if (i >= 0) P.bank = ceilings[i];
     P.ceilings = 2;
   }
-  for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pirateHunt ??= null; } // rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
+  for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);
