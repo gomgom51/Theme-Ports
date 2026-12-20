@@ -128,7 +128,8 @@ before `techShow`.
   parade, the last part of the gala: the jury still rates every ship, names its favourite and the Pavillon d'honneur
   (the win counts for « Grand pavois »), but the winners stay at the quay. Virtue then: the winners keep
   `keep.winners` (0) of their marks' virtue, the others `keep.others` (1), and the Pavillon's +2 is lost (`res.share`,
-  `res.lost`), and so is its trust line. Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
+  `res.lost`); its trust line stays (owner, 2026-12-20: « They do not lose virtue. However, they do not win it either.
+  Only the trust gets credited. And the order gauge is affected negatively. »). Shown before paying: that effect, the order of the seas dropping `ORDER.moves.fireship` (8, counted as
   the sender's pull, shadow victory), and the odds of being caught, `caught` (25 %) × the customs slide of the order
   of the seas (`orderK(state, 'customs')`: ×0.5 lawless, ×1.4 controlled; at most 90 %), fixed on the day it is sent.
   Caught → the parade goes on, the sender is named in the news, loses `virtue` (6, source « scandales ») and pays a
@@ -700,6 +701,10 @@ above say how the code does it). Keep them up to date with the code like the res
 - **Trust for the Pavillon d'honneur** (Clement 2026-12-19, 20:54 UTC): « Could the winner of the boat gala actually
   win respect points, meaning virtue and trust? » Picked on his card (20:57 UTC) « +3 trust target for a year », over a
   one-off +2 trust (fades within a few deliveries) and virtue only. Not balance-tested.
+- **Blocked parade** (Clement 2026-12-20, 01:30 UTC, answering the virtue card in words): « They do not lose virtue.
+  However, they do not win it either. Only the trust gets credited. And the order gauge is affected negatively. » So
+  the winners gain no show virtue (`keep.winners` 0, as built), keep the Pavillon's trust line, and the order of the
+  seas drops by 8 as built; the other entrants keep their marks' virtue (`keep.others` 1, unchanged).
 - **Reminder a month before** (Clement 2026-12-19, 14:56 UTC): « make the salon du bateau as an opportunity 1 month
   prior (on top of the initial message). That would help keeping an eye on it. » The card already shows from the
   announcement; a month before it comes back (even if closed) with the FLASH, plus a reminder of your entries.
