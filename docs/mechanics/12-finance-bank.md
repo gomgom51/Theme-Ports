@@ -42,7 +42,7 @@ largest acceptable embargo fine, campaign prices.
 ## Bank
 
 - **Credit limit** = `(bankShare × fleetValue + 25 000 × trust) × cut`; `bankShare(company)` = the bank ceiling of the
-  shareholders' pact (`company.pact.bank`: 20 % in the starting charter, 30 / 45 / 60 % by tier, see below), or
+  shareholders' pact (`company.pact.bank`: 30 % in the starting charter, 40 / 50 / 60 % by tier, see below), or
   `BANK.lend` (0.6, the rule before the pact) for the shadow lender's clients and for a save from before the pact until
   its first June meeting; cut = rival's bank-pressure attack
   (×0.5 for 180 days) × blacklist (×0.5, not for the holder of the misdeed « Ennemi public numéro un », the first
@@ -71,6 +71,15 @@ largest acceptable embargo fine, campaign prices.
 - **Rivals** keep the old rule (balance unchanged): seizure of the cheapest ship the first day below −limit.
 - No ship left (after the notice for a player) → **bankruptcy** (company eliminated; a rival that
   spent enough attacking it in the last year is credited with the ruin, `hon.eliminated`).
+- **Empty and over its limit** (`checkEmpty` in `sim/game.js`, after `checkBank`, owner's pick 2026-12-20): a company with
+  no ship and no ship on order at a yard (`isEmpty` in `core.js`) whose debt is above its credit limit gets
+  `BANK.emptyDays` (30) days, for players and computers alike: `company.emptyUntil` = deadline, a news item for everyone,
+  a `banker` note for a player and an urgent 🏦 line in the important notifications (« Faillite le … »). Buying or ordering
+  a ship, or repaying to the limit, clears it (note « Vos créanciers sont rassurés »). At the deadline the creditors take
+  the cash, down to the limit; still above → **bankruptcy** (`onEliminated`, note `bankrupt`). The sale confirm of a
+  player's last ship says it beforehand (`lastShipWarn` in `ui/risk.js`: the limit of an empty fleet, `creditLimit(state,
+  c, 0)`, is its trust part alone). Why: the v0.055 test kept an empty company in the game for over a year (still paying
+  gang contacts, nobody had spent against it so nobody could break it), and « Seul maître à bord » needs every rival out.
 - **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene
@@ -144,14 +153,17 @@ master): the promises are shares of the company's own assets, or reputation poin
 
 - **Fiscal year July to June**; the meeting is held at the end of June (`PACT.month` 6: the first day of July, once June
   is booked, in `pactDaily` called from `game.daily` after `monthly`). The game starts on 1 January.
-- **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 20 % of fleet value). At the end of June of
-  year 1 the board introduces itself and asks for nothing (`stage` `charter` → `intro`, note `pactIntro`, welcome film):
-  from next year, more ships and more credit need a promise. The first pact is signed at the end of June of year 2.
+- **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 30 % of fleet value). At the end of June of
+  year 1 the board introduces itself and asks for the first promise (owner's pick 2026-12-20, "let's start the first
+  share holder meeting on year 1"; note `pactMeeting` with `first`, welcome film then the meeting window): limits rise
+  from July of year 1, and that promise is judged at the end of June of year 2. Saves from v0.053–v0.055 that had
+  already met the board (`stage` `intro`, when year 1 only asked for nothing) sign their first pact at the end of June
+  of year 2, as they were told.
 - **The meeting** (`meeting`, note `pactMeeting`, window `pactMeeting` in `ui/pact.js`): the verdict on last year's
   promise, then the player picks a kind and a tier for the year ahead, or no promise. A human has `PACT.pickDays` (7)
   days; with no answer, no promise (`pactAuto`). Nothing can be changed during the year (owner: "Player need to play
   safely. Warn them."; the board is "here to make money, not hear excuses").
-- **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 30 %, Ambitious +2 / 45 %, Bold +3 / 60 %, on top of last year's
+- **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 40 %, Ambitious +2 / 50 %, Bold +3 / 60 %, on top of last year's
   limit.
 - **Ships or buyouts, not both** (owner's idea 2026-12-20: « The right to try a buy out is earned during the share holder
   meeting. If you want to buy a company, you need to convince your board first, by delivering. The board will give you
@@ -165,7 +177,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
   without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
   brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
-  judged. No promise: the limit stays, the ceiling falls to 20 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
+  judged. No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
   any pact; under `repLow` 30: −1 (never below +0).
 - **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
   left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
@@ -177,7 +189,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
   to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
   (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
-  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 20 %. While under watch, the
+  only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
   stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
@@ -194,7 +206,9 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
 - **Warnings** (rule 1): the « risqué » tag on every promise the year just closed would not have kept (`risky`, from
-  `yearStats`: last year's profit and cash as a share of today's assets, the base of the new promise; until v0.053 the
+  `yearStats`: a year shorter than twelve booked months, the first one from January to June or the Office preview during
+  the year, is carried to twelve months at the same pace for profit, reputation points and honours; last year's profit
+  and cash as a share of today's assets, the base of the new promise; until v0.053 the
   profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit promise
   as safe when it wasn't); board letters at 6 and 3 months before the meeting when the promise is behind
   (`PACT.letters`, note `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the
@@ -218,7 +232,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md)).
 - **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
 
-What the player has to learn: four ships in year 1; each June, a promise buys more ships and more credit, and a broken
+What the player has to learn: four ships until the first June; each June, a promise buys more ships and more credit, and a broken
 one takes them back. Picking a promise the year just closed would have kept is the safe play; the board says so.
 
 ## Rival pressure on finance
@@ -246,9 +260,16 @@ above say how the code does it). Keep them up to date with the code like the res
   some promises to the share holder to get somethings, but would be held accountable the following years. This share
   holder meeting would actually fix the ceiling of the bank, and the max number of ship I can get"); never key the brake
   to money or office level ("All these solutions favor sole master"); the meeting at the end of June ("makes more sense
-  with fiscal years, and avoids too many things on jan"); year 1 only meets the board; promises of respect, not
+  with fiscal years, and avoids too many things on jan"); year 1 first only met the board, then (2026-12-20, "The share
+  holder slow down is impacting too much") the first promise moved to the end of June of year 1 and the bank ceilings
+  rose from 20 / 30 / 45 / 60 % to 30 / 40 / 50 / 60 % ("Let's give a higher number for bank debt", then "No, the best
+  should still be 60%": Bold stays at 60 %, only the lower tiers rise; saves keep their tier, `fillDefaults` lifts a
+  stored 20 / 30 / 45 % once); promises of respect, not
   reliability ("aligns a lot better with what a respect oriented company would ask for"); a fourth kind, honours (1 record
   = 2 deeds; "It allows late game players to chase something else"; one short = short, "prudent that didn't do anything
   will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play
   safely. Warn them. Present the shareholders as a stiff organization."); the shadow lender keeps the old rule; soft
   limit (the cut), hard bank ceiling.
+- An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
+  debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
+  for players and computers alike; not measured.

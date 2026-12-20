@@ -26,7 +26,7 @@ import { watersLabel } from './waters.js';
 import { clientLine, riskLine, riskSummary, talkLine, foulLine } from './payment.js';
 import { contractK, PERKS } from '../sim/perks.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, qtyText } from './gauge.js';
-import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn } from './risk.js';
+import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { portServicesLink } from './plots.js';
@@ -1077,7 +1077,7 @@ function portCallTab(app, ship) {
       // Le même bouton rouge que Courtier → Vendre (revue des boutons, 2026-12-07).
       h('button.btn.small.danger', { disabled: !!ship.cargo, onclick: async () => {
         const v = eco.salePrice(state, ship);
-        if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
+        if (await confirmBox(`Vendre le ${ship.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
     ]));
   }
@@ -1258,7 +1258,7 @@ function laidUpTab(app, ship) {
       h('button.btn.small', { onclick: () => app.act(() => act.reactivate(state, ship.id)) }, `Réarmer · ${money(20000 + T.opex * 3)} · 2 j`),
       h('button.btn.small.danger', { onclick: async () => {
         const v = eco.salePrice(state, ship);
-        if (await confirmBox(`Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
+        if (await confirmBox(`Vendre le ${ship.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
     ]),
   ]);
@@ -1283,7 +1283,7 @@ function busyTab(app, ship) {
       const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
       const value = eco.salePrice(state, ship);
       box.append(h('div.chips', [h('button.chip.danger', { disabled: !!ship.cargo, onclick: async () => {
-        if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
+        if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, h('div', [h('p', `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, `Vendre en l'état · ${money(value + refund)}`)]));
     }
   }

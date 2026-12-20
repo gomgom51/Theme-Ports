@@ -11,7 +11,7 @@
 import { Rng } from './util.js';
 import { standing, firstSurveyDue, bookTotal, book, shipLog } from './core.js';
 import { AI_LEANINGS } from './ai.js';
-import { legacyPact } from './pact.js';
+import { legacyPact, PACT } from './pact.js';
 import { defaultStyle } from '../data/aistyles.js';
 import * as eco from './economy.js';
 import { GOODS, FUTURE_GOODS } from '../data/goods.js';
@@ -235,6 +235,7 @@ function fillDefaults(state) {
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
+    c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     // L'Armada gardée six mois (version 0.037) : une partie d'avant garde sa meilleure flotte gardée trois mois, et le compte des six mois part du chargement.
     if (c.hon && !c.hon.armada) { c.hon.best.fleet = c.hon.best.solidFleet ?? c.hon.best.fleet; delete c.hon.best.solidFleet; c.hon.armada = { since: [], busy: [], today: 0 }; }
@@ -254,6 +255,17 @@ function fillDefaults(state) {
   for (const k of state.contracts || []) if (k.seaDeal) { delete k.seaDeal; k.reservedFor = null; k.reservedUntil = 0; }
   state.breaks ??= [];
   for (const c of state.companies) c.pact ??= legacyPact(state, c); // pacte des actionnaires (sim/pact.js) : la flotte d'aujourd'hui et le crédit d'avant, jusqu'à la réunion de fin juin (après les navires, que sa valeur lit)
+  // Plafonds bancaires du pacte relevés (2026-12-20) : les plafonds gardés d'avant (20 / 30 / 45 %) passent au palier
+  // suivant de la nouvelle table (PACT.floor, puis les paliers) ; 60 % ne change pas, un plafond vide (la règle d'avant
+  // le pacte, sim/core.js bankShare) non plus. Une fois : newPact porte déjà la marque.
+  const ceilings = [PACT.floor, ...PACT.tiers.map((t) => t.bank)];
+  for (const c of state.companies) {
+    const P = c.pact;
+    if (P.ceilings >= 2) continue;
+    const i = [0.2, 0.3, 0.45].findIndex((b) => Math.abs((P.bank ?? -1) - b) < 0.001);
+    if (i >= 0) P.bank = ceilings[i];
+    P.ceilings = 2;
+  }
   for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pirateHunt ??= null; } // rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique

@@ -47,7 +47,7 @@ import { marketTrendTag } from './intel.js';
 import { seesTrends, insuranceK, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RESERVE_LOYALTY, imageFactor } from '../sim/clients.js';
-import { surveyTag, isStrict, listingRisk } from './risk.js';
+import { surveyTag, isStrict, listingRisk, lastShipWarn } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
@@ -637,7 +637,7 @@ function sellTab(app) {
       h('div.card-side', [
         h('div.price', money(v)),
         h('button.btn.small.danger', { disabled: !can, onclick: async () => {
-          if (await confirmBox(`Vendre le ${s.name} ?`, `Le courtier en offre ${money(v)}.`, 'Vendre')) app.act(() => act.sellShip(state, ctx, s.id));
+          if (await confirmBox(`Vendre le ${s.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, s)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, s.id));
         } }, 'Vendre'),
       ]),
     ]);
