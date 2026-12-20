@@ -110,9 +110,11 @@ export const reputation = {
   // Ce que coûte (ou risque) un travail en vertu : payé par la vertu au-dessus de la confiance (elle ne compte pas dans la
   // réputation, le plus bas des deux), sinon seulement quand l'année reste en hausse. Jamais pendant le compte à rebours :
   // tout point perdu sous 100 le met en danger (VICTORY.repHoldGrace jours pour y revenir).
+  // Au-dessus de 100 (« Mers propres » : jusqu'à PERKS.virtueCap), la vertu est le matelas du compte à rebours : jamais
+  // dépensée (choix du propriétaire 2026-12-20, « now she got a mattress »).
   affordable(x, cost) {
-    if (cost > 0 && counting(x)) return false;
     const s = standing(x.c);
+    if (cost > 0 && (counting(x) || s.virtue > 100)) return false;
     return cost <= Math.max(0, s.virtue - s.confidence) || this.trendOk(x);
   },
   // Une cargaison : rien de ☣ pendant la garde de « Mers propres » ni pendant le compte à rebours (une marée noire coûte de
@@ -184,6 +186,9 @@ export const reputation = {
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
+  // Au salon naval tant que « Grand pavois » manque : ses plus beaux navires chaque année, sans compter (base.js showAll ; choix
+  // du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets the deed »).
+  mustShow: (x) => !hon(x.c).deeds.pavois,
   // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
   prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },
   // L'allure économique (sim/core.js slowVirtue) tant que la vertu tient la réputation en dessous de la confiance et sous son

@@ -31,7 +31,7 @@ import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, PACT } from '../pact.js';
-import { SHOW, showOf, showOpen, entered, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
+import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
 import { pointCost } from '../defects.js';
@@ -838,7 +838,7 @@ export class Expert {
   }
 
   // ---------- Le salon naval (sim/boatshow.js) ----------
-  // À l'annonce (une fois par salon) : les inscrits, parmi les navires qui peuvent y être SHOW.aiLead jours avant. Un plan
+  // (Un plan qui le veut coûte que coûte, brain.mustShow : showAll, plus bas.) À l'annonce (une fois par salon) : les inscrits, parmi les navires qui peuvent y être SHOW.aiLead jours avant. Un plan
   // qui lit la vertu (brain.virtueGain : ce qu'elle fait monter de son échelle) inscrit ceux qui en apportent le plus par
   // dollar, jusqu'à SHOW.max, payés par la bourse : la remise en état au chantier du salon et le travail perdu (SHOW.aiLead
   // jours de ce que rapporte le navire) ; le Pavillon d'honneur en plus pour le plan qui le lit (brain.prizeGain), avec
@@ -849,7 +849,9 @@ export class Expert {
   // année, un pas presque gratuit.
   show() {
     const { st, ctx } = this, S = showOf(st), B = this.brain;
-    if (!S || !showOpen(st) || this.mind.showY === S.year) return;
+    if (!S || !showOpen(st)) return;
+    if (B.mustShow?.(this)) { this.showAll(S); return; }
+    if (this.mind.showY === S.year) return;
     this.mind.showY = S.year;
     const rows = [];
     for (const s of this.ships) {
@@ -891,6 +893,29 @@ export class Expert {
     if (!ok.length) return;
     if (B.virtueGain) this.spend(cost, 'salon');
     this.note(`salon naval ${S.year} : inscrit ${ok.map((r) => r.s.name).join(', ')}`);
+  }
+  // Un plan qui veut le salon coûte que coûte (brain.mustShow : « Grand pavois » pas encore gagné, reputation.js) : chaque jour
+  // du salon annoncé, ses navires les plus beaux (ancres après la remise en état au chantier du salon, sim/boatshow.js
+  // afterRepair) qui peuvent être à quai deux jours avant le jour dit, jusqu'à SHOW.max inscrits, sans regarder ce qu'ils
+  // coûtent ni rapportent. Un inscrit ne prend plus que le fret qui le ramène à temps (options), puis y va (sim/ai.js
+  // aiShowMove). Choix du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets
+  // the deed » : avant, un seul regard le jour de l'annonce, seulement les navires à SHOW.aiLead jours du port, et une
+  // inscription payée par la bourse (les dirigeants « réputation » de la partie 2 de la v0.056 : 10 salons sur 83).
+  showAll(S) {
+    const { st, ctx, cid } = this, have = entriesOf(st, cid);
+    if (have.length >= SHOW.max) return;
+    const rows = [];
+    for (const s of this.ships) {
+      if (have.includes(s.id) || canEnter(st, s)) continue;
+      const at = reachT(st, ctx, s, S.port);
+      if (at == null || at > S.t - 2 * D) continue;
+      const now = showAnchors(st, s).anchors, fix = afterRepair(st, s, S.port);
+      const a = fix && fix.r.anchors > now ? fix.r.anchors : now;
+      if (a > 0) rows.push({ s, a, at });
+    }
+    rows.sort((p, q) => q.a - p.a || p.at - q.at);
+    const ok = rows.slice(0, SHOW.max - have.length).filter((r) => enterShow(st, cid, r.s.id).ok);
+    if (ok.length) this.note(`salon naval ${S.year} : inscrit ${ok.map((r) => r.s.name).join(', ')} (Grand pavois visé)`);
   }
   // Saboter l'écluse du salon (sim/boatshow.js sendFireship, ✮2 dans un gang) : pour le plan de l'ombre (brain.sabotage :
   // l'ordre des mers recule), ou contre une concurrente qui file vers « La plus respectée » et y défile (elle en perd la

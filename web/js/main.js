@@ -545,7 +545,7 @@ function hudGauge(el, icon, v, cap, delta, low, title) {
   }
   el.replaceChildren(
     h('span.hud-ico', { 'aria-hidden': 'true' }, icon),
-    h('span.hud-seg', { style: `--cap:${top}` }, [...cells, h('em')]),
+    h('span.hud-seg', { style: `--cap:${Math.min(100, top)}` }, [...cells, h('em')]), // « Mers propres » : plafond 110, le repère reste au bout
     h('b', `${v}`),
     h('small.hud-delta', { class: d > 0 ? 'up' : d < 0 ? 'down' : '' }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ''),
   );
