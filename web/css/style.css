@@ -528,8 +528,12 @@ html.no-motion .so-float.gone { display: none; }
   transform: rotate(-6deg); opacity: 0.88; white-space: nowrap; cursor: help; vertical-align: 1px;
 }
 .panel-title-row .embargo-stamp { font-size: 14px; padding: 4px 8px 3px; }
-/* Navire suivant de la même flotte (Tab) : juste après le nom, et après le tampon Embargo s'il y en a un. */
-.panel-title-row .ship-next { flex: none; font-size: 15px; }
+/* ❮ ❯ navire précédent / suivant de la même flotte (Maj+Tab / Tab) : ❮ juste avant le nom, ❯ après le nom (et après
+   le tampon Embargo s'il y en a un). Même bouton, même forme, sur la ligne du nom. */
+.ship-flip { font-size: 15px; }
+.panel-titles.has-prev { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.panel-titles.has-prev > .ship-flip { grid-row: 1; grid-column: 1; }
+.panel-titles.has-prev > :not(.ship-flip) { grid-column: 2; }
 /* Dessin juste après le nom et le sous-titre (plaque d'un port) : le bloc du nom ne s'étire plus, les boutons restent à droite. */
 .panel-head.has-art .panel-titles { flex: 0 1 auto; }
 .panel-head.has-art .panel-actions { margin-left: auto; }
