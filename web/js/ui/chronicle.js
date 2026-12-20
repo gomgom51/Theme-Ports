@@ -257,7 +257,7 @@ function figuresOf(state, co) {
 // ---------- La page ----------
 const badge = (c, size) => h('span.une-badge', { html: logoBadge(c.logo, c.color, size) });
 function medal(x) {
-  if (x.kind === 'deed') return h('span.une-medal.deed', { html: `<span class="deed-medal"><span class="deed-ribbon"></span><span class="deed-disc">${deedIcon(x.id, DEEDS[x.id].icon || '🏅')}</span></span>` });
+  if (x.kind === 'deed') return h('span.une-medal.deed', { html: `<span class="deed-medal"><span class="deed-ribbon"></span><span class="deed-disc">${deedIcon(x.id, DEEDS[x.id].icon)}</span></span>` });
   return h('span.une-medal', { html: honourSVG(x.kind, x.id, { size: 56 }) });
 }
 // La valeur nette de chaque compagnie, chaque semaine ; la sienne par-dessus, plus épaisse.
