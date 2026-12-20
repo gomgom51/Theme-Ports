@@ -30,10 +30,11 @@ export const CHECKS = {
   flat: { months: 24, points: 5 },          // proximité du plan (sans le compte à rebours) qui ne gagne pas 5 points
   aid: { count: 3 },                        // appels d'aide à sa portée pris par d'autres ou perdus (plan réputation)
   golden: { count: 5, share: 0.5 },         // affaires en or à sa portée laissées
-  tenders: { count: 5 },                    // appels d'offres où il avait un navire et n'a rien livré (plan légende)
+  tenders: { count: 5 },                    // appels d'offres qu'un navire libre pouvait servir à temps, rien livré (tout plan)
   salon: { count: 2 },                      // salons sans navire inscrit (plan réputation)
   campaigns: { share: 0.2, min: 20 },       // campagnes : plus de 20 % du résultat de la partie (et 20 M$), sans créance déposée
   earner: { share: 1 / 3 },                 // résultat par navire-année sous le tiers de la médiane des autres dirigeants
+  sameHull: { share: 1 / 3, hulls: 3, years: 0.5 }, // un même modèle qui gagne moins du tiers de ce qu'il gagne chez les autres
 };
 
 const AREAS = ['role', 'decisions', 'opportunities'];
@@ -215,6 +216,21 @@ export function checkCompany(data, cid) {
     if (mine != null && med > 0 && mine < K.share * med) add('earner', 'decisions', mine < (K.share / 2) * med, 'Ships earn far less than rivals\'', `${r1(mine)} M$ of result per ship and year, against a median of ${r1(med)} M$ for the other leaders.`);
   }
 
+  {
+    // Le même modèle de navire, dans la même partie : ce qu'il gagne par an ici contre la médiane chez les autres
+    // compagnies. Sépare la façon de faire travailler les navires (le plan, ses règles de voyage) du choix des coques.
+    const K = CHECKS.sameHull, long = (s) => s.perYear != null && ((s.t1 ?? data.meta.end) - s.t0) >= K.years;
+    const med = (a) => { const b = [...a].sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+    const low = [];
+    for (const type of new Set(data.ships.filter((s) => s.cid === cid).map((s) => s.type))) {
+      const mine = data.ships.filter((s) => s.cid === cid && s.type === type && long(s)), theirs = data.ships.filter((s) => s.cid !== cid && s.type === type && long(s));
+      if (mine.length < K.hulls || !theirs.length) continue;
+      const m = med(mine.map((s) => s.perYear)), o = med(theirs.map((s) => s.perYear));
+      if (o > 0 && m < K.share * o) low.push({ type, n: mine.length, m, o, k: new Set(theirs.map((s) => s.cid)).size });
+    }
+    if (low.length) add('sameHull', 'decisions', low.some((x) => x.m < 0), 'Same ships earn less than in rivals\' hands', low.map((x) => `${x.type}: ${r1(x.m)} M$ a year each (${x.n} hulls), against ${r1(x.o)} M$ at ${x.k} other compan${x.k > 1 ? 'ies' : 'y'}`).join('; ') + '.');
+  }
+
   // ---------- Les occasions ----------
   {
     const K = CHECKS.window, miss = data.opps.filter((o) => (o.kind === 'buyable' || o.kind === 'breakable') && o.by === cid && !o.used && (o.t1 - o.t0) * 365 >= K.days);
@@ -240,8 +256,10 @@ export function checkCompany(data, cid) {
     if (lost.length >= K.count && lost.length / g.length >= K.share) add('golden', 'opportunities', false, 'Golden deals left', `${lost.length} of ${g.length} golden deals with a free ship in reach not taken (${lost.filter((o) => o.taken != null).length} by a rival).`);
   }
   {
-    const K = CHECKS.tenders, t = reachable('tender'), none = t.filter((o) => !(o.by?.[cid] > 0));
-    if (months.some((m) => m.plan === 'legend') && none.length >= K.count) add('tenders', 'opportunities', false, 'City tenders skipped', `${none.length} of ${t.length} city tenders with a fitting free ship: nothing delivered.`);
+    // Enregistrements d'avant la version 2 : la portée d'un appel d'offres n'y tenait compte ni du trajet ni du délai.
+    const K = CHECKS.tenders, t = (data.meta.recorder ?? 1) >= 2 ? reachable('tender') : [], none = t.filter((o) => !(o.by?.[cid] > 0));
+    // Tout plan (le propriétaire, 2026-12-20 : « free money with benefits, regardless of your victory goal »).
+    if (none.length >= K.count) add('tenders', 'opportunities', false, 'City tenders skipped', `${none.length} of ${t.length} city tenders a free ship could have served in time: nothing delivered.`);
   }
   {
     const K = CHECKS.salon, skip = data.salons.filter((s) => (s.entries?.[cid] ?? 0) === 0);

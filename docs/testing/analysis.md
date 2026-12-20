@@ -55,8 +55,9 @@ matching part of the record stays empty (the game still runs): keep the names, o
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
   the ship limit, buy attempts and bank ceiling.
 - **Opportunities**: golden deals and aid calls (who had a free ship that could reach the loading port in time, with
-  the right hold, size, speed and trust; who took it), announced city tenders (who had a fitting free ship, who
-  delivered), rivals buyable or breakable for a company on the sole master plan (the window, and whether an offer or
+  the right hold, size, speed and trust; who took it), announced city tenders (who had a free empty ship with the right
+  hold that could load the good at a port exporting it and reach the city before the tender closed; who delivered;
+  records before recorder version 2 had no distance or deadline check, so the report ignores their tender reach), rivals buyable or breakable for a company on the sole master plan (the window, and whether an offer or
   a claim came in it), each year's boat show entries.
 - **Threats**: each countdown (`clockOf`) and each 75 % medal alert, and when every other leader answered (a counter
   aimed at that company, or a campaign against it).
@@ -110,11 +111,12 @@ A grade is *failing* with one serious signal or three signals, *weak* with one, 
 | Offers and claims falling through | decisions | 3 or more on the day |
 | Campaign money with nothing to show | decisions | 20 M$ or more on campaigns, over 20 % of the game's whole result, and no claim filed |
 | Ships earn far less than rivals' | decisions | result per ship and year under a third of the other leaders' median |
+| Same ships earn less than in rivals' hands | decisions | 3 hulls or more of one model (kept half a year) earning under a third of that model's median at the other companies in the same game: the plan's trip rules, not the hulls |
 | Rival in reach, no move | opportunities | a rival buyable or breakable 30 days with no offer or claim |
 | Late or no answer to a rival countdown | opportunities | no counter or campaign within 60 days |
 | Aid calls left to others | opportunities | reputation plan, 3 calls in reach taken by others or expired |
 | Golden deals left | opportunities | 5 deals in reach and at least half of them left |
-| City tenders skipped | opportunities | legend plan, 5 tenders with a fitting free ship and nothing delivered |
+| City tenders skipped | opportunities | any plan, 5 tenders a free ship could have served in time and nothing delivered |
 | Boat show skipped | opportunities | reputation plan, 2 shows with no ship entered |
 
 **Every failure found by hand in a game becomes a new check here** (owner's pick: the report learns). A new check gets

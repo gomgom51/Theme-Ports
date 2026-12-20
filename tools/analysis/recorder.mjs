@@ -24,7 +24,8 @@ import { TAKEOVER, canTakeover, canBreak, aiOffer, mayBuy, ownBid, ownBreak, ove
 import { recordsHeld, deedCount } from '../../web/js/sim/honours.js';
 import { orderOf } from '../../web/js/sim/order.js';
 import { clockOf } from '../../web/js/sim/brains/counter.js';
-import { holdFor, ageYears } from '../../web/js/sim/economy.js';
+import { holdFor, ageYears, exportsGood, portHandles, fitsPort } from '../../web/js/sim/economy.js';
+import { PORT_IDS } from '../../web/js/data/ports.js';
 import { showOf, showOpen, entriesOf } from '../../web/js/sim/boatshow.js';
 import { shipDwt } from '../../web/js/sim/tech.js';
 import { dateOf } from '../../web/js/sim/util.js';
@@ -104,7 +105,8 @@ class Recorder {
     this.buyWhy = null;
     const D0 = dateOf(st.t);
     this.data = {
-      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 1, companies: st.companies.map((c) => this.companyMeta(c)) },
+      // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender).
+      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 2, companies: st.companies.map((c) => this.companyMeta(c)) },
       months: Object.fromEntries(st.companies.map((c) => [c.id, []])),
       order: [], events: [], ships: [], bids: [], breaks: [], pacts: [], opps: [], threats: [], salons: [], plans: [],
     };
@@ -329,6 +331,22 @@ class Recorder {
     }
     return false;
   }
+  // Un appel d'offres à sa portée : un navire libre et vide, la cale qui convient, et un port qui exporte la marchandise
+  // (avec le terminal de cette cale) d'où il livre la ville avant la fin de l'appel, trajet à vide compris. Avant le
+  // 2026-12-20 : tout navire libre avec la bonne cale, n'importe où (le rapport comptait des appels hors d'atteinte).
+  reachesTender(c, t) {
+    const { st, ctx } = this, until = t.until - st.t;
+    if (!(until > 0)) return false;
+    const from = PORT_IDS.filter((p) => exportsGood(p, t.good));
+    for (const s of shipsOf(st, c.id)) {
+      if (!isIdle(s) || s.cargo || s.dark || s.seized || s.hijacked) continue;
+      const hold = holdFor(s.type, t.good);
+      if (!hold || !portHandles(t.port, hold) || !fitsPort(t.port, s)) continue;
+      const v = SHIP_TYPES[s.type].speed, hours = (a, b) => (a === b ? 0 : (ctx.distanceInfo(a, b)?.nm ?? Infinity) / v);
+      if (from.some((p) => portHandles(p, hold) && fitsPort(p, s) && hours(s.port, p) + hours(p, t.port) <= until)) return true;
+    }
+    return false;
+  }
   oppsDaily() {
     const { st } = this, judged = st.companies.filter((c) => this.judged(c)), live = new Set();
     // Affaires en or et appels d'aide d'urgence (contrats).
@@ -363,10 +381,7 @@ class Recorder {
       o.taken = top ? Number(top[0]) : null;
       if (o.t1 == null && (t.left <= 0 || t.until <= st.t)) o.t1 = this.y();
       if (o.t1 != null) continue;
-      for (const c of judged) {
-        if (o.reach.includes(c.id)) continue;
-        if (shipsOf(st, c.id).some((s) => isIdle(s) && !s.cargo && !s.dark && holdFor(s.type, t.good))) o.reach.push(c.id);
-      }
+      for (const c of judged) if (!o.reach.includes(c.id) && this.reachesTender(c, t)) o.reach.push(c.id);
     }
     for (const [key, o] of this.opp) if ((key[0] === 'k' || key[0] === 't') && o.t1 == null && !live.has(key)) o.t1 = this.y();
   }
