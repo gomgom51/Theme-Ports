@@ -7569,4 +7569,8 @@ export default {
   "En gage (QG stratégique) jusqu'au {0} : avantage coupé, il compte toujours.": "In pawn (war room) until {0}: perk off, it still counts.",
   "Enquête de {0} : votre compte à rebours attend la preuve · {1}.": "Inquiry by {0}: your countdown waits for the proof · {1}.",
   "Preuve faite : ce record ne peut plus être contesté tant que vous le tenez.": "Proof done: this record can no longer be contested while you hold it.",
+  // War room step ladder (ui/warroom.js): the count and its word in one text node.
+  "1 sorte": "1 kind",
+  "2 sortes": "2 kinds",
+  "3 sortes": "3 kinds",
 };

@@ -134,7 +134,7 @@ export function warBox(app, c) {
   for (const id of plan.kinds) { const ch = W.resChoices(state, me, id); if (ch?.length && !ch.some((o) => o.v === plan.picks[id])) plan.picks[id] = ch[0].v; }
   const f = W.warForecast(state, me.id, plan);
   const why = W.warCheck(state, me.id, plan);
-  const ladder = [1, 2, 3].map((n) => h('span.camp-step.war-lvl', { class: f.level === n ? 'on' : null }, [h('span', `${n} sorte${n > 1 ? 's' : ''}`), h('small', mult(n))]));
+  const ladder = [1, 2, 3].map((n) => h('span.camp-step.war-lvl', { class: f.level === n ? 'on' : null }, [h('span', ['1 sorte', '2 sortes', '3 sortes'][n - 1]), h('small', mult(n))]));
   const records = k.move === 'contester' && W.contestable(state, c).length > 1 ? h('select', { onchange: (e) => { k.record = W.contestable(state, c)[e.target.selectedIndex]; redraw(); } },
     W.contestable(state, c).map((id) => h('option', { selected: id === k.record ? true : null }, RECORDS[id].name))) : null;
   const risk = k.route === 'official' ? `Public : ${c.name} saura que c'est vous.`
