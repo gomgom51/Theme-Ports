@@ -30,6 +30,8 @@ import { PORT_IDS } from '../../web/js/data/ports.js';
 import { showOf, showOpen, entriesOf } from '../../web/js/sim/boatshow.js';
 import { shipDwt } from '../../web/js/sim/tech.js';
 import { dateOf } from '../../web/js/sim/util.js';
+import { trustTarget } from '../../web/js/sim/trust.js';
+import { warMoves } from '../../web/js/sim/warroom.js';
 import { SHIP_TYPES } from '../../web/js/data/ships.js';
 import { LEADER_ROSTER } from '../../web/js/data/leaders.js';
 
@@ -107,12 +109,16 @@ class Recorder {
     const D0 = dateOf(st.t);
     this.data = {
       // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender) ; 3 : voyages, meilleurs
-      // voyages et pirates par compagnie (honoursDaily) ; 4 : la route de chaque chemin chaque mois (road, dès la PR 305).
-      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 4, companies: st.companies.map((c) => this.companyMeta(c)) },
+      // voyages et pirates par compagnie (honoursDaily) ; 4 : la route de chaque chemin chaque mois (road, dès la PR 305) ;
+      // 5 : les coups du QG stratégique (war) et, chaque mois, la cible de confiance et les jours de tenue de la réputation
+      // (repHold : tenus, en attente après « Semer le doute », dans les 30 jours pour revenir à 100).
+      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 5, companies: st.companies.map((c) => this.companyMeta(c)) },
       months: Object.fromEntries(st.companies.map((c) => [c.id, []])),
       order: [], events: [], ships: [], bids: [], breaks: [], pacts: [], opps: [], threats: [], salons: [], plans: [],
       // Records et hauts faits (recorder 3) : voyages finis par compagnie et par an, les meilleurs voyages, les attaques de pirates.
       trips: {}, bestTrips: [], pirates: [],
+      // QG stratégique (recorder 5) : chaque coup, le jour où il part (sim/warroom.js launchWar).
+      war: [],
     };
     this.cur = new Map(); // compteurs du mois en cours, par compagnie
     this.ship = new Map(); // navire suivi : id → ligne de data.ships
@@ -142,7 +148,7 @@ class Recorder {
   judged(c) { return !c.bankrupt && !!(c.ai?.leader || this.xs.has(c.id)); }
   month(cid) {
     let m = this.cur.get(cid);
-    if (!m) this.cur.set(cid, (m = { spent: {}, purseIn: 0, purseWhy: null, refused: 0, refusedWhy: {}, planTrips: 0, planCost: 0, counterTrips: 0, idle: 0, laid: 0, days: 0, over: 0, plansTried: {}, plansBought: {} }));
+    if (!m) this.cur.set(cid, (m = { spent: {}, purseIn: 0, purseWhy: null, refused: 0, refusedWhy: {}, planTrips: 0, planCost: 0, counterTrips: 0, idle: 0, laid: 0, days: 0, over: 0, hold: 0, paused: 0, grace: 0, plansTried: {}, plansBought: {} }));
     return m;
   }
   y() { return yr(this.st.t); }
@@ -240,12 +246,30 @@ class Recorder {
     this.salonDaily();
     this.threatsDaily();
     this.honoursDaily();
+    this.warDaily();
     if (first && st.t > 0) this.monthly();
     this.todayNotes = [];
+  }
+  // Chaque coup du QG stratégique, une fois (state.war les garde deux mois après leur fin) : qui, contre qui, quel coup,
+  // quelle voie, son cran, ce qu'il a coûté en sortes, ses points (« Semer le doute » : confiance en officiel, vertu sous la
+  // table) et si la cible tenait alors son compte à rebours de réputation.
+  warDaily() {
+    const { st } = this, seen = (this.warSeen ??= new Set());
+    for (const w of warMoves(st)) {
+      if (seen.has(w.id)) continue;
+      seen.add(w.id);
+      const tg = st.companies[w.target];
+      this.data.war.push({ y: this.y(), id: w.id, move: w.move, route: w.route, by: w.by, partner: w.partner, target: w.target, level: w.level,
+        kinds: w.kinds, points: w.points ?? null, score: w.move === 'doute' ? (w.route === 'official' ? 'trust' : 'virtue') : null,
+        hold: !!tg?.repHold, trust: tg ? Math.round(standing(tg).confidence) : null, virtue: tg ? Math.round(tg.virtue ?? 0) : null });
+    }
   }
   daily(c) {
     const { st } = this, m = this.month(c.id), ships = shipsOf(st, c.id);
     m.days++;
+    // La tenue de « La plus respectée » (sim/victory.js) : jours tenus, en attente après « Semer le doute » (c.doubt), ou sous
+    // 100 dans les jours pour y revenir (repHold.below).
+    if (c.repHold) { m.hold++; if (c.doubt) m.paused++; else if (c.repHold.below != null) m.grace++; }
     if (ships.length) {
       m.idle += ships.filter((s) => isIdle(s) && !s.cargo && !s.dark && !s.seized).length / ships.length;
       m.laid += ships.filter((s) => s.status === 'laidup').length / ships.length;
@@ -536,6 +560,7 @@ class Recorder {
       pact: P ? P.limit : null, buys: P ? P.buys || 0 : null, bank: P ? pc(P.bank) : null, cut: M(P?.lastCut?.amount),
       purse: mind ? M(mind.purse) : null, level: levelOf(c) + 1, trust: Math.round(standing(c).confidence), virtue: Math.round(c.virtue ?? 0),
       rep: Math.round(c.reputation ?? 0), deeds: deedCount(c), records: recordCount(st, c.id), black: !!c.blacklisted,
+      trustTarget: Math.round(trustTarget(st, c).value * 10) / 10, ...(m.hold ? { repHold: { days: m.hold, paused: m.paused, grace: m.grace } } : {}),
       streak: c.hon?.streak ?? 0, bestStreak: c.hon?.best?.streak ?? 0, bestTrip: M(c.hon?.bestTrip ?? 0), repelled: c.hon?.repelled ?? 0,
       close, early, medal, ...(Object.keys(road).length ? { road } : {}),
       income: M(vals.filter((v) => v > 0).reduce((a, v) => a + v, 0)), costs: M(-vals.filter((v) => v < 0).reduce((a, v) => a + v, 0)), result: M(bookTotal(L) - (L.rachats || 0)),

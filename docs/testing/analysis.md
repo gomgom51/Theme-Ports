@@ -63,6 +63,12 @@ matching part of the record stays empty (the game still runs): keep the names, o
   open path, the % (`f`), the estimated days to win (`eta`, `null` = not at this pace), each part as `[key, id, %, days
   (−1 = never at this pace), length]` (a sole master rival adds its steps: size, cash, vote, or debt, cash, claim, each
   `[key, %, days, length]`), and for sole master the reason shown when there is no date (`stuck`).
+- **War room and the reputation hold** (recorder version 5, from v0.058; owner's pick 2026-12-20, « Measure first »
+  on the trust gap of the reputation countdown): every war room move once, the day it starts (`war`: attacker, target,
+  move, route, level, resources paid, points and the score hit for « Semer le doute », and whether the target was
+  holding its reputation countdown, with its trust and virtue after the hit); every month each company's trust target
+  (`trustTarget`, `sim/trust.js`) and, while it holds « La plus respectée », its days held, paused by a doubt and spent
+  under 100 within the 30-day grace (`repHold`: `days`, `paused`, `grace`).
 - **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
   buyer's net cash against what it needed on the day.
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
