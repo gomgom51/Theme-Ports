@@ -3,6 +3,23 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.057
+
+A small display release: a ship's sheet now has a ❮ button before the ship's name to go back to the previous ship
+of the fleet, the twin of the ❯ button after it. No rule or number changes.
+
+### Changes
+
+- **❮ ❯ around the ship's name:** the ❮ (previous ship, like Shift+Tab) sits just before the name and the ❯ (next
+  ship, like Tab) just after it (after the Embargo stamp when there is one): same button, same shape, on the name's
+  line, with the type line still under the name. Each button now does one thing (the ❯ no longer goes back with
+  Shift held). A rival's sheet goes through that rival's fleet; a lone ship shows neither button. The keyboard help
+  (☰ → « Comment jouer ») names the ❮ too.
+
+### Saves
+
+- No save format change.
+
 ## v0.056
 
 The shareholders' pact brakes less: the bank lends more at every tier but the top one, and the board asks for its
