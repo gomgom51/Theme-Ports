@@ -3,6 +3,43 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.056
+
+The shareholders' pact brakes less: the bank lends more at every tier but the top one, and the board asks for its
+first promise at the end of June of year 1. A company left with no ship and a debt above its credit limit now goes
+bankrupt after 30 days, so it no longer blocks « Seul maître à bord ». The computer leaders get the four fixes from the
+v0.055 test run. **None of the new numbers are balance-tested**: the 30 / 40 / 50 / 60 % ceilings, the first promise
+in year 1, the 30 days before an empty company's bankruptcy and every computer change wait for the test games that
+follow this release.
+
+### Changes
+
+- **Bank ceilings raised:** with no promise (charter, or a promise left unsigned) the bank lends 30 % of the fleet
+  (20 % before), prudent 40 % (30 %), ambitious 50 % (45 %), bold 60 % (unchanged). A broken promise still takes
+  15 points off the next ceiling, never below 30 %.
+- **First promise in year 1:** at the end of June of year 1 the board's welcome film is followed by the meeting window,
+  and you sign your first promise there (it waited until year 2 before). Limits rise from July of year 1, and the
+  promise is judged at the end of June of year 2. Your first six months are carried to a full year (profit, reputation
+  gained, deeds won × 2), so the « tenue / juste / risqué » marks compare like with like. Office → Actionnaires shows
+  the promise table during the charter too, with the first meeting's date.
+- **An empty company goes bankrupt:** with no ship, no ship on order and its debt above its credit limit, a company has
+  30 days to buy or order a ship or repay down to its limit. At the deadline its creditors take its cash down to the
+  limit; if the debt is still above, it is bankrupt. Players and computers alike. You get the banker's warning (time
+  stops), a 🏦 « Faillite le … » line in the important notifications, and a warning before you sell your last ship.
+  Every company is told when a rival enters the 30 days.
+- **Computer leaders, four fixes:** a leader with an offer or a claim waiting (or saving for a buyout in sight) keeps
+  that price in net cash until the vote, with no borrowing and no cargo loans (28 of 55 offers fell through in the
+  last test); conquerors run campaigns to push a rival they cannot buy into debt, then claim it; cash not saved for a
+  buyout buys ships again (conquerors ended with 4-10 ships and up to 2.8 B$ idle); a respected leader sails empty
+  ships to aid calls it can reach for its fifth deed, and a leader still over its credit limit sells its weakest ship,
+  one at a time (never its last).
+
+### Saves
+
+- No save format change. On load, a stored pact ceiling of 20 / 30 / 45 % becomes 30 / 40 / 50 % (once; 60 % is kept).
+  A game already past the year-1 board introduction keeps its first promise at the end of June of year 2. A v0.055 save
+  in that state (`tests/saves/v9-bundle55`) is checked on every test run.
+
 ## v0.055
 
 « Seul maître à bord » is rebuilt: no more seas, you win by buying or breaking every rival. Your board now grants the
