@@ -145,8 +145,11 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **Fiscal year July to June**; the meeting is held at the end of June (`PACT.month` 6: the first day of July, once June
   is booked, in `pactDaily` called from `game.daily` after `monthly`). The game starts on 1 January.
 - **Year 1, the charter** (`PACT.charter` 4 ships, bank ceiling `PACT.floor` 20 % of fleet value). At the end of June of
-  year 1 the board introduces itself and asks for nothing (`stage` `charter` → `intro`, note `pactIntro`, welcome film):
-  from next year, more ships and more credit need a promise. The first pact is signed at the end of June of year 2.
+  year 1 the board introduces itself and asks for the first promise (owner's pick 2026-12-20, "let's start the first
+  share holder meeting on year 1"; note `pactMeeting` with `first`, welcome film then the meeting window): limits rise
+  from July of year 1, and that promise is judged at the end of June of year 2. Saves from v0.053–v0.055 that had
+  already met the board (`stage` `intro`, when year 1 only asked for nothing) sign their first pact at the end of June
+  of year 2, as they were told.
 - **The meeting** (`meeting`, note `pactMeeting`, window `pactMeeting` in `ui/pact.js`): the verdict on last year's
   promise, then the player picks a kind and a tier for the year ahead, or no promise. A human has `PACT.pickDays` (7)
   days; with no answer, no promise (`pactAuto`). Nothing can be changed during the year (owner: "Player need to play
@@ -194,7 +197,9 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
 - **Warnings** (rule 1): the « risqué » tag on every promise the year just closed would not have kept (`risky`, from
-  `yearStats`: last year's profit and cash as a share of today's assets, the base of the new promise; until v0.053 the
+  `yearStats`: a year shorter than twelve booked months, the first one from January to June or the Office preview during
+  the year, is carried to twelve months at the same pace for profit, reputation points and honours; last year's profit
+  and cash as a share of today's assets, the base of the new promise; until v0.053 the
   profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit promise
   as safe when it wasn't); board letters at 6 and 3 months before the meeting when the promise is behind
   (`PACT.letters`, note `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the
@@ -218,7 +223,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md)).
 - **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
 
-What the player has to learn: four ships in year 1; each June, a promise buys more ships and more credit, and a broken
+What the player has to learn: four ships until the first June; each June, a promise buys more ships and more credit, and a broken
 one takes them back. Picking a promise the year just closed would have kept is the safe play; the board says so.
 
 ## Rival pressure on finance
@@ -246,7 +251,8 @@ above say how the code does it). Keep them up to date with the code like the res
   some promises to the share holder to get somethings, but would be held accountable the following years. This share
   holder meeting would actually fix the ceiling of the bank, and the max number of ship I can get"); never key the brake
   to money or office level ("All these solutions favor sole master"); the meeting at the end of June ("makes more sense
-  with fiscal years, and avoids too many things on jan"); year 1 only meets the board; promises of respect, not
+  with fiscal years, and avoids too many things on jan"); year 1 first only met the board, then (2026-12-20, "The share
+  holder slow down is impacting too much") the first promise moved to the end of June of year 1; promises of respect, not
   reliability ("aligns a lot better with what a respect oriented company would ask for"); a fourth kind, honours (1 record
   = 2 deeds; "It allows late game players to chase something else"; one short = short, "prudent that didn't do anything
   will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play

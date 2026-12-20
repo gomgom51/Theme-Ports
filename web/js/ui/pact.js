@@ -59,14 +59,14 @@ export function pactTab(app) {
   if (c.lender) box.append(h('p.hint', `💀 Le prêteur de l'ombre ignore le pacte : il prête ${pctOf(bankShare(c))} de la flotte, quelle que soit votre promesse. La limite de navires reste celle du conseil.`));
   if (P.watch) box.append(h('p.warn-text', '⚠ Sous surveillance : deux promesses rompues de suite. Le conseil n\'offre que le palier prudent, sans navire de plus, jusqu\'à ce qu\'une promesse soit tenue.'));
   if (P.stage === 'charter') {
-    box.append(h('p', `Charte de départ : jusqu'à ${PACT.charter} navires sans part des actionnaires, et la banque prête ${pctOf(PACT.floor)} de la flotte. Fin juin ${y}, le conseil se présente. Il vous demandera vos premières promesses fin juin ${y + 1} : plus de navires et plus de crédit viendront avec elles.`));
+    box.append(h('p', `Charte de départ : jusqu'à ${PACT.charter} navires sans part des actionnaires, et la banque prête ${pctOf(PACT.floor)} de la flotte. Fin juin ${y}, le conseil se présente et vous demande votre première promesse : plus de navires et plus de crédit viendront avec elle. Voici où vous en êtes sur chacune, vos premiers mois portés à une année :`));
   } else if (P.stage === 'legacy') {
     box.append(h('p', `Votre compagnie existait avant le pacte : jusqu'à la réunion de fin juin ${y}, sa flotte d'aujourd'hui (${limit} navires) et le crédit d'avant. Le premier pacte partira de là.`));
   } else if (P.kind) box.append(promiseCard(state, c));
   else box.append(h('p', P.stage === 'intro'
     ? `Le conseil s'est présenté. Fin juin ${y}, il vous demandera une promesse : plus de navires et plus de crédit viendront avec elle. Voici où vous en êtes sur chacune, pour l'exercice en cours :`
     : `Aucune promesse cette année : la limite reste à ${limit} navires, la banque prête ${pctOf(PACT.floor)} de la flotte. Voici où vous en êtes sur chacune, pour l'exercice en cours :`));
-  if (!P.kind && P.stage !== 'charter' && P.stage !== 'legacy') box.append(optionsTable(state, c, { stats: yearStats(state, c, true), worth: Math.max(1e6, assetWorth(state, c.id)), rep: c.reputation }));
+  if (!P.kind && P.stage !== 'legacy') box.append(optionsTable(state, c, { stats: yearStats(state, c, true), worth: Math.max(1e6, assetWorth(state, c.id)), rep: c.reputation }));
   if (P.last) {
     const L = P.last, what = `${KIND_NAMES[L.kind]}, ${TIER_NAMES[L.tier]}`;
     box.append(h('p.hint', L.paid
@@ -215,21 +215,14 @@ function verdictBlock(c, v, o) {
   ])]);
 }
 
-// An 1, fin juin : le conseil se présente.
-// Ce que dit la présidente (le film d'accueil, ou la fenêtre sans les scènes).
+// An 1, fin juin : le conseil se présente et demande la première promesse (choix du propriétaire 2026-12-20). Ce que dit
+// la présidente dans le film d'accueil, avant la fenêtre de la réunion.
 export function pactIntroText(state, c) {
-  const y = meetingYear(state);
   return [
     h('p', 'Le conseil prend place autour de la table. La présidente les présente en deux phrases, puis pose la règle.'),
-    h('p', `« Cette année, nous écoutons. À la réunion de fin juin ${y}, si vous voulez plus de navires et plus de marge à la banque, vous nous ferez une promesse, et vous la tiendrez. Nous sommes là pour gagner de l'argent, pas pour entendre des excuses. »`),
-    h('p.hint', `Bureau → Actionnaires : où vous en êtes déjà sur chaque promesse possible, et ce que chacune donnerait. Jusque-là, votre charte : ${pactRoom(c)} navires, la banque prête ${pctOf(PACT.floor)} de la flotte.`),
+    h('p', `« Vous voulez plus de navires et plus de marge à la banque ? Promettez-nous quelque chose pour l'exercice qui s'ouvre, et tenez-le : nous jugerons fin juin ${meetingYear(state)}. Nous sommes là pour gagner de l'argent, pas pour entendre des excuses. »`),
+    h('p.hint', `Votre charte jusqu'ici : ${pactRoom(c)} navires, la banque prête ${pctOf(PACT.floor)} de la flotte. La fenêtre qui suit montre chaque promesse et ce qu'elle donnerait.`),
   ];
-}
-export function pactIntroDialog(app) {
-  return dialog({
-    title: '💼 Réunion des actionnaires', cls: 'pact-meeting', body: h('div', pactIntroText(app.state, app.company())),
-    buttons: [{ label: 'Bureau', value: 'office', kind: 'ghost' }, { label: 'Compris', value: true, kind: 'primary' }],
-  });
 }
 
 // La ligne d'un concurrent (Bureau → Concurrents) : son pacte et son dernier verdict.

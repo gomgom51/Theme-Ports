@@ -1,7 +1,9 @@
 // Pacte des actionnaires (choix du propriétaire 2026-12-19, doc 12 « Shareholders' pact ») : la flotte grandit au
 // rythme des promesses faites au conseil, jugées à chaque réunion de fin juin, quand l'exercice (juillet à juin) se clôt.
 // - An 1 : la charte, PACT.charter navires et un plafond bancaire de PACT.floor de la flotte. Fin juin de l'an 1, le
-//   conseil se présente et ne demande rien ; le premier pacte se signe fin juin de l'an 2.
+//   conseil se présente et demande la première promesse (choix du propriétaire 2026-12-20 : « let's start the first
+//   share holder meeting on year 1 »), jugée fin juin de l'an 2. Une partie qui avait déjà vu le conseil se présenter
+//   (stage 'intro', avant ce choix) signe son premier pacte fin juin de l'an 2, comme prévu alors.
 // - Chaque réunion : le verdict de l'exercice (tenue, juste, rompue), puis une promesse pour le suivant (un genre, un
 //   palier) ou aucune. Le palier fixe la limite de navires (au-delà, la part des actionnaires sur le bénéfice du mois)
 //   et le plafond de la banque. Le prêteur de l'ombre ignore le pacte (sim/core.js bankShare).
@@ -51,6 +53,12 @@ export const GRADE_NAMES = { kept: 'tenue', short: 'juste', broken: 'rompue' };
 // Le bilan de l'exercice en cours, pris au début : date, valeur des actifs (sans l'image), réputation, honneurs gagnés.
 const snap = (state, c) => ({ t: state.t, worth: Math.max(1e6, assetWorth(state, c.id) || 0), rep: c.reputation, won: c.hon?.won ?? 0 });
 const empty = () => ({ profit: 0, paid: 0, hold: false, wrote: {}, open: null }); // un exercice qui s'ouvre
+// Mois comptés depuis le début de l'exercice (P.profit en a reçu un chaque 1er du mois) : 12 à la réunion d'un exercice
+// entier, 6 à la première (an 1, de janvier à juin).
+const monthsIn = (state, P) => {
+  const a = dateOf(P.start.t), b = dateOf(state.t);
+  return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+};
 export const newPact = (state, c) => ({
   stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
   reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
@@ -151,8 +159,7 @@ export function provision(state, c) {
   let have;
   if (P.kind === 'dividend') have = Math.max(0, c.cash);
   else {
-    const a = dateOf(P.start.t), b = dateOf(state.t);
-    const months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
+    const months = monthsIn(state, P);
     if (months < 1) return null; // pas encore un mois compté : pas d'estimation
     have = (P.profit / months) * 12;
   }
@@ -198,11 +205,15 @@ function judge(state, c) {
 // Ce que la compagnie a fait de l'exercice clos, pour chaque genre de promesse : ce que montre la réunion (« l'an
 // dernier »), et ce que lit l'ordinateur pour choisir. Bénéfice et trésorerie en part des actifs d'aujourd'hui, la base
 // de la promesse qui s'ouvre : rapporté aux actifs du début de l'exercice clos, plus petits pour une compagnie qui a
-// grandi, le bénéfice disait « sûre » une promesse qui ne l'était pas.
+// grandi, le bénéfice disait « sûre » une promesse qui ne l'était pas. Un exercice plus court qu'un an (la première
+// réunion, de janvier à juin ; l'écran en cours d'exercice) est porté à douze mois au même rythme (bénéfice, points de
+// réputation gagnés, honneurs) : sans cela, toute promesse aurait l'air « risquée » à la première réunion.
 export function yearStats(state, c, live = false) {
   const P = c.pact, S = P.start, worth = Math.max(1e6, assetWorth(state, c.id) || 0);
+  const months = monthsIn(state, P), k = months >= 1 && months < 12 ? 12 / months : 1;
+  const profit = months >= 1 ? P.profit : P.profit + (live ? monthResult(c.month) : 0); // le mois en cours, entamé, ne se porte pas à l'année
   return {
-    profit: (P.profit + (live ? monthResult(c.month) : 0)) / worth, repGain: c.reputation - S.rep, rep: c.reputation, won: (c.hon?.won ?? 0) - S.won,
+    profit: (profit * k) / worth, repGain: (c.reputation - S.rep) * k, rep: c.reputation, won: ((c.hon?.won ?? 0) - S.won) * k,
     cash: Math.max(0, netCashOf(state, c)) / worth,
   };
 }
@@ -217,19 +228,16 @@ export function risky(kind, tier, stats) {
 
 // ---------- Réunion de fin juin ----------
 function meeting(state, c, notes) {
-  const P = c.pact;
-  if (P.stage === 'charter') { // an 1 : le conseil se présente, ne demande rien ; l'exercice qui s'ouvre se lit déjà
-    P.stage = 'intro';
-    Object.assign(P, empty(), { start: snap(state, c) });
-    if (c.human) notes.push({ kind: 'pactIntro', company: c.id, text: 'Réunion des actionnaires : le conseil se présente. L\'an prochain, plus de navires et plus de crédit viendront avec une promesse.' });
-    return;
-  }
+  const P = c.pact, first = P.stage === 'charter'; // an 1 : le conseil se présente et demande la première promesse
   const verdict = P.kind ? judge(state, c) : null, stats = yearStats(state, c), start = snap(state, c);
   // Un joueur, et un dirigeant de l'ordinateur (son cerveau choisit comme un joueur, sim/brains/base.js pact) : la réunion
   // reste ouverte PACT.pickDays jours.
   if (c.human || c.ai?.leader) {
     P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start };
-    if (c.human) notes.push({ kind: 'pactMeeting', company: c.id, text: verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
+    if (c.human) {
+      notes.push({ kind: 'pactMeeting', company: c.id, first, text: first ? 'Réunion des actionnaires : le conseil se présente et vous demande votre première promesse.'
+        : verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
+    }
     return;
   }
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
