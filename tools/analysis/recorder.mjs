@@ -105,10 +105,13 @@ class Recorder {
     this.buyWhy = null;
     const D0 = dateOf(st.t);
     this.data = {
-      // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender).
-      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 2, companies: st.companies.map((c) => this.companyMeta(c)) },
+      // recorder 2 (2026-12-20) : un appel d'offres à portée est livrable à temps (reachesTender) ; 3 : voyages, meilleurs
+      // voyages et pirates par compagnie (honoursDaily).
+      meta: { ...meta, startYear: D0.getUTCFullYear(), recorder: 3, companies: st.companies.map((c) => this.companyMeta(c)) },
       months: Object.fromEntries(st.companies.map((c) => [c.id, []])),
       order: [], events: [], ships: [], bids: [], breaks: [], pacts: [], opps: [], threats: [], salons: [], plans: [],
+      // Records et hauts faits (recorder 3) : voyages finis par compagnie et par an, les meilleurs voyages, les attaques de pirates.
+      trips: {}, bestTrips: [], pirates: [],
     };
     this.cur = new Map(); // compteurs du mois en cours, par compagnie
     this.ship = new Map(); // navire suivi : id → ligne de data.ships
@@ -190,6 +193,37 @@ class Recorder {
   }
 
   // ---------- Chaque jour ----------
+  // Chaque voyage fini (sa recette inscrite : sim/actions.js, sim/game.js) une fois : son genre et ce qu'il a rapporté, frais
+  // du voyage déduits (le calcul de « Le coup de l'année », sim/honours.js onVoyageProfit) ; un nouveau meilleur voyage de
+  // la compagnie au-delà de 2 M$ est gardé en détail. Les attaques de pirates : le journal du navire (sim/piracy.js).
+  honoursDaily() {
+    const { st } = this, seen = (this.tripSeen ??= new Set()), logT = (this.logT ??= new Map()), best = (this.bestOf ??= new Map());
+    const year = Math.floor(st.t / YEAR);
+    for (const s of st.ships) {
+      const c = st.companies[s.owner];
+      if (!c || !this.judged(c)) continue;
+      for (const tr of s.st?.trips || []) {
+        if (tr.rev == null) continue;
+        const key = `${s.id}:${tr.d0}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const Y = ((this.data.trips[c.id] ??= {})[year] ??= {});
+        Y[tr.kind] = (Y[tr.kind] || 0) + 1;
+        const profit = tr.rev - (tr.cost || 0);
+        if (profit > Math.max(2e6, best.get(c.id) || 0)) {
+          best.set(c.id, profit);
+          this.data.bestTrips.push({ cid: c.id, y: this.y(), ship: s.name, type: s.type, kind: tr.kind, good: tr.good, from: tr.from, to: tr.to, profit: M(profit), rev: M(tr.rev), cost: M(tr.cost), fill: tr.fill, days: tr.d1 != null ? Math.round((tr.d1 - tr.d0) / D) : null });
+        }
+      }
+      const since = logT.get(s.id) ?? -1;
+      for (const e of [...(s.log || [])].reverse()) {
+        if (e.t <= since) continue;
+        const m = /^(Attaque de pirates repoussée|Pillé par des pirates|Détourné par des pirates)(?: \((.+)\))?/.exec(e.text);
+        if (m) this.data.pirates.push({ cid: c.id, y: this.y(), ship: s.name, type: s.type, outcome: m[1].startsWith('Attaque') ? 'repelled' : m[1].startsWith('Pillé') ? 'looted' : 'hijacked', zone: m[2] || null });
+      }
+      if (s.log?.length) logT.set(s.id, s.log[0].t);
+    }
+  }
   day() {
     const { st } = this;
     const first = dateOf(st.t).getUTCDate() === 1;
@@ -204,6 +238,7 @@ class Recorder {
     this.windowsDaily();
     this.salonDaily();
     this.threatsDaily();
+    this.honoursDaily();
     if (first && st.t > 0) this.monthly();
     this.todayNotes = [];
   }
@@ -495,6 +530,7 @@ class Recorder {
       pact: P ? P.limit : null, buys: P ? P.buys || 0 : null, bank: P ? pc(P.bank) : null, cut: M(P?.lastCut?.amount),
       purse: mind ? M(mind.purse) : null, level: levelOf(c) + 1, trust: Math.round(standing(c).confidence), virtue: Math.round(c.virtue ?? 0),
       rep: Math.round(c.reputation ?? 0), deeds: deedCount(c), records: recordsHeld(st, c.id).length, black: !!c.blacklisted,
+      streak: c.hon?.streak ?? 0, bestStreak: c.hon?.best?.streak ?? 0, bestTrip: M(c.hon?.bestTrip ?? 0), repelled: c.hon?.repelled ?? 0,
       close, early, medal,
       income: M(vals.filter((v) => v > 0).reduce((a, v) => a + v, 0)), costs: M(-vals.filter((v) => v < 0).reduce((a, v) => a + v, 0)), result: M(bookTotal(L) - (L.rachats || 0)),
       idle: m.days ? pc(m.idle / m.days) : 0, laid: m.days ? pc(m.laid / m.days) : 0, overDays: m.over,

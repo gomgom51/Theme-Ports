@@ -52,6 +52,10 @@ matching part of the record stays empty (the game still runs): keep the names, o
   the yearly result the brain expected when it bought it (`yieldOf`) and what it really earned (`shipYield`); since
   recorder version 2, its books by line (`book`: freight, fuel, repairs…), its timetable in % of hours (`time`), its
   laden and empty miles, trips and late deliveries, so the same model can be compared between two companies.
+- **Honours** (recorder version 3): finished voyages per company and year by kind (contract, aid, trade, ballast, dark),
+  each new best voyage of a company above 2 M$ (ship, kind, cargo, route, profit after the voyage's costs, as « Le coup
+  de l'année » counts it), every pirate attack on its ships (zone; repelled, looted or hijacked), and monthly its on-time
+  streak, best streak, best voyage and attacks repelled.
 - **Offers and claims**: each one with its price, odds and fate; one that fell through keeps the game's reason and the
   buyer's net cash against what it needed on the day.
 - **Shareholders' meetings**: last year's promise (kind, tier, reward), its verdict with have / need, the new promise,
