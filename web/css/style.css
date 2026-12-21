@@ -270,7 +270,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .rail-plaque .port-plaque { margin: 0; cursor: inherit; }
 .rail-plaque .port-plaque svg { width: 44px; height: 28px; }
 /* Couleurs, textures et liserés des victoires (choix du propriétaire, 2026-12-07) : domination = toile de pavillon rouge,
-   liseré fer noir ; réputation = marbre blanc, liseré or (le ★ du score reste or) ; légende = vagues bleues, liseré jaune ;
+   liseré fer noir ; réputation = marbre blanc, liseré or (le ★ du score reste or) ; légende = vagues bleues, liseré vert-de-gris un peu grisé (2026-12-21, à la place du jaune citron) ;
    flotte fantôme = ombres violettes, liseré argent ; le plus riche (conseillers) = liasses de billets vertes, liseré brun.
    Textures plates du style lisse (aplats, pas de dégradé ni de grain), tuiles dans css/vic/. Posées par data-victory
    (médailles du rail) ou data-vic (conseillers). --vic = aplat, --vic-bg = fond texturé, --vic-edge = liseré, --vic-line
@@ -284,7 +284,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   --vic-ink: var(--navy); --vic-ink-shadow: none; --glow: rgba(201, 146, 31, 0.45);
 }
 [data-vic="legend"], .vic-btn[data-victory="legend"] {
-  --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #ffec00; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
+  --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #55877a; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
 }
 [data-vic="shadow"], .vic-btn[data-victory="shadow"] {
   --vic: #5b3a8c; --vic-bg: url('vic/shadows.svg') #5b3a8c; --vic-edge: #b7c0c5; --vic-line: #5b3a8c; --vic-text: #5b3a8c; --glow: rgba(91, 58, 140, 0.45);
