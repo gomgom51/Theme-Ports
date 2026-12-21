@@ -58,8 +58,8 @@ const noContract = (app, ship) => contractsSeen?.key === seenKey(app, ship) && !
 
 // Les étapes, par ordre de priorité. after : étapes à finir avant ; when : le bon moment ;
 // done : le geste est fait (vérifié aussi en avance si `ahead`) ; show : cible et texte, ou null
-// (attendre), ou 'skip' (rien à montrer sur cet écran) ; ok : bouton « Compris » ; say : une réplique de Max, qui présente
-// la visite (son portrait est dans chaque bulle).
+// (attendre), ou 'skip' (rien à montrer sur cet écran) ; ok : bouton « Compris » ; say : une réplique de Petruța, qui présente
+// la visite (son portrait est dans chaque bulle ; Max jusqu'au 2026-12-21).
 const STEPS = [
   {
     id: 'navire', title: 'Votre premier navire', ahead: true,
@@ -77,7 +77,7 @@ const STEPS = [
     },
   },
   {
-    id: 'contrat', title: 'Un premier contrat', after: ['navire'], ahead: true, say: '« Un navire à quai ne rapporte rien. Trouvons-lui un contrat. »',
+    id: 'contrat', title: 'Un premier contrat', after: ['navire'], ahead: true, say: '« Un navire à quai ne rapporte rien. … Un contrat. »',
     when: (app) => mine(app).length > 0,
     done: (app) => company(app).delivered > 0 || mine(app).some((s) => s.cargo?.contractId || s.pendingDelivery || s.status === 'sea' || s.plan || s.st?.n > 0),
     show: (app) => {
@@ -266,7 +266,7 @@ function render(app, step, view, n) {
   if (bubble.dataset.key !== key) {
     bubble.dataset.key = key;
     const g = app.state.guide;
-    // Max présente chaque étape : son portrait et son nom à gauche, sa réplique éventuelle au-dessus du texte.
+    // Petruța présente chaque étape : son portrait et son nom à gauche, sa réplique éventuelle au-dessus du texte.
     bubble.replaceChildren(
       h('div.guide-arrow'),
       h('div.guide-main', [
