@@ -10,11 +10,19 @@
 // escales les compte ; l'amende attendue entre dans le prix du voyage) et des colis sur une partie de la flotte. Avant
 // le 2026-12-19 : des sommes fixes par voyage (2,5 M$ une marchandise nouvelle…), « riche » à 150 M$, l'Armada à 60 M$ en
 // caisse, et plus que des familles qui manquent passé le niveau 3 ou deux ans et demi.
+// L'armateur d'abord (choix du propriétaire 2026-12-21, option A : « the records are design to be reached by a player aiming
+// to grow and buy big modern ships, by playing macro early. If they try to reach records early, it will never work ») :
+// aucun record visé avant le niveau 4 (RECORDS_FROM) ; dès le niveau 3 (BUILDS_FROM), des navires neufs au chantier quand
+// ils passent devant les occasions (base.js grow, bestBuild). Sur les parties des dirigeants de la v0.058, la légende n'a
+// jamais tenu plus d'un record, six de ses huit dirigeants ont été rachetés, et la seule compagnie qui en a pris cinq
+// (Amani, graine 8, après sa victoire de réputation) les a pris en deux ans et demi, riche de 242 M$ et de 14 grands navires.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { bookTotal, fleetOverhead, fleetFree } from '../core.js';
+import { bookTotal, fleetOverhead, fleetFree, levelOf } from '../core.js';
+import { GOODS, FUTURE_GOODS } from '../../data/goods.js';
+import { goodOpen, goodGen } from '../tech.js';
 import { pactRoom, cutShare } from '../pact.js';
-import { HONOURS, RECORD_IDS, FAMILIES, recordHolder, recordsHeld, recordWeight } from '../honours.js';
+import { HONOURS, RECORD_IDS, FAMILIES, recordHolder, recordsHeld, recordWeight, hon } from '../honours.js';
 import { recordReach } from '../closeness.js';
 import { VICTORY } from '../victory.js';
 import { dateOf } from '../util.js';
@@ -31,6 +39,9 @@ const SEVEN = ['divers', 'vrac', 'conteneurs', 'liquide', 'chimique', 'lourd', '
 const EXTRA = ['gpl', 'gnl', 'vehicules'];
 const GIANT = 150000; // un géant (port en lourd) : les plus gros voyages, pour « Le coup de l'année »
 const SHADY = 1 / 3; // part de la flotte au plus avec un colis à bord
+// Niveaux de bureau (levelOf, indices de data/offices.js) : les records à partir du niveau 4 (« L'étage de direction »,
+// 100 M$), le chantier à partir du niveau 3 (« Le siège de la compagnie », 35 M$).
+const RECORDS_FROM = 3, BUILDS_FROM = 2;
 
 export const legend = {
   id: 'legend', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
@@ -42,8 +53,10 @@ export const legend = {
   // Les records visés : les plus à portée, jusqu'à VICTORY.legendRecords plus un, comptés comme la victoire les compte
   // (« Toutes les escales » pour deux, recordWeight, depuis la revue des distinctions du 2026-12-20). L'Armada seulement quand
   // la flotte en porte les frais de grande flotte (armadaOk).
+  // Avant le niveau 4 (RECORDS_FROM), aucun : l'armateur grandit seul.
   replan(x) {
     const { st, c } = x;
+    if (levelOf(c) < RECORDS_FROM) { x.mem.targets = []; return; }
     const rows = RECORD_IDS.filter((id) => id !== 'armada' || this.armadaOk(x)).map((id) => ({ id, r: recordReach(st, id, c) })).sort((a, b) => b.r - a.r);
     const out = [];
     for (let i = 0, n = 0; i < rows.length && n < VICTORY.legendRecords + 1; i++) { out.push(rows[i].id); n += recordWeight(rows[i].id); }
@@ -90,12 +103,27 @@ export const legend = {
     if (x.ships.filter((s) => s.contraband).length >= Math.max(1, Math.floor(x.ships.length * SHADY))) return;
     shadow.afterLoad(x, ship, o);
   },
+  // Le chantier (base.js grow, bestBuild) : à partir du niveau 3.
+  builds: (x) => levelOf(x.c) >= BUILDS_FROM,
+  // Tout l'avenir à bord : les marchandises d'avenir ouvertes, pas encore transportées pour de vrai, qu'aucun de ses navires
+  // ni de ses commandes au chantier ne peut porter (une coque de leur année ou plus récente, sim/actions.js checkContract).
+  futureMissing(x) {
+    const done = hon(x.c).solid?.future || {};
+    const hulls = [...x.ships, ...x.st.orders.filter((o) => o.owner === x.cid)];
+    return FUTURE_GOODS.filter((g) => goodOpen(x.st, g) && !(done[g] > 0)
+      && !hulls.some((s) => (s.gen || 0) >= goodGen(g) && SHIP_TYPES[s.type].holds.some((h) => GOODS[g].holds.includes(h))));
+  },
+  // Une coque de génération `gen` qui ouvre une de ces marchandises.
+  carriesFuture(x, type, gen) {
+    return this.futureMissing(x).some((g) => gen >= goodGen(g) && SHIP_TYPES[type].holds.some((h) => GOODS[g].holds.includes(h)));
+  },
   // Les achats de l'armateur, à rendement presque égal (base.js grow, K.tie) : une famille qui manque, une cale des
-  // dernières marchandises, un géant, selon les records visés.
-  shipWish(x, type) {
+  // dernières marchandises, un géant, une coque pour une marchandise d'avenir (gen : sa génération), selon les records visés.
+  shipWish(x, type, gen = 0) {
     const f = fam(type);
     if (this.target(x, 'familles') && this.families(x).includes(f) && !x.ships.some((s) => fam(s.type) === f)) return true;
     if (this.target(x, 'produits') && EXTRA.includes(f) && !x.ships.some((s) => EXTRA.includes(fam(s.type)))) return true;
+    if (this.target(x, 'avenir') && gen && this.carriesFuture(x, type, gen)) return true;
     return this.target(x, 'coup') && SHIP_TYPES[type].dwt >= GIANT;
   },
   day(x) {
@@ -118,6 +146,9 @@ export const legend = {
     // Le coup de l'année : un géant.
     if (this.target(x, 'coup') && !held.includes('coup') && !ships.some((s) => SHIP_TYPES[s.type].dwt >= GIANT)
       && x.buyPlan((l) => SHIP_TYPES[l.type].dwt >= GIANT, { why: 'coup', score: (l, y) => y.yearly / Math.max(1, l.price) })) return;
+    // Tout l'avenir à bord : une coque neuve pour une marchandise d'avenir (les occasions assez jeunes sont rares).
+    if (this.target(x, 'avenir') && !held.includes('avenir') && this.futureMissing(x).length
+      && x.buildPlan((l) => this.carriesFuture(x, l.type, l.gen), { why: 'avenir' })) return;
     // L'Armada : des navires qui paient, au meilleur rendement par dollar, le temps de la tenir (HONOURS.armadaDays).
     if (this.target(x, 'armada') && ships.length < this.armadaSize(x)) x.buyPlan(() => true, { why: 'Armada', months: HONOURS.armadaDays / 30, score: (l, y) => y.yearly / Math.max(1, l.price) });
   },

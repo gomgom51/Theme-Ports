@@ -14,7 +14,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { assetWorth, news, levelOf } from './core.js';
+import { assetWorth, news, chron, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, recordCount, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
@@ -63,7 +63,7 @@ export function dominationRivals(state, company) {
   return { counted, left, out: counted.length - left.length };
 }
 
-// Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte) et total.
+// Progression d'une compagnie vers une victoire : parts (libellé, avancement 0..1, texte), le %, le temps estimé.
 // « La flotte fantôme » : la traction de la compagnie sur la jauge (ce qu'elle l'a fait descendre sur ORDER.pullMonths mois)
 // face à la plus forte d'une autre compagnie qui pourrait gagner (liste noire et les quatre pays). frac 1 : elle mène.
 export const shadowReady = (c) => !!c.blacklisted && familyIn(c).length === DARK_FLAGS.length;
@@ -81,6 +81,12 @@ const holdRep = (state, c) => Math.min(100, (c.reputation ?? 0) + (councilBacks(
 // Tenue en cours et retombée sous 100 : les jours qui restent pour y revenir (arrondis au jour supérieur), sinon null.
 export const repGraceLeft = (state, c) => (c.repHold?.below == null ? null
   : Math.max(0, Math.ceil(VICTORY.repHoldGrace - (state.t - c.repHold.below) / D)));
+// La route vers chaque victoire (sim/closeness.js) : son % et le temps estimé avant la victoire. Posée par closeness.js
+// (pas d'import dans ce sens : closeness.js lit les règles d'ici) ; sans elle (ce module chargé seul), la moyenne des parts.
+let roadOf = null;
+export const setRoad = (fn) => { roadOf = fn; };
+// Les parts (étapes, à l'écran sur la page de chaque victoire), le % (frac : la route, une seule échelle pour le joueur,
+// les conseillers et l'ordinateur), le temps estimé (eta, jours ; null : pas au rythme de la compagnie) et la victoire.
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
   let parts;
@@ -123,8 +129,10 @@ export function victoryProgress(state, company, kind) {
       part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
-  const won = parts.every((p) => p.frac >= 1);
-  return { parts, frac: parts.reduce((a, p) => a + p.frac, 0) / parts.length, won };
+  const won = parts.every((p) => p.frac >= 1), road = won ? null : roadOf?.(state, company, kind);
+  // La route n'atteint 100 % qu'avec la victoire (une traction plus faible qu'un autre en lice la retient en dessous).
+  const frac = won ? 1 : road ? Math.min(0.99, road.frac) : parts.reduce((a, p) => a + p.frac, 0) / parts.length;
+  return { parts, frac, eta: won ? 0 : road?.eta ?? null, won };
 }
 
 // Niveaux de toutes les compagnies (maturité) : un niveau atteint est acquis.
@@ -136,6 +144,7 @@ export function levelsDaily(state, notes) {
     if (t <= co.level) continue;
     const from = co.level;
     co.level = t;
+    chron(state, co, 'level', { to: t });
     if (co.human) notes.push({ kind: 'level', company: co.id, from, to: t });
     else if (t >= 2) news(state, `${co.name} passe au niveau ${t + 1} : ${OFFICE_TIERS[t].name.toLowerCase()}.`, { company: co.id, kind: 'fleet' });
   }
