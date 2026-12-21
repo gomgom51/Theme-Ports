@@ -3,6 +3,58 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.059
+
+A newspaper for the end of the game, one victory % with an estimate of the time left, and smarter computer players on
+the reputation, shadow and legend paths. **Not balance-tested**: the victory % was last checked on v0.057 (8
+computer games) and its thresholds (the 75 / 90 % warnings, the computer players' triggers) were set on the old scale;
+the computer players' changes were not measured after their last change.
+
+### Changes
+
+- **« La une de la partie »:** after the end film and the results, a new button « 📰 La une de la partie » opens a
+  special edition of « Le Perroquet bourré » about your game: the finish as the headline over your office, up to four
+  dated stories (your first ship, a ship lost, the day you took the lead for good, your best voyage, a buyout won or
+  fought off), your deeds, records and misdeeds, five figures, the final ranking and every company's net worth curve.
+  The ending itself is unchanged.
+- **One victory %, and how long until the win.** The rail rings, the 75 % and 90 % warnings, the victory pages and the
+  advisors now share one %. Each part of a victory counts by how long it takes in your game, and the % rises as soon as
+  you get closer on any part: a record half reached, a rival you now outweigh, a deed underway. Each company's victory
+  page shows the estimated time to that win at its pace over the last twelve months (« ≈ 3 ans », « après la date
+  limite », « pas à ce rythme »); on « Seul maître à bord », what blocks the win instead (« doit grandir plus vite que
+  ses rivaux », « doit grandir », « doit mettre de l'argent de côté », « leurs actionnaires refusent »).
+- **Computer players:**
+  - The respected leader still sends her best-looking ship to every Salon naval until « Grand pavois », but her other
+    two only when she can pay their repairs and the month of freight they lose while staying under her credit limit.
+  - Outside her countdown, growing comes first: she no longer turns down a ☣ load or a tight contract for a deed when
+    money is short.
+  - The shadow leader lies low near its win: with ✮4 in every country but one, or a star to win back during its
+    countdown, it takes no dark job that could cost a ✮4 country and keeps the others to a low risk.
+  - The legend leader grows first: no record chase before office level 4 (100 M$), new ships ordered at the yard from
+    level 3 when a new hull earns more than the best used one, and new hulls of the right year for the goods of the
+    future.
+- **Test tools (not in the game):** the analysis recorder logs war room moves, the reputation hold, and each computer
+  player's refused jobs and empty departures.
+
+### Bug fixes
+
+- **Sole master read about 80 % with no rival bought.** Cause: the office level and the size gauge were averaged with
+  equal weights. Guard: every part now weighs by its time, and votes, cash and the board's attempts count.
+- **Legend read 0 % for years.** Cause: the ring counted only records already held. Guard: records count by how far
+  along they are (and « Tout l'avenir à bord » by its goods carried below its threshold).
+- **The shadow ring read about 20 % with no infamy.** Cause: its « Traction sur 12 mois » part read full as soon as
+  no other company could win that way. Guard: the % now comes from the road (infamy, the missions for each gang, the
+  order gauge, then the countdown).
+- **The shadow computer player took VIP passengers far too often.** Cause: its brain counted the search odds without
+  the kind of job, so a VIP passenger looked about five times safer than it is (never under 20 %). Guard: it now reads
+  the same odds the screen shows and customs draw (`jobOdds` in `sim/dark.js`).
+
+### Saves
+
+- Save format unchanged (10). Companies start their chronicle (« La une ») at loading, and the victory road starts its
+  monthly readings at loading (older readings are ignored). A v0.058 save (`tests/saves/v10-bundle58`, 3 years) is
+  checked on every test run.
+
 ## v0.058
 
 Rival campaigns become the **War room** (« QG stratégique »), a new record rewards carrying the goods of the future,
