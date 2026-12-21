@@ -299,7 +299,8 @@ function renderPanel() {
   if (def.top) body.append(def.top);
   const content = tabs ? tabs.find((t) => t[0] === tabId)[2]() : def.body;
   // Panneau à décor (le Bureau) : le contenu est une feuille posée devant la pièce.
-  if (content) body.append(def.room ? h('div.panel-sheet', [content]) : content);
+  // Le QG stratégique (def.table) : pas de feuille, ses papiers se posent sur la grande table.
+  if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
     h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
@@ -322,6 +323,7 @@ function renderPanel() {
   panelEl.dataset.tab = curTab;
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
+  panelEl.classList.toggle('panel-table', !!def.table);
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
@@ -331,7 +333,8 @@ function renderPanel() {
   if (motion === 'in' || (motion === 'swap' && outMs >= 0)) gripAfter(drawerIn(panelEl, Math.max(0, outMs))?.finished);
   else if (motion === 'tab' && tabs) {
     const ix = (id) => tabs.findIndex((t) => t[0] === id);
-    wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
+    // Un onglet qui a son entrée à lui (le QG stratégique, ui/warroom.js warEnter) la joue à la place du balayage.
+    if (!def.enterTab?.(panelEl, oldBody, body, oldScroll)) wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
     slideTabLine(panelEl.querySelector('.tabs'), prevTab, curTab);
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);

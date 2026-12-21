@@ -20,7 +20,6 @@ import {
   shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
   standing, repLimit, trustCap, virtueCap, creditShare,
 } from '../sim/core.js';
-import { ranking } from '../sim/game.js';
 import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
 import { shipStatusText, shipRoute } from './panel-ship.js';
@@ -58,7 +57,8 @@ import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuel
 import { listingLine, listingLogbook } from './logbook.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
-import { rivalsTab } from './rivals.js';
+import { rankingTab } from './rivals.js';
+import { warRoomTab, warRoomBackdrop, warEnter } from './warroom.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
 import { brokerDesk, brokerLine, brokerTaste } from './broker.js';
@@ -670,6 +670,13 @@ function officeBackdrop(app) {
   );
 }
 
+// La pièce du QG stratégique : la matière suit le niveau du bureau, la nuit la liste noire, les pions des compagnies sur la carte.
+function warBackdrop(app) {
+  const { state } = app, c = app.company();
+  const tier = shownTier(c, assetWorth(state, c.id)); // comme le bureau
+  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, top: app.ui.warTop || 'chart', pawns: state.companies.filter((x) => !x.bankrupt && !x.absorbed).map((x) => x.color) });
+}
+
 // Formule d'assurance de la compagnie : une vraie décision, prime contre protection (Bureau → Finances).
 function insuranceSection(app) {
   const { state } = app;
@@ -695,10 +702,12 @@ function insuranceSection(app) {
 
 export function officePanel(app, _id, tab) {
   const c = app.company();
-  const room = officeBackdrop(app);
+  // Le QG stratégique a sa pièce à lui : la grande table vue d'en haut (ui/warroom.js), les papiers posés dessus.
+  const war = tab === 'concurrents';
+  const room = war ? warBackdrop(app) : officeBackdrop(app);
   return {
     title: 'Bureau', subtitle: c.name, nameSub: true, color: c.color, badge: [c.logo, c.color],
-    top: room.top, mount: room.mount, room: true,
+    top: room.top || null, mount: room.mount, room: true, table: war, enterTab: war ? warEnter : null,
     tabs: [
       ['finances', 'Finances', () => financeTab(app)],
       ['resultats', 'Résultats', () => resultsTab(app)],
@@ -708,7 +717,7 @@ export function officePanel(app, _id, tab) {
       ['chargeurs', 'Chargeurs', () => clientsTab(app)],
       // Les mêmes cartes que l'onglet de la médaille 🚩 : rachats et coups du QG stratégique (choix du propriétaire, 2026-12-10 ;
       // le nom, 2026-12-20 : « QG stratégique », « War room » en anglais).
-      ['concurrents', 'QG stratégique', () => rivalsTab(app)],
+      ['concurrents', 'QG stratégique', () => warRoomTab(app)],
     ],
     tab,
   };
@@ -716,7 +725,7 @@ export function officePanel(app, _id, tab) {
 
 // Une victoire (icônes de l'écran principal) : la course, puis ce qui s'y rattache.
 const VICTORY_TABS = {
-  domination: (app) => [['concurrents', 'QG stratégique', () => rivalsTab(app)], ['classement', 'Classement', () => rankingTab(app)]],
+  domination: (app) => [['classement', 'Classement', () => rankingTab(app)]],
   reputation: (app) => [['hauts-faits', 'Hauts faits', () => deedsTab(app)]],
   legend: (app) => [['records', 'Records', () => recordsTab(app, 'record')]],
   shadow: (app) => [['mefaits', 'Méfaits', () => recordsTab(app, 'evil')]],
@@ -996,24 +1005,6 @@ function companyTab(app) {
     } }, `Déménager · ${money(cost)}`)]),
     preview,
   ]));
-  return box;
-}
-
-function rankingTab(app) {
-  const { state } = app;
-  const r = ranking(state);
-  const box = h('div');
-  box.append(h('div.list.compact', r.map((x, i) => h('div.row', [
-    h('span.rank', `${i + 1}`),
-    badge(x.company, 34),
-    h('span.grow', [h('b', x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)'), x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null]),
-    h('span.muted.small', `${shipsOf(state, x.company.id).length} navires · réputation ${num(x.company.reputation)}`),
-    h('b', money(x.worth)),
-  ]))));
-  box.append(h('h3', 'Valeur nette'));
-  box.append(lineChart(state.companies.map((c) => ({
-    color: c.color, points: c.history.map((p) => [p.t, p.nw]),
-  })), { yFormat: (v) => money(v), xFormat: (t) => String(yearOf(t)) }));
   return box;
 }
 

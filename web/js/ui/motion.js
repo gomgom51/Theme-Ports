@@ -16,6 +16,7 @@ export const MOTION = {
   stamp: 180,      // ms : le tampon se pose
   stampOut: 100,   // ms : la boîte se retire
   thud: 3,         // px : le choc du tampon sur la carte
+  warRoom: 1150,   // ms : du bureau au QG stratégique (la caméra passe à la pièce voisine, puis se lève au-dessus de la table)
 };
 
 // Réglage des animations, pour tout le jeu (carte, navires, panneaux, intro, générique, CSS via html.no-motion).
