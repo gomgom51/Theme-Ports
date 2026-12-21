@@ -6,7 +6,7 @@ import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
   yearStats, cutShare, pactRoom, provision, buysFor,
 } from '../sim/pact.js';
-import { shipsOf, assetWorth, bankShare } from '../sim/core.js';
+import { shipsOf, assetWorth, bankShare, tradeStock } from '../sim/core.js';
 import { creditBonus } from '../sim/perks.js';
 import { dateOf } from '../sim/util.js';
 
@@ -151,10 +151,19 @@ function promiseCard(state, c) {
       h('span', { style: { width: `${Math.max(0, Math.min(1, t.ratio)) * 100}%` } }), pace != null ? h('i', { style: { left: `${pace * 100}%` } }) : null]),
     h('div.pt-now', [h('b', now), h('span', ` · ${todo}.`)]),
     pace != null ? h('div.pt-pace.muted', `Le trait sur la jauge : où il faudrait en être aujourd'hui (${pctOf(pace)} de l'exercice passé).`) : null,
+    P.kind === 'profit' ? stockLine(tradeStock(state, c.id), P.start.stock) : null,
     P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, jusqu'à la suivante ; à la limite, une de moins ; rompue, aucune.`) : null,
     v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
     h('div.card-sub.muted', missText(c)),
   ]);
+}
+// La marchandise que compte le bénéfice promis (sim/pact.js promiseProfit, choix du propriétaire 2026-12-21) : en cale
+// et à l'entrepôt, à son prix d'achat, moins celle qui était déjà là au début de l'exercice. Rien quand il n'y en a pas.
+function stockLine(now, start) {
+  if (!now && !start) return null;
+  return h('div.card-sub.muted', start
+    ? `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui, moins ${money(start)} déjà là au début de l'exercice ou repris avec un rachat.`
+    : `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui.`);
 }
 // Les douze promesses (genre × palier) : ce que chacune donnerait, et la couleur de ce qu'en dit l'exercice (clos à la
 // réunion, en cours dans l'onglet, porté à une année) : du vert sûr au rouge très risqué (sim/pact.js lastYear, toneOf).

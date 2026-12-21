@@ -35,6 +35,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Rivals of a company, office level of a company, a company's name from its id | `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` |
 | Is a port open for this ship today and still at a date (seasonal ice; an ice-class hull counts) | `iceOpenTill(state, port, t, ship)` | `sim/ice.js` |
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
+| A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
 | A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |

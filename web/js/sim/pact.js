@@ -15,7 +15,7 @@
 //   résultats. Une tentative : une offre aux actionnaires d'un concurrent, acceptée ou non, ou une créance (sim/takeover.js).
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, dateOf } from './util.js';
-import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans } from './core.js';
+import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans, tradeStock } from './core.js';
 import { money, pctOf, numMax1 } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -50,8 +50,9 @@ export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours'];
 export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
 export const GRADE_NAMES = { kept: 'tenue', short: 'à la limite', broken: 'rompue' }; // « à la limite », pas « à la limite » (propriétaire 2026-12-21)
 
-// Le bilan de l'exercice en cours, pris au début : date, valeur des actifs (sans l'image), réputation, honneurs gagnés.
-const snap = (state, c) => ({ t: state.t, worth: Math.max(1e6, assetWorth(state, c.id) || 0), rep: c.reputation, won: c.hon?.won ?? 0 });
+// Le bilan de l'exercice en cours, pris au début : date, valeur des actifs (sans l'image), réputation, honneurs gagnés,
+// marchandise de négoce pas encore vendue (au prix d'achat, core.tradeStock).
+const snap = (state, c) => ({ t: state.t, worth: Math.max(1e6, assetWorth(state, c.id) || 0), rep: c.reputation, won: c.hon?.won ?? 0, stock: tradeStock(state, c.id) });
 const empty = () => ({ profit: 0, paid: 0, hold: false, wrote: {}, open: null }); // un exercice qui s'ouvre
 // Mois comptés depuis le début de l'exercice (P.profit en a reçu un chaque 1er du mois) : 12 à la réunion d'un exercice
 // entier, 6 à la première (an 1, de janvier à juin).
@@ -59,13 +60,17 @@ const monthsIn = (state, P) => {
   const a = dateOf(P.start.t), b = dateOf(state.t);
   return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + b.getUTCMonth() - a.getUTCMonth();
 };
-export const newPact = (state, c) => ({
-  stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
-  reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
-  start: snap(state, c), last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
-  over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
-  ceilings: 2, // la table des plafonds bancaires du pacte (2 : 30 / 40 / 50 / 60 %, 2026-12-20 ; sim/migrations.js relève les anciens)
-});
+export function newPact(state, c) {
+  const start = snap(state, c);
+  return {
+    stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
+    reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
+    start, last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
+    stock: start.stock, // la marchandise de négoce pas encore vendue à la fin du dernier mois compté (promiseProfit)
+    over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
+    ceilings: 2, // la table des plafonds bancaires du pacte (2 : 30 / 40 / 50 / 60 %, 2026-12-20 ; sim/migrations.js relève les anciens)
+  };
+}
 // Partie d'avant le pacte : la flotte qu'elle a, au plafond bancaire d'avant (bankShare, sim/core.js), jusqu'à sa
 // première réunion de fin juin, qui ouvre son premier pacte.
 export function legacyPact(state, c) {
@@ -73,6 +78,13 @@ export function legacyPact(state, c) {
   return { ...newPact(state, c), stage: 'legacy', limit: n, prevLimit: n, bank: null };
 }
 
+// Marchandise de négoce reçue sans achat aux comptes (la flotte d'une compagnie rachetée, sim/takeover.js : son prix va
+// aux rachats, hors du bénéfice) : comptée comme déjà là au début de l'exercice (celui qui s'ouvre, si la réunion
+// attend un choix), elle ne fait que sa marge à la vente (promiseProfit).
+export function stockIn(c, amount) {
+  const P = c.pact;
+  if (P && amount) (P.open ? P.open.start : P.start).stock += amount;
+}
 // Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
 // Tentatives de rachat qu'il reste à la compagnie jusqu'à la prochaine réunion (sans pacte : aucune limite).
@@ -86,6 +98,17 @@ export const cutShare = (k) => (k > 0 ? Math.min(1, PACT.cut * k * (k + 1) / 2) 
 // le bénéfice avant impôt et avant ce qui va déjà aux actionnaires.
 const monthResult = (b) => bookTotal(b) - (b.rachats || 0);
 const cutBase = (b) => Math.max(0, monthResult(b) - (b.impots || 0) - (b.actionnaires || 0));
+// Le bénéfice de l'exercice que lit le conseil (la promesse, la lettre de mars, la grille de la réunion ; choix du
+// propriétaire 2026-12-21 : « make the benefit estimate, taking into account the value of traded goods », au prix payé) :
+// les mois comptés, plus la marchandise de négoce achetée et pas encore vendue, à son prix d'achat (core.tradeStock),
+// moins celle qui était déjà là au début de l'exercice. Un achat n'est donc plus une perte avant la vente, et une cargaison
+// achetée en juin, vendue en juillet, ne compte pas deux fois : sa dépense est sur l'exercice d'avant, sa vente sur
+// celui-ci, son prix d'achat ôté de celui-ci. live : avec le mois en cours, entamé, et la marchandise d'aujourd'hui ;
+// sinon les mois comptés et la marchandise à la fin du dernier (P.stock, posé chaque 1er du mois).
+const promiseProfit = (state, c, live) => {
+  const P = c.pact;
+  return P.profit + (live ? monthResult(c.month) + tradeStock(state, c.id) : P.stock) - P.start.stock;
+};
 const netCashOf = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 // Réputation lue par le conseil : un navire de plus à repHigh, un de moins sous repLow (jamais sous +0).
 const repShips = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.repLow ? -1 : 0);
@@ -126,7 +149,7 @@ export function progress(state, c, final = false) {
   if (!P?.kind) return null;
   const G = goalOf(P.kind, P.tier, P.start.worth, P.hold);
   let have;
-  if (P.kind === 'profit') have = P.profit + (final ? 0 : monthResult(c.month));
+  if (P.kind === 'profit') have = promiseProfit(state, c, !final);
   else if (P.kind === 'dividend') have = final ? P.paid : Math.max(0, c.cash); // en cours d'exercice : ce que la trésorerie paierait aujourd'hui
   else if (P.kind === 'respect') have = G.hold ? c.reputation : c.reputation - P.start.rep;
   else have = (c.hon?.won ?? 0) - P.start.won;
@@ -184,7 +207,7 @@ export function provision(state, c) {
   else {
     const months = monthsIn(state, P);
     if (months < 1) return null; // pas encore un mois compté : pas d'estimation
-    have = (P.profit / months) * 12;
+    have = (promiseProfit(state, c, false) / months) * 12;
   }
   const ratio = have / Math.max(1e-9, need);
   let grade = ratio >= 1 || (c.reputation >= PACT.repHigh && ratio >= PACT.repKept) ? 'kept' : ratio >= PACT.short ? 'short' : 'broken';
@@ -230,11 +253,12 @@ function judge(state, c) {
 // de la promesse qui s'ouvre : rapporté aux actifs du début de l'exercice clos, plus petits pour une compagnie qui a
 // grandi, le bénéfice disait « sûre » une promesse qui ne l'était pas. Un exercice plus court qu'un an (la première
 // réunion, de janvier à juin ; l'écran en cours d'exercice) est porté à douze mois au même rythme (bénéfice, points de
-// réputation gagnés, honneurs) : sans cela, toute promesse aurait l'air « risquée » à la première réunion.
+// réputation gagnés, honneurs) : sans cela, toute promesse aurait l'air « risquée » à la première réunion. Le bénéfice
+// est celui que lit le conseil (promiseProfit : la marchandise pas encore vendue comptée au prix payé).
 export function yearStats(state, c, live = false) {
   const P = c.pact, S = P.start, worth = Math.max(1e6, assetWorth(state, c.id) || 0);
   const months = monthsIn(state, P), k = months >= 1 && months < 12 ? 12 / months : 1;
-  const profit = months >= 1 ? P.profit : P.profit + (live ? monthResult(c.month) : 0); // le mois en cours, entamé, ne se porte pas à l'année
+  const profit = promiseProfit(state, c, live && months < 1); // le mois en cours, entamé, ne se porte pas à l'année
   return {
     profit: (profit * k) / worth, repGain: (c.reputation - S.rep) * k, rep: c.reputation, won: ((c.hon?.won ?? 0) - S.won) * k,
     cash: Math.max(0, netCashOf(state, c)) / worth,
@@ -350,6 +374,7 @@ export function pactDaily(state, notes) {
     if (d.getUTCDate() === 1 && state.t > 0) {
       const L = c.lastMonth || {};
       P.profit += monthResult(L);
+      P.stock = tradeStock(state, c.id); // la marchandise pas encore vendue à la fin du mois compté (promiseProfit)
       const k = P.days ? P.over / P.days : 0, cut = Math.round(cutBase(L) * cutShare(k));
       P.over = 0; P.days = 0;
       if (cut > 0) book(state, c, -cut, 'actionnaires');
