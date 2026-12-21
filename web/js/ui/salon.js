@@ -166,8 +166,8 @@ const ROW_STEP = 150;
 const FAV_WHY = { crew: 'un équipage aguerri', care: 'un équipage soigneux', home: 'un enfant du pays' };
 
 // ---------- La cérémonie ----------
-// Le 1er janvier d'une année où le jury a noté un défilé (state.boatShowLast). Renvoie une promesse : true pour « Voir
-// les navires neufs » (l'onglet Neuf du courtier), false sinon.
+// Le 1er janvier d'une année où le jury a noté un défilé (state.boatShowLast). Renvoie une promesse tenue à la fermeture.
+// Pas de bouton vers l'onglet Neuf : il fermait toute la cérémonie dès les progrès (choix du propriétaire 2026-12-21).
 export function salonCeremony(app, year) {
   const { state } = app, me = app.ui.activeCompany, L = state.boatShowLast;
   return new Promise((resolve) => {
@@ -179,23 +179,22 @@ export function salonCeremony(app, year) {
     const curtains = h('div.sal-curtains', { 'aria-hidden': 'true' }, [h('i.l'), h('i.r')]);
     const page = h('div.sal-page');
     const nextBtn = h('button.btn.primary', { onclick: () => next() });
-    const newBtn = h('button.btn.ghost', { onclick: () => close(true) }, 'Voir les navires neufs');
     const panel = h('div.sal-panel', { role: 'dialog' }, [
       h('div.sal-head', [sheen, h('div.sal-title', `Salon naval ${year}`), h('div.sal-sub', `Le défilé à ${portName(L.port)} · 1er janvier`)]),
-      h('div.sal-stage', [page, h('div.sal-foot', [h('button.btn.ghost', { onclick: () => close(false) }, 'Passer'), newBtn, nextBtn]), curtains]),
+      h('div.sal-stage', [page, h('div.sal-foot', [h('button.btn.ghost', { onclick: () => close() }, 'Passer'), nextBtn]), curtains]),
     ]);
     const root = h('div.sal', [dim, decor, panel, lights]);
     const parts = { root, dim, decor, lights, panel, sheen, curtains };
     let done = false, tl = null, k = -1, teaser = null;
-    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } };
-    function close(v) {
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    function close() {
       if (done) return;
       done = true;
       tl?.stop();
       clearInterval(teaser);
       document.removeEventListener('keydown', onKey, true);
       app.audio?.releaseSong?.('salon');
-      (motion ? leave(parts) : Promise.resolve()).then(() => { root.remove(); resolve(v); });
+      (motion ? leave(parts) : Promise.resolve()).then(() => { root.remove(); resolve(); });
     }
 
     // Les compagnies, de la moins notée à la mieux notée : le Pavillon d'honneur paraît en dernier.
@@ -360,13 +359,12 @@ export function salonCeremony(app, year) {
       root.querySelectorAll('.sal-row.pick').forEach((e) => e.classList.remove('pick'));
       k = i;
       tl = timeline(motion);
-      newBtn.hidden = i !== 0;
       nextBtn.textContent = acts[i].label;
       acts[i].run(tl);
     }
     function next() {
       if (tl?.busy) { tl.finish(); return; }
-      if (k + 1 < acts.length) go(k + 1); else close(false);
+      if (k + 1 < acts.length) go(k + 1); else close();
     }
 
     document.getElementById('dialogs').append(root);

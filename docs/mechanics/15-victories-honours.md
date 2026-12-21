@@ -114,7 +114,8 @@ before `techShow`.
   the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
   valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
   flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
-  per curtain: the year's techs (`techShowBody`, « Voir les navires neufs » kept); the jury's picture and its marks,
+  per curtain: the year's techs (`techShowBody`; no « Voir les navires neufs » button, owner's ask 2026-12-21: it closed the whole gala at its first act; the plain
+  window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
   company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
   keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
