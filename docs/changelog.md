@@ -50,8 +50,8 @@ shareholders do, and no simulation has measured them.
   convient » every 5 days forever. It now tells you once, with the reason, and his window warns you under the boxes.
 - **In English, eight incident lines of the ship journal stayed in French** (blackout, heavy weather, steering failure,
   failed start). Cause: the journal keeps only the first sentence, without its full stop, and that shorter line had no
-  English entry. Guard: the entries are added; the English screen sweep now waits for the Salon ceremony to leave, so
-  it reaches the ship journals again.
+  English entry. Guard: the entries are added, and the English screen sweep that found them now waits for the Salon
+  ceremony's exit (about 3 s) before going on, so a gala on the last day no longer stops it.
 
 ## v0.060
 
