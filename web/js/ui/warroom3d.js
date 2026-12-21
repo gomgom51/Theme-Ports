@@ -83,7 +83,7 @@ function hitBox(o, d, bx) {
 }
 
 /**
- * o : W, H, tier, shadow, top ('wood' | 'glass' | 'slate'), cam ('high' | 'low').
+ * o : W, H, tier, shadow, top ('screen' | 'wood' | 'slate' | 'glass'), cam, pawns (couleurs des compagnies).
  * Renvoie { img, quad } : quad = les coins du plateau projetés (pixels du dessin).
  */
 export function paintWarRoom3(o) {
@@ -142,9 +142,76 @@ export function paintWarRoom3(o) {
     if (best > 0.016) return 0;
     return hash(Math.floor(x * 260), Math.floor(z * 260), 5) > 0.3 ? 0.85 : 0.35; // le grain de la craie
   };
+  // L'écran tactique (top 'screen') : verre bleu profond, quadrillage, radar et sa trace, unités (amies en cyan, les
+  // concurrents en losanges à leurs couleurs), caps en pointillés, ligne de front, blocs de données.
+  const SC = { base: I('#0a2656'), deep: I('#061938'), mid: I('#12387a'), grid: I('#17427f'), major: I('#2a64aa'),
+    cyan: I('#4fc8f5'), bright: I('#c4f1ff'), amber: I('#ffc24a'), green: I('#5be39a'), red: I('#ff5a5a') };
+  const foes = (o.pawns || []).slice(1).map(I);
+  const RAD = { x: 1.95, z: 0.9 }, SWEEP = -0.6;
+  const UNITS = [
+    { k: 'foe', x: 2.3, z: 1.3, f: 0, hx: -0.5, hz: -0.25 }, { k: 'foe', x: 1.45, z: 0.45, f: 1, hx: -0.35, hz: 0.3 },
+    { k: 'foe', x: -1.9, z: 1.45, f: 2, hx: 0.45, hz: -0.1 }, { k: 'own', x: 0.6, z: 1.55, hx: 0.5, hz: -0.2 },
+    { k: 'own', x: -2.45, z: -0.6, hx: 0.3, hz: 0.45 }, { k: 'neutral', x: 2.55, z: -0.9 }, { k: 'own', x: 2.45, z: 0.1, hx: -0.2, hz: 0.4 },
+    { k: 'foe', x: -0.6, z: 1.7, f: 0, hx: -0.3, hz: -0.25 },
+  ];
+  const screenCol = (x, z, py) => {
+    const e = Math.min(TX - Math.abs(x), TZ - Math.abs(z));
+    const r0 = Math.hypot(x / TX, z / TZ);
+    let c = mixI(SC.mid, SC.base, Math.min(1, r0 * 0.9));
+    if (e < 0.3) c = mixI(c, SC.deep, (0.3 - e) / 0.3 * 0.7);
+    const gm = (v, st, w) => Math.abs(((v + 50 * st) % st) - st / 2) > st / 2 - w;
+    if (gm(x, 1, 0.008) || gm(z, 1, 0.008)) c = mixI(c, SC.major, 0.7); else if (gm(x, 0.25, 0.005) || gm(z, 0.25, 0.005)) c = mixI(c, SC.grid, 0.7);
+    // la règle graduée tout autour de l'écran
+    if (e < 0.2) {
+      const along = Math.abs(TX - Math.abs(x)) < Math.abs(TZ - Math.abs(z)) ? z : x, big = gm(along, 0.5, 0.008), small = gm(along, 0.1, 0.005);
+      if ((big && e < 0.2) || (small && e < 0.16)) c = mixI(c, SC.cyan, 0.75);
+      if (Math.abs(e - 0.2) < 0.006) c = mixI(c, SC.cyan, 0.5);
+    }
+    const lay = (col, k = 1) => { c = mixI(c, col, k); };
+    // le radar : trois cercles, graduations, la trace qui tourne
+    const rx = x - RAD.x, rz = z - RAD.z, rr = Math.hypot(rx, rz), ang = Math.atan2(rz, rx);
+    if (rr < 0.95) {
+      let da = SWEEP - ang; da = ((da % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if (da < 1.1) lay(SC.cyan, 0.32 * (1 - da / 1.1));
+      if (da < 0.03) lay(SC.bright, 0.8);
+    }
+    for (const R of [0.3, 0.6, 0.9]) if (Math.abs(rr - R) < 0.011) lay(SC.cyan, 0.85);
+    if (Math.abs(rr - 0.9) < 0.05 && rr > 0.9 && Math.abs(((ang / (Math.PI / 12)) % 1 + 1) % 1 - 0.5) > 0.42) lay(SC.cyan, 0.7);
+    if ((Math.abs(rx) < 0.007 || Math.abs(rz) < 0.007) && rr < 0.9) lay(SC.cyan, 0.45);
+    // la ligne de front, en pointillés ambre, près du bord d'en face, et une zone hachurée
+    { const lz = 1.72 - (x + TX) * 0.02; if (Math.abs(z - lz) < 0.012 && ((x + 10) % 0.22) < 0.13) lay(SC.amber, 0.9); }
+    if (x < -1.2 && x > -2.7 && z > 0.6 && z < 1.25 && Math.abs(((x - z + 10) % 0.14) - 0.07) < 0.012) lay(SC.red, 0.35);
+    if ((x < -1.2 && x > -2.7 && (Math.abs(z - 0.6) < 0.008 || Math.abs(z - 1.25) < 0.008)) || (z > 0.6 && z < 1.25 && (Math.abs(x + 1.2) < 0.008 || Math.abs(x + 2.7) < 0.008))) lay(SC.red, 0.7);
+    // les unités
+    for (const u of UNITS) {
+      const dx = x - u.x, dz = z - u.z;
+      if (u.hx !== undefined) { // cap en pointillés
+        const L = Math.hypot(u.hx, u.hz), t = (dx * u.hx + dz * u.hz) / (L * L), perp = Math.abs(dx * u.hz - dz * u.hx) / L;
+        if (t > 0.18 && t < 1 && perp < 0.008 && ((t * 12) % 1) < 0.6) lay(u.k === 'foe' ? SC.red : SC.cyan, 0.8);
+      }
+      const col = u.k === 'foe' ? (foes[u.f % Math.max(1, foes.length)] ?? SC.red) : u.k === 'own' ? SC.cyan : SC.green;
+      if (u.k === 'foe') { const m = Math.abs(dx) + Math.abs(dz); if (m < 0.1) lay(m > 0.078 ? SC.bright : col, m > 0.078 ? 0.9 : 0.75); }
+      else if (u.k === 'own') { const ex = Math.abs(dx), ez = Math.abs(dz); if (ex < 0.11 && ez < 0.07) lay(ex > 0.095 || ez > 0.055 ? SC.bright : col, ex > 0.095 || ez > 0.055 ? 0.9 : 0.35); }
+      else { const ex = Math.abs(dx), ez = Math.abs(dz); if (ex < 0.07 && ez < 0.07) lay(ex > 0.055 || ez > 0.055 ? SC.green : SC.green, ex > 0.055 || ez > 0.055 ? 0.9 : 0.3); }
+      // le bloc de données : deux lignes de « texte »
+      if (dx > 0.15 && dx < 0.5 && Math.abs(dz) < 0.07) {
+        const cx = Math.floor((dx - 0.15) / 0.03), row = dz > 0.005 ? 0 : dz < -0.015 ? 1 : -1;
+        if (row >= 0 && Math.abs(dz - (row ? -0.04 : 0.035)) < 0.016 && hash(cx, row + Math.round(u.x * 10), 41) > 0.35 && cx < (row ? 8 : 11)) lay(u.k === 'foe' ? SC.amber : SC.bright, 0.7);
+      }
+    }
+    // la cible verrouillée : des crochets autour du premier concurrent
+    { const u = UNITS[0], dx = Math.abs(x - u.x), dz = Math.abs(z - u.z);
+      if (dx < 0.2 && dz < 0.2 && (dx > 0.185 || dz > 0.185) && (dx > 0.12 && dz > 0.12)) lay(SC.amber, 0.95); }
+    if (py & 1) c = mixI(c, SC.deep, 0.12); // balayage de l'écran
+    return c;
+  };
   // Le plateau
   const topCol = (x, z) => {
     const ex = TX - Math.abs(x), ez = TZ - Math.abs(z), e = Math.min(ex, ez);
+    if (o.top === 'screen') { // l'écran : le cadre de bois du niveau, puis un cadre noir ; l'image est peinte à part
+      if (e < 0.05) return e < 0.012 ? Wd[4] : Wd[1];
+      const S = RP('#1d2228'); return e < 0.065 ? S[3] : e > 0.11 ? I('#4fc8f5') : S[0];
+    }
     if (o.top === 'glass') { // table lumineuse : verre dépoli éclairé par-dessous, quadrillage léger, cadre d'acier
       if (e < 0.11) { const S = RP('#3a4048'); return e < 0.02 ? S[3] : e > 0.095 ? S[0] : S[1]; }
       const G = RP('#cfdde0');
@@ -221,7 +288,7 @@ export function paintWarRoom3(o) {
       case 'far': c = wallCol(P[0], P[1], true); break;
       case 'side': c = wallCol(P[2], P[1], false); break;
       case 'table':
-        if (N[1] > 0.5) { c = topCol(P[0], P[2]); gloss = glass || o.top === 'slate' ? 0 : 0.6; emit = glass && Math.min(TX - Math.abs(P[0]), TZ - Math.abs(P[2])) > 0.11 ? 0.45 : 0; }
+        if (N[1] > 0.5) { c = topCol(P[0], P[2]); gloss = glass || o.top === 'slate' || o.top === 'screen' ? 0 : 0.6; emit = glass && Math.min(TX - Math.abs(P[0]), TZ - Math.abs(P[2])) > 0.11 ? 0.45 : 0; }
         else { const v = (TY - P[1]) / SLAB; c = v < 0.18 ? Wd[3] : v > 0.8 ? Wd[0] : Wd[1]; }
         break;
       case 'apron': c = Wd[0]; break;
@@ -261,10 +328,17 @@ export function paintWarRoom3(o) {
       li += 0.28 / (1 + (dd / 0.7) ** 2);
     }
     li = Math.min(1.35, li + emit);
+    const scr = o.top === 'screen' && best.k === 'table' && N[1] > 0.5 && Math.min(TX - Math.abs(P[0]), TZ - Math.abs(P[2])) > 0.115;
+    if (scr) { let v = screenCol(P[0], P[2], py); if (o.shadow) v = mixI(v, DEEP, 0.2); buf[py * W + px] = v; continue; }
+    if (o.top === 'screen' && best.k !== 'table') { // l'écran baigne la pièce de bleu
+      const dx = Math.max(0, Math.abs(P[0]) - TX), dz = Math.max(0, Math.abs(P[2]) - TZ), dd = Math.hypot(dx, dz, Math.max(0, TY - P[1]) * 0.5);
+      li += 0.18 / (1 + (dd / 0.8) ** 2);
+    }
     const j = bay(px, py) - 0.5;
     const q = Math.round((li + j * 0.12) * 6) / 6; // paliers de lumière, tramés
     let out = q < 1 ? mixI(c, DEEP, (1 - q) * 0.9) : mixI(c, WARM, (q - 1) * 0.35);
     if (glass && best.k !== 'table') out = mixI(out, I('#3d6f86'), Math.min(0.25, 0.28 / (1 + (Math.hypot(Math.max(0, Math.abs(P[0]) - TX), Math.max(0, Math.abs(P[2]) - TZ)) / 0.6) ** 2)));
+    if (o.top === 'screen' && best.k !== 'table') out = mixI(out, I('#2a6fd0'), Math.min(0.3, 0.32 / (1 + (Math.hypot(Math.max(0, Math.abs(P[0]) - TX), Math.max(0, Math.abs(P[2]) - TZ), Math.max(0, TY - P[1]) * 0.5) / 0.7) ** 2)));
     if (sp + j * 0.1 > 0.5) out = mixI(out, WARM, 0.22); else if (sp + j * 0.1 > 0.25) out = mixI(out, WARM, 0.1);
     if (o.shadow) out = mixI(out, DEEP, 0.35 + (best.k === 'table' ? 0 : 0.2));
     buf[py * W + px] = out;

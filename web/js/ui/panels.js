@@ -675,7 +675,7 @@ function officeBackdrop(app) {
 function warBackdrop(app) {
   const { state } = app, c = app.company();
   const tier = shownTier(c, assetWorth(state, c.id)); // comme le bureau
-  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, top: app.ui.warTop || 'chart', view: app.ui.warView, cam: app.ui.warCam, pawns: state.companies.filter((x) => !x.bankrupt && !x.absorbed).map((x) => x.color) });
+  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, top: app.ui.warTop || 'chart', view: app.ui.warView, cam: app.ui.warCam, pawns: [c.color, ...state.companies.filter((x) => x.id !== c.id && !x.bankrupt && !x.absorbed).map((x) => x.color)] });
 }
 
 // Formule d'assurance de la compagnie : une vraie décision, prime contre protection (Bureau → Finances).
