@@ -782,9 +782,37 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .resale b { font-weight: 700; color: var(--ink-2); }
 .btn.loan { white-space: nowrap; background: var(--teal); color: #fff; border-color: transparent; }
 .broker-alerts { margin-bottom: 10px; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
-.broker-alert-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.broker-alert-form { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ba-title { font-weight: 800; }
-.broker-alert-form select { flex: 1 1 180px; min-width: 0; }
+/* Le menu de l'alerte (ui/alertmenu.js) : le bouton du choix (image et nom), puis sous le formulaire, sur toute sa largeur,
+   les catégories à gauche et leurs navires du plus petit au plus grand à droite. */
+.ba-pick { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 10px 3px 5px; background: #fff; border: 1px solid var(--line-2); border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-align: left; }
+.ba-pick:hover, .ba-pick:focus-visible, .ba-pick.open { border-color: var(--teal); }
+.ba-pick.open { box-shadow: 0 0 0 1px var(--teal); }
+.ba-pick .ba-thumb { width: 48px; }
+.ba-pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-pick .type-caret { font-size: 0.85em; opacity: 0.6; }
+.ba-pick.open .type-caret { opacity: 1; transform: rotate(180deg); }
+.ba-thumb { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 72px; line-height: 0; border-radius: 5px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
+.ba-thumb > * { width: 100%; }
+.ba-thumb.ba-all { align-self: stretch; font-size: 18px; line-height: 1; background: #fff4cf; border-color: #e0b84a; }
+.ba-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: flex; background: #f7f1e3; border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.ba-cats { flex: none; width: 176px; padding: 8px 0; background: var(--paper-3); border-right: 1px solid var(--line-2); }
+.ba-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 12px 8px 14px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink-2); text-align: left; }
+.ba-cat small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.ba-cat:hover, .ba-cat:focus-visible { background: rgba(255, 255, 255, 0.45); color: var(--navy); }
+.ba-cat.on { margin-right: -1px; background: #f7f1e3; color: var(--navy); font-weight: 800; box-shadow: inset 3px 0 0 var(--teal); }
+.ba-models { flex: 1; min-width: 0; padding: 6px 8px 8px; }
+.ba-models-head { display: flex; justify-content: space-between; padding: 2px 6px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.ba-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 6px; border: 0; border-radius: 7px; background: none; font: inherit; color: var(--ink); text-align: left; }
+.ba-row:hover, .ba-row:focus-visible { background: rgba(15, 111, 118, 0.08); }
+.ba-row.on { background: #e3efe9; box-shadow: inset 0 0 0 1px #9cc5b0; }
+.ba-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ba-row-main b { font-size: 14.5px; line-height: 1.2; }
+.ba-row-main small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.ba-row .tag { margin: 0; white-space: nowrap; }
+.ba-none { font-size: 12px; color: var(--muted); }
+.ba-mine { color: var(--teal); font-weight: 700; }
 .ba-max { flex: 0 1 200px; min-width: 0; }
 .ba-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .ba-list:first-child { margin-top: 0; }

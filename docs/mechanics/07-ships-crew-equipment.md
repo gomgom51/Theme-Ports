@@ -1,10 +1,10 @@
 # 07 · Ships, fleet, crew, equipment
 
-Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
+Files: `data/ships.js` (`SHIP_TYPES`, `SHIP_CATEGORIES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
 layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`, Chantier tab helpers `ui/gear.js`, equipment pictures `web/img/equipement/` (`tools/icons/equipment.mjs`),
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
-`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`, what a ship type can carry `ui/cargolist.js`.
+`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`, what a ship type can carry `ui/cargolist.js`, the broker alert's menu `ui/alertmenu.js`.
 
 Names (`pickShipName(state, rng, flag)` in `core.js`): a name carried by no ship and no broker listing, from the pool
 of the owner's flag language (`SHIP_NAME_POOLS`: French, English, Spanish, Portuguese, Dutch/German/Polish, Russian,
@@ -71,11 +71,21 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
 - **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
-  `BROKER_ALERTS_MAX` 6): a model plus an optional maximum price. When the weekly refresh adds matching listings, a
+  `BROKER_ALERTS_MAX` 6): a model (`{type}`) or a whole category (`{cat}`, a key of `SHIP_CATEGORIES`, « Tous les
+  pétroliers », owner's ask 2026-12-21) plus an optional maximum price. When the weekly refresh adds matching listings, a
   `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
   [01](01-architecture.md)) with **Voir l'annonce**, which opens the Occasion tab on the listing (`focus: listing-<id>`);
   with that scene turned off (its checkbox or ☰ → Scènes) it toasts "Alerte courtier : …" with **Voir**. A « 🔔 Alerte » chip at the top of the Occasion tab opens the form (new-player review
   2026-11-30); alerts already set stay in view as chips; matching cards come first with a "🔔 votre alerte" tag.
+  **The alert's menu** (`alertPicker` in `ui/alertmenu.js`, owner's pick 2026-12-21, mock-up B, replaced a plain list of
+  the 22 models by new-ship price): a button shows the choice (the model's picture and name, or « Tous les … »); it opens,
+  under the form and as wide as it, the six categories on the left (the words of the Neuf tags, `SHIP_TYPES[…].category`,
+  with their number of models) and on the right that category's models from smallest to biggest by `dwt` (the tonnes,
+  first figure of every broker card), each with its picture in the grey of the listings (`LISTING_COLOR`), its tonnes,
+  « · N dans votre flotte » when the company already owns some (`shipsOf`, owner's ask 2026-12-21) and how many are for
+  sale now (or « aucun »). The first row, « Tous les … » with the category's tonnage range, sets the alert
+  on the whole category. Open state, shown category and choice live in `app.form` (`alertMenu`, `alertCat`, `alertPick`);
+  a click elsewhere or Échap closes it without closing the panel.
 - **Abordables / Tous** (`app.form.brokerAll`): the Occasion tab shows by default only what cash plus credit can buy
   (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
   subtitle for the tooltip of the cash and credit line.
