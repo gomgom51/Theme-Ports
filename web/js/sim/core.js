@@ -4,7 +4,7 @@ import { SHIP_TYPES, SHIP_NAMES, SURVEY } from '../data/ships.js';
 import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
-import { depotWorth } from '../data/depot.js';
+import { depotWorth, depotStock } from '../data/depot.js';
 import { loanCut, fullShadowCredit, freeShips, creditBonus, virtueTop } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
@@ -145,6 +145,9 @@ export function fleetValue(state, companyId) {
 export function cargoValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + (sh.cargo && sh.cargo.cost ? sh.cargo.cost : 0), 0);
 }
+// La marchandise de négoce achetée et pas encore vendue, à son prix d'achat : en cale (une cargaison de contrat n'a pas
+// de prix d'achat) et à l'entrepôt. Le bénéfice de la promesse aux actionnaires la compte (sim/pact.js).
+export const tradeStock = (state, companyId) => cargoValue(state, companyId) + depotStock(state.companies[companyId]);
 export function ordersValue(state, companyId) {
   return state.orders.filter((o) => o.owner === companyId).reduce((s, o) => s + o.paid, 0);
 }

@@ -6991,6 +6991,8 @@ export default {
   "Votre promesse : {0}, {1}": "Your promise: {0}, {1}",
   "{0} · jugée fin juin {1}": "{0} · judged at the end of June {1}",
   "Le trait sur la jauge : où il faudrait en être aujourd'hui ({0} de l'exercice passé).": "The mark on the gauge: where you should be today ({0} of the fiscal year gone).",
+  "Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, {0} aujourd'hui, moins {1} déjà là au début de l'exercice ou repris avec un rachat.": "Counted in: goods bought and not sold yet (in the holds and the warehouse), at the price paid, {0} today, minus {1} already there when the fiscal year began or taken over with a buyout.",
+  "Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, {0} aujourd'hui.": "Counted in: goods bought and not sold yet (in the holds and the warehouse), at the price paid, {0} today.",
   "sûr": "safe",
   "à portée": "within reach",
   "très risqué": "very risky",

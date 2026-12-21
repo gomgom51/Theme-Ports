@@ -295,6 +295,11 @@ function fillDefaults(state) {
     P.ceilings = 2;
   }
   for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
+  // Marchandise de négoce pas encore vendue, comptée dans le bénéfice de la promesse (sim/pact.js promiseProfit,
+  // 2026-12-21) : une partie d'avant ne sait pas ce qu'elle avait au début de l'exercice ni à la fin du dernier mois.
+  // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
+  // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
+  for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);
