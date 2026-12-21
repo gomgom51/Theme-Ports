@@ -2,7 +2,7 @@ import { pactLine, pactAfter } from './pact.js';
 import { buysLeft } from '../sim/pact.js';
 import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { netWorth, shipsOf, rivalsOf, imageValue } from '../sim/core.js';
+import { shipsOf, rivalsOf, imageValue } from '../sim/core.js';
 import { honoursHeld } from '../sim/honours.js';
 import { ranking } from '../sim/game.js';
 import { yearOf } from '../sim/util.js';
@@ -16,8 +16,6 @@ import { AI_STYLES } from '../data/aistyles.js';
 import { leaderPortrait } from './leaders.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
-
-const badge = (c, size = 34) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
 
 // ---------- L'onglet ----------
 const times = (x) => `×${dec(Math.max(0, x), 1)}`;

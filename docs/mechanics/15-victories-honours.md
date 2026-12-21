@@ -415,8 +415,8 @@ balance-measured.
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
   (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `concurrents` (« QG stratégique »: takeovers,
-  claims, the war room) and `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `classement` (ranking with portraits,
+  takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask 2026-12-21); reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 

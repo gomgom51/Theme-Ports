@@ -70,6 +70,8 @@ import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 import { councilDialog } from './ui/council.js';
+import { leaderPortrait } from './ui/leaders.js';
+import { LEADER_ROSTER } from './data/leaders.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -283,6 +285,7 @@ function renderPanel() {
   let tabId = p.tab || def.tab || (tabs ? tabs[0][0] : null);
   if (tabs && !tabs.some((t) => t[0] === tabId)) tabId = tabs[0][0];
   p.shownTab = tabId; // pour revenir sur le même onglet
+  const viaTab = !!p.viaTab; p.viaTab = false; // venu d'un clic sur un onglet du même panneau (l'entrée du QG stratégique)
   const key = `${p.type}:${p.id}:${tabId}`;
   // Champ en cours de saisie (recherche) : on le retrouve après le rafraîchissement, curseur compris.
   const typing = document.activeElement?.closest?.('#panel') && document.activeElement.dataset?.focusKey ? { k: document.activeElement.dataset.focusKey, a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd } : null;
@@ -314,7 +317,7 @@ function renderPanel() {
     // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
       'data-tab': id, role: 'tab', class: [id === tabId ? 'active' : '', opt?.off ? 'off' : ''].filter(Boolean).join(' '), 'aria-selected': id === tabId ? 'true' : 'false',
-      title: opt?.title || null, onclick: () => app.openTab(id),
+      title: opt?.title || null, onclick: () => { app.ui.panel.viaTab = true; app.openTab(id); }, // un clic sur l'onglet : son entrée peut jouer (warEnter)
     }, label))) : null,
     body,
   ].filter(Boolean));
@@ -334,7 +337,7 @@ function renderPanel() {
   else if (motion === 'tab' && tabs) {
     const ix = (id) => tabs.findIndex((t) => t[0] === id);
     // Un onglet qui a son entrée à lui (le QG stratégique, ui/warroom.js warEnter) la joue à la place du balayage.
-    if (!def.enterTab?.(panelEl, oldBody, body, oldScroll)) wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
+    if (!(viaTab && def.enterTab?.(panelEl, oldBody, body, oldScroll))) wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
     slideTabLine(panelEl.querySelector('.tabs'), prevTab, curTab);
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);
@@ -1125,7 +1128,10 @@ function handleNotes(notes) {
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
       // Sans la scène : rien de plus, la nouvelle va dans le journal (ui/newspaper.js, losange sur son bouton).
-      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      // Son dirigeant (sim/leaders.js) : sa photo épinglée sur le film, comme dans un dossier (choix du propriétaire, 2026-12-21).
+      const L = rival?.ai?.leader ? LEADER_ROSTER[rival.ai.leader.id] : null;
+      const pin = L ? h('div.scene-pin', { 'aria-hidden': 'true' }, [h('span.scene-clip'), leaderPortrait(rival.ai.leader.id, 132), h('b', L.name), h('small', `« ${L.nick} »`)]) : null;
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
@@ -1182,18 +1188,18 @@ function handleNotes(notes) {
     }
     if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'breakClaim') { // une créance déposée sur votre compagnie : 30 jours pour repasser sous votre limite (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'takeoverRisk') {
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1290,7 +1296,7 @@ function handleNotes(notes) {
     // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
     if (n.kind === 'threat' && n.warId != null) {
       const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }

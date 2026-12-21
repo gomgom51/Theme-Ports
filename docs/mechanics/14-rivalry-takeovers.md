@@ -2,24 +2,25 @@
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (the « QG stratégique » tab, id `concurrents`: the domination medal 🚩 under the side rail and the
-Office's fifth tab; buyout and claim boxes on each rival card), `ui/warroom.js` (the war room box on each rival card,
-what targets you and your defences at the top of the tab, important notifications, the pawn and inquiry lines on the
-honour cards), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+`ui/rivals.js` (`rankingTab`, the « Classement » tab of the domination medal 🚩 under the side rail: every company
+ranked with its leader's portrait, buyout and claim boxes on each rival), `ui/warroom.js` (the « QG stratégique » tab,
+id `concurrents`, the Office's last tab: its own room, a big table seen from above with your defences, what targets
+you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
+`ui/warroompx.js` (the table room's pixel painting), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
 
 Owner's pick 2026-12-20 (option A of the campaigns rework): the campaigns were « multiple thorns on the side rather
 than real leverage », the AI spammed them, parrying took informant clicks instead of investment, and some victory paths
-felt them while others did not. The war room replaces them (and their joint invitations and parry) with five moves on
-each rival card, paid in the game's resources. Numbers approved by the owner 2026-12-20 (« Yes, build it » on the page
+felt them while others did not. The war room replaces them (and their joint invitations and parry) with five moves
+against each rival, paid in the game's resources. Numbers approved by the owner 2026-12-20 (« Yes, build it » on the page
 https://claude.ai/artifact/71zUsvn7j4AtynwKfd6XRu, section numbers). Not balance-measured.
 
 ### The five moves (`MOVES`, `MOVE_OF`)
 
-Four aim at one path to victory each; the fifth at money. The target's progress on the aimed path shows on each tile
-(`pathFrac`); the tile of its most advanced path has a navy edge. Each effect gives the leader something to do (owner's
+Four aim at one path to victory each; the fifth at money. The target's progress on the aimed path shows on each card
+(`pathFrac`); the card of its most advanced path has a navy edge (`.war-card.aim`). Each effect gives the leader something to do (owner's
 rule: never slow a victory with waiting time).
 
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
@@ -31,7 +32,8 @@ rule: never slow a victory with waiting time).
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
 
 A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, no gang star
-to lose, no ship) shows why on its tile (`moveWhy`).
+to lose, no ship) shows why on its card (`moveWhy`). With no resource ticked, the effect line reads « Rien pour
+l'instant : choisissez ce que vous payez. » (`effectText`, before « Rien : sa défense l'arrête. »).
 
 **Contest proofs** (`PROOF`, about a quarter of each record's bar, named targets where a count would be too easy;
 owner's revision 2026-12-20, « 3 goods… I can do this year 1 », « designated ports »):
@@ -109,8 +111,9 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 
 The target gets a `threat` note the same day (`warId`; toast with « QG stratégique », auto-pause): official, the
 attacker's name, the effect and what to do; under the table, a rumour (an informant tells who). Both sides see open
-moves in the important notifications (`warAlerts`; urgent when a countdown waits) and on the tab: « Contre vous » at the
-top, « en cours » on the rival card. The honour cards say « En gage … » and, for a contested record, the inquiry and its
+moves in the important notifications (`warAlerts`; urgent when a countdown waits) and on the table: a telegram per
+move against you under your defences, « coup en cours » stamped on the rival's file and your running moves on its
+order sheet. The honour cards say « En gage … » and, for a contested record, the inquiry and its
 proof (`honourWarLine`). The victory pages say « en attente » while a countdown waits.
 
 **Hit scenes** (owner's ask 2026-12-07: "people that pay to see another player fall need to see it"): Frapper's hits
@@ -127,8 +130,25 @@ across a port clerk's steel desk, then a barrier drops in front of the ship. `pr
 whispers to the queue and the coins drop off its price board. `press` (a caricature poster) is still drawn but no move
 plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
 
-Look: the war room box reuses the campaign box styles (`.camp*`: navy outline + ✓ for a selected tile, way or kind;
-the effect in navy, never red, on the attacker's side) plus `.war-*` in `style.css`.
+**The room** (owner's ask 2026-12-21: « it should animate the office image towards a specific room, where we can see
+the options on a big table. The POV should change »): the « QG stratégique » tab of the Office (`officePanel`,
+`def.table`) paints, instead of the office, a big table seen from above (`paintWarRoom` in `ui/warroompx.js`, through
+`warRoomBackdrop`, cached per size): floor, rim, chairs and their velvet follow the office level (`shownTier`: concrete
+and pine, planks and oak, herringbone and walnut, carpet and mahogany with a gold inlay, marble and black steel), the
+room goes dark while blacklisted, and the top is a sea chart (compass rose, dividers, loupe, one pawn per company).
+A second top, green leather with a banker's lamp, is drawn too (`top: 'leather'`). On the table (`warRoomTab`), papers
+laid down: « Vos défenses » as chits, a « 🚩 Classement · rachats » brass plate, one telegram per move against you,
+one file per rival (paper clip, the leader's portrait or the company flag, its best path and %, « coup en cours »
+stamp), the five move cards for the picked file (`app.ui.warTarget`, by default the rival furthest on a path) and the
+order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Selected cards, files,
+chips and defences fill navy with cream text (owner's ask 2026-12-21: « colored rather than just being contoured »);
+the effect stays navy, never red, on the attacker's side. Styles `.war-*` in `style.css`.
+
+**Entering** (owner's ask 2026-12-21, « not when opened directly »): from another Office tab, the office slides off to
+the left, the table comes in tilted away and lies flat as the camera looks down, then the papers drop on it
+(`warEnter`, `MOTION.warRoom` 1150 ms in `ui/motion.js`; `def.enterTab` replaces the tab wipe, only when the tab was
+clicked: `viaTab` in `main.js`). Opened from a toast, an alert or the Classement, it shows at once; off with reduced
+motion.
 
 ### Computer players
 
@@ -197,7 +217,7 @@ odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (r
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
          target (infamy 80, ★20): +100 % → 58 %
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
-gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Rivals tab
+gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Classement tab
 ```
 
 Conditions (`canTakeover`, in this order): the buyer not on the blacklist (`outOfTakeovers`); a computer buyer must be a
@@ -274,8 +294,12 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
-Rivals tab (`ui/rivals.js`): two short lines of rule at the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the
-full rules on hover, `takeoverRuleTip` and `breakRuleTip`); per rival, "Votre
+Classement tab (`rankingTab` in `ui/rivals.js`, 🚩 medal; buyouts left the War room on the owner's ask 2026-12-21:
+« buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
+the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
+`breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
+back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company
+flag for a seat without a leader), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
@@ -337,7 +361,7 @@ cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (
   under its limit; on the due day the target is handed over (`executeTakeover(…, { claim })`: same transfer as a
   buyout, `absorbed.broken`), or the claim falls (`failed`) if the buyer can no longer pay. The filer no longer needs to
   be the top spender once the claim is filed. Settled claims are cleared after 90 days.
-- **Warnings** (rule 1, `ui/alerts.js` and the Rivals tab): a human whose debt passes `watch` 85 % of its limit while a
+- **Warnings** (rule 1, `ui/alerts.js` and the Classement tab): a human whose debt passes `watch` 85 % of its limit while a
   rival that could act has spent against it gets a watch line naming that rival; over the limit, an urgent line; a
   claim on it, an urgent line with the date; its own claim, an info line (urgent if it no longer holds). Each rival card
   shows its debt against its limit and who spent the most against it (`breakBox`), and the 🚩 page lists every rival as
@@ -428,5 +452,12 @@ above say how the code does it). Keep them up to date with the code like the res
   ports. i hope you mean designated ports », « L'armada: it doesn't seem like a big hurdle ». The new record « Tout
   l'avenir à bord » gets a proof. Numbers approved with « Yes, build it » (the page's numbers section, all in the tables
   above). Not measured.
+- The War room's own room (owner's asks 2026-12-21): « QG strategique should get a bit more graphic love … it should be
+  in the office menu, but it should animate the office image towards a specific room, where we can see the options on a
+  big table. The POV should change »; the entry animation only « when getting into QG strategic from another office
+  menu (not when opened directly) »; « buy out should be accessible in Domination on the ranking, but not in QG
+  strategique. QG strategique should be reachable from Classement, and vice versa »; « the selected buttons should be
+  colored rather than just being contoured »; « Ranking should show the portraits ». The leader's photo on the
+  rival-ship film: « Photo pinned on the film » (picked over a speech line under the film). No rule or number changed.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.

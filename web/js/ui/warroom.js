@@ -1,7 +1,9 @@
-// QG stratégique (« War room » en anglais ; sim/warroom.js) : l'onglet où l'on dérange le plan des autres. Sur la carte de
-// chaque concurrent, les cinq coups (quatre visent chacun un chemin de victoire, le cinquième son argent), la voie
-// (officiel ou sous la table), les ressources payées (une, deux ou trois sortes : ×1, ×1,5, ×2), une associée, et ce que
-// le coup fera, annoncé avant de payer (règle n° 1). En tête de l'onglet : ce qui vous vise et vos défenses d'un an.
+// QG stratégique (« War room » en anglais ; sim/warroom.js) : l'onglet du Bureau où l'on dérange le plan des autres, dans
+// sa propre pièce : une grande table vue d'en haut (ui/warroompx.js), où sont posés vos défenses d'un an, un télégramme
+// par coup qui vous vise, le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
+// chacun un chemin de victoire, le cinquième son argent), la voie (officiel ou sous la table), les ressources payées
+// (une, deux ou trois sortes : ×1, ×1,5, ×2), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1).
+// Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
 import { rivalsOf, companyName } from '../sim/core.js';

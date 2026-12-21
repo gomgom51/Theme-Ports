@@ -72,10 +72,12 @@ Read the bullet for what you are changing before you start; a change to one of t
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - Office keeps 6 tabs (Finances with insurance at the bottom, Résultats, Actionnaires: the shareholders' pact and its June
-  meeting, 2026-12-19, Compagnie, Chargeurs, Concurrents: the same rival cards as the domination medal's tab, buyouts and
-  campaigns, owner's pick 2026-12-10). Each victory has a
+  meeting, 2026-12-19, Compagnie, Chargeurs, QG stratégique: the War room in its own room, a big table seen from above,
+  entered with a camera move from another Office tab; buyouts and claims live in the 🚩 medal's Classement, owner's asks
+  2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
+  2026-12-21, War room first). Each victory has a
   medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
-  domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  domination → `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
