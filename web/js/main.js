@@ -45,7 +45,7 @@ import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/votescene.js';
 import { hurricaneWindow } from './ui/hurricane.js';
-import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms } from './ui/pact.js';
+import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -587,6 +587,7 @@ function updateHud() {
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
+  paintHudPact(app, c); // la promesse aux actionnaires sous la date (ui/pact.js)
   paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
@@ -998,7 +999,7 @@ function handleNotes(notes) {
     // Pacte des actionnaires (sim/pact.js) : le conseil se présente (an 1), la réunion de fin juin (verdict, dédommagement,
     // promesse) ; le temps s'arrête pour elles. La lettre du conseil (promesse en retard) et la réunion close sans réponse :
     // un mot, et l'onglet Bureau → Actionnaires à portée de main.
-    // Réunion de fin juin : le film du verdict (tenue, juste, rompue), ou à la première (an 1) celui où le conseil se
+    // Réunion de fin juin : le film du verdict (tenue, à la limite, rompue), ou à la première (an 1) celui où le conseil se
     // présente ; la fenêtre du choix, puis le chèque s'il y en a un et le tampon sur la promesse choisie. « Plus tard » :
     // la promesse reste à choisir, au Bureau, jusqu'à la date dite.
     if (n.kind === 'pactMeeting') {

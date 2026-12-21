@@ -213,6 +213,21 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .ctx-btn:disabled { opacity: 0.55; }
 .hud-time { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .hud-date { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; }
+/* La date et, dessous, la promesse aux actionnaires (ui/pact.js paintHudPact) : une pastille qui se remplit comme la jauge
+   de la promesse, teintée comme sa carte (en bonne voie, à la limite, en retard). */
+.hud-when { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; line-height: 1.1; }
+.hud-pact { --pc: var(--good); --pf: #cfe7d7; display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; font: inherit;
+  font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--pc); border-radius: 999px; background: var(--paper); cursor: var(--cursor-click); }
+.hud-pact .hp-what { padding: 1px 8px; }
+.hud-pact .hp-what.t0 { background: #dbe9ef; color: var(--navy); }
+.hud-pact .hp-what.t1 { background: #4f7894; color: #fff; }
+.hud-pact .hp-what.t2 { background: var(--ink); color: #f5c26b; }
+.hud-pact .hp-pace { padding: 1px 9px; background: linear-gradient(90deg, var(--pf) var(--p, 0%), var(--paper) var(--p, 0%)); }
+.hud-pact.short { --pc: var(--warn); --pf: #f6dfb2; }
+.hud-pact.broken { --pc: var(--bad); --pf: #f2cdc8; }
+.hud-pact:hover { box-shadow: 0 0 0 1px var(--pc); }
+.hud-pact[hidden] { display: none; }
 .speed { display: flex; background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
 .speed button {
   border: 0; background: transparent; color: var(--ink-2); font-size: 11px; letter-spacing: -2px;
@@ -1400,8 +1415,94 @@ html.no-motion .verdict-seal { animation: none; }
 /* Réunion des actionnaires (ui/pact.js) : la grille des douze promesses tient dans la fenêtre, sans défiler de côté ; le
    texte de chaque promesse revient à la ligne dans son bouton. */
 .dialog.pact-meeting { width: min(1040px, 100%); }
-.pact-grid th, .pact-grid td { text-align: left; vertical-align: top; }
-.pact-grid .pact-pick { white-space: normal; text-align: left; width: 100%; padding: 6px 10px; }
+/* La grille des promesses (ui/pact.js optionsTable) : un en-tête par palier (navires, banque), une ligne par genre, chaque
+   case teintée par ce qu'en dit l'exercice : vert à portée, ambre juste, rouge risqué. */
+.pact-board { display: grid; grid-template-columns: minmax(150px, 0.8fr) repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.pb-tier { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: hidden; padding: 0 10px 8px; }
+.pb-tier-name { margin: 0 -10px 6px; padding: 4px 10px; color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12.5px; }
+.pb-tier.t0 { border-color: #b9d0da; }
+.pb-tier.t0 .pb-tier-name { background: #d6e6ec; color: var(--navy); }
+.pb-tier.t1 { border-color: #7f9db3; }
+.pb-tier.t1 .pb-tier-name { background: #4f7894; }
+.pb-tier.t2 { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.pb-tier.t2 .pb-tier-name { background: var(--ink); color: #f5c26b; }
+.pb-stake { display: inline-block; margin-top: 5px; font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.pb-tier.t0 .pb-stake { background: #e3eef2; color: var(--navy); }
+.pb-tier.t1 .pb-stake { background: #4f7894; color: #fff; }
+.pb-tier.t2 .pb-stake { background: var(--ink); color: #f5c26b; }
+.pb-ships { display: flex; flex-wrap: wrap; gap: 2px; font-size: 20px; line-height: 1.15; }
+.pb-ships span { opacity: 0.3; filter: grayscale(1); }
+.pb-ships span.new { opacity: 1; filter: none; }
+.pb-tier-get { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.pb-tier-bank { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.pb-kind { padding: 6px 2px; align-self: center; }
+.pb-kind-name { font-weight: 800; font-size: 15px; text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
+.pb-icon { font-size: 18px; }
+.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: var(--pb); border: 1px solid var(--pl); border-radius: 10px; padding: 7px 10px 8px; }
+/* Case unie : seule l'étiquette porte la couleur du risque (propriétaire 2026-12-21 « remove the coloring, and keep only the tag »). */
+.pb-cell.safe { --pc: #1d5e37; }
+.pb-cell.kept { --pc: var(--good); }
+.pb-cell.short { --pc: var(--warn); }
+.pb-cell.broken { --pc: var(--bad); }
+.pb-cell.far { --pc: #8a1f19; }
+.pb-cell.off { opacity: 0.5; }
+button.pb-cell { cursor: var(--cursor-click); transition: transform 0.12s, box-shadow 0.12s; }
+button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(28, 42, 51, 0.18); outline: 2px solid var(--navy); outline-offset: 0; }
+.pb-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.pb-big { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Le chiffre promis porte la pastille de son palier (les couleurs de « en jeu ») : clair, bleu, nuit et or. */
+.pb-big.t0, .pb-big.t1, .pb-big.t2 { padding: 1px 10px; border-radius: 999px; }
+.pb-big.t0 { background: #dbe9ef; color: var(--navy); }
+.pb-big.t1 { background: #4f7894; color: #fff; }
+.pb-big.t2 { background: var(--ink); color: #f5c26b; }
+.pb-tag { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--pc); color: #fff; white-space: nowrap; }
+.pb-small { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
+.pb-legend { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
+.pb-legend > span:first-child { margin-right: 4px; }
+.pb-leg { white-space: nowrap; }
+.pb-leg + .pb-leg::before { content: ' · '; }
+.pb-leg .pb-key { margin-right: 4px; }
+.pb-key { display: inline-block; font-weight: 800; padding: 0 7px; border-radius: 999px; color: #fff; }
+.pb-key.safe { background: #1d5e37; }
+.pb-key.kept { background: var(--good); }
+.pb-key.far { background: #8a1f19; }
+.pb-key.short { background: var(--warn); }
+.pb-key.broken { background: var(--bad); }
+/* La promesse en cours, à suivre toute l'année (ui/pact.js promiseCard) : teintée par ce qui s'annonce. */
+.pact-track { --pc: var(--good); --pb: #eef6f0; --pl: #b9dcc6; background: var(--pb); border: 1px solid var(--pl); border-left: 6px solid var(--pc);
+  border-radius: 12px; padding: 10px 14px 12px; margin: 10px 0; }
+.pact-track.short { --pc: var(--warn); --pb: #fbf0dc; --pl: #e2c08a; }
+.pact-track.broken { --pc: var(--bad); --pb: #fbebe8; --pl: #ecbdb7; }
+.pt-head { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pt-head .pb-tag { margin-left: auto; font-size: 12px; padding: 2px 10px; }
+.pt-goal { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); }
+.pt-goal .pb-big { font-size: 20px; color: var(--ink); }
+.pt-meter { position: relative; height: 12px; margin: 10px 0 6px; border-radius: 6px; background: rgba(28, 42, 51, 0.1); }
+.pt-meter > span { display: block; height: 100%; border-radius: 6px; background: var(--pc); }
+.pt-meter > i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.pt-now { font-size: 13.5px; }
+.pt-pace { font-size: 12px; margin-top: 2px; }
+.pact-track .card-sub { font-size: 12.5px; margin-top: 4px; }
+/* La vue par palier (ui/pact.js stepPicker) : les paliers en onglets avec la teinte de leurs quatre promesses, puis les
+   quatre promesses du palier choisi. */
+.pb-steps-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 6px; }
+.pb-step-title { font-weight: 800; font-size: 15px; color: var(--navy); }
+.pb-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pb-tab { display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: var(--cursor-click); border-radius: 12px; transition: transform 0.12s, opacity 0.12s; }
+.pb-tab .pb-tier { height: 100%; }
+.pb-tab:hover { transform: translateY(-2px); }
+.pb-tab.on .pb-tier { box-shadow: 0 0 0 3px var(--teal), 0 6px 16px rgba(28, 42, 51, 0.2); }
+.pb-tab.dim { opacity: 0.55; }
+.pb-tab.dim:hover { opacity: 0.85; }
+.pb-dots { display: flex; gap: 4px; margin-top: 8px; }
+.pb-dot { --pc: var(--muted); flex: 1; text-align: center; font-size: 16px; padding: 3px 0; border-radius: 6px; background: var(--pc); }
+.pb-dot.safe { --pc: #1d5e37; } .pb-dot.kept { --pc: var(--good); } .pb-dot.short { --pc: var(--warn); }
+.pb-dot.broken { --pc: var(--bad); } .pb-dot.far { --pc: #8a1f19; } .pb-dot.off { --pc: var(--line-2); }
+.pb-row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pb-row4 .pb-cell .pb-kind-name { margin-bottom: 4px; }
+.pb-row4 .pb-was { font-size: 12px; margin-top: 4px; }
+.pb-step-hint { margin: 10px 0 4px; }
 /* Boîtes de la Mafia (dialog({ dark: true })) : fond sombre, bord rouge du risque. */
 .dialog.dark { background: var(--shady); color: var(--shady-ink); border-color: var(--shady); border-top-color: var(--bad); }
 .dialog.dark h2 { color: var(--shady-gold); }
