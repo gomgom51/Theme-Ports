@@ -2917,6 +2917,7 @@ export default {
   "Tableau des départs": "Departure board",
   "Tableau de la liste noire": "Blacklist board",
   "Projecteur": "Projector",
+  "Bouton du QG stratégique": "War room button",
   "Sas du QG stratégique": "War room airlock",
   "« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait": "« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), CC BY 4.0 licence, excerpt",
   "Tous sur Pixabay": "All from Pixabay",

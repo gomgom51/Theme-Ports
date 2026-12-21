@@ -147,9 +147,11 @@ function warDesk(app, c) {
   const cards = Object.keys(W.MOVES).map((id) => {
     const M = W.MOVES[id], on = k.move === id, why = W.moveWhy(state, me.id, c.id, id);
     const aim = M.path ? `${VICTORY_INFO[M.path].icon} ${VICTORY_INFO[M.path].name} · ${pctOf(W.pathFrac(state, c, M.path))}` : 'Tous les chemins : son argent';
+    // Un bouton-poussoir ivoire ; enfoncé, il s'allume de l'intérieur à la couleur du chemin visé (data-vic ; l'argent :
+    // le vert du « plus riche »), choix du propriétaire 2026-12-21, avec le déclic d'une touche de magnétophone (play('press')).
     return h('button.war-card', { type: 'button', class: [on ? 'on' : '', M.path && M.path === best.kind ? 'aim' : ''].join(' ').trim() || null,
-      'aria-pressed': on ? 'true' : 'false', title: why || M.line, onclick: () => { k.move = id; redraw(); } },
-    [h('span.war-card-ic', M.icon), h('b', M.name), h('small', aim), why ? h('small.war-why', why) : null]);
+      'data-vic': M.path || 'riche', 'aria-pressed': on ? 'true' : 'false', title: why || M.line, onclick: () => { app.audio?.play('press'); k.move = id; redraw(); } },
+    [h('span.war-card-head', [h('span.war-card-ic', M.icon), h('b', M.name)]), h('small', aim), why ? h('small.war-why', why) : null]);
   });
   const M = W.MOVES[k.move], list = M[k.route];
   const routes = Object.keys(W.ROUTES).map((r) => h('button.war-chip', { type: 'button', class: k.route === r ? 'on' : null, 'aria-pressed': k.route === r ? 'true' : 'false',

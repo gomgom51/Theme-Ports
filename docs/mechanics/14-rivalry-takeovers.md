@@ -20,7 +20,7 @@ https://claude.ai/artifact/71zUsvn7j4AtynwKfd6XRu, section numbers). Not balance
 ### The five moves (`MOVES`, `MOVE_OF`)
 
 Four aim at one path to victory each; the fifth at money. The target's progress on the aimed path shows on each card
-(`pathFrac`); the card of its most advanced path has a navy edge (`.war-card.aim`). Each effect gives the leader something to do (owner's
+(`pathFrac`); the lamp of the button aimed at its most advanced path glows (`.war-card.aim`). Each effect gives the leader something to do (owner's
 rule: never slow a victory with waiting time).
 
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
@@ -144,11 +144,16 @@ chairs, herringbone and dark green chairs, burgundy carpet and mahogany, white m
 the screen (owner's ask: « switch the floor's color … too close from the table color »); the room goes dark while
 blacklisted. On the table (`warRoomTab`), papers laid down and tilted with it: « Vos défenses » as chits, a « 🚩
 Classement · rachats » brass plate, one telegram per move against you, one file per rival (paper clip, the leader's
-portrait or the company flag, its best path and %, « coup en cours » stamp), the five move cards for the picked file
-(`app.ui.warTarget`, by default the rival furthest on a path) and the order sheet (way, what you pay, partner,
-strength, effect, risk, the red stamp « Lancer »). Selected cards, files, chips and defences fill amber with dark ink
-(owner's asks 2026-12-21: « colored rather than just being contoured », then not navy, « too close from the table
-color »; `--war-pick` in `style.css`); the effect stays navy, never red, on the attacker's side. Styles `.war-*`.
+portrait or the company flag, its best path and %, « coup en cours » stamp), the five moves for the picked file
+(`app.ui.warTarget`, by default the rival furthest on a path) as ivory push buttons in a steel console strip, and the
+order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Each button carries a round
+lamp in the colour and texture of the victory it aims at (`data-vic`: legend, reputation, domination, shadow; money =
+« le plus riche » green); pushed, it sinks and lights from inside in that colour, its glow spilling on the console
+(`--lit`, `--lit-hot`, `--lit-glow` per path; reputation lights white with a gold rim), and it clicks like a cassette recorder's stop
+key (`press` in `SAMPLES`, `ui/audio.js`: the owner's Pixabay file, `web/sons/qg-bouton.mp3`). Selected files, chips and defences fill
+amber with dark ink (owner's asks 2026-12-21: « colored rather than just being contoured », then not navy, « too close
+from the table color »; `--war-pick` in `style.css`); the effect stays navy, never red, on the attacker's side. Styles
+`.war-*`.
 
 **Entering** (owner's ask 2026-12-21, « not when opened directly »; airlock sound picked by the owner): from another
 Office tab, the office splits down the middle like airlock doors, which jolt as they unlock and slide apart on the
@@ -474,5 +479,10 @@ above say how the code does it). Keep them up to date with the code like the res
   that is like a screen having a deep blue baground with a few displayed tactical represenstations (a bit military
   style)? » → the screen top; then « we need to switch the floor's color, and the menu selection's color as well (too
   close from the table color) » → warm floors per level, amber selection.
+- Move buttons (owner's picks 2026-12-21): the five move cards looked like « small class paper sheets » (red margin,
+  blue ruled lines; « the tactical map can work with papers »); after cards and steel plates: « How about buttons? good
+  old press buttons? », then « Ivory buttons, but pushing them is actually showing the color of the business, with
+  interior light … (and trust is white) », « a bit more contrast on the white one », « you need a button sound », then his
+  own file: a cassette recorder's stop key (« such a good one »).
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.
