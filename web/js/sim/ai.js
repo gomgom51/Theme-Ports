@@ -356,7 +356,8 @@ export function carryCargo(ship, from) {
 
 // Les chargements possibles au port (contrats, puis négoce), triés par bénéfice par jour.
 // o : { costNoise(v), saleNoise(), avoidEmbargo, virtuous, tradeBudget, finance (prêts des négociants),
-//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine à la barre) }.
+//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine à la barre),
+//       goods : seulement ces marchandises, écartées avant tout calcul de trajet (sa marchandise préférée) }.
 export function jobOptions(state, ctx, ship, o) {
   const company = state.companies[ship.owner];
   const T = SHIP_TYPES[ship.type];
@@ -369,6 +370,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
+    if (o.goods && !o.goods.includes(c.good)) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;
     if (act.checkContract(state, ctx, ship, c)) continue;
@@ -395,7 +397,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo) && !hullBanned(state, ship, here)) { // côte fragile fermée : pas de chargement
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
-      if (!hold || !eco.portHandles(here, hold) || shuns(g)) continue;
+      if (!hold || !eco.portHandles(here, hold) || shuns(g) || (o.goods && !o.goods.includes(g))) continue;
       const stock = buyableStock(state, here, g); // lot soldé compris (quoteBuy le compte à son prix)
       const unit = eco.buyPrice(state, here, g);
       // Financement par les négociants du port : une cale plus pleine, contre des intérêts.
