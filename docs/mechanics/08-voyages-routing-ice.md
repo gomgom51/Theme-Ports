@@ -158,11 +158,22 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   nearest yard within his limits, or calls.
 - **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
   polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
-  (`TRADE_CHOICES`), repair threshold. `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
+  (`TRADE_CHOICES`), repair threshold, « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 days at
+  sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
+  default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
   and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
-  under 52 % with no yard here; when nothing fits, waits a day if this port has work, then repositions to the port
-  with the most fitting contracts per distance (never back where it came from); calls after `callDays` 5.
+  under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
+  profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
+  contract within the search range. « Within range » (`around`): every port the ship reaches empty in `search` days
+  inside the limits (empty leg through `routeOk` too, never back where it came from), weighed by profit per day with
+  the empty trip counted in cost and days; a contract counts only if still listed on arrival (`expires`) and deliverable
+  in time from there. Around him he looks at contracts only, plus buying the favoured good cash where it is sold (the
+  `goods` filter of `jobOptions` keeps that search light). He sails there at service speed and logs « Le capitaine part
+  à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing: he
+  rechecks every `recheckH` and calls after `callDays` 5 (« rien ne paie ici ni à moins de N jours de mer à vide »;
+  search 0 = he never sails empty to look). Limits that leave the ship nothing to carry (a tanker with oil refused:
+  `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
   embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
   strict port makes it call (`newRisk`). The captain never takes a risk outside the limits, and skips enforcing ports
@@ -187,7 +198,10 @@ above say how the code does it). Keep them up to date with the code like the res
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
   line ↻ needs a crew confirmé or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
   costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
-  with no estimation error, within the player's limits. Taking
+  with no estimation error, within the player's limits. When nothing pays here he looks for work within the range the
+  player sets, and a favoured good comes before any other job as soon as it pays (owner, 2026-12-21: « the problem
+  about the captain is him not being self sufficient enough »; the Salon naval stays with the player, never a captain
+  option). Taking
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait.
