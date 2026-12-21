@@ -32,6 +32,7 @@ const SECTIONS = [
     ['Tableau des départs', '« split flap display »'],
     ['Tableau de la liste noire', '« dark mystery intro »'],
     ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
+    ['Bouton du QG stratégique', '« cassette recorder stop button mechanical click sound », arunangshubanerjee'],
     ['Sas du QG stratégique', '« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],

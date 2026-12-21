@@ -93,6 +93,9 @@ const SAMPLES = {
   // deuxième son de « starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja,
   // Freesound n° 813566, CC BY 4.0, fourni par Clement, 2026-12-21 ; crédité au générique).
   airlock: 'sons/qg-sas.mp3',
+  // On appuie sur un des cinq boutons-poussoirs des coups du QG stratégique : le déclic d'une touche stop de magnétophone
+  // (« cassette recorder stop button mechanical click sound », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-21).
+  press: 'sons/qg-bouton.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -491,6 +494,9 @@ export class AudioManager {
       this.playSample('count', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'airlock') {
       this.playSample('airlock', { gain: 0.7, fadeOut: 0.15 });
+    } else if (name === 'press') {
+      // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
+      this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'secret') {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {
