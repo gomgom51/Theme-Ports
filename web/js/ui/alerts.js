@@ -10,8 +10,8 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
-import { PACT, progress, provision, gapText, missText, pactRoom, cutShare } from '../sim/pact.js';
-import { provisionLine } from './pact.js';
+import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare } from '../sim/pact.js';
+import { provisionLine, trackText, trackTag } from './pact.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
 import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -165,14 +165,18 @@ export function computeAlerts(state, ctx, companyId) {
     add('urgent', '💼', `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année.`,
       { panel: 'office', tab: 'actionnaires' }, ['Réunion des actionnaires', `promesse à choisir avant le ${date(P.open.until, true)}`]);
   } else if (P?.kind) {
-    const p = progress(state, company), m = dateOf(state.t).getUTCMonth();
+    const m = dateOf(state.t).getUTCMonth();
     const v = m >= PACT.provide && m < PACT.month ? provision(state, company) : null;
     if (v && (v.kind === 'dividend' || v.save)) {
       add(v.cash < v.pay ? 'urgent' : 'watch', '💼', provisionLine(v), { panel: 'office', tab: 'actionnaires' },
         ['Réunion de fin juin', v.kind === 'dividend' ? `gardez ${money(v.pay)}` : `prévoir ${money(v.pay)}`]);
-    } else if (p.behind && p.elapsed >= 0.5) {
-      add(p.elapsed >= 0.75 ? 'urgent' : 'watch', '💼', `Promesse aux actionnaires en retard : ${gapText(p)}. ${missText(company)}`,
-        { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', gapText(p)]);
+    } else {
+      // Toute l'année, la promesse et ce qu'il reste à faire (choix du propriétaire 2026-12-21) : une information tant
+      // qu'elle est en bonne voie, à surveiller si elle s.annonce à la limite, urgente en retard dans le dernier trimestre.
+      const t = track(state, company), [now, todo] = trackText(t);
+      add(t.tone === 'kept' ? 'info' : t.tone === 'short' || t.elapsed < 0.75 ? 'watch' : 'urgent', '💼',
+        `Promesse aux actionnaires (${KIND_NAMES[P.kind]}), ${trackTag(t)} : ${now}, ${todo}.${t.tone === 'kept' ? '' : ` ${missText(company)}`}`,
+        { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', `${trackTag(t)} · ${now}`]);
     }
   }
   const over = P ? shipsOf(state, companyId).length - pactRoom(company) : 0;
