@@ -12,7 +12,8 @@ import { codexPanel } from './codex.js';
 import { jukeboxDialog } from './jukebox.js';
 import { trustEffects, virtueEffects, repQuote, reputationLink, trustReportBox } from './reputation.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { SHIP_TYPES, SHIP_CATEGORIES } from '../data/ships.js';
+import { alertPicker, alertLabel } from './alertmenu.js';
 import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
@@ -350,15 +351,15 @@ function purchase(app, price, order = false) {
 }
 const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
 
-// Alertes du courtier : un modèle, un prix maximum facultatif (en M$) ; la liste des alertes en dessous.
-function brokerAlertBox(app) {
+// Alertes du courtier : un modèle ou toute une catégorie (menu ui/alertmenu.js), un prix maximum facultatif (en M$) ; la
+// liste des alertes en dessous. forSale : les annonces ouvertes à la compagnie (usedTab).
+function brokerAlertBox(app, forSale) {
   const { state } = app;
   const company = app.company();
-  const types = Object.entries(SHIP_TYPES).sort((a, b) => a[1].price - b[1].price);
-  const type = app.form.alertType || types[0][0];
+  const pick = SHIP_TYPES[app.form.alertPick] || SHIP_CATEGORIES[app.form.alertPick] ? app.form.alertPick : Object.keys(SHIP_TYPES)[0];
   const create = () => {
     const max = parseFloat(String(app.form.alertMax || '').replace(',', '.')) * 1e6;
-    const r = app.act(() => act.addBrokerAlert(state, company.id, type, max));
+    const r = app.act(() => act.addBrokerAlert(state, company.id, pick, max));
     if (r?.ok) app.form.alertMax = '';
   };
   const full = company.brokerAlerts.length >= act.BROKER_ALERTS_MAX;
@@ -367,14 +368,14 @@ function brokerAlertBox(app) {
   return h('div.broker-alerts', [
     app.form.alertOpen ? h('div.broker-alert-form', [
       h('span.ba-title', '🔔 Alerte courtier'),
-      h('select.input', { 'aria-label': 'Modèle', onchange: (e) => { app.form.alertType = e.target.value; } }, types.map(([id, T]) => h('option', { value: id, selected: id === type }, T.name))),
+      ...alertPicker(app, pick, forSale),
       h('input.input.ba-max', { type: 'text', inputmode: 'decimal', placeholder: 'Prix max. en M$ (facultatif)', 'aria-label': 'Prix maximum en M$ (facultatif)', value: app.form.alertMax || '', 'data-focus-key': 'alertMax', oninput: (e) => { app.form.alertMax = e.target.value; } }),
-      h('button.btn.small', { disabled: full, title: full ? `${act.BROKER_ALERTS_MAX} alertes au plus` : 'Le courtier vous prévient dès qu\'un navire de ce modèle est à vendre', onclick: create }, 'Créer l\'alerte'),
+      h('button.btn.small', { disabled: full, title: full ? `${act.BROKER_ALERTS_MAX} alertes au plus` : SHIP_TYPES[pick] ? 'Le courtier vous prévient dès qu\'un navire de ce modèle est à vendre' : 'Le courtier vous prévient dès qu\'un navire de cette catégorie est à vendre', onclick: create }, 'Créer l\'alerte'),
     ]) : null,
     company.brokerAlerts.length ? h('div.ba-list', company.brokerAlerts.map((a, i) => {
-      const found = state.used.filter((l) => act.listingOpen(state, l, company.id) && act.matchesAlert(a, l)).length;
+      const found = forSale.filter((l) => act.matchesAlert(a, l)).length;
       return h('span.ba-chip', [
-        h('b', SHIP_TYPES[a.type].name), a.max ? h('span.muted', ` · ${money(a.max)} max.`) : null,
+        h('b', alertLabel(a.cat || a.type)), a.max ? h('span.muted', ` · ${money(a.max)} max.`) : null,
         found ? h('span.tag.good', `${found} à vendre`) : h('span.muted', ' · en veille'),
         h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => act.removeBrokerAlert(state, company.id, i)) }, '✕'),
       ]);
@@ -408,10 +409,10 @@ function usedTab(app) {
       fleetHint(state, company.id),
       h('div.chips.broker-bar', [
         filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
-        h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle choisi est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
+        h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle ou de la catégorie choisis est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
       ]),
     ]),
-    brokerAlertBox(app),
+    brokerAlertBox(app, list),
     !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,
     h('div.list', shown.map((l) => {
       const T = SHIP_TYPES[l.type];
