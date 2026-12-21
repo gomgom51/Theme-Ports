@@ -48,7 +48,7 @@ import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.j
 import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
 import { installEquipment, hasEquip, canEquip } from '../equipment.js';
 import { canProspect, startProspect } from '../prospect.js';
-import { tankOf } from '../tech.js';
+import { tankOf, genNow } from '../tech.js';
 import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
 import { isSeasonal } from '../ice.js';
 import { deedCount, recordCount } from '../honours.js';
@@ -1020,17 +1020,23 @@ export class Expert {
   // de ce qu'on emprunte déduits, quand les places manquent (le budget en remplirait plus qu'il n'en reste sous la limite,
   // au-delà de la limite, et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
   // (2026-12-19). Lu de l'état, sans date ni somme.
+  // Un plan qui commande au chantier (brain.builds : la légende dès le niveau 3, choix du propriétaire 2026-12-21) y compare
+  // aussi le meilleur navire neuf, à la même mesure que les occasions (bestBuild) : il le commande quand il passe devant.
   grow() {
     const B = this.brain;
     if (this.retire.keys().length) return null;
     const budget = this.budget(true), ok = (l) => B.buyFilter?.(this, l) ?? true;
-    const wish = (l) => (B.yieldK?.(this, l.type) ?? 1) / (B.shipWish?.(this, l.type) ? 1 - this.K.tie : 1);
+    const wish = (l) => (B.yieldK?.(this, l.type) ?? 1) / (B.shipWish?.(this, l.type, l.gen || 0) ? 1 - this.K.tie : 1);
     const score = (l, y) => y.roi * wish(l);
     const net = this.perSlot(wish);
     const n = this.fleetCount();
     if (n < this.shipTarget()) {
       const b = this.bestListing(budget, ok, score);
-      return b && budget / Math.max(1, b.l.price) > this.shipTarget() - n ? this.buyUsed(budget, ok, net) : this.buyUsed(budget, ok, score);
+      const by = b && budget / Math.max(1, b.l.price) > this.shipTarget() - n ? net : score;
+      const used = by === net ? this.bestListing(budget, ok, net) : b;
+      const yard = B.builds?.(this) ? this.bestBuild(budget, ok, by) : null;
+      if (yard && (!used || yard.s > used.s)) return this.orderNew(yard.l.type) ? yard : null;
+      return used ? this.buyListing(used.l) : null;
     }
     // Au-delà de la limite du pacte, tant que les frais de grande flotte le permettent : un navire qui rapporte plus que ce qu'il
     // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
@@ -1102,13 +1108,32 @@ export class Expert {
     return r.ship;
   }
   buyUsed(budget, filter, score, own) { const b = this.bestListing(budget, filter, score, own); return b ? this.buyListing(b.l) : null; }
+  // Le meilleur navire neuf que le budget paie, jugé comme une occasion (même filtre, même score, intérêts de l'emprunt
+  // payés) : { l, y, s }, l étant le navire tel qu'il sortira du chantier le moins cher pour lui (bestYard : neuf, de la
+  // génération de l'année). Son année de fret ne commence qu'à la livraison : rendement × 365 / (365 + jours du chantier).
+  // Ni modèles anciens (plus construits), ni options.
+  bestBuild(budget, filter = () => true, score = null, own = Math.max(0, this.freeCash())) {
+    const { st, c } = this, rate = interestRate(c), gen = genNow(st);
+    let best = null;
+    for (const [type, T] of Object.entries(SHIP_TYPES)) {
+      if (T.vintage) continue;
+      const q = act.newBuildQuote(st, c, type, this.bestYard(type)), l = { type, age: 0, condition: 100, gen, price: q.price };
+      if (q.price > budget || !filter(l)) continue;
+      const y0 = this.yieldOf(type, 0, 100, q.price), k = 365 / (365 + q.days);
+      const y = { yearly: y0.yearly * k, roi: y0.roi * k };
+      if (y.yearly <= rate * Math.max(0, q.price - own)) continue;
+      const s = score ? score(l, y) : y.roi;
+      if (s > 0 && (!best || s > best.s)) best = { l, y, s };
+    }
+    return best;
+  }
   // Un navire que veut le plan (une famille, un géant, l'Armada, une coque propre…), payé par la bourse à son vrai prix :
   // ce qu'il fait perdre face au navire qu'il remplace (swap : au fret normal, plus ce que l'échange laisse au courtier, depuis
   // le 2026-12-20), face au meilleur achat (flotte à compléter), ou, flotte faite,
   // les frais de grande flotte et la part des actionnaires qu'il ajoute (au-delà de la limite du pacte) moins ce qu'il rapporte ;
   // sur `months` mois (le temps où le plan en a besoin).
   buyPlan(filter, { swap = null, months = 12, why = 'navires', score = null } = {}) {
-    const { st } = this, B = this.brain;
+    const { st } = this;
     const sale = swap ? eco.salePrice(st, swap) * 0.9 : 0, own = Math.max(0, this.freeCash()) + sale;
     const budget = this.budget(true) + sale;
     const pick = this.bestListing(budget, filter, score, own);
@@ -1117,10 +1142,7 @@ export class Expert {
     if (swap) {
       yearly = this.shipYearly(swap, true) - this.yieldOf(pick.l.type, pick.l.age, pick.l.condition, pick.l.price, { normal: true }).yearly;
       cut = this.brokerCut(swap, pick.l); // ce que l'échange laisse au courtier, payé une fois
-    } else if (this.fleetCount() < this.shipTarget()) {
-      const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true, null, own);
-      yearly = top ? (top.y.roi - pick.y.roi) * pick.l.price : 0;
-    } else yearly = this.siegeNext() * 12 + this.cutFor(this.fleetCount() + 1 - pactRoom(this.c), pick.y.yearly, this.yearProfit()) - pick.y.yearly;
+    } else yearly = this.planYearly(pick, budget, own);
     const cost = Math.max(0, yearly) * (months / 12) + cut;
     if (cost > this.spendable()) return null;
     const ship = this.buyListing(pick.l);
@@ -1128,6 +1150,27 @@ export class Expert {
     this.spend(cost, why);
     if (swap) this.retire.add(swap.id);
     return ship;
+  }
+  // Ce qu'un navire du plan (pick : { l, y }) fait perdre en un an face au meilleur achat (flotte à compléter) ou, flotte
+  // faite, les frais de grande flotte et la part des actionnaires qu'il ajoute moins ce qu'il rapporte.
+  planYearly(pick, budget, own) {
+    const B = this.brain;
+    if (this.fleetCount() < this.shipTarget()) {
+      const top = this.bestListing(budget, (l) => B.buyFilter?.(this, l) ?? true, null, own);
+      return top ? (top.y.roi - pick.y.roi) * pick.l.price : 0;
+    }
+    return this.siegeNext() * 12 + this.cutFor(this.fleetCount() + 1 - pactRoom(this.c), pick.y.yearly, this.yearProfit()) - pick.y.yearly;
+  }
+  // Un navire neuf que veut le plan (« Tout l'avenir à bord » : une coque de l'année pour une marchandise d'avenir, legend.js),
+  // payé par la bourse comme buyPlan, sur `months` mois.
+  buildPlan(filter, { months = 12, why = 'navires' } = {}) {
+    const own = Math.max(0, this.freeCash()), budget = this.budget(true);
+    const pick = this.bestBuild(budget, filter, null, own);
+    if (!pick) return null;
+    const cost = Math.max(0, this.planYearly(pick, budget, own)) * (months / 12);
+    if (cost > this.spendable() || !this.orderNew(pick.l.type)) return null;
+    this.spend(cost, why);
+    return pick;
   }
   // Le chantier le plus avantageux pour ce modèle (actions.YARDS, leurs spécialités). Le coefficient du chantier entre
   // dans la cote du navire (yardK) : payer moins, c'est aussi valoir moins (valeur nette, revente). Le prix ne compte
