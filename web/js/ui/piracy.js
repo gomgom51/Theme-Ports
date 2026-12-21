@@ -3,8 +3,9 @@
 import { piracyRisk, resolveHijack, guardQuote, setGuards, GUARDS, PIRACY, dealPrice } from '../sim/piracy.js';
 import { patrolRisk } from '../sim/patrols.js';
 import { hasDeed } from '../sim/perks.js';
-import { defence, crewWired, hasEquip, canEquip, equipPrice, installBlock, installEquipment } from '../sim/equipment.js';
+import { defence, hasEquip, canEquip, equipPrice, installBlock, installEquipment } from '../sim/equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
+import { lookout } from '../sim/crew.js';
 import { h, money, dialog, toast, pctOf, num1, date } from './dom.js';
 import { gradeEl } from './grade.js';
 import { PORTS } from '../data/ports.js';
@@ -23,7 +24,7 @@ export function piracyLine(ship, route, speed, company = null, ok = 1, p = null,
   // Une zone par morceau de texte : la traduction anglaise les reconnaît une à une.
   const names = r.zones.flatMap((x, i) => [i ? ', ' : null, h('span', `${x.zone.name} (piraterie ${x.zone.level})`)]);
   const cls = r.attack * (1 - r.repel) > 0.05 ? 'neg' : r.attack > 0.03 ? 'warn-text' : '';
-  const icons = [...(ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon), crewWired(ship) ? '🪝' : null, guards ? '🪖' : null].filter(Boolean).join(' ');
+  const icons = [...(ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon), lookout(ship) ? '🔭' : null, guards ? '🪖' : null].filter(Boolean).join(' ');
   const line = h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${num1(defence(ship) + (guards ? GUARDS.fight : 0))}${icons ? ` (${icons})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans protection anti-pirates, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.`), hasDeed(company, 'pirates') ? h('span.good', ' Haut fait « Corsaire » : deux fois moins d\'attaques, compris dans ce risque.') : null,
     company?.pirateHunt ? h('span.warn-text', ` Les pirates de ${company.pirateHunt.from} chassent vos navires jusqu'au ${date(company.pirateHunt.until, true)} : +${pctOf(company.pirateHunt.k)} d'attaques, compris dans ce risque.`) : null]);
   if (!app || ship.status !== 'port') return line;

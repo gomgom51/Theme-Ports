@@ -10,7 +10,7 @@ import { INCIDENT_BASE, wearRisk } from '../sim/incidents.js';
 import * as eco from '../sim/economy.js';
 import { equipPrice } from '../sim/equipment.js';
 import { stepsUpTo } from '../sim/tech.js';
-import { rank, crewMaxed, crewWire, skillWear, skillSpeed, skillHandling, skillDefence, skillConceal, SKILLS, STOWAGE, FIGHTERS, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
+import { rank, crewMaxed, lookout, skillWear, skillSpeed, skillHandling, skillDefence, skillConceal, SKILLS, STOWAGE, FIGHTERS, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { optionName, optionWhat } from './tech.js';
 import { h, pctOf, num1, numMax2 } from './dom.js';
 
@@ -81,10 +81,10 @@ export function shipBuffs(ship) {
   if (r('entretien')) crew.push({ icon: SKILLS.entretien.icon, name: lv('entretien'), what: top('entretien') ? `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}, réparations en ${FAST_REPAIR_HOURS} h, une avarie mineure du pont réparée tous les ${DEFECT.crewDays} j` : `coque et pont : usure −${pctOf(1 - skillWear(ship, 'coque'))}` });
   if (r('mecanique')) crew.push({ icon: SKILLS.mecanique.icon, name: lv('mecanique'), what: `vitesse +${numMax2((skillSpeed(ship) - 1) * 100)} %, usure des machines −${pctOf(1 - skillWear(ship, 'machines'))}` });
   if (r('combat')) {
-    const def = num1(skillDefence(ship)), wire = crewWire(ship), prime = pctOf(FIGHTERS.reward);
+    const def = num1(skillDefence(ship)), look = lookout(ship), prime = pctOf(FIGHTERS.reward);
     crew.push({ icon: SKILLS.combat.icon, name: lv('combat'), what: top('combat')
-      ? (wire ? `défense +${def}, barbelés posés, prime des assureurs ${prime}` : `défense +${def}, prime des assureurs ${prime}`)
-      : (wire ? `défense +${def}, barbelés posés` : `défense +${def}`) });
+      ? `défense +${def}, vigies +${look} à l'approche, prime des assureurs ${prime}`
+      : (look ? `défense +${def}, vigies +${look} à l'approche` : `défense +${def}`) });
   }
   if (r('contrebande')) crew.push({ icon: SKILLS.contrebande.icon, name: lv('contrebande'), what: `colis trouvés −${pctOf(1 - skillConceal(ship))}` });
   return { build, gear, crew };
