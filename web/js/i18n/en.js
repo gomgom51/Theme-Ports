@@ -844,6 +844,7 @@ export default {
   "Navire de l'alerte": "Ship to watch for",
   "Du plus petit au plus grand": "Smallest to biggest",
   "En vente": "For sale",
+  "· {0} dans votre flotte": "· {0} in your fleet",
   "Tous les cargos": "All general cargo ships",
   "Tous les vraquiers": "All bulk carriers",
   "Tous les pétroliers": "All tankers",

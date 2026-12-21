@@ -81,8 +81,9 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   the 22 models by new-ship price): a button shows the choice (the model's picture and name, or « Tous les … »); it opens,
   under the form and as wide as it, the six categories on the left (the words of the Neuf tags, `SHIP_TYPES[…].category`,
   with their number of models) and on the right that category's models from smallest to biggest by `dwt` (the tonnes,
-  first figure of every broker card), each with its picture in the grey of the listings (`LISTING_COLOR`), its tonnes and
-  how many are for sale now (or « aucun »). The first row, « Tous les … » with the category's tonnage range, sets the alert
+  first figure of every broker card), each with its picture in the grey of the listings (`LISTING_COLOR`), its tonnes,
+  « · N dans votre flotte » when the company already owns some (`shipsOf`, owner's ask 2026-12-21) and how many are for
+  sale now (or « aucun »). The first row, « Tous les … » with the category's tonnage range, sets the alert
   on the whole category. Open state, shown category and choice live in `app.form` (`alertMenu`, `alertCat`, `alertPick`);
   a click elsewhere or Échap closes it without closing the panel.
 - **Abordables / Tous** (`app.form.brokerAll`): the Occasion tab shows by default only what cash plus credit can buy

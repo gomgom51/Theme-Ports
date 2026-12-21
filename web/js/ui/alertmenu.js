@@ -1,15 +1,16 @@
 // Le menu de l'alerte du courtier (onglet Occasion ; choix du propriétaire 2026-12-21, maquette B) : un bouton montre le
 // choix (image du navire et nom) ; il ouvre sous le formulaire les catégories à gauche (les mots des étiquettes de
 // l'onglet Neuf, au singulier : « Porte-conteneurs » ne se traduirait pas deux fois) et, à droite, les navires de la
-// catégorie du plus petit au plus grand (en tonnes, le premier chiffre de chaque carte du courtier), avec leur image et ce
-// qui est en vente aujourd'hui. En tête de chaque catégorie, « Tous les … » pose l'alerte sur toute la catégorie
-// (actions.addBrokerAlert, { cat }).
+// catégorie du plus petit au plus grand (en tonnes, le premier chiffre de chaque carte du courtier), avec leur image, ce
+// qui est en vente aujourd'hui et combien la compagnie en a déjà. En tête de chaque catégorie, « Tous les … » pose
+// l'alerte sur toute la catégorie (actions.addBrokerAlert, { cat }).
 // Le panneau se redessine souvent (code-health, règle 11) : ouvert ou non, catégorie montrée et choix vivent dans app.form
 // (alertMenu, alertCat, alertPick). Un clic ailleurs ou Échap le ferme.
 import { h, tonnes } from './dom.js';
 import { shipMarkup } from './shipart.js';
 import { LISTING_COLOR } from './sceneship.js';
 import { SHIP_TYPES, SHIP_CATEGORIES } from '../data/ships.js';
+import { shipsOf } from '../sim/core.js';
 
 // Les navires d'une catégorie, du plus petit au plus grand.
 const bySize = (cat) => Object.keys(SHIP_TYPES).filter((id) => SHIP_TYPES[id].category === cat).sort((a, b) => SHIP_TYPES[a].dwt - SHIP_TYPES[b].dwt);
@@ -61,11 +62,14 @@ export function alertPicker(app, pick, forSale) {
   }, [SHIP_TYPES[pick] ? thumb(pick) : null, h('span.ba-pick-name', alertLabel(pick)), h('span.type-caret', '▾')]);
   if (!open) return [button];
   const count = (ids) => forSale.filter((l) => ids.includes(l.type)).length;
+  // Ce que la compagnie a déjà de ce modèle ou de cette catégorie (demande du propriétaire 2026-12-21).
+  const fleet = shipsOf(app.state, app.company().id);
+  const mine = (ids) => { const n = fleet.filter((s) => ids.includes(s.type)).length; return n ? h('span.ba-mine', ` · ${n} dans votre flotte`) : null; };
   const sale = (n) => (n ? h('span.tag.good', `${n} à vendre`) : h('span.ba-none', 'aucun'));
   const ids = bySize(shownCat);
   const T0 = SHIP_TYPES[ids[0]], T1 = SHIP_TYPES[ids[ids.length - 1]];
-  const row = (p, art, name, sub, n) => h('button.ba-row', { type: 'button', role: 'option', class: p === pick ? 'on' : '', 'aria-selected': p === pick ? 'true' : 'false', onclick: () => choose(p) }, [
-    art, h('span.ba-row-main', [h('b', name), h('small', sub)]), sale(n),
+  const row = (p, art, name, sub, ofType) => h('button.ba-row', { type: 'button', role: 'option', class: p === pick ? 'on' : '', 'aria-selected': p === pick ? 'true' : 'false', onclick: () => choose(p) }, [
+    art, h('span.ba-row-main', [h('b', name), h('small', [sub, mine(ofType)])]), sale(count(ofType)),
   ]);
   const menu = h('div.ba-menu', [
     h('div.ba-cats', Object.keys(SHIP_CATEGORIES).map((c) => h('button.ba-cat', {
@@ -73,8 +77,8 @@ export function alertPicker(app, pick, forSale) {
     }, [h('span', c), h('small', String(bySize(c).length))]))),
     h('div.ba-models', { role: 'listbox', 'aria-label': shownCat }, [
       h('div.ba-models-head', [h('span', 'Du plus petit au plus grand'), h('span', 'En vente')]),
-      row(shownCat, h('span.ba-thumb.ba-all', '🔔'), SHIP_CATEGORIES[shownCat], `${tonnes(T0.dwt)} à ${tonnes(T1.dwt)}`, count(ids)),
-      ...ids.map((id) => row(id, thumb(id), SHIP_TYPES[id].name, tonnes(SHIP_TYPES[id].dwt), count([id]))),
+      row(shownCat, h('span.ba-thumb.ba-all', '🔔'), SHIP_CATEGORIES[shownCat], `${tonnes(T0.dwt)} à ${tonnes(T1.dwt)}`, ids),
+      ...ids.map((id) => row(id, thumb(id), SHIP_TYPES[id].name, tonnes(SHIP_TYPES[id].dwt), [id])),
     ]),
   ]);
   return [button, menu];
