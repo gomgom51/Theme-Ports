@@ -26,7 +26,9 @@ tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼
 words on the buy dialog's swing line
 (`trendTag` in `ui/intel.js`). Rival AIs and the captain at the helm still decide on `quoteSellAt` (arrival prices).
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
-already set (still editable); while that screen stays open and no departure is given, the loading ship
+already set (still editable), scrolled to that city's row with its « Cap sur … » card under it (owner's ask
+2026-12-21; until v0.060 the tab opened at its top or where it was last left, the card out of sight; see
+`departTab` in [01](01-architecture.md)); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).
 
 ## Buying (`buyCargo(state, ctx, shipId, good, qty, finance?)`)

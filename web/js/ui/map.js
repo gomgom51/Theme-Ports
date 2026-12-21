@@ -368,7 +368,12 @@ export class MapView {
       const r = el.getBoundingClientRect();
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
     }, { passive: false });
+    // Double clic : le zoom, sauf sur une ville (son nom ou son point, pas l'étiquette de ses navires à quai) que le
+    // jeu prend pour lui (onPortDouble rend vrai : un de vos navires choisi y appareille, demande de Clement 2026-12-21).
+    // La ville est celle que le second clic a touchée (tap, juste avant).
     el.addEventListener('dblclick', (e) => {
+      const t = this.lastTap;
+      if (t?.kind === 'port' && !t.docked && this.handlers.onPortDouble?.(t.id)) return;
       const r = el.getBoundingClientRect();
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, 2);
     });
@@ -383,6 +388,7 @@ export class MapView {
   }
 
   tap(x, y) {
+    this.lastTap = null; // ce que le clic a touché (le double clic s'en sert)
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
@@ -408,6 +414,7 @@ export class MapView {
         if (d < bestD) { bestD = d; best = { kind: 'port', id }; }
       }
     }
+    this.lastTap = best;
     if (best?.kind === 'ship') this.handlers.onShip?.(best.id);
     else if (best?.kind === 'build') this.handlers.onBuild?.(best.id);
     else if (best?.kind === 'port') this.handlers.onPort?.(best.id, !!best.docked);
