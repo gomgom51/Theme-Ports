@@ -19,7 +19,7 @@ import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { BIG_KINDS, bigDetect, bigJob, bigReady } from '../sim/bigjob.js';
 import { MAFIA, starAt } from '../sim/mafia.js';
-import { gangCard } from './mafia.js';
+import { gangCard, partnerLine } from './mafia.js';
 import { starEl } from './mafiastar.js';
 
 
@@ -193,6 +193,7 @@ export function boardLines(state, company, port, { compact = false } = {}) {
   return [gangCard(state, company, port, [
     lv >= MAFIA.board && !compact ? h('p.small.mafia-dim', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.') : null,
     rivalLine(state, company, port),
+    compact ? null : partnerLine(state, company, port), // le partenariat : les ventes vues, ou les cargaisons dues (sim/mafia.js PARTNER)
   ], { compact })];
 }
 

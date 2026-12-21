@@ -2,12 +2,14 @@
 // port, page de la flotte fantôme), la carte « Vos contacts » de l'onglet Contrats d'un navire à quai dans une ville de
 // gang (l'étoile, ce qu'il manque pour la suivante, le bouton, l'attente, les services trouvés), et la fenêtre d'un service.
 // Les missions ne se voient qu'en activant les contacts ; la page du port ne montre que l'étoile et ses avantages.
+// Le partenariat (sim/mafia.js PARTNER) : le compte des ventes que le gang a vues, sa part sur une vente, l'étiquette des
+// destinations et la fenêtre des trois sorties (faire les cargaisons, payer, refuser).
 // Thème de la Mafia partout (fond --shady, or --shady-gold, titres en --serif).
-import { h, money, num, date, dialog, toast } from './dom.js';
+import { h, money, num, date, dialog, toast, pctOf } from './dom.js';
 import { starEl } from './mafiastar.js';
 import { riskWords } from './shady.js';
-import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds } from '../sim/mafia.js';
-import { darkPort, vendettaOf } from '../sim/dark.js';
+import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, payOffPartner, refusePartner } from '../sim/mafia.js';
+import { darkPort, vendettaOf, DARK } from '../sim/dark.js';
 import { gangName } from '../data/sanctions.js';
 import { portName, shipById } from '../sim/core.js';
 
@@ -138,4 +140,61 @@ export async function favourDialog(app, favourId) {
   const r = app.act(() => acceptFavour(state, company.id, f.id), { sound: f.kind === 'pret' ? 'pay' : null });
   if (!r?.ok) return;
   toast(f.kind === 'pret' ? `${money(f.amount)} prêtés à ${gangName(f.port)}.` : f.kind === 'enveloppe' ? `L'enveloppe est à bord du ${ship.name}. Cap sur ${portName(f.to)} quand vous voulez.` : `Le ${ship.name} reste à quai pour ${gangName(f.port)}.`, { timeout: 6000 });
+}
+
+// ---------- Le partenariat ----------
+const GANG_KEEPS = () => pctOf(1 - PARTNER.keep);
+// Où en est la compagnie avec le gang de ce port (page du port, carte de la cargaison) : les ventes qu'il a vues, ou les
+// cargaisons dues. Rien tant qu'il n'a rien vu.
+export function partnerLine(state, company, port) {
+  const st = partnerState(state, company, port);
+  if (!st || (!st.owed && !st.deals)) return null;
+  const G = gangName(port);
+  if (st.owed) return h('p.small.warn-text', `🕴 Associé de ${G} : ${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)} à vendre ici avant le ${date(st.until, true)}, dont elle garde ${GANG_KEEPS()} du bénéfice. Ou ${money(st.cost)} pour en finir.`);
+  if (st.deals >= PARTNER.free) return h('p.small.warn-text', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free}. Vendre encore ici avec bénéfice avant le ${date(st.fades, true)} : tout le bénéfice pour elle, puis ${st.next} cargaisons dont elle garde ${GANG_KEEPS()} du bénéfice.`);
+  return h('p.small.mafia-dim', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free} en ${PARTNER.window} jours. Au-delà, la suivante sera pour elle.`);
+}
+// L'étiquette d'une destination (achat, débouchés, appareiller) : la prochaine vente y est pour le gang, ou vous y êtes associé.
+export function partnerTag(state, company, port) {
+  const g = partnerTake(state, company, port);
+  if (!g) return null;
+  const G = gangName(port);
+  return g.kind === 'racket'
+    ? h('span.tag.bad', { title: `Ventes avec bénéfice vues ici par ${G} en ${PARTNER.window} jours : ${PARTNER.free}. Le bénéfice de la prochaine sera pour elle, et le partenariat commence.` }, '🕴 pour le gang')
+    : h('span.tag.warn', { title: `Associé de ${G} : elle garde ${GANG_KEEPS()} du bénéfice de vos cargaisons vendues ici.` }, '🕴 associé');
+}
+// La part du gang sur cette vente (carte de la cargaison, bilan du négoce), dite avant de vendre.
+export function gangCutLine(state, ship, q) {
+  const g = q?.gang;
+  if (!g || (g.kind === 'racket' && g.taken <= 0)) return null;
+  const G = gangName(ship.port), st = partnerState(state, state.companies[ship.owner], ship.port);
+  return h('div.card-sub', g.kind === 'racket'
+    ? [h('span.tag.bad', '🕴 pour le gang'), ` Tout le bénéfice de cette vente pour ${G} (${money(g.taken)}), puis ${st?.next ?? PARTNER.loads} cargaisons vendues ici dont elle garde ${GANG_KEEPS()} du bénéfice.`]
+    : [h('span.tag.warn', '🕴 associé'), ` Pour ${G} : ${money(g.taken)} du bénéfice. Votre généreuse part : ${money(g.kept)}.`]);
+}
+// Les trois sorties du partenariat (règle n° 2), avec ce que chacune coûte (règle n° 1). Ouverte au début du partenariat,
+// puis depuis les notifications importantes.
+export async function partnerDialog(app, port) {
+  const { state } = app;
+  const company = app.company(), st = partnerState(state, company, port);
+  if (!st?.owed) return toast('Plus rien à régler avec ce gang.', { kind: 'warn' });
+  const G = gangName(port), lv = starAt(company, port), grudgeTo = state.t + PARTNER.grudgeDays * 24;
+  const seize = pctOf(DARK.grudgeSeize);
+  const body = h('div', [
+    h('p', [h('i', '« Désormais, nous sommes associés. »'), ` À ${portName(port)}, ${G} prend sa part de vos affaires.`]),
+    h('p', ['Vendez ici ', h('b', `${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)}`), ` avant le ${date(st.until, true)} : elle garde ${GANG_KEEPS()} de leur bénéfice. Les ${pctOf(PARTNER.keep)} restants : « votre généreuse part ».`]),
+    h('ul.small', [
+      h('li', [h('b', 'Faire les cargaisons'), ...(lv < PARTNER.starCap ? [' : elle vous fera monter d\'une étoile, ', starEl(lv + 1, { size: 15 }), ` ${STAR_NAMES[lv + 1]}.`] : [` : pas d'étoile de plus, elle ne fait pas monter au-delà de ✮${PARTNER.starCap} pour si peu.`])]),
+      h('li', [h('b', `Payer ${money(st.cost)}`), ' : le bénéfice qu\'elle attendait de ces cargaisons. Fini tout de suite, sans étoile.']),
+      h('li', [h('b', 'Refuser'), ` : elle vous en voudra jusqu'au ${date(grudgeTo, true)}, avec ${seize} de risque de saisie à chaque escale ici. Cargaisons pas vendues à temps : la même chose.`]),
+    ]),
+    h('p.small.mafia-dim', `Un nouveau partenariat avec ${G} dans l'année : ${st.next} cargaisons.`),
+  ]);
+  const v = await dialog({ title: `🕴 Votre associé · ${portName(port)}`, body, dark: true, buttons: [
+    { label: 'Refuser', value: 'no', kind: 'ghost' },
+    { label: `Payer · ${money(st.cost)}`, value: 'pay', kind: 'ghost', attrs: { disabled: company.cash < st.cost, title: company.cash < st.cost ? `Il faut ${money(st.cost)} en caisse.` : null } },
+    { label: 'Faire les cargaisons', value: null, kind: 'primary' },
+  ] });
+  if (v === 'pay' && app.act(() => payOffPartner(state, company.id, port), { sound: 'pay' })?.ok) toast(`Le partenariat est fini : ${G} empoche ${money(st.cost)}.`, { timeout: 6000 });
+  if (v === 'no' && app.act(() => refusePartner(state, company.id, port))?.ok) toast(`Refusé. Mais ${G} n'oubliera pas : ${seize} de risque de saisie à chaque escale à ${portName(port)} jusqu'au ${date(grudgeTo, true)}.`, { kind: 'warn', timeout: 8000 });
 }

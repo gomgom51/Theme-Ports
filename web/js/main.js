@@ -55,7 +55,7 @@ import { boatShowDialog } from './ui/boatshow.js';
 import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
-import { favourDialog } from './ui/mafia.js';
+import { favourDialog, partnerDialog } from './ui/mafia.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
@@ -894,6 +894,17 @@ function handleNotes(notes) {
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
       if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}`, from: n.from, to: n.to, flag: n.flag }));
       else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // Le partenariat d'un gang (sim/mafia.js PARTNER) : la fenêtre des trois sorties quand il commence, un mot sinon
+    // (l'avertissement à la deuxième vente, une cargaison livrée, la fin, le retard).
+    if (n.kind === 'partner') {
+      const cid = n.company, see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
+      if (n.step === 'start') {
+        app.audio.play('bell');
+        toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); partnerDialog(app, n.port); } });
+        popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await partnerDialog(app, n.port); });
+      } else toast(prefixOf(n) + n.text, { kind: n.step === 'done' ? 'money' : 'warn', timeout: n.step === 'warn' ? 15000 : 10000, action: 'Voir', onAction: see });
       continue;
     }
     // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.

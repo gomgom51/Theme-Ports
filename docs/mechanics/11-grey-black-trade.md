@@ -1,7 +1,7 @@
 # 11 · Grey and black trade, gangs, blacklist
 
 Files: `sim/shady.js` (embargo, parcels, customs), `sim/dark.js` (gangs, dark jobs, seizures,
-aftermath, charity), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
+aftermath, charity), `sim/mafia.js` (stars, contacts, favours, the partnership), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
 `sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
@@ -23,7 +23,8 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   A marked ship wears a red EMBARGO stamp next to its name (ship sheet header, fleet list;
   `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
-  freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis.
+  freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis. Selling
+  there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).
 - Arriving in an **enforcing** port with active taint: 35 % at rest, 10 % to 55 % with the order of the seas of the departure day ([10](10-world-events.md), `orderK('sanction')` × equip `sanction`, the
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
@@ -198,6 +199,30 @@ wait on a board you can see and plan around, and saying no costs nothing.
     `ship.hideout`); police raid odds from the ship's 5-step discretion scale, 25 % (voyant) to 7 % (insoupçonnable),
     0 at ★4 (`hideoutOdds`, frozen at acceptance). A raid: no fine, no count, the ship sails empty to the nearest open port
     (`endHideout`). Stopping early pays nothing and does not count.
+- **The partnership** (`PARTNER` in `sim/mafia.js`, owner's picks 2026-12-21; real-play report: a player filling
+  coasters in Shanghai and selling them in Vladivostok every ten days made about 64 M$ a year per ship, up to ~128 M$ with
+  three, as the embargo's ×1.08 import price beats the natural gap of manufactures and machines, the thin market recovers
+  in 12 days like any other, and neither China nor Russia fines the stamp). In a gang city of a country under embargo
+  today (`partnerCity`: `darkPort` and `isEmbargoed`, never while that gang holds a grudge against the company), the gang
+  counts the company's trade sales with a profit (`company.partner[port].deals`, buy-backs and warehouse sales left out):
+  `free` 3 in `window` 90 days pass; at the `warn` 2nd a note `partner` step `warn` (toast: « Deux belles affaires à
+  Vladivostok… elle aime les gens qui réussissent. Et elle compte. », with the rule). The next profitable sale is the
+  racket (`partnerTake` kind `racket`): the gang takes its whole profit, and the company owes `loads` 3 loads sold there
+  within `days` 120 (`owed`, `until`), each one leaving it `keep` 2 % of its profit (« votre généreuse part », kind
+  `load`; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
+  average value of the sales it saw counts, `min`). A racket within `again` 365 days of the last one asks `more` one load
+  more each time (`last`, `n`). Three ways out (rule 2), in `partnerDialog` (`ui/mafia.js`, Mafia theme), opened by the
+  note `partner` step `start` and from the important notifications: run the loads (the last one raises the company one
+  star with that gang, `partnerStar`, never above `starCap` ✮2; ✮1 gets its own line in `STAR_PERKS`), pay `owed` × the
+  average profit of the sales it saw (`payOffPartner`, booked `discret`, no star), or refuse (`refusePartner`: the gang's
+  grudge `grudgeDays` 365, the usual `DARK.grudgeSeize` 30 % seizure risk at each call there, `grudgeAt`). Loads not sold
+  by the date: the same grudge (`partnerDaily` in `mafiaDaily`, note step `late`). Notes `load`, `small`, `done` are
+  toasts. Rule 1: the count shows on the port page's gang card and the ship's sale card (`partnerLine`), the share before
+  every sale and in every estimate ([06](06-trade-tenders-finance.md)), the important notifications list the loads owed
+  and a next sale that will be the gang's. Every company: the AI's estimates take the share off, and when racketed it pays
+  if it has `ai.payCash` twice the sum in cash, else refuses. Calm-market arithmetic (2026-12-21, not a game run): a
+  company that keeps farming Shanghai→Vladivostok drops from ~128 to ~15–19 M$ a year, the other fine-free lanes into
+  an embargoed port to ~5–16. Not measured in games.
 - **Saves before 0.037**: `mafiaFromTrust` (`sim/migrations.js`): a gang that trusted you (old trust ≥ 2) → ★2, trust 1 →
   ★1 with one parcel; the most trusting gang of a country where a dark job was delivered → ★3.
 - **The board** (`refreshBoard`, `boardOf(state, company, port)`): from ★3 (`MAFIA.board`) you see its board, only the
@@ -519,6 +544,17 @@ above say how the code does it). Keep them up to date with the code like the res
   boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
   would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).
+- The partnership (owner's picks 2026-12-21, after a real-play report of a coaster farm Shanghai→Vladivostok): a
+  « mathematical answer » (an import premium that fades with volume) was turned down: « I want the city and its shadow
+  owners to react to this influx of imports by doing something, enforcing something, but not in a subtle way », then « the
+  gang stealing your profit and forcing you to run it a few more times than just cutting it ». His rule: « Let the players
+  do it 3 times before the gang comes on the 4th time. the message comes at the 2nd time. the gang lets the player keep a
+  razor thin margin, calling it "your generous cut" on the next loads. Of course, it's called a partnership. if you do it,
+  you get 1 star. paying the runs does not give you the star. » and « Cut the profit to 2%. the cut is ridiculous on
+  purpose, it's adding salt to the injury. I was thinking of this as just a way to become only 1star or 2star tops. 3
+  stars is actually requiring a different scale of work. » Defaults told to him with it: 90-day window, 3 loads in 120
+  days, one load more when it comes back within a year, refuse = the gang's grudge for a year, only sales count. Not
+  measured.
 - The family's moves (owner's picks 2026-12-19, `sim/family.js`): once on the blacklist and ✮4 in all four countries (the
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),

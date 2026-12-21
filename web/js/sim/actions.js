@@ -24,13 +24,13 @@ import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
-import { SHADY_PORTS } from '../data/sanctions.js';
+import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
-import { dropWait } from './mafia.js';
+import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { icebergShip } from '../data/eggs.js';
 import { syncCondition, handlingK } from './defects.js';
 
@@ -643,10 +643,14 @@ export function quoteSale(state, ship) {
   const loan = ship.cargo.loan;
   const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
   const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
+  // Le partenariat du gang de la ville (sim/mafia.js PARTNER) : sa part du bénéfice, prise sur la vente. `net` et `profit`
+  // sont ce qui reste à la compagnie ; gang.taken : ce qu'il garde.
+  const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - interest - fee);
+  const taken = gang?.taken || 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
+    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
-    profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
+    profit: net - ship.cargo.cost - interest - fee - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
     dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
@@ -664,7 +668,9 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.dubious && q.dubious.risk > 0 && !checked) return fail('Marchandise aux papiers réécrits : la vente passe par la douane, à décider sur la fiche du navire.');
   const company = companyOf(state, ship);
   if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
-  book(state, company, q.net, 'negoce', ship);
+  const taken = q.gang?.taken || 0, value = q.net + taken; // la vente entière ; la part du gang sort en affaires discrètes
+  book(state, company, value, 'negoce', ship);
+  if (taken) book(state, company, -taken, 'discret', ship);
   if (q.tender) deliverTender(state, ship, q.tender);
   // Reprise au port de chargement : ni bon point du prêteur, ni voyage, ni haut fait (sinon on les gagnerait
   // à quai, en achetant et revendant sur place).
@@ -678,8 +684,9 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(state, company, tr, ship);
     onTripPaid(company, tr, ship); // ce qui compte pour les records
   }
-  taintShip(state, ship, ship.port, q.net);
-  if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
+  taintShip(state, ship, ship.port, value);
+  if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
+  if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(company, ship.port); // « Toutes les escales » : une cargaison vendue ici
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
@@ -687,6 +694,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
     : verdict?.step
       ? `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))} (${VERDICT.names[verdict.step - 1].toLowerCase()})`
       : `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
+  if (taken) shipLog(state, ship, `Part de ${gangName(ship.port)} à ${portName(ship.port)} : ${money(taken)}`);
   const hours = eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type);
   ship.cargo = null;
   startBusy(state, ship, 'déchargement', hours);
