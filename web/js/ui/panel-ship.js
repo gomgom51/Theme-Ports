@@ -792,6 +792,10 @@ function tradeSlider(app, ship, g, full, dests) {
   input.addEventListener('change', () => { memo[key] = q; });
   const jump = (v) => { q = clampQ(v); input.value = q; memo[key] = q; show(); };
   show();
+  // Plein d'abord (choix du propriétaire 2026-12-21) : le départ achète le carburant manquant comptant lui aussi
+  // (actions.launch), une cale prise au « Max comptant » pouvait laisser le navire sans de quoi partir. Le plein ici,
+  // puis le curseur sur ce que la caisse paie encore comptant.
+  const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= left), full, (v) => { memo[key] = clampQ(v); });
   return h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
     input,
@@ -804,12 +808,38 @@ function tradeSlider(app, ship, g, full, dests) {
     bestOut,
     h('div.chips', [
       cashMax >= 100 && cashMax < full ? h('button.chip', { onclick: () => jump(cashMax) }, `Max comptant · ${tonnes(cashMax)}`) : null,
+      refuel,
       loanMax > cashMax && loanMax < full ? h('button.chip', { onclick: () => jump(loanMax) }, `Max avec prêt · ${tonnes(loanMax)}`) : null,
       h('button.chip', { onclick: () => jump(full) }, `Cale pleine · ${tonnes(full)}`),
       buyBtn,
     ]),
     why,
   ]);
+}
+
+// « ⛽ Plein + max comptant » d'une marchandise du négoce : soutes (ou batterie) remplies ici au comptant, au prix du
+// port, puis le curseur sur la plus grande quantité que la caisse paie encore comptant (`cashFor(reste)`, par 100 t,
+// jusqu'à la cale pleine). Rien si les soutes sont pleines ; grisé, avec la somme, si la caisse ne paie pas le plein.
+function refuelChip(app, ship, cashFor, full, setQty) {
+  const { state } = app;
+  const company = state.companies[ship.owner];
+  const electric = isElectric(ship), icon = electric ? '🔋' : '⛽';
+  const want = tankOf(ship) - ship.fuel;
+  if (want < 1) return null;
+  const bill = want * eco.fuelPrice(state, ship.port, ship);
+  if (bill > company.cash) return h('button.chip', { disabled: true, title: `Il faut ${money(bill)} pour ce plein.` }, `${icon} Plein + max comptant`);
+  const after = cashFor(company.cash - bill);
+  const label = after >= full ? `${icon} Plein + cale pleine · ${tonnes(full)}` : after >= 100 ? `${icon} Plein + max comptant · ${tonnes(after)}` : `${icon} Plein d'abord · ${money(bill)}`;
+  const title = after >= 100
+    ? (electric ? `Charge la batterie ici pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.`)
+    : (electric ? `Charge la batterie ici pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.`);
+  return h('button.chip', { title, onclick: () => {
+    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
+    if (!r?.ok) return;
+    app.audio.play('fuel');
+    if (after >= 100) setQty(after); // le curseur, retenu pour cette marchandise, se pose au nouveau maximum
+    app.refresh();
+  } }, label);
 }
 
 // Tris du tableau des destinations (fenêtre d'achat) ; le dernier choix reste pour la session.
@@ -1467,6 +1497,17 @@ function departTab(app, ship) {
   // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
   const inList = !!dest && !contract;
   if (!inList) box.append(speedRow, ecoLine);
+  const searchKey = `destSearch${ship.id}`; // propre à chaque navire, effacée une fois la destination choisie
+  // Ville déjà choisie (achat, « Y aller », appel d'offres, carte d'opportunité, double clic sur la carte…) :
+  // l'onglet s'ouvre sur elle, sa ligne en haut et la carte du départ dessous (demande de Clement, 2026-12-21).
+  // À l'ouverture de l'onglet, ou quand la ville change d'ailleurs, jamais à un rafraîchissement ; une recherche
+  // restée dans la liste est effacée pour ne pas la cacher. seen : la ville déjà montrée pour ce navire.
+  const seen = (app.form.destSeen ??= {});
+  if (inList && (app.ui.panel?.fresh || seen[ship.id] !== dest)) {
+    seen[ship.id] = dest;
+    app.form[searchKey] = '';
+    if (app.ui.panel) app.ui.panel.focus = 'sail-pick';
+  } else if (!dest) delete seen[ship.id];
   let sailCard = null;
 
   if (dest) {
@@ -1512,7 +1553,7 @@ function departTab(app, ship) {
         // (navire encore en chargement) laissait la carte « Cap sur… » affichée jusqu'au clic suivant.
         act.setLotBuy(state, ship.id, wantedLot(app, ship, dest, est.eta)); // lot soldé à acheter à l'arrivée (coché)
         const r = app.act(() => act.depart(state, ctx, ship.id, dest, speed, app.form.autoRefuel[ship.id] ?? true), { refresh: false });
-        if (r?.ok) { if (!r.queued) app.audio.play('depart', ship); delete app.form.dest[ship.id]; delete app.form.lotBuy[ship.id]; app.hoverRoute(null); app.setPreview(null); }
+        if (r?.ok) { if (!r.queued) app.audio.play('depart', ship); delete app.form.dest[ship.id]; delete seen[ship.id]; delete app.form.lotBuy[ship.id]; app.hoverRoute(null); app.setPreview(null); }
         else { act.setLotBuy(state, ship.id, null); if (line) O.takeBack(state, ship.id); }
         app.refresh();
       } }, lineWanted(app, ship) ? 'Lancer la ligne' : 'Appareiller')]),
@@ -1530,14 +1571,9 @@ function departTab(app, ship) {
   const closed = ctx.closedCanals(state, T.draft, ship);
   const rows = PORT_IDS.filter((p) => p !== ship.port).map((p) => {
     const info = ctx.distanceInfo(ship.port, p, closed);
-    let why = null;
-    if (!eco.fitsPort(p, ship)) why = `tirant d'eau ${num1(eco.portDraft(p, ship.type))} m`;
-    else if (ship.cargo && !eco.portHandles(p, ship.cargo.hold)) why = 'ne peut pas décharger';
-    else if (!info) why = 'inaccessible';
+    const why = destWhy(state, ship, p, speed, info);
     const nm = info?.nm || 0;
     const seaDays = nm / (24 * speed);
-    const need = eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * techBurn(ship) * seaDays * 1.08;
-    if (!why && need > tankOf(ship)) why = 'autonomie insuffisante';
     const exp = Object.keys(PORTS[p].exp).filter((g) => eco.holdFor(ship.type, g)).length;
     const famBlock = familyBlocked(state, state.companies[ship.owner], p); // port familial d'un concurrent qui nous vise : rien pour nous
     const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.holdFor(ship.type, c.good));
@@ -1568,16 +1604,16 @@ function departTab(app, ship) {
   // Ce que rapporte chaque port, chiffré selon l'équipage (avec une phrase qui le rappelle quand il ne chiffre pas tout).
   const pay = destPayInfo(app, ship);
   if (!ship.cargo && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage plus expérimenté saurait chiffrer ce que paient ces contrats.' : 'Un équipage chevronné saurait chiffrer le bénéfice par jour de chaque port.'));
-  const searchKey = `destSearch${ship.id}`; // propre à chaque navire, effacée une fois la destination choisie
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
   const lead = (p) => state.contracts.find((c) => c.prospect && c.reservedFor === ship.owner && c.takenBy === null && c.reservedUntil > state.t && c.from === p);
   const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
     'data-search': searchText(r.p),
-    class: (r.p === dest ? 'selected ' : '') + (r.why ? 'disabled' : ''),
+    class: (r.p === dest ? 'selected sail-pick ' : '') + (r.why ? 'disabled' : ''),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
     onclick: (e) => {
-      destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh();
+      // Choisie ici même : pas de saut en haut de la liste (seen), la carte entre juste dans la vue.
+      destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; seen[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh();
       // La carte du départ s'ouvre sous la ville : on la fait entrer dans la vue si elle dépasse en bas.
       document.querySelector('#panel .sail-card')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
@@ -1613,6 +1649,46 @@ function departTab(app, ship) {
   box.append(destList);
   search.apply(destList);
   return box;
+}
+
+// Pourquoi ce navire ne peut pas appareiller pour p (tirant d'eau, déchargement, route, autonomie à cette vitesse),
+// ou null. La liste d'Appareiller grise la ligne avec ce mot ; le double clic sur la carte le dit (sailFromMap).
+// info : ctx.distanceInfo du port du navire à p, canaux fermés compris.
+function destWhy(state, ship, p, speed, info) {
+  const T = SHIP_TYPES[ship.type];
+  if (!eco.fitsPort(p, ship)) return `tirant d'eau ${num1(eco.portDraft(p, ship.type))} m`;
+  if (ship.cargo && !eco.portHandles(p, ship.cargo.hold)) return 'ne peut pas décharger';
+  if (!info) return 'inaccessible';
+  const need = eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * techBurn(ship) * (info.nm / (24 * speed)) * 1.08;
+  return need > tankOf(ship) ? 'autonomie insuffisante' : null;
+}
+
+// Double clic sur une ville de la carte (demande de Clement, 2026-12-21) : le navire choisi, s'il est à vous, ouvre
+// son onglet Appareiller sur cette ville (ligne en haut, carte du départ dessous, departTab) ; rien ne part sans le
+// bouton « Appareiller ». S'il ne peut pas y aller, un mot dit pourquoi. Vrai si le double clic est pris (pas de zoom).
+export function sailFromMap(app, port) {
+  const { state, ctx } = app;
+  const ship = app.ui.selectedShip != null ? shipById(state, app.ui.selectedShip) : null;
+  if (!ship || ship.owner !== app.ui.activeCompany) return false; // aucun de vos navires choisi : le zoom, comme avant
+  const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
+  const T = SHIP_TYPES[ship.type];
+  const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed;
+  const why = ship.status === 'sea' ? `Le ${ship.name} est en mer : choisissez sa prochaine destination une fois à quai.`
+    : ship.status === 'laidup' ? `Le ${ship.name} est désarmé : réarmez-le avant de lui donner un cap.`
+      : onOrders(ship) ? `Le ${ship.name} suit ses ordres : reprenez la barre pour lui donner un cap vous-même.`
+        : contract && contract.to !== port ? `Le ${ship.name} est chargé pour ${portName(contract.to)} : son contrat fixe la destination.`
+          : port === ship.port ? `Le ${ship.name} est déjà à ${portName(port)}.`
+            : null;
+  const cant = why || contract ? null : destWhy(state, ship, port, speed, ctx.distanceInfo(ship.port, port, ctx.closedCanals(state, T.draft, ship)));
+  if (why || cant) { app.toast(why || `Le ${ship.name} ne peut pas appareiller pour ${portName(port)} : ${cant}.`); return true; }
+  if (!contract) app.form.dest[ship.id] = port;
+  // La page de la ville que le premier clic a ouverte (un éclair, choix de Clement) ne reste pas dans l'historique :
+  // ← revient là où l'on était avant le double clic.
+  const blink = app.ui.panel?.type === 'port' && app.ui.panel.id === port;
+  const hist = app.ui.history || [];
+  if (blink && hist.at(-1)?.type === 'ship' && hist.at(-1).id === ship.id) hist.pop();
+  app.open('ship', ship.id, 'depart', { back: blink });
+  return true;
 }
 
 // Lot soldé au port de destination, que ce navire peut charger (cales vides) et atteindre avant la fin.

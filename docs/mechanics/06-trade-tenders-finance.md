@@ -9,6 +9,12 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
+« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
+at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
+One click fills the tank (or battery, 🔋) here in cash at this port's price (`act.buyFuel`, pump sound), then sets that
+good's slider to the most the remaining cash pays (« Plein + cale pleine » when the full hold still fits, « Plein
+d'abord · cost » when nothing is left to buy in cash, the slider then stays). The title gives the tonnes and the cost.
+No chip with a full tank; greyed with the sum when the cash cannot pay the fill.
 The buy dialog (`buyDialog`) asks for the target destination (estimate, destination buyers' loan) on an always-open
 board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every importer this ship can reach, one row each
 with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
@@ -26,7 +32,9 @@ tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼
 words on the buy dialog's swing line
 (`trendTag` in `ui/intel.js`). Rival AIs and the captain at the helm still decide on `quoteSellAt` (arrival prices).
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
-already set (still editable); while that screen stays open and no departure is given, the loading ship
+already set (still editable), scrolled to that city's row with its « Cap sur … » card under it (owner's ask
+2026-12-21; until v0.060 the tab opened at its top or where it was last left, the card out of sight; see
+`departTab` in [01](01-architecture.md)); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).
 
 ## Buying (`buyCargo(state, ctx, shipId, good, qty, finance?)`)

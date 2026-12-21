@@ -192,6 +192,23 @@ master): the promises are shares of the company's own assets, or reputation poin
   (`holdFrom`); dividend 3 / 6 / 10 % of the assets, paid from cash at the meeting (a distribution, outside the books,
   like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
   `sim/honours.js`: a deed or misdeed 1, a record 2).
+- **The profit the board reads** (`promiseProfit` in `sim/pact.js`; owner 2026-12-21: « make the benefit estimate,
+  taking into account the value of traded goods », at the price paid, picked over today's selling price): the booked
+  months (`P.profit`, buyouts left out) plus the trade goods bought and not sold yet, at what they cost (`tradeStock` in
+  `sim/core.js`: trade cargo in the holds, contract cargo has no purchase price, and the warehouse lots, `depotStock` in
+  `data/depot.js`), minus the goods already there at the start of the year (`P.start.stock`, taken by `snap`). A
+  purchase is booked as « achats » the day it is made and the sale as « négoce » the day it is sold, so before this a
+  ship full of cargo made a profit promise look behind; now buying is neutral and the margin shows at the sale, and a
+  cargo bought in June and sold in July counts once (its cost on the closed year, its sale on the new one, its price
+  taken off the new one). Live readings (the card, the top-bar pill, the alert, the Office preview at the start of a
+  year) take the current month and today's goods; booked readings (the March letter's pace, the meeting's verdict and
+  grid, `yearStats`, what computer players read) take the booked months and the goods at the end of the last booked
+  month (`P.stock`, set each 1st of the month in `pactDaily`). Goods that come with a bought-out company's ships
+  (`stockIn`, called by `executeTakeover`) count as already there at the start of the year, since their price went to
+  the buyout, so they only bring their margin. The promise card says what it counts in (« Compté dedans : la
+  marchandise achetée et pas encore vendue… », `stockLine` in `ui/pact.js`). Saves from before: both stocks start at 0
+  (goods already held count as before, goods bought from then on no longer count as a loss; the month-end figure is set
+  at the next 1st). Damaged cargo still counts at its full price until sold. Not measured.
 - **Verdicts** (`gradeOf`, `outcome`; on screen `GRADE_NAMES` « tenue », « à la limite », « rompue »: « à la limite »
   since 2026-12-21, owner: « "juste" in french is not the best term. What you mean is "a la limite" »; English
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
@@ -317,6 +334,10 @@ above say how the code does it). Keep them up to date with the code like the res
   over the table alone), each promised number in its tier's pill (« the "+15 stars" in Audacieux would be written with dark
   blue background and gold text »), « à la limite » for the short verdict, the promise followed all year, and shown under the date in the top bar
   (« what did i chose? and how far from it I am »).
+- The profit promise counts unsold trade goods (owner 2026-12-21, « please make the benefit estimate, taking into
+  account the value of traded goods », « It is the shareholder promise »): at the price paid (picked over today's selling
+  price: buying is neutral, no margin counted before the sale), in the holds and the warehouse, minus what was already
+  there at the start of the year (section above, « The profit the board reads »).
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.

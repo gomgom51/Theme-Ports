@@ -114,7 +114,8 @@ before `techShow`.
   the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
   valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
   flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
-  per curtain: the year's techs (`techShowBody`, « Voir les navires neufs » kept); the jury's picture and its marks,
+  per curtain: the year's techs (`techShowBody`; no « Voir les navires neufs » button, owner's ask 2026-12-21: it closed the whole gala at its first act; the plain
+  window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
   company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
   keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
@@ -441,12 +442,12 @@ Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings
 advisors `data-vic`): domination red, reputation white (dark text; the ★ score stays gold), legend blue, shadow purple;
 « le plus riche » (no victory, the time limit) green. Each colour has a flat texture and an outline (owner's picks
 2026-12-07): domination flag cloth (fine weave, one soft fold), black iron outline; reputation marble, gold outline;
-legend waves, yellow outline; shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
+legend waves, greyed verdigris outline (owner's pick 2026-12-21: the lemon yellow « is not pretty », and every ring is a metal; bronze sat too close to the gold and the brown); shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
 textures are SVG tiles in `web/css/vic/`, set with the outline through CSS variables in `style.css` (`[data-vic]`,
 `.vic-btn[data-victory]`: `--vic`, `--vic-bg`, `--vic-edge`, `--vic-line`, `--vic-ink`, `--vic-text`); the rail rings and
 the advisors' medal rings show the texture as the progress fills (`--vic-rest` for the part to come), outlined. The
 medal drawings take the outline as their metal rim and the texture on the enamel (`medal(dark, light, metal, tex)`,
-`GOLD`, `YELLOW`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
+`GOLD`, `VERDIGRIS`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
 
 One guide per way to win, so a new player has a goal instead of just buying ships. **No gameplay bonus**: an
 advisor walks the company along « La route » of its path, one stage at a time, explaining how that part of the game

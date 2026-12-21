@@ -10,7 +10,7 @@ import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
-import { shipPanel, nextShip } from './ui/panel-ship.js';
+import { shipPanel, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
@@ -145,6 +145,8 @@ app.map = new MapView($('#map'), {
   },
   // docked : l'étiquette de plusieurs de vos navires à quai, touchée sur la carte : la fiche du port, sur leur liste.
   onPort: (id, docked) => { if (app.mode === 'game') app.open('port', id, null, docked ? { focus: 'port-docked' } : {}); },
+  // Double clic sur une ville, un de vos navires choisi : son onglet Appareiller sur cette ville (sinon le zoom).
+  onPortDouble: (id) => app.mode === 'game' && sailFromMap(app, id),
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
@@ -296,6 +298,7 @@ function renderPanel() {
   const ident = `${p.type}:${p.id}`, prevIdent = panelEl.hidden ? '' : (panelEl.dataset.ident || '');
   const prevTab = panelEl.dataset.tab || '', curTab = String(tabId ?? '');
   const motion = !prevIdent ? 'in' : prevIdent !== ident ? 'swap' : prevTab !== curTab ? 'tab' : null;
+  p.fresh = !!motion; // l'onglet s'ouvre (pas un rafraîchissement) : Appareiller se place alors sur la ville choisie
   const outMs = motion === 'swap' ? panelSwapBegin(panelEl) : 0; // l'ancien panneau rentre d'abord
 
   const body = h('div.panel-body');
@@ -964,10 +967,11 @@ function handleNotes(notes) {
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
-    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade.
+    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade,
+    // sans détour vers l'onglet Neuf (ui/salon.js).
     if (n.kind === 'techshow') {
       const L = app.state.boatShowLast, parade = L?.year === n.year && (Object.keys(L.results).length > 0 || !!L.fireship); // un brûlot : la cérémonie le montre
-      popup(async () => { if (await (parade ? salonCeremony(app, n.year) : techShowDialog(app, n.year))) app.open('broker', null, 'neuf'); });
+      popup(async () => { if (parade) await salonCeremony(app, n.year); else if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
     // Un équipement d'avenir arrive (sim/game.js gearArrives) : son film (scène « newGear »), une seule fois même à

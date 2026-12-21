@@ -3,6 +3,56 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.061
+
+The captain at the helm finds his own work, Appareiller opens on the city you picked, a refuel-first chip in Trade, the
+profit promise counts goods you haven't sold yet, and the War room gets real push buttons. **Not balance-tested**: the
+captain's new search (how far he sails empty to find a contract) and the promise's new count change what ships and
+shareholders do, and no simulation has measured them.
+
+### Changes
+
+- **Captain at the helm:** two new settings in his window. « Chercher du travail autour » (non, 3, 7 or 15 days at sea
+  empty; 7 by default): when nothing pays in port, he sails empty to the best contract in that range, the empty trip
+  counted in cost and days, inside all his limits. This replaces his old blind move to the port with the most contracts.
+  « Marchandise préférée »: he takes that good before anything else whenever it makes a profit, here or in range (a
+  contract, or a cash purchase where it is sold). His 5-day call now says how far he looked (« rien ne paie ici ni à
+  moins de 7 jours de mer à vide »).
+- **Appareiller opens on the city you picked:** after a purchase, « Y aller », a tender, an opportunity card or a dark
+  job, the tab opens with that city's row at the top and the « Cap sur … » card with its Appareiller button right under
+  it. A refresh or a click in the list never jumps.
+- **Double click a city on the map** with one of your ships selected: its Appareiller tab opens on that city. Nothing
+  sails before you press Appareiller. If the ship can't go (at sea, laid up, under orders, loaded for another port,
+  already there, draft, can't unload, no route, range), a short message says why. A double click anywhere else still
+  zooms in.
+- **Trade: « ⛽ Plein + max comptant »** on every good: one click fills the tank (or the battery, 🔋) here in cash, then
+  puts the slider on the most the remaining cash still pays. It reads « Plein + cale pleine » when the full hold still
+  fits, « Plein d'abord » when nothing is left to buy; greyed with the sum when the cash can't pay the fill.
+- **Profit promise to the shareholders:** trade goods you bought and haven't sold yet now count at the price you paid
+  (in the holds and in the warehouse), so a full hold no longer looks like a loss until the sale. Goods already there
+  on 1 July, or that came with a bought-out company, don't count twice. The promise card says how much is counted.
+- **War room moves:** the five move cards become ivory push buttons on a steel console, each with a lamp in the colour
+  of the victory it aims at (reputation white with a gold rim). Pushed, a button sinks and lights from inside, with a
+  click sound.
+- **« Compagnie légendaire » medal:** the lemon-yellow outline becomes greyed verdigris, a metal like the other rings.
+- **Credits:** the War room button click is « cassette recorder stop button mechanical click sound » by
+  arunangshubanerjee (Pixabay), credited in the end credits.
+
+### Bug fixes
+
+- **After buying cargo for a destination, the Appareiller tab opened at its top,** the chosen city's card out of sight
+  down the list. Cause: the card sits under the city's row in a list sorted by distance, and the tab kept its old
+  scroll. Guard: the tab scrolls to the city whenever it opens with a city picked or the city changes from outside.
+- **The Salon naval gala's « Voir les navires neufs » closed the whole ceremony** on its first act, before the jury's
+  marks, the favourite and the parade. Cause: the button ended the gala to open the Neuf tab. Guard: the gala has no
+  such button any more; the plain Salon naval window (a year with no parade) keeps it, since it closes nothing there.
+- **A captain whose limits left nothing to carry** (a product tanker with oil refused, the default) called « rien ne
+  convient » every 5 days forever. It now tells you once, with the reason, and his window warns you under the boxes.
+- **In English, eight incident lines of the ship journal stayed in French** (blackout, heavy weather, steering failure,
+  failed start). Cause: the journal keeps only the first sentence, without its full stop, and that shorter line had no
+  English entry. Guard: the entries are added, and the English screen sweep that found them now waits for the Salon
+  ceremony's exit (about 3 s) before going on, so a gala on the last day no longer stops it.
+
 ## v0.060
 
 The War room gets its own room, the buyouts move to the Classement, the shareholders' screen becomes readable, Max and
