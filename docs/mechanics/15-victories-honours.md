@@ -441,12 +441,12 @@ Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings
 advisors `data-vic`): domination red, reputation white (dark text; the ★ score stays gold), legend blue, shadow purple;
 « le plus riche » (no victory, the time limit) green. Each colour has a flat texture and an outline (owner's picks
 2026-12-07): domination flag cloth (fine weave, one soft fold), black iron outline; reputation marble, gold outline;
-legend waves, yellow outline; shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
+legend waves, greyed verdigris outline (owner's pick 2026-12-21: the lemon yellow « is not pretty », and every ring is a metal; bronze sat too close to the gold and the brown); shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
 textures are SVG tiles in `web/css/vic/`, set with the outline through CSS variables in `style.css` (`[data-vic]`,
 `.vic-btn[data-victory]`: `--vic`, `--vic-bg`, `--vic-edge`, `--vic-line`, `--vic-ink`, `--vic-text`); the rail rings and
 the advisors' medal rings show the texture as the progress fills (`--vic-rest` for the part to come), outlined. The
 medal drawings take the outline as their metal rim and the texture on the enamel (`medal(dark, light, metal, tex)`,
-`GOLD`, `YELLOW`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
+`GOLD`, `VERDIGRIS`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
 
 One guide per way to win, so a new player has a goal instead of just buying ships. **No gameplay bonus**: an
 advisor walks the company along « La route » of its path, one stage at a time, explaining how that part of the game

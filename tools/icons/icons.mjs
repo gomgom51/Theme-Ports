@@ -28,11 +28,12 @@ const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${
 
 // Médaillon : liseré de métal, perles, disque émaillé (couleur du chemin de victoire), reflet et texture plate sur
 // l'émail. Liseré élargi pour rester visible à 38 px. Liserés et textures des victoires (choix du propriétaire,
-// 2026-12-07) : or et marbre (réputation), jaune et vagues (légende), argent et ombres (flotte fantôme), fer noir et
-// toile de pavillon (domination) ; les mêmes que les bandeaux et anneaux du jeu (style.css, css/vic/).
+// 2026-12-07) : or et marbre (réputation), vert-de-gris et vagues (légende ; le jaune citron, retiré le 2026-12-21 :
+// « pas joli », chaque anneau est un métal), argent et ombres (flotte fantôme), fer noir et toile de pavillon
+// (domination) ; les mêmes que les bandeaux et anneaux du jeu (style.css, css/vic/).
 const SILVER = ['#7b858b', '#b7c0c5', '#eef2f4'];
 const GOLD = ['#8a5a0c', '#b07a14', '#e3b85c'];
-const YELLOW = ['#d6c400', '#ffec00', '#fffbb8'];
+const VERDIGRIS = ['#3b5c53', '#55877a', '#b4d9cd']; // un peu grisé (choix du propriétaire, 2026-12-21)
 const IRON = ['#15171a', '#2c2f35', '#5a5f68'];
 const TEX = {
   marble: '<path d="M6 28C16 22 24 36 34 30S50 20 58 26" fill="none" stroke="#c2b597" stroke-width="1.3"/><path d="M24 33C26 40 22 46 28 54" fill="none" stroke="#d6ccb5" stroke-width="1"/><path d="M8 44C20 40 30 50 44 44" fill="none" stroke="#d6ccb5" stroke-width="1.6"/>',
@@ -80,7 +81,7 @@ export const EM = {
     shape('M32 13L36.6 23.4L47.9 24.5L39.4 32L41.9 43.1L32 37.3L22.1 43.1L24.6 32L16.1 24.5L27.4 23.4Z', C.brass,
       { shade: 'M32 28L47.9 24.5L41.9 43.1L32 37.3Z', light: 'M32 16L29 24L21 25L27 26L32 18Z' }) + `</g>` +
     sparkle(11, 12, 3.3) + sparkle(43.5, 51, 1.9, C.brass[1]),
-  vic_legend: () => medal('#1a3f80', '#2a62bf', YELLOW, TEX.waves) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
+  vic_legend: () => medal('#1a3f80', '#2a62bf', VERDIGRIS, TEX.waves) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
     shape('M20 16H44V24Q44 36 32 38Q20 36 20 24Z', C.brass, { shade: 'M33 14H46V40H33Z', light: 'M22.5 18H25V28Q24 24 22.5 22Z' }) +
     `<path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${K}" stroke-width="5"/><path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${C.brass[1]}" stroke-width="2"/>` +
     shape(rect(29, 37, 6, 6), C.brass, { shade: rect(32, 30, 4, 20) }) + shape(rect(23, 43, 18, 6, 1.5), C.wood, { shade: rect(32, 40, 12, 12) }) +

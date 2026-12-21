@@ -76,7 +76,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   angle, entered through airlock doors from another Office tab; buyouts and claims live in the 🚩 medal's Classement, owner's asks
   2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
   2026-12-21, War room first; there amber, as navy sat too close to the blue screen). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
+  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
   domination → `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
