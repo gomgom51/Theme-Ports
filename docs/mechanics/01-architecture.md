@@ -238,6 +238,8 @@ ticked, it is only an item in the newspaper (`ui/newspaper.js`). The choice is a
 `ui/scenes.js`) and the ☰ → Scènes line "Navires des concurrents : scène / nouvelle" turns it back. A rival run by a
 computer leader gets the leader's photo pinned with a paper clip on the film's corner, name and « nickname » under it
 (`.scene-pin`, `leaderPortrait` 132, owner's pick 2026-12-21: « Photo pinned on the film »); other rivals show none.
+Under the film's text, one line gives the buyer's fleet size as it stands (« 🚢 Sa flotte compte maintenant N navires. »,
+`shipsOf`, owner's ask 2026-12-21: « add a line about how many ships they have now »).
 A broker alert match (`broker` note) plays the `brokerfound` scene (owner's pick 2026-11-29, the toast was easy to miss):
 the listed ship at the quay, drawn from the listing (`sceneListing` in `ui/sceneship.js`, seller grey `LISTING_COLOR`),
 a blank for-sale board, a price tag on the gangway and the broker ringing a bell; nothing reads as bought (no papers, no

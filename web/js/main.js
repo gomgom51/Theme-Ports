@@ -1131,7 +1131,10 @@ function handleNotes(notes) {
       // Son dirigeant (sim/leaders.js) : sa photo épinglée sur le film, comme dans un dossier (choix du propriétaire, 2026-12-21).
       const L = rival?.ai?.leader ? LEADER_ROSTER[rival.ai.leader.id] : null;
       const pin = L ? h('div.scene-pin', { 'aria-hidden': 'true' }, [h('span.scene-clip'), leaderPortrait(rival.ai.leader.id, 132), h('b', L.name), h('small', `« ${L.nick} »`)]) : null;
-      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      // Combien de navires il a maintenant, compté à l'écran (demande du propriétaire, 2026-12-21).
+      const fleet = rival ? shipsOf(app.state, rival.id).length : 0;
+      const count = fleet ? h('p.scene-fleet', `🚢 Sa flotte compte maintenant ${fleet} navire${fleet > 1 ? 's' : ''}.`) : null;
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), count, mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.

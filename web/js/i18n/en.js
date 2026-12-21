@@ -1824,6 +1824,7 @@ export default {
   "Un navire de plus dans la flotte": "One more ship in the fleet",
   "Baptême d'un navire neuf": "Christening a new ship",
   "Un concurrent agrandit sa flotte": "A rival expands its fleet",
+  "🚢 Sa flotte compte maintenant {0} navire{1}.": "🚢 Its fleet now numbers {0} ship{1}.",
   "Un concurrent lance un navire neuf": "A rival launches a new ship",
   "Le {0} est à vous : l'équipage hisse vos couleurs à {1}.": "The {0} is yours: the crew hoists your colours in {1}.",
   "Un nouveau bureau !": "A new office!",
