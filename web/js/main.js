@@ -964,10 +964,11 @@ function handleNotes(notes) {
       continue;
     }
     // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
-    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade.
+    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade,
+    // sans détour vers l'onglet Neuf (ui/salon.js).
     if (n.kind === 'techshow') {
       const L = app.state.boatShowLast, parade = L?.year === n.year && (Object.keys(L.results).length > 0 || !!L.fireship); // un brûlot : la cérémonie le montre
-      popup(async () => { if (await (parade ? salonCeremony(app, n.year) : techShowDialog(app, n.year))) app.open('broker', null, 'neuf'); });
+      popup(async () => { if (parade) await salonCeremony(app, n.year); else if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
     // Un équipement d'avenir arrive (sim/game.js gearArrives) : son film (scène « newGear »), une seule fois même à
