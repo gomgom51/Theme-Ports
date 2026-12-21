@@ -670,12 +670,12 @@ function officeBackdrop(app) {
   );
 }
 
-// La pièce du QG stratégique : la matière suit le niveau du bureau, la nuit la liste noire, les pions des compagnies sur la carte.
-// Dessus de table : la carte marine ('chart') ; le cuir vert ('leather') est dessiné aussi, l'autre choix montré au propriétaire.
+// La pièce du QG stratégique : la matière suit le niveau du bureau, la nuit la liste noire ; sur l'écran de la table, vos
+// unités et celles des concurrents à leurs couleurs.
 function warBackdrop(app) {
   const { state } = app, c = app.company();
   const tier = shownTier(c, assetWorth(state, c.id)); // comme le bureau
-  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, top: app.ui.warTop || 'chart', view: app.ui.warView, cam: app.ui.warCam, pawns: [c.color, ...state.companies.filter((x) => x.id !== c.id && !x.bankrupt && !x.absorbed).map((x) => x.color)] });
+  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, pawns: [c.color, ...state.companies.filter((x) => x.id !== c.id && !x.bankrupt && !x.absorbed).map((x) => x.color)] });
 }
 
 // Formule d'assurance de la compagnie : une vraie décision, prime contre protection (Bureau → Finances).
@@ -708,7 +708,7 @@ export function officePanel(app, _id, tab) {
   const room = war ? warBackdrop(app) : officeBackdrop(app);
   return {
     title: 'Bureau', subtitle: c.name, nameSub: true, color: c.color, badge: [c.logo, c.color],
-    top: room.top || null, mount: room.mount, room: true, table: war, enterTab: war ? warEnter : null,
+    top: room.top || null, mount: room.mount, room: true, table: war, enterTab: war ? (...a) => warEnter(app, ...a) : null,
     tabs: [
       ['finances', 'Finances', () => financeTab(app)],
       ['resultats', 'Résultats', () => resultsTab(app)],

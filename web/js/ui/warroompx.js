@@ -1,14 +1,15 @@
-// Le QG stratégique en pixel art, vu d'en haut (choix du propriétaire, 2026-12-21 : « une pièce à part, les options sur une
-// grande table, le point de vue change ») : le sol de la pièce, les dossiers des fauteuils, et la grande table, dont le
-// plateau reçoit les papiers de l'onglet (ui/warroom.js). La matière suit le niveau du bureau (officepx.js), la nuit la
-// liste noire. Deux plateaux : une carte marine sous verre ('chart') ou un cuir vert doré au fer ('leather').
-// paintWarRoom() peint au pixel du dessin (W × H) ; le panneau l'agrandit sans lissage, comme le bureau.
+// Le QG stratégique en pixel art (choix du propriétaire, 2026-12-21) : une pièce à part, vue en biais depuis le grand côté
+// de la table (« pas à la perpendiculaire, d'en haut ») : le mur du fond et ses quatre horloges des grands ports, les
+// fauteuils d'en face, et la grande table dont le plateau est un écran tactique bleu profond (« un écran au fond bleu
+// profond, quelques représentations tactiques, un peu militaire ») : quadrillage, règle graduée, radar et sa trace,
+// unités (les vôtres en cyan, les concurrents en losanges à leurs couleurs), caps, ligne de front, zone hachurée, blocs
+// de données. Le sol, les boiseries et les fauteuils suivent le niveau du bureau, sans bleu à côté de l'écran ; la nuit
+// la liste noire. Un lancer de rayons au pixel du dessin (W × H), agrandi sans lissage comme le bureau ; l'onglet pose
+// ses papiers sur le plateau (ui/warroom.js).
 import { ramp } from './pixelship.js';
 import { BAYER } from './pixel.js';
 
 const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
-
-// ---------- Couleurs (entiers RGBA petit-boutistes, pour ImageData) ----------
 const ints = new Map();
 const I = (h) => {
   let v = ints.get(h);
@@ -19,6 +20,7 @@ const I = (h) => {
   return v;
 };
 const mixI = (a, b, k) => {
+  k = Math.max(0, Math.min(1, k));
   const r = (a & 255) + (((b & 255) - (a & 255)) * k), g = ((a >>> 8) & 255) + ((((b >>> 8) & 255) - ((a >>> 8) & 255)) * k);
   const bl = ((a >>> 16) & 255) + ((((b >>> 16) & 255) - ((a >>> 16) & 255)) * k);
   return ((255 << 24) | (Math.round(bl) << 16) | (Math.round(g) << 8) | Math.round(r)) >>> 0;
@@ -26,8 +28,6 @@ const mixI = (a, b, k) => {
 const rampCache = new Map();
 const RP = (h) => { let v = rampCache.get(h); if (!v) { v = ramp(h).map(I); rampCache.set(h, v); } return v; };
 const DEEP = I('#0b1218'), WARM = I('#fff1c8'), INK = I('#121b21');
-
-// ---------- Bruit (taches, veines, grain) : le même dessin à chaque fois ----------
 const hash = (x, y, s) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 function noise(x, y, s) {
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
@@ -37,296 +37,250 @@ function noise(x, y, s) {
 }
 const fbm = (x, y, s) => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 7) * 0.3 + noise(x * 4.3, y * 4.3, s + 13) * 0.15;
 
-// ---------- La matière de chaque niveau (tier 0 à 4, comme les pièces du bureau) ----------
-// floor : le sol ; wood : le cadre de la table ; inlay : son filet ; chair : le dossier des fauteuils.
+// La matière de chaque niveau (tier 0 à 4, comme les pièces du bureau) : floor le sol, wood les boiseries et le cadre
+// de la table, chair le velours ou le cuir des fauteuils, wall le mur. Rien de bleu : l'écran doit ressortir.
 const LOOKS = [
-  { floor: 'concrete', base: '#6b6f70', wood: '#9a7448', inlay: '#5e4428', chair: '#5f666c' }, // l'atelier
-  { floor: 'planks', base: '#b89466', wood: '#86602f', inlay: '#e8dcc0', chair: '#3d6c97' }, // le port de pêche
-  { floor: 'herring', base: '#7a5434', wood: '#5a3820', inlay: '#c9a24a', chair: '#2a3c5a' }, // le phare au couchant
-  { floor: 'carpet', base: '#2a3f7c', wood: '#6e2a1a', inlay: '#d8a83a', chair: '#2c4c9e' }, // l'étage de direction
-  { floor: 'marble', base: '#e6e3dc', wood: '#24272c', inlay: '#c8ccd2', chair: '#ece6da' }, // au-dessus des nuages
+  { floor: 'concrete', base: '#6b6a66', wood: '#9a7448', chair: '#6a6258', wall: '#56585a' }, // l'atelier
+  { floor: 'planks', base: '#b89466', wood: '#86602f', chair: '#9a3b2a', wall: '#5f5446' }, // le port de pêche
+  { floor: 'herring', base: '#7a5434', wood: '#5a3820', chair: '#2f5040', wall: '#3d3833' }, // le phare au couchant
+  { floor: 'carpet', base: '#6a1e24', wood: '#6e2a1a', chair: '#d6c4a0', wall: '#3d2b2a' }, // l'étage de direction
+  { floor: 'marble', base: '#e6e3dc', wood: '#24272c', chair: '#ece6da', wall: '#62666b' }, // au-dessus des nuages
 ];
-const TOPS = { chart: '#e2cfa0', leather: '#2f5a3f' };
+
+// La pièce, en mètres : x à droite (la longueur de la table), y en haut, z vers le fond. On se tient au grand côté.
+const TX = 2.85, TZ = 2.0, TY = 0.76, SLAB = 0.07; // demi-longueur, demi-profondeur, hauteur du plateau
+const RW = 4.6, RZ = TZ + 1.5; // murs : x = ±RW, fond z = RZ
+
+function boxes() {
+  const B = [];
+  const add = (x0, y0, z0, x1, y1, z1, m, extra) => B.push({ a: [x0, y0, z0], b: [x1, y1, z1], m, ...extra });
+  add(-TX, TY - SLAB, -TZ, TX, TY, TZ, 'table');
+  add(-TX + 0.12, 0, -TZ + 0.12, TX - 0.12, TY - SLAB, TZ - 0.12, 'apron'); // le pied plein, en retrait
+  // Fauteuils du côté d'en face : leur dossier capitonné nous regarde.
+  for (const x of [-2.1, -0.7, 0.7, 2.1]) {
+    const zs = TZ + 0.32;
+    add(x - 0.28, 0.40, zs - 0.27, x + 0.28, 0.50, zs + 0.27, 'seat');
+    add(x - 0.31, 0.5, zs - 0.27, x - 0.27, 0.68, zs + 0.27, 'arm');
+    add(x + 0.27, 0.5, zs - 0.27, x + 0.31, 0.68, zs + 0.27, 'arm');
+    add(x - 0.3, 0.0, TZ + 0.6, x + 0.3, 1.14, TZ + 0.7, 'back', { s: 1, ax: 'z' });
+  }
+  // Un fauteuil à chaque bout.
+  for (const s of [-1, 1]) {
+    const xs = s * (TX + 0.32), xb = s * (TX + 0.62);
+    add(xs - 0.27, 0.40, -0.28, xs + 0.27, 0.50, 0.28, 'seat');
+    add(xs - 0.27, 0.5, -0.31, xs + 0.27, 0.68, -0.27, 'arm');
+    add(xs - 0.27, 0.5, 0.27, xs + 0.27, 0.68, 0.31, 'arm');
+    add(Math.min(xb, xb + s * 0.1), 0.0, -0.3, Math.max(xb, xb + s * 0.1), 1.14, 0.3, 'back', { s, ax: 'x' });
+  }
+  return B;
+}
+
+function hitBox(o, d, bx) {
+  let t0 = -Infinity, t1 = Infinity, ax = -1;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < bx.a[i] || o[i] > bx.b[i]) return null; continue; }
+    let ta = (bx.a[i] - o[i]) / d[i], tb = (bx.b[i] - o[i]) / d[i];
+    if (ta > tb) { const t = ta; ta = tb; tb = t; }
+    if (ta > t0) { t0 = ta; ax = i; }
+    if (tb < t1) t1 = tb;
+    if (t0 > t1) return null;
+  }
+  if (t1 < 0 || t0 < 0) return null;
+  const n = [0, 0, 0]; n[ax] = d[ax] > 0 ? -1 : 1; // la face touchée regarde vers le rayon
+  return { t: t0, n };
+}
 
 /**
- * o : W, H (pixels du dessin), tier (0..4), shadow (liste noire : la nuit), top ('chart' | 'leather'), pawns (couleurs
- * des compagnies : leurs pions sur la carte). Renvoie { img, table: { x, y, w, h } } : le plateau, en pixels du dessin.
+ * o : W, H (pixels du dessin), tier (0..4), shadow (liste noire : la nuit), pawns (couleurs : la vôtre puis celles des
+ * concurrents, pour les unités de l'écran). Renvoie { img, quad } : les coins du plateau projetés (nl, nr près de vous,
+ * fl, fr au fond), en pixels du dessin, pour poser les papiers dessus.
  */
 export function paintWarRoom(o) {
-  const W = Math.max(64, o.W | 0), H = Math.max(64, o.H | 0);
-  const L = LOOKS[Math.max(0, Math.min(LOOKS.length - 1, o.tier | 0))];
+  const W = o.W | 0, H = o.H | 0;
+  const L = LOOKS[Math.max(0, Math.min(4, o.tier | 0))];
   const buf = new Uint32Array(W * H);
-  const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = c; };
-  const get = (x, y) => buf[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
-  const rect = (x, y, w, h, c) => { for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++) buf[j * W + i] = c; };
-  const shade = (x, y, k, to = DEEP) => { if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = mixI(buf[y * W + x], to, k); };
+  const B = boxes();
+  // La caméra : debout au grand côté de la table, un peu au-dessus, le regard plongeant d'environ 42°.
+  const CAM = { e: [0, 4.77, -4.16], t: [0, 0.76, 0.3], fov: 38 };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const E = CAM.e, F = nrm(sub(CAM.t, E)), R = nrm(cross([0, 1, 0], F)), U = cross(F, R);
+  const foc = (H / 2) / Math.tan((CAM.fov * Math.PI) / 360);
+  const project = (p) => { const v = sub(p, E), z = dot(v, F); return [W / 2 + (dot(v, R) * foc) / z, H / 2 - (dot(v, U) * foc) / z]; };
+  const LIGHTS = [[-1.9, 2.6, 0.2], [0, 2.6, 0.2], [1.9, 2.6, 0.2]];
 
-  // ---------- Le sol ----------
-  const F = RP(L.base);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let c;
-    if (L.floor === 'concrete') {
-      const n = fbm(x / 22, y / 22, 3), g = hash(x, y, 5);
-      c = n > 0.62 ? F[1] : n > 0.36 ? F[2] : F[3];
-      if (g > 0.93) c = F[1]; else if (g < 0.05) c = F[3];
-      if (y % 64 === 0 || x % 96 === 0) c = F[1]; // joints de dalle
-    } else if (L.floor === 'planks') {
-      const row = Math.floor(y / 7), off = (row * 37) % 50, seam = (x + off) % 50 === 0 || y % 7 === 0;
-      const g = noise(x / 9, row * 3.1, 11);
-      c = seam ? F[1] : g > 0.62 ? F[3] : g < 0.3 ? F[1] : F[2];
-      if (!seam && hash(x, y, 9) > 0.96) c = F[1];
-    } else if (L.floor === 'herring') {
-      const u = x + y, v = x - y, band = Math.floor(u / 10), k = ((band & 1) ? v : -v) + band * 7, cell = ((k % 30) + 30) % 30;
-      const g = noise(x / 6, y / 6, band);
-      c = cell === 0 || ((u % 10) + 10) % 10 === 0 ? F[0] : g > 0.6 ? F[3] : g < 0.32 ? F[1] : F[2];
-    } else if (L.floor === 'carpet') {
-      const g = hash(x, y, 21), d = (x % 12) + (y % 12), dd = Math.abs((x % 12) - 6) + Math.abs((y % 12) - 6);
-      c = dd === 5 ? mixI(F[2], I('#d8a83a'), 0.35) : g > 0.85 ? F[3] : g < 0.12 ? F[1] : F[2];
-      if (d === 0) c = I('#d8a83a');
-    } else { // marbre blanc veiné
-      const vein = Math.abs(Math.sin((x * 0.05 + y * 0.09) + fbm(x / 40, y / 40, 17) * 6));
-      c = vein < 0.05 ? F[1] : vein < 0.12 ? mixI(F[2], F[1], 0.4) : hash(x, y, 4) > 0.94 ? F[3] : F[2];
-      if (x % 80 === 0 || y % 80 === 0) c = mixI(F[2], F[1], 0.5);
+  const Fl = RP(L.base), Wd = RP(L.wood), Ch = RP(L.chair), Wl = RP(L.wall);
+  // L'écran tactique : verre bleu profond, quadrillage, radar et sa trace, unités (amies en cyan, les
+  // concurrents en losanges à leurs couleurs), caps en pointillés, ligne de front, blocs de données.
+  const SC = { base: I('#0a2656'), deep: I('#061938'), mid: I('#12387a'), grid: I('#17427f'), major: I('#2a64aa'),
+    cyan: I('#4fc8f5'), bright: I('#c4f1ff'), amber: I('#ffc24a'), green: I('#5be39a'), red: I('#ff5a5a') };
+  const foes = (o.pawns || []).slice(1).map(I);
+  const RAD = { x: 1.95, z: 0.9 }, SWEEP = -0.6;
+  const UNITS = [
+    { k: 'foe', x: 2.3, z: 1.3, f: 0, hx: -0.5, hz: -0.25 }, { k: 'foe', x: 1.45, z: 0.45, f: 1, hx: -0.35, hz: 0.3 },
+    { k: 'foe', x: -1.9, z: 1.45, f: 2, hx: 0.45, hz: -0.1 }, { k: 'own', x: 0.6, z: 1.55, hx: 0.5, hz: -0.2 },
+    { k: 'own', x: -2.45, z: -0.6, hx: 0.3, hz: 0.45 }, { k: 'neutral', x: 2.55, z: -0.9 }, { k: 'own', x: 2.45, z: 0.1, hx: -0.2, hz: 0.4 },
+    { k: 'foe', x: -0.6, z: 1.7, f: 0, hx: -0.3, hz: -0.25 },
+  ];
+  const screenCol = (x, z, py) => {
+    const e = Math.min(TX - Math.abs(x), TZ - Math.abs(z));
+    const r0 = Math.hypot(x / TX, z / TZ);
+    let c = mixI(SC.mid, SC.base, Math.min(1, r0 * 0.9));
+    if (e < 0.3) c = mixI(c, SC.deep, (0.3 - e) / 0.3 * 0.7);
+    const gm = (v, st, w) => Math.abs(((v + 50 * st) % st) - st / 2) > st / 2 - w;
+    if (gm(x, 1, 0.008) || gm(z, 1, 0.008)) c = mixI(c, SC.major, 0.7); else if (gm(x, 0.25, 0.005) || gm(z, 0.25, 0.005)) c = mixI(c, SC.grid, 0.7);
+    // la règle graduée tout autour de l'écran
+    if (e < 0.2) {
+      const along = Math.abs(TX - Math.abs(x)) < Math.abs(TZ - Math.abs(z)) ? z : x, big = gm(along, 0.5, 0.008), small = gm(along, 0.1, 0.005);
+      if ((big && e < 0.2) || (small && e < 0.16)) c = mixI(c, SC.cyan, 0.75);
+      if (Math.abs(e - 0.2) < 0.006) c = mixI(c, SC.cyan, 0.5);
     }
-    buf[y * W + x] = c;
-  }
-
-  // ---------- La table ----------
-  const m = Math.max(28, Math.round(Math.min(W, H) * 0.05)), RIM = 11, R0 = 10;
-  const tx = m, ty = m, tw = W - 2 * m, th = H - 2 * m;
-  const inTable = (x, y, inset = 0, r = R0) => {
-    const x0 = tx + inset, y0 = ty + inset, x1 = tx + tw - 1 - inset, y1 = ty + th - 1 - inset, rr = Math.max(0, r - inset);
-    if (x < x0 || y < y0 || x > x1 || y > y1) return false;
-    const cx = x < x0 + rr ? x0 + rr : x > x1 - rr ? x1 - rr : x, cy = y < y0 + rr ? y0 + rr : y > y1 - rr ? y1 - rr : y;
-    return (x - cx) ** 2 + (y - cy) ** 2 <= rr * rr + 0.5;
+    const lay = (col, k = 1) => { c = mixI(c, col, k); };
+    // le radar : trois cercles, graduations, la trace qui tourne
+    const rx = x - RAD.x, rz = z - RAD.z, rr = Math.hypot(rx, rz), ang = Math.atan2(rz, rx);
+    if (rr < 0.95) {
+      let da = SWEEP - ang; da = ((da % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if (da < 1.1) lay(SC.cyan, 0.32 * (1 - da / 1.1));
+      if (da < 0.03) lay(SC.bright, 0.8);
+    }
+    for (const R of [0.3, 0.6, 0.9]) if (Math.abs(rr - R) < 0.011) lay(SC.cyan, 0.85);
+    if (Math.abs(rr - 0.9) < 0.05 && rr > 0.9 && Math.abs(((ang / (Math.PI / 12)) % 1 + 1) % 1 - 0.5) > 0.42) lay(SC.cyan, 0.7);
+    if ((Math.abs(rx) < 0.007 || Math.abs(rz) < 0.007) && rr < 0.9) lay(SC.cyan, 0.45);
+    // la ligne de front, en pointillés ambre, près du bord d'en face, et une zone hachurée
+    { const lz = 1.72 - (x + TX) * 0.02; if (Math.abs(z - lz) < 0.012 && ((x + 10) % 0.22) < 0.13) lay(SC.amber, 0.9); }
+    if (x < -1.2 && x > -2.7 && z > 0.6 && z < 1.25 && Math.abs(((x - z + 10) % 0.14) - 0.07) < 0.012) lay(SC.red, 0.35);
+    if ((x < -1.2 && x > -2.7 && (Math.abs(z - 0.6) < 0.008 || Math.abs(z - 1.25) < 0.008)) || (z > 0.6 && z < 1.25 && (Math.abs(x + 1.2) < 0.008 || Math.abs(x + 2.7) < 0.008))) lay(SC.red, 0.7);
+    // les unités
+    for (const u of UNITS) {
+      const dx = x - u.x, dz = z - u.z;
+      if (u.hx !== undefined) { // cap en pointillés
+        const L = Math.hypot(u.hx, u.hz), t = (dx * u.hx + dz * u.hz) / (L * L), perp = Math.abs(dx * u.hz - dz * u.hx) / L;
+        if (t > 0.18 && t < 1 && perp < 0.008 && ((t * 12) % 1) < 0.6) lay(u.k === 'foe' ? SC.red : SC.cyan, 0.8);
+      }
+      const col = u.k === 'foe' ? (foes[u.f % Math.max(1, foes.length)] ?? SC.red) : u.k === 'own' ? SC.cyan : SC.green;
+      if (u.k === 'foe') { const m = Math.abs(dx) + Math.abs(dz); if (m < 0.1) lay(m > 0.078 ? SC.bright : col, m > 0.078 ? 0.9 : 0.75); }
+      else if (u.k === 'own') { const ex = Math.abs(dx), ez = Math.abs(dz); if (ex < 0.11 && ez < 0.07) lay(ex > 0.095 || ez > 0.055 ? SC.bright : col, ex > 0.095 || ez > 0.055 ? 0.9 : 0.35); }
+      else { const ex = Math.abs(dx), ez = Math.abs(dz); if (ex < 0.07 && ez < 0.07) lay(SC.green, ex > 0.055 || ez > 0.055 ? 0.9 : 0.3); } // un neutre
+      // le bloc de données : deux lignes de « texte »
+      if (dx > 0.15 && dx < 0.5 && Math.abs(dz) < 0.07) {
+        const cx = Math.floor((dx - 0.15) / 0.03), row = dz > 0.005 ? 0 : dz < -0.015 ? 1 : -1;
+        if (row >= 0 && Math.abs(dz - (row ? -0.04 : 0.035)) < 0.016 && hash(cx, row + Math.round(u.x * 10), 41) > 0.35 && cx < (row ? 8 : 11)) lay(u.k === 'foe' ? SC.amber : SC.bright, 0.7);
+      }
+    }
+    // la cible verrouillée : des crochets autour du premier concurrent
+    { const u = UNITS[0], dx = Math.abs(x - u.x), dz = Math.abs(z - u.z);
+      if (dx < 0.2 && dz < 0.2 && (dx > 0.185 || dz > 0.185) && (dx > 0.12 && dz > 0.12)) lay(SC.amber, 0.95); }
+    if (py & 1) c = mixI(c, SC.deep, 0.12); // balayage de l'écran
+    return c;
   };
-  // Les fauteuils autour (leur dossier dépasse de la table), puis l'ombre de la table sur le sol.
-  // Un fauteuil vu d'en haut : son dossier (cadre de bois, capitonnage) dépasse de la table, les accoudoirs de chaque côté.
-  const C = RP(L.chair), FW = RP(L.wood), cw = 44, ch = Math.min(m - 6, 18), seats = Math.max(2, Math.floor((tw - 60) / 96));
-  const chair = (cx, cy, horiz, flip) => {
-    const w = horiz ? cw : ch, hh = horiz ? ch : cw, x0 = Math.round(cx - w / 2), y0 = Math.round(cy - hh / 2);
-    for (let j = -1; j <= hh; j++) for (let i = -1; i <= w; i++) shade(x0 + i + 2, y0 + j + 3, 0.12); // son ombre
-    for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) {
-      const ex = Math.min(i, w - 1 - i), ey = Math.min(j, hh - 1 - j);
-      if (ex + ey < 3) continue; // coins arrondis
-      const a = horiz ? i : j, b = horiz ? (flip ? hh - 1 - j : j) : (flip ? w - 1 - i : i), along = horiz ? w : hh;
-      const frame = ex < 2 || ey < 2, outer = ex === 0 || ey === 0;
-      let c;
-      if (outer) c = mixI(FW[0], INK, 0.4);
-      else if (frame) c = b < 3 ? FW[3] : FW[1];
-      else {
-        const tuft = (a % 7 === 3 && b % 5 === 2); // capitons
-        c = tuft ? C[0] : b < 4 ? C[3] : C[2];
-        if (a < 4 || a > along - 5) c = C[1];
-      }
-      put(x0 + i, y0 + j, c);
-    }
+  // Le plateau
+  const topCol = (x, z) => {
+    const e = Math.min(TX - Math.abs(x), TZ - Math.abs(z));
+    // le cadre de bois du niveau, puis un cadre noir et un filet cyan ; l'image de l'écran est peinte à part (screenCol)
+    if (e < 0.05) return e < 0.012 ? Wd[4] : Wd[1];
+    const S = RP('#1d2228'); return e < 0.065 ? S[3] : e > 0.11 ? SC.cyan : S[0];
   };
-  for (let s = 0; s < seats; s++) {
-    const cx = tx + 30 + ((tw - 60) * (s + 0.5)) / seats;
-    chair(cx, ty - ch / 2 + 2, true, false); chair(cx, ty + th + ch / 2 - 2, true, true);
-  }
-  chair(tx - ch / 2 + 2, ty + th / 2, false, false); chair(tx + tw + ch / 2 - 2, ty + th / 2, false, true);
-  for (let y = ty; y < Math.min(H, ty + th + 6); y++) for (let x = tx; x < Math.min(W, tx + tw + 5); x++) {
-    if (!inTable(x, y) && inTable(x - 4, y - 5)) shade(x, y, 0.45);
-  }
-  // Le cadre de bois (ou de marbre noir), lumière en haut à gauche, un filet doré, ombre en bas à droite.
-  const Wd = RP(L.wood), inlay = I(L.inlay);
-  for (let y = ty; y < ty + th; y++) for (let x = tx; x < tx + tw; x++) {
-    if (!inTable(x, y)) continue;
-    if (inTable(x, y, RIM)) continue;
+  const floorCol = (x, z) => {
+    if (L.floor === 'concrete') { const n = fbm(x * 1.5, z * 1.5, 3); return (Math.abs(x % 1.6) < 0.02 || Math.abs(z % 1.6) < 0.02) ? Fl[1] : n > 0.6 ? Fl[1] : n > 0.35 ? Fl[2] : Fl[3]; }
+    if (L.floor === 'planks') { const row = Math.floor((x + 10) / 0.16), off = hash(row, 1, 2) * 2, seam = ((x + 10) % 0.16) < 0.012 || ((z + off + 10) % 1.8) < 0.015; const g = noise(row * 3.1, z * 3, 11); return seam ? Fl[1] : g > 0.62 ? Fl[3] : g < 0.3 ? Fl[1] : Fl[2]; }
+    if (L.floor === 'herring') { const u = (x + z) / 0.14, v = (x - z) / 0.14, band = Math.floor(u), k = ((band & 1) ? v : -v) + band * 0.5, cell = ((k % 3) + 3) % 3; return cell < 0.08 || (u - band) < 0.06 ? Fl[0] : noise(x * 7, z * 7, band) > 0.6 ? Fl[3] : Fl[2]; }
+    if (L.floor === 'carpet') { const dd = Math.abs(((x + 10) % 0.6) - 0.3) + Math.abs(((z + 10) % 0.6) - 0.3); return Math.abs(dd - 0.25) < 0.015 ? mixI(Fl[2], I('#d8a83a'), 0.35) : hash(Math.floor(x * 60), Math.floor(z * 60), 21) > 0.85 ? Fl[3] : Fl[2]; }
+    const vein = Math.abs(Math.sin(x * 2 + z * 3.4 + fbm(x, z, 17) * 6)); return vein < 0.05 ? Fl[1] : (Math.abs(x % 1.2) < 0.012 || Math.abs(z % 1.2) < 0.012) ? mixI(Fl[2], Fl[1], 0.5) : Fl[2];
+  };
+  const CLOCKS = [-2.1, -0.7, 0.7, 2.1], CLK_Y = 1.24, CLK_R = 0.22;
+  const wallCol = (u, y, far) => { // u : position le long du mur
+    if (y < 0.9) { // lambris
+      const P = (((u + 20) % 0.9) / 0.9); const fr = P < 0.06 || P > 0.94 || y < 0.12 || Math.abs(y - 0.8) < 0.04 || Math.abs(y - 0.2) < 0.03;
+      return y > 0.86 ? Wd[3] : fr ? Wd[1] : Wd[2];
+    }
+    if (far) {
+      for (const cx of CLOCKS) {
+        const dx = (u - cx) * (0.3 / CLK_R), dy = (y - CLK_Y) * (0.3 / CLK_R), r = Math.hypot(dx, dy);
+        if (r < 0.3) {
+          if (r > 0.26) return I('#b8892e');
+          if (r > 0.245) return I('#5c4214');
+          const a = Math.atan2(dx, dy), hh = (cx * 3.7 + 7) % 12, ha = (hh / 12) * Math.PI * 2, ma = ((cx * 11 + 5) % 60) / 60 * Math.PI * 2;
+          const onHand = (ang, len, w) => { const px = Math.sin(ang), py = Math.cos(ang), proj = dx * px + dy * py, perp = Math.abs(dx * py - dy * px); return proj > -0.02 && proj < len && perp < w; };
+          if (onHand(ha, 0.13, 0.014) || onHand(ma, 0.2, 0.009)) return INK;
+          const tick = r > 0.205 && r < 0.235 && (Math.round(a / (Math.PI / 6) * 1000) % 1000 < 90 || Math.abs(((a / (Math.PI / 6)) % 1 + 1) % 1 - 0.5) > 0.44);
+          return tick ? I('#3a3226') : I('#efe6cf');
+        }
+        if (Math.abs(dx) < 0.17 && dy < -0.38 && dy > -0.48) return Math.abs(dx) > 0.15 || dy > -0.395 || dy < -0.465 ? I('#5c4214') : I('#b8892e'); // plaque du port
+      }
+      if (Math.abs(y - 1.95) < 0.02) return Wl[1];
+    }
+    const st = ((u + 20) % 0.36) / 0.36;
+    return st < 0.06 ? Wl[1] : st > 0.5 && st < 0.53 ? mixI(Wl[2], Wl[3], 0.5) : Wl[2];
+  };
+
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const sx = px - W / 2 + 0.5, sy = H / 2 - py - 0.5;
+    const d = nrm([F[0] * foc + R[0] * sx + U[0] * sy, F[1] * foc + R[1] * sx + U[1] * sy, F[2] * foc + R[2] * sx + U[2] * sy]);
+    let best = { t: Infinity }, hitB = null;
+    // sol et murs
+    if (d[1] < 0) { const t = -E[1] / d[1]; if (t < best.t) best = { t, n: [0, 1, 0], k: 'floor' }; }
+    if (d[2] > 0) { const t = (RZ - E[2]) / d[2]; if (t < best.t) best = { t, n: [0, 0, -1], k: 'far' }; }
+    if (d[0] > 0) { const t = (RW - E[0]) / d[0]; if (t < best.t) best = { t, n: [-1, 0, 0], k: 'side' }; }
+    if (d[0] < 0) { const t = (-RW - E[0]) / d[0]; if (t < best.t) best = { t, n: [1, 0, 0], k: 'side' }; }
+    for (const bx of B) { const h = hitBox(E, d, bx); if (h && h.t < best.t) { best = { t: h.t, n: h.n, k: bx.m }; hitB = bx; } }
+    const P = [E[0] + d[0] * best.t, E[1] + d[1] * best.t, E[2] + d[2] * best.t], N = best.n;
     let c;
-    if (!inTable(x, y, 1)) c = mixI(Wd[0], INK, 0.4); // contour
-    else if (inTable(x, y, RIM - 1)) c = Wd[0]; // bord intérieur, contre le plateau
-    else if (inTable(x, y, 4) && !inTable(x, y, 5)) c = inlay; // le filet
-    else {
-      // le fil du bois suit chaque côté ; lumière sur le bord haut et gauche, ombre en bas et à droite
-      const side = Math.min(y - ty, ty + th - 1 - y) < Math.min(x - tx, tx + tw - 1 - x) ? 'h' : 'v';
-      const g = L.floor === 'marble' ? hash(x, y, 8) : side === 'h' ? noise(x / 13, y * 0.9, 31) : noise(x * 0.9, y / 13, 37);
-      const lit = (side === 'h' && y < ty + 3) || (side === 'v' && x < tx + 3), dim = (side === 'h' && y > ty + th - 4) || (side === 'v' && x > tx + tw - 4);
-      c = lit ? Wd[3] : dim ? Wd[1] : g > 0.64 ? Wd[1] : g < 0.22 ? Wd[3] : Wd[2];
-    }
-    buf[y * W + x] = c;
-  }
-
-  // ---------- Le plateau ----------
-  const px0 = tx + RIM, py0 = ty + RIM, pw = tw - 2 * RIM, ph = th - 2 * RIM;
-  const top = o.top === 'leather' ? 'leather' : 'chart';
-  const T = RP(TOPS[top]);
-  const inside = (x, y) => inTable(x, y, RIM);
-  if (top === 'chart') paintChart(); else paintLeather();
-
-  function paintChart() {
-    const sea = I('#d7d6b8'), seaDeep = I('#c3cdb8'), land = I('#e9d4a0'), landDk = I('#dcc28a'), coast = I('#7a5a34'), hatch = I('#8fb0ad');
-    const isLand = (x, y) => fbm(x / 140, y / 110, 41) > 0.6;
-    for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
-      if (!inside(x, y)) continue;
-      const l = isLand(x, y);
-      let c;
-      if (l) {
-        const edge = !isLand(x - 1, y) || !isLand(x + 1, y) || !isLand(x, y - 1) || !isLand(x, y + 1);
-        c = edge ? coast : fbm(x / 18, y / 18, 3) > 0.66 ? landDk : land;
-        if (!edge && (x + y) % 5 === 0 && fbm(x / 30, y / 30, 9) > 0.62) c = landDk; // relief hachuré
-      } else {
-        let near = false;
-        for (let d = 2; d <= 5 && !near; d++) near = isLand(x - d, y) || isLand(x + d, y) || isLand(x, y - d) || isLand(x, y + d);
-        c = near && y % 3 === 0 ? hatch : fbm(x / 80, y / 80, 5) > 0.64 ? seaDeep : sea;
+    switch (best.k) {
+      case 'floor': c = floorCol(P[0], P[2]); break;
+      case 'far': c = wallCol(P[0], P[1], true); break;
+      case 'side': c = wallCol(P[2], P[1], false); break;
+      case 'table':
+        if (N[1] > 0.5) c = topCol(P[0], P[2]);
+        else { const v = (TY - P[1]) / SLAB; c = v < 0.18 ? Wd[3] : v > 0.8 ? Wd[0] : Wd[1]; }
+        break;
+      case 'apron': c = Wd[0]; break;
+      case 'arm': c = N[1] > 0.5 ? Wd[3] : Wd[1]; break;
+      case 'seat': {
+        const e = Math.min(P[0] - hitB.a[0], hitB.b[0] - P[0], P[2] - hitB.a[2], hitB.b[2] - P[2]);
+        c = N[1] > 0.5 ? (e < 0.03 ? Ch[1] : (Math.round(P[0] * 14) + Math.round(P[2] * 14)) % 4 === 0 && hash(Math.round(P[0] * 14), Math.round(P[2] * 14), 3) > 0.4 ? Ch[1] : Ch[2]) : Ch[1];
+        break;
       }
-      // taches du vieux papier
-      const st = fbm(x / 34, y / 34, 77);
-      if (st > 0.72) c = mixI(c, I('#b89a62'), 0.14 + bay(x, y) * 0.08);
-      buf[y * W + x] = c;
-    }
-    // Quadrillage (latitudes, longitudes) en pointillés.
-    for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
-      if (!inside(x, y)) continue;
-      const gx = (x - px0) % 64 === 32, gy = (y - py0) % 64 === 32;
-      if ((gx && y % 3) || (gy && x % 3)) buf[y * W + x] = mixI(buf[y * W + x], I('#8a6a40'), 0.45);
-    }
-    // Rose des vents, en bas à droite, et ses lignes de rhumb sur toute la carte.
-    const rx = px0 + pw - 70, ry = py0 + ph - 62, rr = 36;
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
-      for (let t = rr + 4; t < 2000; t += 1) {
-        const x = Math.round(rx + dx * t), y = Math.round(ry + dy * t);
-        if (x < px0 || y < py0 || x >= px0 + pw || y >= py0 + ph) break;
-        if (inside(x, y) && t % 4 < 2) buf[y * W + x] = mixI(buf[y * W + x], k % 2 ? I('#9a7a4a') : I('#a0473a'), 0.55);
+      case 'back': {
+        const inner = hitB.ax === 'x' ? N[0] === -hitB.s : N[2] < 0; // la face tournée vers la table
+        if (N[1] > 0.5) c = Wd[3];
+        else if (inner) {
+          const u = hitB.ax === 'x' ? P[2] - hitB.a[2] : P[0] - hitB.a[0], wu = hitB.ax === 'x' ? hitB.b[2] - hitB.a[2] : hitB.b[0] - hitB.a[0];
+          const fr = u < 0.04 || u > wu - 0.04 || P[1] > hitB.b[1] - 0.05 || P[1] < 0.52;
+          const tuft = Math.abs(((u * 9) % 1) - 0.5) < 0.12 && Math.abs(((P[1] * 8) % 1) - 0.5) < 0.12;
+          c = P[1] < 0.5 ? Wd[0] : fr ? Wd[2] : tuft ? Ch[0] : P[1] > hitB.b[1] - 0.15 ? Ch[3] : Ch[2];
+        } else c = Wd[1];
+        break;
       }
+      default: c = INK;
     }
-    rose(rx, ry, rr);
-    // Le compas à pointes sèches, la loupe, les pions des compagnies.
-    dividers(px0 + 40, py0 + ph - 30);
-    loupe(px0 + pw - 150, py0 + ph - 34);
-    (o.pawns || []).slice(0, 6).forEach((col, i) => pawn(px0 + 60 + i * 37 + (i % 2) * 9, py0 + ph - 72 + (i % 2) * 14, col));
-    // Le verre sur la carte : deux reflets en biais.
-    for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
-      if (!inside(x, y)) continue;
-      const d = (x - px0) + (y - py0) * 1.6, band = ((d % 520) + 520) % 520;
-      if ((band > 40 && band < 62) || (band > 70 && band < 76)) { if (bay(x, y) < 0.5) buf[y * W + x] = mixI(buf[y * W + x], I('#ffffff'), 0.1); }
+    // Lumière : trois suspensions au-dessus de la table, le reste de la pièce dans la pénombre.
+    let li = 0.16;
+    for (const Lp of LIGHTS) {
+      const v = sub(Lp, P), dist = Math.hypot(v[0], v[1], v[2]), ld = [v[0] / dist, v[1] / dist, v[2] / dist];
+      let df = Math.max(0, dot(N, ld));
+      // ombre portée de la table et des sièges sur le sol (au-dessous d'eux)
+      if (best.k === 'floor' || best.k === 'side' || best.k === 'far') {
+        for (const bx of B) { if (bx.m === 'apron') continue; const h = hitBox(P, ld, bx); if (h && h.t < dist) { df *= 0.25; break; } }
+      }
+      li += df * (1.25 / (1 + (dist / 2.4) ** 2));
     }
-  }
-
-  function paintLeather() {
-    const gold = I('#c9a24a'), goldDk = I('#8a6a2a');
-    for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
-      if (!inside(x, y)) continue;
-      const g = hash(x, y, 51), p = fbm(x / 70, y / 70, 61) - 0.5 + (bay(x, y) - 0.5) * 0.12;
-      let c = p > 0.1 ? mixI(T[2], T[1], Math.min(1, (p - 0.1) * 2.5)) : p < -0.12 ? mixI(T[2], T[3], Math.min(0.6, (-0.12 - p) * 2.5)) : T[2];
-      if (g > 0.93) c = mixI(c, T[0], 0.3); else if (g < 0.04) c = mixI(c, T[3], 0.3);
-      // le cuir marqué près du cadre
-      if (!inside(x - 3, y) || !inside(x, y - 3) || !inside(x + 3, y) || !inside(x, y + 3)) c = T[1];
-      buf[y * W + x] = c;
+    li = Math.min(1.35, li);
+    // L'écran a sa propre lumière : il ne prend pas celle des suspensions, et il baigne la pièce de bleu.
+    const scr = best.k === 'table' && N[1] > 0.5 && Math.min(TX - Math.abs(P[0]), TZ - Math.abs(P[2])) > 0.115;
+    if (scr) { let v = screenCol(P[0], P[2], py); if (o.shadow) v = mixI(v, DEEP, 0.2); buf[py * W + px] = v; continue; }
+    if (best.k !== 'table') {
+      const dx = Math.max(0, Math.abs(P[0]) - TX), dz = Math.max(0, Math.abs(P[2]) - TZ), dd = Math.hypot(dx, dz, Math.max(0, TY - P[1]) * 0.5);
+      li += 0.12 / (1 + (dd / 0.8) ** 2);
     }
-    // Le filet doré au fer, en deux traits, et ses fleurons aux coins.
-    for (let y = py0; y < py0 + ph; y++) for (let x = px0; x < px0 + pw; x++) {
-      const a = inTable(x, y, RIM + 6) && !inTable(x, y, RIM + 7), b = inTable(x, y, RIM + 9) && !inTable(x, y, RIM + 10);
-      if (a && (x + y) % 2 === 0) buf[y * W + x] = gold;
-      if (b) buf[y * W + x] = goldDk;
-    }
-    for (const [cx, cy] of [[px0 + 16, py0 + 16], [px0 + pw - 17, py0 + 16], [px0 + 16, py0 + ph - 17], [px0 + pw - 17, py0 + ph - 17]]) {
-      for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.abs(i) + Math.abs(j) === 3 || (i === 0 && j === 0)) put(cx + i, cy + j, gold);
-    }
-    // Le téléphone, la lampe de banquier, deux tasses, un cendrier et son cigare : sur les bords, sous les papiers s'il le faut.
-    phone(px0 + 44, py0 + ph - 46);
-    lamp(px0 + pw - 54, py0 + ph - 52);
-    cup(px0 + pw - 120, py0 + ph - 30); cup(px0 + 110, py0 + ph - 26);
-    ashtray(px0 + pw - 170, py0 + ph - 40);
+    const j = bay(px, py) - 0.5;
+    const q = Math.round((li + j * 0.12) * 6) / 6; // paliers de lumière, tramés
+    let out = q < 1 ? mixI(c, DEEP, (1 - q) * 0.9) : mixI(c, WARM, (q - 1) * 0.35);
+    if (best.k !== 'table') out = mixI(out, I('#2a6fd0'), Math.min(0.12, 0.14 / (1 + (Math.hypot(Math.max(0, Math.abs(P[0]) - TX), Math.max(0, Math.abs(P[2]) - TZ), Math.max(0, TY - P[1]) * 0.5) / 0.7) ** 2)));
+    if (o.shadow) out = mixI(out, DEEP, 0.35 + (best.k === 'table' ? 0 : 0.2));
+    buf[py * W + px] = out;
   }
-
-  // ---------- Les objets ----------
-  function disc(cx, cy, r, col) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * 0.6) put(cx + i, cy + j, typeof col === 'function' ? col(i, j) : col); }
-  function shadowDisc(cx, cy, r) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) shade(cx + i + 2, cy + j + 3, 0.3); }
-  function tri(ax, ay, bx, by, cx, cy, col) {
-    const x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.ceil(Math.max(ax, bx, cx)), y0 = Math.floor(Math.min(ay, by, cy)), y1 = Math.ceil(Math.max(ay, by, cy));
-    const s = (px, py, qx, qy, rx2, ry2) => (px - rx2) * (qy - ry2) - (qx - rx2) * (py - ry2);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const p = x + 0.5, q = y + 0.5, d1 = s(p, q, ax, ay, bx, by), d2 = s(p, q, bx, by, cx, cy), d3 = s(p, q, cx, cy, ax, ay);
-      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) put(x, y, col);
-    }
-  }
-  function rose(cx, cy, r) {
-    const ring = (rad, col) => { for (let a = 0; a < 720; a++) { const t = (a / 720) * Math.PI * 2; put(Math.round(cx + Math.cos(t) * rad), Math.round(cy + Math.sin(t) * rad), col); } };
-    ring(r, I('#6e5030')); ring(r - 3, I('#6e5030'));
-    for (let a = 0; a < 64; a++) { const t = (a / 64) * Math.PI * 2; put(Math.round(cx + Math.cos(t) * (r - 1.5)), Math.round(cy + Math.sin(t) * (r - 1.5)), a % 2 ? I('#c9a24a') : I('#2a2420')); }
-    // pointes secondaires (dorées), puis les quatre grandes en deux moitiés (rouge et noir)
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + Math.PI / 8, b1 = a - 0.32, b2 = a + 0.32, L2 = r * 0.62, w = r * 0.18;
-      tri(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2, cx + Math.cos(b1) * w, cy + Math.sin(b1) * w, cx, cy, I('#b88a3a'));
-      tri(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2, cx + Math.cos(b2) * w, cy + Math.sin(b2) * w, cx, cy, I('#e0c27a'));
-    }
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2 - Math.PI / 2, L2 = r - 4, w = r * 0.22;
-      tri(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2, cx + Math.cos(a - Math.PI / 2) * w, cy + Math.sin(a - Math.PI / 2) * w, cx, cy, I('#8a2a20'));
-      tri(cx + Math.cos(a) * L2, cy + Math.sin(a) * L2, cx + Math.cos(a + Math.PI / 2) * w, cy + Math.sin(a + Math.PI / 2) * w, cx, cy, I('#2a2420'));
-    }
-    disc(cx, cy, 2, I('#c9a24a'));
-    // le N au nord
-    const nx = cx - 2, ny = cy - r - 9;
-    for (let j = 0; j < 6; j++) { put(nx, ny + j, I('#2a2420')); put(nx + 4, ny + j, I('#2a2420')); put(nx + 1 + Math.min(3, Math.floor(j * 0.6)), ny + j, I('#2a2420')); }
-  }
-  function line(x0, y0, x1, y1, w, col) {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let i = 0; i <= n; i++) { const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 + ((y1 - y0) * i) / n); for (let k = 0; k < w; k++) put(x + k, y, typeof col === 'function' ? col(k) : col); }
-  }
-  function dividers(x, y) {
-    const B = RP('#c9a24a');
-    for (const [ex, ey] of [[x - 22, y + 14], [x + 18, y + 16]]) { line(x + 2, y - 26 + 3, ex + 2, ey + 3, 2, () => mixI(get(ex, ey), DEEP, 0.35)); }
-    line(x, y - 26, x - 22, y + 14, 2, (k) => (k ? B[1] : B[3]));
-    line(x, y - 26, x + 18, y + 16, 2, (k) => (k ? B[1] : B[3]));
-    put(x - 22, y + 15, I('#d8dde2')); put(x + 18, y + 17, I('#d8dde2'));
-    disc(x + 1, y - 26, 2, B[2]); put(x, y - 27, B[4]);
-  }
-  function loupe(x, y) {
-    const B = RP('#b8863a');
-    shadowDisc(x, y, 13);
-    line(x + 9, y + 9, x + 24, y + 22, 3, (k) => (k === 1 ? I('#5a2a1a') : I('#3a1a10')));
-    disc(x, y, 13, (i, j) => { const d = Math.sqrt(i * i + j * j); return d > 11 ? (i + j < 0 ? B[3] : B[1]) : mixI(get(x + Math.round(i * 0.75), y + Math.round(j * 0.75)), I('#ffffff'), i + j < -8 ? 0.4 : 0.08); });
-  }
-  function pawn(x, y, col) {
-    const P = RP(col || '#888888');
-    for (let j = 0; j < 6; j++) for (let i = 0; i < 13; i++) {
-      const tip = i < 4 ? 4 - i : 0; if (j < tip / 2 || j > 5 - tip / 2) continue; // l'étrave en pointe
-      put(x + i + 1, y + j + 2, mixI(get(x + i + 1, y + j + 2), DEEP, 0.35));
-      put(x + i, y + j, j === 0 || i === 0 ? P[3] : j === 5 || i === 12 ? P[0] : P[2]);
-    }
-    rect(x + 7, y + 1, 3, 4, I('#f4f1e8')); put(x + 8, y - 1, INK); put(x + 8, y - 2, INK); rect(x + 9, y - 3, 3, 2, P[3]); // passerelle et pavillon
-  }
-  function phone(x, y) {
-    const K = RP('#2a2c30');
-    for (let j = -14; j <= 15; j++) for (let i = -17; i <= 18; i++) if ((i / 18) ** 2 + (j / 15) ** 2 <= 1) shade(x + i + 3, y + j + 4, 0.35);
-    for (let j = -13; j <= 13; j++) for (let i = -16; i <= 16; i++) if ((i / 16) ** 2 + (j / 13) ** 2 <= 1) put(x + i, y + j, i + j < -12 ? K[3] : i + j > 12 ? K[0] : K[1]);
-    disc(x, y + 3, 7, (i, j) => (i * i + j * j < 9 ? I('#e8e2d0') : (Math.round(Math.atan2(j, i) * 3) & 1) ? K[2] : I('#d8d2c2')));
-    rect(x - 18, y - 16, 37, 5, K[2]); rect(x - 18, y - 16, 37, 1, K[3]); rect(x - 20, y - 18, 6, 8, K[2]); rect(x + 15, y - 18, 6, 8, K[2]); // le combiné
-  }
-  function lamp(x, y) {
-    const G = RP('#2f7a4a'), B = RP('#c9a24a');
-    for (let j = -12; j <= 12; j++) for (let i = -30; i <= 30; i++) if ((i / 30) ** 2 + (j / 12) ** 2 <= 1) shade(x + i + 3, y + j + 5, 0.3);
-    for (let j = -10; j <= 10; j++) for (let i = -28; i <= 28; i++) if ((i / 28) ** 2 + (j / 10) ** 2 <= 1) put(x + i, y + j, j < -6 ? G[4] : j < -2 ? G[3] : j > 6 ? G[0] : G[2]);
-    rect(x - 28, y - 1, 57, 2, B[2]); disc(x, y + 16, 6, (i, j) => (i + j < -3 ? B[3] : B[1])); rect(x - 1, y + 9, 2, 6, B[2]);
-  }
-  function cup(x, y) {
-    shadowDisc(x, y, 10);
-    disc(x, y, 10, (i, j) => (i * i + j * j > 64 ? (i + j < 0 ? I('#fbf8f1') : I('#cfc8b8')) : I('#e9e3d4')));
-    disc(x, y, 6, (i, j) => (i * i + j * j > 25 ? I('#fbf8f1') : I('#4a2c18')));
-    put(x - 2, y - 2, I('#7a4a28'));
-    rect(x + 6, y - 1, 4, 3, I('#e9e3d4'));
-  }
-  function ashtray(x, y) {
-    shadowDisc(x, y, 9);
-    disc(x, y, 9, (i, j) => (i * i + j * j > 49 ? (i + j < 0 ? I('#b8c4cc') : I('#6a7680')) : I('#3a4148')));
-    line(x - 4, y + 1, x + 16, y - 3, 3, (k) => (k === 1 ? I('#8a5a32') : I('#5a3a20')));
-    put(x + 16, y - 3, I('#e8e0d0')); put(x - 4, y + 1, I('#d84a20'));
-  }
-
-  // ---------- La lumière : la lampe au-dessus de la table, les coins dans l'ombre ; la nuit pour la liste noire ----------
-  const lx = W * 0.5, ly = H * 0.42, reach = Math.hypot(W, H) * 0.55;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.hypot(x - lx, (y - ly) * 1.15) / reach, b = (bay(x, y) - 0.5) * 0.03;
-    const c = buf[y * W + x], v = (d < 0.45 ? -0.07 * (1 - d / 0.45) : Math.min(0.42, (d - 0.45) * 0.55)) + b; // < 0 : la lampe, > 0 : l'ombre
-    let out = v < 0 ? mixI(c, WARM, -v) : mixI(c, DEEP, v);
-    if (o.shadow) out = mixI(out, DEEP, Math.min(0.62, 0.3 + d * 0.4));
-    buf[y * W + x] = out;
-  }
-  const img = new ImageData(new Uint8ClampedArray(buf.buffer), W, H);
-  return { img, table: { x: px0, y: py0, w: pw, h: ph } };
+  const quad = { nl: project([-TX, TY, -TZ]), nr: project([TX, TY, -TZ]), fl: project([-TX, TY, TZ]), fr: project([TX, TY, TZ]) };
+  return { img: new ImageData(new Uint8ClampedArray(buf.buffer), W, H), quad };
 }

@@ -1,5 +1,5 @@
 // QG stratégique (« War room » en anglais ; sim/warroom.js) : l'onglet du Bureau où l'on dérange le plan des autres, dans
-// sa propre pièce : une grande table vue d'en haut (ui/warroompx.js), où sont posés vos défenses d'un an, un télégramme
+// sa propre pièce : une grande table-écran tactique vue en biais (ui/warroompx.js), où sont posés vos défenses d'un an, un télégramme
 // par coup qui vous vise, le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
 // chacun un chemin de victoire, le cinquième son argent), la voie (officiel ou sous la table), les ressources payées
 // (une, deux ou trois sortes : ×1, ×1,5, ×2), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1).
@@ -15,7 +15,6 @@ import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
 import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { paintWarRoom } from './warroompx.js';
-import { paintWarRoom3 } from './warroom3d.js';
 import { leaderPortrait } from './leaders.js';
 import { logoBadge } from './logos.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
@@ -48,9 +47,9 @@ function moveState(state, m) {
   return `${money(m.dealt || 0)} perdus sur ≈ ${money(m.loss || 0)} · ${M.name.toLowerCase()} jusqu'au ${date(m.until, true)}.`;
 }
 
-// ---------- La pièce : la grande table, vue d'en haut (ui/warroompx.js) ----------
-// Le plateau peint au fond du corps du panneau (comme la pièce du Bureau : il ne défile pas) ; les papiers de l'onglet se
-// posent dessus, dans le plateau (variables --war-x, --war-top, --war-bottom).
+// ---------- La pièce : la grande table vue en biais, son plateau un écran tactique (ui/warroompx.js) ----------
+// La pièce peinte au fond du corps du panneau (comme celle du Bureau : elle ne défile pas) ; les papiers de l'onglet se
+// posent sur le plateau, du bord d'en face jusqu'en bas (variables --war-x, --war-top), légèrement couchés (CSS).
 const roomCache = new Map();
 export function warRoomBackdrop(o) {
   const mount = (body) => {
@@ -58,29 +57,21 @@ export function warRoomBackdrop(o) {
     if (!bw || !bh) return;
     const pr = pixelRatio(), dev = Math.max(1, Math.round(2 * pr)), k = dev / pr;
     const W = Math.ceil(Math.ceil((bw * pr) / dev) / 16) * 16, H = Math.ceil(Math.ceil((bh * pr) / dev) / 16) * 16;
-    const key = JSON.stringify([o.tier, o.shadow, o.top, o.view, o.cam, o.pawns, W, H]);
+    const key = JSON.stringify([o.tier, o.shadow, o.pawns, W, H]);
     let a = roomCache.get(key);
     if (!a) {
-      const r = o.view === 'angle' ? paintWarRoom3({ ...o, W, H }) : paintWarRoom({ ...o, W, H });
+      const r = paintWarRoom({ ...o, W, H });
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(r.img, 0, 0);
-      a = { url: c.toDataURL('image/png'), table: r.table, quad: r.quad };
+      a = { url: c.toDataURL('image/png'), quad: r.quad };
       roomCache.set(key, a);
       if (roomCache.size > 6) roomCache.delete(roomCache.keys().next().value);
     }
     const left = Math.round(((bw - W * k) / 2) * pr) / pr;
     Object.assign(body.style, { backgroundImage: `url(${a.url})`, backgroundSize: `${W * k}px ${H * k}px`, backgroundPosition: `${left}px 0px`, backgroundRepeat: 'no-repeat' });
-    if (a.quad) { // vue en biais : les papiers commencent au bout de la table, posés de biais (CSS)
-      const { nl, fl } = a.quad, yb = (fl[1] + Math.min(H, nl[1])) / 2, xb = fl[0] + ((nl[0] - fl[0]) * (yb - fl[1])) / (nl[1] - fl[1]); // bord gauche à mi-hauteur
-      body.style.setProperty('--war-x', `${Math.round(left + (Math.max(8, xb) + 14) * k)}px`);
-      body.style.setProperty('--war-top', `${Math.round((a.quad.fl[1] + 4) * k)}px`);
-      body.style.setProperty('--war-bottom', '16px');
-      body.classList.add('war-angle');
-    } else {
-      body.classList.remove('war-angle');
-      body.style.setProperty('--war-x', `${Math.round(left + (a.table.x + 6) * k)}px`);
-      body.style.setProperty('--war-top', `${Math.round((a.table.y + 6) * k)}px`);
-      body.style.setProperty('--war-bottom', `${Math.round((H - a.table.y - a.table.h + 6) * k)}px`);
-    }
+    // Les papiers : depuis le bord d'en face, entre les bords du plateau pris à mi-hauteur de ce qu'on en voit.
+    const { nl, fl } = a.quad, yb = (fl[1] + Math.min(H, nl[1])) / 2, xb = fl[0] + ((nl[0] - fl[0]) * (yb - fl[1])) / (nl[1] - fl[1]);
+    body.style.setProperty('--war-x', `${Math.round(left + (Math.max(8, xb) + 14) * k)}px`);
+    body.style.setProperty('--war-top', `${Math.round((fl[1] + 4) * k)}px`);
   };
   return { mount };
 }
@@ -270,37 +261,49 @@ export function honourWarLine(state, c, kind, id) {
   return [pawn, inquiry];
 }
 
-// ---------- Entrer au QG depuis un autre onglet du Bureau (choix du propriétaire, 2026-12-21 : pas quand on l'ouvre
-// directement) : la caméra quitte le bureau vers la droite, arrive à la porte du QG (la table vue de biais), se lève
-// au-dessus de la table, puis les papiers s'y posent. Renvoie vrai quand elle joue (main.js renderPanel : pas de balayage).
-export function warEnter(panel, oldBody, body, oldScroll = 0) {
+// Entrer au QG depuis un autre onglet du Bureau (choix du propriétaire, 2026-12-21 : pas quand on l'ouvre directement) :
+// la porte du sas se déverrouille avec un souffle (sons/qg-sas.mp3), ses deux battants s'écartent sur la pièce du Bureau
+// coupée en deux, la pièce du QG approche du fond de la pénombre, puis les papiers se posent sur l'écran. Rien quand les
+// animations sont coupées. Renvoie false pour laisser main.js faire le balayage ordinaire.
+export function warEnter(app, panel, oldBody, body, oldScroll = 0) {
   if (reducedMotion() || !oldBody || !body.isConnected) return false;
   const top = body.offsetTop, hgt = body.offsetHeight, w = panel.clientWidth;
   oldBody.getAnimations().forEach((a) => a.cancel());
   const at = { position: 'absolute', left: '0', right: '0', top: `${top}px`, height: `${hgt}px`, pointerEvents: 'none' };
-  Object.assign(oldBody.style, at, { zIndex: '3' });
-  oldBody.setAttribute('aria-hidden', 'true');
-  oldBody.inert = true;
-  // Derrière la table qui bascule : le mur sombre du QG.
+  // Les deux battants : le Bureau d'hier, coupé au milieu (le battant droit est une copie, ses dessins recopiés).
+  const right = oldBody.cloneNode(true);
+  oldBody.querySelectorAll('canvas').forEach((cv, i) => { const to = right.querySelectorAll('canvas')[i]; try { to?.getContext('2d')?.drawImage(cv, 0, 0); } catch { /* rien */ } });
+  for (const [el, clip] of [[oldBody, 'inset(0 50% 0 0)'], [right, 'inset(0 0 0 50%)']]) {
+    Object.assign(el.style, at, { zIndex: '3', clipPath: clip });
+    el.setAttribute('aria-hidden', 'true');
+    el.inert = true;
+  }
   const wall = h('div.war-wall', { 'aria-hidden': 'true' });
   Object.assign(wall.style, at, { zIndex: '0' });
-  panel.append(wall, oldBody);
-  oldBody.scrollTop = oldScroll;
+  panel.append(wall, oldBody, right);
+  oldBody.scrollTop = oldScroll; right.scrollTop = oldScroll;
   body.style.position = 'relative'; body.style.zIndex = '1';
-  const ease = 'cubic-bezier(.55,0,.3,1)', tilt = (x, deg, s) => `perspective(${Math.round(hgt * 1.6)}px) translateX(${x}px) rotateX(${deg}deg) scale(${s})`;
-  const T = MOTION.warRoom;
-  oldBody.animate([{ transform: 'translateX(0)', easing: ease }, { transform: `translateX(${-w}px)`, offset: 0.4 }, { transform: `translateX(${-w}px)` }], { duration: T, fill: 'forwards' });
+  app.audio?.play('airlock');
+  const T = MOTION.warRoom, slide = 'cubic-bezier(.6,0,.25,1)';
+  // Le déverrouillage (un petit à-coup), puis les battants s'écartent.
+  const door = (dir) => [
+    { transform: 'translateX(0)', offset: 0 }, { transform: `translateX(${dir * 3}px)`, offset: 0.06 }, { transform: 'translateX(0)', offset: 0.12, easing: slide },
+    { transform: `translateX(${dir * (w / 2 + 12)}px)`, offset: 0.55 }, { transform: `translateX(${dir * (w / 2 + 12)}px)`, offset: 1 },
+  ];
+  oldBody.animate(door(-1), { duration: T, fill: 'forwards' });
+  right.animate(door(1), { duration: T, fill: 'forwards' });
+  // La pièce approche : du fond de la pénombre à sa place.
   const run = body.animate([
-    { transform: tilt(w, 50, 0.84), transformOrigin: '50% 80%', easing: ease },
-    { transform: tilt(0, 50, 0.84), transformOrigin: '50% 80%', offset: 0.4, easing: 'cubic-bezier(.45,0,.2,1)' },
-    { transform: tilt(0, 0, 1.015), transformOrigin: '50% 80%', offset: 0.82, easing: 'ease-out' },
-    { transform: tilt(0, 0, 1), transformOrigin: '50% 80%' },
+    { transform: 'scale(0.9)', filter: 'brightness(0.45)', transformOrigin: '50% 40%', offset: 0 },
+    { transform: 'scale(0.9)', filter: 'brightness(0.45)', transformOrigin: '50% 40%', offset: 0.12, easing: 'cubic-bezier(.4,0,.2,1)' },
+    { transform: 'scale(1)', filter: 'brightness(1)', transformOrigin: '50% 40%', offset: 0.85 },
+    { transform: 'scale(1)', filter: 'brightness(1)', transformOrigin: '50% 40%', offset: 1 },
   ], { duration: T });
   // Les papiers se posent sur la table, l'un après l'autre.
   [...(body.querySelector('.war-table')?.children || [])].forEach((el, i) => el.animate([
     { opacity: 0, transform: 'translateY(-16px) scale(1.03)' }, { opacity: 1, transform: 'none' },
-  ], { duration: 240, delay: T * 0.78 + i * 70, easing: 'ease-out', fill: 'backwards' }));
-  const end = () => { oldBody.remove(); wall.remove(); body.style.position = ''; body.style.zIndex = ''; };
+  ], { duration: 240, delay: T * 0.72 + i * 70, easing: 'ease-out', fill: 'backwards' }));
+  const end = () => { oldBody.remove(); right.remove(); wall.remove(); body.style.position = ''; body.style.zIndex = ''; };
   run.finished.catch(() => {}).then(end);
   return true;
 }

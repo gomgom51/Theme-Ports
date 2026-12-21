@@ -4,8 +4,8 @@ Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, com
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
 `ui/rivals.js` (`rankingTab`, the « Classement » tab of the domination medal 🚩 under the side rail: every company
 ranked with its leader's portrait, buyout and claim boxes on each rival), `ui/warroom.js` (the « QG stratégique » tab,
-id `concurrents`, the Office's last tab: its own room, a big table seen from above with your defences, what targets
-you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
+id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
+what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/warroompx.js` (the table room's pixel painting), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
@@ -130,25 +130,33 @@ across a port clerk's steel desk, then a barrier drops in front of the ship. `pr
 whispers to the queue and the coins drop off its price board. `press` (a caricature poster) is still drawn but no move
 plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
 
-**The room** (owner's ask 2026-12-21: « it should animate the office image towards a specific room, where we can see
-the options on a big table. The POV should change »): the « QG stratégique » tab of the Office (`officePanel`,
-`def.table`) paints, instead of the office, a big table seen from above (`paintWarRoom` in `ui/warroompx.js`, through
-`warRoomBackdrop`, cached per size): floor, rim, chairs and their velvet follow the office level (`shownTier`: concrete
-and pine, planks and oak, herringbone and walnut, carpet and mahogany with a gold inlay, marble and black steel), the
-room goes dark while blacklisted, and the top is a sea chart (compass rose, dividers, loupe, one pawn per company).
-A second top, green leather with a banker's lamp, is drawn too (`top: 'leather'`). On the table (`warRoomTab`), papers
-laid down: « Vos défenses » as chits, a « 🚩 Classement · rachats » brass plate, one telegram per move against you,
-one file per rival (paper clip, the leader's portrait or the company flag, its best path and %, « coup en cours »
-stamp), the five move cards for the picked file (`app.ui.warTarget`, by default the rival furthest on a path) and the
-order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Selected cards, files,
-chips and defences fill navy with cream text (owner's ask 2026-12-21: « colored rather than just being contoured »);
-the effect stays navy, never red, on the attacker's side. Styles `.war-*` in `style.css`.
+**The room** (owner's asks 2026-12-21: « it should animate the office image towards a specific room, where we can see
+the options on a big table. The POV should change »; then « not perpendicular from above », « a strategic table that is
+like a screen having a deep blue background with a few displayed tactical representations (a bit military style) »):
+the « QG stratégique » tab of the Office (`officePanel`, `def.table`) paints, instead of the office, its own room seen
+at an angle from the table's long side (`paintWarRoom` in `ui/warroompx.js`, a per-pixel ray cast at the drawing's
+size, enlarged without smoothing like the office; through `warRoomBackdrop`, cached per size, level, night and company
+colours): the far wall with four big-port clocks, the chairs facing you and one at each end, and the table whose top is
+a deep-blue tactical screen (grid, graduated rule, radar rings and sweep, your units in cyan, each rival as a diamond in
+its company colour, headings, an amber front line, a red hatched zone, data blocks, scanlines; it lights the room a
+little). Floor, panelling and chairs follow the office level (`LOOKS`, `shownTier`: concrete and pine, planks and red
+chairs, herringbone and dark green chairs, burgundy carpet and mahogany, white marble and black steel), never blue next to
+the screen (owner's ask: « switch the floor's color … too close from the table color »); the room goes dark while
+blacklisted. On the table (`warRoomTab`), papers laid down and tilted with it: « Vos défenses » as chits, a « 🚩
+Classement · rachats » brass plate, one telegram per move against you, one file per rival (paper clip, the leader's
+portrait or the company flag, its best path and %, « coup en cours » stamp), the five move cards for the picked file
+(`app.ui.warTarget`, by default the rival furthest on a path) and the order sheet (way, what you pay, partner,
+strength, effect, risk, the red stamp « Lancer »). Selected cards, files, chips and defences fill amber with dark ink
+(owner's asks 2026-12-21: « colored rather than just being contoured », then not navy, « too close from the table
+color »; `--war-pick` in `style.css`); the effect stays navy, never red, on the attacker's side. Styles `.war-*`.
 
-**Entering** (owner's ask 2026-12-21, « not when opened directly »): from another Office tab, the office slides off to
-the left, the table comes in tilted away and lies flat as the camera looks down, then the papers drop on it
+**Entering** (owner's ask 2026-12-21, « not when opened directly »; airlock sound picked by the owner): from another
+Office tab, the office splits down the middle like airlock doors, which jolt as they unlock and slide apart on the
+airlock sound (`sons/qg-sas.mp3`, the second sound of Artninja's Freesound 813566, CC BY 4.0, credited in
+`credits.js` and `sons/LISEZMOI.txt`); the room behind comes forward and lights up, then the papers drop on the table
 (`warEnter`, `MOTION.warRoom` 1150 ms in `ui/motion.js`; `def.enterTab` replaces the tab wipe, only when the tab was
-clicked: `viaTab` in `main.js`). Opened from a toast, an alert or the Classement, it shows at once; off with reduced
-motion.
+clicked: `viaTab` in `main.js`). Opened from a toast, an alert or the Classement, it shows at once, silent; off with
+reduced motion.
 
 ### Computer players
 
@@ -459,5 +467,12 @@ above say how the code does it). Keep them up to date with the code like the res
   strategique. QG strategique should be reachable from Classement, and vice versa »; « the selected buttons should be
   colored rather than just being contoured »; « Ranking should show the portraits ». The leader's photo on the
   rival-ship film: « Photo pinned on the film » (picked over a speech line under the film). No rule or number changed.
+  Second round the same day: « the big table idea is good, but not perpendicular from above »; « the sea chart is a
+  good idea, but the game is already a map, so it feels like its the same »; « the green table feels like a casino,
+  that contradicts the war room » → the angled room. « Could we have an airlock sound opening fo the animation? pick
+  the second sound » (his file, credit kept). « The room looks good, we are almost there, how about a strategic table
+  that is like a screen having a deep blue baground with a few displayed tactical represenstations (a bit military
+  style)? » → the screen top; then « we need to switch the floor's color, and the menu selection's color as well (too
+  close from the table color) » → warm floors per level, amber selection.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.

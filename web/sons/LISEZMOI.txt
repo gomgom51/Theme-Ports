@@ -201,6 +201,12 @@ projecteur.mp3  une petite scène s'ouvre : le projecteur, à la place des trois
             à tourner, 2,5 s (choix de Clement), fondu de sortie sur la dernière demi-seconde ; -21 LUFS, joué au
             gain 0,7. Gardent leur son : le bureau, la liste noire (fichiers ci-dessous) et la fête des pirates
             (sa chanson).
+qg-sas.mp3  on entre au QG stratégique depuis un autre onglet du Bureau (animation du sas) : la porte qui se
+            déverrouille et s'ouvre. « starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 »
+            par Artninja -- https://freesound.org/s/813566/ -- Licence : Attribution 4.0 (CC BY 4.0), crédité au
+            générique (ui/credits.js). Fourni par l'auteur du jeu le 2026-12-21, qui a choisi le deuxième des six sons
+            du fichier : extrait de 3,40 à 5,08 s, fondus d'entrée (5 ms) et de sortie (0,15 s), -21 LUFS, 1,7 s, joué
+            au gain 0,7. Modifié : coupé et remis au volume du jeu.
 Chaque scène illustrée peut aussi jouer un son à elle, à la place du projecteur : déposer le fichier sous le nom
 indiqué, puis ajouter le nom de la scène à SCENE_SOUNDS dans web/js/ui/audio.js. Hors de cette liste, le projecteur.
 

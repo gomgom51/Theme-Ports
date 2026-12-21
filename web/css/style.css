@@ -2360,14 +2360,17 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .camp-bar i { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
 .camp-hit { font-size: 12.5px; color: var(--ink-2); }
 .camp-report { font-size: 12.5px; color: var(--ink-2); }
-/* ---------- Le QG stratégique (ui/warroom.js) : une pièce à part, la grande table vue d'en haut (ui/warroompx.js), et les
-   papiers posés dessus : défenses, télégrammes, dossiers des concurrents, cinq cartes, la feuille d'ordre. Une seule marque
-   de sélection : rempli de bleu marine, texte crème (choix du propriétaire, 2026-12-21 : « colorés, pas seulement
-   contournés »). ---------- */
-.panel-table .panel-body { padding: 0; background-color: #1c2230; image-rendering: pixelated; }
-/* Derrière la table qui bascule, à l'entrée du QG (ui/warroom.js warEnter) : le mur sombre de la pièce. */
-.war-wall { background: linear-gradient(#10151e, #1c2230 55%, #2a2230); }
-.war-table { display: grid; gap: 12px; align-content: start; min-height: 100%; padding: var(--war-top, 40px) var(--war-x, 40px) var(--war-bottom, 40px); image-rendering: auto; }
+/* ---------- Le QG stratégique (ui/warroom.js) : une pièce à part, la grande table vue en biais, son plateau un écran
+   tactique bleu profond (ui/warroompx.js), et les papiers posés dessus, un peu couchés : défenses, télégrammes, dossiers des
+   concurrents, cinq cartes, la feuille d'ordre. Une seule marque de sélection : rempli d'ambre, texte encre (choix du
+   propriétaire, 2026-12-21 : « colorés, pas seulement contournés », puis pas de bleu près de l'écran). ---------- */
+.panel-table .panel-body { --war-pick: #f2b33d; --war-pick-edge: #a8700f; --war-pick-ink: #2a1a08; padding: 0; background-color: #1d1916; image-rendering: pixelated; }
+/* Derrière le sas qui s'ouvre, à l'entrée du QG (ui/warroom.js warEnter) : la pénombre de la pièce. */
+.war-wall { background: linear-gradient(#141210, #1d1916 55%, #241c18); }
+.war-table {
+  display: grid; gap: 12px; align-content: start; min-height: 100%; padding: var(--war-top, 40px) var(--war-x, 40px) 16px; image-rendering: auto;
+  transform: perspective(1800px) rotateX(12deg); transform-origin: 50% 70%;
+}
 .war-table > * { min-width: 0; }
 .war-paper, .war-defs, .war-slip, .war-order, .war-file, .war-card, .war-link {
   box-shadow: 0 2px 0 rgba(20, 14, 8, 0.28), 0 6px 14px rgba(20, 14, 8, 0.32);
@@ -2381,8 +2384,8 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-def small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .war-def:hover:not(:disabled) { border-color: var(--teal); }
 .war-def:disabled:not(.on) { opacity: 0.5; cursor: default; }
-.war-def.on { background: var(--navy); border-color: var(--navy); color: var(--paper); cursor: default; }
-.war-def.on small { color: rgba(251, 248, 241, 0.75); }
+.war-def.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); cursor: default; }
+.war-def.on small { color: rgba(42, 26, 8, 0.75); }
 /* Le bouton vers le Classement (et, au Classement, vers le QG) : une plaque de laiton, comme celle du Bureau. */
 .war-link {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; flex: none; cursor: pointer;
@@ -2410,9 +2413,9 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-file-txt b { font-family: var(--stencil); font-size: 15px; letter-spacing: 0.02em; }
 .war-file-txt small { font-size: 12px; color: var(--ink-2); }
 .war-clip { position: absolute; left: 22px; top: 2px; width: 9px; height: 26px; border: 2px solid #9aa2ac; border-radius: 6px; z-index: 1; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25); }
-.war-file.on { background: var(--navy); color: var(--paper); transform: translateY(-3px); }
-.war-file.on::before { background: var(--navy); }
-.war-file.on .war-file-txt small { color: rgba(251, 248, 241, 0.8); }
+.war-file.on { background: var(--war-pick); color: var(--war-pick-ink); box-shadow: 0 0 0 2px var(--war-pick-edge), 0 6px 14px rgba(20, 14, 8, 0.32); transform: translateY(-3px); }
+.war-file.on::before { background: var(--war-pick); }
+.war-file.on .war-file-txt small { color: rgba(42, 26, 8, 0.8); }
 .war-stamp { position: absolute; right: 8px; bottom: 6px; padding: 1px 6px; border: 2px solid var(--bad); border-radius: 3px; color: var(--bad); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; transform: rotate(-6deg); background: rgba(251, 248, 241, 0.75); }
 /* Contre la cible : cinq cartes, puis la feuille d'ordre. */
 .war-desk { display: grid; gap: 12px; }
@@ -2429,10 +2432,10 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-card small { font-size: 12px; color: var(--ink-2); line-height: 1.3; }
 .war-card-ic { font-size: 22px; line-height: 1; }
 .war-card.aim:not(.on) { box-shadow: 0 0 0 2px var(--navy), 0 6px 14px rgba(20, 14, 8, 0.32); }
-.war-card.on { background: var(--navy); color: var(--paper); transform: translateY(-4px); }
-.war-card.on small { color: rgba(251, 248, 241, 0.82); }
+.war-card.on { background: var(--war-pick); color: var(--war-pick-ink); box-shadow: 0 0 0 2px var(--war-pick-edge), 0 6px 14px rgba(20, 14, 8, 0.32); transform: translateY(-4px); }
+.war-card.on small { color: rgba(42, 26, 8, 0.82); }
 .war-why { font-style: italic; color: var(--muted) !important; }
-.war-card.on .war-why { color: rgba(251, 248, 241, 0.7) !important; }
+.war-card.on .war-why { color: rgba(42, 26, 8, 0.7) !important; }
 .war-order { display: grid; gap: 9px; padding: 12px 16px 12px; background: var(--paper); border-radius: 3px; }
 .war-order-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
 .war-order-head b { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.02em; }
@@ -2444,8 +2447,8 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-chip small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .war-chip:hover:not(:disabled):not(.on) { border-color: var(--teal); }
 .war-chip:disabled:not(.on) { opacity: 0.45; cursor: default; }
-.war-chip.on { background: var(--navy); border-color: var(--navy); color: var(--paper); }
-.war-chip.on small { color: rgba(251, 248, 241, 0.75); }
+.war-chip.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); }
+.war-chip.on small { color: rgba(42, 26, 8, 0.75); }
 .war-lvl { cursor: default; }
 .war-res-list { display: grid; gap: 6px; }
 .war-res { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
@@ -2962,5 +2965,3 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .une-curve .other { stroke-width: 2; opacity: 0.55; }
 .une-curve .halo { stroke: #f7f1e3; stroke-width: 7.5; }
 .une-curve .me { stroke-width: 3.8; }
-/* MAQUETTE vue en biais : les papiers posés sur la table, de biais */
-.war-angle .war-table { transform: perspective(1800px) rotateX(12deg); transform-origin: 50% 70%; }

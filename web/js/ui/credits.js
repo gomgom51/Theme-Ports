@@ -32,6 +32,7 @@ const SECTIONS = [
     ['Tableau des départs', '« split flap display »'],
     ['Tableau de la liste noire', '« dark mystery intro »'],
     ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
+    ['Sas du QG stratégique', '« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
   ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['Noms des pays', 'i18n-iso-countries']]],
