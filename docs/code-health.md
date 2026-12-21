@@ -26,6 +26,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 |---|---|---|
 | Write a sum, a number, a percentage, a probability | `money`, `num`, `num1`, `numMax1`, `numMax2` (one or two decimals at most), `tonnes`, `pct` (value already 0–100), `pctOf` (share 0–1), `chance`, `dec` | `sim/format.js` (re-exported by `ui/dom.js`) |
 | Book an income or an expense | `book(state, company, amount, category, ship)` | `sim/core.js` |
+| Note a big moment of a company for the end-of-game newspaper (first ship, sinking, best voyage, office, buyout fought off) | `chron(state, company, k, data)`, `CHRON_KEPT` | `sim/core.js` |
 | Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `writePacked` (large values written on a click: player save slots) / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
 | Load an old save | `migrate(state)`, `SAVE_VERSION`, numbered `STEPS`, `fillDefaults` | `sim/migrations.js` |
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |

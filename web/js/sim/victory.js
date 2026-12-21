@@ -14,7 +14,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { assetWorth, news, levelOf } from './core.js';
+import { assetWorth, news, chron, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, recordCount, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
@@ -136,6 +136,7 @@ export function levelsDaily(state, notes) {
     if (t <= co.level) continue;
     const from = co.level;
     co.level = t;
+    chron(state, co, 'level', { to: t });
     if (co.human) notes.push({ kind: 'level', company: co.id, from, to: t });
     else if (t >= 2) news(state, `${co.name} passe au niveau ${t + 1} : ${OFFICE_TIERS[t].name.toLowerCase()}.`, { company: co.id, kind: 'fleet' });
   }

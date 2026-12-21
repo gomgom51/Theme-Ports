@@ -26,6 +26,7 @@ import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
 import { playEndFilm } from './endfilms.js';
+import { openChronicle } from './chronicle.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
 // sans reprendre leur nom.
@@ -395,6 +396,7 @@ export function endScreen(app) {
       // Le générique de fin roule avant le retour à l'accueil (on peut le passer).
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => app.toTitle()) }, 'Menu principal'),
       h('button.btn.ghost', { onclick: () => playEndFilm(app, () => endScreen(app), { force: true }) }, '🎬 Revoir le film'),
+      h('button.btn.ghost', { onclick: () => openChronicle(app) }, '📰 La une de la partie'), // l'édition spéciale du journal (ui/chronicle.js)
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => endScreen(app)) }, '🎬 Générique'),
       state.companies.some((c) => c.human && !c.bankrupt) ? h('button.btn.primary', { onclick: () => app.continueEndless() }, info ? 'Continuer à jouer' : 'Continuer sans limite de temps') : null,
     ]),

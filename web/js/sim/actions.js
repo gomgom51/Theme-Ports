@@ -675,7 +675,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (tr && tr.rev == null && tr.to === ship.port) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (verdict?.step) tr.verdict = verdict.step;
-    if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
+    if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(state, company, tr, ship);
     onTripPaid(company, tr, ship); // ce qui compte pour les records
   }
   taintShip(state, ship, ship.port, q.net);

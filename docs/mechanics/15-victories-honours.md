@@ -419,6 +419,21 @@ balance-measured.
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
+### After the end: « La une de la partie » (`ui/chronicle.js`, owner's ask 2026-12-20)
+
+The end of a game is unchanged: the end film of the song plays first, then the results (ranking, net worth curve). The
+results screen has one more button, « 📰 La une de la partie », next to « 🎬 Revoir le film »: it opens the special
+edition of « Le Perroquet bourré » about the player's company (the active one in a hot-seat game). The lead story is its
+finish (its victory, first place, its place in words, bought out or bankrupt) over its office; under it, up to four dated
+stories (first ship, a ship lost, the day it took the lead for good, its best voyage, a buyout won or fought off), its
+deeds, records and misdeeds held with their dates, five figures (tonnes carried, ports served, best on-time streak,
+boardings repelled, ships at the end), the final ranking and every company's net worth curve. It reads the company's
+chronicle (`company.chron`, written by `chron` in `sim/core.js` at the first ship, a sinking, a new best voyage, a new
+office and a buyout offer turned down), its weekly net worth (`history`) and the companies it bought (`absorbed`).
+Cosmetic only: no rule reads the chronicle. A game saved before 0.059 starts its chronicle on load; the page then finds
+the first ship and the sinkings in the fleet and the last 30 ships gone (`pastShips`), and the best voyage only if it is
+still among a ship's last 20 trips.
+
 ## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
 
 Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings `vic_*` in `tools/icons/icons.mjs`,
@@ -652,6 +667,10 @@ Victory roughly around year 10, every path wins sometimes, none always. See the 
 
 The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
 above say how the code does it). Keep them up to date with the code like the rest of this file.
+
+- End-of-game newspaper (owner, 2026-12-20: « That's actually quite a good idea »; look A « La une » chosen over B « La
+  frise », the choice left to the thread): it comes after the ending and never replaces it (« the ending is not removed,
+  this is supposed to be after, right? »): the film and the results stay as they were, the newspaper is one more button.
 
 - Victories (owner's design, "civilization approach"): the time limit still decides if nobody wins.
   Owner's rules for balancing them (2026-12-07): simplify while balancing (remove a rule or move an existing number,
