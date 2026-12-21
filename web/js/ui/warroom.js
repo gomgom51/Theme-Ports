@@ -15,6 +15,7 @@ import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
 import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { paintWarRoom } from './warroompx.js';
+import { paintWarRoom3 } from './warroom3d.js';
 import { leaderPortrait } from './leaders.js';
 import { logoBadge } from './logos.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
@@ -57,20 +58,29 @@ export function warRoomBackdrop(o) {
     if (!bw || !bh) return;
     const pr = pixelRatio(), dev = Math.max(1, Math.round(2 * pr)), k = dev / pr;
     const W = Math.ceil(Math.ceil((bw * pr) / dev) / 16) * 16, H = Math.ceil(Math.ceil((bh * pr) / dev) / 16) * 16;
-    const key = JSON.stringify([o.tier, o.shadow, o.top, o.pawns, W, H]);
+    const key = JSON.stringify([o.tier, o.shadow, o.top, o.view, o.cam, o.pawns, W, H]);
     let a = roomCache.get(key);
     if (!a) {
-      const r = paintWarRoom({ ...o, W, H });
+      const r = o.view === 'angle' ? paintWarRoom3({ ...o, W, H }) : paintWarRoom({ ...o, W, H });
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(r.img, 0, 0);
-      a = { url: c.toDataURL('image/png'), table: r.table };
+      a = { url: c.toDataURL('image/png'), table: r.table, quad: r.quad };
       roomCache.set(key, a);
       if (roomCache.size > 6) roomCache.delete(roomCache.keys().next().value);
     }
     const left = Math.round(((bw - W * k) / 2) * pr) / pr;
     Object.assign(body.style, { backgroundImage: `url(${a.url})`, backgroundSize: `${W * k}px ${H * k}px`, backgroundPosition: `${left}px 0px`, backgroundRepeat: 'no-repeat' });
-    body.style.setProperty('--war-x', `${Math.round(left + (a.table.x + 6) * k)}px`);
-    body.style.setProperty('--war-top', `${Math.round((a.table.y + 6) * k)}px`);
-    body.style.setProperty('--war-bottom', `${Math.round((H - a.table.y - a.table.h + 6) * k)}px`);
+    if (a.quad) { // vue en biais : les papiers commencent au bout de la table, posés de biais (CSS)
+      const { nl, fl } = a.quad, yb = (fl[1] + Math.min(H, nl[1])) / 2, xb = fl[0] + ((nl[0] - fl[0]) * (yb - fl[1])) / (nl[1] - fl[1]); // bord gauche à mi-hauteur
+      body.style.setProperty('--war-x', `${Math.round(left + (Math.max(8, xb) + 14) * k)}px`);
+      body.style.setProperty('--war-top', `${Math.round((a.quad.fl[1] + 4) * k)}px`);
+      body.style.setProperty('--war-bottom', '16px');
+      body.classList.add('war-angle');
+    } else {
+      body.classList.remove('war-angle');
+      body.style.setProperty('--war-x', `${Math.round(left + (a.table.x + 6) * k)}px`);
+      body.style.setProperty('--war-top', `${Math.round((a.table.y + 6) * k)}px`);
+      body.style.setProperty('--war-bottom', `${Math.round((H - a.table.y - a.table.h + 6) * k)}px`);
+    }
   };
   return { mount };
 }

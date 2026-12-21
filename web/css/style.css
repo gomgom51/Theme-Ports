@@ -2962,3 +2962,5 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .une-curve .other { stroke-width: 2; opacity: 0.55; }
 .une-curve .halo { stroke: #f7f1e3; stroke-width: 7.5; }
 .une-curve .me { stroke-width: 3.8; }
+/* MAQUETTE vue en biais : les papiers posés sur la table, de biais */
+.war-angle .war-table { transform: perspective(1800px) rotateX(12deg); transform-origin: 50% 70%; }
