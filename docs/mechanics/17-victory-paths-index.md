@@ -84,3 +84,6 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 - 2026-12-18: the advisor names who leads and why (« because he sees this »), without naming the threshold; the leaders
   speak with their portraits when they act against you, parry or suffer your moves, and brag when close to winning (the
   official 75 / 90 % alerts, in their voice).
+- 2026-12-21: Max and Petruța swapped paths (« mako on domination, and Petruta as the general advisor, knowing more of
+  everything »): `ADVISOR_PATH` maps `petruta` → `riche` and `max` → `domination`; the path branches of `momentsOf`,
+  `routeOf`, `pathTip` and the « À freiner » line now test the path, not the advisor's id; save format 11 swaps the ids.

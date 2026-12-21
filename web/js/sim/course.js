@@ -4,7 +4,7 @@
 // un dirigeant de l'ordinateur change de plan (sim/leaders.js). Le propriétaire : « on ne conseille de changer de cap que
 // si le joueur est vraiment derrière les autres, et si un autre chemin semble meilleur ; sinon, aucun intérêt ». Le juge
 // ne compare que les compagnies d'une même partie : leur proximité de la victoire (sim/closeness.js, les étapes et
-// l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Max), la valeur nette à la date limite
+// l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Petruța), la valeur nette à la date limite
 // au rythme des douze derniers mois, face à la plus grosse.
 import { HOURS_PER_DAY } from './util.js';
 import { netWorth } from './core.js';

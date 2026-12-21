@@ -29,7 +29,7 @@ import { drawWorks, syncWorks } from './works.js';
 import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -94,6 +94,13 @@ const STEPS = {
     delete state.plots;
     delete state.campaignInvites;
     for (const c of state.companies) { if (c.ai?.leader?.mind) delete c.ai.leader.mind.campT; }
+  },
+  // Version 11 : Max et Petruța échangent leurs chemins (choix du propriétaire 2026-12-21 : Max sur « Seul maître à bord »,
+  // Petruța conseillère générale, « Le plus riche »). Le joueur garde la victoire qu'il visait : seul le visage change. Les
+  // paroles déjà dans le carnet gardent le visage de qui les a dites.
+  11: (state) => {
+    const swap = { max: 'petruta', petruta: 'max' };
+    for (const c of state.companies) if (swap[c.advisor?.id]) c.advisor.id = swap[c.advisor.id];
   },
 };
 
@@ -229,14 +236,15 @@ function fillDefaults(state) {
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
-    if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Max d'office, point vert, sans fenêtre de choix
+    if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles datées (affaires noires de Viktor 0.033, conseil de rentabilité 0.036)
     if (c.hon) c.hon.dealt ??= 0;
     if (c.hon) c.hon.forgiven ??= []; // crédit moral (0.037) : livraisons pardonnées par les hauts faits
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
-    // Petruța remplace le prince Zafir (version 0.046) : même voie, même route ; le carnet garde ses paroles.
-    if (c.advisor?.id === 'zafir') c.advisor.id = 'petruta';
-    for (const l of c.advisor?.log || []) if (l.id === 'zafir') l.id = 'petruta';
+    // Le prince Zafir (avant la version 0.046) menait « Seul maître à bord » : Max la mène depuis 0.060 (Petruța de 0.046 à
+    // 0.059) ; même voie, même route ; ses paroles du carnet prennent le visage de Max.
+    if (c.advisor?.id === 'zafir') c.advisor.id = 'max';
+    for (const l of c.advisor?.log || []) if (l.id === 'zafir') l.id = 'max';
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.051)
     if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)

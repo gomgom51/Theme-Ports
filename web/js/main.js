@@ -1541,7 +1541,7 @@ app.newGame = (opts) => {
     dialog({
       title: 'Bienvenue, armateur !',
       body: h('div', [
-        guideWelcome(), // Max présente la visite dès la première minute (choix du propriétaire 2026-12-12)
+        guideWelcome(), // Petruța présente la visite dès la première minute (choix du propriétaire 2026-12-12 pour Max, 2026-12-21 pour elle)
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
         h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
         hardcoreLine(state),
