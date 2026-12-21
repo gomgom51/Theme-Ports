@@ -226,7 +226,7 @@ class Recorder {
   refusedWhy(x, ship, o) {
     const B = x.brain, g = o.kind === 'contract' ? o.c.good : o.good;
     if (B?.kind !== 'reputation') return 'plan rule';
-    if (B.cargoOk && !B.cargoOk(x, g)) return OIL_GOODS.includes(g) ? 'oil' : 'dirty';
+    if (B.cargoOk && !B.cargoOk(x, g, o)) return OIL_GOODS.includes(g) ? 'oil' : 'dirty';
     return o.kind === 'contract' ? 'deadline' : 'plan rule';
   }
   onRefused(x, ship, o) {
