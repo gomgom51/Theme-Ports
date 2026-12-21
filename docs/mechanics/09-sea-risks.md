@@ -156,13 +156,15 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 - `piracyNow(state)` = `{ v, k, woke }` (order, zone multipliers, zones woken by an event); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
   zone (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
-- Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to every phase
-  (`repDefence`), a small bonus that replaces the old cut of the rate.
+- Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
+  and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
-(Each phase's def also gets the reputation bonus `repDefence`.)
-- approach: def `max(0, (speed − 13)/2.5)`, att `s/3` (modern navigation's +0.7 left with the item, 2026-12-13)
-- boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard, or put up by a combat crew at rank 2: `wired`)
+(Boarding and the fight on board also get the reputation bonus `repDefence`.)
+- approach: def `max(0, (speed − 13)/2.5) + lookouts`, att `s/3` (modern navigation's +0.7 left with the item, 2026-12-13;
+  lookouts: + `FIGHTERS.look` 2 with Combattants at rank 2 or more, `lookout` in `sim/crew.js`, owner's pick 2026-12-21;
+  the phase's text then says the lookouts spotted the boats)
+- boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard: `wired`; combat crews no longer put up their own since 2026-12-21)
 - fight on board: def `guards 4 + crew×0.5 + combat`, att `s/1.6` (guards hired for this voyage at departure, `voyage.guards`,
   `GUARDS` in `sim/piracy.js`: 5 000 $ a day in pirate zones, 3 days at least, [07](07-ships-crew-equipment.md))
 

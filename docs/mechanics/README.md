@@ -176,7 +176,7 @@ A new knob gets its line here in the PR that adds it.
   per-goods trade spread `goodSpread`, `GOLDEN_CHANCE`, express golden deals `GOLDEN_EXPRESS` and the golden deal's lead over the port's other contracts
   `GOLDEN_LEAD` (priced +50 %, shown gold at +25 % for the viewing ship, owner's pick 2026-12-12), giant ships' cargo pool and
   prime de grand volume `GIANT` (owner's pick 2026-12-11) in `economy.js`, the car carrier's side cargo `ROLL_ON_GOODS` in `data/goods.js`; ports that grow (« Grands travaux », owner's pick 2026-12-11: `WORKS` count, lead, notice, end, and the 25 `PROJECTS`) in `web/js/data/works.js`; crew skill
-  effects, `XP_STEPS`, `FAST_REPAIR_HOURS` (Entretien rank 3), `CREW_CARE` (wear cut per rank on each crew's part of the ship, Mécaniciens' speed per rank), `TALK` (Beaux parleurs), `STOWAGE` (Logisticiens) and `FIGHTERS` (Combattants) in `web/js/sim/crew.js`, crew fuel and repair advice
+  effects, `XP_STEPS`, `FAST_REPAIR_HOURS` (Entretien rank 3), `CREW_CARE` (wear cut per rank on each crew's part of the ship, Mécaniciens' speed per rank), `TALK` (Beaux parleurs), `STOWAGE` (Logisticiens) and `FIGHTERS` (Combattants: lookouts' rank and approach bonus, insurers' bonus) in `web/js/sim/crew.js`, crew fuel and repair advice
   (`ADVICE`: reach, trend, "better elsewhere" margin, yards listed) in `web/js/sim/advice.js` with `FUEL_STEPS` in `economy.js`, crew levels (`CREW_LEVELS`: wage, safety, `fight`, the free fourth
   level unlocked by the Vieux briscards skill) in `web/js/data/ships.js`; yard surveys (`SURVEY`: every 5 years, early window,
   one reminder `remind` and the automation's yard trip `sail`, price shares by age, end-of-life refit, grace before the first date, certificate of convenience price, virtue and
