@@ -104,7 +104,7 @@ export function raceTab(app, kind) {
 }
 // Vos concurrents (« Seul maître à bord », racheter ou briser : choix du propriétaire 2026-12-20, à la place du tableau des
 // mers) : pour chacun, s'il se rachète, se brise ou est à l'abri aujourd'hui, et pourquoi ; votre taille face à la sienne,
-// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet QG stratégique.
+// sa dette face à sa limite de crédit. Les offres et les créances se font dans l'onglet Classement (ui/rivals.js).
 const times = (x) => `×${dec(Math.max(0, x), 1)}`;
 function outText(state, r) {
   const A = r.absorbed, by = A ? state.companies[A.by]?.name : null;
@@ -113,7 +113,7 @@ function outText(state, r) {
   if (A.broken) return `brisée par ${by}`;
   return `rachetée par ${by}`;
 }
-const footTip = () => `Les offres et les créances : onglet QG stratégique. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
+const footTip = () => `Les offres et les créances : onglet Classement. Une compagnie brisée a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite ; celle de la liste noire est démantelée.`;
 function rivalTable(state, me) {
   const T = TAKEOVER, rivals = state.companies.filter((c) => c.id !== me.id);
   const out = rivals.filter((c) => c.bankrupt).length;
@@ -134,7 +134,7 @@ function rivalTable(state, me) {
     else { tag = 'à l\'abri'; cls = 'safe'; why = over ? brk.why : buy.why; }
     return h('div.rv-row', { class: cls }, [
       badge(r, 20), h('b.rv-name', [h('span', { 'data-no-tr': '' }, r.name),
-        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet QG stratégique : ce que vous en tireriez).' }, ' ⛔') : null]),
+        r.blacklisted ? h('span.rv-bl', { title: 'Sur la liste noire : rachetée ou brisée, elle serait démantelée (onglet Classement : ce que vous en tireriez).' }, ' ⛔') : null]),
       h('span.rv-tag', { class: cls }, tag),
       h('span.rv-why', tip ? { title: tip } : {}, why),
       h('span.rv-size', { title: `Votre valeur nette (${money(netWorth(state, me.id))}) face à la sienne (${money(netWorth(state, r.id))}) : un rachat demande ${times(T.size)}.` }, `vous ${times(sizeRatio(state, me, r))}`),

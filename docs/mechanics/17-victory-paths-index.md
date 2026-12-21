@@ -63,7 +63,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
-| Victory panels and tabs (`VICTORY_TABS`, race, records, « Vos concurrents » (`rivalTable`), shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
+| Victory panels and tabs (`VICTORY_TABS`, race, records, « Vos concurrents » (`rivalTable`), domination's Classement (`rankingTab`), shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
 | End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |

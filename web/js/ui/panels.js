@@ -21,7 +21,6 @@ import {
   shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
   standing, repLimit, trustCap, virtueCap, creditShare,
 } from '../sim/core.js';
-import { ranking } from '../sim/game.js';
 import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
 import { shipStatusText, shipRoute } from './panel-ship.js';
@@ -59,7 +58,8 @@ import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuel
 import { listingLine, listingLogbook } from './logbook.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
-import { rivalsTab } from './rivals.js';
+import { rankingTab } from './rivals.js';
+import { warRoomTab, warRoomBackdrop, warEnter } from './warroom.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
 import { brokerDesk, brokerLine, brokerTaste } from './broker.js';
@@ -671,6 +671,14 @@ function officeBackdrop(app) {
   );
 }
 
+// La pièce du QG stratégique : la matière suit le niveau du bureau, la nuit la liste noire ; sur l'écran de la table, vos
+// unités et celles des concurrents à leurs couleurs.
+function warBackdrop(app) {
+  const { state } = app, c = app.company();
+  const tier = shownTier(c, assetWorth(state, c.id)); // comme le bureau
+  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, pawns: [c.color, ...state.companies.filter((x) => x.id !== c.id && !x.bankrupt && !x.absorbed).map((x) => x.color)] });
+}
+
 // Formule d'assurance de la compagnie : une vraie décision, prime contre protection (Bureau → Finances).
 function insuranceSection(app) {
   const { state } = app;
@@ -696,10 +704,12 @@ function insuranceSection(app) {
 
 export function officePanel(app, _id, tab) {
   const c = app.company();
-  const room = officeBackdrop(app);
+  // Le QG stratégique a sa pièce à lui : la grande table vue d'en haut (ui/warroom.js), les papiers posés dessus.
+  const war = tab === 'concurrents';
+  const room = war ? warBackdrop(app) : officeBackdrop(app);
   return {
     title: 'Bureau', subtitle: c.name, nameSub: true, color: c.color, badge: [c.logo, c.color],
-    top: room.top, mount: room.mount, room: true,
+    top: room.top || null, mount: room.mount, room: true, table: war, enterTab: war ? (...a) => warEnter(app, ...a) : null,
     tabs: [
       ['finances', 'Finances', () => financeTab(app)],
       ['resultats', 'Résultats', () => resultsTab(app)],
@@ -709,7 +719,7 @@ export function officePanel(app, _id, tab) {
       ['chargeurs', 'Chargeurs', () => clientsTab(app)],
       // Les mêmes cartes que l'onglet de la médaille 🚩 : rachats et coups du QG stratégique (choix du propriétaire, 2026-12-10 ;
       // le nom, 2026-12-20 : « QG stratégique », « War room » en anglais).
-      ['concurrents', 'QG stratégique', () => rivalsTab(app)],
+      ['concurrents', 'QG stratégique', () => warRoomTab(app)],
     ],
     tab,
   };
@@ -717,7 +727,7 @@ export function officePanel(app, _id, tab) {
 
 // Une victoire (icônes de l'écran principal) : la course, puis ce qui s'y rattache.
 const VICTORY_TABS = {
-  domination: (app) => [['concurrents', 'QG stratégique', () => rivalsTab(app)], ['classement', 'Classement', () => rankingTab(app)]],
+  domination: (app) => [['classement', 'Classement', () => rankingTab(app)]],
   reputation: (app) => [['hauts-faits', 'Hauts faits', () => deedsTab(app)]],
   legend: (app) => [['records', 'Records', () => recordsTab(app, 'record')]],
   shadow: (app) => [['mefaits', 'Méfaits', () => recordsTab(app, 'evil')]],
@@ -1000,24 +1010,6 @@ function companyTab(app) {
   return box;
 }
 
-function rankingTab(app) {
-  const { state } = app;
-  const r = ranking(state);
-  const box = h('div');
-  box.append(h('div.list.compact', r.map((x, i) => h('div.row', [
-    h('span.rank', `${i + 1}`),
-    badge(x.company, 34),
-    h('span.grow', [h('b', x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)'), x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null]),
-    h('span.muted.small', `${shipsOf(state, x.company.id).length} navires · réputation ${num(x.company.reputation)}`),
-    h('b', money(x.worth)),
-  ]))));
-  box.append(h('h3', 'Valeur nette'));
-  box.append(lineChart(state.companies.map((c) => ({
-    color: c.color, points: c.history.map((p) => [p.t, p.nw]),
-  })), { yFormat: (v) => money(v), xFormat: (t) => String(yearOf(t)) }));
-  return box;
-}
-
 // ---------- Marchés ----------
 export function marketsPanel(app, _id, tab) {
   return {
@@ -1167,7 +1159,7 @@ export function helpPanel(app) {
         p('La Mafia : chaque ville d\'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a son gang, qui vous donne de une à quatre étoiles : ✮1 Coursier, ✮2 Homme de confiance, ✮3 Associé, ✮4 De la famille. Deux colis discrets partis de chez lui font ✮2 ; deux services et un colis, ✮3 ; trois affaires noires, un service et un colis, ✮4. Votre port de l\'ombre vous met à ✮2 d\'emblée. Chaque étoile a son avantage dans sa ville : papiers réécrits moins chers (✮2), un retard pardonné (✮3), plus aucune fouille (✮4). Dès ✮2, à quai cales vides chez le gang, « Activer vos contacts » (onglet Contrats) : quelques jours d\'attente, puis souvent une mission pour vous seul. Les services (✮2) : un prêt, une enveloppe à porter, une planque à quai ; peu payés, peu risqués, sans infamie. Dès ✮3, le gang propose aussi ses affaires à l\'arrivée : contrefaçons, cigarettes, armes, passagers clandestins, déchets toxiques, cargaisons sous sanctions ; à ✮4, la drogue, le brut et le gaz sous sanctions, le passager de marque et la grosse affaire de l\'année. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu. Trouvée par la douane, une affaire coûte une étoile (un colis, une mission). Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Chargeurs.'),
-        p('QG stratégique (médaille 🚩, ou Bureau) : sur la carte de chaque concurrent, cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, à regagner) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Chaque coup se paie officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (×1, ×1,5, ×2). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
+        p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, à regagner) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Chaque coup se paie officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (×1, ×1,5, ×2). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
       ]),
       fold('aide-couts', 'Les coûts', [
         p('Carburant (consommation ∝ vitesse³ : ralentir économise beaucoup), équipage (selon votre pavillon), entretien, taxes portuaires et canaux, réparations. Un navire âgé consomme et coûte plus.'),

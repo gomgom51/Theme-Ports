@@ -279,7 +279,7 @@ function routeOf(state, c, id) {
         () => `Niveau ${levelOf(c) + 1} / ${lv + 1}`,
         () => levelOf(c) >= lv),
       stage('first', 'Le premier', 'Racheter ou briser un premier concurrent',
-        () => `Deux portes, au QG stratégique. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (coups du QG stratégique, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
+        () => `Deux portes, au Classement de la médaille 🚩. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (coups du QG stratégique, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
         () => `Le niveau. … Correct. Maintenant, vos actionnaires : promettez-leur des rachats, et tenez. Ensuite, le premier. Le plus endetté tombe vite.`,
         () => preyText(1),
         () => R.out >= 1),
@@ -722,7 +722,7 @@ function pathTip(state, c) {
     if (levelOf(c) >= TAKEOVER.minLevel && !ownBreak(state, c.id)) {
       const over = activeCompanies(state).filter((r) => r.id !== c.id && overLimit(state, r));
       const mineToBreak = over.find((r) => breakerOf(state, r)?.c === c);
-      if (mineToBreak) return { key: 'breakNow', text: `${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle. … La créance. Au QG stratégique.` };
+      if (mineToBreak) return { key: 'breakNow', text: `${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle. … La créance. Au Classement.` };
       const race = over[0], who = race && breakerOf(state, race);
       if (race && who) return { key: 'breakRace', text: `${race.name} doit plus que sa limite de crédit. ${who.c.name} a le plus dépensé contre elle : ${money(who.cost)}. … Dépassez-le. Frappez ses affaires, au QG stratégique.` };
     }
