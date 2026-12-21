@@ -9,7 +9,7 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { assetWorth, shipsOf, creditLimit } from '../core.js';
-import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, darkDetect, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
+import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
 import { patrolRisk } from '../patrols.js';
@@ -20,6 +20,7 @@ import { fakeQuote } from '../survey.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
 import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
+import { shadowFrozen } from '../victory.js';
 import { m, D } from './base.js';
 
 // Les limites de risque d'un appétit neutre ; celui du dirigeant les multiplie (base.js, R.odds : Hector ×0,5 … Lucía ×1,5).
@@ -60,18 +61,32 @@ export const shadow = {
     const f = flagOf(from);
     return darkPorts().filter((p) => flagOf(p) === f && starAt(x.c, p) >= 4).length === 1;
   },
+  // Près de la victoire : ✮4 dans tous les pays sauf un au plus, ou une étoile à regagner pendant le compte à rebours de la
+  // flotte fantôme (« Faire tomber un contact », sim/warroom.js). Choix du propriétaire 2026-12-21 (S1, « kinda obvious ») :
+  // sur les parties de la v0.058, Lucía gardait les mêmes limites jusqu'au bout, tenait ses quatre ✮4 un ou deux mois par
+  // partie et perdait un pays ✮4 trente-sept fois en cinq parties, dont neuf seulement par le QG stratégique.
+  closeToWin(x) { return familyIn(x.c).length >= DARK_FLAGS.length - 1 || (!!x.st.shadowHold && shadowFrozen(x.c)); },
+  // La chance de fouille au-delà de laquelle on laisse une affaire du gang de `from`. Près de la victoire, aucune affaire
+  // dont la prise coûterait un pays ✮4 (seulement là où personne ne fouille), et les autres au plus KEEP_RISK.
+  riskCap(x, from) {
+    const last = this.keepsStar(x, from);
+    if (this.closeToWin(x)) return last ? 0 : KEEP_RISK * x.R.odds;
+    return (last ? KEEP_RISK : this.missingCountries(x).includes(flagOf(from)) ? RISK_MAX * 1.2 : RISK_MAX) * x.R.odds;
+  },
   // Ce que coûte au pire une affaire noire prise (amende de la moitié de la paie, plus la caution ou le navire, le moindre des
   // deux) et ce qu'on en attend. Refusée si la douane la trouve trop souvent, si l'amende ne se paie pas sans la banque, si
   // les amendes en route la dépassent avec elle (finesFit), ou si le pire pèse trop lourd devant les actifs : la compagnie
   // n'est jamais en jeu sur une seule cargaison.
+  // La chance de fouille est celle que l'écran montre et que la douane tire (sim/dark.js jobOdds : la sorte d'affaire, le
+  // passager de marque jamais sous 20 %, le port de largage, un tuyau à la douane). Avant le 2026-12-21, le cerveau la
+  // comptait sans la sorte d'affaire : un passager de marque lui semblait cinq fois moins risqué qu'il ne l'était.
   darkOk(x, ship, j, pay) {
     const { st, c } = x;
-    const p = darkDetect(ship, j.to, c, cargoSteps(st, ship), cargoCustomsK(st));
+    const p = jobOdds(st, x.ctx, ship, j);
     const value = eco.shipValue(st, ship), fine = darkFine(pay), loss = fine + Math.min(value, Math.max(1e6, value * 0.6));
     const ev = pay * (1 - p) - p * loss;
     const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
-    const missing = this.missingCountries(x).includes(flagOf(j.from));
-    if (p > (this.keepsStar(x, j.from) ? KEEP_RISK : missing ? RISK_MAX * 1.2 : RISK_MAX) * x.R.odds || fine > FINE_CASH * liquid || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
+    if (p > this.riskCap(x, j.from) || fine > FINE_CASH * liquid || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce), et les
@@ -153,7 +168,7 @@ export const shadow = {
         const days = d / (24 * T.speed) + 1, eta = st.t + days * D;
         const fits = boardOf(st, x.c, p).filter((j) => j.until > eta && !chased[j.id] && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : kindCapable(ship, j.kind)));
         // la paie d'une cargaison sous sanctions dépend du navire à quai : ici, seule la chance de fouille compte
-        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && darkDetect(ship, o.j.to, x.c, cargoSteps(st, ship), cargoCustomsK(st)) <= RISK_MAX * x.R.odds));
+        const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && jobOdds(st, ctx, ship, o.j) <= this.riskCap(x, p)));
         if (!ok.length) continue;
         const w = (missing.includes(flagOf(p)) ? 3 : 1) / (d + 1000);
         if (!best || w > best.w) best = { p, w, j: ok[0].j, eta };
