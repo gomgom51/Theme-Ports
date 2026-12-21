@@ -213,6 +213,21 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .ctx-btn:disabled { opacity: 0.55; }
 .hud-time { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .hud-date { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; }
+/* La date et, dessous, la promesse aux actionnaires (ui/pact.js paintHudPact) : une pastille qui se remplit comme la jauge
+   de la promesse, teintée comme sa carte (en bonne voie, à la limite, en retard). */
+.hud-when { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; line-height: 1.1; }
+.hud-pact { --pc: var(--good); --pf: #cfe7d7; display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; font: inherit;
+  font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--pc); border-radius: 999px; background: var(--paper); cursor: var(--cursor-click); }
+.hud-pact .hp-what { padding: 1px 8px; }
+.hud-pact .hp-what.t0 { background: #dbe9ef; color: var(--navy); }
+.hud-pact .hp-what.t1 { background: #4f7894; color: #fff; }
+.hud-pact .hp-what.t2 { background: var(--ink); color: #f5c26b; }
+.hud-pact .hp-pace { padding: 1px 9px; background: linear-gradient(90deg, var(--pf) var(--p, 0%), var(--paper) var(--p, 0%)); }
+.hud-pact.short { --pc: var(--warn); --pf: #f6dfb2; }
+.hud-pact.broken { --pc: var(--bad); --pf: #f2cdc8; }
+.hud-pact:hover { box-shadow: 0 0 0 1px var(--pc); }
+.hud-pact[hidden] { display: none; }
 .speed { display: flex; background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
 .speed button {
   border: 0; background: transparent; color: var(--ink-2); font-size: 11px; letter-spacing: -2px;
@@ -782,9 +797,37 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .resale b { font-weight: 700; color: var(--ink-2); }
 .btn.loan { white-space: nowrap; background: var(--teal); color: #fff; border-color: transparent; }
 .broker-alerts { margin-bottom: 10px; padding: 8px 10px; background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); }
-.broker-alert-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.broker-alert-form { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ba-title { font-weight: 800; }
-.broker-alert-form select { flex: 1 1 180px; min-width: 0; }
+/* Le menu de l'alerte (ui/alertmenu.js) : le bouton du choix (image et nom), puis sous le formulaire, sur toute sa largeur,
+   les catégories à gauche et leurs navires du plus petit au plus grand à droite. */
+.ba-pick { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 3px 10px 3px 5px; background: #fff; border: 1px solid var(--line-2); border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); text-align: left; }
+.ba-pick:hover, .ba-pick:focus-visible, .ba-pick.open { border-color: var(--teal); }
+.ba-pick.open { box-shadow: 0 0 0 1px var(--teal); }
+.ba-pick .ba-thumb { width: 48px; }
+.ba-pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ba-pick .type-caret { font-size: 0.85em; opacity: 0.6; }
+.ba-pick.open .type-caret { opacity: 1; transform: rotate(180deg); }
+.ba-thumb { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 72px; line-height: 0; border-radius: 5px; overflow: hidden; background: var(--paper-2); border: 1px solid var(--line); }
+.ba-thumb > * { width: 100%; }
+.ba-thumb.ba-all { align-self: stretch; font-size: 18px; line-height: 1; background: #fff4cf; border-color: #e0b84a; }
+.ba-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; display: flex; background: #f7f1e3; border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.ba-cats { flex: none; width: 176px; padding: 8px 0; background: var(--paper-3); border-right: 1px solid var(--line-2); }
+.ba-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 12px 8px 14px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink-2); text-align: left; }
+.ba-cat small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.ba-cat:hover, .ba-cat:focus-visible { background: rgba(255, 255, 255, 0.45); color: var(--navy); }
+.ba-cat.on { margin-right: -1px; background: #f7f1e3; color: var(--navy); font-weight: 800; box-shadow: inset 3px 0 0 var(--teal); }
+.ba-models { flex: 1; min-width: 0; padding: 6px 8px 8px; }
+.ba-models-head { display: flex; justify-content: space-between; padding: 2px 6px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.ba-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 6px; border: 0; border-radius: 7px; background: none; font: inherit; color: var(--ink); text-align: left; }
+.ba-row:hover, .ba-row:focus-visible { background: rgba(15, 111, 118, 0.08); }
+.ba-row.on { background: #e3efe9; box-shadow: inset 0 0 0 1px #9cc5b0; }
+.ba-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ba-row-main b { font-size: 14.5px; line-height: 1.2; }
+.ba-row-main small { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.ba-row .tag { margin: 0; white-space: nowrap; }
+.ba-none { font-size: 12px; color: var(--muted); }
+.ba-mine { color: var(--teal); font-weight: 700; }
 .ba-max { flex: 0 1 200px; min-width: 0; }
 .ba-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .ba-list:first-child { margin-top: 0; }
@@ -1400,8 +1443,94 @@ html.no-motion .verdict-seal { animation: none; }
 /* Réunion des actionnaires (ui/pact.js) : la grille des douze promesses tient dans la fenêtre, sans défiler de côté ; le
    texte de chaque promesse revient à la ligne dans son bouton. */
 .dialog.pact-meeting { width: min(1040px, 100%); }
-.pact-grid th, .pact-grid td { text-align: left; vertical-align: top; }
-.pact-grid .pact-pick { white-space: normal; text-align: left; width: 100%; padding: 6px 10px; }
+/* La grille des promesses (ui/pact.js optionsTable) : un en-tête par palier (navires, banque), une ligne par genre, chaque
+   case teintée par ce qu'en dit l'exercice : vert à portée, ambre juste, rouge risqué. */
+.pact-board { display: grid; grid-template-columns: minmax(150px, 0.8fr) repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.pb-tier { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: hidden; padding: 0 10px 8px; }
+.pb-tier-name { margin: 0 -10px 6px; padding: 4px 10px; color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12.5px; }
+.pb-tier.t0 { border-color: #b9d0da; }
+.pb-tier.t0 .pb-tier-name { background: #d6e6ec; color: var(--navy); }
+.pb-tier.t1 { border-color: #7f9db3; }
+.pb-tier.t1 .pb-tier-name { background: #4f7894; }
+.pb-tier.t2 { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.pb-tier.t2 .pb-tier-name { background: var(--ink); color: #f5c26b; }
+.pb-stake { display: inline-block; margin-top: 5px; font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.pb-tier.t0 .pb-stake { background: #e3eef2; color: var(--navy); }
+.pb-tier.t1 .pb-stake { background: #4f7894; color: #fff; }
+.pb-tier.t2 .pb-stake { background: var(--ink); color: #f5c26b; }
+.pb-ships { display: flex; flex-wrap: wrap; gap: 2px; font-size: 20px; line-height: 1.15; }
+.pb-ships span { opacity: 0.3; filter: grayscale(1); }
+.pb-ships span.new { opacity: 1; filter: none; }
+.pb-tier-get { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.pb-tier-bank { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.pb-kind { padding: 6px 2px; align-self: center; }
+.pb-kind-name { font-weight: 800; font-size: 15px; text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
+.pb-icon { font-size: 18px; }
+.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; font: inherit; color: var(--ink);
+  background: var(--pb); border: 1px solid var(--pl); border-radius: 10px; padding: 7px 10px 8px; }
+/* Case unie : seule l'étiquette porte la couleur du risque (propriétaire 2026-12-21 « remove the coloring, and keep only the tag »). */
+.pb-cell.safe { --pc: #1d5e37; }
+.pb-cell.kept { --pc: var(--good); }
+.pb-cell.short { --pc: var(--warn); }
+.pb-cell.broken { --pc: var(--bad); }
+.pb-cell.far { --pc: #8a1f19; }
+.pb-cell.off { opacity: 0.5; }
+button.pb-cell { cursor: var(--cursor-click); transition: transform 0.12s, box-shadow 0.12s; }
+button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(28, 42, 51, 0.18); outline: 2px solid var(--navy); outline-offset: 0; }
+.pb-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.pb-big { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Le chiffre promis porte la pastille de son palier (les couleurs de « en jeu ») : clair, bleu, nuit et or. */
+.pb-big.t0, .pb-big.t1, .pb-big.t2 { padding: 1px 10px; border-radius: 999px; }
+.pb-big.t0 { background: #dbe9ef; color: var(--navy); }
+.pb-big.t1 { background: #4f7894; color: #fff; }
+.pb-big.t2 { background: var(--ink); color: #f5c26b; }
+.pb-tag { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--pc); color: #fff; white-space: nowrap; }
+.pb-small { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
+.pb-legend { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
+.pb-legend > span:first-child { margin-right: 4px; }
+.pb-leg { white-space: nowrap; }
+.pb-leg + .pb-leg::before { content: ' · '; }
+.pb-leg .pb-key { margin-right: 4px; }
+.pb-key { display: inline-block; font-weight: 800; padding: 0 7px; border-radius: 999px; color: #fff; }
+.pb-key.safe { background: #1d5e37; }
+.pb-key.kept { background: var(--good); }
+.pb-key.far { background: #8a1f19; }
+.pb-key.short { background: var(--warn); }
+.pb-key.broken { background: var(--bad); }
+/* La promesse en cours, à suivre toute l'année (ui/pact.js promiseCard) : teintée par ce qui s'annonce. */
+.pact-track { --pc: var(--good); --pb: #eef6f0; --pl: #b9dcc6; background: var(--pb); border: 1px solid var(--pl); border-left: 6px solid var(--pc);
+  border-radius: 12px; padding: 10px 14px 12px; margin: 10px 0; }
+.pact-track.short { --pc: var(--warn); --pb: #fbf0dc; --pl: #e2c08a; }
+.pact-track.broken { --pc: var(--bad); --pb: #fbebe8; --pl: #ecbdb7; }
+.pt-head { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pt-head .pb-tag { margin-left: auto; font-size: 12px; padding: 2px 10px; }
+.pt-goal { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); }
+.pt-goal .pb-big { font-size: 20px; color: var(--ink); }
+.pt-meter { position: relative; height: 12px; margin: 10px 0 6px; border-radius: 6px; background: rgba(28, 42, 51, 0.1); }
+.pt-meter > span { display: block; height: 100%; border-radius: 6px; background: var(--pc); }
+.pt-meter > i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.pt-now { font-size: 13.5px; }
+.pt-pace { font-size: 12px; margin-top: 2px; }
+.pact-track .card-sub { font-size: 12.5px; margin-top: 4px; }
+/* La vue par palier (ui/pact.js stepPicker) : les paliers en onglets avec la teinte de leurs quatre promesses, puis les
+   quatre promesses du palier choisi. */
+.pb-steps-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0 6px; }
+.pb-step-title { font-weight: 800; font-size: 15px; color: var(--navy); }
+.pb-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pb-tab { display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: var(--cursor-click); border-radius: 12px; transition: transform 0.12s, opacity 0.12s; }
+.pb-tab .pb-tier { height: 100%; }
+.pb-tab:hover { transform: translateY(-2px); }
+.pb-tab.on .pb-tier { box-shadow: 0 0 0 3px var(--teal), 0 6px 16px rgba(28, 42, 51, 0.2); }
+.pb-tab.dim { opacity: 0.55; }
+.pb-tab.dim:hover { opacity: 0.85; }
+.pb-dots { display: flex; gap: 4px; margin-top: 8px; }
+.pb-dot { --pc: var(--muted); flex: 1; text-align: center; font-size: 16px; padding: 3px 0; border-radius: 6px; background: var(--pc); }
+.pb-dot.safe { --pc: #1d5e37; } .pb-dot.kept { --pc: var(--good); } .pb-dot.short { --pc: var(--warn); }
+.pb-dot.broken { --pc: var(--bad); } .pb-dot.far { --pc: #8a1f19; } .pb-dot.off { --pc: var(--line-2); }
+.pb-row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pb-row4 .pb-cell .pb-kind-name { margin-bottom: 4px; }
+.pb-row4 .pb-was { font-size: 12px; margin-top: 4px; }
+.pb-step-hint { margin: 10px 0 4px; }
 /* Boîtes de la Mafia (dialog({ dark: true })) : fond sombre, bord rouge du risque. */
 .dialog.dark { background: var(--shady); color: var(--shady-ink); border-color: var(--shady); border-top-color: var(--bad); }
 .dialog.dark h2 { color: var(--shady-gold); }
@@ -1492,6 +1621,17 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .council-card b { color: var(--ink); font-size: 15px; }
 .council-card:hover, .council-card:focus-visible { border-color: var(--navy); background: var(--paper); box-shadow: 0 4px 12px rgba(28, 42, 51, 0.15); }
 .scene-text { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
+/* Un concurrent agrandit sa flotte : la photo de son dirigeant épinglée sur le film, comme dans un dossier (main.js, choix du
+   propriétaire 2026-12-21). */
+.scene { position: relative; }
+.scene-pin {
+  position: absolute; right: -16px; top: 34px; z-index: 2; display: grid; justify-items: center; gap: 4px; padding: 10px 10px 8px;
+  background: var(--paper); border-radius: 2px; transform: rotate(3deg); pointer-events: none;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+.scene-clip { position: absolute; left: 50%; top: -10px; margin-left: -5px; width: 10px; height: 30px; border: 2.5px solid #9aa2ac; border-radius: 6px; }
+.scene-pin b { font-family: var(--stencil); font-size: 15px; letter-spacing: 0.02em; color: var(--ink); }
+.scene-pin small { margin-top: -3px; font-size: 12px; color: var(--ink-2); }
 /* Bas de la scène (choix du propriétaire, 2026-12-07) : les boutons du temps de la barre du haut à gauche (la scène ne
    relance plus le jeu d'elle-même), ses propres boutons à droite. */
 .scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
@@ -2349,15 +2489,125 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .camp-bar i { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
 .camp-hit { font-size: 12.5px; color: var(--ink-2); }
 .camp-report { font-size: 12.5px; color: var(--ink-2); }
-.war-moves { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.war-move.aim { border-color: var(--navy); }
-.war-why { color: var(--muted) !important; font-style: italic; }
+/* ---------- Le QG stratégique (ui/warroom.js) : une pièce à part, la grande table vue en biais, son plateau un écran
+   tactique bleu profond (ui/warroompx.js), et les papiers posés dessus, un peu couchés : défenses, télégrammes, dossiers des
+   concurrents, cinq cartes, la feuille d'ordre. Une seule marque de sélection : rempli d'ambre, texte encre (choix du
+   propriétaire, 2026-12-21 : « colorés, pas seulement contournés », puis pas de bleu près de l'écran). ---------- */
+.panel-table .panel-body { --war-pick: #f2b33d; --war-pick-edge: #a8700f; --war-pick-ink: #2a1a08; padding: 0; background-color: #1d1916; image-rendering: pixelated; }
+/* Derrière le sas qui s'ouvre, à l'entrée du QG (ui/warroom.js warEnter) : la pénombre de la pièce. */
+.war-wall { background: linear-gradient(#141210, #1d1916 55%, #241c18); }
+.war-table {
+  display: grid; gap: 12px; align-content: start; min-height: 100%; padding: var(--war-top, 40px) var(--war-x, 40px) 16px; image-rendering: auto;
+  transform: perspective(1800px) rotateX(12deg); transform-origin: 50% 70%;
+}
+.war-table > * { min-width: 0; }
+.war-paper, .war-defs, .war-slip, .war-order, .war-file, .war-card, .war-link {
+  box-shadow: 0 2px 0 rgba(20, 14, 8, 0.28), 0 6px 14px rgba(20, 14, 8, 0.32);
+}
+.war-paper { margin: 0; padding: 10px 14px; background: var(--paper); border-radius: 3px; }
+.war-lbl { font-size: 12px; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; }
+.war-top { display: flex; align-items: center; gap: 12px; }
+.war-top .grow { flex: 1; }
+.war-defs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 10px; background: var(--paper); border-radius: 3px; }
+.war-def { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.war-def small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.war-def:hover:not(:disabled) { border-color: var(--teal); }
+.war-def:disabled:not(.on) { opacity: 0.5; cursor: default; }
+.war-def.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); cursor: default; }
+.war-def.on small { color: rgba(42, 26, 8, 0.75); }
+/* Le bouton vers le Classement (et, au Classement, vers le QG) : une plaque de laiton, comme celle du Bureau. */
+.war-link {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; flex: none; cursor: pointer;
+  font-family: var(--stencil); font-size: 15px; letter-spacing: 0.03em; color: #2a1a0e;
+  background: linear-gradient(#f2d48c, #d7aa55 55%, #c3913e); border: 2px solid #5a4119; border-radius: 4px;
+}
+.war-link:hover { filter: brightness(1.08); }
+/* Ce qui vous vise : des télégrammes. */
+.war-slips { display: flex; flex-wrap: wrap; gap: 10px; }
+.war-slip { flex: 1 1 260px; padding: 8px 12px 9px 14px; background: #f4e7b8; border-left: 5px solid var(--bad); border-radius: 2px; font-size: 13px; transform: rotate(-0.5deg); }
+.war-slip b { display: block; font-family: var(--stencil); font-size: 14px; letter-spacing: 0.02em; }
+/* Les dossiers des concurrents, un trombone sur la photo du dirigeant. */
+.war-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.war-file {
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--ink); background: linear-gradient(#e9cf8f, #dfc07c); border: 0; border-radius: 3px 10px 3px 3px;
+}
+.war-file::before { content: ''; position: absolute; left: 10px; top: -7px; width: 64px; height: 9px; border-radius: 4px 4px 0 0; background: #e9cf8f; }
+.war-file:nth-child(2n) { transform: rotate(0.6deg); }
+.war-file:nth-child(3n) { transform: rotate(-0.5deg); }
+.war-file:hover { filter: brightness(1.04); }
+.war-file .leader-face, .war-flag { flex: none; }
+.war-flag { display: grid; place-items: center; width: 64px; height: 64px; background: var(--paper); border: 3px solid #8a6a3a; }
+.war-file-txt { display: grid; gap: 1px; min-width: 0; }
+.war-file-txt b { font-family: var(--stencil); font-size: 15px; letter-spacing: 0.02em; }
+.war-file-txt small { font-size: 12px; color: var(--ink-2); }
+.war-clip { position: absolute; left: 22px; top: 2px; width: 9px; height: 26px; border: 2px solid #9aa2ac; border-radius: 6px; z-index: 1; box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.25); }
+.war-file.on { background: var(--war-pick); color: var(--war-pick-ink); box-shadow: 0 0 0 2px var(--war-pick-edge), 0 6px 14px rgba(20, 14, 8, 0.32); transform: translateY(-3px); }
+.war-file.on::before { background: var(--war-pick); }
+.war-file.on .war-file-txt small { color: rgba(42, 26, 8, 0.8); }
+.war-stamp { position: absolute; right: 8px; bottom: 6px; padding: 1px 6px; border: 2px solid var(--bad); border-radius: 3px; color: var(--bad); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; transform: rotate(-6deg); background: rgba(251, 248, 241, 0.75); }
+/* Contre la cible : cinq cartes, puis la feuille d'ordre. */
+.war-desk { display: grid; gap: 12px; }
+.war-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.war-card {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 14px 10px 10px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--ink); border: 0; border-radius: 3px;
+  background: linear-gradient(transparent 0 7px, #d77a72 7px 8px, transparent 8px), repeating-linear-gradient(transparent 0 19px, #cfdbe4 19px 20px), #fbf8f1;
+}
+.war-card:nth-child(odd) { transform: rotate(-0.7deg); }
+.war-card:nth-child(even) { transform: rotate(0.5deg); }
+.war-card:hover:not(.on) { transform: translateY(-3px); }
+.war-card b { font-size: 14px; line-height: 1.2; }
+.war-card small { font-size: 12px; color: var(--ink-2); line-height: 1.3; }
+.war-card-ic { font-size: 22px; line-height: 1; }
+.war-card.aim:not(.on) { box-shadow: 0 0 0 2px var(--navy), 0 6px 14px rgba(20, 14, 8, 0.32); }
+.war-card.on { background: var(--war-pick); color: var(--war-pick-ink); box-shadow: 0 0 0 2px var(--war-pick-edge), 0 6px 14px rgba(20, 14, 8, 0.32); transform: translateY(-4px); }
+.war-card.on small { color: rgba(42, 26, 8, 0.82); }
+.war-why { font-style: italic; color: var(--muted) !important; }
+.war-card.on .war-why { color: rgba(42, 26, 8, 0.7) !important; }
+.war-order { display: grid; gap: 9px; padding: 12px 16px 12px; background: var(--paper); border-radius: 3px; }
+.war-order-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.war-order-head b { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.02em; }
+.war-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+.war-row > .warn-text { grid-column: 2; }
+.war-row .war-lbl { padding-top: 6px; }
+.war-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.war-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.war-chip small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.war-chip:hover:not(:disabled):not(.on) { border-color: var(--teal); }
+.war-chip:disabled:not(.on) { opacity: 0.45; cursor: default; }
+.war-chip.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); }
+.war-chip.on small { color: rgba(42, 26, 8, 0.75); }
+.war-lvl { cursor: default; }
 .war-res-list { display: grid; gap: 6px; }
 .war-res { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-.war-res .camp-step { min-width: 210px; }
+.war-res .war-chip { min-width: 230px; }
 .war-res.partner { opacity: 0.8; }
-.war-pick, .war-partner select, .war select { font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--paper); color: var(--ink); }
+.war-pick, .war-partner select, .war-order select { font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--paper); color: var(--ink); }
 .war-partner { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.war-run { padding: 6px 10px; border-left: 4px solid var(--navy); background: var(--paper-2); border-radius: 2px; }
+.war-go { display: flex; align-items: center; gap: 14px; padding-top: 9px; border-top: 1px dashed var(--line-2); }
+.war-go .grow { flex: 1; min-width: 0; }
+/* Lancer : un coup de tampon rouge. */
+.war-launch { padding: 9px 20px; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: #fff7ee; background: #a8322a; border: 2px solid #6e1e18; border-radius: 4px; box-shadow: 0 2px 0 #5a1812; }
+.war-launch:hover:not(:disabled) { background: #b83a30; }
+.war-launch:disabled { background: #b9aea0; border-color: #9a8f82; box-shadow: none; }
+.war-foot { font-size: 11.5px; }
+/* ---------- Classement de la médaille 🚩 (ui/rivals.js rankingTab) : portraits, puis les portes du rachat ---------- */
+.rank-top { display: flex; align-items: center; gap: 12px; }
+.rank-top .grow { flex: 1; min-width: 0; }
+.rank-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
+.rank-card.mine { border-color: var(--green); background: #eef5ec; }
+.rank-card.out { opacity: 0.6; }
+.rank-head { display: flex; align-items: center; gap: 12px; }
+.rank-head .grow { min-width: 0; display: grid; gap: 2px; }
+.rank-head .rank { font-family: var(--stencil); font-size: 22px; min-width: 22px; text-align: center; color: var(--ink-2); }
+.rank-flag { display: grid; place-items: center; flex: none; width: 72px; height: 72px; background: var(--paper); border: 3px solid #8a6a3a; box-sizing: border-box; }
+.rank-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rank-name b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.02em; }
+.rank-name .badge-wrap { line-height: 0; }
+.rank-leader { font-size: 13px; }
+.rank-worth { font-size: 17px; font-variant-numeric: tabular-nums; align-self: flex-start; padding-top: 4px; }
 .war-lvl { cursor: default; }
 .war-def { cursor: default; gap: 6px; }
 .war-def .btn { align-self: flex-start; margin-top: 4px; }
@@ -2769,7 +3019,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .leader-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .leader-face { display: block; flex: none; image-rendering: pixelated; }
 .slot-leader { grid-column: 1 / -1; padding: 0 4px; }
-.rival-leader { padding: 6px 8px; border-radius: 8px; background: var(--paper); }
 .slot .leader-pick { width: 100%; }
 
 /* ---------- La une de la partie (ui/chronicle.js) ----------

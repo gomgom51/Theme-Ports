@@ -333,6 +333,7 @@ export function warForecast(state, byId, plan) {
 }
 // L'effet en une phrase (écran et notes).
 export function effectText(state, f, move, tg) {
+  if (!f.n) return 'Rien pour l\'instant : choisissez ce que vous payez.'; // aucune ressource cochée
   if (!f.level) return 'Rien : sa défense l\'arrête.';
   if (move === 'contester') return f.record ? `Enquête sur « ${RECORDS[f.record].name} » : ${f.proof}. Son compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : 'Aucun record à contester.';
   if (move === 'doute') {

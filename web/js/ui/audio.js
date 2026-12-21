@@ -89,6 +89,10 @@ const SAMPLES = {
   // L'enveloppe d'une cargaison noire (ui/parcelpay.js) : la compteuse de billets (« 100 bank notes counted on loose
   // note counter », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-10), puis la caisse.
   count: 'sons/billets-comptes.mp3',
+  // On entre au QG stratégique depuis un autre onglet du Bureau : la porte du sas se déverrouille et s'ouvre, 1,7 s (le
+  // deuxième son de « starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja,
+  // Freesound n° 813566, CC BY 4.0, fourni par Clement, 2026-12-21 ; crédité au générique).
+  airlock: 'sons/qg-sas.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -485,6 +489,8 @@ export class AudioManager {
       this.playSample('burn', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'count') {
       this.playSample('count', { gain: 0.7, fadeOut: 0.1 });
+    } else if (name === 'airlock') {
+      this.playSample('airlock', { gain: 0.7, fadeOut: 0.15 });
     } else if (name === 'secret') {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {

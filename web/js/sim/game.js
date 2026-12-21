@@ -150,7 +150,7 @@ export function newGame(opts, ctx) {
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
-      advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Max, choisi pour de bon après le premier contrat encaissé
+      advisor: c.human ? newAdvisor() : null, // conseiller (sim/advisors.js) : Petruța, choisi pour de bon après le premier contrat encaissé
     });
   });
   for (const c of state.companies) c.pact = newPact(state, c); // pacte des actionnaires (sim/pact.js) : la charte de l'an 1

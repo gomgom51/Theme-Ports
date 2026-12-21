@@ -3,7 +3,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
-import { skillDefence, crewFight, crewWire, pointsEarned, xpCap, XP_STEPS } from './crew.js';
+import { skillDefence, crewFight, lookout, pointsEarned, xpCap, XP_STEPS } from './crew.js';
 import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
 import { START_YEAR } from './util.js';
 import { defectBurn } from './defects.js';
@@ -11,12 +11,9 @@ import { money } from './format.js';
 
 const fail = (msg) => ({ ok: false, msg });
 export const hasEquip = (ship, id) => !!ship?.equipment?.includes(id);
-// Barbelés à bord : ceux de la protection anti-pirates (installée au chantier), ou posés par des combattants (sim/crew.js
-// crewWire, niveau 2) ; crewWired : seulement ceux des combattants.
-const wireFitted = (ship) => (ship?.equipment || []).some((id) => EQUIPMENT[id]?.wire);
-export const crewWired = (ship) => crewWire(ship) && !wireFitted(ship);
-export const wired = (ship) => wireFitted(ship) || crewWire(ship);
-const WIRE_DEFENCE = 1; // les barbelés des combattants comptent comme ceux de la protection
+// Barbelés à bord : ceux de la protection anti-pirates, installée au chantier (les combattants n'en posent plus depuis
+// 2026-12-21 : leurs vigies aident à l'approche, sim/crew.js lookout).
+export const wired = (ship) => (ship?.equipment || []).some((id) => EQUIPMENT[id]?.wire);
 // Produit des multiplicateurs d'un effet sur tous les équipements installés.
 export function equipMod(ship, key) {
   let m = 1;
@@ -30,11 +27,10 @@ export const burnMod = (ship) => equipMod(ship, 'burn') * techBurn(ship) * defec
 const gearOpensAt = (id) => { const f = EQUIPMENT[id]?.from; if (!f) return 0; const [y, mo, d] = f.split('-').map(Number); return (Date.UTC(y, mo - 1, d) - Date.UTC(START_YEAR, 0, 1)) / 3600e3; };
 export const gearOpen = (state, id) => state.t >= gearOpensAt(id);
 export const FUTURE_GEAR = Object.keys(EQUIPMENT).filter((id) => EQUIPMENT[id].from);
-// Points de défense contre un abordage : équipements, plus un peu pour un équipage aguerri.
+// Points de défense contre un abordage : équipements, plus un peu pour un équipage aguerri, et les vigies des combattants.
 export function defence(ship) {
-  let d = crewFight(ship) + skillDefence(ship); // l'équipage et ses combattants
+  let d = crewFight(ship) + skillDefence(ship) + lookout(ship); // l'équipage et ses combattants
   for (const id of ship.equipment || []) d += EQUIPMENT[id]?.defence || 0;
-  if (crewWired(ship)) d += WIRE_DEFENCE; // barbelés posés par les combattants
   return d;
 }
 export const hasCitadel = (ship) => (ship.equipment || []).some((id) => EQUIPMENT[id]?.citadel);

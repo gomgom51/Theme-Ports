@@ -3,6 +3,70 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.060
+
+The War room gets its own room, the buyouts move to the Classement, the shareholders' screen becomes readable, Max and
+Petruța swap roles, and the broker alert gets a real menu. **Not balance-tested**: the Combattants' level 2 changes a
+defence number (lookouts +2 at the approach) that no simulation has measured; everything else is interface, art and
+lines.
+
+### Changes
+
+- **War room (« QG stratégique »):** still a tab of the Office, but now its own room seen from the long side of a big
+  table whose top is a deep-blue tactical screen (grid, radar sweep, your units in cyan, each rival as a diamond in its
+  colour, a front line). Four big-port clocks on the wall; floor, panelling and chairs follow the office level, and the
+  room goes dark while you are blacklisted. Defences, telegrams, rival files with the leader's portrait, the five moves
+  and the order sheet lie on the screen as papers. Coming in from another Office tab, the office splits like airlock
+  doors on a new sound and the room lights up (opened from a toast or an alert, it just appears). Selected cards,
+  files and chips now fill amber instead of an outline.
+- **Buyouts and claims move to 🚩 → Classement,** which now shows every company with its leader's portrait (or flag).
+  Brass buttons link the Classement and the War room both ways; alerts, toasts and advisors point to the new place.
+- **A rival buys a ship:** the computer leader's photo is pinned on the film, and a line says how big its fleet is now
+  (« 🚢 Sa flotte compte maintenant N navires. »).
+- **Shareholders' screen:** each promise shows its number in money first (« 2,93 M$ de bénéfice du 1er juillet au 30
+  juin », « 704 k$ versés à la réunion »), inside its level's pill, with one coloured tag for what last year would have
+  got: sûr, à portée, à la limite, risqué, très risqué. The level headers darken from prudent to bold and show the ships
+  at stake as pictures. At the June meeting you pick the level first, then the promise (« Tout le tableau » shows the
+  whole grid). « juste » is now « à la limite » everywhere.
+- **Follow your promise all year:** a card in Office → Actionnaires (on track, borderline or behind, with what is left
+  per month), a permanent line in the important notifications, and a pill under the date in the top bar showing the
+  promise and how far you are; a click opens the Office tab.
+- **Max and Petruța swap roles.** Max Mako « le Requin » now guides « Seul maître à bord » (buying rivals, promising
+  buyouts to the shareholders), in his pushy broker voice. Petruța « DG » now guides « Le plus riche », is the default
+  advisor and presents the guided tour. Each road keeps its stages and goals; only the lines change.
+- **Broker alert:** the ship list becomes a menu in the game's style: the categories on the left, their ships from
+  smallest to biggest with their picture, how many you already own (« · N dans votre flotte ») and how many are for
+  sale now. The first row of each category, « Tous les … », sets the alert on the whole category.
+- **Combattants, level 2:** armed lookouts give +2 in the approach phase on every voyage, on top of the anti-piracy
+  protection and hired guards (« vigies +2 à l'approche » on the ship sheet, 🔭 on the departure's pirate line and in
+  the battle report). Against an ordinary Aden attack at 14 kn: protection alone goes from 53 % to 69 % repelled,
+  protection with guards from 89 % to 92 %; with no protection, 53 % to 51 %. Levels 1 and 3 are unchanged.
+- **Ship sheet, Escale and Chantier:** the tab opens at once on the side view, and a slow harbour mist crosses to the
+  bow view once it is drawn (a little under 3 s; no mist with animations off).
+- **Credits:** the War room's airlock sound is by Artninja (Freesound, CC BY 4.0), credited in the end credits.
+
+### Bug fixes
+
+- **The Escale and Chantier tabs froze for a quarter to half a second** when they opened, and again after the ship
+  docked, sailed, loaded or unloaded. Cause: the bow picture was drawn on the page, which waited for it. Guard: it is
+  drawn in a background worker (`ui/shipbow-worker.js`); if the worker fails, the page draws it as before.
+- **Combattants level 2 added nothing once the anti-piracy protection was fitted** (and said the crew put up razor
+  wire). Cause: the separate razor wire was folded into the protection in v0.043, and the crew's wire only counted on a
+  ship without it. Guard: level 2 is now the lookouts, a bonus of its own (`lookout` in `sim/crew.js`).
+- **During the year-1 meeting, Office → Actionnaires said « Fin juin 2028, le conseil se présente ».** Cause: the tab
+  read the next meeting's year while the current one was still open. Guard: while a meeting waits, the tab shows that
+  meeting's own grid.
+- **War room: with nothing ticked, the effect read « Rien : sa défense l'arrête ».** It now reads « Rien pour
+  l'instant : choisissez ce que vous payez. »
+- **Petruța's rail label said « Votre conseiller ».** It now reads « Votre conseillère ».
+
+### Saves
+
+- Save format 11: the advisor ids `max` and `petruta` swap, so a game in progress keeps the victory its advisor aimed
+  at (only the face changes; lines already in the log keep the face that said them). Pre-0.046 Zafir saves now go to
+  Max (domination). Broker alerts on a whole category are new; older alerts load unchanged. A v0.059 save
+  (`tests/saves/v10-bundle59`) is checked on every test run.
+
 ## v0.059
 
 A newspaper for the end of the game, one victory % with an estimate of the time left, and smarter computer players on

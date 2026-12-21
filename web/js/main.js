@@ -45,7 +45,7 @@ import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/votescene.js';
 import { hurricaneWindow } from './ui/hurricane.js';
-import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms } from './ui/pact.js';
+import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
@@ -70,6 +70,8 @@ import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 import { councilDialog } from './ui/council.js';
+import { leaderPortrait } from './ui/leaders.js';
+import { LEADER_ROSTER } from './data/leaders.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -283,6 +285,7 @@ function renderPanel() {
   let tabId = p.tab || def.tab || (tabs ? tabs[0][0] : null);
   if (tabs && !tabs.some((t) => t[0] === tabId)) tabId = tabs[0][0];
   p.shownTab = tabId; // pour revenir sur le même onglet
+  const viaTab = !!p.viaTab; p.viaTab = false; // venu d'un clic sur un onglet du même panneau (l'entrée du QG stratégique)
   const key = `${p.type}:${p.id}:${tabId}`;
   // Champ en cours de saisie (recherche) : on le retrouve après le rafraîchissement, curseur compris.
   const typing = document.activeElement?.closest?.('#panel') && document.activeElement.dataset?.focusKey ? { k: document.activeElement.dataset.focusKey, a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd } : null;
@@ -299,7 +302,8 @@ function renderPanel() {
   if (def.top) body.append(def.top);
   const content = tabs ? tabs.find((t) => t[0] === tabId)[2]() : def.body;
   // Panneau à décor (le Bureau) : le contenu est une feuille posée devant la pièce.
-  if (content) body.append(def.room ? h('div.panel-sheet', [content]) : content);
+  // Le QG stratégique (def.table) : pas de feuille, ses papiers se posent sur la grande table.
+  if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
     h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
@@ -313,7 +317,7 @@ function renderPanel() {
     // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
       'data-tab': id, role: 'tab', class: [id === tabId ? 'active' : '', opt?.off ? 'off' : ''].filter(Boolean).join(' '), 'aria-selected': id === tabId ? 'true' : 'false',
-      title: opt?.title || null, onclick: () => app.openTab(id),
+      title: opt?.title || null, onclick: () => { app.ui.panel.viaTab = true; app.openTab(id); }, // un clic sur l'onglet : son entrée peut jouer (warEnter)
     }, label))) : null,
     body,
   ].filter(Boolean));
@@ -322,6 +326,7 @@ function renderPanel() {
   panelEl.dataset.tab = curTab;
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
+  panelEl.classList.toggle('panel-table', !!def.table);
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
@@ -331,7 +336,8 @@ function renderPanel() {
   if (motion === 'in' || (motion === 'swap' && outMs >= 0)) gripAfter(drawerIn(panelEl, Math.max(0, outMs))?.finished);
   else if (motion === 'tab' && tabs) {
     const ix = (id) => tabs.findIndex((t) => t[0] === id);
-    wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
+    // Un onglet qui a son entrée à lui (le QG stratégique, ui/warroom.js warEnter) la joue à la place du balayage.
+    if (!(viaTab && def.enterTab?.(panelEl, oldBody, body, oldScroll))) wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
     slideTabLine(panelEl.querySelector('.tabs'), prevTab, curTab);
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);
@@ -587,6 +593,7 @@ function updateHud() {
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
+  paintHudPact(app, c); // la promesse aux actionnaires sous la date (ui/pact.js)
   paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
@@ -998,7 +1005,7 @@ function handleNotes(notes) {
     // Pacte des actionnaires (sim/pact.js) : le conseil se présente (an 1), la réunion de fin juin (verdict, dédommagement,
     // promesse) ; le temps s'arrête pour elles. La lettre du conseil (promesse en retard) et la réunion close sans réponse :
     // un mot, et l'onglet Bureau → Actionnaires à portée de main.
-    // Réunion de fin juin : le film du verdict (tenue, juste, rompue), ou à la première (an 1) celui où le conseil se
+    // Réunion de fin juin : le film du verdict (tenue, à la limite, rompue), ou à la première (an 1) celui où le conseil se
     // présente ; la fenêtre du choix, puis le chèque s'il y en a un et le tampon sur la promesse choisie. « Plus tard » :
     // la promesse reste à choisir, au Bureau, jusqu'à la date dite.
     if (n.kind === 'pactMeeting') {
@@ -1122,7 +1129,13 @@ function handleNotes(notes) {
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
       // Sans la scène : rien de plus, la nouvelle va dans le journal (ui/newspaper.js, losange sur son bouton).
-      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      // Son dirigeant (sim/leaders.js) : sa photo épinglée sur le film, comme dans un dossier (choix du propriétaire, 2026-12-21).
+      const L = rival?.ai?.leader ? LEADER_ROSTER[rival.ai.leader.id] : null;
+      const pin = L ? h('div.scene-pin', { 'aria-hidden': 'true' }, [h('span.scene-clip'), leaderPortrait(rival.ai.leader.id, 132), h('b', L.name), h('small', `« ${L.nick} »`)]) : null;
+      // Combien de navires il a maintenant, compté à l'écran (demande du propriétaire, 2026-12-21).
+      const fleet = rival ? shipsOf(app.state, rival.id).length : 0;
+      const count = fleet ? h('p.scene-fleet', `🚢 Sa flotte compte maintenant ${fleet} navire${fleet > 1 ? 's' : ''}.`) : null;
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), count, mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
@@ -1179,18 +1192,18 @@ function handleNotes(notes) {
     }
     if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'breakClaim') { // une créance déposée sur votre compagnie : 30 jours pour repasser sous votre limite (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'takeoverRisk') {
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1287,7 +1300,7 @@ function handleNotes(notes) {
     // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
     if (n.kind === 'threat' && n.warId != null) {
       const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1541,7 +1554,7 @@ app.newGame = (opts) => {
     dialog({
       title: 'Bienvenue, armateur !',
       body: h('div', [
-        guideWelcome(), // Max présente la visite dès la première minute (choix du propriétaire 2026-12-12)
+        guideWelcome(), // Petruța présente la visite dès la première minute (choix du propriétaire 2026-12-12 pour Max, 2026-12-21 pour elle)
         h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
         h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
         hardcoreLine(state),

@@ -10,8 +10,8 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
-import { PACT, progress, provision, gapText, missText, pactRoom, cutShare } from '../sim/pact.js';
-import { provisionLine } from './pact.js';
+import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare } from '../sim/pact.js';
+import { provisionLine, trackText, trackTag } from './pact.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
 import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
@@ -165,14 +165,18 @@ export function computeAlerts(state, ctx, companyId) {
     add('urgent', '💼', `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}, sinon aucune promesse cette année.`,
       { panel: 'office', tab: 'actionnaires' }, ['Réunion des actionnaires', `promesse à choisir avant le ${date(P.open.until, true)}`]);
   } else if (P?.kind) {
-    const p = progress(state, company), m = dateOf(state.t).getUTCMonth();
+    const m = dateOf(state.t).getUTCMonth();
     const v = m >= PACT.provide && m < PACT.month ? provision(state, company) : null;
     if (v && (v.kind === 'dividend' || v.save)) {
       add(v.cash < v.pay ? 'urgent' : 'watch', '💼', provisionLine(v), { panel: 'office', tab: 'actionnaires' },
         ['Réunion de fin juin', v.kind === 'dividend' ? `gardez ${money(v.pay)}` : `prévoir ${money(v.pay)}`]);
-    } else if (p.behind && p.elapsed >= 0.5) {
-      add(p.elapsed >= 0.75 ? 'urgent' : 'watch', '💼', `Promesse aux actionnaires en retard : ${gapText(p)}. ${missText(company)}`,
-        { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', gapText(p)]);
+    } else {
+      // Toute l'année, la promesse et ce qu'il reste à faire (choix du propriétaire 2026-12-21) : une information tant
+      // qu'elle est en bonne voie, à surveiller si elle s.annonce à la limite, urgente en retard dans le dernier trimestre.
+      const t = track(state, company), [now, todo] = trackText(t);
+      add(t.tone === 'kept' ? 'info' : t.tone === 'short' || t.elapsed < 0.75 ? 'watch' : 'urgent', '💼',
+        `Promesse aux actionnaires (${KIND_NAMES[P.kind]}), ${trackTag(t)} : ${now}, ${todo}.${t.tone === 'kept' ? '' : ` ${missText(company)}`}`,
+        { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', `${trackTag(t)} · ${now}`]);
     }
   }
   const over = P ? shipsOf(state, companyId).length - pactRoom(company) : 0;
@@ -341,35 +345,35 @@ export function computeAlerts(state, ctx, companyId) {
     const best = Math.max(0, ...buyers.map((o) => takeoverOdds(state, o, company, TAKEOVER.offerMax).p));
     if (buyers.length) add('watch', '🤝', buyers.length > 1
       ? `${buyers.map((o) => o.name).join(', ')} pourraient faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances au plus. Pour leur échapper : grandir plus vite qu'eux ; votre réputation retient vos actionnaires.`
-      : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
-    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+      : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
+    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
   }
   // Votre offre sur un concurrent, en attente du vote de ses actionnaires ; en rouge si elle ne tient plus (règle n° 1).
   const mine = ownBid(state, companyId);
   if (mine) {
     const tg = state.companies[mine.target], day = date(mine.until, true), odds = oddsText(mine.odds ?? 1);
     const chk = canTakeover(state, companyId, mine.target, { ignoreBid: mine.id, offer: mine.offer, feePaid: true });
-    if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
-    else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
+    if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
+    else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
   }
   // Briser (« Seul maître à bord », sim/takeover.js) : une créance déposée sur vous, ou votre dette qui ouvre la porte à
   // celui qui a le plus dépensé contre vous (règle n° 1 : le risque, la conséquence et comment l'éviter, avant).
   const claim = breakOf(state, companyId); // credit : la limite de crédit, lue plus haut
   if (claim) {
     const by = state.companies[claim.by], day = date(claim.until, true);
-    add('urgent', '🚩', `${by.name} a déposé une créance sur votre compagnie : ramenez votre dette (${money(company.debt)}) sous votre limite de crédit (${money(credit)}) d'ici le ${day}, sinon vos créanciers vous cèdent à ${by.name} et la partie est finie.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [by.name, `créance · échéance le ${day}`]);
+    add('urgent', '🚩', `${by.name} a déposé une créance sur votre compagnie : ramenez votre dette (${money(company.debt)}) sous votre limite de crédit (${money(credit)}) d'ici le ${day}, sinon vos créanciers vous cèdent à ${by.name} et la partie est finie.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [by.name, `créance · échéance le ${day}`]);
   } else {
     const top = breakerOf(state, company);
     const able = top && mayBuy(top.c) && levelOf(top.c) >= TAKEOVER.minLevel;
-    if (able && overLimit(state, company)) add('urgent', '🚩', `Votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, peut déposer une créance et reprendre votre compagnie ${BREAK.graceDays} jours plus tard. Pour l'éviter : rembourser sous votre limite.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [top.c.name, 'peut vous briser']);
-    else if (able && company.debt > BREAK.watch * credit) add('watch', '🚩', `Votre dette atteint ${pctOf(company.debt / Math.max(1, credit))} de votre limite de crédit : au-delà, ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, pourrait vous briser. Pour l'éviter : rembourser, ou ne plus emprunter.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [top.c.name, `dette à ${pctOf(company.debt / Math.max(1, credit))} de la limite`]);
+    if (able && overLimit(state, company)) add('urgent', '🚩', `Votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, peut déposer une créance et reprendre votre compagnie ${BREAK.graceDays} jours plus tard. Pour l'éviter : rembourser sous votre limite.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [top.c.name, 'peut vous briser']);
+    else if (able && company.debt > BREAK.watch * credit) add('watch', '🚩', `Votre dette atteint ${pctOf(company.debt / Math.max(1, credit))} de votre limite de crédit : au-delà, ${top.c.name}, qui a dépensé ${money(top.cost)} contre vous en un an, pourrait vous briser. Pour l'éviter : rembourser, ou ne plus emprunter.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [top.c.name, `dette à ${pctOf(company.debt / Math.max(1, credit))} de la limite`]);
   }
   const myClaim = ownBreak(state, companyId);
   if (myClaim) {
     const tg = state.companies[myClaim.target], day = date(myClaim.until, true);
     const chk = canBreak(state, companyId, myClaim.target, { ignore: myClaim.id, due: true });
-    if (chk.ok) add('info', '🚩', `Votre créance sur ${tg.name} : si sa dette reste au-dessus de sa limite jusqu'au ${day}, ses créanciers vous la cèdent pour ${money(chk.price)}.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `créance · échéance le ${day}`]);
-    else add('urgent', '🚩', `Votre créance sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le ${day}, elle tombera.`, { panel: 'victory', id: 'domination', tab: 'concurrents' }, [tg.name, `créance · échéance le ${day}`]);
+    if (chk.ok) add('info', '🚩', `Votre créance sur ${tg.name} : si sa dette reste au-dessus de sa limite jusqu'au ${day}, ses créanciers vous la cèdent pour ${money(chk.price)}.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `créance · échéance le ${day}`]);
+    else add('urgent', '🚩', `Votre créance sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le ${day}, elle tombera.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `créance · échéance le ${day}`]);
   }
   // Les pirates d'une compagnie démantelée chassent vos navires (sim/takeover.js DISMANTLE).
   if (company.pirateHunt) {

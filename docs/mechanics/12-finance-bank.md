@@ -192,7 +192,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   (`holdFrom`); dividend 3 / 6 / 10 % of the assets, paid from cash at the meeting (a distribution, outside the books,
   like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
   `sim/honours.js`: a deed or misdeed 1, a record 2).
-- **Verdicts** (`gradeOf`, `outcome`): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
+- **Verdicts** (`gradeOf`, `outcome`; on screen `GRADE_NAMES` « tenue », « à la limite », « rompue »: « à la limite »
+  since 2026-12-21, owner: « "juste" in french is not the best term. What you mean is "a la limite" »; English
+  « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
   (`PACT.short`), or one honour short, or within 5 points of the reputation to hold: the limits stand, the next pact gives
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
   to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
@@ -213,14 +215,43 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **The bank ceiling is hard**: past it the bank stops lending (nothing is called in, nothing is seized).
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
-- **Warnings** (rule 1): the « risqué » tag on every promise the year just closed would not have kept (`risky`, from
-  `yearStats`: a year shorter than twelve booked months, the first one from January to June or the Office preview during
-  the year, is carried to twelve months at the same pace for profit, reputation points and honours; last year's profit
-  and cash as a share of today's assets, the base of the new promise; until v0.053 the
-  profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit promise
-  as safe when it wasn't); board letters at 6 and 3 months before the meeting when the promise is behind
-  (`PACT.letters`, note `pactLetter`, letter film); a line in the important notifications (`ui/alerts.js`) once half the
-  year is gone and the promise is behind, while a meeting waits for an answer, and while the fleet is past the limit.
+- **Warnings** (rule 1). *The promise grid* (`optionsTable` / `promiseTile` in `ui/pact.js`, the meeting window and
+  Office → Actionnaires when no promise runs; owner 2026-12-21: « looks more as an excel spread sheet », « no colors
+  helping understanding what should i choose »). The meeting window shows it level first (`stepPicker`, owner's pick
+  2026-12-21): « 1. Choisissez votre palier », the three tiers as tabs, each with its four promises as coloured dots, then
+  « 2. Votre promesse » with the chosen tier's four tiles; « Tout le tableau » switches to the whole grid and back. The
+  Office tab shows the whole grid. One tile per kind × tier, the promised number first and in money (« 2,93
+  M$ de bénéfice du 1er juillet au 30 juin (25 % de vos actifs) », « 704 k$ versés à la réunion de fin juin »), inside a
+  pill in its tier's colour; the row says what the year did, in money for profit and dividend (« cet exercice : 5,90 M$
+  de bénéfice »). Each tile is plain, with one coloured tag for what the year would have got (owner 2026-12-21: « remove
+  the coloring indeed, and keep only the tag », « The gauge as well »: no tinted tile, no gauge; the level tabs show
+  the four tags as coloured chips) (`lastYear` in `sim/pact.js`, the verdict's own
+  thresholds; `toneOf` in `ui/pact.js`): « sûr » at `SAFE` 1.5 × the goal or more (one honour or `holdShort` points more;
+  for the dividend, net cash must cover 1.5 × too), « à portée » kept, « à la limite » short, « risqué » broken, « très
+  risqué » under `FAR` 40 % (two honours short, twice `holdShort` points). The year read is the closed one at the
+  meeting, the current one carried to twelve months in the Office tab, whose amounts are worked out on today's assets
+  (« montant d'aujourd'hui ») until the meeting fixes them; while a meeting waits, the tab shows the meeting's own grid.
+  The tier columns get darker from prudent to bold (owner: « showing the risk by using contrast between the 3 columns »):
+  pale blue, blue, night blue with gold, with the ships as pictures (the new ones bright) and « en jeu : N navires », the
+  ships a broken promise takes back. `yearStats`: a year shorter than twelve booked months (the first one from January
+  to June, the Office preview during the year) is carried to twelve months at the same pace for profit, reputation
+  points and honours; last year's profit and cash as a share of today's assets, the base of the new promise (until
+  v0.053 the profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit
+  promise as safe when it wasn't). Computer players still read `risky` (= not kept), unchanged.
+  *Following the promise all year* (owner 2026-12-21: « How can i follow up on this promise all year round? »; `track` in
+  `sim/pact.js`, `promiseCard` / `trackText` in `ui/pact.js`): Office → Actionnaires shows the promise card, tinted « en
+  bonne voie » / « à la limite » / « en retard » (at the year's pace; the dividend against today's cash, amber until
+  March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
+  environ 39 k$ par mois »). The same line stays in the important notifications all year (`ui/alerts.js`: information
+  while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
+  set aside from March for a money promise. And a pill under the date in the top bar (`paintHudPact` in `ui/pact.js`,
+  `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
+  date is to know: what did i chose? and how far from it I am »): on the left the kind and tier in the tier's colours
+  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 2,93 M$ »), filled
+  green, amber or red like the card; while a meeting waits, « 💼 Promesse à choisir » in red; a click opens Office →
+  Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
+  behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
+  an answer and a fleet past the limit.
 - **What the meeting will cost** (owner's ask 2026-12-19, "a warning in march estimating how much the players will have
   to pay. So the player knows how to provision"; `provision` in `sim/pact.js`): for a profit or dividend promise only
   (respect and honours can't be bought), the dividend against today's cash, or the profit carried to twelve months at
@@ -278,6 +309,14 @@ above say how the code does it). Keep them up to date with the code like the res
   will still work, but i think it's fine"); two shorts in a row = broken; no revising a promise ("NO. Player need to play
   safely. Warn them. Present the shareholders as a stiff organization."); the shadow lender keeps the old rule; soft
   limit (the cut), hard bank ceiling.
+- Shareholders' screen (owner 2026-12-21, thread « Make the shareholders screen clearer »): coloured tiles (picked over a
+  gauge per promise), money before percentages, the dividend written as an amount (« 608K$ if it was now »), a profit
+  promise said as the profit to make from 1 July to 30 June (« Should i make a profit of 2,53M$? »), contrast between
+  the three tiers, plain tiles with the risk tag only (no tint, no gauge), the meeting showing the level first, then the promise, with the whole table one click away (« selecting
+  the level first, and then the type after, and allowing players to go back and forth, or see the full table », picked
+  over the table alone), each promised number in its tier's pill (« the "+15 stars" in Audacieux would be written with dark
+  blue background and gold text »), « à la limite » for the short verdict, the promise followed all year, and shown under the date in the top bar
+  (« what did i chose? and how far from it I am »).
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.

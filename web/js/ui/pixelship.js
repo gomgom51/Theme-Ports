@@ -197,6 +197,15 @@ function loadLogo(id) {
   img.onerror = () => logoAlpha.set(id, null);
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+// L'alpha 64 × 64 d'un emblème, lu ici (la page a des images) et passé au travailleur de la vue de l'avant, qui n'en a
+// pas (shipbow-worker.js) : null tant qu'il se charge.
+export function emblemAlpha(id) {
+  const a = logoAlpha.get(id);
+  if (a instanceof Uint8Array) return a;
+  loadLogo(id);
+  return null;
+}
+export function setEmblemAlpha(id, a) { if (!(logoAlpha.get(id) instanceof Uint8Array)) logoAlpha.set(id, a); }
 const maskCache = new Map();
 // Masque (lignes de booléens) qui tient dans wMax × hMax en gardant les proportions du dessin (aussi shipbow.js).
 export function emblemMask(id, wMax, hMax) {
@@ -1436,7 +1445,8 @@ function cssScale(st, w) {
   return w >= 400 ? 2 : 1;
 }
 const cache = new Map(); // rendus fixes déjà calculés (les panneaux se redessinent souvent)
-// Maquettes des autres vues gardées entre deux ouvertures d'onglet (200 à 500 ms à refaire) : les dernières seulement.
+// Maquettes des autres vues gardées pour le grand cadre animé (200 à 500 ms à refaire) : les dernières seulement. Les
+// images fixes d'une vue qui a un travailleur se dessinent hors de la page (offPage, plus bas).
 const viewBuilds = new Map();
 function viewBuild(key, make) {
   let S = viewBuilds.get(key);
@@ -1455,7 +1465,8 @@ const esc = (t) => String(t).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&g
 const backdrops = new Map();
 export function registerBackdrop(name, fn) { backdrops.set(name, fn); }
 // Autres vues du navire à la place du profil (shipbow.js : vu de l'avant, à quai ou en mer) :
-// nom → { build(typeId, o), frame(S, t) : une image entière, maxW : largeur maximale du dessin }.
+// nom → { build(typeId, o), frame(S, t) : une image entière, maxW : largeur maximale du dessin, worker : URL d'un module
+// qui calcule l'image fixe hors de la page, veil : { phase(ms, ready), draw(img, ph, t) } le passage depuis le profil }.
 const views = new Map();
 export function registerView(name, v) { views.set(name, v); }
 
@@ -1466,21 +1477,43 @@ export function pixelShipMarkup(typeId, o) {
   return `<span class="ship-art px-ship${o.room ? ' room' : ''}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ''} data-px="${esc(JSON.stringify(data))}"></span>`;
 }
 
+// Taille du dessin dans un cadre de w × h px CSS : pixels d'écran par pixel du dessin (dev), largeur et hauteur. Autre vue
+// (vu de l'avant) : pixels fins, un pixel d'écran par pixel du dessin, plafonné à vw.maxW de large ; en gros pixels, la
+// taille du profil et un plafond deux fois plus bas.
+function gridOf(w, h, dpr, st, vw) {
+  const chunky = st === 'chunky';
+  const dev = vw ? Math.max(1, chunky ? Math.round(cssScale(st, w) * dpr) : 1, Math.ceil((w * dpr) / (chunky ? vw.maxW / 2 : vw.maxW)))
+    : Math.max(1, Math.round(cssScale(st, w) * dpr));
+  return { dev, W: Math.ceil((w * dpr) / dev), H: Math.ceil((h * dpr) / dev) };
+}
+// Pose un canevas à la taille de son dessin, centré dans le cadre, sur des pixels d'écran entiers.
+function fit(cv, el, G, dpr) {
+  if (cv.width !== G.W || cv.height !== G.H) { cv.width = G.W; cv.height = G.H; }
+  const w = el.clientWidth, h = el.clientHeight, cssW = (G.W * G.dev) / dpr, cssH = (G.H * G.dev) / dpr;
+  cv.style.width = `${cssW}px`; cv.style.height = `${cssH}px`;
+  cv.style.left = `${Math.round(((w - cssW) / 2) * dpr) / dpr}px`; cv.style.top = `${Math.round(((h - cssH) / 2) * dpr) / dpr}px`;
+}
+// Une image fixe, gardée parmi les CACHE_MAX dernières.
+function still(key, make) {
+  let img = cache.get(key);
+  if (img) { cache.delete(key); cache.set(key, img); return img; }
+  img = make();
+  cache.set(key, img);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return img;
+}
+const keyOf = (st, data, o, G, sky, v) => `${st}|${data.t}|${data.l}|${o.wear}|${o.dmg}|${data.c}|${data.g}|${data.n}|${data.s}|${G.W}x${G.H}|${sky}|${data.r || ''}|${v}|${data.p}`;
+
 function paint(el) {
-  if (!el.isConnected) { mounted.delete(el); animated.delete(el); return; }
+  if (!el.isConnected) { mounted.delete(el); animated.delete(el); veilEnd(el); return; }
   let data;
   try { data = JSON.parse(el.dataset.px); } catch { return; }
   const w = el.clientWidth, h = el.clientHeight;
   if (!w || !h) return;
   const dpr = pixelRatio(), st = shipStyle(); // pixels de l'écran par px CSS, zoom de l'interface compris
-  // Autre vue (vu de l'avant) : pixels fins, un pixel d'écran par pixel du dessin, plafonné à vw.maxW de large ; en gros
-  // pixels, la taille du profil et un plafond deux fois plus bas.
-  const vw = views.get(data.v), chunky = st === 'chunky';
-  const dev = vw ? Math.max(1, chunky ? Math.round(cssScale(st, w) * dpr) : 1, Math.ceil((w * dpr) / (chunky ? vw.maxW / 2 : vw.maxW)))
-    : Math.max(1, Math.round(cssScale(st, w) * dpr));
-  const W = Math.ceil((w * dpr) / dev), H = Math.ceil((h * dpr) / dev);
+  const vw = views.get(data.v), G = gridOf(w, h, dpr, st, vw), { W, H } = G;
   let cv = el.querySelector('canvas');
-  if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.appendChild(cv); }
+  if (!cv) { cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); el.prepend(cv); }
   // Vu de l'avant : l'usure au dixième (la maquette ne se refait pas à chaque point d'état perdu), pas de bosses.
   const o = { style: st, W, H, laden: !!data.l, wear: vw ? Math.round(data.w * 10) / 10 : data.w, dmg: vw ? 0 : data.d, color: data.c, logo: data.g, name: data.n, seed: data.s, docked: !!data.p };
   const sky = !!data.y;
@@ -1488,12 +1521,17 @@ function paint(el) {
   if (bd) Object.assign(o, bd.ship(W, H, arg)); // le navire, plus petit, posé dans le décor
   const make = vw ? vw.build : buildShip;
   const draw = vw ? vw.frame : bd ? (S, t) => bd.frame(S, t, W, H, arg) : (S, t) => compose(S, t, sky);
-  const key = `${st}|${data.t}|${data.l}|${o.wear}|${o.dmg}|${data.c}|${data.g}|${data.n}|${data.s}|${W}x${H}|${sky}|${data.r || ''}|${data.v || ''}|${data.p}`;
+  const key = keyOf(st, data, o, G, sky, data.v || '');
   const anim = data.k === 'big' && !reduceMotion();
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const cssW = (W * dev) / dpr, cssH = (H * dev) / dpr;
-  cv.style.width = `${cssW}px`; cv.style.height = `${cssH}px`;
-  cv.style.left = `${Math.round(((w - cssW) / 2) * dpr) / dpr}px`; cv.style.top = `${Math.round(((h - cssH) / 2) * dpr) / dpr}px`;
+  const t0 = 0.7 + (data.s.length % 5) * 0.37;
+  // Autre vue dessinée hors de la page (vw.worker) et pas encore prête : le profil tout de suite, puis le voile.
+  if (!anim && vw?.worker && (veils.has(key) || !cache.has(key))) {
+    const Gs = gridOf(w, h, dpr, st, null), os = { ...o, W: Gs.W, H: Gs.H, wear: data.w, dmg: data.d };
+    const side = { G: Gs, img: still(keyOf(st, data, os, Gs, sky, ''), () => compose(buildShip(data.t, os), t0, sky)) };
+    if (veilStart(el, key, vw, G, side, () => offPage(vw, data.t, o, t0))) return;
+  }
+  veilEnd(el);
+  fit(cv, el, G, dpr);
   const g = cv.getContext('2d');
   if (anim) {
     if (el._pxKey !== key) { el._pxKey = key; el._pxShip = vw ? viewBuild(key, () => make(data.t, o)) : make(data.t, o); el._pxDraw = draw; }
@@ -1503,13 +1541,103 @@ function paint(el) {
     return;
   }
   animated.delete(el);
-  let img = cache.get(key);
-  if (!img) {
-    img = draw(make(data.t, o), 0.7 + (data.s.length % 5) * 0.37);
-    cache.set(key, img);
-    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-  } else { cache.delete(key); cache.set(key, img); }
-  g.putImageData(img, 0, 0);
+  g.putImageData(still(key, () => draw(make(data.t, o), t0)), 0, 0);
+}
+
+// ---------- D'une vue à l'autre ----------
+// Une vue dessinée hors de la page (registerView(…, { worker, veil }), vu de l'avant) : le profil s'affiche tout de
+// suite, l'image se calcule dans un travailleur, et le voile de la vue (la brume du port, shipmist.js) passe de l'un à
+// l'autre. Un passage par dessin (clé), pas par élément : le panneau, refait toutes les 1,2 s, le reprend où il en est.
+const veils = new Map(); // clé → { start, ready : ms après start où l'image est arrivée (null : en cours), img }
+const veiling = new Set(); // éléments affichés pendant un passage
+const workers = new Map(); // vue → { w, jobs } ; null : pas de travailleur, la page dessine elle-même
+let jobSeq = 0;
+
+// L'image fixe d'une vue, par son travailleur (sur place s'il manque ou échoue) : promesse d'ImageData.
+function offPage(vw, typeId, o, t) {
+  return new Promise((done) => {
+    const here = () => done(vw.frame(vw.build(typeId, o), t));
+    let P = workers.get(vw);
+    if (P === undefined) {
+      try {
+        const Q = { w: new Worker(vw.worker, { type: 'module' }), jobs: new Map() };
+        Q.w.onmessage = ({ data: m }) => {
+          const j = Q.jobs.get(m.id);
+          Q.jobs.delete(m.id);
+          if (j) { if (m.error) j.here(); else j.done(new ImageData(new Uint8ClampedArray(m.buf), m.w, m.h)); }
+        };
+        Q.w.onerror = (e) => { // navigateur sans travailleurs de module, fichier introuvable : la page dessine, comme avant
+          e.preventDefault?.();
+          workers.set(vw, null); Q.w.terminate();
+          for (const j of Q.jobs.values()) j.here();
+          Q.jobs.clear();
+        };
+        P = Q;
+      } catch { P = null; }
+      workers.set(vw, P);
+    }
+    if (!P) { setTimeout(here, 50); return; } // le profil s'affiche d'abord
+    const id = ++jobSeq;
+    P.jobs.set(id, { done, here });
+    P.w.postMessage({ id, key: typeId, o, t, logo: emblemAlpha(o.logo || 'ancre') });
+  });
+}
+const veilPhase = (P, now) => (reduceMotion() ? (P.V.img ? { done: true } : { view: false }) : P.vw.veil.phase(now - P.V.start, P.V.ready));
+// Commence (ou reprend) le passage du profil (side : { G, img }) à la vue (G) pour el ; false s'il est fini.
+function veilStart(el, key, vw, G, side, makeView) {
+  const now = performance.now();
+  for (const [k, V] of veils) if (V.ready != null && now - V.start > V.ready + 10000) veils.delete(k); // finis depuis longtemps
+  let V = veils.get(key);
+  if (!V) {
+    V = { start: now, ready: null, img: null };
+    veils.set(key, V);
+    makeView().then((img) => { V.img = img; V.ready = performance.now() - V.start; still(key, () => img); });
+  }
+  const P = { V, vw, G, side, key };
+  if (veilPhase(P, now).done) { veils.delete(key); still(key, () => V.img); return false; }
+  if (el._veil?.key !== key) el._veilBase = null;
+  el._veil = P;
+  veiling.add(el);
+  veilStep(el, now);
+  veilLoop();
+  return true;
+}
+function veilStep(el, now) {
+  const P = el._veil, cv = el.querySelector('canvas');
+  if (!P || !cv) return;
+  const ph = veilPhase(P, now), dpr = pixelRatio();
+  if (ph.done) { veils.delete(P.key); veilEnd(el); fit(cv, el, P.G, dpr); cv.getContext('2d').putImageData(P.V.img, 0, 0); return; }
+  const base = ph.view ? 'view' : 'side'; // le dessin sous la brume
+  if (el._veilBase !== base) {
+    el._veilBase = base;
+    const B = ph.view ? { G: P.G, img: P.V.img } : P.side;
+    fit(cv, el, B.G, dpr);
+    cv.getContext('2d').putImageData(B.img, 0, 0);
+  }
+  let mv = el._mist;
+  if (!mv) { mv = el._mist = document.createElement('canvas'); mv.setAttribute('aria-hidden', 'true'); el.appendChild(mv); }
+  fit(mv, el, P.G, dpr);
+  if (el._mistImg?.width !== P.G.W || el._mistImg?.height !== P.G.H) el._mistImg = new ImageData(P.G.W, P.G.H);
+  P.vw.veil.draw(el._mistImg, ph, (now - P.V.start) / 1000);
+  mv.getContext('2d').putImageData(el._mistImg, 0, 0);
+}
+function veilEnd(el) {
+  veiling.delete(el);
+  if (!el._veil && !el._mist) return;
+  el._veil = null; el._veilBase = null;
+  if (el._mist) { el._mist.remove(); el._mist = null; el._mistImg = null; }
+}
+let veilOn = false, veilLast = 0;
+function veilLoop() {
+  if (veilOn) return;
+  veilOn = true;
+  const step = (now) => {
+    for (const el of veiling) if (!el.isConnected) veilEnd(el);
+    if (!veiling.size) { veilOn = false; return; }
+    if (now - veilLast >= 66) { veilLast = now; for (const el of [...veiling]) veilStep(el, now); } // 15 images par seconde, comme l'essai montré
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 let loopOn = false, lastFrame = 0;
