@@ -450,6 +450,7 @@ rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer
 defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
 (`listingLogbook`); broker cards give the count and repair estimate (`listingLine`). The fuel pump (`ui/pump.js`) pops up from
 the fuel tile in port (`openPump`); in Escale it is the slim pump (tank, one-row display, fill chips, one advice line).
+The Trade tab fills the tank too, before a purchase (« ⛽ Plein + max comptant », [06](06-trade-tenders-finance.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
 `SEAWORTHY` from `insurance.js`).
 
