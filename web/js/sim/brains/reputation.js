@@ -117,19 +117,27 @@ export const reputation = {
     if (cost > 0 && (counting(x) || s.virtue > 100)) return false;
     return cost <= Math.max(0, s.virtue - s.confidence) || this.trendOk(x);
   },
-  // Une cargaison : rien de ☣ pendant la garde de « Mers propres » ni pendant le compte à rebours (une marée noire coûte de
-  // la vertu) ; du pétrole (de la vertu à chaque départ) quand on peut se le permettre.
-  cargoOk(x, g) {
+  // Un chargement que la garde d'un haut fait (« Sans tache », « Mers propres ») ferait laisser, hors du compte à rebours :
+  // laissé seulement quand la bourse du plan tient ce qu'il paie ; sinon il se prend et le haut fait attendra. Choix du
+  // propriétaire 2026-12-21 (« the deeds are not a top prio, they dont offer perks that allow her to bounce back the
+  // drawbacks. So yes, flexibility ») : les deux gardes lui laissaient 2,6 M$ par navire et par an au port (3,3 ses trois
+  // premières années), petit test v0.058. Sans chargement (o absent : l'appel d'aide), la garde tient.
+  guardPaid(x, o) { return !o || x.spendable() >= Math.max(0, o.profit || 0); },
+  // Une cargaison : rien de ☣ pendant le compte à rebours (une marée noire coûte de la vertu), ni pendant la garde de « Mers
+  // propres » quand la bourse paie le chargement laissé (guardPaid) ; du pétrole (de la vertu à chaque départ) quand on peut
+  // se le permettre.
+  cargoOk(x, g, o = null) {
     const oil = OIL_GOODS.includes(g);
-    if ((oil || dirty(g)) && (this.guard(x, 'merspropres') || counting(x))) return false;
+    if ((oil || dirty(g)) && (counting(x) || (this.guard(x, 'merspropres') && this.guardPaid(x, o)))) return false;
     return !oil || this.affordable(x, oilVirtueLoss(x.c));
   },
   denounce: () => true, // vertu, ordre des mers et « Lanceur d'alerte »
-  // Un contrat avec de la marge sur le délai seulement quand « Sans tache » est visé (un retard en remet le compte à zéro) ou
-  // pendant le compte à rebours (un retard coûte de la confiance, sim/game.js).
+  // Un contrat avec de la marge sur le délai pendant le compte à rebours (un retard coûte de la confiance, sim/game.js), et
+  // quand « Sans tache » est visé (un retard en remet le compte à zéro) si la bourse paie le contrat laissé (guardPaid).
   keep(x, ship, o) {
-    if (!this.cargoOk(x, o.kind === 'contract' ? o.c.good : o.good)) return false;
-    if (o.kind === 'contract' && (this.deedTarget(x, 'sanstache') || counting(x)) && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
+    if (!this.cargoOk(x, o.kind === 'contract' ? o.c.good : o.good, o)) return false;
+    const guarded = counting(x) || (this.deedTarget(x, 'sanstache') && this.guardPaid(x, o));
+    if (o.kind === 'contract' && guarded && x.st.t + (o.days * 1.15 + 2) * D > o.c.deadline) return false;
     return true;
   },
   // Après un chargement : son bénéfice au compte du mois ; après un contrat signé, le colis proposé (comme à l'écran du
@@ -186,8 +194,9 @@ export const reputation = {
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
-  // Au salon naval tant que « Grand pavois » manque : ses plus beaux navires chaque année, sans compter (base.js showAll ; choix
-  // du propriétaire 2026-12-20, « Hard code something so she is participating to the salon until she gets the deed »).
+  // Au salon naval tant que « Grand pavois » manque : son plus beau navire chaque année, sans compter, et deux autres quand la
+  // bourse les paie sous la limite de crédit (base.js showAll ; choix du propriétaire 2026-12-20, « Hard code something so she
+  // is participating to the salon until she gets the deed », et 2026-12-21 pour l'argent des deux autres).
   mustShow: (x) => !hon(x.c).deeds.pavois,
   // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
   prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },
