@@ -792,6 +792,10 @@ function tradeSlider(app, ship, g, full, dests) {
   input.addEventListener('change', () => { memo[key] = q; });
   const jump = (v) => { q = clampQ(v); input.value = q; memo[key] = q; show(); };
   show();
+  // Plein d'abord (choix du propriétaire 2026-12-21) : le départ achète le carburant manquant comptant lui aussi
+  // (actions.launch), une cale prise au « Max comptant » pouvait laisser le navire sans de quoi partir. Le plein ici,
+  // puis le curseur sur ce que la caisse paie encore comptant.
+  const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= left), full, (v) => { memo[key] = clampQ(v); });
   return h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
     input,
@@ -804,12 +808,38 @@ function tradeSlider(app, ship, g, full, dests) {
     bestOut,
     h('div.chips', [
       cashMax >= 100 && cashMax < full ? h('button.chip', { onclick: () => jump(cashMax) }, `Max comptant · ${tonnes(cashMax)}`) : null,
+      refuel,
       loanMax > cashMax && loanMax < full ? h('button.chip', { onclick: () => jump(loanMax) }, `Max avec prêt · ${tonnes(loanMax)}`) : null,
       h('button.chip', { onclick: () => jump(full) }, `Cale pleine · ${tonnes(full)}`),
       buyBtn,
     ]),
     why,
   ]);
+}
+
+// « ⛽ Plein + max comptant » d'une marchandise du négoce : soutes (ou batterie) remplies ici au comptant, au prix du
+// port, puis le curseur sur la plus grande quantité que la caisse paie encore comptant (`cashFor(reste)`, par 100 t,
+// jusqu'à la cale pleine). Rien si les soutes sont pleines ; grisé, avec la somme, si la caisse ne paie pas le plein.
+function refuelChip(app, ship, cashFor, full, setQty) {
+  const { state } = app;
+  const company = state.companies[ship.owner];
+  const electric = isElectric(ship), icon = electric ? '🔋' : '⛽';
+  const want = tankOf(ship) - ship.fuel;
+  if (want < 1) return null;
+  const bill = want * eco.fuelPrice(state, ship.port, ship);
+  if (bill > company.cash) return h('button.chip', { disabled: true, title: `Il faut ${money(bill)} pour ce plein.` }, `${icon} Plein + max comptant`);
+  const after = cashFor(company.cash - bill);
+  const label = after >= full ? `${icon} Plein + cale pleine · ${tonnes(full)}` : after >= 100 ? `${icon} Plein + max comptant · ${tonnes(after)}` : `${icon} Plein d'abord · ${money(bill)}`;
+  const title = after >= 100
+    ? (electric ? `Charge la batterie ici pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.`)
+    : (electric ? `Charge la batterie ici pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.`);
+  return h('button.chip', { title, onclick: () => {
+    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
+    if (!r?.ok) return;
+    app.audio.play('fuel');
+    if (after >= 100) setQty(after); // le curseur, retenu pour cette marchandise, se pose au nouveau maximum
+    app.refresh();
+  } }, label);
 }
 
 // Tris du tableau des destinations (fenêtre d'achat) ; le dernier choix reste pour la session.
