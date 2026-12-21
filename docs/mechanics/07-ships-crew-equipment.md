@@ -321,7 +321,9 @@ the right side, owner's ask), in open water at sea, so the picture follows the s
 the sea runs to the camera's horizon (owner's ask: nothing floats). Electric ships rest on the water at the quay; at sea
 the hydrofoil is the one hull lifted on purpose (steel struts into the water, spray, shadow, no mirrored hull, lift ×1.6
 `LIFT_EX` so it reads) and the hovercraft sits on its skirt in a spray ring. Drawn in finer pixels than the side view (owner's pick 2026-12-14: the diagonal keeps the pixel look). The company
-shows on the funnel (colour, band, emblem); the hull name stays on the side view (unreadable at that angle).
+shows on the funnel (colour, band, emblem); the hull name stays on the side view (unreadable at that angle). The picture is drawn off the page (`ui/shipbow-worker.js`), so the tab opens at once on the side view; while the bow view is drawn, a harbour mist (`ui/shipmist.js`) creeps in from the bow end, the view changes under it, and it
+clears onto the bow view, quay first, in a little under 3 s. It only plays when the picture is not ready yet (a ship's first opening, or after its look changes: docked
+or at sea, laden or empty, a tenth of wear); otherwise the bow view shows at once.
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
@@ -702,6 +704,10 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- Side view to bow view (owner's pick 2026-12-21): the Escale and Chantier tabs opened slowly because the bow picture
+  froze the page while it was drawn; it is now drawn in the background and a harbour mist hides the wait (picked over a
+  plain dither sweep and a PowerPoint-style morph, « it feels more that it's being compressed like a sheet of paper »),
+  slow on purpose (« apply the mist slowly and uncover it at a slower pace »).
 - Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
   (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
   its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6
