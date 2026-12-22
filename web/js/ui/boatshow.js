@@ -141,7 +141,7 @@ export function boatShowCard(app, o) {
     head: [h('span.opp-icon', '🚢'), h('b', `Salon naval · ${portName(S.port)}`)],
     lines: [
       h('div.opp-ships', mine.length ? `${mine.length} / ${SHOW.max} navires inscrits` : ready.length ? `${ready.length} navire${ready.length > 1 ? 's' : ''} à temps` : 'Aucun navire à temps'),
-      h('div.opp-until', [h('span', `Le 1er janv.`), ' ', h('span.muted', `(${Math.max(0, Math.ceil((S.t - state.t) / D))} j)`), ' · ', h('span.pos', `💚 jusqu'à +${best()}`)]),
+      h('div.opp-until', [h('span', 'Le 1er janvier'), ' ', h('span.muted', `(${Math.max(0, Math.ceil((S.t - state.t) / D))} j)`), ' · ', h('span.pos', `💚 jusqu'à +${best()}`)]),
     ],
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => boatShowDialog(app) }, mine.length ? 'Voir' : 'Inscrire')],
     more: [

@@ -8207,4 +8207,9 @@ export default {
   "Oui, guidez-moi": "Yes, guide me",
   "Le grand voyage": "The big voyage",
   "Réparations à prévoir : ≈ {0}": "Repairs to set aside: ≈ {0}",
+  // Corrections vues sur les écrans (2026-12-22)
+  "Chantier naval de {0}": "{0} shipyard",
+  "Petit chantier de {0}": "Small shipyard, {0}",
+  "Grand chantier naval de {0}": "Large shipyard, {0}",
+  "Le 1er janvier": "1 January",
 };
