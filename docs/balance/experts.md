@@ -112,8 +112,8 @@ Money rules (learned the hard way, see Lessons):
   safety, the plan's purse and, while the fleet no longer grows, the profit on its way to the purse (savings before
   debt, 2026-12-19; the brain can hold cash instead, e.g. saving for a buyout).
 
-Defence (rule 1: what the player is warned of): a rival about to win (reputation 97+ at 90 % progress or holding,
-sole master holding, shadow at 85 %, legend holding) gets a campaign from each expert that can afford it (at most 15 % of its
+Defence (rule 1: what the player is warned of): a rival about to win (at the 75 % alert on its path, where everything is
+ready, or its countdown running, or its own offer or claim open: `imminent`) gets a campaign from each expert that can afford it (at most 15 % of its
 cash), on the image front against reputation and the ships front otherwise; never against legend (records cannot be
 campaigned away). The brain can replace this (`defendWith`).
 

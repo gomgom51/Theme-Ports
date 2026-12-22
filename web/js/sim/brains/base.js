@@ -657,12 +657,18 @@ export class Expert {
       else this.warMove(r, MOVE_OF[kind], 3);
     }
   }
+  // Imminente : la concurrente est à l'alerte (VICTORY.alerts[0], 75 % : tout est prêt, sim/closeness.js ROAD), ou son compte
+  // à rebours court, ou son offre ou sa créance. Une seule ligne pour les quatre chemins depuis l'échelle à points fixes
+  // (2026-12-22). Avant : 90 % et une réputation de 97 pour le respect, que l'échelle n'atteint plus qu'une fois le compte à
+  // rebours parti (r.repHold le dit déjà) ; 85 % pour l'ombre, soit 72 jours après le départ de son compte à rebours, quand
+  // l'échelle d'avant y passait un an plus tôt (parties rejouées du 2026-12-22 : 85 % à 6,3 et 6,4 ans, compte à rebours à
+  // 7,3 et 7,4 ans).
   imminent(r) {
-    const { st } = this;
-    if (victoryOn(st, 'reputation') && (r.repHold || (r.reputation >= 97 && this.progress(r, 'reputation') >= 0.9))) return 'reputation';
-    if (victoryOn(st, 'domination') && (this.progress(r, 'domination') >= VICTORY.alerts[0] || ownBid(st, r.id) || ownBreak(st, r.id))) return 'domination'; // presque tout le monde racheté, ou une offre ou une créance en cours
-    if (victoryOn(st, 'shadow') && this.progress(r, 'shadow') >= 0.85) return 'shadow';
-    if (victoryOn(st, 'legend') && r.legendHold) return 'legend';
+    const { st } = this, at = (k) => this.progress(r, k) >= VICTORY.alerts[0];
+    if (victoryOn(st, 'reputation') && (r.repHold || at('reputation'))) return 'reputation';
+    if (victoryOn(st, 'domination') && (at('domination') || ownBid(st, r.id) || ownBreak(st, r.id))) return 'domination'; // presque tout le monde racheté, ou une offre ou une créance en cours
+    if (victoryOn(st, 'shadow') && at('shadow')) return 'shadow';
+    if (victoryOn(st, 'legend') && (r.legendHold || at('legend'))) return 'legend';
     return null;
   }
   // Un coup du QG stratégique (sim/warroom.js) contre une concurrente : move (son chemin, ou « Frapper ses affaires »), n sortes

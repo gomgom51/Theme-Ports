@@ -20,8 +20,8 @@
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
-import { VICTORY, VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
+import { threatTo, recordReach, LEAD_RULE, ROAD } from '../closeness.js';
+import { VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
 import { ownBid, ownBreak } from '../takeover.js';
 import { leaderSay } from '../leadersay.js';
 import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld, recordWeight } from '../honours.js';
@@ -80,15 +80,16 @@ export function recordUnits(x, ship, o, id) {
   return 0;
 }
 // La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
-// ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
-// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
+// ses unités rapportées à ce qu'il en faut, aux points d'une place de record pas encore tenue (closeness.js
+// ROAD.legend.chase : dix sur cent, la même valeur qu'avant l'échelle à points fixes, où cinq records faisaient la moitié
+// de l'échelle) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
   if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)
   const u = recordUnits(x, ship, o, id);
   if (!(u > 0)) return 0;
   const need = recordNeed(x.st, id, x.cid), left = Math.max(0, need - RECORDS[id].value(x.st, x.c));
-  return (Math.min(u, left) / need / VICTORY.legendRecords / 2) * recordWeight(id);
+  return (Math.min(u, left) / need) * (ROAD.legend.chase / 100) * recordWeight(id);
 }
 
 // Qui contrer, et avec quel effort ? x.mem.counter = { by, kind, e, record? } ou null.

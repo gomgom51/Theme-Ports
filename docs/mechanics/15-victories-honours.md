@@ -695,7 +695,9 @@ computed once per game day (cached). `company.closeLog` only keeps the last two 
 passed 90 % won. It showed two things, fixed the same day on the owner's pick and not run since: conquerors dropped their
 plan too early (`steer`, [16](16-ai.md)), and a legend with a contested record stood at 75 % while its countdown waited.
 The other thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`, `COUNTER.full`, `COURSE`'s
-gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`), `imminent`. New values go to the owner first.
+gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`). New values go to the owner first. Adjusted to this scale on
+2026-12-22 (owner's ask, « see if you can adjust to it »; [16](16-ai.md), owner's notes): the leaders' `imminent`, and
+the respect brain's gains, which now read `ROAD.reputation`.
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
 
