@@ -3,7 +3,10 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
-## v0.062
+## v0.100
+
+Big enough to be a renewal of the game, so the number jumps from v0.061 to v0.100 (owner, 2026-12-22; first published the
+same day as v0.062).
 
 A calmer first game that opens step by step, clear cards and letters, fewer tabs, a new world map with a dark mode, big
 event films, portraits that talk, and leaders who play in character. **Not balance-tested**: the shareholders' harder

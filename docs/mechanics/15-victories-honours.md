@@ -483,7 +483,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   box follows, the stage where the company starts (the separate greeting is gone since 2026-12-22). Old saves: the default advisor, a green dot, no window (`fillDefaults`); save format 11 (`STEPS[11]` in
   `sim/migrations.js`) swaps `max` and `petruta`, so a game in progress keeps the victory it aimed at and only the face
   changes (lines already in the log keep the face that said them); a game
-  that already had an advisor (v0.030, or the four-stage roads before 0.062: a `route` without a `key`) hears its
+  that already had an advisor (v0.030, or the four-stage roads before 0.100: a `route` without a `key`) hears its
   current stage once (`route: null`; stages already done are skipped).
 - **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
   card shows the next date (`nextChange`). Switching starts the new advisor's road at its first stage not done yet
