@@ -358,7 +358,7 @@ export const RECORDS = {
   familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Faire plus le prend.`; }, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
   // Tout l'avenir à bord (choix du propriétaire 2026-12-20) : HONOURS.future marchandises d'avenir sur 8 transportées pour de
   // vrai ; la valeur est le plus petit tonnage parmi les plus transportées, donc on le prend en en faisant plus. Compte pour
-  // deux records. Sous le seuil, progress compte les marchandises (onglet Records, sim/closeness.js recordReach).
+  // deux records. Sous le seuil, progress compte les marchandises (page 🏆, sim/closeness.js recordReach).
   avenir: { get perk() { return `Contrats d'avenir : +${pctOf(PERKS.future)}`; }, get perkMore() { return `Le fret des contrats d'avenir que vous signez est payé ${pctOf(PERKS.future)} de plus.`; }, missing: (s, c) => FUTURE_GOODS.filter((g) => !(solidOf(c).future?.[g] > 0)).map((g) => `${GOODS[g].name} (navire ${goodGen(g)}+)`), name: 'Tout l\'avenir à bord', get text() { return `Transporter ${HONOURS.future} des ${FUTURE_GOODS.length} marchandises d'avenir.`; }, get more() { return `Votre valeur : le plus petit tonnage parmi vos ${HONOURS.future} marchandises d'avenir les plus transportées. Elles arrivent une à une de ${goodGen(FUTURE_GOODS[0])} à ${goodGen(FUTURE_GOODS[FUTURE_GOODS.length - 1])}, chacune pour les navires de son année ou plus récents. Cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend. Ce record compte pour deux.`; }, weight: 2, min: () => 1, value: (s, c) => futureValue(c), progress: (s, c) => { const n = Math.min(HONOURS.future, futureDone(c)); return { frac: n / HONOURS.future, text: `${n} / ${HONOURS.future} marchandises d'avenir` }; }, fmt: tonnes },
 };
 export const EVIL = {
@@ -422,7 +422,7 @@ function armadaDaily(state, company, fleet) {
   }
   return proven;
 }
-// Où en est une compagnie pour une flotte de n navires (onglet Records) : jours gardés, jours tous au travail.
+// Où en est une compagnie pour une flotte de n navires (page 🏆) : jours gardés, jours tous au travail.
 export function armadaTrack(state, company, n) {
   const A = armadaOf(company), fleet = shipsOf(state, company.id).length;
   if (n < 1 || fleet < n || A.since[n - 1] == null) return { fleet, days: 0, busy: 0 };

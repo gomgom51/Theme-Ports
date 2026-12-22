@@ -2,6 +2,7 @@
 import { formatDate } from '../sim/util.js';
 import { num, num1 } from '../sim/format.js';
 import { stampIn, stampOut } from './motion.js';
+import { tr } from '../i18n.js';
 
 // h('div.card', { onclick }, [enfants...])
 export function h(tag, attrs = {}, children = []) {
@@ -28,14 +29,21 @@ export function h(tag, attrs = {}, children = []) {
 
 // Section repliable, elle garde son état d'un rafraîchissement
 // à l'autre (le panneau se redessine souvent) pour la séance ; open = état tant que le joueur n'y a pas touché.
+// children : le contenu, ou une fonction qui le construit à l'ouverture (une longue liste, des courbes).
 const foldOpen = new Map();
 export function fold(key, summary, children, { open = false, cls = '' } = {}) {
-  const el = h('details.fold', { class: cls || null }, [h('summary', { onclick: () => foldOpen.set(key, !el.open) }, summary), ...[].concat(children)]);
+  let build = typeof children === 'function' ? children : null;
+  const fill = () => { if (build) { el.append(build()); build = null; } };
+  const el = h('details.fold', { class: cls || null }, [h('summary', { onclick: () => { fill(); foldOpen.set(key, !el.open); } }, summary), ...(build ? [] : [].concat(children))]);
   el.open = foldOpen.get(key) ?? open;
+  if (el.open) fill();
   return el;
 }
 // Ouvre (ou ferme) un repli avant d'afficher le panneau qui le contient (ex. « Voir le rapport »).
 export const setFold = (key, open) => foldOpen.set(key, open);
+
+// Plusieurs phrases au survol, une par ligne, traduites une à une.
+export const tips = (lines) => lines.filter(Boolean).map((l) => tr(l)).join('\n');
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 // Retire les notifications portant une étiquette (ex. un paiement déjà encaissé).

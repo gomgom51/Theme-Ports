@@ -1,5 +1,5 @@
 // Travailleur de la vue de l'avant (shipbow.js) : la maquette et son image (0,2 à 0,5 s) se calculent ici, hors de la
-// page, qui ne se fige plus à l'ouverture des onglets Escale et Chantier (pixelship.js lui confie les images fixes et
+// page, qui ne se fige plus à l'ouverture des onglets Désarmé et Chantier (pixelship.js lui confie les images fixes et
 // fait passer la brume du port pendant ce temps, shipmist.js). Message : { id, key, o, t, logo } → { id, w, h, buf }.
 import { bowImage } from './shipbow.js';
 import { setEmblemAlpha } from './pixelship.js';

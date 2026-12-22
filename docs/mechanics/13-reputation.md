@@ -4,11 +4,11 @@ File: `sim/core.js` (`standing`, `changeTrust`, `changeVirtue`, `changeReputatio
 `earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`, the `TRUST` knob and slip counting
 in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`,
 the bonus hook), `honours.cleanConduct`.
-UI: ★ next to the cash (limiting score in red), monthly letter ([18](18-first-game.md)), trust gained on each payment window. Office → Company shows ★ with a
+UI: ★ next to the cash (limiting score in red), monthly letter ([18](18-first-game.md)), trust gained on each payment window. Office → Reputation shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
-starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
+starts with the target and "more / less reliable than the market") and, below, who trusts you (the five shippers closest to you, the others and your rivals' loyal ones folded), then folded: the explanation with your points, the quarterly report, trust and
 virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the monthly
-letter's « Le rapport du trimestre » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+letter's « Le rapport du trimestre » opens it, `setFold`) and your flag and home port. The explanation (`reputationGuide`) holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores

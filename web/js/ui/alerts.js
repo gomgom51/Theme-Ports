@@ -74,13 +74,12 @@ export function unreadCounts(state, ctx, cid) {
   seen.fleet = seen.fleet.filter((k) => items.includes(k));
   return { alerts: unread.length, urgent: unread.some((a) => a.level === 0), fleet: items.filter((k) => !seen.fleet.includes(k)).length, unreadKeys: new Set(unread.map((a) => a.key)) };
 }
-// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'payments', 'news' (le journal), ou 's<id>' (un navire).
+// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'news' (le journal), ou 's<id>' (un navire).
 export function markSeen(state, ctx, cid, what) {
   const seen = seenOf(state, cid);
   if (what === 'alerts') seen.alerts = computeAlerts(state, ctx, cid).map((a) => a.key);
   else if (what === 'fleet') seen.fleet = fleetItems(state, cid);
   else if (what === 'news') seen.news = state.t; // le journal ouvert : plus de losange sur son bouton
-  else if (what === 'payments') seen.fleet = [...new Set([...seen.fleet, ...fleetItems(state, cid).filter((k) => k[0] === 'p')])];
   else if (!seen.fleet.includes(what)) seen.fleet.push(what);
 }
 
@@ -399,7 +398,7 @@ export function computeAlerts(state, ctx, companyId) {
   if (idle.length === 1 && idle[0].orders?.calling) add('info', '📣', `Le ${idle[0].name} vous appelle : ${idle[0].orders.calling}.`, { ship: idle[0].id }, [idle[0].name, 'vous appelle']);
   else if (idle.length) add('info', '⚓', idle.length === 1 ? `Le ${idle[0].name} attend vos ordres.` : `${idle.length} navires attendent vos ordres.`, idle.length === 1 ? { ship: idle[0].id } : { panel: 'fleet' }, [idle.length === 1 ? idle[0].name : `${idle.length} navires`, idle.length === 1 ? 'attend vos ordres' : 'attendent vos ordres']);
   const pay = state.payments.filter((p) => p.company === companyId).length;
-  if (pay) add('info', '💰', `${pay} paiement${pay > 1 ? 's' : ''} à encaisser.`, { panel: 'office' }, [pay > 1 ? `${pay} paiements` : '1 paiement', 'à encaisser']);
+  if (pay) add('info', '💰', `${pay} paiement${pay > 1 ? 's' : ''} à encaisser.`, { panel: 'fleet', tab: 'navires' }, [pay > 1 ? `${pay} paiements` : '1 paiement', 'à encaisser']);
   // Spécialités d'équipage à choisir : une seule ligne, tout en bas (rien ne presse).
   const learners = ships.filter((s) => crewPoints(s) > 0);
   if (learners.length) add('info', '🎖', learners.length === 1 ? `L'équipage du ${learners[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${learners.map((s) => s.name).join(', ')}.`,

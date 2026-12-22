@@ -8,6 +8,7 @@ import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
+import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
@@ -171,6 +172,7 @@ const scrollMemory = new Map();
 const HISTORY_MAX = 30;
 // focus : classe d'une section à montrer à l'ouverture (défilement et surbrillance).
 app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) => {
+  ({ type, tab, focus } = place(type, tab, focus)); // un ancien onglet : la page qui l'a repris (ui/places.js)
   const prev = app.ui.panel;
   if (!back && prev && (prev.type !== type || prev.id !== id)) {
     const hist = (app.ui.history ??= []);
@@ -282,7 +284,7 @@ function renderPanel() {
     app.ui.openedType = p.type;
     app.ui.newAlerts = p.type === 'alerts' ? unreadCounts(app.state, ctx, cid).unreadKeys : null;
   }
-  const what = { alerts: 'alerts', fleet: 'fleet', office: 'payments', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
+  const what = { alerts: 'alerts', fleet: 'fleet', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
   if (what) { markSeen(app.state, ctx, cid, what); app.alertsAt = 0; }
   const fn = p.type === 'ship' ? shipPanel : PANELS[p.type];
   const def = fn(app, p.id, p.tab);
@@ -592,7 +594,7 @@ function updateHud() {
   hudGauge(vi, '💚', V, virtueCap(c), monthDelta(c, 'virtue'), lim === 'virtue',
     (cap, d) => `Vertu : votre image dans la presse · plafond ${cap} · ce mois ${d}`);
   standingFloats(c, tr, vi);
-  // La phrase du milieu (celle du Bureau → Compagnie) ; la clé évite de réécrire le texte une fois traduit.
+  // La phrase du milieu (celle du Bureau → Réputation) ; la clé évite de réécrire le texte une fois traduit.
   const quote = $('#hud-quote'), qt = repQuote(c).main;
   if (quote.dataset.key !== qt) { quote.dataset.key = qt; quote.textContent = qt; quote.title = qt; }
   $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
@@ -666,7 +668,7 @@ function updateContext() {
   } else {
     const P = PORTS[ship.port];
     kids.push(h('div.ctx-ship', [h('b', ship.name), h('span', { html: `⚓ ${P.name} <span class="flag" style="width:15px;height:10px">${flagSVG(P.flag)}</span>${mine ? '' : ' · ' + company.name}` })]));
-    // (Plein et réparation : onglet Escale du navire ; la barre du haut garde la place pour l'essentiel.)
+    // (Plein : la cuve de la fiche du navire ; réparations : son onglet Chantier ; la barre du haut garde la place pour l'essentiel.)
   }
   el.replaceChildren(...kids);
 }
@@ -701,7 +703,7 @@ $('#hud-company').addEventListener('click', () => {
     switchCompany(humans[(i + 1) % humans.length].id);
   } else app.open('office');
 });
-// La réputation ouvre l'onglet Compagnie du bureau (détail de la confiance et de la vertu).
+// La réputation ouvre l'onglet Réputation du bureau (détail de la confiance et de la vertu).
 const openStanding = (e) => { e.stopPropagation(); app.open('office', null, 'compagnie'); };
 // Phrase coupée (une ligne, « … ») : la bulle au survol la donne en entier ; entière, pas de bulle (celle de la réputation).
 // Mesurée à l'entrée de la souris, avant la bulle du jeu (ui/tooltip.js écoute pointerover sur le document) :

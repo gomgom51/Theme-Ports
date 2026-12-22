@@ -3,7 +3,7 @@
 Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victoryProgress`,
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
-UI: `ui/victory.js`, `ui/codex.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
+UI: `ui/victory.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
 Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/advisorcast.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
@@ -200,7 +200,7 @@ achieve it. Put 15. »): every hour `armadaHour` (called from
 it (`armada.since`) and the days since then when n ships were all at work at the same hour (`armada.busy`). The proven
 fleet is the largest n held `armadaDays` (180) days with at least `armadaBusy` (2) such days; `best.fleet` keeps the
 best proven fleet, the record's value. A fleet bought in a day no
-longer takes it; a laid-up ship keeps the whole fleet from counting. The Records tab shows, for the fleet to beat (the
+longer takes it; a laid-up ship keeps the whole fleet from counting. The Records list shows, for the fleet to beat (the
 bar, or one more ship than the holder), the fleet, the months kept and the days all at work (`armadaProgress` in
 `ui/victory.js`, `armadaTrack`). Old saves (v0.036 and before) keep the best fleet of ships kept three months
 (`best.solidFleet`) and start counting at load.
@@ -213,14 +213,14 @@ costs); it adds to `hon.solid`: Le brise-glace counts them to or from an ice por
 marks its good (`solid.goods`). La flotte complète counts the families among ships kept `HONOURS.solidDays` (90) days
 (`keptShips`, from `ship.boughtT`). Toutes les escales counts business in a port (`onPortDeal`, which also gives the
 « nouveaux ports » trust). L'ami des villes, Le coup de l'année, Réglé comme une horloge and L'Armada are real by nature.
-The record's hover and the Records tab header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
+The record's hover and the Records header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 
 **One rule to take a record or a misdeed (X2)** (same pick): be first over the bar, then do more than the holder
 (`checkRecords`). Each day the holder's value rises with its own count (never falls); any other company over the bar
 with more takes it, the best one first. A complete record (`binary`, only Toutes les escales: 66 of 66 ports) cannot be
 beaten, so it stays with the first company to finish it; if that company disappears (bankruptcy, buyout), matching it
-is enough. The Records tab shows « à battre : plus de N », or « pris pour de bon » for a complete record held
+is enough. The Records list shows « à battre : plus de N », or « pris pour de bon » for a complete record held
 (`recordProgress`). Old saves: a record that had a paper part (glace, produits, familles) keeps its solid part as its
 value (`fillDefaults` in `sim/migrations.js`), and its `solid` field is dropped.
 
@@ -280,7 +280,7 @@ honours tabs (`ui/victory.js`) reads, top to bottom:
    hover (`perkMore`), also in the office room's pop-up and on the Salon naval screen. Notes still quote `perk`.
 Headers are one line (deeds: « Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum. »;
 records and misdeeds: « Un seul détenteur : faites plus que lui pour le lui prendre. »), the full rule on hover, then the
-image line in money (below). The codex keeps the long text: goal, then `more` in grey (`ui/codex.js`).
+image line in money (below). The victory guide that repeated all of it (`ui/codex.js`) was removed (owner's pick 2026-12-22): the medal pages say it once.
 
 ## Image: honours as company value (owner's pick 2026-12-09)
 
@@ -375,13 +375,12 @@ balance-measured.
   player that will take buying attempts will sacrifice his growth. »).
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
-- **On screen**: the 🚩 medal's « La course » tab shows « Vos concurrents » (`rivalTable` in `ui/victory.js`), one row
-  per rival: badge and name (⛔ after a blacklisted one), a tag (« ✓ éliminée » with how, « créance » or « offre » with
-  its date, « à briser » in navy when you can file a claim on it, « rachetable » in teal when you have the size, « à
-  l'abri » otherwise), one short line (`.rv-why`: the claim's price, or the offer range and the vote's odds; the whole
-  sentence on hover), « vous ×N » (your size against its) and « dette X % » of its limit (bold navy over 100 %: the
-  target's loss is your gain, never red). Header: « N / M éliminés » (the victory rule on the title's hover, where offers
-  and claims live on the count's hover). Less text on purpose (design review 2026-12-20). The map has no sea tint any
+- **On screen** (one card per company since 2026-12-22): the 🚩 page lists the companies in race order, the ones that are out
+  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar (`raceProgress`) and, on a rival, one
+  line (`doorOf`, `doorFold` in `ui/rivals.js`; ⛔ on a blacklisted one): « créance » or « offre » with its date, « à briser » in
+  navy when you can file a claim on it, « rachetable » in teal when you have the size, « à l'abri » and why otherwise. The line
+  opens on the size tiles, the offer, the claim, its image and its pact, and is already open when you can act or a claim or an
+  offer is running. The map has no sea tint any
   more (☰ → Affichage lost « Mers sur la carte »; `ui/seamap.js` and `ui/seaheld.js` removed).
 - **Warnings** (rule 1, `ui/alerts.js`): a claim on you, your debt over your limit while the top spender could act, your
   debt past 85 % of your limit, your own claim, a pirate hunt; the takeover warnings as before.
@@ -416,8 +415,10 @@ balance-measured.
   everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
   (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`ui/victory.js`) with tab `course` plus, per path: domination → `classement` (ranking with portraits,
-  takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask 2026-12-21); reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
+  the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
+  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The three family moves stay one
+  🔒 line until the company is blacklisted with ✮4 in the four countries (`shadowReady`).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
@@ -505,7 +506,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 - **« Montrez-moi »** (owner's yes 2026-12-22, « hold your hand »): a small button under the line, and on the current
   stage's card, opens the screen the line talks about. The simulation gives a key (`go` on a stage, a tip, a moment, a War
   room hit; kept in the log so the line heard again has it too), `showMe` in `ui/advisors.js` opens it: `SCREENS` (broker,
-  Office tabs `results` / `finance` / `pact` / `war`, medal pages `rank` / `deeds` / `records` / `misdeeds` / `gangs` /
+  Office pages `results` / `finance` / `pact` / `war`, medal pages `rank` / `deeds` / `records` / `misdeeds` / `gangs` /
   `shadow`), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` (a
   ship of yours at the quay, empty holds first, in a shady port first for `parcels`; none docked: the next one to arrive),
   or `yard:<ship>`, `load:<ship>`, `ship:<ship>`. It changes nothing in the game. No button on a line that names no screen.

@@ -26,7 +26,7 @@ export function shipMarkup(typeId, opts = {}) {
   return pixelShipMarkup(artKey(typeId, opts.gen, opts.buildOpts), { ...opts, wear: wearOf(typeId, condition, age), dmg: (100 - condition) / 100 });
 }
 
-// Un navire du jeu. Vu de l'avant (extra.view 'bow', en tête des onglets Escale et Chantier), il est amarré au quai
+// Un navire du jeu. Vu de l'avant (extra.view 'bow', en tête des onglets Désarmé et Chantier), il est amarré au quai
 // tant qu'il n'est pas en mer : l'image suit toujours son état.
 export function artForShip(state, ship, extra = {}) {
   const c = state.companies[ship.owner];

@@ -7,7 +7,7 @@
 // Parcours : écran d'accueil, nouvelle partie, chargement ; une partie de deux ans (noms piégés,
 // compagnie « humaine » conduite par l'IA) dont chaque notification passe par le jeu lui-même
 // (bulles, fenêtres, scènes animées : app.handleNotes) ; le menu ☰ ; tous les panneaux et tous
-// leurs onglets (flotte, courtier, bureau, marchés, journal, aide, alertes, codex, victoires,
+// leurs onglets (flotte, courtier, bureau, marchés, journal, aide, alertes, victoires,
 // chaque navire du joueur et trois rivaux, chaque port) ; l'écran de fin.
 // Relevé : nœuds de texte, infobulles (title), aria-label, placeholder, et les textes de la carte
 // passés par tr() (mode développeur, window.__i18nMissing).
@@ -214,19 +214,23 @@ const panels = await page.evaluate(async () => {
   const { PORTS } = await import('./js/data/ports.js');
   const mine = st.ships.filter((s) => s.owner === 0).map((s) => s.id);
   const rivals = st.ships.filter((s) => s.owner !== 0).slice(0, 3).map((s) => s.id);
-  return [['fleet'], ['broker'], ['office'], ['markets'], ['news'], ['help'], ['alerts'], ['codex'],
+  return [['fleet'], ['broker'], ['office'], ['markets'], ['news'], ['help'], ['alerts'],
     ...['domination', 'reputation', 'legend', 'shadow'].map((v) => ['victory', v]),
     ...[...mine, ...rivals].map((id) => ['ship', id]),
     ...Object.keys(PORTS).map((id) => ['port', id])];
 });
+// Les replis (ui/dom.js fold) ne se remplissent qu'à l'ouverture : on les ouvre tous avant de relever.
+const unfold = () => page.evaluate(() => document.querySelectorAll('#panel details.fold:not([open]) > summary').forEach((s) => s.click()));
 for (const [type, id] of panels) {
   const label = `panneau ${type}${id != null ? ' ' + id : ''}`;
   await page.evaluate(({ type, id }) => { window.__closeAll(); window.__app.open(type, id ?? null); }, { type, id });
+  await unfold();
   await page.waitForTimeout(20);
   await scan(label);
   const tabs = await page.$$eval('#panel .tabs [data-tab]', (b) => b.map((x) => x.dataset.tab));
   for (const t of tabs.slice(1)) {
     await page.evaluate((t) => window.__app.openTab(t), t);
+    await unfold();
     await page.waitForTimeout(20);
     await scan(`${label} / ${t}`);
   }

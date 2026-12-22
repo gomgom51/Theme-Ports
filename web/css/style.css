@@ -716,6 +716,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-loss { margin-top: 3px; line-height: 1.25; }
 .g-loss .g-cap { white-space: normal; }
 .g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.g-fill { width: 100%; margin-top: 6px; padding: 3px 6px; font-size: 12.5px; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .g-tankinfo .g-cap { white-space: normal; }
 .fleet-gauges { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; width: 200px; flex: none; }
@@ -1941,21 +1942,6 @@ html.no-motion .slot .input.refused { animation: none; }
 .pump-note { color: #8fbf88; font-size: 11px; margin-top: 6px; }
 .pump-note .neg { color: #ff9a8a; }
 .pump-note .pos { color: #b8f5a8; }
-/* Petite pompe de l'onglet Escale (choix du propriétaire, 2026-12-19) : petite cuve, écran sur une ligne, boutons dessous ;
-   le conseil des mécaniciens sur une ligne, la raison au survol. */
-.pump.slim { flex-wrap: nowrap; gap: 14px; padding: 8px 12px; }
-.pump.slim .pump-main { flex: 1; min-width: 0; }
-.pump-screen.slim { display: flex; padding: 6px 4px; min-width: 0; }
-.pump-screen.slim .lcd-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0 12px; border-left: 1px dashed rgba(168, 230, 160, 0.18); }
-.pump-screen.slim .lcd-cell:first-child { border-left: 0; }
-.pump-screen.slim .lcd-value { font-size: 16px; white-space: nowrap; }
-.pump-screen.slim .lcd-value small { font-size: 11px; font-weight: 400; }
-.pump-screen.slim .lcd-value small.neg { color: #ff9a8a; }
-.pump-screen.slim .lcd-value small.pos { color: #b8f5a8; }
-.pump.slim .chips { margin: 8px 0 0; }
-.tip-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 2px; padding: 0 4px; }
-.tip-line .grow { flex: 1; min-width: 0; cursor: help; }
-.tip-line .check { margin: 0; white-space: nowrap; }
 .pump-auto { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 8px 0 2px; padding: 0 4px; }
 .crew-pic.small { width: 28px; height: 28px; font-size: 24px; }
 /* En-tête de la fiche : la case de l'état ouvre le carnet d'avaries, la cuve la pompe. */
@@ -2103,7 +2089,6 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .battle-result { font-weight: 800; font-size: 15px; }
 
 /* ---------- Bureau > Résultats > Par navire ---------- */
-.results-seg { display: inline-flex; margin-bottom: 10px; }
 .ship-result-figure { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .ship-result-detail { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); margin: 2px 0 8px; }
 .ship-result-detail h4 { margin: 12px 0 6px; font-size: 13px; color: var(--ink); }
@@ -2171,7 +2156,8 @@ body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, 
 body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
 body.first:not(.o-office) #hud-pact { display: none !important; }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
-body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="equipage"], [data-tab="journal"]),
+body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="equipage"]),
+body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
 body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
 /* La victoire choisie : sa médaille seule, et celle d'une victoire qu'un concurrent approche (point rouge). */
 body[data-medal]:not([data-medal=""]) .vic-rail .vic-btn:not(:has(.vic-dot:not([hidden]))) { display: none; }
@@ -2376,18 +2362,10 @@ html.no-motion .opp-flash { display: none; }
 .vic-part.done { color: #2f7a4f; }
 /* Vos concurrents (« Seul maître à bord », ui/victory.js rivalTable) : médaillon, nom, état (rachetable, à briser, à
    l'abri, éliminée), pourquoi, votre taille face à la sienne, sa dette face à sa limite de crédit. */
-.rv-table { display: flex; flex-direction: column; gap: 3px; }
-.rv-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.rv-row { display: grid; grid-template-columns: auto minmax(0, 11em) 6.5em minmax(0, 1fr) 5.5em 6.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); font-size: 12.5px; }
-.rv-row.out { color: var(--muted); }
-.rv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-tag { justify-self: start; padding: 0 7px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; white-space: nowrap; }
 .rv-tag.buy { background: var(--teal); color: #fff; }
 .rv-tag.break { background: var(--navy); color: #fff; } /* la perte de la cible est le gain du joueur : bleu marine, jamais rouge */
-.rv-tag.out { background: transparent; color: var(--good); padding: 0; }
 .rv-why { color: var(--ink-2); line-height: 1.3; }
-.rv-size, .rv-debt { text-align: right; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; cursor: help; }
-.rv-debt.over { color: var(--navy); font-weight: 800; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }
 .deed-grid, .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -2435,22 +2413,12 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rec-missing div { margin-top: 3px; line-height: 1.5; }
 .rec-bar { display: block; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; }
 .rec-bar > span { display: block; height: 100%; background: var(--teal); }
-.codex-link { margin: 4px 0 10px; }
-.codex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
-.codex-card { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
-.codex-card.dark { background: #ece6dd; }
-.codex-card.off { opacity: .55; }
-.codex-card.got { border-color: #c9a24a; }
-.codex-card:not(.got) .deed-disc, .codex-card:not(.got) .deed-ribbon { filter: none; opacity: 1; }
-.codex-art { flex: none; width: 46px; height: 60px; display: grid; place-items: center; }
-.codex-art svg { width: 46px; height: 60px; }
-.codex-icon { flex: none; width: 46px; text-align: center; font-size: 30px; }
 .standing-log { margin: 4px 0 2px; }
-/* Guide → Réputation : une carte par note (reputation.js). */
+/* Bureau → Réputation, « Comprendre les notes » : une carte par note (reputation.js). */
 .rep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 8px 0; }
 .rep-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
 .rep-card-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
-.rep-card-head .codex-icon { width: 36px; font-size: 26px; }
+.rep-card-icon { flex: none; width: 36px; text-align: center; font-size: 26px; }
 .rep-value { font-size: 18px; }
 .rep-card h4 { margin: 10px 0 2px; font-size: 13px; }
 .rep-card p { margin: 6px 0 0; }
@@ -2474,7 +2442,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rep-star { font-size: 34px; line-height: 1; }
 .rep-summary-title { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 800; }
 .rep-summary-val b { font-size: 22px; font-variant-numeric: tabular-nums; }
-.rep-summary-head .codex-link { margin: 0; flex: none; }
 .bar-star { margin: 8px 0 0; }
 .bar-star .bar > span { background: var(--star); }
 .rep-quote { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink); margin: 10px 0 0; }
@@ -2489,6 +2456,19 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .fold { margin: 4px 0 8px; }
 .fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
+/* Un repli dont le résumé est une phrase (assurance, courbes, porte d'un concurrent) : pas de capitales. */
+.fold-sub { color: var(--ink-2); font-weight: 500; }
+.insurance > .fold > summary, .rank-door > summary { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.lock-line { padding: 6px 0; cursor: help; }
+.victory-page { display: grid; gap: 6px; }
+/* Carte d'un navire à vendre : le fret de ses cales aujourd'hui (panels.js freightLine). */
+.card-freight { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; cursor: help; }
+/* Onglets Navire et Argent : quatre cases sur la largeur. */
+:is(.ship-page, .money-page) > .ship-stats { grid-template-columns: repeat(4, 1fr); }
+/* Appareiller : les ports utiles d'abord, le reste derrière « Tous les ports » (panel-ship.js departTab). */
+.dest-list.short .far { display: none; }
+.dest-list.short { max-height: none; }
+.dest-list + .btn { margin-top: 8px; }
 .trust-report { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
 .trust-target { margin: 2px 0 8px; color: var(--ink-2); }
 .trust-target b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -2521,7 +2501,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* ---------- Concurrents : rachats et coups ---------- */
 .rivals { display: grid; gap: 10px; }
 /* Les deux portes, racheter et briser, une ligne chacune ; la règle entière au survol (ui/rivals.js). */
-.rival-rules { display: grid; gap: 3px; cursor: help; }
 .rival-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 10px 12px; display: grid; gap: 8px; }
 .rival-head { display: flex; align-items: center; gap: 10px; }
 /* La porte de la créance sur une carte de concurrent (ui/rivals.js breakBox) : sa dette, qui a le plus dépensé contre lui. */
@@ -2699,6 +2678,10 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-top { display: flex; align-items: center; gap: 12px; }
 .rank-top .grow { flex: 1; min-width: 0; }
 .rank-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
+.rank-list { display: grid; gap: 8px; margin: 10px 0; }
+.rank-door { margin: 0; }
+.rank-door > summary { padding: 4px 0; color: var(--ink); font-weight: 500; }
+.rank-door > :not(summary) { margin-top: 8px; }
 .rank-card.mine { border-color: var(--green); background: #eef5ec; }
 .rank-card.out { opacity: 0.6; }
 .rank-head { display: flex; align-items: center; gap: 12px; }

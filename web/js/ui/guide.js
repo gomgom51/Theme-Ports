@@ -138,7 +138,7 @@ const STEPS = [
     show: (app) => {
       const s = mine(app).find(worn);
       return { title: 'Avant de repartir', text: `Le ${s.name} a besoin de réparations 🔧. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`, el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null,
-        buttons: panelIs(app, 'ship', s.id) ? [] : [{ label: 'Voir le navire', on: () => openShip(app, s, 'escale') }] };
+        buttons: panelIs(app, 'ship', s.id) ? [] : [{ label: 'Voir le navire', on: () => openShip(app, s, 'chantier') }] };
     },
   },
   {

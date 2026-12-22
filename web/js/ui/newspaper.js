@@ -1,11 +1,11 @@
 // Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰 du rail et
-// de la barre du haut. Onglet « La une » : la page d'un journal, à lire quand on veut (rien ne s'ouvre tout seul) :
+// de la barre du haut. La une : la page d'un journal, à lire quand on veut (rien ne s'ouvre tout seul) :
 // en une, le dernier événement du monde avec son image (celle de sa scène) et son « Pour vous » ; puis les concurrents,
 // les marchés (autres événements, leurs fins, le grand gel), et les brèves (vos nouvelles, faits divers…). Les
 // opportunités (appels d'offres, lots, aide, enchères) restent dans leur colonne et les dates de glace port par port sur
-// la fiche des ports : ni l'une ni les autres ne font la une. Onglet « Archives » : toutes les nouvelles, en liste.
+// la fiche des ports : ni l'une ni les autres ne font la une. Repliées dessous : toutes les nouvelles, en liste.
 // Ce qui est en vigueur (canal fermé, grève, prix…) est aussi dans la barre du haut, en pastilles (ui/worldnow.js).
-import { h, date, money } from './dom.js';
+import { h, date, money, num, fold } from './dom.js';
 import { logoBadge } from './logos.js';
 import { SCENES } from './scenes.js';
 import { EVENT_SCENES } from './scenes-world.js';
@@ -104,12 +104,11 @@ function frontPage(app) {
   }
   sheet.push(h('div.np-foot', [
     h('span', '📣 Appels d\'offres, lots et aides : colonne Opportunités'),
-    h('button.btn.small', { onclick: () => app.openTab('archives') }, 'Toutes les nouvelles'),
   ]));
   return h('div.np-paper', sheet);
 }
 
-// Toutes les nouvelles, de la plus récente à la plus ancienne (l'ancien Journal).
+// Toutes les nouvelles, de la plus récente à la plus ancienne (l'ancien Journal), repliées sous la une.
 function archives(app) {
   const { state } = app;
   const icon = { event: '📰', fleet: '🚢', disaster: '⚠️', info: '•' };
@@ -120,14 +119,10 @@ function archives(app) {
   ])));
 }
 
-export function newspaperPanel(app, _id, tab) {
+export function newspaperPanel(app) {
   return {
     title: 'Le Perroquet bourré', subtitle: 'Le journal des armateurs', icon: h('span.np-icon', '📰'),
-    tabs: [
-      ['une', 'La une', () => frontPage(app)],
-      ['archives', 'Archives', () => archives(app)],
-    ],
-    tab,
+    body: h('div', [frontPage(app), fold('archives', h('span.news-archives', `Toutes les nouvelles (${num(app.state.news.length)})`), () => archives(app))]),
   };
 }
 

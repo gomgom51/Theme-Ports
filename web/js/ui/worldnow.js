@@ -182,7 +182,7 @@ export function initWorldNow(app) {
   row = h('button.now-row', { type: 'button' }); // un vrai bouton : le clavier (Tab, Entrée) ouvre aussi le journal
   root.replaceChildren(tag, row);
   root.title = 'En ce moment · clic : Le Perroquet bourré';
-  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news', null, 'une'); });
+  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news'); });
 }
 
 function chipEl(state, c, enter) {

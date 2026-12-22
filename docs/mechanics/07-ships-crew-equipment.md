@@ -90,14 +90,14 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
   subtitle for the tooltip of the cash and credit line.
 - **The broker, Augustin Carène « le Sommelier »** (owner's pick 2026-12-13, cosmetic only: no price or rule depends on
-  him; `ui/broker.js`, portrait `ui/brokercast.js`). At the top of the Occasion and Vendre tabs: his 80 × 80 pixel bust in
+  him; `ui/broker.js`, portrait `ui/brokercast.js`). At the top of the Occasion tab: his 80 × 80 pixel bust in
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
   pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
   2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
-  under the bubble, the tab's two hint lines (cash and credit, large-fleet costs) and on Occasion the filters (Abordables,
+  under the bubble, two hint lines (cash and credit, large-fleet costs) and the filters (Abordables,
   Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
-  of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
+  of `pixelship.js`; the inspect window, Neuf, the ship sheet and the quay scenes keep their own pictures), and
   under the name his one-line tasting note (`brokerTaste`). A single-hull old tanker always gets his warning instead, in red
   with ⚠ (owner's line 2026-12-16, cut to two lines at his pick; rule 4: the low price draws new players in): « Un vieux
   fût au bouquet attractif, qui tourne vite au vinaigre dans certains ports : à décanter. », the single-hull line of the ship's cons on hover (`SINGLE_HULL` in `ui/shiproles.js`, the same test as
@@ -109,8 +109,7 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
   applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their
   port); else one of three greetings, changed each game week (`brokerLine`). A name easter egg may take the place of the
-  greeting and of the held-listings line in some weeks (`brokerQuip` in `data/eggs.js`, see 01-architecture). On Vendre:
-  one sale line. His lines never
+  greeting and of the held-listings line in some weeks (`brokerQuip` in `data/eggs.js`, see 01-architecture). His lines never
   say anything the cards do not show (rule 1). The `brokerfound` scene's title uses his first name (« Augustin a trouvé
   votre navire »).
 
@@ -132,8 +131,8 @@ bidder wins (news). The AI does not take part. Ship name: `pickShipName`, regist
 ## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
 
 **What a ship type can carry** (`typePick` in `ui/cargolist.js`, owner's pick 2026-12-19, « A : liste courte »): every
-ship type name is a button with a ▾. That covers the broker's tag on Occasion and Vendre cards, the category tag on Neuf cards, the type
-in the fleet list and the yard orders, the ship panel's subtitle, the caption of the Appareiller sheet and the auction window. A
+ship type name is a button with a ▾. That covers the broker's tag on Occasion cards, the category tag on Neuf cards, the type
+in the fleet list and the yard orders, the ship panel's subtitle, the caption of the Navire sheet and the auction window. A
 click opens a small menu listing, one per line with its icon, each good whose `holds` meet the type's `holds`
 (`GOODS` / `SHIP_TYPES`). Future goods follow under « Plus tard, sous contrat ». Each one shows its arrival date if this ship's
 generation can take it, and « navire AAAA+ » if it can't. A future good that has already arrived and that this ship can
@@ -172,7 +171,7 @@ the inspection window (`purchase().note`) and the auction room carry « 🏢 Nav
 Paid up front, delivered after the yard delay with 60 % fuel; counts in net worth as `ordersValue` meanwhile. The
 delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its aid (`ship.aid`): sold within
 `NEWBUILD_AID.years` (5), it pays back the unexpired share (`aidOwed`), which is also deducted from the fleet value
-meanwhile. Shown in the Neuf tab's hint, the order window and the Vendre tab.
+meanwhile. Shown in the Neuf tab's hint, the order window and on hover of the « Vendre » button (`ui/sellship.js`).
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
 cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
 or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
@@ -337,7 +336,7 @@ At sea, the other tabs of the ship sheet show the voyage itself (owner's pick 20
 behind, the capes passed, the coast ahead, the real weather on the ship and the real ships close by; see `living.js` in
 [01](01-architecture.md).
 
-**Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Escale and Chantier tabs show the ship from the
+**Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Chantier tab (and Désarmé) shows the ship from the
 bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
 and container blocks, stockpiles, loading arms and tanks, car park; the quay runs out of the frame and the port fills
 the right side, owner's ask), in open water at sea, so the picture follows the ship's status. The hull sits in the water with its reflection and
@@ -359,7 +358,7 @@ arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`g
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
 scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
-reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets → Goods shows them on their own shelf,
+reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets shows them on their own shelf,
 « Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panels.js`,
 where the film's « Marchés » button leads); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
 time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Six of
@@ -451,8 +450,7 @@ smaller yards fix only some parts. Full spec: the « Carnet d'avaries » doc
   the same for the same listing or auction id, so the inspect window shows the logbook of the ship you will get), listed
   conditions rounded to the 3-point step (`stepCondition`); save version 9 seeds every ship (`migrations.js`).
 
-**On screen** (`ui/logbook.js`, owner's picks 2026-12-19): the logbook is the top of the Escale tab (repairs first, the
-slim pump under it) and of the Chantier tab, and pops up from the condition tile in the ship header (`openLogbook`, any
+**On screen** (`ui/logbook.js`, owner's picks 2026-12-19): the logbook is on the Chantier tab, and pops up from the condition tile in the ship header (`openLogbook`, any
 tab). Top line: count, « dont N graves », the 🏛 legend, what this yard repairs. Three columns, one per part: its picture,
 a neutral count disc, the yard's specialty tag (−20 %), then one row per defect: a tick box when this yard can fix it,
 a dot (minor / serious), its name, its effects in short (« Incendie ×1.5 », hover: a sentence), the tags « 🏛 immobilisé si
@@ -462,7 +460,7 @@ rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer
 « État après : N % », and « Réparer N avaries · cost · time ». Entretien crew pre-tick the 🏛, serious and soon-worse
 defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
 (`listingLogbook`); broker cards say whether defects are serious and the repair estimate (`listingWear`). The fuel pump (`ui/pump.js`) pops up from
-the fuel tile in port (`openPump`); in Escale it is the slim pump (tank, one-row display, fill chips, one advice line).
+the fuel tile in port (`openPump`; the tile carries « Faire le plein » when the tank is under 95 %).
 The Trade tab fills the tank too, before a purchase (« ⛽ Plein + max comptant », [06](06-trade-tenders-finance.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
 `SEAWORTHY` from `insurance.js`).
@@ -514,9 +512,9 @@ cost on this trip (« Avaries sur ce trajet : +0,4 j de mer, +13 t de carburant 
 Voyage tab shows the real speed with the ordered one under it. The gauge forgot the lost knots until v0.061 and
 promised an arrival the ship could not make.
 
-**A ship's year** (owner's pick 2026-12-22, « Add all five »): the Journal de bord tab opens on what the ship earned this
+**A ship's year** (owner's pick 2026-12-22, « Add all five »): the Navire tab opens on what the ship earned this
 year, how much it sailed laden, what held it back and its serious defects (`shipRecap` in `ui/recap.js`, [18](18-first-game.md)),
-then the list of events as before.
+then its sheet, what it earned since bought, what makes it different, lay up or sell, and the list of events, folded.
 
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
@@ -573,9 +571,9 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 ### Crew advice: fuel and repairs (`sim/advice.js`, `ui/intel.js`, owner's pick 2026-12-04)
 
-Mécaniciens experts and Spécialistes de l'entretien, from rank 1, advise in the Port call tab (Escale), each on a card
-with the skill's portrait (`.card.intel.tip`, like the Vieux briscards card): the fuel card under the pump, the repair
-card at the top of Réparations (option A "next to each button", the owner's pick over one card at the top of the tab).
+Mécaniciens experts and Spécialistes de l'entretien, from rank 1, advise where the choice is made, each on a card
+with the skill's portrait (`.card.intel.tip`, like the Vieux briscards card): the fuel card in the pump window, the repair
+card at the top of the Chantier tab's Réparations (option A "next to each button", the owner's pick over one card at the top).
 The button they advise carries the game's green tag « conseillé » (`advisedTag`, `.tag.good`; Design coordination
 review: no new chip style). Verdict colour: green for a good deal, amber for dear or better elsewhere, red when the
 hull cannot wait. No grade bars next to the crew name (bars mean a rank elsewhere). Both compare with the destination
@@ -708,14 +706,14 @@ fits the protection at a yard when cash > `protectCash` 3 M$, else hires guards 
 yard: cachettes (shadow AI, > `hideCash`), the workshop on ships of `workshopAge` 18 years or more (> `workshopCash`), the
 fuel-saving propeller under `ecoAge` 15 years (> `ecoCash`). Never the rest.
 
-On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, owner's picks 2026-12-13), after Escale.
-Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) at sea or in a port without one, but
-it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow, as on Escale) and the condition and
+On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, owner's picks 2026-12-13), in port only.
+Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) in a port without one, but
+it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
 the port page) and what its yard does (which parts it repairs by size, its specialty −20 %, price, equipment, survey), the yard's brand plaque
 (`yardRibbon`) if it also builds new ships (a button, owner's ask 2026-12-14: it opens the broker's Neuf tab on that
-yard, `app.form.yard`; ← comes back to the ship), or, without a yard, the nearest one in days at sea; at sea, the arrival
-port's. Then the repairs (the logbook, also in Escale: `repairBlock`) and the five-year survey. « Ce navire » lists what changes this
+yard, `app.form.yard`; ← comes back to the ship), or, without a yard, the nearest one in days at sea. Then the repairs (the logbook: `repairBlock`) and the five-year survey
+(without a yard, only when it is near). « Ce qui le change », on the **Navire** tab (`thisShip`), lists what changes this
 ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par le chantier » for a yard's free option),
 generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
@@ -723,14 +721,34 @@ formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`:
 Équipage, Discrétion, Pétroliers, Glaces): each card has its brass-framed pixel picture (`web/img/equipement/`,
 `gearPic`), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
 fuel price, ✔ from 2 steps up, – below; or a « pour … » line where money is not the point), install days, price and
-Installer (greyed without a yard). Cards stay dashed (`.card.lacking`: "not installed").
+Installer (in a port without a yard, the whole list is folded). Cards stay dashed (`.card.lacking`: "not installed").
+
+### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)
+
+In port, waiting for orders: Contrats, Négoce, Chantier, Appareiller, Équipage, **Navire**; busy: En cours, Programmer le
+départ, Chantier, Équipage, Navire; on orders: Ordres, Chantier, Équipage, Navire; at sea: Voyage, Équipage, Navire; laid up:
+Désarmé, Équipage, Navire. The Escale tab is gone: fuel is behind the fuel tile, repairs on Chantier and behind the condition
+tile, laying up and selling on Navire.
+
+- **Navire** (`shipPage` in `ui/panel-ship.js`, tab id `journal`): its year, its sheet (`shipDetails`, figures folded), its
+  earnings since bought, what makes it different (`thisShip`: equipment is removed here, in port), « Désarmer ou vendre »
+  (`layUpOrSell`: greyed with the reason at sea, laden or busy), the log folded. Laying up jumps to the Désarmé tab.
+- **Équipage**: the seven specialties show only when there is a point to place (`crew.pointsFree`); otherwise the ones the crew
+  has, the next point's date, and the list folded.
+- **Appareiller**: the list opens on the ports worth a look (`DEST_SHORT`: the chosen city, a prospecting lead, a dark delivery,
+  the 8 nearest with a contract this ship can take, the 5 nearest that buy the cargo on board, the 5 nearest); « Tous les
+  ports » and the search show the rest.
+- **For sale** (used and new): one line gives today's freight rate for the ship's holds, with its trend past ±2 % over a month
+  (`freightLine` in `ui/panels.js`), all its holds on hover.
+- **Flotte → Gains et revente** (`ui/shipresults.js`) replaces both Office → By ship and the broker's Vendre tab: each ship's
+  earnings, its resale price, a sort by it, and the sell button in the detail.
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
 
 The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
-- Ship readability (owner's design): broker cards and ship sheets (Appareiller tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
+- Ship readability (owner's design): broker cards and ship sheets (Navire tab; the shared header keeps only picture, condition, fuel and one-liners, owner's call) list pros and cons as scales, never figures
   (`SHIP_ROLES` in `ui/shiproles.js`), so new players stop picking the biggest radar star (the radar's capacity,
   economy and range axes all grow with size). The ship's discretion at customs is shown as a 5-step scale with its
   sources on every parcel and dark-job offer; every graded scale uses one rising-bars icon (`ui/grade.js`, owner's call). Ship cranes (`gear`) load at medium-port speed in small ports, the
@@ -739,7 +757,7 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
-- Side view to bow view (owner's pick 2026-12-21): the Escale and Chantier tabs opened slowly because the bow picture
+- Side view to bow view (owner's pick 2026-12-21): the Chantier tab opened slowly because the bow picture
   froze the page while it was drawn; it is now drawn in the background and a harbour mist hides the wait (picked over a
   plain dither sweep and a PowerPoint-style morph, « it feels more that it's being compressed like a sheet of paper »),
   slow on purpose (« apply the mist slowly and uncover it at a slower pace »).

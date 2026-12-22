@@ -1,6 +1,8 @@
-// Fiche d'un navire : contrats, négoce, escale, départ, voyage en cours, journal.
+// Fiche d'un navire : contrats, négoce, chantier, départ, voyage en cours, équipage, et le navire lui-même (fiche, revente,
+// journal).
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
+import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
@@ -17,7 +19,7 @@ import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
 import { pointAlong } from '../sim/routing.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold } from './dom.js';
+import { h, money, tonnes, num, num1, numMax1, pct, pctOf, date, duration, days, bar, confirmBox, promptBox, dialog, searchBox, fold, tips } from './dom.js';
 import { artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { shipStats, radarEl } from './radar.js';
@@ -100,7 +102,7 @@ import { yardSpecialty, holdingDefects } from '../sim/defects.js';
 import { DEFECT } from '../data/defects.js';
 import { logbookEl, openLogbook, defectTotalsEl } from './logbook.js';
 import { shipRecap } from './recap.js';
-import { pumpEl, openPump } from './pump.js';
+import { openPump } from './pump.js';
 import { onOrders, canLine, canCaptain, lineWhy, captainWhy } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
 import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
@@ -191,8 +193,8 @@ function tripEstimate(app, ship, to, speed, qty = 0, hold = null) {
   return { ...p, totalDays, cost: p.fuelCost + p.fees + fixed, portH };
 }
 
-// La fiche complète d'un navire : radar, points forts et faibles, chiffres. En haut d'Appareiller,
-// là où l'on choisit route et vitesse ; l'en-tête commun ne garde que l'image, l'état et le carburant.
+// La fiche complète d'un navire : points forts et faibles, radar et chiffres repliés. En haut de l'onglet Navire (et sur le
+// navire d'un concurrent) ; l'en-tête commun ne garde que l'image, l'état et le carburant.
 function shipDetails(state, ship) {
   const T = SHIP_TYPES[ship.type];
   const company = state.companies[ship.owner];
@@ -203,13 +205,13 @@ function shipDetails(state, ship) {
     rolesEl(ship.type, { ship, age }),
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
       stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
-      stat('Capacité', tonnes(shipDwt(ship))),
+      stat('Capacité', tonnes(shipDwt(ship)), h('div.stat-sub', T.holds.map((x) => HOLDS[x]).join(', '))),
+      stat('Tirant d\'eau', `${num1(shipDraft(ship))} m`),
       stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Chantier).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),
       // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
       stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
-      stat('Équipage', crewInfo(ship).short, ship.captainName ? h('div.stat-sub', { 'data-no-tr': '' }, `🧑‍✈️ ${ship.captainName}`) : null),
-      stat('Équipement', (ship.equipment || []).length ? (ship.equipment || []).map((id) => EQUIPMENT[id]?.icon).join(' ') : 'aucun'),
+      stat('Équipage', crewInfo(ship).short, h('div.stat-sub', `${T.crew} marins`)),
     ]))])),
   ]);
 }
@@ -252,13 +254,13 @@ function shipFlipBtns(app, ship) {
 }
 
 // Les équipements posés, en petites images sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : le nom
-// et l'effet au survol ; un clic ouvre l'onglet Chantier (vos navires). Les gardes armés y sont pendant le voyage.
+// et l'effet au survol ; un clic ouvre l'onglet Navire (vos navires). Les gardes armés y sont pendant le voyage.
 function gearStrip(app, ship, mine) {
   const ids = [...(ship.equipment || []).filter((id) => EQUIPMENT[id]), ...(ship.voyage?.guards ? ['gardes'] : [])];
   if (!ids.length) return null;
   const tip = (id) => (id === 'gardes' ? 'Gardes armés à bord pour ce voyage' : `${EQUIPMENT[id].name} : ${EQUIPMENT[id].short}`);
   return h('div.ship-gear', ids.map((id) => (mine
-    ? h('button.ship-gear-btn', { title: `${tip(id)} (onglet Chantier)`, 'aria-label': tip(id), onclick: () => app.openTab('chantier') }, gearMini(id))
+    ? h('button.ship-gear-btn', { title: `${tip(id)} (onglet Navire)`, 'aria-label': tip(id), onclick: () => app.open('ship', ship.id, 'journal', { focus: 'this-ship' }) }, gearMini(id))
     : h('span.ship-gear-btn', { title: tip(id) }, gearMini(id)))));
 }
 // Le nom du navire centre la carte sur lui (demande du propriétaire 2026-12-19, à la place du bouton ◎).
@@ -273,7 +275,7 @@ export function shipPanel(app, id, tab) {
   const mine = ship.owner === app.ui.activeCompany;
 
   // En-tête commun à tous les onglets : l'image, l'état et le carburant, puis des lignes courtes.
-  // La fiche complète (radar, points forts, chiffres) vit sur Appareiller (shipDetails).
+  // La fiche complète (radar, points forts, chiffres) vit sur l'onglet Navire (shipDetails).
   const at = ship.status === 'sea' ? ship.voyage.to : null;
   // Jauges (ui/gauge.js) : barre de coque marquée aux seuils, cuve graduée avec le besoin de l'étape ; le détail au survol.
   const G = gaugeInfo(state, ctx, ship);
@@ -281,7 +283,7 @@ export function shipPanel(app, id, tab) {
   // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
   const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
   // En mer, l'image vit : la côte, le temps et l'heure du voyage (ui/living.js) ; ailleurs, et sans animations, le dessin fixe.
-  const bowTab = tab === 'chantier' || tab === 'escale' || ship.status === 'laidup', artTitle = `${T.name} — ${SHIP_ART[ship.type].L} m`;
+  const bowTab = tab === 'chantier' || ship.status === 'laidup', artTitle = `${T.name} — ${SHIP_ART[ship.type].L} m`;
   const sea = ship.status === 'sea' && !bowTab ? livingSea(app, ship, artTitle) : null;
   const glance = h('div.ship-glance', [
       sea ? h('div.ship-hero-art', [sea]) : h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(bowTab ? { view: 'bow' } : {}) }), title: artTitle }),
@@ -296,7 +298,9 @@ export function shipPanel(app, id, tab) {
           h('div.g-tankinfo', G.electric
             ? [h('span.stat-value', qtyText(G, ship.fuel)), h('span.muted.small', { title: `Autonomie : ${num(rangeDays(ship))} jours de mer à la vitesse de service.` }, `sur ${num(rangeDays(ship))} j`), fuelCaption(state, ship, G)]
             : [h('span.stat-value', `${num(ship.fuel)} t`), h('span.muted.small', `sur ${num(T.tank)} t`), fuelCaption(state, ship, G)]),
-        ])]),
+        ]),
+        // Au port, réservoir entamé : le bouton le dit (la case entière ouvre la pompe ; l'onglet Escale est parti, 2026-12-22).
+        mine && ship.status === 'port' && ship.fuel < tankOf(ship) * 0.95 ? h('button.btn.small.g-fill', G.electric ? 'Recharger' : 'Faire le plein') : null]),
       ]),
     ]);
   // Onglet Chantier (choix du propriétaire 2026-12-13) : l'image et les jauges seules, ni l'état du navire, ni
@@ -326,38 +330,36 @@ export function shipPanel(app, id, tab) {
     };
   }
 
-  // Onglet Chantier (choix du propriétaire 2026-12-13) : en noir dans un port à chantier, grisé ailleurs (et en mer),
-  // toujours ouvert ; on voit d'un coup d'œil s'il y a un chantier ici.
+  // Onglet Chantier (choix du propriétaire 2026-12-13) : en noir dans un port à chantier, grisé ailleurs mais ouvert (les
+  // avaries, le chantier le plus proche) ; pas en mer, où il n'y a rien à y faire (2026-12-22).
   const yardHere = ship.status === 'port' && PORTS[ship.port]?.repair;
-  const yardTabDef = ['chantier', 'Chantier', () => yardTab(app, ship), yardHere ? null : { off: true, title: ship.status === 'sea' ? 'En mer : rien à installer ni à réparer avant un port à chantier.' : `Pas de chantier à ${portName(ship.port)} : ni réparations ni équipement ici.` }];
+  const yardTabDef = ship.status === 'port' && ['chantier', 'Chantier', () => yardTab(app, ship), yardHere ? null : { off: true, title: `Pas de chantier à ${portName(ship.port)} : ni réparations ni équipement ici.` }];
   let tabs;
-  if (ship.status === 'sea') tabs = [['voyage', 'Voyage', () => voyageTab(app, ship)], yardTabDef];
-  else if (ship.status === 'laidup') tabs = [['escale', 'Désarmé', () => laidUpTab(app, ship)]];
+  if (ship.status === 'sea') tabs = [['voyage', 'Voyage', () => voyageTab(app, ship)]];
+  else if (ship.status === 'laidup') tabs = [['desarme', 'Désarmé', () => laidUpTab(app, ship)]];
   else if (ship.busyWhat) {
     tabs = [
       ['attente', 'En cours', () => busyTab(app, ship)],
       onOrders(ship) ? null : ['depart', ship.plan ? 'Modifier le départ' : 'Programmer le départ', () => departTab(app, ship)],
-      ['escale', 'Escale', () => portCallTab(app, ship)],
       yardTabDef,
     ].filter(Boolean);
   }
   // Sous ordres, le navire choisit et repart seul : pas de contrats ni de départ à donner.
-  else if (onOrders(ship)) tabs = [['ordres', 'Ordres', () => ordersTab(app, ship)], ['escale', 'Escale', () => portCallTab(app, ship)], yardTabDef];
+  else if (onOrders(ship)) tabs = [['ordres', 'Ordres', () => ordersTab(app, ship)], yardTabDef];
   else {
     tabs = [
       ['contrats', 'Contrats', () => contractsTab(app, ship)],
       ['negoce', 'Négoce', () => tradeTab(app, ship)],
-      ['escale', 'Escale', () => portCallTab(app, ship)],
       yardTabDef,
       ['depart', 'Appareiller', () => departTab(app, ship)],
     ];
     if (ship.cargo?.contractId && !tab) tab = 'depart';
     if (ship.cargo && !ship.cargo.contractId && !tab) tab = 'negoce';
   }
-  // Sans onglet Appareiller (en mer, désarmé, sous ordres) : la fiche complète au bas du premier onglet.
-  if (!tabs.some((t) => t[0] === 'depart')) { const [tid, label, fn] = tabs[0]; tabs[0] = [tid, label, () => h('div', [fn(), shipDetails(state, ship)])]; }
   tabs.push(['equipage', crew.pointsFree(ship) ? 'Équipage ●' : 'Équipage', () => crewSkillsTab(app, ship)]);
-  tabs.push(['journal', 'Journal de bord', () => logTab(app, ship)]);
+  // Le navire lui-même (choix du propriétaire, 2026-12-22 : plus d'onglet Escale ; le carburant est derrière la cuve de
+  // l'en-tête, les réparations sur Chantier et derrière l'état).
+  tabs.push(['journal', 'Navire', () => shipPage(app, ship)]);
 
   return {
     title: shipTitle(app, ship),
@@ -1112,12 +1114,12 @@ function crewSkillsTab(app, ship) {
   // L'équipage décide (choix du propriétaire 2026-12-14) : devant un ouragan, le choix gardé pour ce navire.
   box.append(h('h3', 'Décisions'), hurricaneSetting(app, ship));
   box.append(h('h3', 'Spécialités'));
-  box.append(h('p.hint', [
-    ship.crew ? `L'équipage apprend en mer, d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}). ` : 'L\'équipage apprend en mer. ',
-    seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite. ` : '',
-    `À chaque palier, choisissez une spécialité : ${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
-    steps.length > crew.XP_STEPS.length ? ` L'IA de bord en permet ${steps.length - crew.XP_STEPS.length} de plus, à gagner en mer.` : '',,
-  ]));
+  box.append(h('p.hint', { title: tips([
+    ship.crew ? `L'équipage apprend d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}).` : null,
+    seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite.` : null,
+    `${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
+    steps.length > crew.XP_STEPS.length ? `L'IA de bord en permet ${steps.length - crew.XP_STEPS.length} de plus, à gagner en mer.` : null,
+  ]) }, 'L\'équipage apprend en mer : à chaque palier, un point pour une spécialité.'));
   const cap = captainCard(app, ship);
   if (cap) box.append(cap); // pas encore de premier point : pas de carte (et surtout pas le mot « null »)
   box.append(h('div.xp-line', [
@@ -1125,7 +1127,7 @@ function crewSkillsTab(app, ship) {
     bar(next ? (xp - prev) / (next - prev) : 1, { good: 0, warn: 0 }),
   ]));
   if (free) box.append(h('p.pos', free === 1 ? 'Un point à attribuer : choisissez une spécialité.' : `${free} points à attribuer : choisissez des spécialités.`));
-  box.append(h('div.list', crew.SKILL_IDS.map((id) => {
+  const card = (id) => {
     const S = crew.SKILLS[id], r = crew.rank(ship, id);
     return h('div.card', { class: r ? 'owned' : '' }, [crewPic(S.icon),
       h('div.card-main', [
@@ -1139,7 +1141,15 @@ function crewSkillsTab(app, ship) {
         announceAutomation(app, ship, was);
       } }, 'Former')] : []),
     ]);
-  })));
+  };
+  // Un point à placer : toutes les spécialités, avec leur bouton. Sinon, celles que l'équipage a ; le choix à venir, replié
+  // (choix du propriétaire, 2026-12-22).
+  if (free) box.append(h('div.list', crew.SKILL_IDS.map(card)));
+  else {
+    const has = crew.SKILL_IDS.filter((id) => crew.rank(ship, id));
+    box.append(has.length ? h('div.list', has.map(card)) : h('p.muted', 'Aucune spécialité pour l\'instant.'),
+      fold('specialites', `Les ${crew.SKILL_IDS.length} spécialités à choisir`, () => h('div.list', crew.SKILL_IDS.map(card))));
+  }
   box.append(automationLine(ship));
   return box;
 }
@@ -1187,42 +1197,60 @@ function crewLevelsSection(app, ship) {
   }))].filter(Boolean);
 }
 
-// ---------- Escale ----------
-function portCallTab(app, ship) {
-  const { state, ctx } = app;
-  const T = SHIP_TYPES[ship.type];
-  const company = state.companies[ship.owner];
-  const box = h('div');
-  // Conseils des mécaniciens experts et des spécialistes de l'entretien (sim/advice.js, ui/intel.js), comparés à la
-  // destination programmée, sinon à celle choisie dans l'onglet Appareiller.
-  const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
-  const fuelTip = fuelAdvice(state, ctx, ship, aim), repairTip = repairAdvice(state, ctx, ship, aim);
-
-  // Les réparations d'abord, la pompe en petit dessous (choix du propriétaire, 2026-12-19 : le carburant moins central).
-  box.append(...repairBlock(app, ship, repairTip)); // aussi sur l'onglet Chantier (choix du propriétaire 2026-12-13)
-  box.append(h('h3', isElectric(ship) ? 'Recharge' : 'Carburant'));
-  box.append(pumpEl(app, ship, { tip: fuelTip, slim: true }));
-
-  if (!ship.busyWhat) {
-    box.append(h('h3', 'Désarmer ou vendre'));
-    box.append(h('p.hint', `Désarmé, le navire coûte environ ${money(eco.fixedDayCost(T, company.flag, 'laidup', eco.ageYears(state, ship), ship.crew))}/jour au lieu de ${money(eco.fixedDayCost(T, company.flag, 'active', eco.ageYears(state, ship), ship.crew))}. Utile quand le marché est mauvais.`));
-    box.append(h('div.chips', [
-      h('button.btn.small', { disabled: hasCargo(ship), onclick: async () => {
+// ---------- Navire ----------
+// L'onglet Navire (choix du propriétaire, 2026-12-22, à la place d'Escale et du Journal de bord) : son année, sa fiche, ce
+// qu'il a gagné, tout ce qui le change (construction, équipement, équipage), désarmer ou vendre, et son journal replié.
+function shipPage(app, ship) {
+  const { state } = app;
+  const hrs = ship.hours || {}, tot = (hrs.laden || 0) + (hrs.ballast || 0) + (hrs.port || 0) + (hrs.laidup || 0);
+  return h('div.ship-page', [
+    shipRecap(app, ship),
+    shipDetails(state, ship),
+    h('div.ship-stats', { title: 'Depuis l\'achat du navire.' }, [
+      stat('Recettes', money(ship.earned)),
+      stat('Dépenses', money(ship.spent)),
+      stat('Résultat', h('span', { class: ship.earned - ship.spent >= 0 ? 'pos' : 'neg' }, money(ship.earned - ship.spent, true))),
+      stat('En charge', tot ? pct(((hrs.laden || 0) / tot) * 100) : '—'),
+    ]),
+    ...thisShip(app, ship),
+    ...layUpOrSell(app, ship),
+    fold('journal-navire', `Journal de bord (${ship.log.length})`, () => h('div.log', ship.log.map((l) => h('div.log-line', [h('span.muted', date(l.t, true)), ' ', l.text])))),
+  ]);
+}
+// Désarmer ou vendre : ce que coûte chaque jour d'attendre, et le prix du courtier. En mer, chargé ou occupé : pourquoi pas.
+function layUpOrSell(app, ship) {
+  const { state } = app, T = SHIP_TYPES[ship.type], company = state.companies[ship.owner];
+  if (ship.status === 'laidup') return []; // l'onglet Désarmé s'en charge
+  const day = (status) => money(eco.fixedDayCost(T, company.flag, status, eco.ageYears(state, ship), ship.crew)), can = canSell(ship);
+  return [h('h3', 'Désarmer ou vendre'),
+    h('p.hint', can ? `Désarmé, le navire coûte environ ${day('laidup')}/jour au lieu de ${day('active')}. Utile quand le marché est mauvais.` : 'Possible à quai, inoccupé et cales vides.'),
+    h('div.chips', [
+      h('button.btn.small', { disabled: !can, onclick: async () => {
         if (ship.orders && !(await takeBackFlow(app, ship))) return; // désarmer, c'est reprendre la main (son prix est dit avant)
-        app.act(() => act.layUp(state, ship.id));
+        if (app.act(() => act.layUp(state, ship.id))?.ok) app.openTab('desarme'); // le réarmer, le vendre
       } }, 'Désarmer'),
-      // Le même bouton rouge que Courtier → Vendre (revue des boutons, 2026-12-07).
-      h('button.btn.small.danger', { disabled: hasCargo(ship), onclick: async () => {
-        const v = eco.salePrice(state, ship);
-        if (await confirmBox(`Vendre le ${ship.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
+      sellButton(app, ship, { close: true }),
+    ])];
+}
+// Ce navire : tout ce qui le change, d'où que ça vienne ; un équipement se retire ici (à quai).
+function thisShip(app, ship) {
+  const { state } = app, atSea = ship.status === 'sea';
+  const queue = refitQueue(state, ship);
+  const B = shipBuffs(ship);
+  const row = (r, extra = null) => h('div.buff-row', [h('span.buff-icon', r.icon), h('span.buff-name', [r.name, r.year ? ` (${r.year})` : null]), h('span.buff-what', r.what || ''), extra]);
+  const gearRow = (r) => {
+    const job = queue.find((x) => x.id === r.id), waiting = job && job.start > state.t;
+    return row(r, h('span.buff-side', [
+      job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`) : null,
+      atSea ? null : h('button.btn.small.ghost', { disabled: !waiting && !!removeBlock(ship, r.id), title: waiting ? 'Pas encore commencé : annulé et remboursé.' : removeBlock(ship, r.id) || 'Un équipement ne se revend pas.', onclick: () => app.act(() => removeEquipment(state, ship.id, r.id)) }, waiting ? 'Annuler' : 'Retirer'),
     ]));
-  }
-  return box;
+  };
+  const rows = [...B.build.map((r) => row(r, r.tag ? h('span.tag', r.tag) : null)), ...B.gear.map(gearRow), ...B.crew.map((r) => row(r))];
+  return [h('h3.this-ship', 'Ce qui le change'), rows.length ? h('div.buff-list', rows) : h('p.muted.small', 'Navire classique : ni option de construction, ni équipement, ni spécialité d\'équipage.')];
 }
 
 // Réparations : le conseil des spécialistes de l'entretien, le carnet d'avaries (ui/logbook.js : cocher, puis un seul
-// bouton), les seuils à retenir (onglets Escale et Chantier). yardLine : ce que répare le chantier d'ici (l'onglet
+// bouton), les seuils à retenir (onglet Chantier). yardLine : ce que répare le chantier d'ici (l'onglet
 // Chantier le dit sur sa plaque).
 function repairBlock(app, ship, repairTip, { yardLine = true } = {}) {
   const { state } = app;
@@ -1238,8 +1266,9 @@ function repairBlock(app, ship, repairTip, { yardLine = true } = {}) {
 
 // ---------- Chantier ----------
 // Onglet Chantier (choix du propriétaire 2026-12-13) : le chantier d'ici (la plaque de la ville, ce qu'il fait, sa marque
-// s'il construit aussi des navires neufs), les réparations, l'inspection des cinq ans, tout ce que porte le navire
-// (« Ce navire » : construction, équipement, équipage) et les équipements à installer, groupés par façon de jouer.
+// s'il construit aussi des navires neufs), les réparations, l'inspection des cinq ans et les équipements à installer,
+// groupés par façon de jouer. Dans un port sans chantier (2026-12-22) : le chantier le plus proche et les avaries ; ce qui
+// s'installe ailleurs, replié. Ce que porte déjà le navire est sur l'onglet Navire.
 const YARD_NAME = ['Pas de chantier', 'Petit chantier', 'Chantier naval', 'Grand chantier naval'];
 // Groupes du catalogue : [titre, équipements, note].
 const GEAR_GROUPS = [
@@ -1264,13 +1293,6 @@ function nearestYard(app, ship) {
 }
 function yardHead(app, ship) {
   const { state } = app;
-  if (ship.status === 'sea') {
-    const to = PORTS[ship.voyage.to];
-    return h('div.yard-here.none', [portPlaque(to, YARD_NAME[to.repair]), h('div.yard-here-txt', [
-      h('div.yard-here-title', 'En mer'),
-      h('div.yard-here-line', to.repair ? `À l'arrivée à ${to.name} : ${YARD_NAME[to.repair].toLowerCase()}.` : `Pas de chantier à ${to.name}, à l'arrivée.`),
-    ])]);
-  }
   const P = PORTS[ship.port];
   const lines = [];
   if (P.repair) {
@@ -1300,38 +1322,18 @@ function yardHead(app, ship) {
 function yardTab(app, ship) {
   const { state, ctx } = app;
   const company = state.companies[ship.owner];
-  const atSea = ship.status === 'sea';
-  const P = atSea ? null : PORTS[ship.port];
+  const P = PORTS[ship.port];
   const box = h('div', [yardHead(app, ship)]);
-  if (!atSea) {
-    const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
-    box.append(...repairBlock(app, ship, repairAdvice(state, ctx, ship, aim), { yardLine: false }));
-    box.append(...surveySection(app, ship));
-  }
+  const aim = ship.plan?.to || app.form.dest?.[ship.id] || null;
+  box.append(...repairBlock(app, ship, repairAdvice(state, ctx, ship, aim), { yardLine: false }));
+  if (P.repair || surveyOpen(state, ship)) box.append(...surveySection(app, ship)); // sans chantier : seulement quand l'échéance approche
 
-  // Ce navire : tout ce qui le change, d'où que ça vienne.
   const queue = refitQueue(state, ship);
-  const B = shipBuffs(ship);
-  const row = (r, extra = null) => h('div.buff-row', [h('span.buff-icon', r.icon), h('span.buff-name', [r.name, r.year ? ` (${r.year})` : null]), h('span.buff-what', r.what || ''), extra]);
-  const gearRow = (r) => {
-    const job = queue.find((x) => x.id === r.id), waiting = job && job.start > state.t;
-    return row(r, h('span.buff-side', [
-      job ? h('span.tag', waiting ? `en file · posé le ${date(job.until)}` : `pose en cours · prêt le ${date(job.until)}`) : null,
-      atSea ? null : h('button.btn.small.ghost', { disabled: !waiting && !!removeBlock(ship, r.id), title: waiting ? 'Pas encore commencé : annulé et remboursé.' : removeBlock(ship, r.id) || 'Un équipement ne se revend pas.', onclick: () => app.act(() => removeEquipment(state, ship.id, r.id)) }, waiting ? 'Annuler' : 'Retirer'),
-    ]));
-  };
-  const group = (label, rows, empty) => [h('div.gear-group', label), rows.length ? h('div.buff-list', rows) : h('p.muted.small', empty)];
-  box.append(h('h3', 'Ce navire'));
-  box.append(...group('Construction', B.build.map((r) => row(r, r.tag ? h('span.tag', r.tag) : null)), 'Navire classique, sans option.'));
-  box.append(...group('Équipement', B.gear.map(gearRow), 'Aucun équipement.'));
-  box.append(...group('Équipage', B.crew.map((r) => row(r)), 'Aucune spécialité qui touche le navire.'));
-
   // À installer, groupé par façon de jouer.
-  box.append(h('h3', 'À installer'));
-  if (queue.length) box.append(h('p.hint', { title: 'Le navire attend vos ordres à la fin ; d\'autres équipements peuvent s\'ajouter à la file.' }, `🔧 Chantier : ${queue.length > 1 ? `${queue.length} installations à la suite` : 'une installation'}, terminé le ${date(ship.busyUntil)}.`));
-  else if (P?.repair && ship.busyWhat) box.append(h('p.hint', `Le navire est occupé (${ship.busyWhat}) : installation possible dès qu'il sera libre.`));
-  box.append(h('p.hint', [`Un équipement ne se revend pas avec le navire. Défense contre un abordage : ${num1(defence(ship))}.`, ' ',
-    atSea ? 'En mer : à installer au prochain port avec un chantier.' : P.repair ? '' : `Pas de chantier à ${P.name} : à installer au prochain port avec un chantier.`]));
+  const shop = h('div');
+  if (queue.length) shop.append(h('p.hint', { title: 'Le navire attend vos ordres à la fin ; d\'autres équipements peuvent s\'ajouter à la file.' }, `🔧 Chantier : ${queue.length > 1 ? `${queue.length} installations à la suite` : 'une installation'}, terminé le ${date(ship.busyUntil)}.`));
+  else if (P.repair && ship.busyWhat) shop.append(h('p.hint', `Le navire est occupé (${ship.busyWhat}) : installation possible dès qu'il sera libre.`));
+  shop.append(h('p.hint', `Un équipement ne se revend pas avec le navire. Défense contre un abordage : ${num1(defence(ship))}.`));
   const card = (id) => {
     const E = EQUIPMENT[id], price = equipPrice(ship, id), why = installBlock(state, ship, id), w = gearWorth(state, ship, id);
     return h('div.card.lacking.gear-card', [
@@ -1343,7 +1345,7 @@ function yardTab(app, ship) {
           w.steps ? (w.steps >= 2 ? pro(w.words, w.title) : but(w.words, w.title)) : w.for ? pro(w.for) : null,
           but(Math.round(E.hours / 24) > 1 ? `${Math.round(E.hours / 24)} jours au chantier` : '1 jour au chantier'),
         ], 3),
-        why && price > company.cash && P?.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
+        why && price > company.cash && P.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
       ]),
       h('div.card-side', [h('div.price', money(price)), h('button.btn.small', { disabled: !!why, title: why, onclick: () => app.act(() => installEquipment(state, ship.id, id), { sound: 'pay' }) }, queue.length ? 'Ajouter à la file' : 'Installer')]),
     ]);
@@ -1351,10 +1353,11 @@ function yardTab(app, ship) {
   for (const [label, ids, note] of GEAR_GROUPS) {
     const fit = ids.filter((id) => canEquip(ship, id) && gearOpen(state, id) && !hasEquip(ship, id));
     if (!fit.length) continue;
-    box.append(h('div.gear-group', label));
-    if (note) box.append(h('p.hint.gear-note', note));
-    box.append(h('div.list', fit.map(card)));
+    shop.append(h('div.gear-group', label));
+    if (note) shop.append(h('p.hint.gear-note', note));
+    shop.append(h('div.list', fit.map(card)));
   }
+  box.append(...(P.repair ? [h('h3', 'À installer'), shop] : [fold('chantier-ailleurs', 'À installer dans un port à chantier', shop)]));
   return box;
 }
 
@@ -1367,7 +1370,7 @@ function surveySection(app, ship) {
   if (surveyLate(state, ship)) out.push(h('p.neg', `En retard depuis le ${due} : les chargeurs refusent le navire.`));
   else out.push(h('p', [h('span', refit ? `Fin de vie : avant le ${due} · ≈ ${cost}` : `Tous les cinq ans : avant le ${due} · ≈ ${cost}`),
     open ? null : h('span.muted', ` · possible dès le ${date(ship.surveyDue - SURVEY.early * 24, true)}`)]));
-  if (refit) out.push(h('p.hint', `Réparations à ${SURVEY.refitTo} % comprises, un mois au chantier. Sinon, vendez-le (onglet Escale).`));
+  if (refit) out.push(h('p.hint', `Réparations à ${SURVEY.refitTo} % comprises, un mois au chantier. Sinon, vendez-le (onglet Navire).`));
   if (!open) return out;
   if (ship.busyWhat) { out.push(h('p.muted', 'Impossible pendant une opération en cours.')); return out; }
   const chips = [];
@@ -1388,16 +1391,13 @@ function surveySection(app, ship) {
 }
 
 function laidUpTab(app, ship) {
-  const { state, ctx } = app;
+  const { state } = app;
   const T = SHIP_TYPES[ship.type];
   return h('div', [
     h('p', 'Le navire est désarmé : équipage réduit, coûts fixes minimaux.'),
     h('div.chips', [
       h('button.btn.small', { onclick: () => app.act(() => act.reactivate(state, ship.id)) }, `Réarmer · ${money(20000 + T.opex * 3)} · 2 j`),
-      h('button.btn.small.danger', { onclick: async () => {
-        const v = eco.salePrice(state, ship);
-        if (await confirmBox(`Vendre le ${ship.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, `Vendre · ${money(eco.salePrice(state, ship))}`),
+      sellButton(app, ship, { close: true }),
     ]),
   ]);
 }
@@ -1590,6 +1590,8 @@ async function abandonFlow(app, ship, c) {
   app.act(() => act.abandonContract(state, ship.id));
 }
 
+// La liste d'Appareiller avant « Tous les ports » : combien de ports au plus par raison d'y aller.
+const DEST_SHORT = { fit: 8, buys: 5, near: 5 };
 function departTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
@@ -1600,11 +1602,9 @@ function departTab(app, ship) {
   if (contract) dest = contract.to;
   const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
 
-  // La fiche complète en tête. Navire chargé pour un contrat (cap imposé, pas de liste) : sous la carte du départ,
-  // pour garder « Appareiller » et ses cases à cocher en vue. Sinon la carte du départ s'ouvre dans la liste, sous
-  // la ville choisie (choix de Clement, 2026-12-05) : plus besoin de remonter après avoir fait défiler la liste.
-  const sheet = shipDetails(state, ship);
-  const box = h('div', contract ? [] : [sheet]);
+  // La carte du départ s'ouvre dans la liste, sous la ville choisie (choix de Clement, 2026-12-05) : plus besoin de
+  // remonter après avoir fait défiler la liste. Navire chargé pour un contrat : cap imposé, pas de liste.
+  const box = h('div');
   const destNm = dest ? (ctx.distanceInfo(ship.port, dest, ctx.closedCanals(state, ship))?.nm || 0) : 0;
   const [speedRow, ecoLine] = speedControl(app, ship, speed, dest ? destNm : 0);
   // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
@@ -1673,7 +1673,7 @@ function departTab(app, ship) {
         app.refresh();
       } }, lineWanted(app, ship) ? 'Lancer la ligne' : 'Appareiller')]),
     ]);
-    if (contract) box.append(sailCard, sheet);
+    if (contract) box.append(sailCard);
   } else {
     app.setPreview(null);
     box.append(h('p.muted', lineWanted(app, ship) ? '↻ Ligne régulière : choisissez l\'autre bout de la ligne.' : 'Choisissez une destination :'));
@@ -1706,6 +1706,17 @@ function departTab(app, ship) {
     const move = plan && plan.fuelCost != null ? act.moveCost(state, ship, plan).total : 0;
     return { p, nm, seaDays, why, move, contracts, fit, fitList, exp, ice, nsr: info?.canals?.includes('nsr'), reachable: !!info, famBlock };
   }).sort((a, b) => (!!a.why - !!b.why) || a.nm - b.nm);
+  // Les ports qui comptent d'abord (choix du propriétaire, 2026-12-22) : la ville choisie, une piste, la livraison noire, les
+  // plus proches qui ont un contrat pour ce navire ou qui achètent sa cargaison, et les plus proches tout court. Le reste
+  // derrière « Tous les ports » et la recherche.
+  const lead = (p) => state.contracts.find((c) => c.prospect && c.reservedFor === ship.owner && c.takenBy === null && c.reservedUntil > state.t && c.from === p);
+  const open = rows.filter((r) => !r.why), short = new Set();
+  const keep = (list, n = Infinity) => { for (const r of list.slice(0, n)) short.add(r.p); };
+  keep(rows.filter((r) => r.p === dest || r.p === ship.dark?.to || lead(r.p)));
+  keep(open.filter((r) => r.fit), DEST_SHORT.fit);
+  if (!open.some((r) => r.fit)) keep(open.filter((r) => r.contracts), 1);
+  if (ship.cargo && !contract) keep(open.filter((r) => PORTS[r.p].imp[ship.cargo.good]), DEST_SHORT.buys);
+  keep(open, DEST_SHORT.near);
   // Survol : la route vers ce port se dessine sur la carte, comme pour les contrats (tracé calculé
   // au premier survol seulement).
   // Après un clic, la liste se décale (la carte du départ s'insère au-dessus) : le navigateur
@@ -1721,11 +1732,10 @@ function departTab(app, ship) {
   if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage plus expérimenté saurait chiffrer ce que paient ces contrats.' : 'Un équipage chevronné saurait chiffrer le bénéfice par jour de chaque port.'));
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
-  const lead = (p) => state.contracts.find((c) => c.prospect && c.reservedFor === ship.owner && c.takenBy === null && c.reservedUntil > state.t && c.from === p);
-  const destList = h('div.list.compact', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
+  const destList = h('div.list.compact.dest-list', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
     'data-search': searchText(r.p),
-    class: (r.p === dest ? 'selected sail-pick ' : '') + (r.why ? 'disabled' : ''),
-    disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 ? 'dest' : null, // visite guidée : un port qui a des contrats
+    class: (r.p === dest ? 'selected sail-pick ' : '') + (r.why ? 'disabled ' : '') + (short.has(r.p) ? '' : 'far'),
+    disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 && short.has(r.p) ? 'dest' : null, // visite guidée : un port qui a des contrats
     onclick: (e) => {
       // Choisie ici même : pas de saut en haut de la liste (seen), la carte entre juste dans la vue.
       destClick = { x: e.clientX, y: e.clientY }; app.form.dest[ship.id] = r.p; seen[ship.id] = r.p; app.form[searchKey] = ''; app.hoverRoute(null); app.refresh();
@@ -1761,8 +1771,17 @@ function departTab(app, ship) {
     const at = rows.findIndex((r) => r.p === dest);
     if (at >= 0) destList.children[at].after(sailCard); else destList.prepend(sailCard);
   }
-  box.append(destList);
+  const more = h('button.btn.small.ghost', { onclick: () => { app.form.allDest = !app.form.allDest; fold(); } });
+  const fold = () => {
+    const all = !!app.form.allDest, typed = !!search.input.value.trim();
+    destList.classList.toggle('short', !all && !typed);
+    more.hidden = typed || short.size === rows.length;
+    more.textContent = all ? 'Seulement les ports utiles' : `Tous les ports (${rows.length})`;
+  };
+  search.input.addEventListener('input', fold);
+  box.append(destList, more);
   search.apply(destList);
+  fold();
   return box;
 }
 
@@ -1927,26 +1946,4 @@ function tradeAtSea(state, ship) {
       stat(`${portName(aim.port)} aujourd'hui`, `${money(now)}/t`, h('div.stat-sub', move)),
     ]),
   ])]);
-}
-
-// ---------- Journal ----------
-function logTab(app, ship) {
-  const hrs = ship.hours || {};
-  const tot = (hrs.laden || 0) + (hrs.ballast || 0) + (hrs.port || 0) + (hrs.laidup || 0);
-  const T = SHIP_TYPES[ship.type];
-  return h('div', [
-    shipRecap(app, ship),
-    h('div.ship-stats', [
-      stat('Recettes', money(ship.earned)),
-      stat('Dépenses', money(ship.spent)),
-      stat('Résultat', h('span', { class: ship.earned - ship.spent >= 0 ? 'pos' : 'neg' }, money(ship.earned - ship.spent, true))),
-      stat('En charge', tot ? pct(((hrs.laden || 0) / tot) * 100) : '—'),
-      stat('Vitesse', `${num1(T.speed)} nœuds`),
-      stat('Tirant d\'eau', `${num1(shipDraft(ship))} m`),
-      stat('Équipage', `${T.crew} marins`),
-      stat('Cales', T.holds.map((x) => HOLDS[x]).join(', ')),
-    ]),
-    h('h3', 'Journal de bord'),
-    h('div.log', ship.log.map((l) => h('div.log-line', [h('span.muted', date(l.t, true)), ' ', l.text]))),
-  ]);
 }

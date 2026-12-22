@@ -115,6 +115,8 @@ Key cross-links (each is explained in the target file):
 | Virtue lost when an embargo fine falls | `SANCTION_VIRTUE` in `sim/shady.js` |
 | Advisors: what finishes a step, how long a step waits before the next, how far apart two lines are, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (steps: `routeOf`, `basicsOf`; moments: `momentsOf`; War room hits: `hitLine`) |
 | Advisors' « Montrez-moi »: which screen each key opens | `SCREENS`, `showMe` in `ui/advisors.js` |
+| Where an old or merged tab leads (page, part to scroll to, fold to open) | `PLACES` in `ui/places.js` |
+| How many ports Set sail lists before « Tous les ports » (with a contract, buying the cargo, nearest) | `DEST_SHORT` in `ui/panel-ship.js` |
 | On course or really behind (first check, checks, the three words, the richest road's pace, the other road, warning gap, leaders' switch) | `COURSE` in `sim/course.js`; the moves per lagging part `LAG_MOVE` in `sim/advisors.js` |
 | How close to each victory (the road: work done over work done plus the time left at the company's own pace, estimated days to the win), its pace window and the best pace kept, who threatens a company (0.5 and 15 points ahead of it), the monthly log | `closeness`, `ROAD`, `LEAD_RULE`, `CLOSE_LOG` in `sim/closeness.js` |
 | Countering whoever leads (effort, share of the fleet, weight of your strongest sea, weekly look) | `COUNTER` in `sim/brains/counter.js` |

@@ -3,10 +3,11 @@
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Finances (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
-(Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
-loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Results → Company opens on
-the last month in words, then the accounts by month or by year (« Par mois », « Par année »: `sim/periods.js`, [18](18-first-game.md)).
+UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
+(Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
+loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
+the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
+folded, and the accounts by month or by year (« Par mois », « Par année »: `sim/periods.js`, [18](18-first-game.md)).
 
 ## Books (`BOOK_LABELS`)
 
@@ -28,13 +29,14 @@ netWorth = assetWorth + imageValue             (image: honours held, below)
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
 
-Office → Finances lists cash, bank debt, cargo loans and net cash side by side (`financeTab` in `ui/panels.js`), so they
+Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
+and the rate in four tiles (`moneyTab` in `ui/panels.js`), so they
 add up with the top bar, whose « emprunté » line under the cash is bank debt + cargo loans (`updateHud` in `main.js`).
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
 most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %). A lost record or deed takes its share
-away. Shown in Office → Finances (« dont image ») and on each rival card.
+away. Shown on hover of the net worth in Office → Money and on each rival card.
 
 Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), AI targeting, family-first biggest rival, the ranking and its
 history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
@@ -49,9 +51,9 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   - blacklisted: the shadow bank, which ignores the pact: `SHADOW_BANK.credit` 40 % of the fleet, `SHADOW_BANK.full`
     60 % for the holder of the misdeed « Ennemi public numéro un » (owner's pick 2026-12-20, « make it 40% and this perk
     will raise it to 60% »; before: the pact's share halved, the whole share for the first company on the blacklist,
-    [15](15-victories-honours.md)). The credit hint in Office → Finances names it.
+    [15](15-victories-honours.md)). The credit hint in Office → Money names it.
   - plus `PERKS.credit` (10 % of the fleet) for a company with the deed « Sans tache », whatever the lender, above the
-    pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Finances says it under the
+    pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Money says it under the
     credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it.
 - **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
   blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
@@ -111,8 +113,7 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
   (`achats`) and sold the next (`negoce`) was taxed on the whole sale: the owner's save lost 4.84 M$ on 1 March 2029
   (Jan −14.1 M$ untaxed, Feb +32.3 M$ taxed in full) instead of 2.72 M$. A save from before the rule starts with last
   month's loss, if any (`fillDefaults`).
-- **Shown before it is paid** (rule 1): one line in Office → Finances (under the loan terms) and under the table in
-  Office → Résultats: « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
+- **Shown before it is paid** (rule 1): one line in Office → Money (under the four tiles): « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
   or why there is none, the rule on hover, in warning colour when it is more than the cash (`taxLine` in `ui/panels.js`).
   In the last `TAX.warnDays` (7) days before the 1st, a tax larger than the cash puts a line in the important
   notifications (🏛, `ui/alerts.js`) and sends one note (`taxWarn`, `company.taxWarned` = the date warned; time stops
@@ -139,7 +140,7 @@ under `siege`, for players and rivals alike.
 
 What the player has to learn: twelve ships are free, a bigger fleet is a choice whose price is on every offer. Rule 1,
 the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
-Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
+Office → Money (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
 the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
 (`fleetFee`: « Navire n° 14 : + 500 k$ de frais de grande flotte par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
 costs after the buyout (see [14](14-rivalry-takeovers.md)). A company that pays for the first time gets the rule once
@@ -305,7 +306,7 @@ above say how the code does it). Keep them up to date with the code like the res
 
 - Large-fleet costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
-  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
+  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Money). The
   fleet-size requirements came down with it: Armada 18 (26 before; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
   can't be bought in a day; 15 since the owner's pick of 2026-12-19, as most games end between years 5 and 10), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give

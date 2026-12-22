@@ -189,17 +189,6 @@ export function fuelTipCard(app, ship, a) {
       : nextLevel(ship, 'mecanique', 'Au niveau 3 : plein complet automatique au départ quand c\'est une bonne affaire.'),
   ]);
 }
-// La petite pompe de l'onglet Escale (choix du propriétaire, 2026-12-19) : le verdict sur une ligne, la raison au survol,
-// et au niveau 3 la case du plein automatique au bout de la ligne.
-export function fuelTipShort(app, ship, a) {
-  if (!a || (a.full && !fuelDealOpen(ship))) return null;
-  const more = fuelDealOpen(ship) ? '' : ' Au niveau 3 : plein complet automatique au départ quand c\'est une bonne affaire.';
-  return h('div.tip-line', [
-    h('span.crew-pic.small', { 'aria-hidden': 'true' }, SKILLS.mecanique.icon),
-    h('span.grow', { title: `${fuelWhy(a)} ${FUEL_TREND[a.trend]}${more}` }, [h('span.muted', 'Vos mécaniciens : '), h('b', { class: a.full ? null : tone(a.grade) }, fuelWords(a))]),
-    fuelDealOpen(ship) ? h('label.check', { title: 'Plein complet automatique au départ quand c\'est une bonne affaire' }, [h('input', { type: 'checkbox', checked: !!ship.fuelDeal, onchange: (e) => app.act(() => setFuelDeal(app.state, ship.id, e.target.checked)) }), ' Plein auto']) : null,
-  ]);
-}
 // Le bouton de la pompe à marquer : le plein quand c'est une bonne affaire, juste l'étape (ou le plus petit) sinon.
 export function fuelPick(a, fills) {
   if (!a || a.full || a.grade === 3) return -1;
@@ -235,7 +224,7 @@ export function repairTipCard(app, ship, a) {
         y.saving != null ? h('b.pos', `≈ ${money(y.saving)} de moins`) : h('span', `≈ ${money(y.cost)} jusqu'à ${y.to} %`), ' · ',
         h('span', a.dest ? (y.onWay ? 'sur la route' : `${days(y.detourDays)} de détour`) : `à ${days(y.detourDays)} de mer`),
         y.safe ? null : ' · ', y.safe ? null : h('span.warn-text', { title: `Il y arriverait sous ${SEAWORTHY} % (plus assuré), ou sous le seuil des inspections avec une avarie 🏛.` }, 'arrivée risquée')]),
-      h('button.btn.small.ghost', { onclick: () => goTo(app, ship, y.port, 'escale') }, 'Y aller'),
+      h('button.btn.small.ghost', { onclick: () => goTo(app, ship, y.port, 'chantier') }, 'Y aller'),
     ])));
   }
   parts.push(fast);

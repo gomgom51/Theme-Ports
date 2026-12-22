@@ -51,14 +51,14 @@ export function factRow(f, span = 'month') {
   return letterRow(icon, text, null, `−${money(f.amount)}`, 'neg');
 }
 
-// Bureau → Résultats : le dernier mois en mots, au-dessus des comptes.
+// Bureau → Argent : le dernier mois en mots, au-dessus des comptes.
 export function monthRecap(company) {
   const L = company.lastLetter;
   if (!L?.facts.length) return null;
   return h('div.card.recap', h('div.card-main', [h('div.card-title', `Ce qui a compté en ${MONTH[L.month].toLowerCase()}`), h('div.letter-rows', L.facts.map((f) => factRow(f, 'office')))]));
 }
 
-// Journal de bord d'un navire : ce qu'il a gagné cette année, ce qui l'a freiné, et les avaries graves à réparer.
+// Onglet Navire : ce qu'il a gagné cette année, ce qui l'a freiné, et les avaries graves à réparer.
 const FREE = { days: 15, held: 5, cost: 100000, empty: 0.4, wait: 0.15 }; // trop tôt pour juger ; à partir de quoi un frein se dit
 export function shipRecap(app, ship) {
   const { state } = app, Y = shipYear(state, state.companies[ship.owner], ship), days = Y ? (state.t - Y.from) / D : 0;

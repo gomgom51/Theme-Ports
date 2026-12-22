@@ -1,5 +1,5 @@
 // Frais de grande flotte (sim/core.js, FLEET) : montrés avant chaque achat de navire (règle n° 1 : le courtier, les
-// enchères, le rachat d'un concurrent) et au Bureau → Finances.
+// enchères, le rachat d'un concurrent) et au Bureau → Argent.
 import { h, money, pctOf } from './dom.js';
 import { FLEET, fleetStep, fleetOverhead, fleetFree, shipsOf } from '../sim/core.js';
 import { PACT, cutAt, cutShare, pactRoom } from '../sim/pact.js';
@@ -29,7 +29,7 @@ function pactFee(state, cid, rank) {
   return h('div.card-sub.buy-why.siege', { title: pactRule(pactRoom(c)) }, `💼 Navire n° ${rank}, au-delà des ${pactRoom(c)} du pacte : les actionnaires prendraient ${pctOf(x.share)} du bénéfice du mois`);
 }
 
-// Où en est la flotte : en tête du courtier et au Bureau → Finances.
+// Où en est la flotte : en tête du courtier et au Bureau → Argent.
 export function fleetHint(state, cid) {
   const n = shipsOf(state, cid).length, orders = ordersOf(state, cid), rank = n + orders + 1, free = fleetFree(state, cid);
   const now = fleetOverhead(n, free);

@@ -105,7 +105,7 @@ export function hurricaneSetting(app, ship) {
   ]);
 }
 
-// Port fermé par un ouragan, annoncé ou engorgé : une phrase (page du port, onglet Escale, risques du départ), ou null.
+// Port fermé par un ouragan, annoncé ou engorgé : une phrase (page du port, onglet Chantier, risques du départ), ou null.
 export function portStormText(state, port) {
   const r = portStormOf(state, port);
   if (!r) return null;

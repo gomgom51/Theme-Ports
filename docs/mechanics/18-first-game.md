@@ -27,12 +27,14 @@ the moments follow the company at the helm.
 |---|---|---|
 | `fleet` | first ship | Fleet |
 | `trust` | first delivery | the trust score in the top bar |
-| `port` | first delivery, or no contract here for the ship | the port-call and set-sail tabs |
+| `port` | first delivery, or no contract here for the ship | the ship sheet's tabs: Contracts, Shipyard, Set sail, Ship (selling included) |
 | `alerts` | first delivery, or an urgent alert at once | the bell |
 | `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue score |
 | `office` | second month, a debt or a negative balance | the office |
-| `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, shipyard, crew |
+| `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, crew, equipment, Fleet → Earnings and resale |
 | `world` | third month | news, ports, order of the seas |
+| `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
+| `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
 | `victory` | `VICTORY_DAYS` (196 days: mid-July, after the June shareholders' meeting) | the choice of a victory, the medals |
 
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
@@ -96,8 +98,8 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 | Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
 | Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
 | « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts |
-| A ship's year | top of its Journal de bord (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
-| The month in words | top of Office → Résultats (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
+| A ship's year | top of its Navire tab (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
+| The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
 
 - **How a period is counted.** The books only know this month, last month and the total. `company.marks` keeps the totals on the
   1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books, deliveries, unsold goods at the price paid and one

@@ -110,7 +110,7 @@ export function autoRefuel(state, ship) {
   return { ok: true, qty: 0, cost: 0 };
 }
 
-// Plein automatique des mécaniciens experts (niveau 3) : la case de l'onglet Escale.
+// Plein automatique des mécaniciens experts (niveau 3) : la case de la pompe (ui/pump.js).
 export function setFuelDeal(state, shipId, on) {
   const ship = shipById(state, shipId);
   if (!ship || !fuelDealOpen(ship)) return fail('Il faut des mécaniciens experts au niveau 3.');

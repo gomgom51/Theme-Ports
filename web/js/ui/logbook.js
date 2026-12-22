@@ -2,7 +2,7 @@
 // Trois colonnes, une par partie du navire (l'image de la partie, le nombre d'avaries), une ligne par avarie : la case à
 // cocher, la gravité, l'effet en ×N (la phrase au survol), « 🏛 immobilisé si inspecté », le prix au chantier d'ici.
 // Les protections du navire (équipement, équipage) ferment chaque colonne en vert. Un seul bouton « Réparer N avaries ».
-// Dans les onglets Escale et Chantier, et en fenêtre depuis la case « État » de l'en-tête (tous les onglets).
+// Dans l'onglet Chantier, et en fenêtre depuis la case « État » de l'en-tête (tous les onglets).
 // Règles : sim/defects.js ; liste des avaries : data/defects.js.
 import { DEFECTS, DEFECT, PARTS, PART_IDS } from '../data/defects.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';

@@ -138,7 +138,7 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   the share of a sale that goes into a tender (`tenderPayK` in `quoteSale`, owner's pick 2026-12-20; a one-day lead
   before, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
   the tender, once (`t.told`). The record « Tout ce qui flotte » shows price trends (▲ ▼) on every trade line and in
-  Markets → Goods (`marketTrend`, one month ahead).
+  Markets (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
@@ -295,7 +295,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
 - **Endings**: a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
   market, building sold, [14](14-rivalry-takeovers.md)); in a bank seizure the stock is sold before any ship
   (`liquidateDepot`, note `depotBank`, time stops, [12](12-finance-bank.md)).
-- UI: section « Votre entrepôt » on the home port's page (build, space, month's costs, insurance chip, risks, stock with
+- UI: section « Votre entrepôt » on the home port's page (without one: what it holds and costs a month, and the Build button; then space, month's costs, insurance chip, risks, stock with
   « Vendre · montant », quick purchase chips, enlarge, sell); on a ship's Trade tab at home, « Mettre en entrepôt » for
   its trade cargo or « Charger depuis l'entrepôt » when its holds are empty; a cargo out of the warehouse is tagged
   « sortie de l'entrepôt » there.

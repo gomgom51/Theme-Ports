@@ -32,10 +32,15 @@ const GATES = {
   trade: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3, // marchés, opportunités, concurrents, négoce, chantier, équipage
   world: (app) => monthsIn(app.state) >= 2, // journal, ports, ordre des mers
   victory: (app) => app.state.t - app.state.guide.t0 >= VICTORY_DAYS * DAY,
+  // Deux onglets du Bureau qui ne servent pas tout de suite (choix du propriétaire, 2026-12-22). Le pacte : au troisième
+  // navire, ou le 1er juin (la réunion est fin juin ; la pastille du haut, elle, reste). Le QG stratégique : un concurrent
+  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panels.js).
+  pact: (app) => mine(app).length > 2 || dateOf(app.state.t).getUTCMonth() >= JUNE || yearOf(app.state.t) > yearOf(app.state.guide.t0),
+  war: (app, c) => !!c.warHit || app.state.companies.some((o) => o !== c && !o.bankrupt && Object.values(o.victoryMarks || {}).some((step) => step > 0)),
 };
 // Six mois, et deux semaines : pas le jour de la réunion des actionnaires (fin juin, sim/pact.js), la grosse fenêtre de l'été.
 const VICTORY_DAYS = 196;
-const YEAR = 12;
+const YEAR = 12, JUNE = 5;
 export function openGate(app, key) { const g = firstGame(app); if (g) g.open[key] = true; }
 export const isOpen = (app, key) => { const g = firstGame(app); return !g || !!g.open[key]; };
 

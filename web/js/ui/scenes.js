@@ -214,7 +214,7 @@ function glint(g, x, y, t) {
 const DUSK = { sky: ['#241a36', '#43284a', '#73384f', '#a9504a', '#d3834f'], sea: { cols: ['#3a3552', '#2f2c47', '#26243c', '#1d1c31'], crest: '#8a7aa3' } };
 const SEARCH_CREW = [{ body: '#1d2f55', hat: '#f4f4f4' }, { body: '#ff8c1a', hat: '#ffffff' }, { body: '#2b4d6e', hat: '#b8322a' }]; // capitaine, deux marins
 // Point d'équipage (crewxp) : qui se range sur le pont, selon le niveau (CREW_LEVELS), comme sur les portraits de
-// l'onglet Escale : des matelots, puis un officier aux jumelles, puis le chef mécanicien, puis deux vieux briscards (à la
+// l'onglet Équipage : des matelots, puis un officier aux jumelles, puis le chef mécanicien, puis deux vieux briscards (à la
 // tombée de la nuit, comme leur portrait). Un équipage marchand d'aujourd'hui : combinaisons, casques, chemise blanche à
 // épaulettes ; les anciens travaillent encore, deux signes seulement (barbe grise, bonnet).
 const CREW_LINEUP = [['deck', 'deck2', 'deck'], ['officer', 'deck', 'deck2'], ['officer', 'engineer', 'deck', 'deck2'], ['officer', 'engineer', 'old', 'old2']];
@@ -2187,7 +2187,7 @@ export const SCENES = {
   },
 
   // Un équipage gagne un point de spécialité : sur le pont du navire (ses couleurs, son usure), le capitaine épingle une
-  // médaille au premier de l'équipage, qui se range selon son niveau comme sur les portraits de l'onglet Escale (choix du
+  // médaille au premier de l'équipage, qui se range selon son niveau comme sur les portraits de l'onglet Équipage (choix du
   // propriétaire, 2026-11-29) ; tous sautent de joie, un casque vole, la sirène lâche sa vapeur. Variante : le niveau.
   crewxp: {
     title: 'Un équipage gagne en expérience', mood: 'good', loop: [3.4, 5.4],
@@ -2226,7 +2226,7 @@ export const SCENES = {
       for (let i = 0; i < Math.round(wear * 8); i++) R(g, 46 + (hash(i, 3) % 150), 85, 1, 2 + (hash(i, 5) % 5), 'rgba(150,75,35,0.6)');
       R(g, 0, 92, W, H - 92, lv.deck || '#6c7a72'); R(g, 0, 92, W, 1, 'rgba(255,255,255,0.22)');
       for (let x = 0; x < W; x += 16) R(g, x, 100 + (x % 32 ? 0 : 6), 10, 1, 'rgba(0,0,0,0.12)');
-      // L'équipage, trois fois plus grand, rangé selon son niveau (portraits de l'onglet Escale).
+      // L'équipage, trois fois plus grand, rangé selon son niveau (portraits de l'onglet Équipage).
       const K = 3, fy = 24, cheer = t > 2.3, beat = Math.floor(t * 4), crew = CREW_LINEUP[level];
       const x0 = 32, sp = 7;
       g.save(); g.scale(K, K);

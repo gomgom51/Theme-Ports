@@ -417,7 +417,7 @@ function routeOf(state, c, id) {
         () => (promised ? 'Promesse de rachats en cours' : `Tentatives de rachat : ${tries}`),
         () => tries > 0 || promised || R.out > 0, { wait: ADVISE.wait.luck, cue: () => juneOf(state, ADVISE.juneFrom) }),
       stage('prey', 'Choisir sa proie', `Peser ${dec(TAKEOVER.size, 1)} fois un concurrent`, 'rank',
-        () => 'La médaille 🚩, onglet Classement, compare votre taille à celle de chacun. Une bonne réputation retient ses actionnaires, une mauvaise les pousse à vendre. Plus vous attendez, plus il grandit et plus il coûte.',
+        () => 'La médaille 🚩 compare votre taille à celle de chacun. Une bonne réputation retient ses actionnaires, une mauvaise les pousse à vendre. Plus vous attendez, plus il grandit et plus il coûte.',
         () => `Choisissez votre proie tant qu'elle est bon marché, capitaine : il faut peser ${dec(TAKEOVER.size, 1)} fois sa valeur. Une mauvaise réputation la rend plus facile.`,
         () => (prey ? `${prey.name} : vous pesez ${dec(Math.max(0, ratio), 1)} / ${dec(TAKEOVER.size, 1)} fois sa valeur` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || ratio >= TAKEOVER.size),
