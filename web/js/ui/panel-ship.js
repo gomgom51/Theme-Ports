@@ -546,6 +546,7 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
     out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et votre confiance baisse` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et votre confiance baisse`, spoil));
   } else if (gap >= 3) out.push(pro(`${Math.floor(gap)} jours d'avance`, spoil));
   else out.push(but(gap >= 2 ? '2 jours de marge' : gap >= 1 ? 'Un seul jour de marge' : 'Juste à temps, sans marge', spoil));
+  out.push(virtuePro(c)); // avant le chargeur et l'avenir : reasonsEl garde les premiers « pour »
   if (c.embargo) out.push(embargoRisk(state, ship));
   if (c.special) out.push(...jobReasons(state, ship, c, route, speed)); // convoi de danger, cargaison d'État (sim/seajobs.js)
   if (C) {
@@ -553,16 +554,13 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
     out.push(loyal ? pro(`${C.name}, votre partenaire fidèle`, tip) : (C.style === 'ponctuel' ? pro : but)(STYLE_SAY[C.style](C.name), tip));
   }
   if (c.future) out.push(pro('Livré à l\'heure, il relève votre confiance 🤝', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
-  // Utile ou propre : ça monte (dit aussi par l'étiquette 💚 du titre, qui reste quand la place manque ici) ; pétrole : ça baisse.
-  if (OIL_GOODS.includes(c.good)) out.push(but('Pétrole : votre vertu baisse un peu', virtueTag(company, c).title));
-  else if (usefulCargo(c)) out.push(pro('Marchandise utile : votre vertu monte un peu', virtueTag(company, c).title));
+  if (OIL_GOODS.includes(c.good)) out.push(but('Pétrole : votre vertu baisse un peu', virtueTip(c)));
   return out;
 }
 // Ce qui relève le prix affiché (image, port d'hiver, records, confiance, grand volume) : une étiquette ; à plusieurs, une
 // seule, et chaque avantage au survol.
 function payTags(state, company, c) {
-  const image = !!CLIENTS[c.client]?.image && !OIL_GOODS.includes(c.good) && !usefulCargo(c) ? virtueTag(company, c) : null;
-  const tags = [image, giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
+  const tags = [imageTag(company, c), giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
   return tags.length > 1 ? [h('span.tag.good', { title: tags.map((t) => t.title).join('\n') }, `${tags.length} avantages dans le prix`)] : tags;
 }
 const contractPay = (state, company, c) => c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
@@ -591,12 +589,13 @@ function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, sp
   return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     advised ? adviceRibbon() : null,
     h('div.card-main', [
-      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, virtueGain(company, c, gold), ...payTags(state, company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: AID_TIP }, '❤ aide d\'urgence') : null]),
+      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0 }),
-      why ? null : reasonsEl(contractReasons(state, ship, c, eta, late, est.route, speed), c.special ? 4 : 3),
+      // Une ligne de plus quand le contrat rapporte de la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
+      reasonsEl(why ? [virtuePro(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (usefulCargo(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
@@ -625,7 +624,7 @@ function doorCard(app, ship, { c, block }, speed) {
   const { state, ctx } = app, company = state.companies[ship.owner];
   const routeOf = () => act.planVoyage(state, ctx, ship, c.to, speed).route || null;
   return pressRoute(app, h('div.card.contract.door', { 'data-door': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
-    h('div.card-main', [h('div.card-title', [...goodsTitle(c), virtueGain(company, c)]), routeChip(c.to, { from: c.from, deadline: c.deadline }), c.embargo ? reasonsEl([embargoRisk(state, ship)]) : null]),
+    h('div.card-main', [h('div.card-title', goodsTitle(c)), routeChip(c.to, { from: c.from, deadline: c.deadline }), reasonsEl([virtuePro(c), c.embargo ? embargoRisk(state, ship) : null])]),
     h('div.card-side', h('div.price', money(contractPay(state, company, c)))),
     lockEl(block.text, { icon: '🤝', have: block.have, need: block.need, hint: 'Chaque livraison à l\'heure vous en rapproche.' }),
   ]), routeOf);
@@ -1477,25 +1476,23 @@ function busyTab(app, ship) {
 
 // Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).
 const usefulCargo = (c) => USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good));
-const AID_TIP = 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.';
-// L'étiquette « 💚 vertu » au titre d'un contrat qui en rapporte, toujours là (demande du propriétaire, 2026-12-22 : « put
-// back the icons on the contracts when it gives virtue ») : les raisons, trois au plus, laissent souvent tomber la phrase.
-const virtueGain = (company, c, gold = false) => (usefulCargo(c) ? virtueTag(company, c, gold) : c.charity ? h('span.tag.good', { title: AID_TIP }, '💚 vertu') : null);
-// Une seule étiquette 💚 par contrat (revue débutants, 2026-11-30) : la vertu que rapporte ou coûte la marchandise,
-// et le chargeur soucieux de son image (son fret suit votre vertu, déjà compris dans le prix affiché) au survol.
-function virtueTag(company, c, gold = false) {
-  const clientId = c.client, image = !!(clientId && CLIENTS[clientId]?.image);
-  const d = image ? Math.round((imageFactor(company, clientId) - 1) * 100) : 0;
-  const imageTip = image ? `${CLIENTS[clientId].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null;
-  const tip = (why) => (image ? `${why} ${imageTip}` : why);
-  if (OIL_GOODS.includes(c.good)) return h('span.tag.warn', { title: tip('Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).') }, '💚 vertu −');
-  if (usefulCargo(c)) {
-    // Une affaire en or qui ne l'est pas pour ce navire (eco.goldenShown) rapporte la même vertu, sans le dire « en or ».
-    const clean = gold ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Offre rare sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.';
-    return h('span.tag.good', { title: tip(c.golden && isCleanGood(c.good) ? clean : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.') }, '💚 vertu');
-  }
-  if (!image) return null;
-  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title: imageTip }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
+// La ligne de la vertu d'un contrat qui en rapporte : le 💚 à côté du mot, comme sur les opportunités (demande du propriétaire,
+// 2026-12-23 : « on the virtue line, where the word is »). null pour les autres.
+const virtuePro = (c) => (usefulCargo(c) ? pro('Marchandise utile : votre vertu 💚 monte un peu', virtueTip(c)) : null);
+const imageTip = (c) => (CLIENTS[c.client]?.image ? `${CLIENTS[c.client].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null);
+// Au survol de cette ligne : pourquoi la marchandise change la vertu, et le chargeur soucieux de son image.
+function virtueTip(c) {
+  const why = OIL_GOODS.includes(c.good) ? 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).'
+    : c.golden && isCleanGood(c.good) ? 'Offre rare sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.'
+      : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.';
+  return [why, imageTip(c)].filter(Boolean).join(' ');
+}
+// Chargeur soucieux de son image : son fret suit votre vertu, déjà compris dans le prix. Rien quand la ligne de la vertu le dit
+// déjà au survol : une seule marque 💚 par contrat (revue débutants, 2026-11-30).
+function imageTag(company, c) {
+  if (!CLIENTS[c.client]?.image || OIL_GOODS.includes(c.good) || usefulCargo(c)) return null;
+  const d = Math.round((imageFactor(company, c.client) - 1) * 100);
+  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title: imageTip(c) }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
 }
 
 // Ce que coûte le trajet (act.moveCost) : le total en une ligne, le détail au survol. L'équipage et les frais fixes

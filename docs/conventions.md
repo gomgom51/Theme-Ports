@@ -85,8 +85,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   on the first month. Just focusing on the important parts. really good. we need more of that in the game »). A tile, with
   `ui/tile.js`: what it is, the sum in large, two or three reasons in plain words (✔ for, – to know, an icon for a risk, which is
   never dropped), one button; exact figures on hover. When a reason says the offer gives trust or virtue, the word carries its
-  icon, 🤝 or 💚 (owner, 2026-12-22: « when they give something and it's writen in text, add the icon »; on a contract the
-  « 💚 vertu » tag in the title does it). An offer that is closed says in one line what is missing and how much, and
+  icon, 🤝 or 💚 (owner, 2026-12-22: « when they give something and it's writen in text, add the icon »), contracts and
+  opportunities alike. An offer that is closed says in one line what is missing and how much, and
   if playing opens it, a gauge and how. A summary says the result, the two or three things that weighed most, the next step, and
   nothing else ([mechanics 18](mechanics/18-first-game.md)). Done: contracts, opportunities, used and new ships, trade, equipment (his
   pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
