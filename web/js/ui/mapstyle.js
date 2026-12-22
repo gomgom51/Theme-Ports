@@ -1,6 +1,6 @@
-// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte ; la carte classique reste celle
-// par défaut) : saisons, pixel, pixel fin, papier découpé, politique, et la carte de nuit du mode sombre, qui prend la place
-// du style choisi tant qu'il est allumé. Les quatre premières suivent le mois de la partie : la neige avance et recule.
+// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte des saisons, celle par
+// défaut, puis pixel, pixel fin, papier découpé (ces quatre-là suivent le mois de la partie : la neige avance et recule),
+// politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
 // Ce fond se calcule pixel par pixel (ui/maptiles.js), en tuiles posées sur le monde, gardées en cache et peintes par
 // des travailleurs de fond (ui/maptiles-worker.js) pour que la carte glisse et zoome sans à-coups. Comme une carte en
@@ -19,8 +19,9 @@ const RENAMED = { painted: 'seasons' }; // la carte des saisons a remplacé la c
 const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'paper']); // la neige y suit le mois de la partie
 // Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
 export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
+const DEFAULT = 'seasons'; // la carte d'un nouveau joueur (choix du propriétaire, 2026-12-22) ; un style déjà choisi est gardé
 let style = null;
-const known = (v) => { const id = RENAMED[v] || v; return MAP_STYLES.some(([k]) => k === id) ? id : 'classic'; };
+const known = (v) => { const id = RENAMED[v] || v; return MAP_STYLES.some(([k]) => k === id) ? id : DEFAULT; };
 // Le style choisi dans le menu, et celui de la carte à l'écran (la carte de nuit en mode sombre).
 export const pickedStyle = () => (style ??= known(read(KEYS.mapStyle)));
 export const mapStyle = () => (darkMode() ? 'dark' : pickedStyle());
