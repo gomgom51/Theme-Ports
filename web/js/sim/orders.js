@@ -85,9 +85,8 @@ export function captainFeeDay(state, ship) {
 // Une liste de marqueurs : ceux présents quand le joueur donne l'ordre sont acceptés ; un nouveau fait appeler.
 function routeFlags(state, ctx, ship, from, to) {
   const company = state.companies[ship.owner];
-  const T = SHIP_TYPES[ship.type];
   const out = [];
-  const closed = ctx.closedCanals(state, T.draft, ship);
+  const closed = ctx.closedCanals(state, ship);
   const route = ctx.route(from, to, closed);
   const P = piracyNow(state);
   for (const z of piracyAlong(route, P)) out.push(`pirates:${z.zone.id}${P.k[z.zone.id] > 1 ? ':boost' : ''}`); // une vague est un risque nouveau : l'ordre fait appeler

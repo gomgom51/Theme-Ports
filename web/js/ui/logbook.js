@@ -11,7 +11,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import * as act from '../sim/actions.js';
 import { defectName, fxOf, partOf, byUrgency, yardLevel, yardSpecialty, fixHow, yardNeeded, defectJob, daysToWorse, listingDefects, pointCost, REPAIR_FACTOR } from '../sim/defects.js';
 import { holdSerious, inspectionThreshold } from '../sim/incidents.js';
-import { underWarranty, selfRepairMax } from '../sim/tech.js';
+import { underWarranty, selfRepairMax, realKnots } from '../sim/tech.js';
 import { rank, SKILLS, skillWear, skillSpeed, skillHandling, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { ageYears, repairIndex } from '../sim/economy.js';
 import { portName } from '../sim/core.js';
@@ -36,9 +36,10 @@ const ODDS = {
   boxes: (k) => [`Conteneurs perdus ${x(k)}`, `Par gros temps, des conteneurs passent par-dessus bord ${numMax1(k)} fois plus souvent.`],
   iceLeak: (k) => [`Voies d'eau dans les glaces ${x(k)}`, `Dans les glaces, les voies d'eau sont ${numMax1(k)} fois plus fréquentes.`],
 };
-// Les effets d'une avarie : [{ short, long }].
-function effectsOf(e) {
-  const f = fxOf(e), out = [];
+// Les effets d'une avarie : [{ short, long }] ; `cost` : ce qui se paie à chaque voyage (vitesse, carburant).
+const effectsOf = (e) => effectsFor(fxOf(e));
+function effectsFor(f) {
+  const out = [];
   const add = ([short, long]) => out.push({ short, long });
   const o = { ...(f.odds || {}) };
   // Abordages et échouements vont ensemble (barre, radar) : un seul effet quand ils ont le même ×N.
@@ -47,8 +48,11 @@ function effectsOf(e) {
     delete o.abordage; delete o.echouement;
   }
   for (const [k, v] of Object.entries(o)) if (ODDS[k]) add(ODDS[k](v));
-  if (f.fuel) add([`Carburant +${pctOf(f.fuel)}`, `Consomme ${pctOf(f.fuel)} de carburant en plus.`]);
-  if (f.knots) add([`−${numMax1(f.knots)} nœud`, `Perd ${numMax1(f.knots)} nœud de vitesse : les voyages sont plus longs.`]);
+  if (f.fuel) out.push({ short: `Carburant +${pctOf(f.fuel)}`, long: `Consomme ${pctOf(f.fuel)} de carburant en plus.`, cost: 'fuel' });
+  if (f.knots) {
+    const n = numMax1(f.knots), many = f.knots >= 2;
+    out.push({ short: many ? `−${n} nœuds` : `−${n} nœud`, long: many ? `Perd ${n} nœuds de vitesse : les voyages sont plus longs.` : `Perd ${n} nœud de vitesse : les voyages sont plus longs.`, cost: 'knots' });
+  }
   if (f.load) add([`Chargement +${pctOf(f.load)}`, `Le chargement prend ${pctOf(f.load)} de temps en plus.`]);
   if (f.unload) add([`Déchargement +${pctOf(f.unload)}`, `Le déchargement prend ${pctOf(f.unload)} de temps en plus.`]);
   if (f.virtue) add([`💚 −${numMax1(-f.virtue)} par escale`, `Vertu −${numMax1(-f.virtue)} à chaque escale dans un port soucieux de son image.`]);
@@ -56,6 +60,33 @@ function effectsOf(e) {
   if (f.moor) add([`Amarre cassée ${pctOf(f.moor)}`, `À chaque arrivée, ${pctOf(f.moor)} de risque qu'une amarre casse : ${DEFECT.moorDelay} h perdues et ${money(DEFECT.moorBill)} de facture.`]);
   if (!out.length) add(['Rien en mer', 'Aucun effet en mer.']);
   return out;
+}
+
+// Tout ce que les avaries coûtent au navire, additionné (demande du propriétaire 2026-12-22 : « show the penalties due to the
+// ship's issues ») : [{ short, long, cost, by }], la vitesse et le carburant d'abord ; by : les avaries en cause.
+const SUMMED = ['fuel', 'knots', 'load', 'unload', 'virtue'], CHANCES = ['depart', 'moor'];
+function defectTotals(ship) {
+  const list = ship.defects || [], all = { odds: {} }, by = {};
+  const note = (key, e) => { (by[key] ??= []).push(defectName(e)); };
+  for (const e of list) {
+    const f = fxOf(e);
+    for (const k of SUMMED) if (f[k]) { all[k] = (all[k] || 0) + f[k]; note(k, e); }
+    for (const k of CHANCES) if (f[k]) { all[k] = 1 - (1 - (all[k] || 0)) * (1 - f[k]); note(k, e); }
+    for (const [k, v] of Object.entries(f.odds || {})) { all.odds[k] = (all.odds[k] || 1) * v; note(k, e); }
+  }
+  if (!Object.keys(by).length) return [];
+  return effectsFor(all).map((x) => ({ ...x, by: by[x.cost] || null })).sort((a, b) => !!b.cost - !!a.cost);
+}
+// Sous la barre de coque de l'en-tête : la vitesse et le carburant perdus, puis le nombre des autres effets ; le détail
+// au survol, le carnet au clic (la case entière l'ouvre).
+export function defectTotalsEl(ship) {
+  const all = defectTotals(ship);
+  if (!all.length) return null;
+  const costs = all.filter((x) => x.cost), rest = all.filter((x) => !x.cost), n = rest.length;
+  return h('div.g-loss', [
+    ...costs.map((x) => h('span.g-cap.bad', { title: `${x.long} (${x.by.join(', ')})` }, x.short)),
+    n ? h('span.g-cap', { title: rest.map((x) => x.long).join('\n') }, costs.length ? (n > 1 ? `+${n} autres effets` : '+1 autre effet') : n > 1 ? `${n} effets d'avaries` : '1 effet d\'avarie') : null,
+  ]);
 }
 
 // ---------- Ce que protège le navire, partie par partie ----------
@@ -106,7 +137,7 @@ function nearestYard(app, ship, level) {
     const d = app.ctx.distanceInfo(from, id);
     if (d && (!best || d.nm < best.nm)) best = { id, nm: d.nm };
   }
-  return best && { id: best.id, days: Math.max(1, Math.round(best.nm / (24 * T.speed))) };
+  return best && { id: best.id, days: Math.max(1, Math.round(best.nm / (24 * realKnots(ship, T.speed)))) };
 }
 
 // ---------- Les cases cochées ----------

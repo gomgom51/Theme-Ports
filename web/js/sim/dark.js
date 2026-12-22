@@ -38,7 +38,7 @@ import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
-import { sealedTransponder, tankOf, speedMod } from './tech.js';
+import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
@@ -164,10 +164,10 @@ export function jobKind(j) {
 // fouillerait en route. null : hors de portée de ce navire.
 // then : un largage au large (DROP), puis le port ouvert où le navire repart seul : le plein doit tenir les deux étapes.
 export function oneLeg(state, ctx, ship, from, to, then = null) {
-  const T = SHIP_TYPES[ship.type], closed = ctx.closedCanals?.(state, T.draft, ship);
+  const T = SHIP_TYPES[ship.type], closed = ctx.closedCanals?.(state, ship);
   const info = ctx.distanceInfo(from, to, closed), more = then ? ctx.distanceInfo(to, then, closed) : null;
   if (!info || (then && !more)) return null;
-  const days = info.nm / (24 * T.speed * speedMod(ship)), all = (info.nm + (more?.nm || 0)) / (24 * T.speed * speedMod(ship));
+  const days = info.nm / (24 * realKnots(ship, T.speed)), all = (info.nm + (more?.nm || 0)) / (24 * realKnots(ship, T.speed));
   if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * all * 1.08 + T.idleBurn > tankOf(ship)) return null;
   return { nm: info.nm, canals: info.canals || [], days };
 }
@@ -345,7 +345,7 @@ export function jobFor(state, ctx, ship, j) {
 // pleines, trop loin d'une traite) : null s'il n'a pas la cale pour ce produit ou pas de route.
 export function sanctionPay(state, ctx, ship, j, leg = oneLeg(state, ctx, ship, j.from, j.to)) {
   if (!eco.holdFor(ship.type, j.good)) return null;
-  const route = leg || ctx.distanceInfo(j.from, j.to, ctx.closedCanals?.(state, SHIP_TYPES[ship.type].draft, ship));
+  const route = leg || ctx.distanceInfo(j.from, j.to, ctx.closedCanals?.(state, ship));
   if (!route) return null;
   const company = companyOf(state, ship);
   return Math.round(gangPay(state, company.id, sanctionFreight(state, ship, j, { nm: route.nm, canals: route.canals || [] }) * SANCTION.payK) * rivalK(state, company, j.from) / 10000) * 10000;

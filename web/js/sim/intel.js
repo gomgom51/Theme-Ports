@@ -20,7 +20,7 @@ import { familyDiscount, winterPayK, gradeBonus } from './home.js';
 import { bannedUntil, hullBanned } from './pollution.js';
 import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
-import { speedMod, shipDwt } from './tech.js';
+import { realKnots, shipDwt } from './tech.js';
 import { checkContract } from './actions.js';
 
 const D = HOURS_PER_DAY;
@@ -44,9 +44,9 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
   if (from === to) return { nm: 0, seaDays: 0, days: portH / 24, cost: fixedDay * portH / 24, canals: [] };
   if (!eco.fitsPort(to, ship)) return null;
   if (bannedUntil(company, PORTS[to].flag) > state.t || closedPort(company, to) || hullBanned(state, ship, to)) return null;
-  const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, T.draft, ship));
+  const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, ship));
   if (!info) return null;
-  const seaDays = info.nm / (24 * T.speed * speedMod(ship));
+  const seaDays = info.nm / (24 * realKnots(ship, T.speed));
   const fuel = (eco.burnPerDay(T, T.speed, age) * burnMod(ship) * seaDays * 1.08 + T.idleBurn) * eco.fuelPrice(state, from, ship);
   const fees = eco.shipPortFee(ship, to, state) + info.canals.reduce((s, c) => s + eco.canalFee(T, c), 0);
   const days = seaDays + portH / 24;

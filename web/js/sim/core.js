@@ -69,12 +69,15 @@ export function lastTrip(state, ship) {
   const tr = shipTrack(state, ship).trips;
   return tr.length ? tr[tr.length - 1] : null;
 }
+// Les cales sont prises : une marchandise, un contrat, ou une affaire noire. Une affaire noire est une cargaison comme une
+// autre (choix du propriétaire, 2026-12-22) : ni vente ni désarmement du navire avec elle à bord, il navigue chargé.
+export const hasCargo = (ship) => !!(ship.cargo || ship.dark);
 // Emploi du temps, heure par heure.
 const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
-  if (ship.status === 'sea') return ship.cargo || ship.dark ? 'charge' : 'lest';
+  if (ship.status === 'sea') return hasCargo(ship) ? 'charge' : 'lest';
   if (STOPPED.has(ship.busyWhat)) return 'immobile';
   if (ship.busyWhat === 'démarchage') return 'attente'; // à quai, sans cargaison, à chercher un chargeur
   if (ship.busyWhat || ship.plan || ship.pendingDelivery) return 'escale';

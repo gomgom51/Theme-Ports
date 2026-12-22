@@ -4,7 +4,7 @@
 // visite n'a été faite sur cet appareil), « Passer la visite » à tout moment, et l'avancement est
 // gardé dans la partie (reprise après un chargement). La visite ne touche jamais au temps et ne
 // passe jamais devant une fenêtre ou une scène, sauf l'étape de l'encaissement qui l'explique.
-import { shipsOf, shipById } from '../sim/core.js';
+import { shipsOf, shipById, hasCargo } from '../sim/core.js';
 import { h, toast } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { KEYS, read, write } from './storage.js';
@@ -48,7 +48,7 @@ const mine = (app) => shipsOf(app.state, app.ui.activeCompany);
 const company = (app) => app.state.companies[app.ui.activeCompany];
 const panelIs = (app, type, id) => app.ui.panel?.type === type && (id === undefined || app.ui.panel.id === id);
 const shipTab = (app) => $('#panel .tabs .tab.active')?.dataset.tab || null;
-const idleShip = (app) => mine(app).find((s) => s.status === 'port' && !s.busyWhat && !s.plan && !s.cargo && !s.pendingDelivery && !s.seized);
+const idleShip = (app) => mine(app).find((s) => s.status === 'port' && !s.busyWhat && !s.plan && !hasCargo(s) && !s.pendingDelivery && !s.seized);
 const dialogOpen = () => !!$('.dialog-wrap');
 // Ce que l'onglet « Contrats » a montré pour ce navire, dans ce port, ce jour-là : un contrat
 // possible ou aucun (pour ne pas renvoyer le joueur d'un onglet à l'autre).

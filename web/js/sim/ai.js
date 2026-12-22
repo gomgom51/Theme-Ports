@@ -9,7 +9,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
 import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
@@ -473,7 +473,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!company.ai?.daring || ship.contraband) return;
   const o = (state.offers || []).find((x) => x.from === ship.port && x.to === to);
   if (!o) return;
-  const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
+  const route = ctx.route(ship.port, to, ctx.closedCanals(state, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
   const caught = 1 - (1 - detectionChance(ship, to, company, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   // Ce que coûterait une prise, à sa taille (choix du propriétaire 2026-12-09 : les jeunes compagnies de l'ombre mouraient
@@ -543,7 +543,7 @@ export function aiDaily(state, ctx, rng, company) {
   }
   // Au bord de la saisie : vendre soi-même un navire (mieux payé que par la banque).
   if (company.cash < 0 && company.debt >= creditLimit(state, company) * 0.95) {
-    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !sh.cargo)
+    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !hasCargo(sh))
       .sort((a, b) => (a.status === 'laidup' ? -1 : 0) - (b.status === 'laidup' ? -1 : 0) || eco.shipValue(state, a) - eco.shipValue(state, b));
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }

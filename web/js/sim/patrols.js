@@ -9,6 +9,7 @@ import { book, news, changeVirtue, shipLog, companyOf } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { equipMod, hasEquip } from './equipment.js';
 import { seizureFine, crewDiscretion } from './shady.js';
+import { onStain } from './honours.js';
 import { money } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -78,6 +79,7 @@ export function patrolHour(state, rng, ship, pos) {
   const days = rng.int(10, 25);
   ship.contraband = null;
   book(state, company, -fine, 'sinistres', ship);
+  onStain(state, company); // comme le même colis trouvé au port (sim/shady.js applySeizure)
   changeVirtue(company, -15, 'contrebande');
   ship.voyage.stalledUntil = state.t + days * D;
   report.outcome = 'seized';

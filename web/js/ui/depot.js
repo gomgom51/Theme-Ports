@@ -51,7 +51,7 @@ export function depotSection(app) {
         h('p', `${tonnes(S.cap)} de place. Frais fixes de ${money(S.upkeep)} par mois, plein ou vide, plus ${pctOf(DEPOT.fee)} de la valeur du stock.`),
         h('p', `Pas de périssables. Le stock ne sert pas les appels d'offres de ${portName(c.homePort)}, et une marchandise achetée ici n'y rapporte que son prix.`),
         riskRows(state, draft),
-        h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix. Changer de port d'attache demande un entrepôt vide.`),
+        h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix.`),
       ]), `Construire · ${money(S.price)}`))) return;
       const r = app.act(() => dep.buildDepot(state, c.id));
       if (r?.ok && r.note) app.handleNotes([r.note]);

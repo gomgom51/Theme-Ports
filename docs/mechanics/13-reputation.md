@@ -17,7 +17,7 @@ cards and today's target with its parts.
 - **Virtue** (`company.virtue`): the greater good / press image. Reads: reputation victory, image
   shippers' pay, inspection odds in image ports.
 - **Reputation** (`company.reputation`) = min(trust, virtue); only judges the reputation victory.
-- Start: both = `FLAGS.rating × 0.5 + 25`. Relocation blends 30 % toward the new flag base.
+- Start: both = `FLAGS.rating × 0.5 + 25`. A forced expulsion (embargo takeover, [03](03-home-ports.md)) blends 30 % toward the new flag base.
 - Caps: `min(100 − min(80, infamy), REP_BASE_CAP 95 + min(5, deeds))`. Deeds raise the cap (and
   both scores) by 1 each, for the first five. The deed « Mers propres » sets the virtue cap to `PERKS.virtueCap` 110
   (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port

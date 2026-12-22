@@ -5,6 +5,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { pixelShipMarkup } from './pixelship.js';
 import { artKey } from './futureships.js';
 import './shipbow.js'; // la vue de l'avant (view: 'bow'), enregistrée auprès de pixelship.js
+import { hasCargo } from '../sim/core.js';
 
 // Usure de 0 (neuf) à 1 (épave) : l'état pèse plus que l'âge.
 export function wearOf(typeId, condition = 100, age = 0) {
@@ -30,5 +31,5 @@ export function shipMarkup(typeId, opts = {}) {
 export function artForShip(state, ship, extra = {}) {
   const c = state.companies[ship.owner];
   const age = (state.t - ship.builtT) / (24 * 365);
-  return shipMarkup(ship.type, { condition: ship.condition, age, color: c.color, logo: c.logo, name: ship.name, laden: !!ship.cargo, seed: ship.id + ship.name, gen: ship.gen, buildOpts: ship.opts, docked: ship.status !== 'sea', ...extra });
+  return shipMarkup(ship.type, { condition: ship.condition, age, color: c.color, logo: c.logo, name: ship.name, laden: hasCargo(ship), seed: ship.id + ship.name, gen: ship.gen, buildOpts: ship.opts, docked: ship.status !== 'sea', ...extra });
 }

@@ -125,7 +125,11 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
-    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).
+    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more). The answer
+    is due by the end of the hold (`case.until`, shown in the window and on the alert; « Décider plus tard » closes the
+    window); the days already waited count toward the hold. With no answer, `caseDue` (`game.portHour`) takes the fine
+    that day and closes the case (until v0.061 the ship left free after 60 days and the fine never came; owner,
+    2026-12-22: « there's a need to fix this »).
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
     a mission for the gang of the origin port if it is a dark port (`onMission(…, 'parcel')`, Mafia stars below), possible
     aftermath news (70 % if not "nothing"). Found, a parcel from a dark port erases one mission there (`loseMission`).
@@ -238,6 +242,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   méthanier, gazier, vraquier: `NEEDS` in `ui/dark.js`; owner's pick 2026-12-09, it used to read « ≈ 2 × fret »).
   Empty slots show their next date (`nextLines`), only for the slots the simulation posts (`slotsAt`: no sanctioned
   cargo once the embargo is lifted) and only once that date is set.
+- **A dark job is a cargo** (owner, 2026-12-22: « this should be counted as specific cargo, not something else »;
+  `hasCargo(ship)` in `core.js` = `ship.cargo || ship.dark`): with one aboard the ship cannot be sold or laid up
+  (`sellShip`, `layUp`; until v0.061 selling the ship made the job vanish), it sails and is drawn laden, « À bord : » names it,
+  the trip is a loaded one, and a bank seizure takes empty ships first.
 - **Fixed when taken** (rule 1, `jobFor`, the one source for the screen, the simulation and the AI): the ship must reach
   the destination in one leg at service speed on full bunkers (`oneLeg`, no call where customs would search on the way),
   a seasonal destination must be open today and at the deadline (`iceOk`), the deadline is set from that distance, pay

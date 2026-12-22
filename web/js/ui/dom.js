@@ -26,7 +26,7 @@ export function h(tag, attrs = {}, children = []) {
   return el;
 }
 
-// Section repliable, au style de « Changer de port d'attache » (.co-move) : elle garde son état d'un rafraîchissement
+// Section repliable, elle garde son état d'un rafraîchissement
 // à l'autre (le panneau se redessine souvent) pour la séance ; open = état tant que le joueur n'y a pas touché.
 const foldOpen = new Map();
 export function fold(key, summary, children, { open = false, cls = '' } = {}) {

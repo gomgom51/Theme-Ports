@@ -13,7 +13,7 @@ import { news, changeVirtue, portName, shipsOf, book } from './core.js';
 import { moveOrder, orderK } from './order.js';
 import { starIn, DARK_FLAGS } from './mafia.js';
 import { defectsOf } from './defects.js';
-import { isElectric } from './tech.js';
+import { isElectric, realKnots } from './tech.js';
 import { hon } from './honours.js';
 import { pointsEarned, rank } from './crew.js';
 import * as eco from './economy.js';
@@ -98,11 +98,11 @@ export function reachT(state, ctx, ship, port) {
   if (ship.status === 'sea') {
     const route = ctx.shipRoute(ship), v = ship.voyage;
     at = v.to;
-    t0 = state.t + (route ? Math.ceil(Math.max(0, route.nm - v.progress) / v.speed) : 0);
+    t0 = state.t + (route ? Math.ceil(Math.max(0, route.nm - v.progress) / realKnots(ship, v.speed)) : 0);
   }
   if (at === port) return t0;
-  const info = ctx.distanceInfo(at, port, ctx.closedCanals(state, T.draft, ship));
-  return info ? t0 + info.nm / T.speed : null;
+  const info = ctx.distanceInfo(at, port, ctx.closedCanals(state, ship));
+  return info ? t0 + info.nm / realKnots(ship, T.speed) : null;
 }
 // À quai au port du salon, le jour dit.
 const present = (ship, port) => ship.status === 'port' && ship.port === port && !ship.seized && !ship.hijacked;

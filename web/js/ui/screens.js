@@ -5,7 +5,7 @@ import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from 
 import { companyNameFor } from '../data/names.js';
 import { refusedName, brandFor } from '../data/eggs.js';
 import { HOLDS, GOODS } from '../data/goods.js';
-import { COMPANY_COLORS, COMPANY_LOGOS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
+import { COMPANY_COLORS, COMPANY_LOGOS, DEFAULT_YEARS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
 import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
 import { guideDefault } from './guide.js';
@@ -135,7 +135,7 @@ export function loadScreen(app) {
 // ---------- Nouvelle partie ----------
 export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
-    duration: 5, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
+    duration: DEFAULT_YEARS, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
     victories: { domination: true, reputation: true, legend: true, shadow: true },
     slots: DEFAULT_NAMES.map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
   });

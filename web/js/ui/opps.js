@@ -41,7 +41,7 @@ function reachDays(state, ctx, s, port) {
   if (s.status === 'laidup' || s.seized || s.hijacked) return null;
   const at = s.status === 'sea' ? s.voyage.to : s.port;
   const t0 = s.status === 'sea' ? etaOf(state, ctx, s) : Math.max(state.t, s.busyUntil || 0);
-  const info = at === port ? { nm: 0 } : ctx.distanceInfo(at, port, ctx.closedCanals(state, SHIP_TYPES[s.type].draft, s));
+  const info = at === port ? { nm: 0 } : ctx.distanceInfo(at, port, ctx.closedCanals(state, s));
   if (!info) return null;
   return (t0 + info.nm / SHIP_TYPES[s.type].speed - state.t) / D;
 }

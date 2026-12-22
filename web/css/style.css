@@ -707,6 +707,9 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-ic { font-family: var(--icons), sans-serif; font-style: normal; }
 .g-hull .hull-bar { margin: 4px 0 3px; }
 .g-hull .g-cap { display: block; }
+/* Ce que les avaries coûtent, sous la barre de coque (ui/logbook.js defectTotalsEl) : une ligne par effet. */
+.g-loss { margin-top: 3px; line-height: 1.25; }
+.g-loss .g-cap { white-space: normal; }
 .g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .g-tankinfo .g-cap { white-space: normal; }
@@ -2413,9 +2416,8 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rep-col-val { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
 .rep-col-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 22px; margin: 5px 0 2px; }
 .rep-col-tags .tag { margin: 0; }
-.co-move, .fold { margin: 4px 0 8px; }
-.co-move > summary, .fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
-.co-move .home-bonus { margin-top: 8px; }
+.fold { margin: 4px 0 8px; }
+.fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
 .trust-report { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
 .trust-target { margin: 2px 0 8px; color: var(--ink-2); }

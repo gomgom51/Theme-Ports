@@ -2,9 +2,8 @@
 import { homeBonusBox } from './homebonus.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
-import { DEPOT } from '../data/depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
-import { SHADOW_LENDER, BANK, firstSurveyDue, shadowRateAt, shadowStar } from '../sim/core.js';
+import { SHADOW_LENDER, BANK, firstSurveyDue, shadowRateAt, shadowStar, hasCargo } from '../sim/core.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { surveyEstimate, refitDue } from '../sim/survey.js';
 import { tr } from '../i18n.js';
@@ -626,7 +625,7 @@ function sellTab(app) {
   const ships = shipsOf(state, app.ui.activeCompany);
   if (!ships.length) return h('div', [brokerDesk(brokerLine(state, 'greet', { company: app.company().name })), h('p.muted', 'Aucun navire à vendre.')]);
   return h('div', [brokerDesk(brokerLine(state, 'sell')), h('div.list', ships.map((s) => {
-    const can = (s.status === 'port' || s.status === 'laidup') && !s.busyWhat && !s.cargo;
+    const can = (s.status === 'port' || s.status === 'laidup') && !s.busyWhat && !hasCargo(s);
     const v = eco.salePrice(state, s), aid = eco.aidOwed(state, s);
     return h('div.card', { class: can ? '' : 'disabled' }, [
       h('div.card-main', [
@@ -916,7 +915,7 @@ function resultsTab(app) {
 }
 
 // Bureau → Compagnie : qui vous êtes (pavillon, activité, avantage du port), votre réputation en un
-// coup d'œil (phrase d'ambiance, effets du jour ; le détail est dans le guide), et le déménagement.
+// coup d'œil (phrase d'ambiance, effets du jour ; le détail est dans le guide).
 const kv = (label, value, sub = null) => h('div.kv', [h('span.kv-label', label), h('span.kv-value', value), sub ? h('span.kv-sub', sub) : null]);
 const KIND_CHIP = { ombre: '💀 Port de l\'ombre', place: '$ Place financière', hiver: '❄ Port d\'hiver', famille: '♥ Famille d\'abord', mafia: '🕴 La Mafia', marins: '👨 Nation de marins', oreille: '📣 L\'oreille des villes', chantier: '🏗 Chantier national', verte: '🌿 Ville verte' };
 const kindChip = (p) => (homeKind(p) === 'choix' ? `${HOME.grade[p].map((g) => GOODS[g].icon).join('')} Premier choix` : KIND_CHIP[homeKind(p)]);
@@ -983,30 +982,6 @@ function companyTab(app) {
     c.secretInfamy ? h('p.warn-text.small', `☠ Dossier secret : infamie ${num(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
   ]));
   box.append(trustReportBox(app)); // rapport du trimestre (confiance et vertu)
-  // Déménager : replié, on s'en sert rarement.
-  const cost = act.relocateCost(state, c.id);
-  const others = PORT_IDS.filter((p) => p !== c.homePort);
-  const sel = h('select.input', { 'aria-label': 'Nouveau port d\'attache' }, others.map((p) => h('option', { value: p }, `${PORTS[p].name} — ${FLAGS[PORTS[p].flag].name}${homeKind(p) ? ` · ${kindChip(p)}` : ''}`)));
-  const flagLine = (p) => { const nf = FLAGS[PORTS[p].flag]; return h('p.small.muted', `Pavillon ${nf.name} : impôt ${pct(nf.tax * 100)} · équipages × ${num1(nf.crew)} · registre ${nf.rating}/100`); };
-  const preview = h('div');
-  const showPreview = (p) => preview.replaceChildren(flagLine(p), homeKind(p) ? homeBonusBox(p, null) : '');
-  showPreview(others[0]);
-  sel.addEventListener('change', () => showPreview(sel.value));
-  box.append(h('details.co-move', [
-    h('summary', 'Changer de port d\'attache'),
-    h('p.hint', 'Toute la flotte change de pavillon : impôts, salaires et crédit.'),
-    h('div.inline', [sel, h('button.btn', { onclick: async () => {
-      const p = sel.value;
-      const nf = FLAGS[PORTS[p].flag];
-      if (await confirmBox(`S'installer à ${PORTS[p].name} ?`, h('div', [
-        h('p', `Pavillon ${nf.name} : impôt ${pct(nf.tax * 100)}, équipages × ${num1(nf.crew)}, registre ${nf.rating}/100. Coût ${money(cost)}.`),
-        c.depot ? h('p', c.depot.lots.length ? 'Videz d\'abord votre entrepôt : vendez le stock ou chargez-le sur vos navires.' : `Votre entrepôt reste à ${PORTS[c.homePort].name} : il est revendu (${money(c.depot.paid * DEPOT.resale)}).`) : null,
-      ]), 'Déménager')) {
-        app.act(() => act.relocate(state, c.id, p));
-      }
-    } }, `Déménager · ${money(cost)}`)]),
-    preview,
-  ]));
   return box;
 }
 

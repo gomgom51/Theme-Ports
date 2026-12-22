@@ -289,8 +289,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   keeps its origin) only gets its cost back, as for any cargo; stock never serves a tender of its own port (a ship
   loaded from it carries `cargo.depot`, and `quoteSale` skips the tender there, with no voyage result or honours);
   warehouse sales count for no honours.
-- **Moves and endings**: relocating needs an empty warehouse, and the building is then sold
-  ([03](03-home-ports.md)); a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
+- **Endings**: a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
   market, building sold, [14](14-rivalry-takeovers.md)); in a bank seizure the stock is sold before any ship
   (`liquidateDepot`, note `depotBank`, time stops, [12](12-finance-bank.md)).
 - UI: section « Votre entrepôt » on the home port's page (build, space, month's costs, insurance chip, risks, stock with

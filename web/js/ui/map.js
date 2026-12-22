@@ -24,6 +24,8 @@ import { stormCloud } from './mapstorm.js';
 import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
+import { hasCargo } from '../sim/core.js';
+import { realKnots } from '../sim/tech.js';
 import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
@@ -1006,7 +1008,7 @@ export class MapView {
         if (!route) continue;
         const v = ship.voyage;
         const moving = !v.waitCanal && !(v.stalledUntil > state.t);
-        const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? v.speed * frac : 0)));
+        const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? realKnots(ship, v.speed) * frac : 0)));
         const [x, y] = this.toScreen(pos.lon, pos.lat);
         if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
         const own = ship.owner === active;
@@ -1144,10 +1146,10 @@ export class MapView {
       let left = facing.get(ship.id);
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
-      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(key, color, !!ship.cargo, own), { left, ...opts });
+      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(key, color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
-      half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, !!ship.cargo, own, heading, view), opts);
+      half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, hasCargo(ship), own, heading, view), opts);
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave

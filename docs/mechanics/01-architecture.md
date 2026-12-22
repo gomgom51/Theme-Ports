@@ -101,7 +101,7 @@ standing log (`standingMonth`) rolls to `standingLast` and a `standing` note is 
 
 ### End (`checkEnd`)
 
-Duration elapsed (`settings.duration` years; 0 = endless) or every human bankrupt. Victories end
+Duration elapsed (`settings.duration` years; 0 = endless; `DEFAULT_YEARS` 10 picked first on the new-game screen, owner 2026-12-22, 5 before) or every human bankrupt. Victories end
 the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on the end screen (`continueEndless` in
 `main.js`) makes the game endless and puts the sound back on the game: level songs, situation themes and the sea
 (`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).
@@ -157,7 +157,7 @@ the order replacing it, sold at delivery), st (results tracking), log[]`.
 ## Runtime context (`sim/context.js`, not saved)
 
 `makeContext()` → `ctx` with the `Router`, a per-ship route cache, and:
-- `closedCanals(state, draft, ship)` — Suez/Panama closed by event or draft limit; NSR closed if
+- `closedCanals(state, who)` (a ship, or a bare draft for a model) — Suez/Panama closed by event or draft limit; NSR closed if
   draft > 14 m or not `nsrUsable` (ice).
 - `distanceInfo(from, to, closed)` — reads `DISTANCES` / `DISTANCES_CLOSED` tables (falls back to
   live routing if the closed-set diff is missing).

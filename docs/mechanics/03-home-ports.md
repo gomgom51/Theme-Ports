@@ -1,8 +1,8 @@
 # 03 · Home ports, flags and perks
 
-Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions), `actions.relocate`,
+Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions),
 `game.newGame`, `ui/homebonus.js` (perk label/box, chip colours `.home-tag.pk-*` in `style.css`), `ui/screens.js`
-(picker), Office → Compagnie chip and relocation list (`KIND_CHIP` in `ui/panels.js`).
+(picker), Office → Compagnie chip (`KIND_CHIP` in `ui/panels.js`).
 
 **Picker** (`choosePorts` in `ui/screens.js`, owner's pick 2026-11-30, for a first game): the five starter ports
 (`STARTER_PORTS` in `data/ports.js`: Rotterdam, Singapore, Le Havre, Piraeus, Hamburg) open on top, then every port in a
@@ -21,10 +21,11 @@ embargo stance (see [02](02-ports-and-flags.md)). It also places the starting sh
 starter contracts (`startPort(home)`, destinations within one leg of the starting model:
 `economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
 
-**Relocation** (`actions.relocate`): costs `250 000 + 40 000 × ships`; flag changes; trust and
-virtue move 30 % toward the new flag's base (`rating×0.5+25`); caps re-applied. A home-port warehouse must be empty
-first, and its building is then sold for half its price ([06](06-trade-tenders-finance.md)). No other
-restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal home).
+**The home port is chosen once, for the whole game** (owner, 2026-12-22: « Let's remove moving home port then. I think
+this option doesnt add anything »): there is no move to pay for. The only change left is forced: a financial hub that
+buys a company of an embargoed country is expelled to that company's port ([14](14-rivalry-takeovers.md); trust and
+virtue move 30 % toward the new flag's base, `rating×0.5+25`, and the warehouse is closed). An embargoed home port can
+be chosen at the start; the AI cannot pick a seasonal home.
 
 ## Perk resolution
 
@@ -156,7 +157,7 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
   `HOME.greenElectric` (2 years). The electric build option opens 2 years early (2030, ships over 60 000 t from 2033:
   `optionOpen(id, type, gen, lead)`), and the battery is that many years ahead (a 2030 ship holds 6 days of sea like
   a 2032 one; a 2032 ship 12). The lead is fixed on the order and the ship (`elecAhead`, `rangeDays`), so a later
-  relocation or a sale keeps the battery. Shown on the perk card, the tag's tooltip and a 🌿 hint in Neuf; the AI's
+  forced move or a sale keeps the battery. Shown on the perk card, the tag's tooltip and a 🌿 hint in Neuf; the AI's
   renewal reads it too (a virtuous AI goes electric at 12 days of battery, so in 2032 instead of 2034). Electric
   ships earn virtue at sea and count double in the recent-fleet trust bonus ([07](07-ships-crew-equipment.md)).
 - AI leanings also follow these two perks (`game.newGame`): green city → `vertueux`, national yard → `batisseur`.
@@ -193,7 +194,7 @@ above say how the code does it). Keep them up to date with the code like the res
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) starts at ✮2 with its gang
   (contacts from day one; at ✮3 its private board adds a job every week), home customs × 0.3, a late dark job at home without grudge, and up to 3 parcels on offer; a financial hub
   (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
-  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
+  Office → Company; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
   A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
   (no fuel malus, owner's call) on every ship bought (`winterKit`) and is paid +30 % on contracts from or to any winter
   port, +50 % in the five weakest (`winterPayK`, `HOME.winterPay`, not stacked with the end-of-season ice premium); a

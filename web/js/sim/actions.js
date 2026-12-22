@@ -7,7 +7,7 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
+  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
@@ -19,7 +19,7 @@ import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
-import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
+import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
@@ -27,7 +27,6 @@ import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
-import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
 import { dropWait } from './mafia.js';
@@ -209,17 +208,17 @@ export function planVoyage(state, ctx, ship, to, speed) {
       return { error: `${portName(to)} ne peut pas décharger cette cargaison.` };
     }
   }
-  const closed = ctx.closedCanals(state, T.draft, ship);
+  const closed = ctx.closedCanals(state, ship);
   // Distance et canaux depuis les tables pré-calculées ; le tracé n'est calculé que si on le demande.
   const info = ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
   const route = { nm: info.nm, canals: info.canals };
-  const seaDays = route.nm / (24 * speed * speedMod(ship)); // mécaniciens experts, moteurs rapides
+  const seaDays = route.nm / (24 * realKnots(ship, speed)); // mécaniciens experts, moteurs rapides, avaries des machines
   const age = eco.ageYears(state, ship);
   // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
   const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
   if (drop && !more) return { error: 'Aucune route maritime praticable.' };
-  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * speed * speedMod(ship)) : 0)) * 1.08 + T.idleBurn;
+  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * realKnots(ship, speed)) : 0)) * 1.08 + T.idleBurn;
   const est = eco.voyageEstimate(state, {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
@@ -398,7 +397,7 @@ export function fuelToFinish(state, ctx, ship, speed) {
   if (!route) return 0;
   const T = SHIP_TYPES[ship.type];
   const left = Math.max(0, route.nm - ship.voyage.progress);
-  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * burnMod(ship) * left / (24 * speed);
+  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * burnMod(ship) * left / (24 * realKnots(ship, speed));
 }
 
 export function cancelPlan(state, shipId) {
@@ -730,6 +729,7 @@ export function sellDubious(state, ctx, rng, shipId) {
   const G = GOODS[ship.cargo.good];
   book(state, company, -q.dubious.fine, 'sinistres', ship);
   costStat(state, 'douane', q.dubious.fine);
+  onStain(state, company); // une amende comme les autres pour « Sans tache » (choix du propriétaire, 2026-12-22)
   changeTrust(company, -DUBIOUS.trust, 'marchandise louche');
   changeVirtue(company, -DUBIOUS.virtue, 'marchandise louche');
   shipLog(state, ship, `Papiers réécrits découverts à ${portName(ship.port)} : ${G.name.toLowerCase()} saisi, amende de ${money(q.dubious.fine)}`);
@@ -744,6 +744,7 @@ export function layUp(state, shipId) {
   const err = notReady(ship);
   if (err) return fail(err);
   if (ship.cargo) return fail('Déchargez d\'abord la cargaison.');
+  if (ship.dark) return fail('Livrez d\'abord la cargaison noire : elle est à bord.');
   ship.status = 'laidup';
   ship.laidAt = state.t;
   shipLog(state, ship, `Désarmé à ${portName(ship.port)}`);
@@ -891,6 +892,7 @@ export function sellShip(state, ctx, shipId) {
   const detained = ship.busyWhat === 'détention';
   if (ship.busyWhat && !detained) return fail('Le navire est occupé.');
   if (ship.cargo) return fail('Déchargez d\'abord la cargaison.');
+  if (ship.dark) return fail('Livrez d\'abord la cargaison noire : elle est à bord.');
   const company = companyOf(state, ship);
   let refund = 0;
   if (detained && ship.detentionCost) {
@@ -972,30 +974,6 @@ export function repay(state, companyId, amount) {
   company.debt -= amount;
   company.cash -= amount;
   return { ok: true, amount };
-}
-
-// ---------- Siège social ----------
-export function relocateCost(state, companyId) {
-  return 250000 + 40000 * state.ships.filter((s) => s.owner === companyId).length;
-}
-export function relocate(state, companyId, portId) {
-  const company = state.companies[companyId];
-  if (portId === company.homePort) return fail('C\'est déjà votre port d\'attache.');
-  const cost = relocateCost(state, companyId);
-  if (cost > company.cash) return fail(`Il faut ${money(cost)} pour changer de pavillon.`);
-  // Entrepôt (sim/depot.js) : il reste au port quitté ; vide, son bâtiment est revendu (la moitié de son prix).
-  if (company.depot?.lots.length) return fail('Videz d\'abord votre entrepôt : vendez le stock ou chargez-le sur vos navires.');
-  book(state, company, -cost, 'divers');
-  if (company.depot) { book(state, company, company.depot.paid * DEPOT.resale, 'entrepot'); company.depot = null; }
-  company.homePort = portId;
-  company.flag = PORTS[portId].flag;
-  const base = FLAGS[company.flag].rating * 0.5 + 25;
-  standing(company);
-  company.confidence = Math.round(company.confidence * 0.7 + base * 0.3);
-  company.virtue = Math.round(company.virtue * 0.7 + base * 0.3);
-  changeReputation(company, 0, 'changement de pavillon'); // plafonds, réputation
-  news(state, `${company.name} transfère son siège à ${portName(portId)} et passe sous pavillon ${FLAGS[company.flag].name}.`, { company: companyId, kind: 'fleet' });
-  return { ok: true, cost };
 }
 
 export { CANAL_NAMES };

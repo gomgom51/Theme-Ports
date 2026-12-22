@@ -10,7 +10,7 @@ import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
@@ -31,7 +31,7 @@ import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
 import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
-import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
+import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed, caseDue } from './shady.js';
 import { equipMod, burnMod, hasEquip, gearOpen, FUTURE_GEAR } from './equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { piracyHour } from './piracy.js';
@@ -42,7 +42,7 @@ import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps, fastRepair } from './crew.js';
-import { speedMod, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
+import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -74,6 +74,9 @@ export const DIFFICULTIES = {
   normal: { label: 'Normal', cash: 8e6, aiSkill: 1, text: '8 M$ au départ' },
   difficile: { label: 'Difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents redoutables' },
 };
+// Durée d'une partie, proposée d'abord : 10 ans (choix du propriétaire, 2026-12-22 ; 5 avant : la première victoire tombe vers
+// l'an 9 ou 10, docs/balance/history.md).
+export const DEFAULT_YEARS = 10;
 export const DURATIONS = [
   { years: 2, label: '2 ans' }, { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
 ];
@@ -86,7 +89,7 @@ export function newGame(opts, ctx) {
   const state = {
     version: SAVE_VERSION, seed, t: 0, rng: 0, nextId: 1,
     settings: {
-      duration: opts.duration ?? 5,
+      duration: opts.duration ?? DEFAULT_YEARS,
       difficulty: opts.difficulty || 'normal',
       autoPause: opts.autoPause ?? true,
       // Conditions de victoire (toutes par défaut) ; le temps imparti départage si personne ne gagne.
@@ -331,7 +334,7 @@ function stepHour(state, ctx, rng, notes) {
   portStormHour(state, rng, notes); // ouragans sur les ports : annonce 24 h avant, fermeture, réouverture (sim/hurricanes.js)
   for (const ship of [...state.ships]) {
     const h = ship.hours || (ship.hours = { laden: 0, ballast: 0, port: 0, laidup: 0 });
-    if (ship.status === 'sea') h[ship.cargo ? 'laden' : 'ballast']++;
+    if (ship.status === 'sea') h[hasCargo(ship) ? 'laden' : 'ballast']++;
     else h[ship.status === 'laidup' ? 'laidup' : 'port']++;
     const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
     sh[a] = (sh[a] || 0) + 1;
@@ -377,6 +380,7 @@ function portHour(state, ctx, rng, ship, notes) {
     const what = ship.busyWhat;
     ship.busyWhat = null;
     if (what === 'installation') ship.refit = null; // file du chantier terminée
+    if (what === 'saisie') caseDue(state, rng, ship, (text) => note(state, notes, 'info', ship, text)); // douane restée sans réponse
     if (['saisie', 'otages', 'confisqué', 'recrutement'].includes(what) && ship.pendingDelivery && ship.cargo) {
       act.startBusy(state, ship, 'déchargement', eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type));
       return;
@@ -427,7 +431,7 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   // En attente devant un canal fermé.
   if (v.waitCanal) {
-    if (ctx.closedCanals(state, T.draft, ship).includes(v.waitCanal)) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
+    if (ctx.closedCanals(state, ship).includes(v.waitCanal)) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
     note(state, notes, 'info', ship, `Le ${ship.name} peut enfin franchir le ${CANAL_NAMES[v.waitCanal]}.`);
     v.waitCanal = null;
   }
@@ -461,7 +465,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
   const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
-  const step = v.speed * speedFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
+  const step = realKnots(ship, v.speed) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   // Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire.
   if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
@@ -488,7 +492,7 @@ function sailHour(state, ctx, rng, ship, notes) {
       }
       continue;
     }
-    if (ctx.closedCanals(state, T.draft, ship).includes(c)) {
+    if (ctx.closedCanals(state, ship).includes(c)) {
       v.progress = at;
       v.waitCanal = c;
       note(state, notes, 'info', ship, `Le ${ship.name} est bloqué devant le ${CANAL_NAMES[c]} fermé. Il attendra la réouverture.`);
@@ -1192,7 +1196,7 @@ function checkBank(state, ctx, company, notes) {
     if (company.cash >= -limit) { company.bankNotice = 0; return; }
   }
   // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
-  const loaded = (s) => (company.human && s.cargo ? 1 : 0);
+  const loaded = (s) => (company.human && hasCargo(s) ? 1 : 0);
   const ships = shipsOf(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
   if (ships.length) {
     const s = ships[0];

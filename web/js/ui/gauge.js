@@ -6,7 +6,9 @@ import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW } from '../sim/inciden
 import { DEFECT, DEFECTS } from '../data/defects.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { num, num1, pctOf } from '../sim/format.js';
-import { selfRepairMax, autoFuel, tankOf, isElectric } from '../sim/tech.js';
+import { selfRepairMax, autoFuel, tankOf, isElectric, realKnots } from '../sim/tech.js';
+import { burnMod } from '../sim/equipment.js';
+import { defectBurn, defectSpeed } from '../sim/defects.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
 // La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
@@ -23,7 +25,7 @@ export function gaugeInfo(state, ctx, ship) {
     speed = ship.voyage.speed; to = ship.voyage.to;
     need = act.fuelToFinish(state, ctx, ship, speed);
     const route = ctx.shipRoute(ship);
-    legDays = route ? Math.max(0, route.nm - ship.voyage.progress) / (HOURS_PER_DAY * speed) : 0;
+    legDays = route ? Math.max(0, route.nm - ship.voyage.progress) / (HOURS_PER_DAY * realKnots(ship, speed)) : 0;
   } else if (ship.plan && ship.port) {
     const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
     if (!p.error) { need = p.needFuel; legDays = p.seaDays; to = ship.plan.to; speed = p.speed; }
@@ -36,11 +38,19 @@ export function gaugeInfo(state, ctx, ship) {
   return {
     T, need, legDays, speed, to, thr, lines,
     tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
-    dryDays: ship.fuel / eco.burnPerDay(T, speed, age),
+    dryDays: ship.fuel / (eco.burnPerDay(T, speed, age) * burnMod(ship)),
     after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
     next: lines.find((l) => ship.condition >= l.v) || null, // prochain seuil sous l'état actuel
     below: [...lines].reverse().find((l) => ship.condition < l.v) || null, // seuil franchi le plus grave
   };
+}
+
+// Ce que les avaries coûtent sur une étape (en mer, ou un départ calculé par planVoyage) : jours de mer et carburant de
+// plus que le même navire sans avarie. `need` et `legDays` les comptent déjà.
+export function defectLoss(ship, need, legDays) {
+  if (need == null || !ship.defects?.length) return null;
+  const k = defectSpeed(ship), days = legDays * (1 - k), fuel = need * (1 - k / defectBurn(ship));
+  return days >= 0.05 || fuel >= 0.5 ? { days, fuel } : null;
 }
 
 // Une quantité de fuel en tonnes, ou la charge d'une batterie en pour cent.

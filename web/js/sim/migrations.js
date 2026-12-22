@@ -169,7 +169,10 @@ function fillDefaults(state) {
   state.marketHistory ??= [];
   state.spills ??= [];
   state.offers ??= [];
-  state.cases ??= [];
+  // Douane en attente de réponse (sim/shady.js) : avant la 0.062, le navire repartait au bout de 60 jours et l'affaire
+  // restait ouverte pour toujours. Celles-là sont closes ; les autres gagnent leur date limite.
+  state.cases = (state.cases || []).filter((c) => state.ships.some((s) => s.id === c.shipId && s.busyWhat === 'saisie'));
+  for (const c of state.cases) if (c.until == null) { const s = state.ships.find((x) => x.id === c.shipId); c.t = state.t; c.until = s.busyUntil = Math.min(s.busyUntil, state.t + c.days * 24); }
   state.lots ??= []; // lots soldés (sim/trade.js)
   state.goodsOpen ??= FUTURE_GOODS.filter((g) => goodOpen(state, g)); // marchandises d'avenir déjà arrivées (pas de scène au chargement)
   state.gearOpen ??= FUTURE_GEAR.filter((id) => gearOpen(state, id)); // équipements d'avenir déjà arrivés (idem)

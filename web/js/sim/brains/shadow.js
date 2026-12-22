@@ -92,7 +92,7 @@ export const shadow = {
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce), et les
   // amendes en route (finesFit).
   parcelOk(x, ship, o) {
-    const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, SHIP_TYPES[ship.type].draft, ship));
+    const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, ship));
     const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
     const p = 1 - (1 - detectionChance(ship, o.to, x.c, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
     const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));

@@ -259,7 +259,8 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 | 2033 | Nanomachines 🔧 | the ship fixes one minor defect every `DEFECT.nanoDays` (30) days, up to 95 % | +8 % |
 | 2034+ | Progrès de l'année ⚙ | burn × 0.97 each year (`TECH_YEARLY`) | — |
 
-Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed`), shown as "+1 nœud" beside the speed
+Knots are a factor on the real speed (`speedMod` = crew skill × `techSpeed` × `defectSpeed`; `realKnots(ship, speed)` is
+the speed made good, the one every ETA and fuel forecast uses: `fuelToFinish`, `planVoyage`, `etaOf`, the gauges), shown as "+1 nœud" beside the speed
 slider and added to the ship's specs. Burn goes through `burnMod` (equipment × `techBurn`). The value and resale of a
 ship keep its generation and options (`techValueK` in `shipValue` and `resaleAt`), so a recent ship resells dearer.
 Saves (`sim/migrations.js`): v0.037 ran two steps a year (save version 6). Its saves (`STEPS[7]`) move every generation
@@ -271,7 +272,8 @@ calendar: `STEPS[6]` only marks them (`state.genOld`) so `STEPS[7]` leaves them 
 **Build options** (`BUILD_OPTIONS`, ticked in the order window, kept in `app.form.buildOpts`, stored as `ship.opts`): Moteur
 économique (+6 %, +10 days, burn × 0.85), Moteur renforcé (+5 %, +10 days, +1 knot), Cales agrandies (+5 %, +15 days,
 capacity × 1.08, `shipDwt`), Faible tirant d'eau (+4 %, +15 days, draft −0.8 m, `shipDraft`, so `fitsPort(p, ship)`
-opens more ports), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
+opens more ports and `closedCanals(state, ship)` more canals: the giant container ship at 15.2 m takes Panama, the Panamax bulk carrier
+at 13.6 m the Northeast Passage), Classe glace (the `glace` equipment fitted at the yard at half its price, +10 days). Every capacity
 and draft check reads `shipDwt` / `shipDraft` from the ship (`fitsPort` takes the ship, or a type id for a model).
 
 **Electric ships** (`ELECTRIC`, option `electrique`: +25 %, +20 yard days; models up to 60 000 t from 2032, bigger
@@ -493,6 +495,13 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   (`certLine` in `ui/risk.js`), on the ship sheet and in the notifications when bound for a strict port. AIs (only the
   shadow leaning buys these) and standing orders avoid strict ports with a fake certificate (`strictRisk` = single hull or
   fake certificate).
+
+**What defects cost** (owner, 2026-12-22: « correct the gauge. also, show the penalties due to the ship's issues »): under
+the hull bar of the ship sheet, `defectTotalsEl` (`ui/logbook.js`) adds up every defect: extra fuel and lost knots in red,
+then « +N autres effets » (all on hover, the logbook on click). The departure card and the Voyage tab say what they
+cost on this trip (« Avaries sur ce trajet : +0,4 j de mer, +13 t de carburant », `defectLoss` in `ui/gauge.js`), and the
+Voyage tab shows the real speed with the ordered one under it. The gauge forgot the lost knots until v0.061 and
+promised an arrival the ship could not make.
 
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
