@@ -102,3 +102,7 @@ export function pirate(g, x, y, s, i, { grin = false, cap = false, wet: w = fals
   if (!cap) { P(-3, -24.6, 7, 2.6, L.c); P(-3, -24.6, 7, 0.7, lite(L.c, 0.3)); P(3.4, -23.6, 2, 1.2, L.c); P(4.4, -22.6, 1, 2.4, dark(L.c)); } P(-1.6, -17, 4.4, 7, '#f0ece0'); for (let j = 0; j < 3; j++) P(-1.6, -16.4 + j * 2.2, 4.4, 0.9, '#2c4a7a'); P(-2.4, -18.6, 5.8, 1.4, '#2a2220');
   for (const e of [-1.4, 1]) { if (L.patch && e > 0) { P(e - 0.2, -21.8, 2, 1.9, '#14121a'); P(-2, -22, 5.2, 0.5, '#14121a'); } else { P(e, -21.8, 1.7, 1.6, w ? '#e8b98f' : '#ffffff'); P(e + 0.5, -21.4, 0.8, 1, '#14161c'); } } if (grin) { P(-1.2, -19.6, 3.6, 1.2, '#ffffff'); P(0.6, -19.6, 0.9, 1.2, '#ffc830'); }
 }
+// Les passagers : les mêmes gens au débarquement (bigdark.js) et au journal télévisé (bignews.js).
+export const FOLK = [{ k: 3, coat: '#7a5a3a', hat: 'beanie', hatC: '#4c3a4c' }, { k: 1, coat: '#8a4a4a', hat: 'bare', scarf: '#d8a84c' }, { k: 4, coat: '#4a6a6a', hat: 'cap', hatC: '#5a4a3a' }, { k: 5, coat: '#6a5a7a', hat: 'bare' }, { k: 0, coat: '#5a6a4a', hat: 'beanie', hatC: '#8a5a3a' }, { k: 1, coat: '#8a6a4a', hat: 'bare', scarf: '#6a8aa0' }];
+export const MUM = { k: 4, coat: '#a06a5a', legs: '#4a3a44', hat: 'bare', hair: '#241814', skirt: true };
+export const KID = { k: 4, coat: '#d8b04c', legs: '#4a4a5a', hat: 'bare', hair: '#241814' };
