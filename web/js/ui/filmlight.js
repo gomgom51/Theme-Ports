@@ -7,7 +7,6 @@
 // FILM_LOOK (en bas) : ce qu'un film change. camera : le lent rapprochement ; night : la nuit autour des lampes (0 à 1) ; glow :
 // la force des lampes relevées ; lamps : des lampes en plus ; mirror : la force des reflets ; reach : leur hauteur.
 import { W, H, BAYER, hash, clamp01, ease, rgb, trace, traceStart, vignette } from './pixel.js';
-import { fireSpot } from './firefilm.js';
 
 const N = W * H;
 const buf = document.createElement('canvas'); buf.width = W; buf.height = H;
@@ -142,7 +141,6 @@ export const lightFilm = (draw, look = {}) => (g, t, o) => {
 // Ce qui change d'un film à l'autre (le reste est relevé tout seul). Les films en mer : la caméra s'approche du navire.
 const near = (z, x, y, s) => ({ camera: [z, x, y, s] });
 export const FILM_LOOK = {
-  fire: { camera: (o) => [1.24, ...fireSpot(o), 6] },
   hijack: near(1.18, 96, 72, 4.2), repelled: near(1.14, 96, 72, 4.6), looted: near(1.2, 106, 72, 4.4),
   patrol: near(1.12, 112, 50, 3.6), customs: near(1.12, 118, 52, 3.8), gang: near(1.12, 120, 80, 3.8),
   paid: near(1.14, 110, 60, 4.4), offer: near(1.14, 104, 80, 3.6),

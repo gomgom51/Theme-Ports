@@ -1,9 +1,10 @@
 // Scènes des événements mondiaux (pétrole, raffineries, récoltes, acier, conteneurs, récession,
 // canaux, grèves) : même principe que les scènes d'incident, sans aucun texte dans l'image.
 // Les mouvements qui se répètent ont une période qui divise la boucle, pour qu'elle soit sans à-coup.
-import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, rain, cloud, box, gantry, luffCrane, board, patrolBoat, lamp } from './pixel.js';
+import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, cloud, box, gantry, luffCrane, board, patrolBoat, lamp } from './pixel.js';
 import { sceneShip } from './sceneship.js';
 import { paintPirates } from './piratescene.js';
+import { paintBigRefinery, paintBigRecession, paintBigStrike } from './bigevents.js';
 
 const PI = Math.PI;
 const tex = new Map();
@@ -206,29 +207,7 @@ export const WORLD_SCENES = {
     },
   },
   // Raffineries en panne : la nuit, les lumières s'éteignent, une unité brûle, fumée noire.
-  refinery: {
-    title: 'Panne de raffineries', mood: 'bad', loop: [2.6, 4.6],
-    draw(g, t) {
-      g.drawImage(bands('sky-night3', ['#060a14', '#0b1324', '#131d36', '#1d2a48'], 86), 0, 0);
-      stars(g, t, 30, 50);
-      R(g, 0, 86, W, 26, '#0d1018');
-      const C = '#1b2130';
-      const cols = [[30, 6, 28], [42, 5, 40], [52, 7, 34], [108, 6, 30], [118, 4, 44]];
-      R(g, 24, 70, 110, 16, C);
-      for (const [x, w, top] of cols) { R(g, x, top, w, 86 - top, C); R(g, x - 1, top + 6, w + 2, 1, C); R(g, x - 1, top + 16, w + 2, 1, C); }
-      for (const [x, y] of [[152, 74], [172, 76]]) { disc(g, x, y, 8, C); R(g, x - 6, y + 6, 1, 86 - y - 6, C); R(g, x + 5, y + 6, 1, 86 - y - 6, C); }
-      R(g, 20, 76, 160, 1, '#262e40'); R(g, 20, 80, 160, 1, '#262e40');
-      let j = 0;
-      for (const [x, w, top] of cols) for (let y = top + 3; y < 84; y += 7, j++) if (t < 0.5 + (hash(j, 5) % 20) * 0.08 || j % 7 === 0) R(g, x + (j % 2 ? w - 1 : 0), y, 1, 1, '#ffd36b');
-      for (const [x, w, top] of cols) R(g, x + Math.floor(w / 2), top - 1, 1, 1, Math.floor(t * 1.5) % 2 ? '#ff3b3b' : '#5a1414');
-      glow(g, 55, 32, 8, '#ff7a2a', 0.22 + 0.08 * Math.sin(t * 2 * PI * 2));
-      flame(g, 55, 33, t, 3, 2);
-      smoke(g, 55, 26, t, { n: 16, color: '#050505', alpha: 0.85, rise: 6, drift: 4, size: 5, life: 2 });
-      R(g, 88, 36, 2, 50, C);
-      flame(g, 89, 35, t, 4 * (1 - clamp01(t / 1.6)), 4); // la torchère s'éteint
-      board(g, 146, 4, 1, t, 'bad', 'fuel');
-    },
-  },
+  refinery: { title: 'Panne de raffineries', mood: 'bad', res: 3, crisp: true, still: 3.1, draw: paintBigRefinery },
   // Récolte record : la moissonneuse avance, le grain coule dans la remorque.
   harvest: {
     title: 'Récolte record', mood: 'good', loop: [2.4, 6.4],
@@ -377,25 +356,7 @@ export const WORLD_SCENES = {
     },
   },
   // Récession : pluie, grues relevées, navires désarmés au mouillage.
-  recession: {
-    title: 'Récession mondiale', mood: 'bad', loop: [2.4, 4.4],
-    draw(g, t) {
-      g.drawImage(bands('sky-rain', ['#6d757e', '#7b838c', '#8a929a', '#98a0a7'], 58), 0, 0);
-      sea(g, t, { cols: ['#56656e', '#4d5c65', '#44535c', '#3b4a53'], crest: '#8a9aa3' }, 58, 58, 88);
-      [[44, 70, 'tank'], [104, 76, 'bulk'], [160, 72, 'box']].forEach(([x, y, kind], i) => {
-        const b = Math.round(Math.sin(t * PI + i) * 0.5);
-        sceneShip({}, kind, { color: '#6b5a4e', wear: 0.85, laden: false, far: 0.3 }).draw(g, x + 14, y - 1 + b); // rouillé, sur lest
-        line(g, x + 12, y - 3 + b, x + 16, y + 2, '#2b2f33'); // chaîne d'ancre
-      });
-      R(g, 0, 88, W, 24, '#5b6068'); R(g, 0, 88, W, 1, '#8a9099');
-      for (let x = 0; x < W; x += 24) { R(g, x, 89, 1, 23, '#50555c'); R(g, x + 1, 100 + (x % 5), 1, 2, '#5a7a3a'); }
-      luffCrane(g, 30, 88, 1.38, '#8d7a4a'); luffCrane(g, 72, 88, 1.42, '#8d7a4a');
-      R(g, 112, 85, 4, 3, '#2b2f33'); R(g, 113, 82, 3, 2, '#f4f4f4'); R(g, 115, 81, 1, 1, '#f4f4f4'); R(g, 116, 81, 1, 1, '#e8a33b');
-      R(g, 128, 102, 20, 2, '#7d8890'); R(g, 60, 106, 14, 1, '#7d8890');
-      rain(g, t, 70, 'rgba(200,210,220,0.5)', 120, 20);
-      board(g, 146, 4, -1, t, 'bad', 'ship');
-    },
-  },
+  recession: { title: 'Récession mondiale', mood: 'bad', res: 3, crisp: true, still: 5, draw: paintBigRecession },
   // Trop de navires : le chantier lance encore un navire, la rade est déjà pleine.
   overcapacity: {
     title: 'Trop de navires', mood: 'bad', loop: [3.6, 5.6],
@@ -515,40 +476,7 @@ export const WORLD_SCENES = {
     },
   },
   // Grève : portiques à l'arrêt, piquet de dockers et pancartes, baril qui brûle.
-  strike: {
-    title: 'Grève sur les quais', mood: 'bad', loop: [2, 4],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-strike', ['#9fb8c9', '#b2c7d4', '#c6d6df', '#d8e3e9'], 56), 0, 0);
-      cloud(g, 30, 16, 30, '#eef2f4'); cloud(g, 120, 26, 22, '#eef2f4');
-      sea(g, t, DAY, 56, 56, 80);
-      sceneShip(o, 'box', { laden: true }).draw(g, 190, 79);
-      R(g, 0, 80, W, 32, '#5b6068'); R(g, 0, 80, W, 1, '#8a9099');
-      for (let x = 0; x < W; x += 24) R(g, x, 81, 1, 31, '#50555c');
-      for (let i = 0; i < 3; i++) for (let k = 0; k < [2, 3, 1][i]; k++) box(g, 2 + i * 11, 75 - k * 5, BOX[(i + k * 2) % 6]);
-      gantry(g, 108, 92, { raised: true, top: 54 });
-      R(g, 92, 92, 7, 9, '#3a3f46'); R(g, 92, 94, 7, 1, '#555b62'); R(g, 92, 98, 7, 1, '#555b62');
-      glow(g, 95, 88, 6, '#ff9a3a', 0.25);
-      flame(g, 95, 91, t, 3.5, 7);
-      smoke(g, 95, 83, t, { n: 10, color: '#3a3a3a', alpha: 0.5, rise: 6, drift: 2, size: 3, life: 2 });
-      // Le grand drapeau tricolore : la grève, un art national.
-      const TRI = ['#1f4fa3', '#f4f4f4', '#d0312d'];
-      R(g, 88, 60, 1, 40, '#6d747c');
-      for (let c = 0; c < 12; c++) R(g, 89 + c, 60 + Math.round(Math.sin(t * 2 * PI - c * 0.6) * 1), 1, 8, TRI[Math.floor(c / 4)]);
-      g.save(); g.scale(2, 2);
-      for (let i = 0; i < 5; i++) {
-        const x = 8 + i * 8, y = 44 - ((Math.floor(t * 2) + i) % 2);
-        person(g, x, y, ['#d9762b', '#2e5e8a', '#d9762b', '#5a6b3a', '#2e5e8a'][i], { hat: i % 2 ? '#f2c230' : null });
-        if (i % 2) { // petit drapeau tricolore qui claque au vent
-          R(g, x + 3, y - 7, 1, 10, '#8a6a3a');
-          for (let c = 0; c < 6; c++) R(g, x + 4 + c, y - 7 + Math.round(Math.sin(t * 2 * PI - c * 0.9 + i) * 0.5), 1, 3, TRI[Math.floor(c / 2)]);
-        } else { // pancarte
-          R(g, x + 3, y - 3, 1, 6, '#8a6a3a');
-          R(g, x + 1, y - 7, 5, 4, '#f4f1e6'); R(g, x + 2, y - 6, 3, 1, '#d0312d'); R(g, x + 2, y - 4, 3, 1, '#d0312d');
-        }
-      }
-      g.restore();
-    },
-  },
+  strike: { title: 'Grève sur les quais', mood: 'bad', res: 3, crisp: true, still: 6, draw: paintBigStrike },
   // Sanctions levées : au matin, la barrière flottante s'ouvre, la vedette des douanes s'en va, un pétrolier entre au
   // terminal où la torchère se rallume.
   embargoLift: {

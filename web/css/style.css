@@ -384,6 +384,7 @@ html.no-motion .now-chip.in { animation: none; }
 .np-front { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 16px; align-items: start; padding: 10px 0 12px; border-bottom: 1px solid var(--ink); }
 .np-head { grid-column: 1 / -1; margin: 0 0 8px; font-family: var(--stencil); font-weight: 400; font-size: 32px; line-height: 1.05; color: var(--ink); text-transform: none; letter-spacing: 0.01em; }
 .np-pic { display: block; width: 100%; aspect-ratio: 200 / 112; image-rendering: pixelated; border: 1px solid var(--ink); margin-bottom: 8px; }
+.np-pic.fine, .une-pic.fine { image-rendering: auto; } /* une image plus fine que son cadre : réduite sans crénelage */
 .np-lead { margin: 0 0 8px; font-size: 14.5px; line-height: 1.42; }
 .np-you { margin: 0; padding: 7px 10px; background: #e7f0ee; border-left: 4px solid var(--teal); font-size: 14px; line-height: 1.4; }
 .np-you b { color: var(--teal); }

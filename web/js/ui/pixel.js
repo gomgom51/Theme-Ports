@@ -143,13 +143,6 @@ export function patrolBoat(g, x, y, t) {
   g.save(); g.globalAlpha = 0.35; g.fillStyle = blue ? '#3a7bff' : '#ff3b3b';
   g.beginPath(); g.arc(x + (blue ? 14 : 17), y - 8, 6, 0, Math.PI * 2); g.fill(); g.restore();
 }
-export function heli(g, x, y, t) {
-  x = Math.round(x); y = Math.round(y);
-  R(g, x, y, 12, 5, '#d63a2f'); R(g, x + 2, y + 1, 4, 2, '#cfe8f5'); R(g, x + 12, y + 1, 9, 2, '#d63a2f'); R(g, x + 20, y - 1, 2, 3, '#d63a2f');
-  R(g, x + 2, y + 6, 10, 1, '#2a2f38');
-  const sp = Math.floor(t * 20) % 2;
-  R(g, x - 6 + sp * 2, y - 2, 24, 1, '#2a2f38'); R(g, x + 5, y - 1, 2, 1, '#2a2f38');
-}
 // Sceau rouge qui s'abat (saisie) : cercle et croix.
 export function seal(g, cx, cy, p) {
   if (p <= 0) return;
