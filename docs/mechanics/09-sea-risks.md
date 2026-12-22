@@ -77,6 +77,8 @@ becomes debt; contract removed.
   logbook sits in the ship's "En cours" and "Chantier" tabs; also open while a detained ship is still unloading. The ship
   sheet and the notifications warn of any 🏛 defect before a strict call (rule 1).
 - Inspection with only remarks: no cost.
+- A **State cargo** ([10](10-world-events.md)) is inspected for sure at its port of arrival, whatever the ship's condition; it is held
+  only for the defects noted before the signature (`stateHolding`), at the usual detention price (`stateBill` on its card).
 
 ## Insurance (`sim/insurance.js`)
 
@@ -167,6 +169,11 @@ Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the fir
 - boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard: `wired`; combat crews no longer put up their own since 2026-12-21)
 - fight on board: def `guards 4 + crew×0.5 + combat`, att `s/1.6` (guards hired for this voyage at departure, `voyage.guards`,
   `GUARDS` in `sim/piracy.js`: 5 000 $ a day in pirate zones, 3 days at least, [07](07-ships-crew-equipment.md))
+
+**Danger convoys** ([10](10-world-events.md)): the pirates of the contract's zone wait for that cargo, even in a zone asleep
+(`piracyNow(state, ship)`, `convoyOf`). Its odds replace the zone's rate: `ORDER.jobs.convoy.odds` (1 in 3) over the whole crossing,
+whatever the speed, the gauge or a wave, × `piratesK`; spread mile by mile (`convoyHazard`, `voyage.convoyNm`), one attack at
+most, not counted for « Corsaire ». The fight and what a boarding costs are the ordinary ones (`ransomFor`, `boardedCost`).
 
 The departure's pirate line (`piracyLine` in `ui/piracy.js`) gives the odds with the guards ticked or not, the
 guards' tick box with the repel chance before → after, and in a yard port the button that fits the protection there.

@@ -259,7 +259,7 @@ function lineStep(state, ctx, ship, o, call) {
   // Ce que paie la ligne : contrats pour l'autre bout, ou la marchandise de la ligne.
   const options = [];
   for (const c of state.contracts) {
-    if (c.from !== here || c.to !== other || c.takenBy !== null) continue;
+    if (c.from !== here || c.to !== other || c.takenBy !== null || c.special) continue; // une mission spéciale (sim/seajobs.js) : au patron de choisir
     if (act.checkContract(state, ctx, ship, c)) continue;
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
@@ -301,7 +301,7 @@ function lineStep(state, ctx, ship, o, call) {
   }
   if (best && best.kind === 'trade') { call(`la marge de la ligne passe sous zéro (${money(best.profit)} par aller-retour)`); return; }
   // Rien à charger ici : repartir à vide si l'autre bout a de quoi charger (la marchandise de la ligne, ou un contrat pour ici).
-  const waiting = (o.trade && o.trade.at === other) || state.contracts.some((c) => c.from === other && c.to === here && c.takenBy === null
+  const waiting = (o.trade && o.trade.at === other) || state.contracts.some((c) => c.from === other && c.to === here && c.takenBy === null && !c.special
     && !act.checkContract(state, ctx, { ...ship, port: other, cargo: null }, c));
   if (waiting) { o.idleSince = null; sail(state, ctx, ship, other, o.speed, call); return; }
   o.idleSince ??= state.t;
@@ -381,7 +381,7 @@ function captainStep(state, ctx, ship, o, call) {
   const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active', 0, ship.crew) * 30 + 300000;
   const budget = Math.min(L.trade, (company.cash - reserve) * 0.8);
   const look = (at, goods = null, tradeBudget = budget) => jobOptions(state, ctx, at, {
-    costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: !L.embargo, virtuous: false, finance: false, tradeBudget, goods,
+    costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: !L.embargo, virtuous: false, finance: false, tradeBudget, goods, noJobs: true,
     skip: (kind, g, to, trip) => !goodOk(g) || !routeOk(to, trip),
   });
   // Chercher du travail autour (choix du propriétaire, 2026-12-21) : chaque port à portée à vide (L.search jours de mer,

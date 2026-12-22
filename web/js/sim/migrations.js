@@ -183,6 +183,7 @@ function fillDefaults(state) {
   state.yardDeal ??= null; // commande annulée dans un chantier (sim/yarddeal.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
+  state.seaJobs ??= { on: false, next: 0 }; // missions spéciales de l'ordre des mers (sim/seajobs.js, 0.062)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
   if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
   state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre

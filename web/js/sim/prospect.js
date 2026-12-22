@@ -92,25 +92,35 @@ export function startProspect(state, rng, ship, ctx = null) {
   return { ok: true, hours };
 }
 
-// Un contrat taillé pour ce navire, au départ de `from`, réservé à la compagnie.
-function tailored(state, ctx, rng, ship, from, until) {
-  const company = companyOf(state, ship);
+// Un tirage de contrat au départ de `from` que ce navire peut porter et livrer (ou null : ce tirage ne lui va pas). Partagé avec
+// les missions spéciales (sim/seajobs.js). reach(port) : les destinations admises.
+export function fittedContract(state, ctx, rng, ship, from, reach) {
   // Les vieux modèles ne servent pas de référence aux contrats : on prend le modèle moderne le plus
   // proche (même type de cale), puis on ramène la quantité à la capacité du navire.
   const T = SHIP_TYPES[ship.type];
   const proxy = T.vintage ? Object.entries(SHIP_TYPES).filter(([, R]) => !R.vintage && R.holds.some((hd) => T.holds.includes(hd)))
     .sort((a, b) => Math.abs(a[1].dwt - T.dwt) - Math.abs(b[1].dwt - T.dwt))[0]?.[0] : ship.type;
-  // Seulement des destinations que ce navire atteint d'une traite depuis `from` (autonomie, tirant d'eau,
-  // ports fermés) : un caboteur ne part pas de Dubaï pour Houston.
-  const reachable = new Map();
-  const reach = (to) => { if (!reachable.has(to)) reachable.set(to, legInReach(state, ctx, ship, from, to)); return reachable.get(to); };
+  const c = proxy && eco.makeContract(state, ctx, rng, from, proxy, { reach });
+  if (!c || !eco.holdFor(ship.type, c.good) || !eco.fitsPort(c.to, ship)) return null;
+  if (c.qty > shipDwt(ship)) { const k2 = Math.floor((shipDwt(ship) * 0.95) / 100) * 100 / c.qty; c.qty = Math.floor((shipDwt(ship) * 0.95) / 100) * 100; c.pay = Math.round((c.pay * k2) / 1000) * 1000; }
+  c.minSpeed = c.minSpeed && T.maxSpeed < c.minSpeed ? 0 : c.minSpeed; // le chargeur a accepté ce navire
+  const slow = SHIP_TYPES[proxy].speed / T.speed; // un vieux navire plus lent : le délai suit
+  if (slow > 1) c.deadline = Math.round(state.t + (c.deadline - state.t) * slow);
+  return c;
+}
+// Seulement des destinations que ce navire atteint d'une traite depuis `from` (autonomie, tirant d'eau, ports fermés) : un
+// caboteur ne part pas de Dubaï pour Houston. Chaque port regardé une fois.
+export function reachFrom(state, ctx, ship, from) {
+  const seen = new Map();
+  return (to) => { if (!seen.has(to)) seen.set(to, legInReach(state, ctx, ship, from, to)); return seen.get(to); };
+}
+
+// Un contrat taillé pour ce navire, au départ de `from`, réservé à la compagnie.
+function tailored(state, ctx, rng, ship, from, until) {
+  const company = companyOf(state, ship), reach = reachFrom(state, ctx, ship, from);
   for (let k = 0; k < 10; k++) {
-    const c = proxy && eco.makeContract(state, ctx, rng, from, proxy, { reach });
-    if (!c || !eco.holdFor(ship.type, c.good) || !eco.fitsPort(c.to, ship)) continue;
-    if (c.qty > shipDwt(ship)) { const k2 = Math.floor((shipDwt(ship) * 0.95) / 100) * 100 / c.qty; c.qty = Math.floor((shipDwt(ship) * 0.95) / 100) * 100; c.pay = Math.round((c.pay * k2) / 1000) * 1000; }
-    c.minSpeed = c.minSpeed && T.maxSpeed < c.minSpeed ? 0 : c.minSpeed; // le chargeur a accepté ce navire
-    const slow = SHIP_TYPES[proxy].speed / T.speed; // un vieux navire plus lent : le délai suit
-    if (slow > 1) c.deadline = Math.round(state.t + (c.deadline - state.t) * slow);
+    const c = fittedContract(state, ctx, rng, ship, from, reach);
+    if (!c) continue;
     // Le chargeur : celui de cette marchandise que vous connaissez le mieux.
     const known = Object.entries(CLIENTS).filter(([id, x]) => x.goods.includes(c.good) && !(relationOf(company, id).grudgeUntil > state.t)).sort((a, b) => relationOf(company, b[0]).loyalty - relationOf(company, a[0]).loyalty);
     if (known.length) c.client = known[0][0];
