@@ -2600,8 +2600,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-file:nth-child(2n) { transform: rotate(0.6deg); }
 .war-file:nth-child(3n) { transform: rotate(-0.5deg); }
 .war-file:hover { filter: brightness(1.04); }
-.war-file .leader-face, .war-flag { flex: none; }
-.war-flag { display: grid; place-items: center; width: 64px; height: 64px; background: var(--paper); border: 3px solid #8a6a3a; }
 .war-file-txt { display: grid; gap: 1px; min-width: 0; }
 .war-file-txt b { font-family: var(--stencil); font-size: 15px; letter-spacing: 0.02em; }
 .war-file-txt small { font-size: 12px; color: var(--ink-2); }
@@ -2696,7 +2694,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-head { display: flex; align-items: center; gap: 12px; }
 .rank-head .grow { min-width: 0; display: grid; gap: 2px; }
 .rank-head .rank { font-family: var(--stencil); font-size: 22px; min-width: 22px; text-align: center; color: var(--ink-2); }
-.rank-flag { display: grid; place-items: center; flex: none; width: 72px; height: 72px; background: var(--paper); border: 3px solid #8a6a3a; box-sizing: border-box; }
 .rank-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rank-name b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.02em; }
 .rank-name .badge-wrap { line-height: 0; }

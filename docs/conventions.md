@@ -125,6 +125,15 @@ Read the bullet for what you are changing before you start; a change to one of t
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
   (Classique, Saisons, Pixel, Pixel fin, Papier découpé, Politique, dark).
+- Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
+  version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
+  pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
+  that says something about the person; no dithering, no cast shadow except under the chin. Everyone who speaks is animated.
+  Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader ») and a silhouette that reads at a glance
+  (seen from a little further than the others, hand on hip, hair off the shoulders, dress darker than the sea behind), a
+  knife at the edge of the frame (blade up, only the blade and the top of the guard show; tilted and curved, or it reads as a
+  candle; it moves a little while she talks, like Zafir's falcon); Petruța keeps a poker face, eyes open, a straight nose only slightly bigger than the others', a narrow chin and a scarf in two crossed turns, never symmetrical; Prince Zafir a full beard, stern brows, no smile; Max shows the bracelet of his watch, not its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
+  they are made: `docs/mechanics/01-architecture.md`.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.

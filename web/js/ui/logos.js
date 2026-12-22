@@ -269,20 +269,30 @@ function emblemArt(logoId, fill, outline, ow) {
   return drawParts((LOGOS[logoId] || LOGOS.ancre).parts, fill, outline, ow);
 }
 
-// Médaillon : cerclage d'encre, disque partagé en deux tons de la couleur de la compagnie (filet crème
-// le long du partage), emblème par-dessus. En petit (< 40 px), filets plus épais et emblème plus grand.
+// Médaillon : un cerclage de laiton (choix du propriétaire, 2026-12-22 ; tressé comme un cordage dès 40 px), le disque
+// partagé en deux tons de la couleur de la compagnie (filet le long du partage), l'emblème par-dessus. En petit, le cerclage
+// s'amincit et l'emblème grandit.
+const BRASS = { ink: '#2a1a06', lit: '#ffe9a2', tone: '#c9962f', shade: '#8a6018', twist: '#4a3008', line: '#f0cc66' };
+const TWISTS = Array.from({ length: 28 }, (_, i) => {
+  const a = i / 14 * Math.PI, at = (t, r) => `${n1(40 + Math.cos(t) * r)} ${n1(40 + Math.sin(t) * r)}`;
+  return `M${at(a, 33.6)}L${at(a + 0.16, 38.8)}`;
+}).join('');
 let badgeId = 0;
 export function logoBadge(logoId, color, size = 28) {
   const id = `pa-lb${badgeId++}`, small = size < 40, light = isLightColor(color);
   const dark = shade(color, light ? -0.3 : -0.45);
   const fill = light ? INK : CREAM, outline = light ? CREAM : INK;
   const field = FIELDS[logoField(logoId)];
-  const k = small ? 0.86 : 0.8, o = n1(40 - 32 * k);
+  const w = small ? 3 : 5.2, r = n1(38.8 - w / 2), disc = n1(r - w / 2 - 0.8), k = small ? 0.84 : 0.76, o = n1(40 - 32 * k);
+  // Le laiton, clair en haut à gauche, sombre en bas à droite : un arc de 150° chacun, le ton propre entre les deux.
+  const at = (deg) => `${n1(40 + Math.cos(deg * Math.PI / 180) * r)} ${n1(40 + Math.sin(deg * Math.PI / 180) * r)}`;
+  const arc = (from, tone) => `<path d="M${at(from)}A${r} ${r} 0 0 1 ${at(from + 150)}" fill="none" stroke="${tone}" stroke-width="${w}"/>`;
   return `<svg class="logo-badge" width="${size}" height="${size}" viewBox="0 0 80 80" aria-hidden="true">`
-    + `<defs><clipPath id="${id}"><circle cx="40" cy="40" r="${small ? 37.4 : 36.8}"/></clipPath></defs>`
-    + `<circle cx="40" cy="40" r="39.6" fill="${INK}"/>`
-    + `<g clip-path="url(#${id})"><rect width="80" height="80" fill="${color}"/><path d="${field}" fill="${dark}" stroke="${CREAM}" stroke-width="${small ? 2.2 : 1.6}" stroke-linejoin="round"/></g>`
-    + (small ? '' : `<circle cx="40" cy="40" r="36.8" fill="none" stroke="${CREAM}" stroke-width="1.2"/>`)
+    + `<defs><clipPath id="${id}"><circle cx="40" cy="40" r="${disc}"/></clipPath></defs>`
+    + `<circle cx="40" cy="40" r="40" fill="${BRASS.ink}"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${BRASS.tone}" stroke-width="${w}"/>`
+    + arc(150, BRASS.lit) + arc(-30, BRASS.shade)
+    + (small ? '' : `<path d="${TWISTS}" stroke="${BRASS.twist}" stroke-width="1.5"/>`)
+    + `<g clip-path="url(#${id})"><rect width="80" height="80" fill="${color}"/><path d="${field}" fill="${dark}" stroke="${BRASS.line}" stroke-width="${small ? 2.2 : 1.6}" stroke-linejoin="round"/></g>`
     + `<g transform="translate(${o} ${o}) scale(${k})">${emblemArt(logoId, fill, outline, small ? 2.8 : 2.4)}</g></svg>`;
 }
 

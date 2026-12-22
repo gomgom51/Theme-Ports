@@ -4,10 +4,10 @@
 // propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
-// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait fixe,
-// leur nom, leur compagnie à la place de l'objectif.
-import { CAST, framed } from './advisorcast.js';
-import { paintLeader, leaderPortrait } from './leaders.js';
+// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
+// lui aussi, leur nom, leur compagnie à la place de l'objectif.
+import { portraitImage, FRAMED } from './portraits.js';
+import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
@@ -92,81 +92,76 @@ const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, 
 // Icône lisse du rail (style des icônes du jeu, grille de 64).
 export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" overflow="hidden" style="display:block" aria-hidden="true">${ADVISOR_ICONS[id]()}</svg>`;
 
-// ---------- Portrait (80 × 80 dans son cadre de bois : 88 × 88) ----------
-// Une image coûte 14 à 23 ms à peindre : chaque état (bouche, paupières, sourcils, geste) est peint une fois et gardé.
+// ---------- Portrait (ui/portraits.js) ----------
+// Les bouches de chacun : au repos, sur une voyelle (à tour de rôle), sur une consonne puis entre deux mots, sur la ponctuation.
+// blink : l'image du premier clignement, puis toutes les combien (28 images = 2,2 s).
+const TALK = { rest: 'rest', open: ['open', 'half', 'oh'], half: ['half', 'close'], close: 'close', blink: [3, 28] };
 const MOUTHS = {
-  max: { rest: 'grin', open: ['talkB', 'grinOpen', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  // Petruța : bouche tenue fermée sur ses silences « … » (`silence` images), l'ombre d'un sourire sur « Bine ».
-  petruta: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flat'], close: 'rest', silence: 10, praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
-  grace: { rest: 'smileF', open: ['talkFO', 'grinF', 'talkF'], half: ['talkF', 'smileF'], close: 'smileF' },
-  leo: { rest: 'grin', open: ['grinOpen', 'talkB', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  viktor: { rest: 'flat', open: ['flatTalkB', 'flatTalk'], half: ['flatTalk', 'flat'], close: 'flat' },
+  max: { ...TALK, half: ['half', 'rest'] },
+  // Petruța, visage de joueuse de poker (demande du propriétaire, 2026-12-22) : bouche tenue fermée sur ses silences « … »
+  // (`silence` images) sans quitter des yeux, un clignement deux fois plus rare que les autres, un coin de bouche sur « Bine ».
+  petruta: { ...TALK, silence: 10, blink: [33, 60], praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
+  viktor: { ...TALK, open: ['open', 'half'] },
 };
-const SIDE = 88;
-const frames = new Map();
-function frameOf(id, st) {
-  const key = `${id}|${st.mouth}|${st.blink || ''}|${st.brow || ''}|${st.lift || 0}|${st.dy || 0}|${st.gy || 0}`;
-  let img = frames.get(key);
-  if (!img) {
-    const f = framed(CAST[id](st));
-    img = new ImageData(f.d, f.w, f.h);
-    if (frames.size > 600) frames.clear();
-    frames.set(key, img);
-  }
-  return img;
-}
-const paint = (cv, id, st) => cv.getContext('2d').putImageData(frameOf(id, st), 0, 0);
+const paint = (cv, id, st) => cv.getContext('2d').putImageData(portraitImage(id, st), 0, 0);
 // Taille à l'écran : un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms).
-const sideFor = (want) => crispSide(want, SIDE);
+const sideFor = (want) => crispSide(want, FRAMED);
 // Le portrait au repos, à peu près `want` pixels de l'interface de côté.
 export function advisorPortrait(id, want = 176, cls = '') {
-  const cv = h('canvas.adv-face', { width: SIDE, height: SIDE, class: cls || null, 'aria-hidden': 'true' });
+  const cv = h('canvas.adv-face', { width: FRAMED, height: FRAMED, class: cls || null, 'aria-hidden': 'true' });
   const px = sideFor(want);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
-  paint(cv, id, { mouth: MOUTHS[id].rest });
+  paint(cv, id);
   return cv;
 }
 
 // Ce qui bouge pendant la parole : la bouche suit les lettres (voyelle ouverte, consonne mi-close, ponctuation fermée
-// et tenue ; « … » tenu `silence` images, `quiet`), un clignement de temps en temps, un geste propre à chacun selon
+// et tenue ; « … » tenu `silence` images), un clignement de temps en temps, un geste propre à chacun selon
 // l'avancement (0..1).
 const VOW = /[aeiouyàâéèêëîïôûùœAEIOUYÉÈ]/;
-function gesture(id, i, prog, quiet) {
+function gesture(id, i, prog) {
   const st = {};
   if (id === 'max') { if (prog > 0.05 && prog < 0.2) st.gy = -1; if (prog > 0.55 && prog < 0.75) { st.lift = 1; st.gy = i % 4 < 2 ? -1 : 0; } }
-  if (id === 'petruta') { if (quiet) { st.blink = 'lid'; st.brow = 'flat'; } if (prog > 0.62 && prog < 0.7) st.dy = 1; } // le silence : paupières baissées, elle jauge
+  if (id === 'petruta') { if (prog > 0.62 && prog < 0.7) st.dy = 1; }
   if (id === 'grace') { if (prog > 0.1 && prog < 0.3) st.lift = 1; if (prog > 0.5 && prog < 0.58) st.dy = 1; }
   if (id === 'leo') { if ((prog > 0.08 && prog < 0.32) || (prog > 0.62 && prog < 0.78)) st.lift = 1; if (prog > 0.3 && prog < 0.36) st.dy = 1; }
-  if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'lid'; }
+  if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'half'; }
+  if (id === 'lucia') { if (prog > 0.15 && prog < 0.32) st.lift = 1; if (prog > 0.3 && prog < 0.5) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.55 && prog < 0.63) st.dy = 1; if (prog > 0.75 && prog < 0.9) st.gy = i % 6 < 3 ? -1 : 0; }
+  if (id === 'hector') { if (prog > 0.3 && prog < 0.38) st.dy = 1; if (prog > 0.6 && prog < 0.8) st.lift = 1; }
+  if (id === 'akinyi') { if (prog > 0.08 && prog < 0.16) st.dy = 1; if (prog > 0.45 && prog < 0.65) st.lift = 1; }
+  if (id === 'zafir') { if (prog > 0.1 && prog < 0.28) st.lift = 1; if (prog > 0.5 && prog < 0.7) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.8 && prog < 0.86) st.dy = 1; }
+  if (id === 'augustin') { if (prog > 0.06 && prog < 0.26) st.lift = 1; if (prog > 0.48 && prog < 0.56) st.dy = 1; if (prog > 0.72 && prog < 0.88) st.lift = 1; }
   return st;
 }
-function timeline(id, text) {
-  const T = MOUTHS[id], out = [];
-  let n = 0, hold = 0, k = 0, shut = T.close, quiet = false;
+// La parole image par image (FRAME_MS chacune) : combien de lettres sont écrites, dans quel état est le portrait. Le courtier
+// parle de la même façon (ui/broker.js).
+export function timeline(id, text) {
+  const T = MOUTHS[id] || TALK, out = [];
+  let n = 0, hold = 0, k = 0, shut = T.close;
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
-    if (hold > 0) { hold--; out.push({ chars: n, mouth: shut, quiet }); continue; }
+    if (hold > 0) { hold--; out.push({ chars: n, mouth: shut }); continue; }
     const chunk = text.slice(n, n + 2);
     n = Math.min(text.length, n + 2);
     const last = chunk[chunk.length - 1];
-    shut = T.close; quiet = false;
+    shut = T.close;
     let mouth;
     if (T.praise?.test(text.slice(0, n))) { shut = T.praiseMouth; mouth = shut; hold = 6; }
-    else if (chunk.includes('…')) { mouth = T.close; hold = T.silence || 4; quiet = true; }
+    else if (chunk.includes('…')) { mouth = T.close; hold = T.silence || 4; }
     else if (/[.,!?:;]/.test(last)) { mouth = T.close; hold = /[,:]/.test(last) ? 2 : 4; }
     else if (last === ' ') mouth = T.half[1] || T.close;
     else if (VOW.test(last)) mouth = T.open[k++ % T.open.length];
     else mouth = T.half[0];
-    out.push({ chars: n, mouth, quiet });
+    out.push({ chars: n, mouth });
   }
   return out.map((f, i) => {
-    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length, f.quiet) };
-    const b = (i - 3) % 28; // un clignement toutes les 28 images (2,2 s)
-    if (i >= 3 && b <= 2) st.blink = b === 1 ? 'closed' : 'half';
+    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length) };
+    const [first, every] = T.blink, b = (i - first) % every; // les trois images du clignement
+    if (b >= 0 && b <= 2) st.blink = b === 1 ? 'closed' : 'half';
     return { chars: f.chars, st };
   });
 }
-const FRAME_MS = 80;
+export const FRAME_MS = 80;
 
 // ---------- « Montrez-moi » ----------
 // L'écran dont parle la parole (choix du propriétaire, 2026-12-22 : « ils doivent vous tenir la main »). sim/advisors.js
@@ -212,7 +207,7 @@ export function advisorSay(app, line) {
 function buildBox(app) {
   box = h('div.adv-box', { role: 'status', 'aria-live': 'polite', hidden: true, onclick: () => skip(app),
     onpointerenter: () => { hover = true; }, onpointerleave: () => { hover = false; } }, [
-    h('canvas.adv-face', { width: SIDE, height: SIDE, 'aria-hidden': 'true' }),
+    h('canvas.adv-face', { width: FRAMED, height: FRAMED, 'aria-hidden': 'true' }),
     h('div.adv-talk', [
       h('div.adv-name', { 'data-no-tr': '' }),
       h('div.adv-nick'),
@@ -267,11 +262,11 @@ function pop(app) {
   }
   drawStep(app);
 }
-// Un dirigeant de l'ordinateur : portrait fixe (peint une fois), le texte s'écrit au même rythme, sa compagnie à la place
-// de l'objectif, aux couleurs du chemin qu'il vise.
+// Un dirigeant de l'ordinateur : il parle comme un conseiller, sa compagnie à la place de l'objectif, aux couleurs du chemin
+// qu'il vise.
 function startLeader(app, line) {
   const L = LEADER_ROSTER[line.leader], text = shownText(line.text);
-  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline('max', text).map((f) => ({ chars: f.chars })), i: animationsOn() ? 0 : Infinity };
+  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
   box.querySelector('.adv-show').hidden = true;
@@ -280,7 +275,6 @@ function startLeader(app, line) {
   box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
   box.querySelector('.adv-goal-pill').replaceChildren(h('b', { 'data-no-tr': '' }, app.state.companies[line.by]?.name || L.company));
   box.querySelector('.adv-line-title').replaceChildren();
-  paintLeader(box.querySelector('.adv-face'), line.leader);
   box.hidden = false;
   place(app);
   pop(app);
@@ -289,7 +283,7 @@ function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
-  if (!cur.leader) paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: MOUTHS[cur.id].rest } : f.st);
+  paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);
