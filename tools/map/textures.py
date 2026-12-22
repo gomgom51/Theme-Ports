@@ -1,7 +1,8 @@
 # Textures des styles de carte (☰ → Affichage → Style de carte) et de la nuit (mode sombre, nuit à l'heure réelle), tirées de
 # trois sources du domaine public :
 #   NASA Blue Marble (relief ombré et bathymétrie) et NASA Black Marble (lumières des villes), via les tuiles des paquets
-#   npm @freetiler/nasa-bluemarble et @freetiler/nasa-blackmarble (MIT) ;
+#   npm @freetiler/nasa-bluemarble (MIT) et @freetiler/nasa-blackmarble (données ouvertes de la NASA, qui demande la mention
+#   « FreeTiler.com | NASA Earth Observatory » : générique du jeu et README.md) ;
 #   l'altitude : tuiles « terrarium » de Terrain Tiles (registre des données ouvertes d'AWS), niveau 4, faites seulement
 #   de GMTED2010 (USGS) et ETOPO1 (NOAA) : l'en-tête x-amz-meta-x-imagery-sources de chaque tuile le dit.
 #

@@ -13,7 +13,7 @@ import { embargoOn } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
-import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
+import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';

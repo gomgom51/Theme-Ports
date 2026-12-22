@@ -56,14 +56,23 @@ function paperTile({ kL, S, tx, ty, dpr, ui, detailed, mo }, tex) {
   const [c, g] = off(W, W), [lc, lg] = off(W, W);
   // Une feuille : là où la valeur (premier canal de src) dépasse cut, à bords doux (k : leur netteté), à la couleur ou à
   // l'image fill, éclaircie de white, posée avec son ombre.
+  const im = new ImageData(W, W), bits = new Uint32Array(im.data.buffer);
   const sheet = (src, cut, k, fill, white, shadow) => {
-    const im = new ImageData(W, W), q = im.data;
-    for (let o = 0; o < q.length; o += 4) q[o + 3] = src[o + 3] ? (src[o] - cut) * k + 128 : 0;
+    const from = cut - 128 / k, full = cut + 127 / k; // sous from, rien ; au-dessus de full, plein
+    let any = false;
+    for (let i = 0, o = 0; i < bits.length; i++, o += 4) {
+      const v = src[o + 3] ? src[o] : 0;
+      if (v <= from) { bits[i] = 0; continue; }
+      any = true;
+      bits[i] = v >= full ? 0xff000000 : ((v - cut) * k + 128) << 24;
+    }
+    if (!any) return false; // pas de feuille à cet étage sous cette tuile
     flush(lg); lg.putImageData(im, 0, 0);
     lg.globalCompositeOperation = 'source-in';
     if (typeof fill === 'string') { lg.fillStyle = fill; lg.fillRect(0, 0, W, W); } else lg.drawImage(fill, 0, 0);
     if (white) { lg.globalCompositeOperation = 'source-atop'; lg.fillStyle = `rgba(255,250,236,${white})`; lg.fillRect(0, 0, W, W); }
     g.save(); Object.assign(g, shadow); g.drawImage(lc, 0, 0); g.restore();
+    return true;
   };
   const shadow = (color, x, y, blur) => ({ shadowColor: color, shadowOffsetX: x * u * z, shadowOffsetY: y * u * z, shadowBlur: blur * u * z });
   // Mer : la feuille du grand large, puis chaque feuille moins profonde par-dessus.
@@ -88,10 +97,11 @@ function paperTile({ kL, S, tx, ty, dpr, ui, detailed, mo }, tex) {
   }
   const [cards, cg] = off(W, W);
   cg.putImageData(ground, 0, 0); g.drawImage(cards, 0, 0);
-  sheet(wood, 128, 40, PAPER.cards[FOREST], 0, shadow('rgba(30,60,30,0.35)', 0.7, 1.1, 2));
-  cg.globalAlpha = 0.85; cg.drawImage(lc, 0, 0); // la forêt garde sa couleur sur les étages
+  if (sheet(wood, 128, 40, PAPER.cards[FOREST], 0, shadow('rgba(30,60,30,0.35)', 0.7, 1.1, 2))) {
+    cg.globalAlpha = 0.85; cg.drawImage(lc, 0, 0); // la forêt garde sa couleur sur les étages
+  }
   // Les étages du relief, une feuille par palier d'altitude.
-  for (const [cut, white] of PAPER.steps) sheet(alt, cut, 26, cards, white, shadow('rgba(58,48,26,0.42)', 1.1, 1.7, 2.6));
+  for (const [cut, white] of PAPER.steps) if (!sheet(alt, cut, 26, cards, white, shadow('rgba(58,48,26,0.42)', 1.1, 1.7, 2.6))) break;
   g.lineWidth = 3.2 * u * z; g.strokeStyle = 'rgba(255,252,242,0.9)'; g.stroke(coast); // tranche claire du carton
   g.restore();
   g.lineWidth = 0.7 * u; g.strokeStyle = 'rgba(70,90,92,0.55)'; g.stroke(coast);

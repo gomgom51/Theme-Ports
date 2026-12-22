@@ -37,6 +37,9 @@ export async function applyDarkMode() {
 // ---------- La feuille recolorée ----------
 const TEXT = /^(color|fill|caret-color|-webkit-text-fill-color|text-decoration-color|text-decoration)$/;
 const LINE = /^(border|outline|column-rule)/;
+// Des objets dessinés (plaques de laiton, chemises cartonnées), pas du papier d'interface : ils restent comme de jour
+// (css/dark.css leur rend l'encre foncée).
+const OBJECTS = /\.(office-plate|office-tag|war-file|war-link)\b/;
 const NAVY_HUE = 0.585, CREAM_HUE = 0.11;
 
 // La copie sombre d'une feuille : mêmes règles, mêmes priorités (elle se pose après l'originale), autres couleurs.
@@ -45,23 +48,22 @@ export function darken(css, base) {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/@font-face\s*\{[^}]*\}/g, '')
     .replace(/url\((['"]?)(?!data:|#|https?:)([^'")]+)\1\)/g, (_, q, u) => `url("${new URL(u, base).href}")`)
-    .replace(/\{([^{}]*)\}/g, (_, body) => `{${rule(body)}}`);
+    .replace(/([^{}]*)\{([^{}]*)\}/g, (all, selector, body) => (OBJECTS.test(selector) ? all : `${selector}{${rule(body)}}`));
 }
 // Une règle : ses déclarations (sans couper dans les parenthèses ni les guillemets des images), recolorées une à une.
 function rule(body) {
   const list = body.match(/(?:[^;"'(]|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*'|\([^()]*\))*\))+/g) || [];
   // Un texte sombre posé sur une couleur franche qui reste (jaune, orange, vert clair…) reste sombre.
   const keepInk = list.some((d) => /^\s*background(-color)?\s*:/.test(d) && /#[0-9a-f]{3,6}\b/i.test(d) && !/url\(/.test(d) && (d.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).every((c) => stays(hexToRgb(c))));
-  const onInk = list.some((d) => /^\s*background(-color)?\s*:[^;]*var\(--ink\)/.test(d)); // l'encre est crème la nuit : le papier posé dessus reste foncé
   return list.map((d) => {
     const at = d.indexOf(':'), prop = d.slice(0, at).trim().toLowerCase(), value = d.slice(at + 1);
     if (at < 0 || value.includes('data:')) return d;
     const kind = TEXT.test(prop) ? 'text' : LINE.test(prop) ? 'line' : prop.startsWith('background') || prop === 'box-shadow' ? 'surface' : null; // les variables locales gardent leur couleur
     if (!kind || (kind === 'text' && keepInk)) return d;
-    return `${d.slice(0, at)}:${recolor(value, kind, onInk)}`;
+    return `${d.slice(0, at)}:${recolor(value, kind)}`;
   }).join(';');
 }
-function recolor(value, kind, onInk) {
+function recolor(value, kind) {
   const swap = (text, rgb, alpha) => {
     const c = night(rgb, kind);
     if (!c || (alpha < 0.35 && kind !== 'text')) return text; // un voile léger garde sa teinte
@@ -70,11 +72,12 @@ function recolor(value, kind, onInk) {
   const v = value
     .replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, (c) => swap(c, hexToRgb(c), 1))
     .replace(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/g, (c, r, g, b, a) => swap(c, [+r, +g, +b], a === undefined ? 1 : +a));
-  if (kind === 'surface') return v;
+  // Les couleurs d'état, claires comme encres, sont plus foncées comme fonds : le texte blanc des étiquettes reste lisible.
+  if (kind === 'surface') return v.replace(/var\(--(good|bad|warn|teal|red|green|virtue)\)/g, 'var(--$1-fill)');
   // Le bleu marine est une surface (boutons) et une encre (titres, filets) : l'encre devient bleu clair. Le papier est aussi
   // l'encre des boutons de couleur : là, il reste clair.
   const w = v.replace(/var\(--navy(-2)?\)/g, 'var(--navy-ink)');
-  return kind === 'text' && !onInk ? w.replace(/var\(--paper(-[23])?\)/g, 'var(--on-color)') : w;
+  return kind === 'text' ? w.replace(/var\(--paper(-[23])?\)/g, 'var(--on-color)') : w;
 }
 const hexToRgb = (h) => { const s = h.length === 4 ? h.replace(/[0-9a-f]/gi, '$&$&') : h; return [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)); };
 const stays = (rgb) => { const [, l] = hsl(rgb); return l > 0.42 && !night(rgb, 'surface'); };

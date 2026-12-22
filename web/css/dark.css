@@ -23,10 +23,43 @@
   --virtue: #66c78d;
   --star: #f0c04a;
   --hand-ink: #b9d3f0;
+  /* les mêmes couleurs d'état quand elles servent de fond, sous un texte blanc */
+  --teal-fill: #1d7f87;
+  --red-fill: #c9453b;
+  --green-fill: #2f8a57;
+  --good-fill: #2f8a57;
+  --warn-fill: #a96c14;
+  --bad-fill: #c4443a;
+  --virtue-fill: #37935a;
   --shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
 /* Icônes : leur contour d'encre se perdait sur les panneaux foncés ; il devient bleu gris clair. 2 = l'encre #1c2a33 dans la
    palette de la police (tools/icons/build_colr.py : l'ordre où les couleurs apparaissent dans les dessins). */
-@font-palette-values --night { font-family: 'PdaIcons'; override-colors: 2 #9db4c8; }
+@font-palette-values --night { font-family: 'PdaIcons'; override-colors: 2 #6f89a3; }
 html { font-palette: --night; }
+.vic-btn-icon, .vic-panel-icon { font-palette: normal; } /* les médailles gardent leur contour : c'est leur métal */
+/* Barre du haut : le creux des nouvelles, bleu nuit comme le reste (le recolorage en faisait du brun). */
+.hud-news { background: #13233a; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
+/* L'ordre des mers : la mer d'orage, de nuit. */
+.sea-order { background: var(--rays, none) 0 0 / 100% 100% no-repeat, linear-gradient(#21394c, #15283a); border-color: var(--line-2); }
+.so-cut, .so-win, .so-rim { --ink: #1c2a33; } /* la barre garde ses traits d'encre : elle va du violet au marbre blanc */
+/* Encre des chemins de victoire et du « plus riche » (médailles inchangées). */
+[data-vic="domination"] { --vic-text: #f18d83; }
+[data-vic="reputation"] { --vic-text: #f1ebdc; }
+[data-vic="legend"] { --vic-text: #8fb6f2; }
+[data-vic="shadow"] { --vic-text: #bda0e6; }
+[data-vic="riche"] { --vic-text: #66c78d; }
+/* Familles de marchandises : la case prend une nuance foncée de sa famille. */
+[data-fam] { --fam-bg: color-mix(in srgb, var(--fam) 26%, #182a3f); --fam-line: color-mix(in srgb, var(--fam) 55%, #30465e); }
+.goods-fam { color: color-mix(in srgb, var(--fam) 50%, white); }
+/* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
+.co:not(.mine) { color: var(--co-light); }
+:is(.office-plate, .office-tag, .war-file) .co:not(.mine) { color: var(--co-ink); }
+/* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
+.hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
+.tab.off { color: #71879b; }
+/* Objets qui restent comme de jour (OBJECTS dans ui/darkmode.js) : l'encre foncée revient sur eux. */
+.office-plate, .office-tag, .war-file, .war-link, .war-chip.on { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
+/* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */
+.pb-tag { background: color-mix(in srgb, var(--pc) 66%, black); }
