@@ -80,6 +80,13 @@ export const HOLDS = {
   lourd: 'Colis lourds',
 };
 
+// Une cargaison que le navire ne peut pas prendre : le navire qu'il faudrait, en une phrase (sim/actions.js contractBlock).
+export const HOLD_NEEDS = {
+  vrac: 'Il faut un vraquier.', liquide: 'Il faut un pétrolier.', divers: 'Il faut un cargo.', conteneurs: 'Il faut un porte-conteneurs.',
+  chimique: 'Il faut un chimiquier.', gpl: 'Il faut un gazier.', gnl: 'Il faut un méthanier.', vehicules: 'Il faut un transporteur de voitures.',
+  frigo: 'Il faut un navire frigorifique.', lourd: 'Il faut un navire colis lourds.',
+};
+
 export const GOOD_IDS = Object.keys(GOODS);
 // Marchandises des marchés (sans celles d'avenir, qui ne voyagent que sous contrat).
 export const MARKET_GOODS = GOOD_IDS.filter((g) => !GOODS[g].future);

@@ -1,8 +1,8 @@
 # 03 · Home ports, flags and perks
 
-Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions), `actions.relocate`,
+Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions),
 `game.newGame`, `ui/homebonus.js` (perk label/box, chip colours `.home-tag.pk-*` in `style.css`), `ui/screens.js`
-(picker), Office → Compagnie chip and relocation list (`KIND_CHIP` in `ui/panels.js`).
+(picker), Office → Compagnie chip (`KIND_CHIP` in `ui/panels.js`).
 
 **Picker** (`choosePorts` in `ui/screens.js`, owner's pick 2026-11-30, for a first game): the five starter ports
 (`STARTER_PORTS` in `data/ports.js`: Rotterdam, Singapore, Le Havre, Piraeus, Hamburg) open on top, then every port in a
@@ -16,15 +16,16 @@ home company only: a perk follows the head office (`perkHome(company, kind)` rea
 
 ## Home port = flag
 
-The home port fixes `company.flag` → tax, wages, subsidy, starting trust/virtue, bank rate,
+The home port fixes `company.flag` → tax, wages, subsidy, starting virtue, bank rate,
 embargo stance (see [02](02-ports-and-flags.md)). It also places the starting ships and the three
 starter contracts (`startPort(home)`, destinations within one leg of the starting model:
 `economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
 
-**Relocation** (`actions.relocate`): costs `250 000 + 40 000 × ships`; flag changes; trust and
-virtue move 30 % toward the new flag's base (`rating×0.5+25`); caps re-applied. A home-port warehouse must be empty
-first, and its building is then sold for half its price ([06](06-trade-tenders-finance.md)). No other
-restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal home).
+**The home port is chosen once, for the whole game** (owner, 2026-12-22: « Let's remove moving home port then. I think
+this option doesnt add anything »): there is no move to pay for. The only change left is forced: a financial hub that
+buys a company of an embargoed country is expelled to that company's port ([14](14-rivalry-takeovers.md); trust and
+virtue move 30 % toward the new flag's base, `rating×0.5+25`, and the warehouse is closed). An embargoed home port can
+be chosen at the start; the AI cannot pick a seasonal home.
 
 ## Perk resolution
 
@@ -66,7 +67,7 @@ insider, Gdańsk a national yard.
 | Shadow lender available (all embargoed home ports, not only shadow) | see below |
 | AI with this home gets the `ombre` leaning | `game.newGame` |
 
-Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trading at home taints ships.
+Handicaps kept: low starting virtue (ratings 5–25), expensive bank, trading at home taints ships.
 
 ### 2. Financial hub (`place`) — toward "Seul maître à bord"
 
@@ -149,14 +150,14 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
   = 0 at virtue `HOME.greenTax.from` (60), rising in a straight line to `HOME.greenTax.cut` (30 %) at 100 (NZ 16.8 %,
   CA 15.6 %, AU 18 % → about 13–15 % at virtue 80, 11–12.6 % at 100; 60 % was measured first and made reputation win
   35 of 64 tournament games, owner's pick 30 %). Shown on the perk card, the tag's tooltip and
-  Office → Company (« ville verte : N % de moins grâce à votre vertu »).
+  Office → Reputation (« Votre pavillon et votre port d'attache ») (« ville verte : N % de moins grâce à votre vertu »).
 - `greenVirtueK(company, c)`: a useful-goods contract (`USEFUL_GOODS`) from or to the home port, delivered on time,
   earns `HOME.greenVirtue` [×2, ×3 big] the usual virtue (`deliverContract`). Tag "🌿 vertu × N" on the contract card.
 - Electric lead (owner's pick 2026-12-01, "give them benefits towards electric boats"): `electricLead(company)` =
   `HOME.greenElectric` (2 years). The electric build option opens 2 years early (2030, ships over 60 000 t from 2033:
   `optionOpen(id, type, gen, lead)`), and the battery is that many years ahead (a 2030 ship holds 6 days of sea like
   a 2032 one; a 2032 ship 12). The lead is fixed on the order and the ship (`elecAhead`, `rangeDays`), so a later
-  relocation or a sale keeps the battery. Shown on the perk card, the tag's tooltip and a 🌿 hint in Neuf; the AI's
+  forced move or a sale keeps the battery. Shown on the perk card, the tag's tooltip and a 🌿 hint in Neuf; the AI's
   renewal reads it too (a virtuous AI goes electric at 12 days of battery, so in 2032 instead of 2034). Electric
   ships earn virtue at sea and count double in the recent-fleet trust bonus ([07](07-ships-crew-equipment.md)).
 - AI leanings also follow these two perks (`game.newGame`): green city → `vertueux`, national yard → `batisseur`.
@@ -164,7 +165,7 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 ## Shadow lender (embargoed home countries)
 
 Files: `SHADOW_LENDER` in `core.js` (`rate 0.1, star 0.01, from 1, quota 2, days 180`; `shadowRate`, `shadowStar`), `setLender`, `lenderParcel`,
-`homeDaily` in `home.js`; UI: Office → Finances (`panels.js`), alert in `alerts.js`.
+`homeDaily` in `home.js`; UI: Office → Money (`panels.js`), alert in `alerts.js`.
 
 - Opt-in (`setLender(state, company, on)`), only if the home port's flag is embargoed. The country's
   bank stays as the default (expensive `FLAGS.rate`).
@@ -193,7 +194,7 @@ above say how the code does it). Keep them up to date with the code like the res
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) starts at ✮2 with its gang
   (contacts from day one; at ✮3 its private board adds a job every week), home customs × 0.3, a late dark job at home without grudge, and up to 3 parcels on offer; a financial hub
   (the 8 size-5 ports) cuts takeover prices by 0 % at trust 50 up to 25 % at trust 100. Shown on the home-port picker,
-  Office → Company and the relocation list; AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
+  Office → Reputation (« Votre pavillon et votre port d'attache »); AI leanings follow the home port (shadow port → shadow AI, hub → conqueror, green city → virtuous, national yard → builder).
   A winter port (Murmansk, Valdez, Ust-Luga and the four seasonal ports, pickable as home) fits a free ice-class hull
   (no fuel malus, owner's call) on every ship bought (`winterKit`) and is paid +30 % on contracts from or to any winter
   port, +50 % in the five weakest (`winterPayK`, `HOME.winterPay`, not stacked with the end-of-season ice premium); a
@@ -211,7 +212,7 @@ above say how the code does it). Keep them up to date with the code like the res
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
   company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
-  alternative (Office → Finances): `SHADOW_LENDER` rate (10 % at ✮1 down to 7 % at ✮4 with the home city's gang, no trust term) while 2 discreet parcels are delivered every 6 months,
+  alternative (Office → Money): `SHADOW_LENDER` rate (10 % at ✮1 down to 7 % at ✮4 with the home city's gang, no trust term) while 2 discreet parcels are delivered every 6 months,
   else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
   (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay: the flags that lost on every
   axis) always hold a reserved contract fitting the home company's free ship (`familyContract`, made as soon as the ship

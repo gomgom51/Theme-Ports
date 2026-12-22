@@ -1,6 +1,5 @@
 // Point d'entrée : boucle de jeu, interface principale, notifications, sauvegardes.
 import { startPort } from './sim/home.js';
-import { standingSummary } from './ui/standing.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
@@ -8,7 +7,8 @@ import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, 
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
+import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
+import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
@@ -19,7 +19,9 @@ import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_S
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors, guideWelcome } from './ui/advisors.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
+import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
+import { adoptGuide, quietNote } from './ui/firstgame.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -170,6 +172,7 @@ const scrollMemory = new Map();
 const HISTORY_MAX = 30;
 // focus : classe d'une section à montrer à l'ouverture (défilement et surbrillance).
 app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) => {
+  ({ type, tab, focus } = place(type, tab, focus)); // un ancien onglet : la page qui l'a repris (ui/places.js)
   const prev = app.ui.panel;
   if (!back && prev && (prev.type !== type || prev.id !== id)) {
     const hist = (app.ui.history ??= []);
@@ -185,13 +188,15 @@ app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) =>
 };
 // Navigateur : le bouton « Précédent » (ou celui de la souris) revient au panneau précédent au
 // lieu de quitter la page. Une seule entrée d'historique sert de garde tant qu'un panneau est ouvert.
+// Retirer la garde (history.back) prend un instant : un panneau rouvert entre-temps attend que ce soit fait pour poser la
+// sienne. Posée trop tôt, elle partait avec l'ancienne, et la fermeture suivante sortait le joueur de la page du jeu.
 let backGuard = false, skipPop = false;
 function armBrowserBack() {
-  if (backGuard || isAndroid()) return;
+  if (backGuard || skipPop || isAndroid()) return;
   try { history.pushState({ pda: 'panel' }, ''); backGuard = true; } catch { /* historique indisponible */ }
 }
 window.addEventListener('popstate', () => {
-  if (skipPop) { skipPop = false; return; } // garde retirée par la fermeture du panneau
+  if (skipPop) { skipPop = false; if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // garde retirée par la fermeture du panneau
   backGuard = false;
   if (app.boss) { if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // jeu caché (touche patron) : rien ne bouge
   if (app.mode === 'game' && app.ui.panel && !document.querySelector('.dialog-wrap')) { app.back(); if (app.ui.panel) armBrowserBack(); }
@@ -279,7 +284,7 @@ function renderPanel() {
     app.ui.openedType = p.type;
     app.ui.newAlerts = p.type === 'alerts' ? unreadCounts(app.state, ctx, cid).unreadKeys : null;
   }
-  const what = { alerts: 'alerts', fleet: 'fleet', office: 'payments', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
+  const what = { alerts: 'alerts', fleet: 'fleet', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
   if (what) { markSeen(app.state, ctx, cid, what); app.alertsAt = 0; }
   const fn = p.type === 'ship' ? shipPanel : PANELS[p.type];
   const def = fn(app, p.id, p.tab);
@@ -589,7 +594,7 @@ function updateHud() {
   hudGauge(vi, '💚', V, virtueCap(c), monthDelta(c, 'virtue'), lim === 'virtue',
     (cap, d) => `Vertu : votre image dans la presse · plafond ${cap} · ce mois ${d}`);
   standingFloats(c, tr, vi);
-  // La phrase du milieu (celle du Bureau → Compagnie) ; la clé évite de réécrire le texte une fois traduit.
+  // La phrase du milieu (celle du Bureau → Réputation) ; la clé évite de réécrire le texte une fois traduit.
   const quote = $('#hud-quote'), qt = repQuote(c).main;
   if (quote.dataset.key !== qt) { quote.dataset.key = qt; quote.textContent = qt; quote.title = qt; }
   $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
@@ -663,7 +668,7 @@ function updateContext() {
   } else {
     const P = PORTS[ship.port];
     kids.push(h('div.ctx-ship', [h('b', ship.name), h('span', { html: `⚓ ${P.name} <span class="flag" style="width:15px;height:10px">${flagSVG(P.flag)}</span>${mine ? '' : ' · ' + company.name}` })]));
-    // (Plein et réparation : onglet Escale du navire ; la barre du haut garde la place pour l'essentiel.)
+    // (Plein : la cuve de la fiche du navire ; réparations : son onglet Chantier ; la barre du haut garde la place pour l'essentiel.)
   }
   el.replaceChildren(...kids);
 }
@@ -698,7 +703,7 @@ $('#hud-company').addEventListener('click', () => {
     switchCompany(humans[(i + 1) % humans.length].id);
   } else app.open('office');
 });
-// La réputation ouvre l'onglet Compagnie du bureau (détail de la confiance et de la vertu).
+// La réputation ouvre l'onglet Réputation du bureau (détail de la confiance et de la vertu).
 const openStanding = (e) => { e.stopPropagation(); app.open('office', null, 'compagnie'); };
 // Phrase coupée (une ligne, « … ») : la bulle au survol la donne en entier ; entière, pas de bulle (celle de la réputation).
 // Mesurée à l'entrée de la souris, avant la bulle du jeu (ui/tooltip.js écoute pointerover sur le document) :
@@ -851,16 +856,16 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
+    if (quietNote(app, n)) continue; // première partie : une affaire à saisir attend que son coin de l'écran soit ouvert
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     // Conseiller : un cap franchi, le conseil du mois, un concurrent à freiner. La boîte qui parle, sans arrêter le temps.
+    if (n.kind === 'advisor' && n.tip && !app.state.settings.noLetter && notes.some((x) => x.kind === 'month' && x.company === n.company)) continue; // dans la lettre du mois
     if (n.kind === 'advisor' || n.kind === 'leader') { advisorSay(app, n); continue; } // un dirigeant de l'ordinateur parle dans la même boîte (sim/leadersay.js)
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
-    // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
-    if (n.kind === 'standing') { toast(standingSummary(n.log, prefixOf(n)), { timeout: 15000, tag: `standing-${n.company}` }); continue; }
-    // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
-    if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
+    // La lettre du mois (ui/letter.js) : le résultat, ce qui a compté, et le conseil du mois (note « advisor » du même jour).
+    if (n.kind === 'month') { monthNote(app, n, notes.find((x) => x.kind === 'advisor' && x.tip && x.company === n.company)); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
     // Le tableau d'un gang, à quai, cales vides (sim/dark.js) : la scène du marché, puis les affaires au choix.
     if (n.kind === 'darkoffer') {
@@ -998,9 +1003,9 @@ function handleNotes(notes) {
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Marchés', onAction: see });
       continue;
     }
-    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
+    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt annoncé une semaine
     // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
-    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'taxWarn') {
       const cid = n.company;
       if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
@@ -1514,6 +1519,7 @@ function loop(now) {
   updateHud();
   stepWorldNow(app, now);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
@@ -1524,6 +1530,8 @@ function enterGame(state) {
   document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
   pruneDismissed(state);
   resetAdvisors(); // rien ne reste des paroles de la partie précédente
+  resetLetters();
+  adoptGuide(state);
   registerGameNames(state);
   registerStateShips(state);
   app.state = state;
@@ -1553,22 +1561,10 @@ app.newGame = (opts) => {
   companiesNamed(app); // œufs de Pâques : un nom de compagnie qui cache quelque chose (ui/eggs.js)
   autoSave(state);
   const humans = state.companies.filter((c) => c.human);
-  // Visite guidée : un mot d'accueil, puis les bulles prennent le relais.
+  // Première partie : la carte de Petruța accueille le joueur (ui/guide.js), sans fenêtre ; seules les issues définitives
+  // se disent avant de commencer.
   if (opts.guide) {
-    dialog({
-      title: 'Bienvenue, armateur !',
-      body: h('div', [
-        guideWelcome(), // Petruța présente la visite dès la première minute (choix du propriétaire 2026-12-12 pour Max, 2026-12-21 pour elle)
-        h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
-        h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
-        hardcoreLine(state),
-        h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
-      ]),
-      buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }],
-    }).then(() => {
-      const home = PORTS[app.company().homePort];
-      app.map.centerOn(home.lon, home.lat, Math.max(app.map.minScale, 3));
-    });
+    if (state.settings.hardcore) dialog({ title: 'Bienvenue, armateur !', body: h('div', [hardcoreLine(state)]), buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }] });
     return;
   }
   dialog({
@@ -1597,11 +1593,12 @@ app.loadSlot = (slot) => {
   const state = loadGame(slot);
   if (!state) { toast('Impossible de charger cette sauvegarde.', { kind: 'bad' }); return; }
   enterGame(state);
+  leftOff(app); // « Là où vous en étiez » (ui/letter.js)
   toast(`Partie chargée : ${formatDate(state.t)}.`, { timeout: 3000 });
 };
 
 app.importSave = async () => {
-  try { enterGame(await importFile()); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
+  try { enterGame(await importFile()); leftOff(app); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
 };
 
 app.toTitle = () => {

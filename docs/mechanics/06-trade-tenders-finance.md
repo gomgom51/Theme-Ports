@@ -7,7 +7,10 @@ pick 2026-11-30) leaves embargoed ports out of the suggested destinations and ou
 sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
-(Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
+(Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
+2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
+crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
+world price on hover of the price. All follow the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
 « ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
 at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
@@ -135,7 +138,7 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   the share of a sale that goes into a tender (`tenderPayK` in `quoteSale`, owner's pick 2026-12-20; a one-day lead
   before, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
   the tender, once (`t.told`). The record « Tout ce qui flotte » shows price trends (▲ ▼) on every trade line and in
-  Markets → Goods (`marketTrend`, one month ahead).
+  Markets (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
   `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
@@ -198,7 +201,7 @@ market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at s
   outlets list shady ports only), another one than the lot's for a profit (buy-back at cost there); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
   anywhere, but outside shady ports customs may uncover the fraud at the sale, risk = `DUBIOUS.check` 0.6 × the flag's
   `customsLevel` (≈ 5 % lax to 21 % strict; 0 in a shady port).
-- Rule 1: the buy card shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
+- Rule 1: the buy card (a clear tile, every line of it kept) shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
   and the sale confirmation show the risk here (`riskWords`, precise with a better crew). Caught (`sellDubious`):
   cargo seized, fine = half its market value (`sinistres`, `costStat('douane')`), trust −3, virtue −4, news.
 - A ship under standing orders with dubious cargo calls instead of choosing where to sell (`orders.js`).
@@ -289,11 +292,10 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   keeps its origin) only gets its cost back, as for any cargo; stock never serves a tender of its own port (a ship
   loaded from it carries `cargo.depot`, and `quoteSale` skips the tender there, with no voyage result or honours);
   warehouse sales count for no honours.
-- **Moves and endings**: relocating needs an empty warehouse, and the building is then sold
-  ([03](03-home-ports.md)); a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
+- **Endings**: a forced move (embargo takeover fine) or being bought closes it (`closeDepot`: stock sold at
   market, building sold, [14](14-rivalry-takeovers.md)); in a bank seizure the stock is sold before any ship
   (`liquidateDepot`, note `depotBank`, time stops, [12](12-finance-bank.md)).
-- UI: section « Votre entrepôt » on the home port's page (build, space, month's costs, insurance chip, risks, stock with
+- UI: section « Votre entrepôt » on the home port's page (without one: what it holds and costs a month, and the Build button; then space, month's costs, insurance chip, risks, stock with
   « Vendre · montant », quick purchase chips, enlarge, sell); on a ship's Trade tab at home, « Mettre en entrepôt » for
   its trade cargo or « Charger depuis l'entrepôt » when its holds are empty; a cargo out of the warehouse is tagged
   « sortie de l'entrepôt » there.

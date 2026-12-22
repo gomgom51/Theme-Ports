@@ -5,8 +5,10 @@ import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { DEFECT, DEFECTS } from '../data/defects.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { num, num1, pctOf } from '../sim/format.js';
-import { selfRepairMax, autoFuel, tankOf, isElectric } from '../sim/tech.js';
+import { money, num, num1, pctOf } from '../sim/format.js';
+import { selfRepairMax, autoFuel, tankOf, isElectric, realKnots } from '../sim/tech.js';
+import { burnMod } from '../sim/equipment.js';
+import { defectBurn, defectSpeed } from '../sim/defects.js';
 
 // Jauges d'un navire : cuve graduée et barre de coque marquée (choix du propriétaire, option A).
 // La cuve : verre cerclé de laiton, graduations, niveau du fuel, trait bleu du besoin pour l'étape, manque
@@ -23,7 +25,7 @@ export function gaugeInfo(state, ctx, ship) {
     speed = ship.voyage.speed; to = ship.voyage.to;
     need = act.fuelToFinish(state, ctx, ship, speed);
     const route = ctx.shipRoute(ship);
-    legDays = route ? Math.max(0, route.nm - ship.voyage.progress) / (HOURS_PER_DAY * speed) : 0;
+    legDays = route ? Math.max(0, route.nm - ship.voyage.progress) / (HOURS_PER_DAY * realKnots(ship, speed)) : 0;
   } else if (ship.plan && ship.port) {
     const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
     if (!p.error) { need = p.needFuel; legDays = p.seaDays; to = ship.plan.to; speed = p.speed; }
@@ -36,11 +38,19 @@ export function gaugeInfo(state, ctx, ship) {
   return {
     T, need, legDays, speed, to, thr, lines,
     tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
-    dryDays: ship.fuel / eco.burnPerDay(T, speed, age),
+    dryDays: ship.fuel / (eco.burnPerDay(T, speed, age) * burnMod(ship)),
     after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
     next: lines.find((l) => ship.condition >= l.v) || null, // prochain seuil sous l'état actuel
     below: [...lines].reverse().find((l) => ship.condition < l.v) || null, // seuil franchi le plus grave
   };
+}
+
+// Ce que les avaries coûtent sur une étape (en mer, ou un départ calculé par planVoyage) : jours de mer et carburant de
+// plus que le même navire sans avarie. `need` et `legDays` les comptent déjà.
+export function defectLoss(ship, need, legDays) {
+  if (need == null || !ship.defects?.length) return null;
+  const k = defectSpeed(ship), days = legDays * (1 - k), fuel = need * (1 - k / defectBurn(ship));
+  return days >= 0.05 || fuel >= 0.5 ? { days, fuel } : null;
 }
 
 // Une quantité de fuel en tonnes, ou la charge d'une batterie en pour cent.
@@ -170,9 +180,16 @@ export function hullTitle(state, ship, I) {
   if (selfRepairMax(ship) != null) parts.push(`Nanomachines : une avarie mineure réparée chaque mois, jusqu'à ${selfRepairMax(ship)} %.`);
   return parts.join(' ');
 }
+// Le plein automatique des navires de 2030 et après, et le prix au plus que le joueur a fixé (actions.autoRefuel).
+function autoFuelWords(state, ship) {
+  const cap = act.autoFuelCap(state.companies[ship.owner], ship);
+  if (cap === 0) return isElectric(ship) ? 'Recharge automatique coupée.' : 'Plein automatique coupé.';
+  if (cap === 'borne') return 'Recharge automatique aux bornes seulement.';
+  return cap == null ? 'Plein automatique à chaque escale.' : `Plein automatique jusqu'à ${money(cap)} la tonne.`;
+}
 export function fuelTitle(state, ctx, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
-  const auto = autoFuel(ship) ? ' Plein automatique à chaque escale.' : '';
+  const auto = autoFuel(ship) ? ` ${autoFuelWords(state, ship)}` : '';
   const q = (t) => qtyText(I, t);
   if (I.need == null) {
     return I.electric ? `Batterie ${q(ship.fuel)} · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds. Recharge chère dans les petits ports (groupe électrogène).${auto}`

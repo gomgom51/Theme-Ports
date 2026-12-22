@@ -44,7 +44,7 @@ Severe incidents with polluting cargo spill 1–8 % (grounding 3–15 %). Severe
 ## Sinking (`game.sink`)
 
 Two roads to the bottom: a severe incident (formula above, any condition, more likely on a worn hull), or a storm on a
-hull below 22 % in force ≥ 10 (`game.js`, chance 0.4 % × (force − 9) per hour). The Port call tab states both in its
+hull below 22 % in force ≥ 10 (`game.js`, chance 0.4 % × (force − 9) per hour). The Chantier tab states both in its
 thresholds line.
 
 Spill of 40–100 % of cargo plus bunker fuel; hull insurance if seaworthy at departure; contract
@@ -74,7 +74,7 @@ becomes debt; contract removed.
   run on their own (busy state `'détention'`, `ship.repairJobs`). The ship may be sold on the spot, or more defects ticked
   at the port yard while held (owner's pick 2026-11-30, `heldForRepair` / `repairQuote` in `actions.js`): priced like a
   repair right after release and extending the detention by that time; jobs already paid are never priced twice. The
-  logbook sits in the ship's "En cours" and "Escale" tabs; also open while a detained ship is still unloading. The ship
+  logbook sits in the ship's "En cours" and "Chantier" tabs; also open while a detained ship is still unloading. The ship
   sheet and the notifications warn of any 🏛 defect before a strict call (rule 1).
 - Inspection with only remarks: no cost.
 

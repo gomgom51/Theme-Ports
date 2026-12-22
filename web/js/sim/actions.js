@@ -4,10 +4,10 @@ import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYar
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeReputation, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
+  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
 } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
@@ -19,15 +19,14 @@ import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
-import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
+import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
-import { money, num } from './format.js';
-import { DEPOT } from '../data/depot.js';
+import { money, num, num1 } from './format.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
 import { dropWait } from './mafia.js';
@@ -89,7 +88,29 @@ export function buyFuel(state, shipId, tonnes) {
   return { ok: true, qty, cost };
 }
 
-// Plein automatique des mécaniciens experts (niveau 3) : la case de l'onglet Escale.
+// Ravitaillement automatique à l'arrivée (navires de 2030 et après, sim/tech.js autoFuel) : le plein, sauf au-dessus du
+// prix fixé par le joueur pour toute sa flotte (choix du propriétaire 2026-12-22 : « just add a limiter to a price for
+// auto fuel »). company.autoFuel.fuel : le prix au plus, en $/t (null : à tout prix, 0 : jamais). company.autoFuel.elec, la
+// recharge des navires électriques : null, 0, ou 'borne' (jamais au groupe électrogène des petits ports, trois fois plus
+// cher). Au départ, la case du plein automatique achète toujours de quoi faire l'étape : aucun navire ne reste coincé.
+export const AUTO_FUEL_CHOICES = [0, 400, 450, 500, 550, 600, 650, 700, 750, 800, 900, 1000];
+export const autoFuelCap = (company, ship) => company.autoFuel?.[isElectric(ship) ? 'elec' : 'fuel'] ?? null;
+export function setAutoFuel(state, companyId, electric, cap) {
+  const company = state.companies[companyId];
+  (company.autoFuel ??= { fuel: null, elec: null })[electric ? 'elec' : 'fuel'] = cap;
+  return { ok: true };
+}
+export function autoRefuel(state, ship) {
+  const cap = autoFuelCap(companyOf(state, ship), ship), price = eco.fuelPrice(state, ship.port, ship);
+  const tooMuch = cap === 'borne' ? !canCharge(ship.port) : cap != null && price > cap;
+  if (!tooMuch) return buyFuel(state, ship.id, tankOf(ship));
+  if (cap && tankOf(ship) - ship.fuel >= 1) {
+    shipLog(state, ship, cap === 'borne' ? `Pas de recharge à ${portName(ship.port)} : pas de borne ici.` : `Pas de plein à ${portName(ship.port)} : ${money(price)} la tonne, votre limite est à ${money(cap)}.`);
+  }
+  return { ok: true, qty: 0, cost: 0 };
+}
+
+// Plein automatique des mécaniciens experts (niveau 3) : la case de la pompe (ui/pump.js).
 export function setFuelDeal(state, shipId, on) {
   const ship = shipById(state, shipId);
   if (!ship || !fuelDealOpen(ship)) return fail('Il faut des mécaniciens experts au niveau 3.');
@@ -209,17 +230,17 @@ export function planVoyage(state, ctx, ship, to, speed) {
       return { error: `${portName(to)} ne peut pas décharger cette cargaison.` };
     }
   }
-  const closed = ctx.closedCanals(state, T.draft, ship);
+  const closed = ctx.closedCanals(state, ship);
   // Distance et canaux depuis les tables pré-calculées ; le tracé n'est calculé que si on le demande.
   const info = ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
   const route = { nm: info.nm, canals: info.canals };
-  const seaDays = route.nm / (24 * speed * speedMod(ship)); // mécaniciens experts, moteurs rapides
+  const seaDays = route.nm / (24 * realKnots(ship, speed)); // mécaniciens experts, moteurs rapides, avaries des machines
   const age = eco.ageYears(state, ship);
   // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
   const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
   if (drop && !more) return { error: 'Aucune route maritime praticable.' };
-  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * speed * speedMod(ship)) : 0)) * 1.08 + T.idleBurn;
+  const needFuel = eco.burnPerDay(T, speed, age) * burnMod(ship) * (seaDays + (more ? more.nm / (24 * realKnots(ship, speed)) : 0)) * 1.08 + T.idleBurn;
   const est = eco.voyageEstimate(state, {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
@@ -398,7 +419,7 @@ export function fuelToFinish(state, ctx, ship, speed) {
   if (!route) return 0;
   const T = SHIP_TYPES[ship.type];
   const left = Math.max(0, route.nm - ship.voyage.progress);
-  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * burnMod(ship) * left / (24 * speed);
+  return eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * burnMod(ship) * left / (24 * realKnots(ship, speed));
 }
 
 export function cancelPlan(state, shipId) {
@@ -408,46 +429,54 @@ export function cancelPlan(state, shipId) {
 }
 
 // ---------- Contrats ----------
-export function checkContract(state, ctx, ship, contract) {
+// Pourquoi ce navire ne peut pas prendre ce contrat : null (il peut), ou { k, text } ; k : la sorte d'empêchement (l'écran
+// range et résume par sorte), text : une ligne, en mots simples, qui dit ce qui manque et combien (choix du propriétaire,
+// 2026-12-22 : « the reason why you cannot take it in one line is huge in terms of ui »). Confiance trop basse : `need` et
+// `have` en plus, pour la jauge. La confiance est regardée en dernier : k 'trust' veut dire que tout le reste convient.
+export function contractBlock(state, ctx, ship, contract) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  if (!contract || contract.takenBy !== null) return 'Ce contrat n\'est plus disponible.';
-  if (contract.from !== ship.port) return 'Le contrat part d\'un autre port.';
+  const no = (k, text, more) => ({ k, text, ...more });
+  if (!contract || contract.takenBy !== null) return no('gone', 'Ce contrat n\'est plus disponible.');
+  if (contract.from !== ship.port) return no('gone', 'Le contrat part d\'un autre port.');
   const fam = familyBlocked(state, company, contract.from);
-  if (fam) return `Port familial de ${fam.name} : son plus grand concurrent n'y trouve aucun contrat.`;
-  if (ship.cargo) return 'Les cales ne sont pas vides.';
-  if (ship.dark) return 'Les cales sont occupées par la cargaison noire.';
-  if (surveyLate(state, ship)) return LATE_SURVEY;
-  const hold = eco.holdFor(ship.type, contract.good);
-  if (!hold) return `Ce navire ne peut pas transporter : ${GOODS[contract.good].name.toLowerCase()}.`;
-  if (contract.minGen && (ship.gen || 0) < contract.minGen) return `Contrat d'avenir : réservé aux navires neufs de ${contract.minGen} ou plus récents.`;
-  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return 'Un des ports ne peut pas manutentionner ce chargement.';
-  if (contract.qty > shipDwt(ship)) return `Capacité insuffisante (${num(shipDwt(ship))} t).`;
-  if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;
-  if (closedPort(companyOf(state, ship), contract.to)) return `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`;
+  if (fam) return no('closed', `Port familial de ${fam.name} : son plus grand concurrent n'y trouve aucun contrat.`);
+  if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
+  if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
+  if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
+  const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
+  if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
+  if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
+  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
+  if (contract.qty > shipDwt(ship)) return no('size', `Trop lourd : ce navire porte ${num(shipDwt(ship))} t.`);
+  if (bannedUntil(company, PORTS[contract.to].flag) > state.t) return no('closed', `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`);
+  if (closedPort(company, contract.to)) return no('closed', `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`);
   const banned = [contract.from, contract.to].find((p) => hullBanned(state, ship, p));
-  if (banned) return hullBanText(companyOf(state, ship), banned);
-  if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
-  if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
-  if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
+  if (banned) return no('closed', hullBanText(company, banned));
+  if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return no('speed', `Trop lent : il faut ${num1(contract.minSpeed)} nœuds, ce navire en fait ${num1(T.maxSpeed)}.`);
+  if (!eco.fitsPort(contract.to, ship)) return no('port', `${to} n'est pas assez profond pour ce navire.`);
+  if (contract.ice && !iceClass(ship)) return no('port', `Les glaces arrivent à ${to} : il faut un navire de classe glace.`);
   // Navire électrique : l'étape doit tenir dans la batterie (à l'allure économique, 85 % de la vitesse de service).
   if (isElectric(ship)) {
     const p = planVoyage(state, ctx, { ...ship, port: contract.from, cargo: null, plan: null }, contract.to, T.speed * 0.85);
-    if (p.error) return p.error;
+    if (p.error) return no('range', p.error);
   }
   const refusal = clientRefusal(state, company, contract);
-  if (refusal?.kind === 'rancune') return refusal.why === 'abandon'
+  if (refusal?.kind === 'rancune') return no('client', refusal.why === 'abandon'
     ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
-    : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
-  if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
+    : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`);
+  if (refusal?.kind === 'reserve') return no('client', `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`);
   // Le réseau de l'ombre : dans les ports louches, on ne demande pas sa réputation à une compagnie de la liste noire.
-  const grey = company.blacklisted && SHADY_PORTS.includes(contract.from);
-  if (refusal?.kind === 'exigence' && !grey) return `${refusal.name} ne travaille qu'avec des armateurs réputés (${refusal.rep} exigée) ou avec ses partenaires fidèles.`;
   // Les chargeurs regardent la confiance (livrer, tenir parole), pas la vertu.
-  if (standing(company).confidence < contract.minRep && !grey) return `Confiance insuffisante : ${contract.minRep} exigée (la vôtre : ${Math.floor(company.confidence)}).`;
-  if (contract.deadline <= state.t) return 'Le délai est déjà dépassé.';
+  if (!(company.blacklisted && SHADY_PORTS.includes(contract.from))) {
+    const have = Math.floor(standing(company).confidence);
+    if (refusal?.kind === 'exigence') return no('trust', `${refusal.name} veut une confiance de ${refusal.rep}, ou un partenaire fidèle. Vous avez ${have}.`, { need: refusal.rep, have });
+    if (company.confidence < contract.minRep) return no('trust', `Ce chargeur veut une confiance de ${contract.minRep}. Vous avez ${have}.`, { need: contract.minRep, have });
+  }
+  if (contract.deadline <= state.t) return no('gone', 'Le délai est déjà dépassé.');
   return null;
 }
+export const checkContract = (state, ctx, ship, contract) => contractBlock(state, ctx, ship, contract)?.text ?? null;
 
 export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   const ship = shipById(state, shipId);
@@ -730,6 +759,7 @@ export function sellDubious(state, ctx, rng, shipId) {
   const G = GOODS[ship.cargo.good];
   book(state, company, -q.dubious.fine, 'sinistres', ship);
   costStat(state, 'douane', q.dubious.fine);
+  onStain(state, company); // une amende comme les autres pour « Sans tache » (choix du propriétaire, 2026-12-22)
   changeTrust(company, -DUBIOUS.trust, 'marchandise louche');
   changeVirtue(company, -DUBIOUS.virtue, 'marchandise louche');
   shipLog(state, ship, `Papiers réécrits découverts à ${portName(ship.port)} : ${G.name.toLowerCase()} saisi, amende de ${money(q.dubious.fine)}`);
@@ -744,6 +774,7 @@ export function layUp(state, shipId) {
   const err = notReady(ship);
   if (err) return fail(err);
   if (ship.cargo) return fail('Déchargez d\'abord la cargaison.');
+  if (ship.dark) return fail('Livrez d\'abord la cargaison noire : elle est à bord.');
   ship.status = 'laidup';
   ship.laidAt = state.t;
   shipLog(state, ship, `Désarmé à ${portName(ship.port)}`);
@@ -891,6 +922,7 @@ export function sellShip(state, ctx, shipId) {
   const detained = ship.busyWhat === 'détention';
   if (ship.busyWhat && !detained) return fail('Le navire est occupé.');
   if (ship.cargo) return fail('Déchargez d\'abord la cargaison.');
+  if (ship.dark) return fail('Livrez d\'abord la cargaison noire : elle est à bord.');
   const company = companyOf(state, ship);
   let refund = 0;
   if (detained && ship.detentionCost) {
@@ -972,30 +1004,6 @@ export function repay(state, companyId, amount) {
   company.debt -= amount;
   company.cash -= amount;
   return { ok: true, amount };
-}
-
-// ---------- Siège social ----------
-export function relocateCost(state, companyId) {
-  return 250000 + 40000 * state.ships.filter((s) => s.owner === companyId).length;
-}
-export function relocate(state, companyId, portId) {
-  const company = state.companies[companyId];
-  if (portId === company.homePort) return fail('C\'est déjà votre port d\'attache.');
-  const cost = relocateCost(state, companyId);
-  if (cost > company.cash) return fail(`Il faut ${money(cost)} pour changer de pavillon.`);
-  // Entrepôt (sim/depot.js) : il reste au port quitté ; vide, son bâtiment est revendu (la moitié de son prix).
-  if (company.depot?.lots.length) return fail('Videz d\'abord votre entrepôt : vendez le stock ou chargez-le sur vos navires.');
-  book(state, company, -cost, 'divers');
-  if (company.depot) { book(state, company, company.depot.paid * DEPOT.resale, 'entrepot'); company.depot = null; }
-  company.homePort = portId;
-  company.flag = PORTS[portId].flag;
-  const base = FLAGS[company.flag].rating * 0.5 + 25;
-  standing(company);
-  company.confidence = Math.round(company.confidence * 0.7 + base * 0.3);
-  company.virtue = Math.round(company.virtue * 0.7 + base * 0.3);
-  changeReputation(company, 0, 'changement de pavillon'); // plafonds, réputation
-  news(state, `${company.name} transfère son siège à ${portName(portId)} et passe sous pavillon ${FLAGS[company.flag].name}.`, { company: companyId, kind: 'fleet' });
-  return { ok: true, cost };
 }
 
 export { CANAL_NAMES };

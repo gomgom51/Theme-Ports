@@ -999,7 +999,7 @@ export class Expert {
     return k;
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de grande flotte, plus ceux dont le pas reste sous ce que
-  // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
+  // rapporte un navire (Bureau → Argent). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
   // actionnaires la borne (pactRoom).
   shipTarget() { return Math.min(this.fleetTarget(), pactRoom(this.c)); } // la limite du pacte des actionnaires (sim/pact.js)
   // La taille où le navire suivant paie encore ses frais de grande flotte, sans le pacte (au-delà de sa limite, grow pèse la part

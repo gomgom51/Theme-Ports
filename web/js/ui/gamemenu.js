@@ -120,6 +120,7 @@ function panes(app, act) {
       // Issues définitives : ni sauvegarde manuelle ni export, et on dit pourquoi.
       st.hardcore ? h('div.small.muted', 'Issues définitives : la partie s\'enregistre seule dès que quelque chose arrive, sans autre sauvegarde ni export.') : null,
       choice('Pause auto', YES_NO, () => !!st.autoPause, (v) => { st.autoPause = v; }),
+      choice('Lettres et résumés', YES_NO, () => !st.noLetter, (v) => { st.noLetter = !v; }),
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
     affichage: [
@@ -139,7 +140,7 @@ function panes(app, act) {
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [
       h('div.menu-btns', [h('button.btn', { onclick: () => act('help') }, 'Comment jouer')]),
-      choice('Visite guidée', YES_NO, () => !!app.state.guide?.on, () => toggleGuide(app)),
+      choice('Première partie guidée', [[true, 'Oui, guidez-moi'], [false, 'Tout montrer']], () => !!app.state.guide?.on, (v) => toggleGuide(app, v)),
     ],
   };
 }

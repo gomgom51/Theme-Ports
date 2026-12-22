@@ -69,12 +69,15 @@ export function lastTrip(state, ship) {
   const tr = shipTrack(state, ship).trips;
   return tr.length ? tr[tr.length - 1] : null;
 }
+// Les cales sont prises : une marchandise, un contrat, ou une affaire noire. Une affaire noire est une cargaison comme une
+// autre (choix du propriétaire, 2026-12-22) : ni vente ni désarmement du navire avec elle à bord, il navigue chargé.
+export const hasCargo = (ship) => !!(ship.cargo || ship.dark);
 // Emploi du temps, heure par heure.
 const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
-  if (ship.status === 'sea') return ship.cargo || ship.dark ? 'charge' : 'lest';
+  if (ship.status === 'sea') return hasCargo(ship) ? 'charge' : 'lest';
   if (STOPPED.has(ship.busyWhat)) return 'immobile';
   if (ship.busyWhat === 'démarchage') return 'attente'; // à quai, sans cargaison, à chercher un chargeur
   if (ship.busyWhat || ship.plan || ship.pendingDelivery) return 'escale';
@@ -326,6 +329,10 @@ export function changeTrust(company, delta, src) {
 // La cible peut dépasser le plafond de overshoot points (choix du propriétaire, 2026-11-28) : la confiance s'arrête au
 // plafond, mais elle l'atteint vraiment. Bornée au plafond, elle n'en approchait qu'à l'infini (2,5 % de l'écart par
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
+// Toutes les compagnies commencent à la même confiance (choix du propriétaire, 2026-12-22 : « Everyone starts at 50 ») :
+// elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
+export const START_TRUST = 50;
+export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
 const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service

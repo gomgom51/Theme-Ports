@@ -110,7 +110,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   (scenes thread, `ui/hurricanescene.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
   that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
-  (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
+  (`handlingDelay`, called by `actions.startBusy`). The port page and the departure's risks say so.
 - **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
   force; 2026-12-16: clouds like his satellite photo): the clouds are seen from above (`mapstorm.js` `stormCloud`):
   spiral arms (three for a tropical cyclone, a comma of two for a winter storm), thick and dense at the centre, broken

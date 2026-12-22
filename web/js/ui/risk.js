@@ -170,13 +170,6 @@ export function certLine(ship, to) {
 
 // Le risque d'incident d'un navire d'occasion (look : typeId, age, condition), équipage de base : la carte et le courtier.
 export const listingRisk = (state, look) => riskProfile(state, { type: look.typeId, builtT: state.t - look.age * 24 * 365, condition: look.condition, crew: 0 });
-// Avis rapide d'un expert maritime sur un navire d'occasion (avant l'achat).
-export function surveyTag(state, look) {
-  const prof = listingRisk(state, look);
-  const cls = ['good', '', 'warn', 'bad'][prof.level];
-  return h(`span.tag${cls ? '.' + cls : ''}`, { title: 'Avis de l\'expert maritime sur le risque d\'incident' }, `risque ${prof.label}${prof.insured ? '' : ' · non assurable en l\'état'}`);
-}
-
 export { isStrict };
 
 // Marée noire de votre navire (choix du propriétaire) : une phrase, puis les chiffres en cases (polluants, ce que vous

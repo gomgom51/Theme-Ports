@@ -15,11 +15,12 @@
 // change avec lui au tour à tour.
 import EN from '../i18n/en.js';
 import { PORTS } from '../data/ports.js';
-import { ALL_TRADER_NAMES } from '../data/names.js';
+import { ALL_TRADER_NAMES, traderNames } from '../data/names.js';
 import { nameInks } from './logos.js';
 
 const NAMES = new Set();
 const PLAIN = new Set(ALL_TRADER_NAMES); // compagnies, capitaines, négociants des lots : reconnus, jamais enveloppés
+for (const p of Object.values(PORTS)) if (EN[p.name]) for (const n of traderNames(EN[p.name], p.flag)) PLAIN.add(n); // « Hamburg Handel »
 const COMPANY = new Map(); // nom d'une compagnie de la partie → { id, color, ink, light } (cumulé : le journal parle des faillis)
 let mine = null; // la compagnie de celui qui joue
 let re = null;

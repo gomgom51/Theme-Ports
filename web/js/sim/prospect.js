@@ -43,10 +43,9 @@ export const loadsAt = (port, type) => Object.keys(PORTS[port].exp).some((g) => 
 // Ports proches (pistes) où ce navire peut entrer, aller d'une traite (batterie d'un navire électrique)
 // et charger quelque chose.
 function nearbyPorts(state, ctx, ship) {
-  const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   return PORT_IDS.filter((q) => q !== ship.port && eco.fitsPort(q, ship) && loadsAt(q, ship.type) && !familyBlocked(state, company, q)) // pas de piste au port familial d'un concurrent qui nous vise
-    .map((q) => ({ q, nm: ctx.distanceInfo(ship.port, q, ctx.closedCanals(state, T.draft, ship))?.nm ?? Infinity }))
+    .map((q) => ({ q, nm: ctx.distanceInfo(ship.port, q, ctx.closedCanals(state, ship))?.nm ?? Infinity }))
     .filter((x) => x.nm <= PROSPECT.leadNm && legInReach(state, ctx, ship, ship.port, x.q));
 }
 export function prospectOdds(state, ship, ctx = null) {

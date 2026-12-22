@@ -43,7 +43,7 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
   Three Arctic corridors are open on the grid; the rest is pack ice.
 - `DISTANCES[from][to]` = nm or `[nm, canals]`; `DISTANCES_CLOSED["nsr,panama"…]` holds only the
   pairs that change when those passages are closed.
-- `ctx.closedCanals(state, draft, ship)`: Suez/Panama closed by event (`state.canals`), Panama
+- `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama
   draft limit during drought, NSR unless `nsrUsable` (open now and safe for `ICE.nsrHorizon` 20 days)
   and draft ≤ 14. The NSR is only routed when safe (never a gamble).
 - After changing port coordinates or the map: `npm run build:world` / `build:distances`.
@@ -81,7 +81,8 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
-2. Port fee; automatic refuel for 2029+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
+2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
+   the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
    in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
    handed over); the first deal in a port gives trust +0.5 × (1 − trust/110) and "Toutes les escales" progress

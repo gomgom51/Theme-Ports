@@ -685,6 +685,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .px-ship canvas { position: absolute; image-rendering: pixelated; }
 /* Salle d'exposition du chantier derrière le navire (fenêtre de commande, showroompx.js) : 2 × 1. */
 .px-ship.room { aspect-ratio: 2 / 1; }
+/* Images vivantes (living.js) : la mer d'un navire en route, le port. Le canevas est posé en pixels entiers. */
+.living { position: relative; overflow: hidden; line-height: 0; background: #5f8f9e; }
+.living canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.living-sea { aspect-ratio: 400 / 110; }
+.living-harbour { height: 200px; margin-bottom: 8px; border-radius: 10px; }
 /* L'image grandit avec le panneau jusqu'à sa largeur d'origine (panneau de 820 px), pas au-delà : un panneau élargi
    donne la place aux listes, l'en-tête reste centré. */
 .ship-hero-art { flex: 1; min-width: 0; max-width: 680px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }
@@ -707,7 +712,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-ic { font-family: var(--icons), sans-serif; font-style: normal; }
 .g-hull .hull-bar { margin: 4px 0 3px; }
 .g-hull .g-cap { display: block; }
+/* Ce que les avaries coûtent, sous la barre de coque (ui/logbook.js defectTotalsEl) : une ligne par effet. */
+.g-loss { margin-top: 3px; line-height: 1.25; }
+.g-loss .g-cap { white-space: normal; }
 .g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.g-fill { width: 100%; margin-top: 6px; padding: 3px 6px; font-size: 12.5px; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .g-tankinfo .g-cap { white-space: normal; }
 .fleet-gauges { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; width: 200px; flex: none; }
@@ -1094,8 +1103,6 @@ html.no-motion .sal-reveal { animation: none; }
 .sal-bye b { font-family: var(--stencil); font-size: 42px; letter-spacing: 0.06em; }
 .sal-bye span { font-size: 16px; opacity: 0.85; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
-.card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
-.card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 /* Atouts et défauts d'un navire (courtier, fiche) : deux colonnes, + en vert, − en rouge. */
 .ship-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 6px; font-size: 12.5px; line-height: 1.35; }
 .ship-roles ul { list-style: none; margin: 0; padding: 0; }
@@ -1148,6 +1155,37 @@ html.no-motion .sal-reveal { animation: none; }
 .cargo-pop-sub { margin-top: 6px; padding-top: 6px; border-top: 1px solid #d9cdb1; font-size: 12px; font-weight: 600; color: var(--muted); }
 .cargo-pop-row.later { font-size: 13px; font-weight: 500; color: var(--muted); }
 .cargo-pop-row.later .cargo-pop-ico { opacity: 0.6; }
+/* Tuiles claires (ui/tile.js) : les raisons en lignes courtes, ce qu'il reste sous la somme, la porte fermée et sa jauge. */
+.why-list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.why-row { display: flex; align-items: baseline; }
+.why-sign { flex: none; width: 24px; font-weight: 800; }
+.why-sign .emo, .why-sign svg { vertical-align: -3px; }
+.keep { font-size: 13px; font-weight: 600; white-space: nowrap; text-align: right; margin-top: -4px; }
+.keep b { font-weight: 800; }
+.keep-day { font-size: 12px; color: var(--muted); margin-top: -4px; white-space: nowrap; }
+.card.contract { position: relative; }
+.card.contract .price { font-size: 19px; }
+.card.advised { position: relative; border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
+.adv-ribbon { position: absolute; top: -12px; left: 14px; background: #f0b429; color: #3a2600; font-weight: 800; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.card.contract.door { flex-wrap: wrap; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--paper-2) 0 12px, #ece5d3 12px 24px); }
+.card.door .price { color: var(--muted); }
+.list.doors { margin-top: 8px; }
+.lock { flex: 1 0 100%; display: flex; gap: 12px; align-items: center; font-size: 13.5px; }
+.lock.reach { background: #fffdf6; border: 2px solid #f0b429; border-radius: 9px; padding: 8px 12px; }
+.lock-icon { font-size: 24px; flex: none; }
+.lock-body { flex: 1; min-width: 0; }
+.lock-why { font-size: 14.5px; font-weight: 700; }
+.lock-bar { height: 11px; border-radius: 7px; background: #e2dac4; position: relative; margin: 7px 0 5px; }
+.lock-bar i { position: absolute; inset: 0 auto 0 0; background: #2f5f9e; border-radius: 7px; }
+.lock-bar em { position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; background: #f0b429; border-radius: 2px; }
+.lock-hint { color: var(--ink-2); }
+/* Le reste du port : une raison, puis une ligne par cargaison qu'elle ferme. */
+.fold-why { display: block; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--ink-2); margin: 2px 0 0 14px; }
+.out-group { border-top: 1px solid var(--line); padding: 8px 4px 6px; }
+.out-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 80px; gap: 0 12px; padding: 3px 0 3px 22px; font-size: 13px; color: var(--ink-2); }
+.out-row:hover { background: var(--paper-2); }
+.out-what .good-icon { margin-right: 6px; }
+.out-pay { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
@@ -1904,21 +1942,7 @@ html.no-motion .slot .input.refused { animation: none; }
 .pump-note { color: #8fbf88; font-size: 11px; margin-top: 6px; }
 .pump-note .neg { color: #ff9a8a; }
 .pump-note .pos { color: #b8f5a8; }
-/* Petite pompe de l'onglet Escale (choix du propriétaire, 2026-12-19) : petite cuve, écran sur une ligne, boutons dessous ;
-   le conseil des mécaniciens sur une ligne, la raison au survol. */
-.pump.slim { flex-wrap: nowrap; gap: 14px; padding: 8px 12px; }
-.pump.slim .pump-main { flex: 1; min-width: 0; }
-.pump-screen.slim { display: flex; padding: 6px 4px; min-width: 0; }
-.pump-screen.slim .lcd-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 0 12px; border-left: 1px dashed rgba(168, 230, 160, 0.18); }
-.pump-screen.slim .lcd-cell:first-child { border-left: 0; }
-.pump-screen.slim .lcd-value { font-size: 16px; white-space: nowrap; }
-.pump-screen.slim .lcd-value small { font-size: 11px; font-weight: 400; }
-.pump-screen.slim .lcd-value small.neg { color: #ff9a8a; }
-.pump-screen.slim .lcd-value small.pos { color: #b8f5a8; }
-.pump.slim .chips { margin: 8px 0 0; }
-.tip-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 2px; padding: 0 4px; }
-.tip-line .grow { flex: 1; min-width: 0; cursor: help; }
-.tip-line .check { margin: 0; white-space: nowrap; }
+.pump-auto { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 8px 0 2px; padding: 0 4px; }
 .crew-pic.small { width: 28px; height: 28px; font-size: 24px; }
 /* En-tête de la fiche : la case de l'état ouvre le carnet d'avaries, la cuve la pompe. */
 .stat.g-click { cursor: var(--cursor-click); transition: border-color 0.12s, box-shadow 0.12s; }
@@ -2065,7 +2089,6 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .battle-result { font-weight: 800; font-size: 15px; }
 
 /* ---------- Bureau > Résultats > Par navire ---------- */
-.results-seg { display: inline-flex; margin-bottom: 10px; }
 .ship-result-figure { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .ship-result-detail { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); margin: 2px 0 8px; }
 .ship-result-detail h4 { margin: 12px 0 6px; font-size: 13px; color: var(--ink); }
@@ -2093,28 +2116,71 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
   .book-day { display: none; }
 }
 
-/* ---------- Visite guidée (premiers pas) ---------- */
-.guide {
-  position: fixed; z-index: 55; width: min(372px, calc(calc(100 * var(--vw)) - 16px)); padding: 11px 14px 10px 12px;
-  background: var(--navy); color: #fbf8f1; border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 22, 34, 0.35);
-  font-size: 13.5px; line-height: 1.45;
+/* ---------- Première partie guidée et lettre du mois (ui/calm.js, choix du propriétaire 2026-12-22) ----------
+   Une seule carte crème, en haut à gauche, à la place de la boîte du conseiller : un visage, un titre, une ou deux phrases. */
+.calm-card {
+  position: fixed; z-index: 11; left: calc(12px + var(--safe-l)); top: 70px; width: 500px; display: flex; gap: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 34px rgba(28, 42, 51, 0.32); overflow: hidden;
 }
-.guide[hidden] { display: none; }
-.guide-arrow { position: absolute; width: 14px; height: 14px; background: var(--navy); transform: rotate(45deg); border-radius: 2px; }
-.guide-step { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9fc3d4; }
-.guide h3 { margin: 2px 0 5px; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; text-transform: none; color: #fff; }
-.guide p { margin: 0 0 9px; }
-/* Max présente la visite (choix du propriétaire 2026-12-12) : son portrait et son nom à gauche de chaque bulle. */
-.guide-main { display: flex; gap: 12px; align-items: flex-start; }
-.guide-face { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 3px; }
-.guide-face canvas { border-radius: 8px; box-shadow: 0 0 0 2px rgba(251, 248, 241, 0.22); }
-.guide-face span { font-family: var(--stencil); font-size: 10.5px; line-height: 1.15; letter-spacing: 0.03em; text-align: center; color: #9fc3d4; }
-.guide-body { flex: 1; min-width: 0; }
-.guide .guide-say { font-style: italic; color: #f3e3bd; }
-.guide-buttons { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.guide-skip { background: none; border: 0; padding: 4px 0; color: rgba(251, 248, 241, 0.7); font-size: 12px; text-decoration: underline; cursor: var(--cursor-click); }
-.guide-skip:hover { color: #fff; }
-.guide .btn { background: #fbf8f1; color: var(--navy); border-color: #fbf8f1; font-weight: 800; }
+.calm-card.big { width: 660px; }
+.calm-card[hidden] { display: none; }
+.calm-card.pop { animation: adv-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.no-motion .calm-card.pop { animation: none; }
+.calm-face { flex: none; background: #3a2116; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.calm-face span { flex: 1; display: grid; place-items: center; padding: 3px 6px 4px; font-family: var(--stencil); font-size: 14px; letter-spacing: 0.03em; color: #f3e3bd; }
+.calm-main { flex: 1; min-width: 0; padding: 12px 34px 13px 18px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.calm-main h3 { margin: 0 0 5px; font-family: var(--stencil); font-size: 21px; line-height: 1.15; letter-spacing: 0.02em; text-transform: none; color: var(--navy); }
+.calm-main p { margin: 0; }
+.calm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 11px; }
+.calm-link { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--ink-2); text-decoration: underline; cursor: var(--cursor-click); }
+.calm-link:hover { color: var(--navy); }
+.calm-close { position: absolute; top: 6px; right: 6px; }
+.big .calm-main { padding: 14px 36px 14px 22px; }
+.big .calm-main h3 { font-size: 25px; margin-bottom: 8px; }
+.letter-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.letter-icon { flex: none; width: 26px; font-size: 21px; line-height: 1; text-align: center; }
+.letter-what { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.letter-what b { font-weight: 600; }
+.letter-what > span { font-size: 13px; color: var(--ink-2); }
+.letter-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.letter-val small { font-size: 14px; }
+.letter-tip { padding-top: 10px; }
+
+/* L'écran s'ouvre au fil de la première partie (ui/firstgame.js stepGates pose body.first et body.o-…) : ce qui n'est pas
+   encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
+body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
+body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
+body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news, #sea-order),
+body.first:not(.o-victory) .rail .vic-rail,
+body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
+body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
+body.first:not(.o-office) #hud-pact { display: none !important; }
+body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
+body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="equipage"]),
+body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
+body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
+/* La victoire choisie : sa médaille seule, et celle d'une victoire qu'un concurrent approche (point rouge). */
+body[data-medal]:not([data-medal=""]) .vic-rail .vic-btn:not(:has(.vic-dot:not([hidden]))) { display: none; }
+body[data-medal="domination"] .vic-rail [data-victory="domination"], body[data-medal="reputation"] .vic-rail [data-victory="reputation"],
+body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="shadow"] .vic-rail [data-victory="shadow"] { display: grid !important; }
+.center-row { display: flex; justify-content: center; margin: 14px 0 4px; }
+
+/* Une note en jeu ou gagnée, dite sur le moment (encaissement, embargo) ; .line : une ligne discrète, passé les débuts. */
+.standing-block { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 9px; background: #fffdf6; border: 2px solid #f0b429; line-height: 1.35; }
+.standing-block > div { flex: 1; min-width: 0; }
+.standing-block.line { padding: 5px 12px; border: 1px solid var(--line); background: var(--paper-2); font-size: 13px; }
+.standing-block.line b { font-weight: 600; }
+.sb-icon { flex: none; font-size: 26px; line-height: 1; }
+.standing-block.line .sb-icon { font-size: 18px; }
+.sb-val { flex: none; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.standing-block.line .sb-val { font-size: 14px; font-weight: 800; }
+.sb-val small { font-size: 0.72em; }
+.gain-risk { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gain-risk > div { padding: 10px 14px; border-radius: 9px; background: var(--paper-2); border: 1px solid var(--line); }
+.gr-k { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.gr-v { font-size: 24px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* L'anneau doré sur le vrai bouton. */
 .guide-target { outline: 3px solid #f5a623; outline-offset: 2px; animation: guide-pulse 1.6s ease-out infinite; }
 @keyframes guide-pulse {
   0% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.55); }
@@ -2172,20 +2238,13 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
-/* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
-.opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.opp-head { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opp-head { font-size: 13.5px; }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
-.opp-body, .opp-until, .opp-ships, .opp-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opp-ships { color: var(--ink-2); }
-.opp-from { display: flex; align-items: center; gap: 4px; }
+.opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
 .opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
-.opp-commits { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
-.opp-early { font-size: 12.5px; }
-.opp-commit { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
 .opp-side .btn.small { padding: 3px 10px; }
@@ -2303,18 +2362,10 @@ html.no-motion .opp-flash { display: none; }
 .vic-part.done { color: #2f7a4f; }
 /* Vos concurrents (« Seul maître à bord », ui/victory.js rivalTable) : médaillon, nom, état (rachetable, à briser, à
    l'abri, éliminée), pourquoi, votre taille face à la sienne, sa dette face à sa limite de crédit. */
-.rv-table { display: flex; flex-direction: column; gap: 3px; }
-.rv-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-.rv-row { display: grid; grid-template-columns: auto minmax(0, 11em) 6.5em minmax(0, 1fr) 5.5em 6.5em; align-items: center; gap: 10px; padding: 3px 6px; border-radius: 6px; background: var(--paper); font-size: 12.5px; }
-.rv-row.out { color: var(--muted); }
-.rv-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-tag { justify-self: start; padding: 0 7px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; white-space: nowrap; }
 .rv-tag.buy { background: var(--teal); color: #fff; }
 .rv-tag.break { background: var(--navy); color: #fff; } /* la perte de la cible est le gain du joueur : bleu marine, jamais rouge */
-.rv-tag.out { background: transparent; color: var(--good); padding: 0; }
 .rv-why { color: var(--ink-2); line-height: 1.3; }
-.rv-size, .rv-debt { text-align: right; white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; cursor: help; }
-.rv-debt.over { color: var(--navy); font-weight: 800; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }
 .deed-grid, .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 6px; }
@@ -2362,22 +2413,12 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rec-missing div { margin-top: 3px; line-height: 1.5; }
 .rec-bar { display: block; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; }
 .rec-bar > span { display: block; height: 100%; background: var(--teal); }
-.codex-link { margin: 4px 0 10px; }
-.codex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
-.codex-card { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
-.codex-card.dark { background: #ece6dd; }
-.codex-card.off { opacity: .55; }
-.codex-card.got { border-color: #c9a24a; }
-.codex-card:not(.got) .deed-disc, .codex-card:not(.got) .deed-ribbon { filter: none; opacity: 1; }
-.codex-art { flex: none; width: 46px; height: 60px; display: grid; place-items: center; }
-.codex-art svg { width: 46px; height: 60px; }
-.codex-icon { flex: none; width: 46px; text-align: center; font-size: 30px; }
 .standing-log { margin: 4px 0 2px; }
-/* Guide → Réputation : une carte par note (reputation.js). */
+/* Bureau → Réputation, « Comprendre les notes » : une carte par note (reputation.js). */
 .rep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 8px 0; }
 .rep-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
 .rep-card-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
-.rep-card-head .codex-icon { width: 36px; font-size: 26px; }
+.rep-card-icon { flex: none; width: 36px; text-align: center; font-size: 26px; }
 .rep-value { font-size: 18px; }
 .rep-card h4 { margin: 10px 0 2px; font-size: 13px; }
 .rep-card p { margin: 6px 0 0; }
@@ -2401,7 +2442,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rep-star { font-size: 34px; line-height: 1; }
 .rep-summary-title { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 800; }
 .rep-summary-val b { font-size: 22px; font-variant-numeric: tabular-nums; }
-.rep-summary-head .codex-link { margin: 0; flex: none; }
 .bar-star { margin: 8px 0 0; }
 .bar-star .bar > span { background: var(--star); }
 .rep-quote { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink); margin: 10px 0 0; }
@@ -2413,10 +2453,22 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rep-col-val { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
 .rep-col-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 22px; margin: 5px 0 2px; }
 .rep-col-tags .tag { margin: 0; }
-.co-move, .fold { margin: 4px 0 8px; }
-.co-move > summary, .fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
-.co-move .home-bonus { margin-top: 8px; }
+.fold { margin: 4px 0 8px; }
+.fold > summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--teal); font-weight: 800; padding: 8px 0; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
+/* Un repli dont le résumé est une phrase (assurance, courbes, porte d'un concurrent) : pas de capitales. */
+.fold-sub { color: var(--ink-2); font-weight: 500; }
+.insurance > .fold > summary, .rank-door > summary { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.lock-line { padding: 6px 0; cursor: help; }
+.victory-page { display: grid; gap: 6px; }
+/* Carte d'un navire à vendre : le fret de ses cales aujourd'hui (panels.js freightLine). */
+.card-freight { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; cursor: help; }
+/* Onglets Navire et Argent : quatre cases sur la largeur. */
+:is(.ship-page, .money-page) > .ship-stats { grid-template-columns: repeat(4, 1fr); }
+/* Appareiller : les ports utiles d'abord, le reste derrière « Tous les ports » (panel-ship.js departTab). */
+.dest-list.short .far { display: none; }
+.dest-list.short { max-height: none; }
+.dest-list + .btn { margin-top: 8px; }
 .trust-report { background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
 .trust-target { margin: 2px 0 8px; color: var(--ink-2); }
 .trust-target b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -2449,7 +2501,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* ---------- Concurrents : rachats et coups ---------- */
 .rivals { display: grid; gap: 10px; }
 /* Les deux portes, racheter et briser, une ligne chacune ; la règle entière au survol (ui/rivals.js). */
-.rival-rules { display: grid; gap: 3px; cursor: help; }
 .rival-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 10px 12px; display: grid; gap: 8px; }
 .rival-head { display: flex; align-items: center; gap: 10px; }
 /* La porte de la créance sur une carte de concurrent (ui/rivals.js breakBox) : sa dette, qui a le plus dépensé contre lui. */
@@ -2627,6 +2678,10 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-top { display: flex; align-items: center; gap: 12px; }
 .rank-top .grow { flex: 1; min-width: 0; }
 .rank-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
+.rank-list { display: grid; gap: 8px; margin: 10px 0; }
+.rank-door { margin: 0; }
+.rank-door > summary { padding: 4px 0; color: var(--ink); font-weight: 500; }
+.rank-door > :not(summary) { margin-top: 8px; }
 .rank-card.mine { border-color: var(--green); background: #eef5ec; }
 .rank-card.out { opacity: 0.6; }
 .rank-head { display: flex; align-items: center; gap: 12px; }
@@ -2837,7 +2892,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .rail-dot[hidden] { display: none; }
 .rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
 .adv-face { display: block; flex: none; image-rendering: pixelated; }
-/* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine de la visite guidée). Sous les
+/* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine des fenêtres). Sous les
    fenêtres et les scènes (z-index), au-dessus de la colonne des opportunités (z-index 9) : advisors.js la pose à gauche,
    sous le bouton « Opportunités (n) » (choix du propriétaire, 2026-12-12). Elle surgit de la gauche (.pop). */
 .adv-box {
@@ -2858,6 +2913,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-line-title { font-size: 12.5px; font-weight: 700; color: #6e7a82; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
 .adv-line-title:empty { display: none; }
 .adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; padding-bottom: 14px; } /* la place du ▼ sous la dernière ligne */
+.adv-show { align-self: flex-start; margin: 0 28px 4px 0; border-color: var(--vic-text, var(--navy)); color: var(--vic-text, var(--navy)); }
 .adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--vic-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
 .adv-close { position: absolute; top: 6px; right: 6px; }
 .adv-box.compact { padding: 10px; }
@@ -2943,17 +2999,11 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-stage-goal span, .adv-stage-k { color: var(--ink-2); }
 .adv-stage-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .adv-stage-how { margin: 5px 0 0; font-size: 14px; line-height: 1.45; }
+.adv-stage-card .adv-show { margin: 8px 0 2px; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
 .adv-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
-/* Visite guidée : Max se présente pendant le premier contrat. */
-.guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
-.guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
-/* La carte de Max dans le mot d'accueil de la visite (fenêtre claire). */
-.guide-welcome { margin: 0 0 12px; padding: 8px 12px 8px 8px; background: rgba(30, 58, 85, 0.07); }
-.guide-welcome canvas { border-radius: 8px; flex: none; }
-.guide-welcome p { font-size: 14px; }
 
 /* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
    contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :
@@ -3124,3 +3174,26 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .une-curve .other { stroke-width: 2; opacity: 0.55; }
 .une-curve .halo { stroke: #f7f1e3; stroke-width: 7.5; }
 .une-curve .me { stroke-width: 3.8; }
+
+/* Tuiles claires (ui/tile.js) hors des contrats : courtier, navires neufs, négoce, équipements, opportunités */
+.why-row > span:last-child, .lock-why, .card-facts { text-wrap: pretty; }
+/* « Emprunter 470 k$ et acheter » sur deux lignes : la place va aux raisons */
+.card.with-art .card-side .btn { white-space: normal; max-width: 154px; }
+/* Hors de vos moyens : la carte pâlit, sauf la ligne 🔒 qui dit ce qui manque */
+.card.disabled:has(.lock) { opacity: 1; }
+.card.disabled:has(.lock) :is(.card-art, .card-title, .bk-taste, .why-list, .card-facts, .card-side) { opacity: 0.55; }
+.card-facts { font-size: 13px; color: var(--muted); margin-top: 7px; }
+.card-main > .lock { flex: none; margin-top: 8px; }
+.trade-tile { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.trade-tile .card-main { flex: 1; min-width: 0; }
+.trade-tile .card-side { justify-content: flex-start; }
+.trade-tile .trade-qty { flex: 1 0 100%; margin-top: 4px; }
+.price.pos { color: var(--good); } .price.neg { color: var(--red); }
+.opp .opp-side { justify-content: flex-start; align-items: flex-end; min-width: 108px; }
+.opp .price { font-size: 17px; }
+.opp .why-list { font-size: 13px; margin-top: 4px; gap: 2px; }
+.opp .why-sign { width: 19px; }
+.opp .lock { flex: none; margin-top: 4px; } .opp .lock-why { font-size: 13px; }
+.opp .keep { font-size: 12px; margin-top: -3px; white-space: nowrap; }
+.opp .card-facts { font-size: 12.5px; margin-top: 4px; }
+.opp .opp-side .btn { margin-top: auto; }

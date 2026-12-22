@@ -1,9 +1,10 @@
-// Bureau > Résultats > Par navire : juger chaque navire séparément.
+// Flotte → Gains et revente : juger chaque navire séparément, et savoir ce que le courtier en donnerait.
 // Ce qu'il rapporte par jour, d'où vient l'argent et où il part, à quoi il passe son temps,
 // ses derniers voyages, et comment il se compare aux navires du même modèle dans la profession.
 import { SHIP_TYPES } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
+import { sellButton } from './sellship.js';
 import { shipsOf, portName, BOOK_LABELS, bookTotal, shipStock, shipYield } from '../sim/core.js';
 import { h, money, num, pct, date, days } from './dom.js';
 import { artForShip } from './shipart.js';
@@ -55,7 +56,7 @@ export function shipFigures(state, ship) {
     medianTrip: median(done.map((t) => (t.d1 - t.d0) / D)),
     avgRev: paidTrips.length ? paidTrips.reduce((a, t) => a + t.rev, 0) / paidTrips.length : null,
     punctual: s.late + s.onTime ? s.onTime / (s.late + s.onTime) : null,
-    trips: s.n, value: eco.shipValue(state, ship),
+    trips: s.n, resale: eco.salePrice(state, ship),
   };
 }
 
@@ -75,6 +76,7 @@ const SORTS = [
   ['total', 'Résultat total', (f) => f.result],
   ['rentabilite', 'Rentabilité', (f) => f.annual ?? -Infinity],
   ['activite', 'Activité', (f) => f.active],
+  ['revente', 'Prix de revente', (f) => f.resale],
 ];
 
 export function shipResults(app) {
@@ -107,6 +109,7 @@ export function shipResults(app) {
       const T = SHIP_TYPES[ship.type], open = app.form.shipOpen === ship.id;
       const line = [f.trips > 1 ? `${num(f.trips)} voyages` : `${num(f.trips)} voyage`, `actif ${pct(f.active * 100)}`];
       if (f.annual != null && !f.early) line.push(`rentabilité ${pct(f.annual * 100)}/an`);
+      line.push(`revente ${money(f.resale)}`);
       if (f.stock) line.push(`${money(f.stock)} de marchandises à bord, au prix d'achat`);
       list.append(h('button.row.selectable.with-thumb.ship-result-row', { class: open ? 'selected' : '', 'aria-expanded': open ? 'true' : 'false', onclick: () => { app.form.shipOpen = open ? null : ship.id; app.refresh(); } }, [
         h('span.thumb', { html: artForShip(state, ship, { sky: false, slot: 'thumb' }) }),
@@ -141,7 +144,7 @@ function shipDetail(app, ship, f) {
     stat('Bénéfice par jour', f.perDay == null ? '—' : signed(f.perDay), since),
     stat('Résultat', signed(f.result), `${days(f.days)} de service`),
     stat('Rentabilité', f.annual == null ? '—' : h('span', { class: f.annual >= 0 ? 'pos' : 'neg' }, `${pct(f.annual * 100)}/an`), ship.paid ? `du prix payé (${money(ship.paid)})` : 'prix d\'achat inconnu'),
-    stat('Valeur aujourd\'hui', money(f.value), ship.paid ? `${money(f.value - ship.paid, true)} depuis l'achat` : null),
+    stat('Prix de revente', money(f.resale), ship.paid ? `${money(f.resale - ship.paid, true)} depuis l'achat` : null),
     avg ? stat('Moyenne du modèle', h('span', { class: avg.avg >= 0 ? 'pos' : 'neg' }, `${money(avg.avg, true)}/jour`), avg.n > 1 ? `${avg.n} autres navires dans la profession` : 'un autre navire dans la profession') : null,
     f.punctual != null ? stat('Ponctualité', pct(f.punctual * 100), `${s.onTime} à l'heure, ${s.late} en retard`) : null,
   ]));
@@ -192,7 +195,7 @@ function shipDetail(app, ship, f) {
       h('span.trip-rev', t.rev != null ? signed(t.rev) : h('span.muted', '—')),
     ]))));
   }
-  card.append(h('div.row-actions', [h('button.btn.small', { onclick: () => app.open('ship', ship.id) }, 'Ouvrir la fiche du navire')]));
+  card.append(h('div.row-actions', [h('button.btn.small', { onclick: () => app.open('ship', ship.id) }, 'Ouvrir la fiche du navire'), sellButton(app, ship)]));
   return card;
 }
 

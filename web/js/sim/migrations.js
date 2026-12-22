@@ -169,7 +169,10 @@ function fillDefaults(state) {
   state.marketHistory ??= [];
   state.spills ??= [];
   state.offers ??= [];
-  state.cases ??= [];
+  // Douane en attente de réponse (sim/shady.js) : avant la 0.062, le navire repartait au bout de 60 jours et l'affaire
+  // restait ouverte pour toujours. Celles-là sont closes ; les autres gagnent leur date limite.
+  state.cases = (state.cases || []).filter((c) => state.ships.some((s) => s.id === c.shipId && s.busyWhat === 'saisie'));
+  for (const c of state.cases) if (c.until == null) { const s = state.ships.find((x) => x.id === c.shipId); c.t = state.t; c.until = s.busyUntil = Math.min(s.busyUntil, state.t + c.days * 24); }
   state.lots ??= []; // lots soldés (sim/trade.js)
   state.goodsOpen ??= FUTURE_GOODS.filter((g) => goodOpen(state, g)); // marchandises d'avenir déjà arrivées (pas de scène au chargement)
   state.gearOpen ??= FUTURE_GEAR.filter((id) => gearOpen(state, id)); // équipements d'avenir déjà arrivés (idem)
@@ -223,6 +226,8 @@ function fillDefaults(state) {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
+    c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
+    c.marks ??= null; c.lastLetter ??= null; // repères des lettres du trimestre et de l'année (sim/periods.js) : posés au premier 1er du mois ; le mois en mots, au Bureau
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
@@ -249,6 +254,9 @@ function fillDefaults(state) {
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.051)
     if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)
+    // La route pas à pas (0.062) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
+    // prochain jour et se dit une fois. steps : les étapes franchies ; cues : les moments dits ; hit : le dernier coup subi dit.
+    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; }
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
@@ -263,6 +271,7 @@ function fillDefaults(state) {
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
+    c.autoFuel ??= { fuel: null, elec: null }; // prix au plus du plein automatique (actions.autoRefuel) : à tout prix, comme avant
     c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.solid.future ??= {}; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     // L'Armada gardée six mois (version 0.037) : une partie d'avant garde sa meilleure flotte gardée trois mois, et le compte des six mois part du chargement.

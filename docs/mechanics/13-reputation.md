@@ -4,11 +4,11 @@ File: `sim/core.js` (`standing`, `changeTrust`, `changeVirtue`, `changeReputatio
 `earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`, the `TRUST` knob and slip counting
 in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`,
 the bonus hook), `honours.cleanConduct`.
-UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
+UI: ★ next to the cash (limiting score in red), monthly letter ([18](18-first-game.md)), trust gained on each payment window. Office → Reputation shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
-starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
-virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the report's
-toast « Voir le rapport » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+starts with the target and "more / less reliable than the market") and, below, who trusts you (the five shippers closest to you, the others and your rivals' loyal ones folded), then folded: the explanation with your points, the quarterly report, trust and
+virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the monthly
+letter's « Le rapport du trimestre » opens it, `setFold`) and your flag and home port. The explanation (`reputationGuide`) holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -17,7 +17,10 @@ cards and today's target with its parts.
 - **Virtue** (`company.virtue`): the greater good / press image. Reads: reputation victory, image
   shippers' pay, inspection odds in image ports.
 - **Reputation** (`company.reputation`) = min(trust, virtue); only judges the reputation victory.
-- Start: both = `FLAGS.rating × 0.5 + 25`. Relocation blends 30 % toward the new flag base.
+- Start: trust = `START_TRUST` (50) for every company, virtue = `FLAGS.rating × 0.5 + 25` (`startVirtue(flag)`). Owner's pick
+  2026-12-22 (« Everyone starts at 50 »): new players never noticed trust, because a company from Rotterdam started at 68 and
+  6 contracts out of 585 asked for more on day 1; at 50 it is 114. Known side effect: the starting credit line moves by
+  25 000 $ per trust point and loans by 0.06 point per trust point (`creditLimit`, `interestRate`). A forced expulsion (embargo takeover, [03](03-home-ports.md)) blends 30 % toward the new flag base.
 - Caps: `min(100 − min(80, infamy), REP_BASE_CAP 95 + min(5, deeds))`. Deeds raise the cap (and
   both scores) by 1 each, for the first five. The deed « Mers propres » sets the virtue cap to `PERKS.virtueCap` 110
   (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port
@@ -108,7 +111,7 @@ trust, its change over the quarter, reliability vs the market, the shipper with 
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
 (`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
-virtue columns. Humans get a `trustReport` note (toast 📋 with both scores, "Voir le rapport" → Office → Compagnie). The
+virtue columns. `vWhy` is the cause going the same way as the change (the quarterly letter's line). The letters of April, July and October link to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources

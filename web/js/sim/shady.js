@@ -71,6 +71,7 @@ export function sanctionRisk(state, ship, port, ord = null, departT = null) {
   const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
   return { odds: orderK(state, 'sanction', v) * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
 }
+export const SANCTION_VIRTUE = 8; // vertu perdue quand l'amende tombe
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
   return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
@@ -83,7 +84,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
   if (company.ai) company.ai.noEmbargoUntil = state.t + 365 * D; // l'ordinateur retient la leçon un an
-  changeVirtue(company, -8, 'douanes et amendes');
+  changeVirtue(company, -SANCTION_VIRTUE, 'douanes et amendes');
   ship.taint = null;
   const from = FLAGS[PORTS[risk.taint.port].flag].name;
   // Le port plutôt que le pays : un nom de pays demande son article (« la Pologne », « les Pays-Bas »).
@@ -326,11 +327,12 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     const days = rng.int(...PARCEL_HOLD);
     const corrupt = corruption(PORTS[port].flag);
     if (company.human && corrupt > 0.15) {
-      // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier.
-      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, bribe: Math.round(fine * 0.35 / 10000) * 10000, chance: corrupt };
+      // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier. Il a jusqu'à la fin de l'immobilisation
+      // annoncée (`until`) : sans réponse, la douane prend l'amende et le navire repart (caseDue).
+      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, bribe: Math.round(fine * 0.35 / 10000) * 10000, chance: corrupt, t: state.t, until: state.t + days * D };
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
-      ship.busyUntil = state.t + 60 * D; // en attente de votre décision
+      ship.busyUntil = c.until;
       onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id });
       return { caught: true, pending: c };
     }
@@ -371,6 +373,7 @@ export function resolveCase(state, rng, caseId, choice) {
   const company = state.companies[c.company];
   if (!ship) return { ok: true };
   ship.busyUntil = state.t;
+  const waited = (state.t - (c.t ?? state.t)) / D; // jours déjà passés à quai à attendre la réponse : ils comptent
   if (choice === 'soudoyer') {
     book(state, company, -c.bribe, 'discret', ship);
     if (rng.chance(c.chance)) {
@@ -379,11 +382,19 @@ export function resolveCase(state, rng, caseId, choice) {
       shipLog(state, ship, `Arrangement avec la douane de ${portName(c.port)}`);
       return { ok: true, bribed: true, cost: c.bribe };
     }
-    applySeizure(state, ship, company, c.port, Math.round(c.fine * 1.5), Math.round(c.days * 1.5), null);
+    applySeizure(state, ship, company, c.port, Math.round(c.fine * 1.5), Math.max(0, Math.round(c.days * 1.5 - waited)), null);
     changeVirtue(company, -5, 'douanes et amendes');
     return { ok: true, bribed: false, cost: c.bribe + Math.round(c.fine * 1.5) };
   }
-  applySeizure(state, ship, company, c.port, c.fine, c.days, null);
+  applySeizure(state, ship, company, c.port, c.fine, Math.max(0, Math.round(c.days - waited)), null);
   return { ok: true, paid: c.fine };
+}
+// L'immobilisation est finie et personne n'a répondu à la douane : l'amende est prise, l'affaire close. Rend l'affaire réglée.
+export function caseDue(state, rng, ship, onNote) {
+  const c = (state.cases || []).find((x) => x.shipId === ship.id);
+  if (!c) return null;
+  resolveCase(state, rng, c.id, 'payer');
+  onNote?.(`Sans réponse de votre part, la douane de ${portName(c.port)} a pris l'amende de ${money(c.fine)} et laisse repartir le ${ship.name}.`);
+  return c;
 }
 export { customsLevel, corruption, formatDate };

@@ -4,6 +4,7 @@
 // (fiche → Équipage).
 import { shipById, portName } from '../sim/core.js';
 import { stormAhead, hurricaneOptions, decideHurricane, setHurricaneChoice, HURRICANE, stormThe, portStormOf } from '../sim/hurricanes.js';
+import { realKnots } from '../sim/tech.js';
 import { STORM_SINK_BELOW } from '../sim/incidents.js';
 import { h, money, num, pctOf, chance, date, duration, dialog } from './dom.js';
 import { GOODS } from '../data/goods.js';
@@ -27,7 +28,7 @@ function lateLine(late, ship) {
 
 function body(app, ship, o, keep) {
   const { state } = app, a = o.a, c = o.cross, v = o.avoid;
-  const eta = (extra) => date(state.t + Math.max(0, (app.ctx.shipRoute(ship).nm - ship.voyage.progress) / ship.voyage.speed) + extra, true);
+  const eta = (extra) => date(state.t + Math.max(0, (app.ctx.shipRoute(ship).nm - ship.voyage.progress) / realKnots(ship, ship.voyage.speed)) + extra, true);
   const avoidCard = h('div.hur-opt.avoid', [
     h('h3', '↪ Contourner'),
     v ? h('ul', [
@@ -104,7 +105,7 @@ export function hurricaneSetting(app, ship) {
   ]);
 }
 
-// Port fermé par un ouragan, annoncé ou engorgé : une phrase (page du port, onglet Escale, risques du départ), ou null.
+// Port fermé par un ouragan, annoncé ou engorgé : une phrase (page du port, onglet Chantier, risques du départ), ou null.
 export function portStormText(state, port) {
   const r = portStormOf(state, port);
   if (!r) return null;

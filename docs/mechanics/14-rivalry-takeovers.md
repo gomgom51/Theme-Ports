@@ -2,8 +2,8 @@
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (`rankingTab`, the « Classement » tab of the domination medal 🚩 under the side rail: every company
-ranked with its leader's portrait, buyout and claim boxes on each rival), `ui/warroom.js` (the « QG stratégique » tab,
+`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 under the side rail: every company
+ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/warroompx.js` (the table room's pixel painting), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
@@ -230,7 +230,7 @@ odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (r
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
          target (infamy 80, ★20): +100 % → 58 %
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
-gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Classement tab
+gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
 
 Conditions (`canTakeover`, in this order): the buyer not on the blacklist (`outOfTakeovers`); a computer buyer must be a
@@ -307,7 +307,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
-Classement tab (`rankingTab` in `ui/rivals.js`, 🚩 medal; buyouts left the War room on the owner's ask 2026-12-21:
+🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
@@ -374,7 +374,7 @@ cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (
   under its limit; on the due day the target is handed over (`executeTakeover(…, { claim })`: same transfer as a
   buyout, `absorbed.broken`), or the claim falls (`failed`) if the buyer can no longer pay. The filer no longer needs to
   be the top spender once the claim is filed. Settled claims are cleared after 90 days.
-- **Warnings** (rule 1, `ui/alerts.js` and the Classement tab): a human whose debt passes `watch` 85 % of its limit while a
+- **Warnings** (rule 1, `ui/alerts.js` and the 🚩 page): a human whose debt passes `watch` 85 % of its limit while a
   rival that could act has spent against it gets a watch line naming that rival; over the limit, an urgent line; a
   claim on it, an urgent line with the date; its own claim, an info line (urgent if it no longer holds). Each rival card
   shows its debt against its limit and who spent the most against it (`breakBox`), and the 🚩 page lists every rival as

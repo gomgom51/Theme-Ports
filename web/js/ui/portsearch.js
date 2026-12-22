@@ -1,6 +1,6 @@
 // Recherche de ports (choix du propriétaire, 2026-12-05 : la tuile « Ports » du rail, option B) : des filtres sur
 // tout ce qu'un port a de connu (marchandises exportées ou importées, chantier, taille, terminaux, navire accueilli,
-// états, atout de port d'attache) ; les ports qui conviennent s'allument en sarcelle sur la carte tant que le panneau
+// états) ; les ports qui conviennent s'allument en sarcelle sur la carte tant que le panneau
 // est ouvert (map.setMatchPorts, ui/map.js), les autres gardent leur point, leurs traits d'état et leurs étiquettes de
 // navires, seuls les noms des ports sans rien à signaler s'effacent. Le panneau, étroit (body.narrow-open), laisse
 // la carte voir loin ; la liste des ports trouvés, du plus proche au plus loin, les montre sur la carte d'un clic.
@@ -12,14 +12,12 @@ import { embargoOn, SHADY_PORTS } from '../data/sanctions.js';
 import * as eco from '../sim/economy.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { YARDS } from '../sim/actions.js';
-import { homeKind } from '../sim/home.js';
-import { homeTag } from './homebonus.js';
 import { gradeEl } from './grade.js';
 import { flagEl } from './flags.js';
 import { isStrict } from './risk.js';
 import { tr } from '../i18n.js';
 
-// Rayons des marchandises, comme l'onglet Marchés → Marchandises (une couleur par navire qui les porte).
+// Rayons des marchandises, comme sur la page Marchés (une couleur par navire qui les porte).
 const SHELVES = [
   ['vrac', ['cereales', 'minerai', 'charbon', 'engrais']],
   ['citernes', ['brut', 'raffines', 'chimie', 'gpl', 'gnl']],
@@ -36,12 +34,6 @@ const STATES = [
   ['glaces', '❄', 'Glaces', (p) => !!PORTS[p].ice],
   ['exigeant', '🏛', 'Exigeant', (p) => isStrict(p)],
   ['fragile', '', 'Côte fragile', (p) => !!PORTS[p].fragile],
-];
-// Atouts de port d'attache (sim/home.js) : l'icône et le mot de l'étiquette, sa bulle (homeTag) au survol.
-const PERK_FILTERS = [
-  ['ombre', '💀', 'port de l\'ombre'], ['place', '$', 'place financière'], ['hiver', '❄', 'port d\'hiver'], ['famille', '♥', 'famille d\'abord'],
-  ['choix', '', 'premier choix'], ['mafia', '🕴', 'la Mafia'], ['marins', '👨', 'nation de marins'], ['oreille', '📣', 'l\'oreille des villes'],
-  ['chantier', '🏗', 'chantier national'], ['verte', '🌿', 'ville verte'],
 ];
 const SPEED_DEFAULT = 14; // nœuds : jours de mer depuis le port d'attache quand aucun navire ne sert de repère
 
@@ -61,12 +53,11 @@ function fits(f, p, ships) {
   for (const hd of f.holds || []) if (!P.terminals.includes(hd)) return false;
   if (f.ship != null) { const s = ships.find((x) => x.id === f.ship); if (s && !eco.servesType(p, s.type)) return false; }
   for (const [k, , , test] of STATES) { const v = f.states?.[k] || 0; if (v && (v > 0) !== test(p)) return false; }
-  if (f.perk && homeKind(p) !== f.perk) return false;
   return true;
 }
 // Les ports qui conviennent (la carte les allume) ; aucun filtre posé : null, rien d'allumé.
 function matches(f, ships) {
-  const active = f.q?.trim() || f.good || f.yard || f.newbuild || f.size || f.holds?.length || f.ship != null || f.perk || Object.values(f.states || {}).some(Boolean);
+  const active = f.q?.trim() || f.good || f.yard || f.newbuild || f.size || f.holds?.length || f.ship != null || Object.values(f.states || {}).some(Boolean);
   return active ? PORT_IDS.filter((p) => fits(f, p, ships)) : null;
 }
 
@@ -104,10 +95,6 @@ function filtersEl(app, f, ships) {
         type: 'button', class: v > 0 ? 'active' : v < 0 ? 'ps-excl' : '', title: v > 0 ? 'Seulement ces ports' : v < 0 ? 'Tous sauf ces ports' : 'Un clic : seulement · deux : sauf',
         onclick: () => { f.states = { ...(f.states || {}), [k]: v === 0 ? 1 : v > 0 ? -1 : 0 }; app.refresh(); },
       }, [v < 0 ? h('span', 'sans') : null, ...iconWord(icon, word)]);
-    })),
-    row('Atout', PERK_FILTERS.map(([k, icon, word]) => {
-      const port = PORT_IDS.find((p) => homeKind(p) === k);
-      return h('button.chip', { type: 'button', class: f.perk === k ? 'active' : '', title: port ? homeTag(port)?.title || '' : '', onclick: () => set('perk', k) }, iconWord(icon, word));
     })),
   ]);
 }

@@ -8,11 +8,10 @@ riche de la planète.
 
 ## Le jeu
 
-* **Port d'attache = pavillon.** Le port de départ fixe le pays de la compagnie :
+* **Port d'attache = pavillon.** Il se choisit au début, pour toute la partie. Le port de départ fixe le pays de la compagnie :
   impôts, salaires des équipages, aide à la construction, réputation de départ,
   taux des prêts. Panama ne prélève aucun impôt mais inspire peu confiance ; le
-  Japon prête presque gratuitement mais tout y coûte cher. On peut déménager en
-  cours de partie.
+  Japon prête presque gratuitement mais tout y coûte cher.
 * **66 ports réels aux capacités différentes** : tirant d'eau des quais et des
   terminaux profonds (bouées pétrolières, quais minéraliers), terminaux (vrac,
   pétrole, chimie, GPL, GNL, conteneurs, rouliers, frigorifique, colis lourds),

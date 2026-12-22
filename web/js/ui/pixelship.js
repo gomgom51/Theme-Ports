@@ -124,6 +124,8 @@ const R5 = {
   red: ramp('#c4362c'),
   boiler: ramp('#e3b23c'),
 };
+// Les vitres du dessin (hublots, passerelle, façades) : ce qui s'allume la nuit dans les images vivantes (livingstage.js).
+export const WINDOWS = new Set(R5.glass.slice(1));
 // Conteneurs : couleurs de vraies boîtes, un peu sourdes pour ne pas voler la vedette à la cheminée.
 // Panneaux solaires (navires de demain) : cellules bleu nuit, grille claire.
 const SOLAR = ['#121f33', '#1b3150', '#264a73', '#3b6896', '#9cc0de'];
