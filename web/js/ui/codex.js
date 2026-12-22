@@ -2,7 +2,7 @@
 // les six méfaits, avec leurs conditions exactes (textes et seuils tirés du code : toujours à jour).
 import { h, bar, date, pctOf } from './dom.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryProgress, roadPct } from '../sim/victory.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, recordHolder, hon } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, recordHolder, hon, firstsNote } from '../sim/honours.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { holderLine, recordProgress, perkLine, perkRule } from './victory.js';
 import { reputationGuide } from './reputation.js';
@@ -42,7 +42,7 @@ function recordsList(app, kind) {
   return h('div', [
     h('p.hint', kind === 'evil'
       ? 'Les records de l\'ombre : un seul détenteur à la fois, comme les trophées. Leurs preuves sinistres s\'exposent sur une table sombre du bureau.'
-      : `Un seul détenteur à la fois : le premier à atteindre le seuil prend le record ; faire plus que lui le lui prend. Seuls comptent les vrais voyages (cale remplie à ${pctOf(HONOURS.solidFill)} au moins, voyage payant) et les navires gardés ${Math.round(HONOURS.solidDays / 30)} mois. Un record complet (« Toutes les escales ») reste au premier. Les trophées trônent dans le bureau du détenteur ; cinq gardés ${Math.round(VICTORY.legendHoldDays / 30)} mois font la victoire « Compagnie légendaire ».`),
+      : `Un seul détenteur à la fois : le premier à atteindre le seuil prend le record ; faire plus que lui le lui prend. Seuls comptent les vrais voyages (cale remplie à ${pctOf(HONOURS.solidFill)} au moins, voyage payant) et les navires gardés ${Math.round(HONOURS.solidDays / 30)} mois. ${firstsNote()} Les trophées trônent dans le bureau du détenteur ; cinq gardés ${Math.round(VICTORY.legendHoldDays / 30)} mois font la victoire « Compagnie légendaire ».`),
     perkRule(kind === 'evil' ? 'evil' : 'record'),
     h('div.codex-list', ids.map((id) => card(trophy(kind === 'evil' ? 'evil' : 'record', id), L[id].name, L[id].text,
       h('div', [h('div.small', holderLine(state, recordHolder(state, id, kind), L[id], cid)), recordHolder(state, id, kind)?.holder === cid ? null : recordProgress(state, state.companies[cid], kind, id)]),

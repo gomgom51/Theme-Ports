@@ -55,10 +55,11 @@ export function clockOf(st, r) {
 }
 
 // ---------- Les records, voyage par voyage (le cerveau de la légende et ceux qui la contrent) ----------
-// Ce qu'il faut pour un record : son seuil, ou un de plus que son détenteur (si c'est un autre).
+// Ce qu'il faut pour un record : son seuil (une collection ne demande jamais plus), ou un de plus que son détenteur (si
+// c'est un autre).
 export function recordNeed(st, id, cid) {
   const h = recordHolder(st, id);
-  return Math.max(RECORDS[id].min(), h && h.holder !== cid ? h.value + 1 : 0);
+  return Math.max(RECORDS[id].min(), !RECORDS[id].binary && h && h.holder !== cid ? h.value + 1 : 0);
 }
 // Ce qu'un voyage ajoute à un record, dans son unité (une marchandise nouvelle, un appel d'offres remporté, un voyage des
 // glaces, un port nouveau, une livraison à l'heure, le bénéfice de plus qu'un plus gros voyage) : les gestes que compte
@@ -85,7 +86,7 @@ export function recordUnits(x, ship, o, id) {
 // de l'échelle) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
-  if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)
+  if (h?.holder === x.cid || (RECORDS[id].binary && h && !x.st.companies[h.holder]?.bankrupt)) return 0; // à soi, ou une collection chez un autre
   const u = recordUnits(x, ship, o, id);
   if (!(u > 0)) return 0;
   const need = recordNeed(x.st, id, x.cid), left = Math.max(0, need - RECORDS[id].value(x.st, x.c));
@@ -110,7 +111,7 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Le record qu'il tient et qu'on approche le plus (pas « Toutes les escales » complet : personne ne fait plus que 66 ports).
+// Le record qu'il tient et qu'on approche le plus (pas une collection : elle reste à son premier détenteur).
 function recordToBeat(x, by) {
   const held = recordsHeld(x.st, by);
   let id = null, r = -1;

@@ -169,10 +169,10 @@ before `techShow`.
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`), real voyages only (`solid.ice`, below) |
-| produits | Tout ce qui flotte | 15 of 18 goods carried on real voyages (`solid.goods`); numbered since 2026-12-20, up to 18 |
-| ports (complete) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. Complete (`binary`): nobody can do more than 66, so the first to finish keeps it |
-| familles | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`); numbered since 2026-12-20, up to 10 |
-| avenir | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), so doing more takes it. **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
+| produits (collection) | Tout ce qui flotte | 15 of 18 goods carried on real voyages (`solid.goods`). A collection (`binary`) since 2026-12-22: the first company at 15 keeps it (it was numbered up to 18 from 2026-12-20, doing more took it) |
+| ports (collection) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. A collection (`binary`): the first to finish keeps it |
+| familles (collection) | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`). A collection (`binary`) since 2026-12-22: the first company with 7 keeps it, even if it sells those ships later (it was numbered up to 10 from 2026-12-20, doing more took it) |
+| avenir (collection) | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), read by the trophy and the proof of a contest. A collection (`binary`) since 2026-12-22: the first company with 6 goods keeps it (doing more tonnage took it before). **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
 
 **Tout l'avenir à bord** (owner's ask 2026-12-20: « the record is basically the one player that transported all the new
 goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be beaten). This record would
@@ -185,9 +185,9 @@ smallest tonnage takes it. The goods arrive one every nine months (January 2028 
 its year or newer (`goodGen`): the first six can all be carried from October 2031 (year 4.75 of a game starting in
 2027), with at least four new ships (a bulk-capable or general cargo ship, a heavy-lift or car carrier, an LNG carrier and
 a chemical or product tanker, from 2028 to 2031). Under the bar, the gauge counts the goods (`progress`: « 3 / 6
-marchandises d'avenir »; held by a rival, it is half the way and « puis plus de N t » follows), and so does
-`recordReach` in `sim/closeness.js` (the AI's legend plan and the victory %): goods first, then half for the goods and
-half for doing more than the holder. The « Il vous manque » list names each missing good with the ship year it needs.
+marchandises d'avenir »; held by a rival, « pris pour de bon » follows), and so does
+`recordReach` in `sim/closeness.js` (the AI's legend plan and the victory %): the goods, and 0 once a rival holds it. The
+« Il vous manque » list names each missing good with the ship year it needs.
 Old saves start at zero for this record (`fillDefaults`: `hon.solid.future`).
 
 **L'Armada, kept and at work** (owner's pick 2026-12-10: "keep 18 ships for 6 months, and make sure they are all
@@ -216,12 +216,16 @@ marks its good (`solid.goods`). La flotte complète counts the families among sh
 The record's hover and the Records tab header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 
-**One rule to take a record or a misdeed (X2)** (same pick): be first over the bar, then do more than the holder
-(`checkRecords`). Each day the holder's value rises with its own count (never falls); any other company over the bar
-with more takes it, the best one first. A complete record (`binary`, only Toutes les escales: 66 of 66 ports) cannot be
-beaten, so it stays with the first company to finish it; if that company disappears (bankruptcy, buyout), matching it
-is enough. The Records tab shows « à battre : plus de N », or « pris pour de bon » for a complete record held
-(`recordProgress`). Old saves: a record that had a paper part (glace, produits, familles) keeps its solid part as its
+**Two kinds of records (2026-12-22; one rule for all before, X2 of 2026-12-20)** (`checkRecords`). A *size* record
+(L'Armada, L'ami des villes, Le coup de l'année, Réglé comme une horloge, Le brise-glace: 5 points) and every misdeed:
+be first over the bar, then do more than the holder. Each day the holder's value rises with its own count (never
+falls); any other company over the bar with more takes it, the best one first. A *collection* (`binary`: Tout ce qui
+flotte, Toutes les escales, La flotte complète, Tout l'avenir à bord: 6 points) stays with the first company to
+complete it, whatever the others do later; if that company disappears (bankruptcy, buyout), the collection is free
+again at its bar. A rival can still contest it in the war room ([14](14-rivalry-takeovers.md)): the proof is the
+same as before. The Records tab shows « à battre : plus de N » for a size record, « pris pour de bon » for a
+collection held by a rival (`recordProgress`); the rule texts name the four collections (`firstsNote` in
+`sim/honours.js`, read by the Records tab, the legend card and the codex). Old saves: a record that had a paper part (glace, produits, familles) keeps its solid part as its
 value (`fillDefaults` in `sim/migrations.js`), and its `solid` field is dropped.
 
 Lower bars were tried and withdrawn (owner's pick 2026-12-04). On 2026-12-01, after the victory trace in
@@ -396,7 +400,7 @@ balance-measured.
   done (owner's pick 2026-12-20). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
   lost), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
   (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
-  and a note to every human when it starts (the others: take one of its records by doing more than it),
+  and a note to every human when it starts (the others: take one of its records by doing more than it, a collection excepted, or contest one),
   told again on loss, a restart within `VICTORY.retell` (90) days not announced twice (`legendTold`); the important notifications
   keep a line with the victory date while it runs (`ui/alerts.js`). The 75 % alert fires with the countdown's start and
   the 90 % one after about 3.6 months of holding (the last 25 points are the 180 days, `ROAD.last`).
@@ -655,9 +659,9 @@ A company that can never buy or break (blacklisted, or a computer company that i
 could switch plan) has no road: 0.
 
 **Records** (`recordReach`, also read by the legend and counter brains): held 1; free, its value towards the threshold;
-held by another, its value towards the holder's kept value + 1; a complete record held by another (« Toutes les
-escales », `binary`) can't be taken any more: 0, unless its holder is gone; a record counted first by something else
-(`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar, half of it when someone holds it.
+a size record held by another, its value towards the holder's kept value + 1; a collection held by another (`binary`,
+four of them since 2026-12-22) can't be taken any more: 0, unless its holder is gone; a record counted first by
+something else (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar.
 
 **Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
 gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
@@ -764,7 +768,7 @@ above say how the code does it). Keep them up to date with the code like the res
   them counting double;
   numbered records can be broken; owner's pick 2026-12-20 (X1, X2): only real voyages and kept ships count, and one rule
   takes a record: be first over the bar, then do more than the holder; a complete record stays with the first (the
-  paper records of 2026-12-06 are gone); owner's pick 2026-11-29: records you go after,
+  paper records of 2026-12-06 are gone; since 2026-12-22 the four collections stay with the first, last note below); owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
   30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
   for 7 years, that's not real fun »: on the international blacklist and « de la famille » (★4) with a gang of every
@@ -812,7 +816,7 @@ above say how the code does it). Keep them up to date with the code like the res
   fleet, above the pact's ceiling), « Corsaire : 7 it is », « yes, build X1 and X2 »: X1, only real voyages and kept
   ships count for a record from the start (the paper / solid split and the honest move are gone); X2, one rule to take
   any record or misdeed, be first over the bar then do more than the holder, a complete record (66 of 66 ports) staying
-  with the first. None of it balance-tested.
+  with the first (three more collections stay with the first since 2026-12-22, last note below). None of it balance-tested.
 - New record « Tout l'avenir à bord » (owner's asks 2026-12-20): « the record is basically the one player that
   transported all the new goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be
   beaten). This record would also count as 2 »; « let's say 6 goods of 8. That will allow players to try it sooner,
@@ -884,3 +888,15 @@ above say how the code does it). Keep them up to date with the code like the res
   « too many informations in front of me, and too little help to understand what matters »: hence the step details on
   hover only. After the 8 games, his second pick: « Fix both »: computer leaders leave a plan only when far behind on it,
   or when a rival has everything ready while they are under 50 %; a contested record loses 5 points until proved again.
+- Collections stay with the first (2026-12-22, the option the owner picked on the card « Make the collection records
+  firsts before the replay? », after asking « what woudl you suggest as record rework »): Tout ce qui flotte, La
+  flotte complète and Tout l'avenir à bord join Toutes les escales; the five size records keep « do more ». What the
+  four replayed leaders' games showed (`recs` in `/mnt/project-files/analysis/run-virtue-ledger-5f2bd31`): La flotte
+  complète went 7, 8, 9, 10 families between two companies in three games, a ship bought at each step, and ended
+  with whoever owned all ten; Tout ce qui flotte went 15, 16, 18 the same way; the legend leader set La flotte
+  complète first in all four games and lost it in three. This departs from his note of 2026-12-21 for the
+  collections (« the records are design to be reached by a player aiming to grow and buy big modern ships »): that
+  note still holds for the size records. Known consequences: the holder keeps « La flotte complète » after selling
+  the odd ships, a rival can only contest it; a human who is second to a collection cannot take it back (the
+  Records tab says « pris pour de bon », no warning yet when a rival is close to one). Told to him as an estimate,
+  not measured: the legend could come quicker.

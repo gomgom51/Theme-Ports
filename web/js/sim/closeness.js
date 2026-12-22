@@ -79,20 +79,19 @@ function holdPart(state, c, kind) {
 }
 
 // ---------- Chaque chemin ----------
-// Un record pour une compagnie, de 0 à 1 (une seule règle depuis la revue des distinctions du 2026-12-20, X2 :
-// sim/honours.js checkRecords) : tenu ; libre (sa valeur vers le seuil) ; tenu par un autre (faire plus que lui : sa valeur
-// vers celle du détenteur plus un). Un record complet (binary, « Toutes les escales ») tenu par un autre ne se prend plus : 0 ;
-// son détenteur disparu (faillite, rachat), l'égaler suffit. Un record qui se compte d'abord autrement que sa valeur
-// (progress : « Tout l'avenir à bord », six marchandises d'avenir avant le tonnage, PR 309) : sa propre jauge sous le
-// seuil, la moitié du chemin quand un autre le tient. Lu aussi par les cerveaux qui choisissent le record à prendre ou à
-// reprendre (sim/brains/legend.js, sim/brains/counter.js).
+// Un record pour une compagnie, de 0 à 1 (les règles : sim/honours.js checkRecords) : tenu ; libre (sa valeur vers le
+// seuil) ; un record de taille tenu par un autre (faire plus que lui : sa valeur vers celle du détenteur plus un). Une
+// collection (binary) tenue par un autre ne se prend plus : 0 ; son détenteur disparu (faillite, rachat), elle est libre
+// de nouveau, à son seuil. Un record qui se compte d'abord autrement que sa valeur (progress : « Tout l'avenir à bord »,
+// six marchandises d'avenir avant le tonnage, PR 309) : sa propre jauge sous le seuil. Lu aussi par les cerveaux qui
+// choisissent le record à prendre ou à reprendre (sim/brains/legend.js, sim/brains/counter.js).
 export function recordReach(state, id, c) {
   const R = RECORDS[id], h = recordHolder(state, id);
   if (h?.holder === c.id) return 1;
   const o = h ? state.companies[h.holder] : null, v = R.value(state, c); // les voyages pour de vrai et les navires gardés (X1)
   if (R.binary && o && !o.bankrupt) return 0;
-  if (R.progress && v < R.min()) return clamp01(R.progress(state, c).frac) / (h ? 2 : 1);
-  return clamp01(v / Math.max(1e-9, R.min(), h ? h.value + (R.binary ? 0 : 1) : 0));
+  if (R.progress && v < R.min()) return clamp01(R.progress(state, c).frac) / (h && !R.binary ? 2 : 1);
+  return clamp01(v / Math.max(1e-9, R.min(), h && !R.binary ? h.value + 1 : 0));
 }
 // « Compagnie légendaire » : cinq places de record, puis le compte à rebours. Les plus avancés d'abord ; « Toutes les
 // escales » et « Tout l'avenir à bord » en tiennent deux (recordWeight). Pas tenu, un record vaut au plus ROAD.legend.chase.

@@ -13,8 +13,10 @@
 // caisse, et plus que des familles qui manquent passé le niveau 3 ou deux ans et demi.
 // L'armateur d'abord (choix du propriétaire 2026-12-21, option A : « the records are design to be reached by a player aiming
 // to grow and buy big modern ships, by playing macro early. If they try to reach records early, it will never work ») :
-// aucun record visé avant le niveau 4 (RECORDS_FROM) ; dès le niveau 3 (BUILDS_FROM), des navires neufs au chantier quand
-// ils passent devant les occasions (base.js grow, bestBuild). Sur les parties des dirigeants de la v0.058, la légende n'a
+// dès le niveau 3 (BUILDS_FROM), des navires neufs au chantier quand ils passent devant les occasions (base.js grow,
+// bestBuild). Depuis le 2026-12-22 (options retenues par le propriétaire sur les deux cartes du jour) : les collections,
+// qui restent au premier qui les complète (sim/honours.js, binary), se visent dès le premier jour, et les records de
+// taille à partir du niveau 5 (SIZE_FROM ; niveau 4 pour tous les records avant). Sur les parties des dirigeants de la v0.058, la légende n'a
 // jamais tenu plus d'un record, six de ses huit dirigeants ont été rachetés, et la seule compagnie qui en a pris cinq
 // (Amani, graine 8, après sa victoire de réputation) les a pris en deux ans et demi, riche de 242 M$ et de 14 grands navires.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
@@ -23,7 +25,7 @@ import { bookTotal, fleetOverhead, fleetFree, levelOf } from '../core.js';
 import { GOODS, FUTURE_GOODS } from '../../data/goods.js';
 import { goodOpen, goodGen } from '../tech.js';
 import { pactRoom, cutShare } from '../pact.js';
-import { HONOURS, RECORD_IDS, FAMILIES, recordHolder, recordsHeld, recordWeight, hon } from '../honours.js';
+import { HONOURS, RECORDS, RECORD_IDS, recordHolder, recordsHeld, recordWeight, hon } from '../honours.js';
 import { recordReach } from '../closeness.js';
 import { VICTORY } from '../victory.js';
 import { dateOf } from '../util.js';
@@ -36,15 +38,15 @@ import { proofGain, proofPorts } from '../warroom.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
-// Les sept familles les moins chères à réunir (La flotte complète) ; toutes quand il en faut plus (families).
+// Les sept familles les moins chères à réunir (La flotte complète : HONOURS.families, une collection).
 const SEVEN = ['divers', 'vrac', 'conteneurs', 'liquide', 'chimique', 'lourd', 'frigo'];
 // Les cales qui ouvrent les dernières marchandises de « Tout ce qui flotte » (gaz, voitures).
 const EXTRA = ['gpl', 'gnl', 'vehicules'];
 const GIANT = 150000; // un géant (port en lourd) : les plus gros voyages, pour « Le coup de l'année »
 const SHADY = 1 / 3; // part de la flotte au plus avec un colis à bord
-// Niveaux de bureau (levelOf, indices de data/offices.js) : les records à partir du niveau 4 (« L'étage de direction »,
-// 100 M$), le chantier à partir du niveau 3 (« Le siège de la compagnie », 35 M$).
-const RECORDS_FROM = 3, BUILDS_FROM = 2;
+// Niveaux de bureau (levelOf, indices de data/offices.js) : les records de taille à partir du niveau 5 (le dernier de
+// OFFICE_TIERS), le chantier à partir du niveau 3 (« Le siège de la compagnie », 35 M$).
+const SIZE_FROM = 4, BUILDS_FROM = 2;
 
 export const legend = {
   id: 'legend', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
@@ -56,18 +58,23 @@ export const legend = {
   // Les records visés : les plus à portée, jusqu'à VICTORY.legendRecords plus un, comptés comme la victoire les compte
   // (« Toutes les escales » pour deux, recordWeight, depuis la revue des distinctions du 2026-12-20). L'Armada seulement quand
   // la flotte en porte les frais de grande flotte (armadaOk).
-  // Avant le niveau 4 (RECORDS_FROM), aucun : l'armateur grandit seul.
+  // Les collections dès le premier jour : elles restent au premier, et se remplissent en chemin (un port nouveau, une
+  // marchandise nouvelle, une famille de plus quand la flotte grandit). Les records de taille à partir du niveau 5
+  // (SIZE_FROM) : ils vont à la plus grande flotte. Une collection qu'une autre compagnie tient ne se vise plus.
   replan(x) {
-    const { st, c } = x;
-    if (levelOf(c) < RECORDS_FROM) { x.mem.targets = []; return; }
-    const rows = RECORD_IDS.filter((id) => id !== 'armada' || this.armadaOk(x)).map((id) => ({ id, r: recordReach(st, id, c) })).sort((a, b) => b.r - a.r);
+    const { st, c } = x, big = levelOf(c) >= SIZE_FROM;
+    const open = (id) => (RECORDS[id].binary ? !this.taken(x, id) : big && (id !== 'armada' || this.armadaOk(x)));
+    const rows = RECORD_IDS.filter(open).map((id) => ({ id, r: recordReach(st, id, c) })).sort((a, b) => b.r - a.r);
     const out = [];
     for (let i = 0, n = 0; i < rows.length && n < VICTORY.legendRecords + 1; i++) { out.push(rows[i].id); n += recordWeight(rows[i].id); }
     x.mem.targets = out;
   },
-  // Les familles à réunir : les sept moins chères, toutes quand le détenteur en a déjà sept ou plus (le record se prend en
-  // faisant plus que lui, jusqu'à dix : revue des distinctions, X2).
-  families(x) { return recordNeed(x.st, 'familles', x.cid) > SEVEN.length ? FAMILIES : SEVEN; },
+  // Une collection tenue par une autre compagnie encore là : elle ne se prend plus (sim/honours.js checkRecords).
+  taken(x, id) { const h = recordHolder(x.st, id); return !!h && h.holder !== x.cid && !x.st.companies[h.holder]?.bankrupt; },
+  // Avant le niveau 5, les navires d'abord : la bourse du plan ne garde rien tant que la flotte peut grandir (base.js
+  // purseMonth, freeCash : ce qu'elle garde n'achète pas de navire). À la limite des actionnaires, elle paie les
+  // collections ; à partir du niveau 5, elle reste au plan comme avant (choix du propriétaire 2026-12-19, « Protect it »).
+  purseCap(x) { return levelOf(x.c) < SIZE_FROM && x.growing() ? 0 : Infinity; },
   // La flotte complète visée et pas encore à soi : le seul navire d'une famille ne s'échange pas (un navire ne compte
   // qu'après HONOURS.solidDays jours dans la flotte, X1 ; base.js improve et overLimit).
   keepShip(x, s) {
@@ -108,7 +115,7 @@ export const legend = {
   // quatre parties rejouées avec le relevé de la vertu, 22 à 55 amendes par partie pour la compagnie de la légende, plus de la
   // moitié de la vertu qu'elle perdait ; sur les huit parties, sa réputation sous 30 dans 69 % des mois de la quatrième à la
   // sixième année, et un navire de moins à chaque promesse aux actionnaires (sim/pact.js).
-  // (un record complet tenu par un autre ne se prend plus, recordReach 0 : plus de raison d'y aller)
+  // (une collection tenue par un autre ne se prend plus, recordReach 0 : plus de raison d'y aller)
   needsPort(x, p) {
     if (proofPorts(x.c).includes(p)) return true;
     return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) && recordReach(x.st, 'ports', x.c) > 0;
@@ -141,7 +148,7 @@ export const legend = {
   // dernières marchandises, un géant, une coque pour une marchandise d'avenir (gen : sa génération), selon les records visés.
   shipWish(x, type, gen = 0) {
     const f = fam(type);
-    if (this.target(x, 'familles') && this.families(x).includes(f) && !x.ships.some((s) => fam(s.type) === f)) return true;
+    if (this.target(x, 'familles') && SEVEN.includes(f) && !x.ships.some((s) => fam(s.type) === f)) return true;
     if (this.target(x, 'produits') && EXTRA.includes(f) && !x.ships.some((s) => EXTRA.includes(fam(s.type)))) return true;
     if (this.target(x, 'avenir') && gen && this.carriesFuture(x, type, gen)) return true;
     return this.target(x, 'coup') && SHIP_TYPES[type].dwt >= GIANT;
@@ -153,9 +160,9 @@ export const legend = {
     const held = recordsHeld(x.st, x.cid), ships = x.ships;
     // La flotte complète : une famille qui manque, à la place d'un doublon quand la flotte est faite.
     if (this.target(x, 'familles') && !held.includes('familles')) {
-      const have = new Set(ships.map((s) => fam(s.type))), want = this.families(x);
-      const missing = (l) => want.includes(fam(l.type)) && !have.has(fam(l.type));
-      if (have.size < recordNeed(x.st, 'familles', x.cid)) {
+      const have = new Set(ships.map((s) => fam(s.type)));
+      const missing = (l) => SEVEN.includes(fam(l.type)) && !have.has(fam(l.type));
+      if (have.size < HONOURS.families) {
         const twice = x.fleetCount() >= x.shipTarget() ? ships.filter((s) => ships.filter((o) => fam(o.type) === fam(s.type)).length > 1).sort((a, b) => x.shipYearly(a) - x.shipYearly(b))[0] : null;
         if (x.buyPlan(missing, { swap: twice, why: 'familles' })) return;
       }
