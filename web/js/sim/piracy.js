@@ -6,10 +6,10 @@ import { haversineNm } from './routing.js';
 import { book, news, changeTrust, shipLog, companyOf, shipById, costStat } from './core.js';
 import { HOURS_PER_DAY, inPoly } from './util.js';
 import { EQUIPMENT } from '../data/equipment.js';
-import { hasCitadel, wired, crewWired } from './equipment.js';
+import { hasCitadel, wired } from './equipment.js';
 import * as eco from './economy.js';
 import { onRepelled } from './honours.js';
-import { skillDefence, crewFight, repelBounty, FIGHTERS } from './crew.js';
+import { skillDefence, crewFight, lookout, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
 import { coverage } from './insurance.js';
 import { piratesK } from './perks.js';
@@ -135,11 +135,13 @@ export function piracyAlong(route, p = null) {
 }
 
 // Les trois phases : valeur de défense et d'attaque de chacune. guards : des gardes armés à bord pour ce voyage.
+// Approche : la vitesse, et les vigies des combattants (sim/crew.js lookout, niveau 2).
 function phaseValues(ship, speed, s, rep = 0, guards = false) {
   const crew = crewFight(ship) + repDefence(rep);
+  const look = lookout(ship);
   return [
-    { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5), att: s / 3,
-      win: 'Le navire accélère et sème les embarcations.', lose: 'Les embarcations rattrapent le navire.' },
+    { id: 'approche', label: 'Approche', def: Math.max(0, (speed - 13) / 2.5) + look, att: s / 3,
+      win: look ? 'Les vigies repèrent les embarcations de loin : le navire change de cap et les sème.' : 'Le navire accélère et sème les embarcations.', lose: 'Les embarcations rattrapent le navire.' },
     { id: 'abordage', label: 'Abordage', def: (wired(ship) ? 1.6 : 0) + crew + skillDefence(ship), att: s / 2.2,
       win: 'Barbelés et lances à eau : les échelles retombent à la mer.', lose: 'Les assaillants grimpent à bord.' },
     { id: 'combat', label: 'Combat à bord', def: (guards ? GUARDS.fight : 0) + crew + skillDefence(ship), att: s / 1.6,
@@ -191,7 +193,7 @@ export function piracyHour(state, rng, ship, pos) {
     if (ok) { repelled = true; break; }
   }
   const equipment = (ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
-  if (crewWired(ship)) equipment.push('🪝 Barbelés posés par vos combattants');
+  if (lookout(ship)) equipment.push('🔭 Vigies de vos combattants');
   if (guards) equipment.push('🪖 Gardes armés pour ce voyage');
   const report = { zone: z.name, attackers: attackerName(s), strength: s, phases, equipment };
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });

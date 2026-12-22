@@ -24,10 +24,12 @@ export const DEPOT = {
   damage: { chance: 1 / 96, share: 0.1 },
 };
 
+// Le stock de l'entrepôt à ce qu'il a coûté (marchandise et manutention, ce qu'en a porté l'achat aux comptes).
+export const depotStock = (company) => (company?.depot ? company.depot.lots.reduce((s, l) => s + l.cost, 0) : 0);
 // Ce que vaut l'entrepôt dans la valeur nette : le bâtiment au prix de revente, le stock à ce qu'il a coûté
 // (comme les cargaisons à bord, core.cargoValue).
 export function depotWorth(company) {
   const d = company?.depot;
   if (!d) return 0;
-  return d.paid * DEPOT.resale + d.lots.reduce((s, l) => s + l.cost, 0);
+  return d.paid * DEPOT.resale + depotStock(company);
 }

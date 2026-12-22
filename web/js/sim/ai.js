@@ -10,6 +10,7 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree } from './core.js';
+import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
@@ -23,14 +24,11 @@ import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
-import { aiContacts, starAt, starIn } from './mafia.js';
+import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
-import { SEA_RULE, seaShares, seaReach, seaChaser } from './seas.js';
-import { seaOf } from './regions.js';
-import { VICTORY, victoryOn } from './victory.js';
 import { pointCost, partOf } from './defects.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 
@@ -204,7 +202,6 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
   const reserve = tankOf(ship) * eco.fuelPrice(state, here, ship) + eco.fixedDayCost(T, company.flag, 'active') * 30 + 300000;
-  const aim = seaAim(state, company); // mers visées (« Seul maître à bord », sim/seas.js)
   const options = jobOptions(state, ctx, ship, {
     costNoise: (v) => noisy(rng, v, skill * 2),
     saleNoise: () => 1 + rng.normal() * 0.012 / skill,
@@ -212,7 +209,6 @@ export function aiShipIdle(state, ctx, rng, ship) {
     virtuous: company.ai?.leaning === 'vertueux',
     tradeBudget: company.ai?.noTrade ? 0 : (company.cash - reserve) * S.trade,
     finance: S.finance,
-    seaK: aim,
   });
   const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
@@ -268,7 +264,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue; // pas vers les glaces
     const n = state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.holdFor(ship.type, c.good)
       && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).length;
-    if (n) candidates.push([p, (n / (d + 800)) * (aim ? aim(p, p) : 1)]);
+    if (n) candidates.push([p, n / (d + 800)]);
   }
   // Lots soldés : un port qui solde ce que le navire sait charger vaut le détour, s'il a de quoi
   // l'acheter et peut y être à temps (il s'y engage au départ : les autres le voient venir).
@@ -319,30 +315,6 @@ export function aiShowMove(state, ctx, ship) {
   return act.depart(state, ctx, ship.id, S.port, SHIP_TYPES[ship.type].speed, true).ok;
 }
 
-// Maître des mers (sim/seas.js, choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : un voyage chargé qui touche
-// une mer visée vaut plus aux yeux de l'IA, tilt de plus par mer visée (départ, arrivée), sur un voyage déjà rentable
-// seulement. Le conquérant vise les mers les plus à sa portée (sim/seas.js seaReach : autant qu'il en faut pour gagner,
-// plus spare), moitié moins celles qu'il tient sans personne derrière (un poursuivant sous safe de ses tonnes) ; chacun
-// défend sa mer d'attache quand elle n'est pas à lui, ou quand un concurrent y charge threat de ses tonnes ou plus. Le
-// capitaine à la barre des joueurs ne vise rien (sim/orders.js).
-export const AI_SEAS = { tilt: 0.3, spare: 1, threat: 0.7, safe: 0.6 };
-function seaAim(state, company) {
-  if (!victoryOn(state, 'domination')) return null;
-  const S = seaShares(state), id = company.id, w = new Array(S.length).fill(0);
-  const chased = (r) => seaChaser(state, r, id)?.k ?? 0;
-  if (company.ai?.leaning === 'conquerant') {
-    const ranked = S.slice().sort((a, b) => (b.ruler === id ? 9 : seaReach(b, id)) - (a.ruler === id ? 9 : seaReach(a, id)) || a.total - b.total).slice(0, VICTORY.domSeas + AI_SEAS.spare);
-    for (const r of ranked) w[r.ix] = r.ruler === id && chased(r) < AI_SEAS.safe ? 0.5 : 1;
-  }
-  const home = seaOf(company.homePort), H = home >= 0 ? S[home] : null;
-  if (H && (H.ruler !== id ? H.total > 0 : chased(H) >= AI_SEAS.threat)) w[home] = 1;
-  if (!w.some((x) => x > 0)) return null;
-  return (from, to) => {
-    const a = seaOf(from), b = seaOf(to);
-    return 1 + AI_SEAS.tilt * ((a >= 0 ? w[a] : 0) + (b >= 0 && b !== a ? w[b] : 0));
-  };
-}
-
 // ---------- Évaluation partagée avec le capitaine à la barre des joueurs (sim/orders.js) ----------
 // Les mêmes calculs servent à l'IA et au « capitaine à la barre » : l'IA se trompe un peu (costNoise,
 // saleNoise : son erreur d'estimation), le capitaine voit juste et reste dans les limites du joueur (skip).
@@ -371,7 +343,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     if (!trip) continue;
     if (o.skip?.(p, trip)) continue;
     const gross = quoteSellAt(state, p, ship.cargo.good, ship.cargo.qty, trip.days, ship.id).total;
-    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0);
+    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0) - partnerCut(state, company, p, gross * 0.97 - ship.cargo.cost); // la part du gang (sim/mafia.js PARTNER)
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
   return best;
@@ -384,7 +356,8 @@ export function carryCargo(ship, from) {
 
 // Les chargements possibles au port (contrats, puis négoce), triés par bénéfice par jour.
 // o : { costNoise(v), saleNoise(), avoidEmbargo, virtuous, tradeBudget, finance (prêts des négociants),
-//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine à la barre) }.
+//       skip(kind, good, to, trip) : filtre en plus (les limites du capitaine à la barre),
+//       goods : seulement ces marchandises, écartées avant tout calcul de trajet (sa marchandise préférée) }.
 export function jobOptions(state, ctx, ship, o) {
   const company = state.companies[ship.owner];
   const T = SHIP_TYPES[ship.type];
@@ -397,6 +370,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
+    if (o.goods && !o.goods.includes(c.good)) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;
     if (act.checkContract(state, ctx, ship, c)) continue;
@@ -417,14 +391,13 @@ export function jobOptions(state, ctx, ship, o) {
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
     let profit = pay - o.costNoise(trip.cost) - (c.embargo ? embargoCost(state, company, ship, c.pay) : 0) + repValue - oilShame;
-    if (o.seaK && profit > 0 && c.qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, c.to); // mers visées (seaAim)
     options.push({ kind: 'contract', c, to: c.to, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
   }
   const tradeBudget = o.tradeBudget || 0;
   if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo) && !hullBanned(state, ship, here)) { // côte fragile fermée : pas de chargement
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
-      if (!hold || !eco.portHandles(here, hold) || shuns(g)) continue;
+      if (!hold || !eco.portHandles(here, hold) || shuns(g) || (o.goods && !o.goods.includes(g))) continue;
       const stock = buyableStock(state, here, g); // lot soldé compris (quoteBuy le compte à son prix)
       const unit = eco.buyPrice(state, here, g);
       // Financement par les négociants du port : une cale plus pleine, contre des intérêts.
@@ -462,8 +435,8 @@ export function jobOptions(state, ctx, ship, o) {
           // sinon l'IA choisit systématiquement les erreurs d'estimation les plus optimistes.
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);
           const oilShame = o.virtuous && OIL_GOODS.includes(g) ? sell * VIRTUOUS_OIL_PENALTY : 0; // l'IA vertueuse fuit le pétrole
-          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame;
-          if (o.seaK && profit > 0 && qty >= SEA_RULE.fill * shipDwt(ship)) profit *= o.seaK(here, p); // mers visées (seaAim)
+          const gang = partnerCut(state, company, p, sell - buy.total - interest); // la part du gang de la ville (sim/mafia.js PARTNER)
+          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame - gang;
           options.push({ kind: 'trade', good: g, qty, to: p, finance: fin ? { source: 'origin' } : null, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
         }
       }
@@ -576,7 +549,7 @@ export function aiDaily(state, ctx, rng, company) {
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
 
-  // Frais de siège (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
+  // Frais de grande flotte (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
   // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
   // (un navire plus gros remplace le plus petit).
   const kept = ships.filter((sh) => !sh.aiRetire);
@@ -647,13 +620,14 @@ export const AI_GEAR = { protectOdds: 0.03, protectCash: 3e6, guardOdds: 0.08, g
 // La vertueuse (victoire de la réputation) : flotte d'au moins `fleet` navires (« École de la mer », « Sans tache »),
 // cargaisons propres dès cleanFrom navires (« Mers propres »), gardes armés dès guardOdds d'attaque sur la route (« Corsaire »).
 export const AI_VIRTUOUS = { fleet: 12, cleanFrom: 12, guardOdds: 0.05 };
-// Frais de siège : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
+// Frais de grande flotte : la limite que se donne l'ordinateur, comme un joueur qui lit ses résultats. Le n-ième navire coûte
 // (n − FLEET.free) × FLEET.step par mois : il l'achète tant que ces frais ne prennent pas plus de AI_OVERHEAD_SHARE de
 // ce que lui rapporte un navire en moyenne (company.perShip, game.js). Jamais plus de AI_OVERHEAD_MAX navires au-delà.
 export const AI_OVERHEAD_SHARE = 0.7, AI_OVERHEAD_MAX = 12;
 function shipLimit(state, company) {
   const g = Math.max(0, company.perShip ?? 0);
-  return fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step));
+  // Jamais au-delà de la limite du pacte des actionnaires (sim/pact.js) : la part qu'ils prendraient coûte plus qu'un navire ne rapporte.
+  return Math.min(pactRoom(company), fleetFree(state, company.id) + Math.min(AI_OVERHEAD_MAX, Math.floor(AI_OVERHEAD_SHARE * g / FLEET.step)));
 }
 const fleetPoints = (typeId) => Math.max(0.4, Math.sqrt(SHIP_TYPES[typeId].dwt / 50000));
 

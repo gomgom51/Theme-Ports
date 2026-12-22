@@ -193,9 +193,9 @@ function akiBackground(p) {
   outline(p, sail, ['#6a5a40', '#8a7a5e'], { allDark: true });
   line(p, 55, 42, 80, 10, Wd[0]);
 }
-// Bouche d'Akinyi : lèvres pleines, sourire fermé sûr d'elle.
+// Bouche d'Amani (identifiant akinyi) : lèvres pleines, sourire fermé sûr d'elle.
 const AKI_SMILE = ['K........K', '.KUUUUUUK.', '..KKKKKK..', '..LLlLLL..', '...LLLL...', '....ss....'];
-function drawAkinyi(st = {}) {
+function drawAmani(st = {}) {
   const p = new Pix();
   const dy = st.dy || 0, sk = AKI.skin, C = AKI.shirt;
   akiBackground(p);
@@ -564,7 +564,7 @@ function drawZafir(st = {}) {
   return p;
 }
 
-const LEADERS = { zafir: drawZafir, lucia: drawLucia, akinyi: drawAkinyi, hector: drawHector };
+const LEADERS = { zafir: drawZafir, lucia: drawLucia, akinyi: drawAmani, hector: drawHector };
 
 // Le portrait au repos, encadré (88 × 88 avec le cadre de bois des conseillers), à peu près `want` pixels de l'interface
 // de côté, un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms). Peint une fois.

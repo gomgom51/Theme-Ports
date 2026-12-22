@@ -10,7 +10,7 @@ import { HOURS_PER_DAY, START_YEAR, yearOf, formatDate, clamp, rand01 } from './
 import { hasEquip } from './equipment.js';
 import { news, companyOf, portName, shipLog } from './core.js';
 import { money } from './format.js';
-import { freeEscort } from './perks.js';
+import { polarPass } from './perks.js';
 
 export const ICE = {
   announce: 14,        // jours : la date exacte du gel ou du dégel est connue ce délai avant
@@ -63,9 +63,14 @@ function windowOf(id, y, which) {
   return [Math.round(base - S.spread * DAY), Math.round(base + S.spread * DAY)];
 }
 
+// « Maître du Nord » (record « Le brise-glace », choix du propriétaire 2026-12-20 : « your ships with ice hull can navigate
+// through the arctic pole as if there was no ice ») : le passage du Nord-Est est libre pour les navires de classe glace de
+// son détenteur, toute l'année (sim/perks.js polarPass ; un voyage parti avec l'avantage le garde : voyage.polar).
+export const polarFree = (state, ship) => !!ship && iceClass(ship) && polarPass(state, ship.owner);
 // Libre de glace à l'instant t, pour ce navire (classe glace : saison plus longue) ?
 export function iceOpen(state, id, t = state.t, ship = null) {
   if (!isSeasonal(id)) return true;
+  if (id === 'nsr' && polarFree(state, ship)) return true;
   const d = iceDates(state, id, yearAt(t)), e = ext(ship);
   return t >= d.thaw - e && t < d.freeze + e;
 }
@@ -99,22 +104,21 @@ export function iceRisk(state, id, tArr, ship = null) {
 // Le passage du Nord-Est est-il sûr pour un départ maintenant (il doit le rester le temps d'y arriver) ?
 const nsrCache = new WeakMap(); // par partie : { t, [classe glace ou non] : réponse }
 export function nsrUsable(state, ship = null) {
+  if (polarFree(state, ship)) return true; // « Maître du Nord »
   const k = ship && iceClass(ship) ? 1 : 0;
   let c = nsrCache.get(state);
   if (!c || c.t !== state.t) nsrCache.set(state, (c = { t: state.t }));
   return (c[k] ??= iceOpen(state, 'nsr', state.t, ship) && iceRisk(state, 'nsr', state.t + ICE.nsrHorizon * DAY, ship) === 0);
 }
 
-// Escorte d'un brise-glace pour entrer dans un port pris ou en sortir. Avec l'état : gratuite pour le détenteur du record
-// « Le brise-glace » (sim/perks.js), au moment où elle se paie.
-export function escortFee(ship, state = null) {
-  if (state && freeEscort(state, ship.owner)) return 0;
+// Escorte d'un brise-glace pour entrer dans un port pris ou en sortir.
+export function escortFee(ship) {
   const T = SHIP_TYPES[ship.type];
   return Math.round(((ICE.escortBase + ICE.escortPerDwt * T.dwt) * (iceClass(ship) ? ICE.escortIceClass : 1)) / 1000) * 1000;
 }
 
-// Le prix d'une escorte en toutes lettres : la somme, ou « 0 $ (record « Le brise-glace ») » pour son détenteur.
-export const escortText = (ship, state, fee = escortFee(ship, state)) => (fee || !freeEscort(state, ship.owner) ? money(fee) : `${money(0)} (record « Le brise-glace »)`);
+// Le prix d'une escorte en toutes lettres.
+export const escortText = (ship, state, fee = escortFee(ship)) => money(fee);
 
 // « gel annoncé le 3 nov. » ou « gel prévu entre le 26 oct. et le 15 nov. ».
 export function forecastText(state, id, ship = null) {

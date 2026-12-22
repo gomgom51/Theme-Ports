@@ -465,7 +465,7 @@ function sanctionGavel(g, t, o) {
   g.restore();
   if (hit) g.translate(0, -1);
 }
-// ---------- Campagnes contre un concurrent : le coup porté, vu par qui l'a payé ----------
+// ---------- « Frapper ses affaires » (QG stratégique) : le coup porté, vu par qui l'a payé ----------
 // Un film par genre de coup. o.color = couleur de la cible ; o.ship = son vrai navire.
 // Le navire saboté, la nuit : un homme-grenouille de la Mafia pose une charge à la poupe, l'explosion, la fumée,
 // et la rose noire qui flotte (la carte de visite de la Mafia).
@@ -737,7 +737,7 @@ function campPrice(g, t, o) {
   }
   g.restore();
 }
-// La campagne de presse, la nuit : des colleurs d'affiches recouvrent la réclame de la cible d'une affiche infamante
+// La campagne de presse (variante d'avant le QG stratégique, plus jouée), la nuit : des colleurs d'affiches recouvrent la réclame de la cible d'une affiche infamante
 // (son navire rouillé, des rats, des mouches, l'étoile fêlée) ; au matin, les passants s'arrêtent.
 function poster(g, x, y, c, bad, hgt = 30) {
   g.save(); g.beginPath(); g.rect(x, y, 52, hgt); g.clip();
@@ -1746,12 +1746,13 @@ export const SCENES = {
   // bannières à la balance d'or (l'icône de l'embargo sur la carte). Le dossier du navire sur le pupitre, le marteau tombe
   // trois fois et chaque coup fait s'envoler un tiers des pièces d'or ; la mise suit l'amende (o.fine).
   // Ni boiseries ni billets verts : ce sont le banquier, la victoire du plus riche et l'argent sale des gangs.
-  // Campagne contre un concurrent : le coup porté, vu par qui l'a payé (choix du propriétaire, 2026-12-07 : « ceux qui
-  // paient pour voir tomber un autre joueur doivent le voir »). Variante = genre du coup (sim/plots.js, note.hit.kind) :
-  // sabotage (à quai), sabotageSea, pirates, officials (front des navires, la Mafia), price (ses clients), press (son
-  // image). Toujours le vrai navire de la cible, à ses couleurs et sous son pavillon, pour qu'il ne passe pas pour le vôtre.
+  // « Frapper ses affaires » (QG stratégique) : le coup porté, vu par qui l'a payé (choix du propriétaire, 2026-12-07 : « ceux
+  // qui paient pour voir tomber un autre joueur doivent le voir »). Variante = genre du coup (sim/warroom.js, note.hit.kind) :
+  // price (officiel : la guerre des prix) ; sous la table, sabotage (à quai), sabotageSea, pirates, officials. press (une
+  // affiche infamante) reste dessinée, sans coup qui la joue aujourd'hui. Toujours le vrai navire de la cible, à ses couleurs
+  // et sous son pavillon, pour qu'il ne passe pas pour le vôtre.
   campaign: {
-    title: 'Votre campagne frappe', mood: 'info', loop: [5.6, 7.6],
+    title: 'Vous frappez ses affaires', mood: 'info', loop: [5.6, 7.6],
     draw(g, t, o) {
       const f = { price: campPrice, press: campPress, pirates: campPirates, officials: campOfficials, sabotageSea: campSabotageSea }[o.variant] || campSabotage;
       f(g, t, o);

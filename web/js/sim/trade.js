@@ -23,7 +23,6 @@ import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
-import { tenderDays } from './perks.js';
 
 const D = HOURS_PER_DAY;
 
@@ -80,9 +79,8 @@ const TENDER_WHY = {
 };
 
 // L'oreille des villes (port d'attache, home.js) : un nouvel appel d'offres n'est public qu'à t.pub ; avant, seule la
-// compagnie qui a cet avantage le voit (tenderLead jours d'avance). Le record « L'ami des villes » ajoute un jour à son
-// détenteur (sim/perks.js). company null : ce que voit tout le monde.
-export const tenderAhead = (state, company) => (company ? tenderLead(company) + tenderDays(state, company.id) : 0);
+// compagnie qui a cet avantage le voit (tenderLead jours d'avance). company null : ce que voit tout le monde.
+export const tenderAhead = (state, company) => (company ? tenderLead(company) : 0);
 export const tenderSeen = (state, t, company = null) => state.t >= (t.pub ?? t.t0) - tenderAhead(state, company) * D;
 export const tenderAt = (state, port, good, company = null) => (state.tenders || []).find((t) => t.port === port && t.good === good && t.left > 0 && t.until > state.t && tenderSeen(state, t, company));
 // Quantité encore libre pour un navire : ce qui reste, moins les engagements des autres navires

@@ -168,11 +168,12 @@ for (let d = 0; d < DAYS; d += 10) {
 await page.evaluate(() => window.__app.refresh());
 await scan('carte et barre du haut');
 // Les fenêtres en file (popup) s'ouvrent une à une après la fermeture de la précédente : une fenêtre de la
-// dernière journée (ex. salon naval du 1er janvier) peut s'ouvrir après __closeAll et masquer le menu.
-for (let k = 0; k < 10 && await page.locator('#dialogs .dialog-wrap, #dialogs .sal').count(); k++) {
+// dernière journée (ex. salon naval du 1er janvier) peut s'ouvrir après __closeAll et masquer le menu. La cérémonie
+// du salon (ui/salon.js leave) met près de 3 s à sortir avant de libérer la file : on attend plus longtemps tant qu'elle est là.
+for (let k = 0; k < 20 && await page.locator('#dialogs .dialog-wrap, #dialogs .sal').count(); k++) {
   await scan('fenêtre en file');
   await page.evaluate(() => window.__closeAll());
-  await page.waitForTimeout(150);
+  await page.waitForTimeout(await page.locator('#dialogs .sal').count() ? 500 : 150);
 }
 await page.click('#hud-menu');
 await page.waitForTimeout(100);
@@ -210,6 +211,11 @@ await step('fin de partie', async () => {
   const { endScreen } = await import('./js/ui/screens.js');
   app.state.over = { reason: 'Fin de la partie : 10 ans se sont écoulés.', t: app.state.t };
   endScreen(app);
+});
+// « La une de la partie » (ui/chronicle.js), ouverte depuis l'écran de fin.
+await step('fin de partie : la une', async () => {
+  const { openChronicle } = await import('./js/ui/chronicle.js');
+  await openChronicle(window.__app);
 });
 
 const days = await page.evaluate(() => Math.round(window.__app.state.t / 24));

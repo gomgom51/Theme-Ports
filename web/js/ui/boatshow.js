@@ -87,7 +87,7 @@ function fireBlock(app, S, redraw) {
   return h('div.bs-fire', [
     h('div.bs-fire-text', [
       h('b', '🧨 Saboter l\'écluse'),
-      h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon. L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
+      h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon (la confiance du Pavillon leur reste). L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
       h('div.small', caught),
     ]),
     why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Saboter l'écluse · ${money(F.price)}`),
@@ -116,12 +116,12 @@ export function boatShowDialog(app) {
       h('p.bs-intro', `${portName(S.port)} accueille le salon naval : les navires défilent au grand pavois devant la foule et la presse, et le jury désigne les plus beaux.`),
       h('ul.bs-rules', [
         h('li', '🚢 Les plus beaux navires l\'emportent : un navire soigné brille, un navire fatigué déçoit.'),
-        h('li', '💚 De la vertu pour chaque navire qui plaît au jury, le Pavillon d\'honneur à la compagnie la plus admirée, et le jury a son coup de cœur.'),
+        h('li', `💚 De la vertu pour chaque navire qui plaît au jury, le Pavillon d'honneur à la compagnie la plus admirée (et 🤝 +${SHOW.trust} sur sa cible de confiance pour un an), et le jury a son coup de cœur.`),
         h('li', 'Le jury refuse les coques rouillées à vue et les avaries graves de coque ou de pont.'),
         h('li.muted', 'Absent le jour dit : rien de perdu.'),
       ]),
       h('div.bs-rows', ships.length ? ships.map(({ s }) => shipRow(app, S, s, mine, redraw)) : [h('p.muted', 'Aucun navire.')]),
-      h('div.bs-deed', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon('pavois', DEEDS.pavois.icon) })]), h('div.bs-deed-text', [h('div', [h('b', `Haut fait « ${DEEDS.pavois.name} » : `), `remporter ${HONOURS.pavois} Pavillons d'honneur.`]), h('div.small', [h('b', 'Avantage :'), ' ', h('span', DEEDS.pavois.perk)])]),
+      h('div.bs-deed', [h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon('pavois', DEEDS.pavois.icon) })]), h('div.bs-deed-text', [h('div', [h('b', `Haut fait « ${DEEDS.pavois.name} » : `), `remporter ${HONOURS.pavois} Pavillons d'honneur.`]), h('div.small', { title: DEEDS.pavois.perkMore }, [h('b', 'Avantage :'), ' ', h('span', DEEDS.pavois.perk)])]),
         deed ? h('b.good', 'Gagné') : h('span.bs-bar', [h('i', { style: `width: ${Math.round(Math.min(1, wins / HONOURS.pavois) * 100)}%` })]), deed ? null : h('b', `${wins} / ${HONOURS.pavois}`)]),
       rivals.length ? h('div.bs-rivals', [h('span', 'Déjà inscrits :'), ...rivals.flatMap((c) => [h('span.opp-logo', { html: logoBadge(c.logo, c.color, 18) }), h('span', { 'data-no-tr': '' }, c.name), h('span.muted', `(${entriesOf(state, c.id).length})`)])]) : null,
       fireBlock(app, S, redraw),
@@ -147,7 +147,7 @@ export function boatShowCard(app, o) {
     more: [
       h('b', 'Défilé du salon naval'),
       h('div', `Jusqu'à ${SHOW.max} navires, à quai avant le 1er janvier. Les plus beaux navires l'emportent : un navire soigné brille.`),
-      h('div', '💚 De la vertu pour chaque navire qui plaît au jury ; le Pavillon d\'honneur à la compagnie la plus admirée, et le jury a son coup de cœur.'),
+      h('div', `💚 De la vertu pour chaque navire qui plaît au jury ; le Pavillon d'honneur à la compagnie la plus admirée (et 🤝 +${SHOW.trust} sur sa cible de confiance pour un an), et le jury a son coup de cœur.`),
     ],
   };
 }
@@ -175,9 +175,9 @@ export function boatShowResults(state, cid, year) {
   const fireCo = fire && state.companies[fire.cid];
   const favRow = fav ? L.results[fav.cid]?.rows.find((r) => r.id === fav.id) : null;
   return h('div.bs-results', [
-    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(won && blocked ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, mais pas de parade.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
+    h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(won && blocked ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout et 🤝 +${SHOW.trust} sur votre cible de confiance, mais pas de parade.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus et 🤝 +${SHOW.trust} sur votre cible de confiance jusqu'au prochain salon.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
     fire?.caught && fireCo ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `🧨 Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.`) : null,
-    blocked && L.winners.length ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a bloqué l'écluse : pas de parade. L'ordre des mers recule de ${-ORDER.moves.fireship}.` : won ? '🧨 L\'écluse sabotée : pas de parade, et la vertu du salon vous échappe.' : '🧨 L\'écluse sabotée : pas de parade pour le Pavillon d\'honneur.') : null,
+    blocked && L.winners.length ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a bloqué l'écluse : pas de parade. L'ordre des mers recule de ${-ORDER.moves.fireship}.` : won ? '🧨 L\'écluse sabotée : pas de parade ni vertu du salon, mais la confiance du Pavillon vous reste.' : '🧨 L\'écluse sabotée : pas de parade pour le Pavillon d\'honneur.') : null,
     mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
       h('b', { 'data-no-tr': '' }, r.name),
       r.here ? anchorRow(r.anchors, r.refused, !!r.fav) : h('span.muted', 'absent'),

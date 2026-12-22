@@ -26,11 +26,13 @@ export const SHOW = {
   ports: ['rotterdam', 'hambourg', 'le_havre', 'singapour', 'yokohama', 'vancouver'],
   notice: 60,      // jours d'annonce avant le 1er janvier
   minNotice: 15,   // une partie commencée plus tard saute ce salon-là
+  remind: 30,      // jours avant le salon : la carte revient dans les opportunités (même fermée) et un rappel dit vos inscrits
   max: 3,          // navires par compagnie
   oldYears: 20,    // à partir de cet âge, une ancre de moins (récent : moins de TECH_TRUST.recentYears ans, une de plus)
   perAnchor: 0.5,  // vertu par ancre…
   virtueMax: 2,    // … au plus, par navire
   prize: 2,        // vertu du Pavillon d'honneur (la ou les compagnies qui totalisent le plus d'ancres)
+  trust: 3,        // … et sa cible de confiance, jusqu'au salon suivant (showTrustBonus, lu par sim/trust.js)
   aiLead: 30,      // l'ordinateur cesse de prendre du fret pour un inscrit à moins de 30 jours du salon (trajet compris) : il y va
   aiRepairShare: 0.2, // part de sa caisse que l'ordinateur met, en tout, à remettre ses inscrits en état au chantier du salon
   // « Coup de cœur du jury » (choix du propriétaire, 2026-12-19) : un navire par défilé gagne une 6e ancre et sa vertu en
@@ -132,7 +134,7 @@ function aiFireship(state) {
   const S = state.boatShow, F = SHOW.fireship;
   if (!S || S.fireship || Math.round((S.t - state.t) / D) !== F.aiDays) return;
   for (const c of state.companies) {
-    if (c.human || c.bankrupt || c.ai?.leaning !== 'ombre' || c.cash < F.price * F.aiCash) continue;
+    if (c.human || c.bankrupt || c.ai?.leader || c.ai?.leaning !== 'ombre' || c.cash < F.price * F.aiCash) continue; // un dirigeant : son cerveau (sim/brains/base.js sabotage)
     if (!Object.entries(S.entries).some(([k, ids]) => Number(k) !== c.id && ids.length)) continue;
     if (rand01(state.seed, 'brulot-ia', S.year, c.id) >= F.aiOdds || fireshipWhy(state, c.id)) continue;
     sendFireship(state, c.id);
@@ -191,7 +193,7 @@ export function leaveShow(state, cid, shipId) {
 function aiEntries(state, ctx) {
   const S = state.boatShow;
   for (const c of state.companies) {
-    if (c.human || c.bankrupt) continue;
+    if (c.human || c.bankrupt || c.ai?.leader) continue; // un dirigeant inscrit les siens avec son cerveau (sim/brains/base.js show)
     const n = c.ai?.leaning === 'vertueux' ? SHOW.max : 1;
     const ships = shipsOf(state, c.id).filter((s) => !canEnter(state, s)).map((s) => {
       const r = showAnchors(state, s), fix = afterRepair(state, s, S.port), better = fix && fix.r.anchors > r.anchors;
@@ -214,16 +216,45 @@ function aiEntries(state, ctx) {
 export function boatShowDaily(state, ctx, notes) {
   if (state.boatShow && state.t >= state.boatShow.t) judge(state);
   aiFireship(state);
+  remindShow(state, notes);
   const y = yearOf(state.t) + 1, t = yearStart(y), left = (t - state.t) / D;
   if (state.boatShow || state.boatShowLast?.year === y || y <= START_YEAR || left > SHOW.notice || left < SHOW.minNotice) return;
   const last = state.boatShowLast?.port;
   const pool = SHOW.ports.filter((p) => p !== last && PORTS[p]);
   const port = pool[Math.floor(rand01(state.seed, 'salon', y) * pool.length)];
-  state.boatShow = { year: y, port, t, entries: {} };
+  state.boatShow = { year: y, port, t, entries: {}, told: left <= SHOW.remind }; // annoncé à moins d'un mois : pas de rappel en plus
   aiEntries(state, ctx);
   news(state, `Salon naval ${y} : le défilé des navires aura lieu à ${portName(port)} le 1er janvier. Chaque compagnie peut y montrer jusqu'à ${SHOW.max} navires ; le jury note leur allure.`, { kind: 'event', topic: 'opp' });
   for (const c of state.companies) {
     if (c.human && !c.bankrupt) notes.push({ kind: 'boatshow', company: c.id, port, year: y, text: `Salon naval ${y} : défilé à ${portName(port)} le 1er janvier. Montrez jusqu'à ${SHOW.max} navires : le jury note leur allure, la vertu suit.` });
+  }
+}
+
+// Le Pavillon d'honneur relève aussi la cible de confiance des vainqueurs, l'année du salon (le suivant le remplace) :
+// une ligne « Pavillon d'honneur » dans la cible (sim/trust.js, Guide, rapport trimestriel). Choix du propriétaire,
+// 2026-12-19 : « could the winner of the boat gala actually win respect points, meaning virtue and trust? », carte
+// « +3 sur la cible pendant un an ». Gardée même si l'écluse sabotée a bloqué la parade (propriétaire, 2026-12-20 :
+// « They do not lose virtue. However, they do not win it either. Only the trust gets credited. »).
+export function showTrustBonus(state, company) {
+  const L = state.boatShowLast;
+  if (!L || yearOf(state.t) !== L.year || !L.winners.includes(company.id)) return 0;
+  return SHOW.trust;
+}
+
+// Le rappel, un mois avant (demande du propriétaire, 2026-12-19 : « pour garder un œil dessus », en plus de l'annonce) :
+// la carte revient dans la colonne des opportunités avec son flash, même fermée (main.js), et le rappel dit où en sont
+// vos inscriptions. Une seule fois par salon (`told`).
+function remindShow(state, notes) {
+  const S = state.boatShow;
+  if (!S || S.told || !showOpen(state) || S.t - state.t > SHOW.remind * D) return;
+  S.told = true;
+  const days = Math.ceil((S.t - state.t) / D), port = portName(S.port);
+  for (const c of state.companies) {
+    if (!c.human || c.bankrupt) continue;
+    const n = entriesOf(state, c.id).length;
+    const text = n ? `Salon naval à ${port} dans ${days} jours : ${n} navire${n > 1 ? 's' : ''} inscrit${n > 1 ? 's' : ''}.`
+      : `Salon naval à ${port} dans ${days} jours : aucun navire inscrit.`;
+    notes.push({ kind: 'boatshow', remind: true, entered: n, company: c.id, port: S.port, year: S.year, text });
   }
 }
 

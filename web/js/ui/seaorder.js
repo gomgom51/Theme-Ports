@@ -57,6 +57,7 @@ const WHY = {
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
+  contact: 'Contacts de l\'ombre tombés (QG stratégique)',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
 // [titre au clic, mot court sur la flèche]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
@@ -178,6 +179,7 @@ const FLOAT = {
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
+  contact: 'contact tombé',
 };
 const FLOAT_GAP = 800, FLOAT_MAX = 4; // ms entre deux flèches ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente

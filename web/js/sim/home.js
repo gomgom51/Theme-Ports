@@ -20,7 +20,7 @@
 //   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, SHADY_PORTS } from '../data/sanctions.js';
-import { standing, netWorth, SHADOW_LENDER, bookTotal } from './core.js';
+import { standing, netWorth, SHADOW_LENDER, bookTotal, shadowRate } from './core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
 import { HOURS_PER_DAY, formatDate, dateOf } from './util.js';
@@ -46,7 +46,7 @@ export const HOME = {
     colombo: ['cafe_cacao'], mersin: ['fruits'], ho_chi_minh: ['cafe_cacao'], santos: ['cafe_cacao', 'cereales'], le_havre: ['cereales'],
   },
   gradeBonus: [0.1, 0.15], // achetées chez soi, revendues tant de plus (marché ou appel d'offres)
-  // Djibouti prend la Mafia de Mombasa, devenue ville verte (choix du propriétaire 2026-12-18, Akinyi Odhiambo, ancienne
+  // Djibouti prend la Mafia de Mombasa, devenue ville verte (choix du propriétaire 2026-12-18, Amani Kamau, ancienne
   // gardienne d'un parc national kényan) ; le gang de Mombasa reste dans sa ville (data/sanctions.js).
   mafia: ['es_sider', 'manille', 'tema', 'chittagong', 'djibouti', 'abidjan', 'karachi', 'colon', 'alexandrie', 'marseille'],
   mafiaPapers: [1, 0.5], // la Mafia : prix des papiers réécrits chez soi (jamais de trace)
@@ -226,7 +226,7 @@ export function lenderParcel(state, company, notes = null) {
   L.done++;
   if (!L.good && L.done >= SHADOW_LENDER.quota) {
     L.good = true;
-    if (notes && company.human) notes.push({ kind: 'info', company: company.id, text: `Prêteur de l'ombre : colis livrés, votre taux redescend à ${Math.round(SHADOW_LENDER.rate * 100)} % (hors confiance).` });
+    if (notes && company.human) notes.push({ kind: 'info', company: company.id, text: `Prêteur de l'ombre : colis livrés, votre taux redescend à ${Math.round(shadowRate(company) * 100)} % (selon vos étoiles ✮, sans regarder la confiance).` });
   }
 }
 

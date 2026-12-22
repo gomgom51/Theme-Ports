@@ -40,7 +40,11 @@
     <!-- « En ce moment » (ui/worldnow.js) : ce qui est en vigueur dans le monde, en pastilles immobiles ; clic : le journal. -->
     <div id="hud-news" class="hud-news" role="status" hidden></div>
     <div class="hud-time">
-      <span id="hud-date" class="hud-date"></span>
+      <div class="hud-when">
+        <span id="hud-date" class="hud-date"></span>
+        <!-- La promesse aux actionnaires, toute l'année, sous la date (ui/pact.js paintHudPact) ; clic : Bureau → Actionnaires. -->
+        <button id="hud-pact" type="button" class="hud-pact" hidden></button>
+      </div>
       <div class="speed" role="group" aria-label="Vitesse du temps">
         <button type="button" data-speed="0" title="Pause (Espace)" aria-label="Pause">❚❚</button>
         <button type="button" data-speed="1" title="Vitesse 1 (touche 1) · double-clic : par défaut" aria-label="Vitesse 1">▶</button>

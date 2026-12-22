@@ -65,6 +65,9 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   past reports in `docs/balance/reports/`.
 - **Expert players** (what someone who knows the rules gets out of each path): `node tools/experts/play.mjs --path
   domination|reputation|legend|shadow|all --seed N`, one expert per victory in a player's seat (`docs/balance/experts.md`).
+- **Analysis report** (what each computer leader or expert did month by month, graded on role, decisions and
+  opportunities, with patterns across games): `node tools/analysis/run.mjs --path leaders --seeds 1-8`, guide
+  `docs/testing/analysis.md`.
 - **Tester profiles** (who to send for a test, picked by name: four expert bots, five blind player types, newcomer,
   outside designer, exploit hunter; their briefs and the browser harness `tools/playtest/`): `docs/testing/profiles.md`.
 - `node tests/fleet.test.mjs` — every ship model profitable in a normal market.
@@ -86,7 +89,7 @@ Each system's picks (with the owner's words and dates) are at the end of its mec
 | Takeovers (the size rule) and campaigns against a rival | [14](docs/mechanics/14-rivalry-takeovers.md) |
 | Reputation: trust 🤝 and virtue 💚, who reads which | [13](docs/mechanics/13-reputation.md) |
 | Home-port bonuses and the port review (one perk per port) | [03](docs/mechanics/03-home-ports.md) |
-| Head-office costs past twelve ships | [12](docs/mechanics/12-finance-bank.md) |
+| Head-office costs past twelve ships; the shareholders' pact (yearly promise, ship limit, bank ceiling) | [12](docs/mechanics/12-finance-bank.md) |
 | Blacklist, dark jobs, the Mafia's stars, the VIP passenger | [11](docs/mechanics/11-grey-black-trade.md) |
 | Order of the seas and the maritime council | [10](docs/mechanics/10-world-events.md) |
 | Rival play styles and misses by difficulty | [16](docs/mechanics/16-ai.md) |

@@ -48,7 +48,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
   drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
-  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Escale and Chantier tabs show the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14):
+  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Escale and Chantier tabs show the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
   the camera's own horizon, so nothing floats (owner's ask). Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
@@ -71,10 +71,14 @@ Read the bullet for what you are changing before you start; a change to one of t
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
-- Office keeps 5 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs, Concurrents: the same rival
-  cards as the domination medal's tab, buyouts and campaigns, owner's pick 2026-12-10). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
-  domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+- Office keeps 6 tabs (Finances with insurance at the bottom, Résultats, Actionnaires: the shareholders' pact and its June
+  meeting, 2026-12-19, Compagnie, Chargeurs, QG stratégique: the War room in its own room, a tactical-screen table seen at an
+  angle, entered through airlock doors from another Office tab; buyouts and claims live in the 🚩 medal's Classement, owner's asks
+  2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
+  2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
+  the victory they aim at instead, reputation white). Each victory has a
+  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
+  domination → `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)

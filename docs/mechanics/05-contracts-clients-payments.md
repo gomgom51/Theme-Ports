@@ -26,10 +26,9 @@ Per port, three categories with target open counts (`CONTRACT_DENSITY 0.75`):
   shows an `avenir N` tag. Delivered on time, it counts for the trust bonus (doc 07, `company.futureDone`).
 
 Missing slots are filled (each extra one at 60 % chance unless initial fill). Reserved offers
-(loyal partner, family, prospect, a sea holder's golden deal) are **extra**, not counted against the pool (lesson in `docs/balance/lessons.md`).
-In the ports of a sea a company holds (« Maître des mers », `SEA_PERKS` in `sim/regions.js`, doc 15), each new port
-contract gets a second golden roll; a golden deal won that way (`seaDeal`) is kept for the holder 5 days, then open to all
-for its usual 2 to 4 days; others see « Affaire gardée à X, maître de la mer » (`clientRefusal` kind `region`).
+(loyal partner, family, prospect) are **extra**, not counted against the pool (lesson in `docs/balance/lessons.md`).
+(Until 0.054 a sea holder of « Maître des mers » got a second golden roll in its sea's ports and kept that deal 5 days,
+`seaDeal`; removed with the seas in 0.055, an old save's kept deal opens to all.)
 Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
 being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship for which it is golden (below) plays the coin
 sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
@@ -141,7 +140,7 @@ speed and terminals, so it promised contracts the ship would be refused (trust, 
 
 The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-ship.js`): a loyal shipper (freight
 +`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`), a family-first contract (`c.family`,
-no trust requirement) or a held sea's golden deal (`c.seaDeal`).
+no trust requirement).
 
 On accept: image shipper factor (`imageFactor`) and trusted carrier (`trustedK`), both fixed at signing, golden-taken note, cargo loaded (taints if embargoed),
 loading time, departure queued.
@@ -206,8 +205,9 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   can be poached, can order "payments" attack), `RESERVE_LOYALTY = 6`.
 - **Reservation** (`reserveFor`): 25 % of a shipper's new contracts in a port go first, for 3 days
   and +4 % pay, to its most loyal partner (≥ 6) with a ship there or bound there.
-- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50); always +12 % for a
-  company with the deed « Mers propres » ([15](15-victories-honours.md)). The deed « Partenaires fidèles » doubles the
+- **Image pay** (`imageFactor`): image shippers pay −6 % at virtue 0 … +12 % at 100 (1 at 50), virtue read up to 100
+  (« Mers propres » lets it reach 110, [15](15-victories-honours.md); before 2026-12-20 that deed meant +12 % whatever the
+  virtue). The deed « Partenaires fidèles » doubles the
   share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
 - **Trusted carrier** (`TRUSTED` in `sim/clients.js`, owner's pick 2026-12-10, to buff the most respected): at
   reputation `TRUSTED.rep` (90) or more, every shipper pays `TRUSTED.pay` (5 %) more, on top of image pay; not
@@ -245,8 +245,9 @@ Players see only the odds, as before, unless they hold the deed « Lanceur d'ale
 (`foulLine` in `ui/payment.js`, « 📣 Vos informateurs : … »), and a contract without the mark pays without a trick.
 Rivals and the captain at the helm holding the deed value marked contracts lower (`foulK`, `FOUL_LOSS`). A contract
 signed before this version has no `fate` and is drawn at collection as before. Records « Réglé comme une horloge »
-(+3 %) and « Le coup de l'année » (golden deals +10 %) raise the pay at signing (`contractK`, tag « 🏆 record » on
-the offer); see [15](15-victories-honours.md).
+(+3 %) and « Le coup de l'année » (golden deals +30 %, owner's pick 2026-12-20) raise the pay at signing (`contractK`, tag
+« 🏆 record » on the offer); so does the deed « Main tendue » for an aid contract (full price, tag « ❤️ prix plein »); see
+[15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
 `0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the
@@ -274,8 +275,7 @@ Pending payments and receivables count in net worth.
 Ship idle in port with empty holds, once per call: 24–48 h (Beaux parleurs at rank 3: at once, the result's
 notification shown straight away, `startProspect` returns its `notes`). Odds
 `0.1 + 0.06 size + (trust−50)×0.004 + 0.03 × best local loyalty + 0.04 × level + 0.05 × negociation rank`
-(+ `TALK.prospect3` 0.10 at rank 3) + `SEA_PERKS.prospect` 0.10 in a port of a sea the company holds
-(« Maître des mers », `sim/regions.js`, its own line « mer tenue »),
+(+ `TALK.prospect3` 0.10 at rank 3) (a held sea's +0.10 of 0.047 to 0.054 is gone with the seas),
 clamp 0.08–0.85; blocked at a rival's family port. Success: 35 % (or always, if nothing loads
 here) a **lead** at a port ≤ 1 800 nm, reserved until arrival + 3 days; otherwise a tailored contract
 here reserved 2 days. Tailored = `makeContract` for the ship type (vintage → nearest modern proxy),

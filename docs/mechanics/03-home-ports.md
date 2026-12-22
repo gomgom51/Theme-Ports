@@ -40,7 +40,7 @@ restriction (an embargoed home port can be chosen; the AI cannot pick a seasonal
 9. `'chantier'` — `HOME.yard` → ras_laffan, haifa, yokohama, busan, gdansk
 10. `'verte'` — `HOME.green` → auckland, vancouver, sydney, mombasa
 
-(4 + 8 + 10 + 7 + 8 + 10 + 5 + 5 + 5 + 4 = 66.) Owner's pick 2026-12-18 (the leader Akinyi Odhiambo, an ex park
+(4 + 8 + 10 + 7 + 8 + 10 + 5 + 5 + 5 + 4 = 66.) Owner's pick 2026-12-18 (the leader Amani Kamau, then named Akinyi Odhiambo, an ex park
 warden, is based there): Mombasa left the Mafia for the green cities and Djibouti left « family first » for the Mafia
 (strong version); Mombasa's gang stays in its city. A saved game based in either port gets the new perk on load. Kinds 6 to 10 come from `KIND_LISTS`.
 
@@ -163,13 +163,13 @@ Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trad
 
 ## Shadow lender (embargoed home countries)
 
-Files: `SHADOW_LENDER` in `core.js` (`rate 0.08, quota 2, days 180`), `setLender`, `lenderParcel`,
+Files: `SHADOW_LENDER` in `core.js` (`rate 0.1, star 0.01, from 1, quota 2, days 180`; `shadowRate`, `shadowStar`), `setLender`, `lenderParcel`,
 `homeDaily` in `home.js`; UI: Office → Finances (`panels.js`), alert in `alerts.js`.
 
 - Opt-in (`setLender(state, company, on)`), only if the home port's flag is embargoed. The country's
   bank stays as the default (expensive `FLAGS.rate`).
-- While "good", the base rate is 8 % instead of the flag rate (`interestRate` still adds the trust
-  term and blacklist +15). Each delivered discreet parcel counts (`lenderParcel`, called from
+- While "good", the shadow rate replaces the bank's: 10 % at ✮1 down to 7 % at ✮4 with the gang of the home city (a shadow
+  home starts at ✮2: 9 %), no trust term, no blacklist surcharge (`shadowRate`, [12](12-finance-bank.md)). Each delivered discreet parcel counts (`lenderParcel`, called from
   `contrabandOnArrival`). Every 180 days, if fewer than 2 parcels were delivered, the rate reverts to
   the flag rate until the quota is caught up; the counter resets at each due date.
 - Alert 45 days ahead (important notifications). The `ombre` AI opts in automatically.
@@ -211,7 +211,7 @@ above say how the code does it). Keep them up to date with the code like the res
   Owner's rules (round 2): a company based in a financial hub that buys a company based in an embargoed country pays a
   fine (half the price, at least 5 M$, `HOME.embargoFine*`) and is expelled: its head office moves to the bought
   company's port (warned on the rival card and in the confirmation; a conqueror AI does it only for its very last clean rival); other buyers buy normally. Embargoed countries keep their dear bank, but a shadow lender is an opt-in
-  alternative (Office → Finances): `SHADOW_LENDER` rate (8 %) while 2 discreet parcels are delivered every 6 months,
+  alternative (Office → Finances): `SHADOW_LENDER` rate (10 % at ✮1 down to 7 % at ✮4 with the home city's gang, no trust term) while 2 discreet parcels are delivered every 6 months,
   else the bank rate until the quota is caught up (alert 45 days ahead; the shadow AI opts in). "Family first" ports
   (Buenos Aires, Luanda, Lagos, Cartagena, Veracruz, Arzew, Durban, Richards Bay: the flags that lost on every
   axis) always hold a reserved contract fitting the home company's free ship (`familyContract`, made as soon as the ship

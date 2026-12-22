@@ -17,16 +17,18 @@ export const TALK = { cut: 0.25, prospect3: 0.1, delay3: 0.5 };
 // Logisticiens : capacité en plus par niveau (ils rangent mieux les cales, sim/tech.js shipDwt) ; au niveau 3, droits
 // de port réduits de fees3 (economy.shipPortFee). Le chargement plus rapide reste dans skillHandling.
 export const STOWAGE = { hold: 0.02, fees3: 0.25 };
-// Combattants : au niveau `wire`, l'équipage pose lui-même des barbelés (sim/equipment.js wired) ; au niveau 3, une
-// attaque repoussée rapporte une prime des assureurs : `reward` de ce qu'un pillage aurait coûté, navire assuré
-// seulement (sim/piracy.js).
-export const FIGHTERS = { wire: 2, reward: 0.6 };
+// Combattants : au niveau `watch`, des vigies armées repèrent les pirates de loin, + `look` de défense à l'approche
+// (sim/piracy.js, choix du propriétaire 2026-12-21 : elles remplacent les barbelés posés par l'équipage, partis avec
+// l'équipement « Barbelés » dans la protection anti-pirates ; elles comptent avec tout ce qui est installé ou embarqué) ;
+// au niveau 3, une attaque repoussée rapporte une prime des assureurs : `reward` de ce qu'un pillage aurait coûté,
+// navire assuré seulement (sim/piracy.js).
+export const FIGHTERS = { watch: 2, look: 2, reward: 0.6 };
 // Usure de chaque partie du navire (carnet d'avaries, choix du propriétaire 2026-12-19) : − `wear` par niveau, la coque et
 // le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts ; `speed` : vitesse en plus
 // des mécaniciens, par niveau (1,5 % avant ; 1,25 % depuis qu'ils usent aussi moins les machines, choix du propriétaire).
 export const CREW_CARE = { wear: 0.06, speed: 0.0125 };
 export const SKILLS = {
-  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.wire} : ils posent eux-mêmes des barbelés. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
+  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.watch} : des vigies armées repèrent les pirates de loin, +${FIGHTERS.look} à l'approche. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
   entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.` },
   mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${numMax2(CREW_CARE.speed * 100)} % de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.` },
   contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
@@ -80,8 +82,9 @@ export const portFeeShare = (ship) => (rank(ship, 'logistique') >= MAX_RANK ? 1 
 // au niveau 3, ils règlent un litige abusif sur place et raccourcissent les retards de paiement.
 export const talkSoft = (talk) => 1 - TALK.cut * Math.min(MAX_RANK, talk || 0);
 export const talkMaster = (talk) => (talk || 0) >= MAX_RANK;
-// Combattants : barbelés posés par l'équipage (sim/equipment.js wired) ; prime des assureurs au niveau 3 (sim/piracy.js).
-export const crewWire = (ship) => rank(ship, 'combat') >= FIGHTERS.wire;
+// Combattants : défense des vigies à l'approche (0 avant le niveau FIGHTERS.watch) ; prime des assureurs au niveau 3
+// (sim/piracy.js).
+export const lookout = (ship) => (rank(ship, 'combat') >= FIGHTERS.watch ? FIGHTERS.look : 0);
 export const repelBounty = (ship) => rank(ship, 'combat') >= MAX_RANK;
 // Spécialistes de l'entretien au niveau 3 : une remise en état prend au plus FAST_REPAIR_HOURS (plus haut), et l'équipage
 // répare lui-même une avarie mineure du pont tous les DEFECT.crewDays jours (sim/defects.js onboardFix).
@@ -128,6 +131,20 @@ export function loseBriscardPoint(ship) {
   const k = pointsEarned(ship);
   ship.xp = k >= 2 ? xpSteps(ship)[k - 2] : 0;
   checkBriscards(ship);
+  return true;
+}
+
+// Un point d'équipage cédé (QG stratégique, sim/warroom.js) : l'expérience redescend d'un palier ; si le point était
+// attribué, la spécialité la moins avancée perd un niveau (Vieux briscards en dernier).
+export function dropStep(ship) {
+  const k = pointsEarned(ship);
+  if (k <= 0) return false;
+  ship.xp = k >= 2 ? xpSteps(ship)[k - 2] : 0;
+  if (pointsSpent(ship) > pointsEarned(ship)) {
+    const id = SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
+    if (id) ship.skills = { ...ship.skills, [id]: rank(ship, id) - 1 };
+    checkBriscards(ship);
+  }
   return true;
 }
 

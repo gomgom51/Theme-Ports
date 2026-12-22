@@ -17,19 +17,21 @@
 //    « La planque » : laisser le navire cales vides à quai quelques jours pour les affaires du gang ; la police peut
 //      descendre (selon la discrétion du navire) : le navire repart alors à vide vers le port ouvert le plus proche.
 //  Chaque étoile donne un avantage, et ils s'ajoutent : ✮2 papiers réécrits moins chers partout (un pas vers l'amitié de
-//  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. Les campagnes (sim/plots.js) frappent plus fort avec vos étoiles.
+//  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. « Frapper ses affaires » sous la table (sim/warroom.js) frappe plus fort avec vos étoiles.
 //  La flotte fantôme (sim/victory.js) demande ✮4 dans chacun des quatre pays.
+//  Le partenariat (PARTNER, plus bas) : le gang d'une ville sous embargo qui voit une compagnie y vendre trop souvent avec
+//  bénéfice s'invite dans ses affaires ; le faire jusqu'au bout vaut une étoile, jusqu'à ✮2 seulement.
 // Tout est dit avant la décision (règle n° 1) : chances, conséquences, et comment les éviter.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { EMBARGOED, corruption, gangName } from '../data/sanctions.js';
 import { book, news, portName, shipLog, shipById, companyOf, netWorth } from './core.js';
 import { HOURS_PER_DAY, formatDate, clamp } from './util.js';
-import { money } from './format.js';
+import { money, pctOf } from './format.js';
 import { shadowHome } from './home.js';
 import { closedPort } from './shadow.js';
-import { concealFactor, concealLevel, cargoSteps } from './shady.js';
+import { concealFactor, concealLevel, cargoSteps, isEmbargoed } from './shady.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { darkPort, darkPorts, vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer } from './dark.js';
+import { darkPort, darkPorts, vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer, grudgeAt, DARK } from './dark.js';
 import { isSeasonal, iceOpen } from './ice.js';
 
 const D = HOURS_PER_DAY;
@@ -50,13 +52,14 @@ export const MAFIA = {
   // point par papiers réécrits achetés sur `days` jours. levels : [points, remise sur les papiers, partout] (Client, Ami,
   // Famille : les mots sont à l'écran, ui/shady.js).
   friend: { days: 365, levels: [[1, 0.1], [3, 0.2], [6, 0.3]] },
-  ties: 0.05,       // campagnes : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
+  ties: 0.05,       // QG stratégique, « Frapper ses affaires » sous la table : pertes en plus par étoile au-dessus de la première, tous gangs confondus…
   tiesMax: 0.8,     // …jusqu'à +80 %
   ai: { contacts: 0.6, loanCash: 4, hideout: 0.7, envelope: 0.9 },
 };
 export const STAR_NAMES = ['Inconnu', 'Coursier', 'Homme de confiance', 'Associé', 'De la famille'];
 // L'avantage de chaque étoile dans sa ville (cumulés), pour l'écran.
 export const STAR_PERKS = {
+  1: 'Deux colis discrets partis d\'ici, et le gang vous fera confiance.', // ✮1 dite par le partenariat (le premier colis la donne sans un mot)
   2: 'Un pas vers l\'amitié de la Mafia : papiers réécrits moins chers, partout.',
   3: 'Un retard est pardonné ici : pas de rancune.',
   4: 'Personne ne fouille vos navires ici : la Mafia tient la ville.',
@@ -145,10 +148,145 @@ export function mafiaFriend(state, company) {
 export const forgives = (company, port) => starAt(company, port) >= 3;
 // ✮4 : personne ne fouille les navires de la compagnie dans cette ville (sim/shady.js customsOdds).
 export const untouchable = (company, port) => starAt(company, port) >= 4;
-// Liens avec la Mafia pour les campagnes (sim/plots.js) : pertes en plus sur le front des navires.
+// Liens avec la Mafia pour le QG stratégique (sim/warroom.js) : pertes en plus quand « Frapper ses affaires » passe sous la table.
 export const mafiaTies = (company) => Math.min(MAFIA.tiesMax, MAFIA.ties * darkPorts().reduce((a, p) => a + Math.max(0, starAt(company, p) - 1), 0));
 // Deux compagnies associées (✮3 ou plus) au même gang : il les fait jouer l'une contre l'autre (sim/dark.js rivalK).
 export const associate = (company, port) => starAt(company, port) >= MAFIA.board;
+
+// ---------- Le partenariat (choix du propriétaire, 2026-12-21) ----------
+// Une ville sous embargo paie cher ce qui lui manque (sim/economy.js embargoFactor), et rien n'y arrêtait une compagnie qui
+// revenait vendre la même cargaison tous les dix jours. Son gang s'en mêle, sans finesse : après `free` ventes avec
+// bénéfice ici en `window` jours, il prend tout le bénéfice de la suivante et s'invite comme « associé » : les `loads`
+// cargaisons suivantes vendues ici lui laissent 1 − keep de leur bénéfice (« votre généreuse part » : `keep`, `homeKeep` dans
+// son port d'attache ; tout le monde y passe, quelle que soit son étoile, choix du propriétaire 2026-12-22). Prévenu à
+// la vente n° `warn`. Trois sorties (règle n° 2) : faire les cargaisons (une étoile, jusqu'à ✮`starCap`), payer pour en
+// finir (pas d'étoile), refuser (sa rancune, `grudgeDays`) ; pas livrées à temps, la même rancune. Repris dans l'année
+// (`again`), une cargaison de plus (`more`) à chaque fois. Une cargaison compte si elle vaut au moins `loadMin` de la valeur
+// moyenne des ventes que le gang a vues ; le prix pour en finir : le bénéfice moyen de ces ventes, par cargaison due.
+// Toutes les compagnies, l'ordinateur aussi ; jamais pendant une rancune du gang (elle tient déjà lieu de réponse).
+export const PARTNER = {
+  free: 3, warn: 2, window: 90,
+  loads: 3, more: 1, again: 365, days: 120,
+  keep: 0.02, loadMin: 0.5,
+  homeKeep: 0.1,    // dans son port d'attache, la compagnie garde 10 % (« It just makes a better cut with the person from the home port »)
+  starCap: 2,       // « I was thinking of this as just a way to become only 1star or 2star tops »
+  grudgeDays: 365,
+  ai: { payCash: 2 }, // l'ordinateur paie s'il a deux fois la somme en caisse, sinon il refuse
+};
+const partnerOf = (company, port) => company?.partner?.[port] || null;
+// La part du bénéfice laissée à la compagnie sur une cargaison du partenariat : un peu plus chez elle.
+export const partnerKeep = (company, port) => (company?.homePort === port ? PARTNER.homeKeep : PARTNER.keep);
+// Le gang de ce port surveille-t-il les ventes de cette compagnie ?
+export const partnerCity = (state, company, port) => !!company && darkPort(port) && isEmbargoed(port) && !grudgeAt(state, company, port);
+const recentDeals = (state, P) => (P?.deals || []).filter((d) => d.t > state.t - PARTNER.window * D);
+const owedOf = (state, P) => (P?.owed > 0 && P.until > state.t ? P.owed : 0);
+// Les cargaisons qu'il demandera au prochain partenariat : une de plus s'il en a déjà imposé un dans l'année.
+const nextLoads = (state, P) => (P?.last != null && state.t - P.last < PARTNER.again * D ? P.n + PARTNER.more : PARTNER.loads);
+// Ce que le gang fera de la prochaine vente ici : null (rien), 'racket' (tout le bénéfice, et le partenariat commence) ou
+// 'load' (une cargaison du partenariat), avec la part du bénéfice qu'il prend.
+export function partnerTake(state, company, port) {
+  if (!partnerCity(state, company, port)) return null;
+  const P = partnerOf(company, port);
+  if (owedOf(state, P)) return { kind: 'load', share: 1 - partnerKeep(company, port) };
+  return recentDeals(state, P).length >= PARTNER.free ? { kind: 'racket', share: 1 } : null;
+}
+// La part du gang sur une vente ici au bénéfice `profit` : { kind, taken, kept } ou null (sim/actions.js quoteSale, écrans).
+export function partnerQuote(state, company, port, profit) {
+  const g = partnerTake(state, company, port);
+  if (!g) return null;
+  const taken = Math.round(Math.max(0, profit) * g.share);
+  return { kind: g.kind, taken, kept: Math.max(0, profit) - taken };
+}
+// Pour les estimations (ordinateur, ordres permanents, débouchés à l'écran) : ce que le gang prendrait sur ce bénéfice.
+export const partnerCut = (state, company, port, profit) => partnerQuote(state, company, port, profit)?.taken || 0;
+// Où en est la compagnie avec ce gang, pour l'écran (null : il ne regarde pas) : ventes vues en `window` jours, date où la
+// plus ancienne sort du compte, cargaisons dues, date limite, valeur minimale d'une cargaison, prix pour en finir,
+// cargaisons du prochain partenariat.
+export function partnerState(state, company, port) {
+  if (!partnerCity(state, company, port)) return null;
+  const P = partnerOf(company, port), deals = recentDeals(state, P), owed = owedOf(state, P);
+  return {
+    deals: deals.length, fades: deals.length ? deals[0].t + PARTNER.window * D : null,
+    owed, until: owed ? P.until : 0, min: owed ? P.min : 0, cost: owed ? owed * P.unit : 0, next: nextLoads(state, P),
+  };
+}
+// Le partenariat fait monter d'une étoile, jusqu'à ✮starCap.
+function partnerStar(state, company, port) {
+  const from = starAt(company, port);
+  if (from >= PARTNER.starCap) return null;
+  const e = ensure(company, port);
+  e.lv = from + 1; e.p = {};
+  told(state, company, port, from, e.lv);
+  return e.lv;
+}
+// Une vente de négoce dans cette ville (sim/actions.js sellCargo, ni reprise sur place ni sortie de l'entrepôt). sale :
+// { value (la vente, gang compris), profit (le bénéfice avant le gang), gang (partnerQuote) }.
+export function onPartnerSale(state, company, port, sale) {
+  if (!partnerCity(state, company, port)) return;
+  const P = ((company.partner ??= {})[port] ??= { deals: [], owed: 0, until: 0, min: 0, unit: 0, last: null, n: 0 });
+  const G = gangName(port), say = (step, text, extra = {}) => { if (company.human) (state.queuedNotes ??= []).push({ kind: 'partner', step, company: company.id, port, text, ...extra }); };
+  if (sale.gang?.kind === 'load') {
+    if (sale.value < P.min) {
+      say('small', `À ${portName(port)}, ${G} prend sa part, mais une cargaison de moins de ${money(P.min)} ne compte pas pour le partenariat.`);
+      return;
+    }
+    P.owed--;
+    if (P.owed > 0) { say('load', `À ${portName(port)}, ${G} garde ${money(sale.gang.taken)} : votre généreuse part, ${money(sale.gang.kept)}. Encore ${P.owed} cargaison${P.owed > 1 ? 's' : ''} avant le ${formatDate(P.until, true)}.`); return; }
+    P.owed = 0;
+    const star = partnerStar(state, company, port);
+    say('done', star ? `À ${portName(port)}, ${G} est satisfaite de son associé : le partenariat est fini.` : `À ${portName(port)}, ${G} est satisfaite de son associé : le partenariat est fini. Pas d'étoile de plus : elle ne fait pas monter au-delà de ✮${PARTNER.starCap} pour si peu.`);
+    return;
+  }
+  if (!(sale.profit > 0)) return;
+  P.deals = recentDeals(state, P);
+  if (sale.gang?.kind !== 'racket') {
+    P.deals.push({ t: state.t, value: Math.round(sale.value), profit: Math.round(sale.profit) });
+    if (P.deals.length === PARTNER.warn) say('warn', `Deux belles affaires à ${portName(port)}… On l'a remarqué chez ${G} : elle aime les gens qui réussissent. Et elle compte. Après ${PARTNER.free} ventes avec bénéfice ici en ${PARTNER.window} jours, la suivante sera pour elle : tout son bénéfice, puis ${nextLoads(state, P)} cargaisons vendues ici dont elle gardera ${pctOf(1 - partnerKeep(company, port))} du bénéfice.`);
+    return;
+  }
+  const seen = [...P.deals, { value: sale.value, profit: sale.profit }];
+  const avg = (k) => seen.reduce((a, d) => a + d[k], 0) / seen.length;
+  P.n = P.owed = nextLoads(state, P);
+  P.last = state.t; P.until = state.t + PARTNER.days * D; P.deals = [];
+  P.min = Math.round((avg('value') * PARTNER.loadMin) / 10000) * 10000;
+  P.unit = Math.round(avg('profit') / 10000) * 10000;
+  if (!company.human) { aiPartner(state, company, port); return; }
+  say('start', `« Désormais, nous sommes associés. » À ${portName(port)}, ${G} prend les ${money(sale.gang.taken)} de bénéfice de cette vente.`, { taken: sale.gang.taken });
+}
+// Payer pour en finir : le bénéfice attendu des cargaisons dues, sans étoile.
+export function payOffPartner(state, companyId, port) {
+  const company = state.companies[companyId], P = partnerOf(company, port), owed = owedOf(state, P);
+  if (!owed) return fail('Plus rien à régler avec ce gang.');
+  const cost = owed * P.unit;
+  if (company.cash < cost) return fail(`Il faut ${money(cost)} en caisse.`);
+  book(state, company, -cost, 'discret');
+  P.owed = 0;
+  return { ok: true, cost };
+}
+// Refuser : le gang n'oublie pas (sim/dark.js grudgeAt : risque de saisie à chaque escale ici).
+export function refusePartner(state, companyId, port) {
+  const company = state.companies[companyId], P = partnerOf(company, port);
+  if (!owedOf(state, P)) return fail('Plus rien à régler avec ce gang.');
+  P.owed = 0;
+  const until = (company.grudge ??= {})[port] = Math.max(company.grudge[port] || 0, state.t + PARTNER.grudgeDays * D);
+  return { ok: true, until };
+}
+// L'ordinateur : il paie s'il en a largement les moyens, sinon il refuse (et évite la ville tant que dure la rancune).
+function aiPartner(state, company, port) {
+  const st = partnerState(state, company, port);
+  if (st && company.cash >= st.cost * PARTNER.ai.payCash && payOffPartner(state, company.id, port).ok) return;
+  refusePartner(state, company.id, port);
+}
+// Chaque jour : les cargaisons pas livrées à temps valent la rancune du gang.
+function partnerDaily(state, c, notes) {
+  for (const [port, P] of Object.entries(c.partner || {})) {
+    if (!(P.owed > 0) || P.until > state.t) continue;
+    P.owed = 0;
+    if (!partnerCity(state, c, port)) continue; // embargo levé, ou déjà une rancune : rien de plus
+    const until = (c.grudge ??= {})[port] = state.t + PARTNER.grudgeDays * D;
+    if (c.human) notes.push({ kind: 'partner', step: 'late', company: c.id, port, text: `À ${portName(port)}, ${gangName(port)} n'a pas vu venir les cargaisons promises. Elle vous en veut jusqu'au ${formatDate(until, true)} : ${Math.round(DARK.grudgeSeize * 100)} % de risque de saisie à chaque escale ici.` });
+  }
+}
 
 // ---------- Activer vos contacts ----------
 // Déjà fait pendant cette escale ?
@@ -339,12 +477,13 @@ export function envelopeOnArrival(state, ship, port, notes) {
     say(`Le ${ship.name} rapporte l'enveloppe à ${gangName(E.from)} : rien de perdu, rien de gagné.`);
   }
 }
-// Chaque jour : prêts échus (rendus, en retard ou jamais), enveloppes en retard, missions trouvées échues.
+// Chaque jour : prêts échus (rendus, en retard ou jamais), enveloppes en retard, missions trouvées échues, partenariats échus.
 export function mafiaDaily(state, rng, notes) {
   for (const c of state.companies) {
     if (c.bankrupt) continue;
     const say = (text, extra = {}) => { if (c.human) notes.push({ kind: 'favour', company: c.id, text, ...extra }); };
     if (c.favours?.length) c.favours = c.favours.filter((f) => f.until > state.t);
+    partnerDaily(state, c, notes);
     for (const L of [...(c.mafiaLoans || [])]) {
       if (L.due > state.t) continue;
       const r = rng.next();

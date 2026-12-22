@@ -9,6 +9,12 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
+« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
+at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
+One click fills the tank (or battery, 🔋) here in cash at this port's price (`act.buyFuel`, pump sound), then sets that
+good's slider to the most the remaining cash pays (« Plein + cale pleine » when the full hold still fits, « Plein
+d'abord · cost » when nothing is left to buy in cash, the slider then stays). The title gives the tonnes and the cost.
+No chip with a full tank; greyed with the sum when the cash cannot pay the fill.
 The buy dialog (`buyDialog`) asks for the target destination (estimate, destination buyers' loan) on an always-open
 board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every importer this ship can reach, one row each
 with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
@@ -26,7 +32,9 @@ tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼
 words on the buy dialog's swing line
 (`trendTag` in `ui/intel.js`). Rival AIs and the captain at the helm still decide on `quoteSellAt` (arrival prices).
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
-already set (still editable); while that screen stays open and no departure is given, the loading ship
+already set (still editable), scrolled to that city's row with its « Cap sur … » card under it (owner's ask
+2026-12-21; until v0.060 the tab opened at its top or where it was last left, the card out of sight; see
+`departTab` in [01](01-architecture.md)); while that screen stays open and no departure is given, the loading ship
 counts as awaiting orders, so auto-pause time does not restart (`app.tradeHold` in `main.js`).
 
 ## Buying (`buyCargo(state, ctx, shipId, good, qty, finance?)`)
@@ -49,6 +57,17 @@ saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds
 fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
+
+**The gang's share in an embargoed gang city** (owner's picks 2026-12-21, `partnerQuote` in `sim/mafia.js`, rules in
+[11](11-grey-black-trade.md) « The partnership »): `quoteSale` returns `gang` { kind 'racket' | 'load', taken, kept } and
+its `net` and `profit` are what the company keeps; `sellCargo` books the whole sale as `negoce` and the gang's share as
+`discret`, stamps the ship on the whole value and passes the sale to `onPartnerSale` (not a buy-back, not out of the
+warehouse). Every estimate of a sale there takes the share off: the outlets and destination rows of the Trade tab, the
+slider and the buy window (`partnerCut`), the standing orders, the AI's trade options and `bestOutlet`. A tag
+« 🕴 pour le gang » or « 🕴 associé » (`partnerTag` in `ui/mafia.js`) sits on the buy window's destination rows, the best
+destination of each buy card and the slider, the outlets and the Set sail list (trade cargo aboard); the sale card and the
+sale report window say the share in a line (`gangCutLine`), or the count of sales the gang has seen (`partnerLine`), in a
+frame in the Mafia's colours (`.mafia-line`, owner's ask 2026-12-22).
 
 **Buy-back at the loading port** (owner's pick, v0.022): cargo sold in the port where it was loaded
 (`cargo.boughtAt`, the last port that filled the hold) is taken back at no more than what was paid for the goods
@@ -123,8 +142,9 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   `main.js`; the effect resumes where it was when the column is redrawn.
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
-  The holder of the record « L'ami des villes » sees every tender one day before the others (`tenderAhead` = home lead
-  + `PERKS.tenderDays`, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
+  (`tenderAhead` = the home lead). The holder of the record « L'ami des villes » is paid `PERKS.tenderPay` (10 %) more on
+  the share of a sale that goes into a tender (`tenderPayK` in `quoteSale`, owner's pick 2026-12-20; a one-day lead
+  before, [15](15-victories-honours.md)); each company with a lead gets its private note the day it sees
   the tender, once (`t.told`). The record « Tout ce qui flotte » shows price trends (▲ ▼) on every trade line and in
   Markets → Goods (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its

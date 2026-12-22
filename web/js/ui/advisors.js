@@ -17,8 +17,8 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { SEAS } from '../sim/regions.js';
-import { RECORD_IDS } from '../sim/honours.js';
+import { TAKEOVER } from '../sim/takeover.js';
+import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
@@ -30,19 +30,22 @@ const months = (days) => Math.round(days / 365 * 12);
 // seulement le filet de l'en-tête du panneau (= --vic-line).
 const PATH_LINE = { riche: '#2c7a4b', domination: '#b8392f', reputation: '#c9921f', legend: '#2459b3', shadow: '#5b3a8c' };
 export const ADVISOR_INFO = {
+  // Max Mako, le courtier des années 80 : « Seul maître à bord » depuis le 2026-12-21 (choix du propriétaire : « la
+  // domination, c'est surtout racheter et les actionnaires »), « Le plus riche » avant.
   max: {
-    name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · devenir le plus riche',
-    line: 'Le seul score qui compte : le compte en banque.',
-    greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
+    name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · seul maître à bord',
+    line: 'Tout s\'achète, capitaine. Surtout un concurrent.',
+    greet: 'Écoutez-moi bien, capitaine. Vos concurrents sont à vendre, ils ne le savent pas encore. On grossit, on promet des rachats à vos actionnaires, et on fait nos courses !',
   },
   // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
   // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
   // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
-  // grand compliment.
+  // grand compliment. Conseillère générale depuis le 2026-12-21 (« elle en sait plus sur tout ») : « Le plus riche », la
+  // conseillère par défaut, et la visite guidée.
   petruta: {
-    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · dominer les mers',
-    line: 'Une mer ne s\'achète pas. Elle se tient.',
-    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu toutes les mers. Elles obéissent à ceux qui y passent chargés.',
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · devenir le plus riche',
+    line: 'Le port voit tout. Les comptes aussi.',
+    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu couler des compagnies plus grosses que la vôtre. Toujours la même chose : la dette.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
@@ -70,12 +73,12 @@ const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon)
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
-  domination: `${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
+  domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
-  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
+  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
-const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
+const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
 const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, style: { '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
 // Icône lisse du rail (style des icônes du jeu, grille de 64).
@@ -203,7 +206,7 @@ function skip(app) {
 function start(app, line) {
   if (!box) buildBox(app);
   if (line.leader) return startLeader(app, line);
-  const id = line.advisor || app.company()?.advisor?.id || 'max', I = ADVISOR_INFO[id];
+  const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
   cur = { id, company: line.company ?? null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
@@ -365,7 +368,7 @@ export function updateAdvisorRail(app) {
   }
   b.querySelector('.rail-dot').hidden = !A.unread;
   const name = ADVISOR_INFO[A.id].name;
-  const label = A.id === 'grace' ? `Votre conseillère : ${name}` : `Votre conseiller : ${name}`;
+  const label = A.id === 'grace' || A.id === 'petruta' ? `Votre conseillère : ${name}` : `Votre conseiller : ${name}`;
   if (b.dataset.label !== label) { b.dataset.label = label; b.title = label; }
 }
 
@@ -433,14 +436,15 @@ export function advisorPanel(app) {
   };
 }
 
-// ---------- Visite guidée : Max la présente de bout en bout ----------
-// Choix du propriétaire 2026-12-12 (« la visite guidée devrait être avec Max dès la première minute ») : sa carte dans le mot
-// d'accueil (main.js), puis son portrait et son nom à gauche de chaque bulle (ui/guide.js), même après le choix d'un autre
-// conseiller : c'est lui qui fait visiter.
-export const guideFace = () => h('div.guide-face', [advisorPortrait('max', 56), h('span', { 'data-no-tr': '' }, ADVISOR_INFO.max.name)]);
+// ---------- Visite guidée : Petruța la présente de bout en bout ----------
+// Choix du propriétaire 2026-12-12 (« la visite guidée devrait être avec Max dès la première minute »), puis 2026-12-21 :
+// la conseillère générale la présente (Petruța, conseillère par défaut). Sa carte dans le mot d'accueil (main.js), puis son
+// portrait et son nom à gauche de chaque bulle (ui/guide.js), même après le choix d'un autre conseiller : c'est elle qui
+// fait visiter.
+export const guideFace = () => h('div.guide-face', [advisorPortrait('petruta', 56), h('span', { 'data-no-tr': '' }, ADVISOR_INFO.petruta.name)]);
 export function guideWelcome() {
-  return h('div.guide-advisor.guide-welcome', [advisorPortrait('max', 64), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.max.name), h('span', ', votre conseiller'), h('br'),
-    h('span', '« Bienvenue à bord, capitaine ! Je vous montre les premiers gestes, au moment où ils servent. Suivez-moi : l\'argent n\'attend pas ! »')])]);
+  return h('div.guide-advisor.guide-welcome', [advisorPortrait('petruta', 64), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.petruta.name), h('span', ', votre conseillère'), h('br'),
+    h('span', '« Petruța. Capitainerie de Constanța. … Je vous montre les premiers gestes. Quand ils servent. Suivez-moi. »')])]);
 }
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.

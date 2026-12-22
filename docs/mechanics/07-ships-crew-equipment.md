@@ -1,10 +1,10 @@
 # 07 · Ships, fleet, crew, equipment
 
-Files: `data/ships.js` (`SHIP_TYPES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
+Files: `data/ships.js` (`SHIP_TYPES`, `SHIP_CATEGORIES`, `CREW_LEVELS`, `CREW_DAY_COST`, `SHIP_NAMES`, `SURVEY`), `data/names.js` (names by language),
 `game.refreshUsedMarket/makeListing/deliverOrder`, `actions.buyUsedShip/orderNewShip/sellShip/
 layUp/reactivate/setCrew/repair/survey/renameShip`, yard surveys `sim/survey.js`, `sim/crew.js`, crew advice `sim/advice.js`, `sim/equipment.js`, `data/equipment.js`, Chantier tab helpers `ui/gear.js`, equipment pictures `web/img/equipement/` (`tools/icons/equipment.mjs`),
 `data/sanctions.js` (`CONCEALMENT`), technology race `data/tech.js`, `sim/tech.js`, `ui/tech.js`. Ship sheet UI:
-`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`, what a ship type can carry `ui/cargolist.js`.
+`ui/panel-ship.js`, radar card `ui/radar.js`, pros and cons `ui/shiproles.js`, what a ship type can carry `ui/cargolist.js`, the broker alert's menu `ui/alertmenu.js`.
 
 Names (`pickShipName(state, rng, flag)` in `core.js`): a name carried by no ship and no broker listing, from the pool
 of the owner's flag language (`SHIP_NAME_POOLS`: French, English, Spanish, Portuguese, Dutch/German/Polish, Russian,
@@ -71,11 +71,21 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
 - **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
-  `BROKER_ALERTS_MAX` 6): a model plus an optional maximum price. When the weekly refresh adds matching listings, a
+  `BROKER_ALERTS_MAX` 6): a model (`{type}`) or a whole category (`{cat}`, a key of `SHIP_CATEGORIES`, « Tous les
+  pétroliers », owner's ask 2026-12-21) plus an optional maximum price. When the weekly refresh adds matching listings, a
   `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
   [01](01-architecture.md)) with **Voir l'annonce**, which opens the Occasion tab on the listing (`focus: listing-<id>`);
   with that scene turned off (its checkbox or ☰ → Scènes) it toasts "Alerte courtier : …" with **Voir**. A « 🔔 Alerte » chip at the top of the Occasion tab opens the form (new-player review
   2026-11-30); alerts already set stay in view as chips; matching cards come first with a "🔔 votre alerte" tag.
+  **The alert's menu** (`alertPicker` in `ui/alertmenu.js`, owner's pick 2026-12-21, mock-up B, replaced a plain list of
+  the 22 models by new-ship price): a button shows the choice (the model's picture and name, or « Tous les … »); it opens,
+  under the form and as wide as it, the six categories on the left (the words of the Neuf tags, `SHIP_TYPES[…].category`,
+  with their number of models) and on the right that category's models from smallest to biggest by `dwt` (the tonnes,
+  first figure of every broker card), each with its picture in the grey of the listings (`LISTING_COLOR`), its tonnes,
+  « · N dans votre flotte » when the company already owns some (`shipsOf`, owner's ask 2026-12-21) and how many are for
+  sale now (or « aucun »). The first row, « Tous les … » with the category's tonnage range, sets the alert
+  on the whole category. Open state, shown category and choice live in `app.form` (`alertMenu`, `alertCat`, `alertPick`);
+  a click elsewhere or Échap closes it without closing the panel.
 - **Abordables / Tous** (`app.form.brokerAll`): the Occasion tab shows by default only what cash plus credit can buy
   (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
   subtitle for the tooltip of the cash and credit line.
@@ -84,7 +94,7 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
   pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
   2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
-  under the bubble, the tab's two hint lines (cash and credit, head-office costs) and on Occasion the filters (Abordables,
+  under the bubble, the tab's two hint lines (cash and credit, large-fleet costs) and on Occasion the filters (Abordables,
   Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`
   of `pixelship.js`; the inspect window, Neuf, Vendre, the ship sheet and the quay scenes keep their own pictures), and
@@ -144,9 +154,9 @@ with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNew
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
-Past twelve ships a company pays head-office costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
+Past twelve ships a company pays large-fleet costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
 that says where the fleet stands (`fleetHint` in `ui/fleetcost.js`), and once the next ship would be the 13th or more
-the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de siège par mois »
+the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de grande flotte par mois »
 (`fleetFee`, under the loan line when there is one). The cards of the list do not repeat it.
 
 ## New builds (`YARDS`, `orderNewShip`)
@@ -282,7 +292,7 @@ dans les petits ports". The virtuous AI orders electric ships (with the economy 
 (2034).
 
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
-step and next year's (the code shows several if a year has more), gains and catches in words, a line on the « dernier cri » trust bonus, figures on hover; "Voir les navires neufs" opens the Neuf tab). The Neuf
+step and next year's (the code shows several if a year has more), gains and catches in words, a line on the « dernier cri » trust bonus, figures on hover; "Voir les navires neufs" opens the Neuf tab; the 1 January ceremony of a parade year has no such button, [15](15-victories-honours.md)). The Neuf
 tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
 warning in red), then the yards; cards and the order window show the generation's real figures
 and its pros (`shipRoles` with `ship`: burns less, faster, refuels itself, repairs itself, enlarged holds, shallow
@@ -321,7 +331,9 @@ the right side, owner's ask), in open water at sea, so the picture follows the s
 the sea runs to the camera's horizon (owner's ask: nothing floats). Electric ships rest on the water at the quay; at sea
 the hydrofoil is the one hull lifted on purpose (steel struts into the water, spray, shadow, no mirrored hull, lift ×1.6
 `LIFT_EX` so it reads) and the hovercraft sits on its skirt in a spray ring. Drawn in finer pixels than the side view (owner's pick 2026-12-14: the diagonal keeps the pixel look). The company
-shows on the funnel (colour, band, emblem); the hull name stays on the side view (unreadable at that angle).
+shows on the funnel (colour, band, emblem); the hull name stays on the side view (unreadable at that angle). The picture is drawn off the page (`ui/shipbow-worker.js`), so the tab opens at once on the side view; while the bow view is drawn, a harbour mist (`ui/shipmist.js`) creeps in from the bow end, the view changes under it, and it
+clears onto the bow view, quay first, in a little under 3 s. It only plays when the picture is not ready yet (a ship's first opening, or after its look changes: docked
+or at sea, laden or empty, a tenth of wear); otherwise the bow view shows at once.
 
 **Future goods and contracts** (owner's design: new goods reserved for newer ships, better paid). Eight goods arrive
 one every nine months, on the 1st of their month (`future: 'YYYY-MM'` in `data/goods.js`, one per hold family; owner's
@@ -337,7 +349,9 @@ each good once (`state.goodsOpen`; a loaded save starts with the goods already t
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets → Goods shows them on their own shelf,
 « Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panels.js`,
 where the film's « Marchés » button leads); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
-time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Their drawings, and the
+time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Six of
+the eight carried on real voyages take the record « Tout l'avenir à bord » (counts as two; its holder's contracts of the
+future pay 20 % more), see [15](15-victories-honours.md). Their drawings, and the
 rigid sail ⛵ and electric ⚡ step icons (also the Électrique build option), are in `tools/icons/more.mjs` (owner's OK
 on samples, 2026-11-28); the emoji were picked so the system fallback still makes sense.
 
@@ -436,6 +450,7 @@ rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer
 defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
 (`listingLogbook`); broker cards give the count and repair estimate (`listingLine`). The fuel pump (`ui/pump.js`) pops up from
 the fuel tile in port (`openPump`); in Escale it is the slim pump (tank, one-row display, fill chips, one advice line).
+The Trade tab fills the tank too, before a purchase (« ⛽ Plein + max comptant », [06](06-trade-tenders-finance.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
 `SEAWORTHY` from `insurance.js`).
 
@@ -524,7 +539,7 @@ auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
 | Skill | Effect per rank |
 |---|---|
-| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.wire`): the crew puts up razor wire itself (`crewWire`, `wired` / `crewWired` in `sim/equipment.js`: the barbelés' boarding defence, nothing more if the anti-piracy protection is fitted; « barbelés posés » on the crew line of the Chantier tab and in the battle report); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`); the first thing compared in a crew brawl on the quay (`sim/brawl.js`, [09](09-sea-risks.md)) |
+| combat | +0.6 piracy defence (boarding and fight); rank 2 (`FIGHTERS.watch`): armed lookouts spot pirates from afar, + `FIGHTERS.look` 2 in the approach phase on every voyage (`lookout`, [09](09-sea-risks.md)), on top of the anti-piracy protection and hired guards; counted in the ship's defence figure (`defence` in `sim/equipment.js`), « vigies +2 à l'approche » on the crew line of the Chantier tab, 🔭 on the departure's pirate line and « 🔭 Vigies de vos combattants » in the battle report (owner's pick 2026-12-21: they replace the razor wire the crew used to put up, gone with the separate wire item in v0.043; that wire only helped ships without the protection); rank 3: each repelled attack earns an insurers' bonus = `FIGHTERS.reward` 60 % of a looting (40–140 k × size, `repelBounty`, [09](09-sea-risks.md)), owner's pick 2026-12-05 ("insurers never pay the whole risk avoided"), only if the ship is insured (owner's call 2026-12-05: a plan with hull cover and seaworthy at departure, `coverage`); the first thing compared in a crew brawl on the quay (`sim/brawl.js`, [09](09-sea-risks.md)) |
 | entretien | hull and deck wear −`CREW_CARE.wear` 6 % (`skillWear(ship, part)`; owner's pick 2026-12-19: engines are the Mécaniciens' part); from rank 1, advice on repairs (below); rank 3: every repair done in `FAST_REPAIR_HOURS` 12 h (`fastRepair`, applied in `eco.repairCost`, so also to the repair part of a detention, the AI's repairs and standing orders) and the crew fixes one minor deck defect every `DEFECT.crewDays` 14 days, free, at sea or in port, 🏛 first (`onboardFix`) |
 | mecanique | speed +`CREW_CARE.speed` 1.25 % at the same setting (1.5 % before 2026-12-19: the owner's slight nerf when they took the engine wear); engine wear −`CREW_CARE.wear` 6 %; they fix nothing; from rank 1, advice on refuelling (below); rank 3: a tick « Plein complet automatique au départ quand c'est une bonne affaire » (`ship.fuelDeal`, off by default, `act.setFuelDeal`; `fuelDealOpen` / `fuelDealOn`) |
 | contrebande | customs detection −12 % |
@@ -700,6 +715,10 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- Side view to bow view (owner's pick 2026-12-21): the Escale and Chantier tabs opened slowly because the bow picture
+  froze the page while it was drawn; it is now drawn in the background and a harbour mist hides the wait (picked over a
+  plain dither sweep and a PowerPoint-style morph, « it feels more that it's being compressed like a sheet of paper »),
+  slow on purpose (« apply the mist slowly and uncover it at a slower pace »).
 - Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
   (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
   its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6
@@ -712,3 +731,7 @@ above say how the code does it). Keep them up to date with the code like the res
   mecanicien seems fair »): each crew looks after its part. Spécialistes de l'entretien: hull and deck wear −6 % per rank,
   and at rank 3 they fix a light deck defect themselves (« slower than a port, but for free »). Mécaniciens experts:
   engine wear −6 % per rank, speed +1.25 % per rank (was 1.5 %; « 1.25? from 1.5 to 1 is a 30% nerf »), and they never fix anything.
+- Combattants at rank 2 (owner's pick 2026-12-21, « Lookouts: +2 at the approach »): armed lookouts add 2 to the approach
+  phase on every voyage, on top of the protection and hired guards, so the level never goes to waste. They replace the
+  razor wire the crew used to put up, which pointed to an item gone since v0.043 and added nothing once the protection
+  was fitted. Levels 1 (+0.6 per level) and 3 (insurers' bonus) unchanged. Not balance-tested.

@@ -3,7 +3,7 @@
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { SHIP_TYPES, CREW_LEVELS, SURVEY } from '../data/ships.js';
+import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
@@ -16,22 +16,21 @@ import { taintShip, isEmbargoed } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { contractK, yardK as yardTimeK } from './perks.js';
+import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { speedMod, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
-import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText } from './ice.js';
-import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid } from './honours.js';
-import { onSeaTrip } from './seas.js';
+import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
+import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
-import { SHADY_PORTS } from '../data/sanctions.js';
+import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num } from './format.js';
 import { DEPOT } from '../data/depot.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
-import { dropWait } from './mafia.js';
+import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { icebergShip } from '../data/eggs.js';
 import { syncCondition, handlingK } from './defects.js';
 
@@ -193,7 +192,13 @@ export function planVoyage(state, ctx, ship, to, speed) {
   if (bannedUntil(company, PORTS[to].flag) > state.t) {
     return { error: `${FLAGS[PORTS[to].flag].name} interdit ses ports à votre compagnie jusqu'au ${formatDate(bannedUntil(company, PORTS[to].flag))} (pollution).` };
   }
-  if (!drop && closedPort(company, to)) return { error: `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
+  // Liste noire : les pays qui appliquent les sanctions saisiraient le navire. Le méfait « Briseur d'embargo » y fait entrer un
+  // navire tous les PERKS.passDays jours (sim/perks.js, choix du propriétaire 2026-12-20) ; le passage se prend au départ (launch).
+  const closedPass = !drop && closedPort(company, to);
+  if (closedPass && !closedPassReady(state, company)) {
+    const at = closedPassAt(state, company);
+    return { error: at != null ? `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée. Prochain passage du « Briseur d'embargo » le ${formatDate(at)}.` : `Liste noire : ${FLAGS[PORTS[to].flag].name} saisirait le navire à son arrivée.` };
+  }
   // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
   if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(company, to) };
   if (ship.cargo) {
@@ -220,6 +225,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   });
   const res = {
     get route() { return ctx.route(from, to, closed); },
+    closedPass, // entre dans un port fermé par la liste noire, avec le passage du « Briseur d'embargo »
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
     fees: est.fees - eco.portFee(T, to) + (drop ? 0 : eco.shipPortFee(ship, to, state)), // droits réduits par des logisticiens au niveau 3, par un haut fait ou un record (sim/perks.js)
@@ -229,9 +235,9 @@ export function planVoyage(state, ctx, ship, to, speed) {
   // et départ d'un port pris (escorte d'un brise-glace, payée au départ).
   if (isSeasonal(to)) {
     const risk = iceRisk(state, to, res.eta, ship);
-    if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship, state); res.iceText = forecastText(state, to, ship); }
+    if (risk > 0) { res.iceRisk = risk; res.iceFee = escortFee(ship); res.iceText = forecastText(state, to, ship); }
   }
-  if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship, state); // 0 : gratuite (record « Le brise-glace »)
+  if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship);
   if (isElectric(ship)) electricLimits(ship, to, res);
   else if (needFuel > T.tank) {
     res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
@@ -291,6 +297,10 @@ function launch(state, ctx, ship, plan) {
     book(state, company, -fee, 'ports', ship);
     shipLog(state, ship, `Péage du ${CANAL_NAMES[c]} : ${money(fee)}`);
   }
+  if (p.closedPass) { // « Briseur d'embargo » : le passage du mois est pris
+    company.closedPass = state.t;
+    shipLog(state, ship, `Passage du « Briseur d'embargo » : entrée admise à ${portName(plan.to)} malgré la liste noire`);
+  }
   if (p.escortOut != null) { // port pris par les glaces : un brise-glace ouvre le chenal
     if (p.escortOut) book(state, company, -p.escortOut, 'ports', ship);
     shipLog(state, ship, `Escorte d'un brise-glace pour sortir de ${portName(ship.port)} : ${escortText(ship, state, p.escortOut)}`);
@@ -314,6 +324,7 @@ function launch(state, ctx, ship, plan) {
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
+    ...(polarFree(state, ship) ? { polar: true } : {}), // « Maître du Nord » au départ : le passage du Nord-Est reste libre jusqu'à l'arrivée
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
   const st = shipTrack(state, ship), ctr = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
@@ -322,7 +333,8 @@ function launch(state, ctx, ship, plan) {
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
     good: ship.dark ? null : ship.cargo?.good || null, rev: null,
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
-    fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (part solide des records)
+    fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (ce qui compte pour les records)
+    qty: ship.cargo?.qty || 0, // tonnes à bord (record « Tout l'avenir à bord »)
     ...(ship.contraband ? { colis: true } : {}), // un colis discret caché à bord : pour les conseillers, un voyage qui rapporte
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
@@ -428,7 +440,6 @@ export function checkContract(state, ctx, ship, contract) {
     ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
     : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
   if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
-  if (refusal?.kind === 'region') return `Affaire gardée à ${state.companies[refusal.by]?.name ?? '?'}, maître de la mer, jusqu'au ${formatDate(refusal.until)}.`;
   // Le réseau de l'ombre : dans les ports louches, on ne demande pas sa réputation à une compagnie de la liste noire.
   const grey = company.blacklisted && SHADY_PORTS.includes(contract.from);
   if (refusal?.kind === 'exigence' && !grey) return `${refusal.name} ne travaille qu'avec des armateurs réputés (${refusal.rep} exigée) ou avec ses partenaires fidèles.`;
@@ -450,6 +461,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   if (p.error) return fail(p.error);
   const hold = eco.holdFor(ship.type, c.good);
   c.takenBy = ship.id;
+  onPortDeal(companyOf(state, ship), ship.port); // « Toutes les escales » : un contrat signé ici
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
   if (c.charity?.leg) c.deadline = state.t + c.charity.leg; // aide d'urgence : le délai court à partir de la signature
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
@@ -573,6 +585,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   taintShip(state, ship, ship.port, q.total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat de ${num(qty)} t de ${GOODS[good].name.toLowerCase()} à ${portName(ship.port)} (${money(q.total)})`);
+  onPortDeal(companyOf(state, ship), ship.port); // « Toutes les escales » : une cargaison achetée ici
   return { ok: true, qty, total: q.total, lot: q.lot };
 }
 
@@ -620,7 +633,8 @@ export function quoteSale(state, ship) {
   const fl = ship.cargo.floor;
   if (fl && fl.port === ship.port && state.t <= fl.until && fl.unit * marketQty > q.total) q = { ...q, avg: fl.unit, total: fl.unit * marketQty, guaranteed: true };
   // Premier choix : la marchandise phare achetée au port d'attache se paie plus cher (marché comme appel d'offres).
-  let total = (q.total + (share ? share.qty * share.tender.unit : 0)) * (1 + (ship.cargo.grade || 0));
+  // Record « L'ami des villes » : la part livrée à l'appel d'offres payée PERKS.tenderPay de plus (sim/perks.js).
+  let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + (ship.cargo.grade || 0));
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
   const paid = Math.max(0, ship.cargo.cost - handling); // la marchandise seule, sans la manutention de l'achat
   if (buyBack && total > paid) total = paid;
@@ -629,10 +643,14 @@ export function quoteSale(state, ship) {
   const loan = ship.cargo.loan;
   const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
   const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
+  // Le partenariat du gang de la ville (sim/mafia.js PARTNER) : sa part du bénéfice, prise sur la vente. `net` et `profit`
+  // sont ce qui reste à la compagnie ; gang.taken : ce qu'il garde.
+  const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - interest - fee);
+  const taken = gang?.taken || 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
+    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
-    profit: net - ship.cargo.cost - interest - fee, possible: eco.portHandles(ship.port, ship.cargo.hold),
+    profit: net - ship.cargo.cost - interest - fee - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
     dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
@@ -650,7 +668,9 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.dubious && q.dubious.risk > 0 && !checked) return fail('Marchandise aux papiers réécrits : la vente passe par la douane, à décider sur la fiche du navire.');
   const company = companyOf(state, ship);
   if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
-  book(state, company, q.net, 'negoce', ship);
+  const taken = q.gang?.taken || 0, value = q.net + taken; // la vente entière ; la part du gang sort en affaires discrètes
+  book(state, company, value, 'negoce', ship);
+  if (taken) book(state, company, -taken, 'discret', ship);
   if (q.tender) deliverTender(state, ship, q.tender);
   // Reprise au port de chargement : ni bon point du prêteur, ni voyage, ni haut fait (sinon on les gagnerait
   // à quai, en achetant et revendant sur place).
@@ -661,18 +681,20 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (tr && tr.rev == null && tr.to === ship.port) {
     tr.rev = Math.round(q.net - (ship.cargo.cost || 0)); // marge du négoce
     if (verdict?.step) tr.verdict = verdict.step;
-    if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(company, tr.rev - (tr.cost || 0));
-    onTripPaid(company, tr); // part solide des records
-    onSeaTrip(state, company, ship, tr); // ses tonnes dans les mers du départ et de l'arrivée (sim/seas.js)
+    if (!isEmbargoed(ship.port) && !isEmbargoed(ship.cargo.boughtAt)) onVoyageProfit(state, company, tr, ship);
+    onTripPaid(company, tr, ship); // ce qui compte pour les records
   }
-  taintShip(state, ship, ship.port, q.net);
-  if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
+  taintShip(state, ship, ship.port, value);
+  if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
+  if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
+  onPortDeal(company, ship.port); // « Toutes les escales » : une cargaison vendue ici
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
     : verdict?.step
       ? `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))} (${VERDICT.names[verdict.step - 1].toLowerCase()})`
       : `Vente de ${num(ship.cargo.qty)} t de ${what} à ${portName(ship.port)} : ${q.profit >= 0 ? 'bénéfice' : 'perte'} de ${money(Math.abs(q.profit))}`);
+  if (taken) shipLog(state, ship, `Part de ${gangName(ship.port)} à ${portName(ship.port)} : ${money(taken)}`);
   const hours = eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type);
   ship.cargo = null;
   startBusy(state, ship, 'déchargement', hours);
@@ -806,15 +828,18 @@ export function yardsFor(company) {
 export const homeYard = (company) => nationalYard(company) || Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)
   || Object.keys(YARDS).reduce((a, b) => (YARDS[b].factor < YARDS[a].factor ? b : a));
 
-// Alertes du courtier : un modèle, un prix maximum facultatif. Prévenu dès qu'une annonce correspond
-// (game.refreshUsedMarket), le joueur ouvre le courtier sur ce navire.
+// Alertes du courtier : un modèle ({ type }) ou toute une catégorie ({ cat }, « Tous les pétroliers », choix du
+// propriétaire 2026-12-21), un prix maximum facultatif. Prévenu dès qu'une annonce correspond (game.refreshUsedMarket),
+// le joueur ouvre le courtier sur ce navire.
 export const BROKER_ALERTS_MAX = 6;
-export const matchesAlert = (a, l) => l.type === a.type && (!a.max || l.price <= a.max);
-export function addBrokerAlert(state, companyId, typeId, max = null) {
+export const matchesAlert = (a, l) => (a.cat ? SHIP_TYPES[l.type].category === a.cat : l.type === a.type) && (!a.max || l.price <= a.max);
+// pick : un modèle (clé de SHIP_TYPES) ou une catégorie (clé de SHIP_CATEGORIES).
+export function addBrokerAlert(state, companyId, pick, max = null) {
   const company = state.companies[companyId];
-  if (!SHIP_TYPES[typeId]) return fail('Modèle inconnu.');
+  const what = SHIP_TYPES[pick] ? { type: pick } : SHIP_CATEGORIES[pick] ? { cat: pick } : null;
+  if (!what) return fail('Modèle inconnu.');
   if (company.brokerAlerts.length >= BROKER_ALERTS_MAX) return fail(`${BROKER_ALERTS_MAX} alertes au plus.`);
-  company.brokerAlerts.push({ type: typeId, max: max > 0 ? Math.round(max) : null });
+  company.brokerAlerts.push({ ...what, max: max > 0 ? Math.round(max) : null });
   return { ok: true };
 }
 export function removeBrokerAlert(state, companyId, index) {

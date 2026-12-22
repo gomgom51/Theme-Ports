@@ -1,6 +1,6 @@
 // Interface des affaires noires (proposition, saisies) et lignes de risque associées.
 // Tous les risques sont dits avant la décision : douane, confiscation, infamie, refus.
-import { portName, shipById, repCap, infamyTotal } from '../sim/core.js';
+import { portName, shipById, repCap, infamyTotal, shadowRateAt, SHADOW_LENDER, SHADOW_BANK } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
 import { DARK, VIP, bailOf, darkFine, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, jobLv, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -12,7 +12,6 @@ import { flagEl } from './flags.js';
 import { cargoSteps } from '../sim/shady.js';
 import { crewHint, justWarn, parcelAboardLine } from './risk.js';
 import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
-import { crownedByBlacklist } from '../sim/victory.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
@@ -20,7 +19,7 @@ import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { BIG_KINDS, bigDetect, bigJob, bigReady } from '../sim/bigjob.js';
 import { MAFIA, starAt } from '../sim/mafia.js';
-import { gangCard } from './mafia.js';
+import { gangCard, partnerLine } from './mafia.js';
 import { starEl } from './mafiastar.js';
 
 
@@ -121,7 +120,6 @@ export async function takeDialog(app, ship, j) {
   const vip = j.kind === 'vip';
   // Déjà connue (infamie publique) : l'infamie compte tout de suite ; sinon elle va au dossier secret (sim/shadow.js),
   // qui sort de lui-même si l'affaire fait franchir la ligne de la liste noire.
-  const crowned = crownedByBlacklist(state, company); // un concurrent qui gagnerait si l'on passait sur la liste noire
   const line = crossesLine(company, K.infamy), known = (company.infamy || 0) > 0 || line, file = (company.secretInfamy || 0) + K.infamy;
   const cap = repCap({ ...company, infamy: (line ? infamyTotal(company) : company.infamy || 0) + K.infamy });
   const capOut = repCap({ ...company, infamy: infamyTotal(company) + K.infamy + DARK.caughtInfamy }); // si la douane trouve
@@ -142,11 +140,10 @@ export async function takeDialog(app, ship, j) {
     !late ? h('p', `En retard : plus de paie et une mission effacée vers l'étoile suivante, mais ${gangName(j.from)} passe l'éponge (✮${MAFIA.board} et plus : pas de rancune).`) : h('p', `En retard : plus de paie, une mission effacée, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
     line
       ? h('p.warn-text', shadowCreditFull(state, company)
-        ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (première sur la liste, la banque de l'ombre vous prêterait tout son crédit, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
-        : `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête deux fois moins, 15 points plus cher), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
+        ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (Ennemi public numéro un, la banque de l'ombre vous prêterait ${pctOf(SHADOW_BANK.full)} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
+        : `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête ${pctOf(SHADOW_BANK.credit)} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
       : !vip && crossesLine(company, K.infamy + DARK.caughtInfamy) ? h('p.warn-text', `⛔ Si la douane trouve la cargaison, l'infamie gagnerait encore ${DARK.caughtInfamy} points et ferait entrer votre compagnie sur la liste noire internationale (à ${BLACKLIST.infamy}).`) : null,
     line ? h('p.small.muted', 'Sur la liste noire, on sort aussi du jeu des rachats : personne ne peut plus vous racheter, et vous ne rachetez plus personne.') : null,
-    line && crowned ? h('p.warn-text', `⚠ ${crowned.name} a éliminé tous vos autres concurrents en règle : si vous entrez sur la liste noire, la victoire « Seul maître à bord » est à lui.`) : null,
     justWarn(company),
     h('p.hint', 'La laisser ne coûte rien : elle reste au tableau jusqu\'à la suivante.'),
   ])]);
@@ -196,6 +193,7 @@ export function boardLines(state, company, port, { compact = false } = {}) {
   return [gangCard(state, company, port, [
     lv >= MAFIA.board && !compact ? h('p.small.mafia-dim', 'Leur tableau ne se lit qu\'à quai : amenez un navire aux cales vides.') : null,
     rivalLine(state, company, port),
+    compact ? null : partnerLine(state, company, port), // le partenariat : les ventes vues, ou les cargaisons dues (sim/mafia.js PARTNER)
   ], { compact })];
 }
 

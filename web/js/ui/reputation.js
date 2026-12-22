@@ -5,7 +5,7 @@
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
 import { h, num, num1, numMax1, pct, pctOf, bar, fold } from './dom.js';
 import { standingCauses } from './standing.js';
-import { standing, interestRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
+import { standing, interestRate, shadowRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
 import { trustTarget } from '../sim/trust.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
@@ -28,6 +28,7 @@ export function standingEffects(company) {
   return {
     T, V,
     rate, rate100: rate - ((100 - T) / 100) * 0.06, // la confiance enlève jusqu'à 6 points au taux
+    shadow: shadowRate(company) != null, // l'ombre prête sans regarder la confiance (sim/core.js shadowRate)
     premium: Math.floor(T), // contrats dont l'exigence de confiance est à votre portée
     takeoverK: company.blacklisted ? null : repShield(Math.min(T, V)), // points de chance retirés à un acheteur (sim/takeover.js, takeoverOdds)
     imagePay: IMAGE_CLIENTS.length ? imageFactor(company, IMAGE_CLIENTS[0]) : 1,
@@ -58,7 +59,7 @@ export function trustEffects(company, state) {
   const T = trustTarget(state, company);
   return [
     ['Cible', num(Math.floor(T.value)), vsMarket(T.known ? T.rivals : null).label],
-    ['Taux du crédit', `${rate1(e.rate)}`, `${rate1(e.rate100)} à 100`],
+    ['Taux du crédit', `${rate1(e.rate)}`, e.shadow ? 'l\'ombre ne regarde pas la confiance' : `${rate1(e.rate100)} à 100`],
     ['Contrats accessibles', `jusqu'à ${e.premium}`, 'de confiance exigée'],
     e.takeoverK != null ? ['Rachat', `−${num(Math.round(e.takeoverK * 100))} points`, 'de chance pour un acheteur'] : null,
   ].filter(Boolean);
@@ -120,7 +121,7 @@ const li = (text, mine = null) => h('li', [h('span', text), mine ? ' ' : null, m
 function scoreCard(icon, name, question, value, cap, intro, brings, up, down, extra = null) {
   return h('div.rep-card', [
     h('div.rep-card-head', [h('span.codex-icon', { class: icon === '★' ? 'star' : '' }, icon), h('div.grow', [h('b', name), h('div.small.muted', question)]),
-      value != null ? h('b.rep-value', `${num(value)}/100`) : null]),
+      value != null ? h('b.rep-value', `${num(value)}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
     value != null ? (icon === '★' ? h('div.bar-star', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or
     cap != null && cap < 100 ? h('div.small.muted', `Plafond actuel : ${num(cap)}`) : null,
     h('p', intro),
@@ -146,7 +147,7 @@ export function reputationGuide(app) {
         'C\'est elle qui fait tourner vos affaires : toute l\'économie la regarde.',
         [
           li('Contrats : les contrats premium exigent de 40 à 75 de confiance, et certains chargeurs ont leurs propres exigences.', `Pour vous : jusqu'à ${e.premium}.`),
-          li('Banque : chaque point manquant renchérit le crédit et réduit votre plafond d\'emprunt.', `Votre taux : ${rate1(e.rate)} (${rate1(e.rate100)} à 100).`),
+          li('Banque : chaque point manquant renchérit le crédit et réduit votre plafond d\'emprunt.', e.shadow ? `Votre taux : ${rate1(e.rate)} (l'ombre ne regarde pas la confiance).` : `Votre taux : ${rate1(e.rate)} (${rate1(e.rate100)} à 100).`),
           li('Litiges : plus elle est haute, plus vous gagnez les arbitrages contre un chargeur qui ne paie pas.'),
           li('Prêts sur cargaison et démarchage des chargeurs : meilleures conditions, meilleures chances.'),
           e.takeoverK != null ? li(`Rachat : vos actionnaires votent l'offre d'un concurrent ; chaque point de réputation (★, la plus basse des deux notes) lui retire ${numMax1(TAKEOVER.odds.rep * 100)} point de chance, et ${numMax1(TAKEOVER.odds.repTop * 100)} au-dessus de ${TAKEOVER.odds.repKnee}. Une protection, mais c'est d'abord votre taille qui compte.`, `Pour vous : −${num(Math.round(e.takeoverK * 100))} points.`) : null,

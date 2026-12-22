@@ -14,7 +14,7 @@ export const KEYS = {
   worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   saleReceipt: 'pda-sale-receipt', // ui/salereceipt.js (bilan du négoce à la vente, ou la vente en un clic)
   parcelPay: 'pda-parcel-pay', // ui/parcelpay.js (paie discrète en main propre : papier sans reçu, enveloppe ; ou le message)
-  campaignScenes: 'pda-campaign-scenes', // ui/scenes.js (un coup de vos campagnes contre une rivale : scène, ou la notification)
+  campaignScenes: 'pda-campaign-scenes', // ui/scenes.js (un coup de « Frapper ses affaires » contre une rivale : scène, ou la notification)
   councilScenes: 'pda-council-scenes', // ui/scenes.js (le conseil maritime : la scène de l'assemblée, ou la fenêtre simple et une notification)
   hurricaneScenes: 'pda-hurricane-scenes', // ui/scenes.js (ouragan sur un de vos ports : le film, ou la notification ; sim/hurricanes.js)
   depotScenes: 'pda-depot-scenes', // ui/scenes.js (votre entrepôt : ouverture, vol, marchandises abîmées, dégâts : scène, ou la notification)
@@ -25,7 +25,6 @@ export const KEYS = {
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
-  seaMap: 'pda-sea-map', // ui/seamap.js (mers du monde toujours sur la carte, pas seulement avec la page 🚩)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)

@@ -3,6 +3,474 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.061
+
+The captain at the helm finds his own work, Appareiller opens on the city you picked, a refuel-first chip in Trade, the
+profit promise counts goods you haven't sold yet, and the War room gets real push buttons. **Not balance-tested**: the
+captain's new search (how far he sails empty to find a contract) and the promise's new count change what ships and
+shareholders do, and no simulation has measured them.
+
+### Changes
+
+- **Captain at the helm:** two new settings in his window. « Chercher du travail autour » (non, 3, 7 or 15 days at sea
+  empty; 7 by default): when nothing pays in port, he sails empty to the best contract in that range, the empty trip
+  counted in cost and days, inside all his limits. This replaces his old blind move to the port with the most contracts.
+  « Marchandise préférée »: he takes that good before anything else whenever it makes a profit, here or in range (a
+  contract, or a cash purchase where it is sold). His 5-day call now says how far he looked (« rien ne paie ici ni à
+  moins de 7 jours de mer à vide »).
+- **Appareiller opens on the city you picked:** after a purchase, « Y aller », a tender, an opportunity card or a dark
+  job, the tab opens with that city's row at the top and the « Cap sur … » card with its Appareiller button right under
+  it. A refresh or a click in the list never jumps.
+- **Double click a city on the map** with one of your ships selected: its Appareiller tab opens on that city. Nothing
+  sails before you press Appareiller. If the ship can't go (at sea, laid up, under orders, loaded for another port,
+  already there, draft, can't unload, no route, range), a short message says why. A double click anywhere else still
+  zooms in.
+- **Trade: « ⛽ Plein + max comptant »** on every good: one click fills the tank (or the battery, 🔋) here in cash, then
+  puts the slider on the most the remaining cash still pays. It reads « Plein + cale pleine » when the full hold still
+  fits, « Plein d'abord » when nothing is left to buy; greyed with the sum when the cash can't pay the fill.
+- **Profit promise to the shareholders:** trade goods you bought and haven't sold yet now count at the price you paid
+  (in the holds and in the warehouse), so a full hold no longer looks like a loss until the sale. Goods already there
+  on 1 July, or that came with a bought-out company, don't count twice. The promise card says how much is counted.
+- **War room moves:** the five move cards become ivory push buttons on a steel console, each with a lamp in the colour
+  of the victory it aims at (reputation white with a gold rim). Pushed, a button sinks and lights from inside, with a
+  click sound.
+- **« Compagnie légendaire » medal:** the lemon-yellow outline becomes greyed verdigris, a metal like the other rings.
+- **Credits:** the War room button click is « cassette recorder stop button mechanical click sound » by
+  arunangshubanerjee (Pixabay), credited in the end credits.
+
+### Bug fixes
+
+- **After buying cargo for a destination, the Appareiller tab opened at its top,** the chosen city's card out of sight
+  down the list. Cause: the card sits under the city's row in a list sorted by distance, and the tab kept its old
+  scroll. Guard: the tab scrolls to the city whenever it opens with a city picked or the city changes from outside.
+- **The Salon naval gala's « Voir les navires neufs » closed the whole ceremony** on its first act, before the jury's
+  marks, the favourite and the parade. Cause: the button ended the gala to open the Neuf tab. Guard: the gala has no
+  such button any more; the plain Salon naval window (a year with no parade) keeps it, since it closes nothing there.
+- **A captain whose limits left nothing to carry** (a product tanker with oil refused, the default) called « rien ne
+  convient » every 5 days forever. It now tells you once, with the reason, and his window warns you under the boxes.
+- **In English, eight incident lines of the ship journal stayed in French** (blackout, heavy weather, steering failure,
+  failed start). Cause: the journal keeps only the first sentence, without its full stop, and that shorter line had no
+  English entry. Guard: the entries are added, and the English screen sweep that found them now waits for the Salon
+  ceremony's exit (about 3 s) before going on, so a gala on the last day no longer stops it.
+
+## v0.060
+
+The War room gets its own room, the buyouts move to the Classement, the shareholders' screen becomes readable, Max and
+Petruța swap roles, and the broker alert gets a real menu. **Not balance-tested**: the Combattants' level 2 changes a
+defence number (lookouts +2 at the approach) that no simulation has measured; everything else is interface, art and
+lines.
+
+### Changes
+
+- **War room (« QG stratégique »):** still a tab of the Office, but now its own room seen from the long side of a big
+  table whose top is a deep-blue tactical screen (grid, radar sweep, your units in cyan, each rival as a diamond in its
+  colour, a front line). Four big-port clocks on the wall; floor, panelling and chairs follow the office level, and the
+  room goes dark while you are blacklisted. Defences, telegrams, rival files with the leader's portrait, the five moves
+  and the order sheet lie on the screen as papers. Coming in from another Office tab, the office splits like airlock
+  doors on a new sound and the room lights up (opened from a toast or an alert, it just appears). Selected cards,
+  files and chips now fill amber instead of an outline.
+- **Buyouts and claims move to 🚩 → Classement,** which now shows every company with its leader's portrait (or flag).
+  Brass buttons link the Classement and the War room both ways; alerts, toasts and advisors point to the new place.
+- **A rival buys a ship:** the computer leader's photo is pinned on the film, and a line says how big its fleet is now
+  (« 🚢 Sa flotte compte maintenant N navires. »).
+- **Shareholders' screen:** each promise shows its number in money first (« 2,93 M$ de bénéfice du 1er juillet au 30
+  juin », « 704 k$ versés à la réunion »), inside its level's pill, with one coloured tag for what last year would have
+  got: sûr, à portée, à la limite, risqué, très risqué. The level headers darken from prudent to bold and show the ships
+  at stake as pictures. At the June meeting you pick the level first, then the promise (« Tout le tableau » shows the
+  whole grid). « juste » is now « à la limite » everywhere.
+- **Follow your promise all year:** a card in Office → Actionnaires (on track, borderline or behind, with what is left
+  per month), a permanent line in the important notifications, and a pill under the date in the top bar showing the
+  promise and how far you are; a click opens the Office tab.
+- **Max and Petruța swap roles.** Max Mako « le Requin » now guides « Seul maître à bord » (buying rivals, promising
+  buyouts to the shareholders), in his pushy broker voice. Petruța « DG » now guides « Le plus riche », is the default
+  advisor and presents the guided tour. Each road keeps its stages and goals; only the lines change.
+- **Broker alert:** the ship list becomes a menu in the game's style: the categories on the left, their ships from
+  smallest to biggest with their picture, how many you already own (« · N dans votre flotte ») and how many are for
+  sale now. The first row of each category, « Tous les … », sets the alert on the whole category.
+- **Combattants, level 2:** armed lookouts give +2 in the approach phase on every voyage, on top of the anti-piracy
+  protection and hired guards (« vigies +2 à l'approche » on the ship sheet, 🔭 on the departure's pirate line and in
+  the battle report). Against an ordinary Aden attack at 14 kn: protection alone goes from 53 % to 69 % repelled,
+  protection with guards from 89 % to 92 %; with no protection, 53 % to 51 %. Levels 1 and 3 are unchanged.
+- **Ship sheet, Escale and Chantier:** the tab opens at once on the side view, and a slow harbour mist crosses to the
+  bow view once it is drawn (a little under 3 s; no mist with animations off).
+- **Credits:** the War room's airlock sound is by Artninja (Freesound, CC BY 4.0), credited in the end credits.
+
+### Bug fixes
+
+- **The Escale and Chantier tabs froze for a quarter to half a second** when they opened, and again after the ship
+  docked, sailed, loaded or unloaded. Cause: the bow picture was drawn on the page, which waited for it. Guard: it is
+  drawn in a background worker (`ui/shipbow-worker.js`); if the worker fails, the page draws it as before.
+- **Combattants level 2 added nothing once the anti-piracy protection was fitted** (and said the crew put up razor
+  wire). Cause: the separate razor wire was folded into the protection in v0.043, and the crew's wire only counted on a
+  ship without it. Guard: level 2 is now the lookouts, a bonus of its own (`lookout` in `sim/crew.js`).
+- **During the year-1 meeting, Office → Actionnaires said « Fin juin 2028, le conseil se présente ».** Cause: the tab
+  read the next meeting's year while the current one was still open. Guard: while a meeting waits, the tab shows that
+  meeting's own grid.
+- **War room: with nothing ticked, the effect read « Rien : sa défense l'arrête ».** It now reads « Rien pour
+  l'instant : choisissez ce que vous payez. »
+- **Petruța's rail label said « Votre conseiller ».** It now reads « Votre conseillère ».
+
+### Saves
+
+- Save format 11: the advisor ids `max` and `petruta` swap, so a game in progress keeps the victory its advisor aimed
+  at (only the face changes; lines already in the log keep the face that said them). Pre-0.046 Zafir saves now go to
+  Max (domination). Broker alerts on a whole category are new; older alerts load unchanged. A v0.059 save
+  (`tests/saves/v10-bundle59`) is checked on every test run.
+
+## v0.059
+
+A newspaper for the end of the game, one victory % with an estimate of the time left, and smarter computer players on
+the reputation, shadow and legend paths. **Not balance-tested**: the victory % was last checked on v0.057 (8
+computer games) and its thresholds (the 75 / 90 % warnings, the computer players' triggers) were set on the old scale;
+the computer players' changes were not measured after their last change.
+
+### Changes
+
+- **« La une de la partie »:** after the end film and the results, a new button « 📰 La une de la partie » opens a
+  special edition of « Le Perroquet bourré » about your game: the finish as the headline over your office, up to four
+  dated stories (your first ship, a ship lost, the day you took the lead for good, your best voyage, a buyout won or
+  fought off), your deeds, records and misdeeds, five figures, the final ranking and every company's net worth curve.
+  The ending itself is unchanged.
+- **One victory %, and how long until the win.** The rail rings, the 75 % and 90 % warnings, the victory pages and the
+  advisors now share one %. Each part of a victory counts by how long it takes in your game, and the % rises as soon as
+  you get closer on any part: a record half reached, a rival you now outweigh, a deed underway. Each company's victory
+  page shows the estimated time to that win at its pace over the last twelve months (« ≈ 3 ans », « après la date
+  limite », « pas à ce rythme »); on « Seul maître à bord », what blocks the win instead (« doit grandir plus vite que
+  ses rivaux », « doit grandir », « doit mettre de l'argent de côté », « leurs actionnaires refusent »).
+- **Computer players:**
+  - The respected leader still sends her best-looking ship to every Salon naval until « Grand pavois », but her other
+    two only when she can pay their repairs and the month of freight they lose while staying under her credit limit.
+  - Outside her countdown, growing comes first: she no longer turns down a ☣ load or a tight contract for a deed when
+    money is short.
+  - The shadow leader lies low near its win: with ✮4 in every country but one, or a star to win back during its
+    countdown, it takes no dark job that could cost a ✮4 country and keeps the others to a low risk.
+  - The legend leader grows first: no record chase before office level 4 (100 M$), new ships ordered at the yard from
+    level 3 when a new hull earns more than the best used one, and new hulls of the right year for the goods of the
+    future.
+- **Test tools (not in the game):** the analysis recorder logs war room moves, the reputation hold, and each computer
+  player's refused jobs and empty departures.
+
+### Bug fixes
+
+- **Sole master read about 80 % with no rival bought.** Cause: the office level and the size gauge were averaged with
+  equal weights. Guard: every part now weighs by its time, and votes, cash and the board's attempts count.
+- **Legend read 0 % for years.** Cause: the ring counted only records already held. Guard: records count by how far
+  along they are (and « Tout l'avenir à bord » by its goods carried below its threshold).
+- **The shadow ring read about 20 % with no infamy.** Cause: its « Traction sur 12 mois » part read full as soon as
+  no other company could win that way. Guard: the % now comes from the road (infamy, the missions for each gang, the
+  order gauge, then the countdown).
+- **The shadow computer player took VIP passengers far too often.** Cause: its brain counted the search odds without
+  the kind of job, so a VIP passenger looked about five times safer than it is (never under 20 %). Guard: it now reads
+  the same odds the screen shows and customs draw (`jobOdds` in `sim/dark.js`).
+
+### Saves
+
+- Save format unchanged (10). Companies start their chronicle (« La une ») at loading, and the victory road starts its
+  monthly readings at loading (older readings are ignored). A v0.058 save (`tests/saves/v10-bundle58`, 3 years) is
+  checked on every test run.
+
+## v0.058
+
+Rival campaigns become the **War room** (« QG stratégique »), a new record rewards carrying the goods of the future,
+« Mers propres » gets a new advantage and the computer reputation player stops wasting virtue. **None of the new numbers
+are balance-tested**: the war room's prices and effects, the new record's 6 goods and +20 % advantage, the 110 virtue
+cap and the computer players' 24-month swap rule wait for the test games that follow this release.
+
+### Changes
+
+- **War room « QG stratégique »** (Office, fifth tab, also under the domination medal) replaces rival campaigns. Five
+  moves against a rival, each aimed at one victory path: contest a record (the legend countdown waits until the holder
+  redoes a proof), sow doubt (trust or virtue −4/−6/−8, the reputation hold waits for 100 again), bar its buyouts (−15
+  to −30 points on the shareholders' vote for 6 months), bring down a mafia contact (one gang star lost, the shadow
+  clock waits until it is won back) and hit its business (2 to 4× the money price, in two hits). Each move is paid
+  officially or under the table with one to three resources (money, trust, virtue, infamy, an honour in pawn for 6
+  months, a gang star, a ship lent 60 days, shipper loyalty, ship wear, a crew level…) for a stronger effect. Under the
+  table can leak (30 %). The same move on the same rival waits 6 months. No more cash parry or informant clicks:
+  yearly defences (lawyers, press office, security, 1 % of your net worth) take one step off the moves they cover.
+  « Contre vous » lists every move against you, and a frozen countdown is an urgent alert. Computer players make one
+  move a quarter at most and pay with what their own path doesn't need.
+- **New record « Tout l'avenir à bord »:** carry 6 of the 8 goods of the future on real voyages. Its value is your
+  smallest tonnage among your 6 most carried, so it can be beaten. It **counts as two records** (legend, image, the
+  pact's honours promise) and its holder's contracts of the future pay 20 % more. New trophy: a glass dome over the
+  eight goods; the two double records stand taller in the office case, which keeps 8 spots.
+- **« Mers propres »:** virtue can now rise to 110 (it was: image shippers pay their best price whatever the virtue).
+  Above 100 virtue brings nothing more, but a virtue loss doesn't touch your reputation while virtue stays above trust.
+- **Computer players:** no ship is swapped for a better one before 24 months, and it is judged on what it really
+  earned since purchase. The respected leader repairs rust first, avoids every virtue loss during her countdown, enters
+  every Salon naval until « Grand pavois » and keeps her clean hulls until « École de la mer ».
+- **New game screen:** the ticked « La plus respectée » chip now has a thick gold outline (the old beige one was hard
+  to see).
+- **Test tools (not in the game):** the analysis report counts records the way the game does (« Toutes les escales »
+  as two).
+
+### Saves
+
+- Save format 10: running campaigns and joint-campaign invitations from older saves stop silently; voyages now keep
+  their tonnes (an older voyage uses its contract's quantity) and « Tout l'avenir à bord » starts at zero. A v0.057
+  save (`tests/saves/v9-bundle57`, 6 years) is checked on every test run, with the older saves that hold running
+  campaigns.
+
+## v0.057
+
+The honours are reworked: every deed, record and misdeed card now reads name, goal in one line, gauge and advantage
+(the full sentence on hover), several goals and advantages change, and one rule decides who takes a record. The
+computer leaders learn those rules and get the fixes from the first analysis report. A ship's sheet also gets a ❮
+button before its name. **None of the new numbers are balance-tested**: the new honour goals and advantages (Armada
+2 ships, golden deals +30 %, tenders +10 %, no port fees, Sans tache's +10 % credit, Corsaire 7, 10 shippers, 10
+ships, the embargo pass every 30 days, the shadow bank's 40 / 60 %, Le fossoyeur +30 %), the leaders' respect rule
+(10 % of profit) and every computer change wait for the test games that follow this release.
+
+### Changes
+
+- **Honour cards in one line:** name, goal, gauge, advantage in a few words (« Contrats : +3 % », « Crédit : +10 %
+  de la flotte »); the full sentence is on hover, on the cards, in the office and on the Salon naval screen. Each
+  honours tab shows « Vos N distinctions » and what they add to your value.
+- **What counts for a record:** only real voyages (hold at least half full, earning more than they cost) and ships
+  kept 3 months count, from the start (Le brise-glace, Tout ce qui flotte, La flotte complète). The « on paper / for
+  real » split and the « honest move » are gone.
+- **One rule to take a record or a misdeed:** be first over the bar, then do more than the holder. Tout ce qui flotte
+  and La flotte complète can now be beaten. Toutes les escales (66 of 66) can't, so it stays with the first company;
+  if that company disappears, matching it is enough.
+- **Records:** Toutes les escales counts a port once you do business there (contract, cargo bought or sold, parcel),
+  not on arrival alone; it frees you from port fees and **counts as two records** (legend victory, the pact's honours
+  promise, image). Le brise-glace: the holder's ice-class ships sail the Northern Sea Route all year (free escorts are
+  gone). Le coup de l'année: golden deals +30 % (was +10 %).
+- **Deeds:** L'Armada frees 2 ships from large-fleet costs (was 1); « Frais de siège » are now « Frais de grande
+  flotte ». L'ami des villes: tender deliveries +10 % (was a one-day lead). Main tendue: aid paid at full price.
+  Sans tache: 12 months without an incident at office level 3, no ship or delivery minimum, and the bank lends 10 %
+  more of the fleet above the pact's ceiling (was cheaper insurance); the hover lists every incident. Corsaire: 7
+  repelled attacks (was 12). Partenaires fidèles: 10 shippers (was 14). École de la mer: 10 ships (was 12).
+- **Misdeeds:** « Le couteau dans le bureau » is now « Menace mondiale ». Briseur d'embargo: on the blacklist, one ship
+  every 30 days may sail into a closed port (voyages only; contracts there are still refused). Ennemi public numéro un
+  goes to the highest infamy on the blacklist; the shadow bank lends 40 % of the fleet, 60 % for its holder, whatever
+  the pact says. Le fossoyeur: the holder's moves towards disorder weigh 30 % more on the order of the seas.
+- **Computer leaders:** the sole master asks its board for buyouts only when a rival can be bought or broken now
+  (otherwise for ships); swaps must also pay the broker's cut; ship earnings estimates learn from what each model
+  really earns in the game; the respected leader trades like any shipowner and spends reputation when she can afford
+  it; the shadow leader counts its credit when weighing a mafia fine, so it takes parcels and dark jobs again; leaders
+  count records the way the game now does.
+- **❮ ❯ around the ship's name:** the ❮ (previous ship, like Shift+Tab) sits just before the name and the ❯ (next
+  ship, like Tab) just after it (after the Embargo stamp when there is one): same button, same shape, on the name's
+  line. Each button does one thing (the ❯ no longer goes back with Shift held). The keyboard help (☰ → « Comment
+  jouer ») names the ❮ too.
+- **Test tools (not in the game):** an analysis report of what each computer leader did, month by month, with charts
+  and checks (`tools/analysis/`, guide in `docs/testing/analysis.md`).
+
+### Saves
+
+- No save format change. On load, a record that had a « paper » part keeps only its real part (Le brise-glace, Tout ce
+  qui flotte, La flotte complète), and the paper field is dropped. A v0.056 save holding records
+  (`tests/saves/v9-bundle56`, 10 years) is checked on every test run.
+
+## v0.056
+
+The shareholders' pact brakes less: the bank lends more at every tier but the top one, and the board asks for its
+first promise at the end of June of year 1. A company left with no ship and a debt above its credit limit now goes
+bankrupt after 30 days, so it no longer blocks « Seul maître à bord ». The computer leaders get the four fixes from the
+v0.055 test run. **None of the new numbers are balance-tested**: the 30 / 40 / 50 / 60 % ceilings, the first promise
+in year 1, the 30 days before an empty company's bankruptcy and every computer change wait for the test games that
+follow this release.
+
+### Changes
+
+- **Bank ceilings raised:** with no promise (charter, or a promise left unsigned) the bank lends 30 % of the fleet
+  (20 % before), prudent 40 % (30 %), ambitious 50 % (45 %), bold 60 % (unchanged). A broken promise still takes
+  15 points off the next ceiling, never below 30 %.
+- **First promise in year 1:** at the end of June of year 1 the board's welcome film is followed by the meeting window,
+  and you sign your first promise there (it waited until year 2 before). Limits rise from July of year 1, and the
+  promise is judged at the end of June of year 2. Your first six months are carried to a full year (profit, reputation
+  gained, deeds won × 2), so the « tenue / juste / risqué » marks compare like with like. Office → Actionnaires shows
+  the promise table during the charter too, with the first meeting's date.
+- **An empty company goes bankrupt:** with no ship, no ship on order and its debt above its credit limit, a company has
+  30 days to buy or order a ship or repay down to its limit. At the deadline its creditors take its cash down to the
+  limit; if the debt is still above, it is bankrupt. Players and computers alike. You get the banker's warning (time
+  stops), a 🏦 « Faillite le … » line in the important notifications, and a warning before you sell your last ship.
+  Every company is told when a rival enters the 30 days.
+- **Computer leaders, four fixes:** a leader with an offer or a claim waiting (or saving for a buyout in sight) keeps
+  that price in net cash until the vote, with no borrowing and no cargo loans (28 of 55 offers fell through in the
+  last test); conquerors run campaigns to push a rival they cannot buy into debt, then claim it; cash not saved for a
+  buyout buys ships again (conquerors ended with 4-10 ships and up to 2.8 B$ idle); a respected leader sails empty
+  ships to aid calls it can reach for its fifth deed, and a leader still over its credit limit sells its weakest ship,
+  one at a time (never its last).
+
+### Saves
+
+- No save format change. On load, a stored pact ceiling of 20 / 30 / 45 % becomes 30 / 40 / 50 % (once; 60 % is kept).
+  A game already past the year-1 board introduction keeps its first promise at the end of June of year 2. A v0.055 save
+  in that state (`tests/saves/v9-bundle55`) is checked on every test run.
+
+## v0.055
+
+« Seul maître à bord » is rebuilt: no more seas, you win by buying or breaking every rival. Your board now grants the
+buyout attempts, the gate drops to office level 3, and blacklisted rivals can be bought and are taken apart. The
+computer leaders get five fixes from the last test run, a blocked Salon parade keeps the Pavillon's trust, and the June
+meeting window no longer scrolls sideways. **None of the new numbers are balance-tested**: the 30-day grace, −10
+virtue, the 120-day pirate hunt and its +10 % per ship up to ×2, the 1 / 2 / 3 attempts, office level 3, the 85 % debt
+warning, infamy weighing like trust, and every computer change wait for the test games that follow this release.
+
+### New
+
+- **« Seul maître à bord »: buy or break every rival.** The seas are gone (the sea table, the map tint and ☰ →
+  Affichage « Mers sur la carte », sea perks, sea dues, the shippers' fund, sea alerts). You win when every rival is
+  bought, broken or bankrupt, at office level 3 or more. Blacklisted rivals count too.
+- **Breaking a rival (« créance »):** a rival whose debt is above its credit limit can be claimed by the company that
+  spent the most against it over 12 months (campaigns, poaching, dark tip-offs), from office level 3, with Rivals →
+  « Déposer une créance ». It has 30 days to bring its debt back under its limit; if not, it is handed over at its net
+  worth + 20 %, debts included, with no vote and no fee, and the claimant loses 10 virtue. The target is warned the day
+  the claim is filed, and every company is warned when its own debt passes 85 % of its limit while a rival has spent
+  against it.
+- **Buyout attempts from the board:** at the end-of-June meeting, a promise now pays either in extra ships (as before)
+  or in buyout attempts (1 / 2 / 3 by tier), granted at the next meeting if kept (short: one fewer, broken: none) and
+  valid until the meeting after. Each offer or claim uses one. This replaces « one buyout a year ».
+- **Blacklisted companies are taken apart:** bought or broken, a blacklisted company is dismantled, not absorbed. Ships
+  with an embargo stamp, dark cargo, contraband or hijacked turn pirate; seized ships stay with the authorities; the
+  rest are sold for the buyer. The pirates hunt the buyer for 120 days: +10 % attack odds per pirate ship, up to ×2,
+  shown in the voyage forecasts. Nothing joins the fleet. A blacklisted rival's infamy holds its shareholders back the
+  way trust does, so it is harder to buy.
+- **« Vos concurrents »:** the 🚩 medal's « La course » tab lists each rival as bought / to break / buyable / safe, with
+  why on hover, your size against it and its debt against its limit. Petruța's route and the leaders' lines follow the
+  new rule.
+
+### Changes
+
+- **Buyouts from office level 3** (level 5 before). The rest of a buyout is unchanged: 2.5 times the target's net worth,
+  the 3 % fee, the shareholders' vote a week later, the odds.
+- **A blocked parade keeps the Pavillon's trust:** when the lock is sabotaged, the Pavillon d'honneur winners still get
+  their +3 trust target line until the next Salon. They still gain no show virtue (nothing they had is taken), the
+  other entrants keep theirs, and the order of the seas drops by 8, as before.
+- **Computer leaders, five fixes:** they keep their plan's savings before paying back debt (an indebted leader's savings
+  stayed near zero); a respected leader may buy an old clean hull while no young one fits its budget; it aims at aid,
+  loyal shippers and « Grand pavois » until it holds five deeds, and enters the Salon with a team that can win even at
+  its virtue cap; dark jobs and parcels only while the fines at sea stay within the cash above its safety margin;
+  a ship past the shareholders' limit only if it earns 1.4 times the weakest ship kept. Conquering leaders promise
+  buyout attempts when a target is in sight and file claims.
+
+### Bug fixes
+
+- **« null » in the shareholders' meeting:** the meeting window printed « null » (or « nullnull ») where the watch line
+  goes when there was none. Cause: empty lines were passed to the window as `null`. Guard: empty lines are filtered
+  out before the window is filled.
+- **The June meeting window scrolled sideways:** the twelve promise buttons stayed on one line each, 1,375 px of content
+  in a 760 px window. Cause: buttons never wrap (`.btn` `nowrap`). Guard: the meeting window is 1,040 px wide and its
+  promise buttons wrap; checked at 2560 × 1440, 1920 × 1080, 2560 × 1600 and 3440 × 1440.
+
+### Saves
+
+- No save format change. On load, the seas' state is deleted (sea tonnes, holders, funds, dues, the sea countdown) and a
+  golden deal kept for a sea holder opens to everyone. A game saved on v0.054 has no buyout attempts until a « rachats »
+  promise is judged at a meeting. A v0.054 save with the seas running (`tests/saves/v9-bundle54`) is checked on every
+  test run.
+
+## v0.054
+
+The computer leaders now play by the v0.053 rules and share out the work against a sole master, « Seul maître à bord »
+asks for its five seas held twelve months, the Pavillon d'honneur also lifts trust, the shadow bank's rate follows your
+gang stars, and the board writes in March to say what the meeting will cost. **None of this is balance-tested**: the
+shadow bank's new rate, the Pavillon d'honneur's trust, the 12-month hold and every computer change wait for the test
+games that follow this release.
+
+### New
+
+- **The board's March letter:** on 1 March, a company with a profit or dividend promise gets a letter saying what the
+  end-of-June meeting will cost: the dividend to keep against today's cash, or, for a profit promise, the profit at
+  this pace over twelve months, the verdict it is heading for (two shorts in a row count as broken) and, when it is
+  heading for broken, the make-good it would take. From March to the meeting, the important notifications show the
+  amount to set aside, in red when your cash doesn't cover it, and the promise card in Office → Actionnaires shows an
+  « À prévoir fin juin » line all year. Respect and honours promises can't be bought back, so they get no letter.
+- **The Pavillon d'honneur lifts trust:** its winners (ties included) get +3 on their trust target until the next
+  Salon, shown in the Guide and the quarterly report like the deed lines. A blocked parade (lock sabotage) loses it with
+  the virtue; a foiled sabotage keeps it. The entry window, the opportunity card and the ceremony say so. Rivals get it
+  too.
+
+### Changes
+
+- **« Seul maître à bord » holds twelve months:** the five seas must now be kept 12 months (6 before). The clock still
+  goes back to zero the day you hold fewer than five seas. The 75 % and 90 % warnings follow, and Petruța's halfway
+  line comes at 6 months.
+- **The shadow bank's rate:** when the shadow lends (a blacklisted company, or the shadow lender of an embargoed home
+  port while its parcel quota is kept), the rate is 10 % at ✮1, 9 % at ✮2, 8 % at ✮3 and 7 % at ✮4 with your home
+  city's gang (your best star anywhere if your home has no gang). Trust no longer changes it, and the blacklist's
+  15-point surcharge is gone. Regular banks are unchanged.
+- **Computer leaders learn the new rules:** they answer the shareholders' meeting like a player, promising what the
+  coming year needs; they buy past the ship limit only when the ship earns more than the shareholders' cut, and sell
+  their weakest ship when it doesn't pay it; they borrow for a ship only when it earns more than the interest. They pick
+  their own Salon naval entries, and shadow leaders may jam the lock. They count the sea dues and go where a shippers'
+  fund is worth taking.
+- **Computer leaders against a sole master:** they start countering before his countdown starts, share out his seas
+  (one sea each, from the public tonnes; your company is never counted in the split), defend their home sea, keep their
+  victory plan's savings apart from ship buying, and no longer switch to a plan that is failing as well.
+
+### Bug fixes
+
+- **« risqué » on a promise that would fail:** a company that had grown during the year could see a profit promise as
+  safe at the meeting when the closed year would have missed it. Cause: last year's profit and cash were divided by the
+  assets at the start of the closed year, not by today's assets, which the new promise is measured on. Guard: the
+  meeting's stats now read today's assets, the same base as the promise; the computer players read the same stats.
+
+### Saves
+
+- No save format change. Games saved on v0.053 keep their promise; a sole master clock already running keeps its start
+  day and now runs 12 months. A v0.053 save (`tests/saves/v9-bundle53`) is checked on every test run.
+
+## v0.053
+
+Fleets now grow with the promises you make to your shareholders, reigning on several seas costs dues that a challenger
+can win, L'Armada asks for 15 ships, and the computer leaders run their companies like real shipowners. **None of this
+is balance-tested**: the shareholders' pact (charter, tiers, promises, verdicts, the shareholders' cut), the sea dues and
+the shippers' fund, L'Armada at 15 ships and every computer change wait for the test games that follow this release.
+
+### New
+
+- **Shareholders' pact:** your fleet grows as fast as the promises you make to your board. The financial year runs from
+  July to June. Year 1 runs under a charter: 4 ships, and the bank lends up to 20 % of your fleet's value. At the end
+  of June of year 1 the board introduces itself and asks nothing; from the end of June of year 2, each meeting judges
+  the year just closed and takes your next promise.
+- **Three tiers:** prudent (+1 ship, the bank lends 30 % of your fleet's value), ambitieux (+2, 45 %), audacieux
+  (+3, 60 %), or no promise (the limit stays, the bank goes back to 20 %). A reputation of 70 or more adds one ship,
+  under 30 takes one away.
+- **Four kinds of promise:** profit (10, 25 or 45 % of your assets), respect (+5, +10 or +15 reputation points, or hold
+  85, 90 or 95 if you are already at 85 or more), dividend (3, 6 or 10 % of your assets, paid at the meeting) or
+  honours (1, 2 or 3 deeds or misdeeds, a record counting as two). A promise can't be changed during the year: the
+  meeting tags « risqué » every promise the year just closed would have missed, and the board writes to you 6 and 3
+  months before the meeting.
+- **Verdicts:** kept (the whole promise, 90 % with a reputation of 70 or more); short (75 to 99 %, or one honour
+  missing): the next pact gives one ship less, and two shorts in a row count as broken; broken (under 75 %): the limit
+  goes back, the next pact gives one ship less and the bank lends 15 points less, and trust drops by 5. A missed money
+  promise can be made good at the meeting for 1.5 times what is missing, which turns broken into short. Two broken
+  promises in a row put you **under watch**: only the prudent tier, with no extra ship, until a promise is kept.
+- **Past your limit, nothing is blocked:** the shareholders take a share of each month's profit before tax, 6 % for one
+  ship over the limit, 18 % for two, 36 % for three, 60 % for four. The broker shows what the next ship would cost
+  you. The bank's ceiling stays firm. Head-office costs past twelve ships still apply on top. The shadow lender of
+  embargoed home ports ignores the pact and still lends 60 % of the fleet's value.
+- **Screens:** a new Office tab « Actionnaires », the end-of-June meeting window (verdict, making good, the twelve
+  promises), the board's letters, important-notification lines, each rival's pact on its card and in the buyout window,
+  and seven new films of the board room.
+- **The auditor:** while you are under watch, the board's auditor stands by your desk in the Office room, taking notes,
+  until you keep a promise. Hover him to read the rule.
+- **Sea dues and the shippers' fund (« Maître des mers »):** holding two seas or more now costs 0.5 % of your net worth
+  every 30 days for each sea beyond the first (« Droit de la mer »). The dues go into a fund for each sea you hold
+  (« Caisse des chargeurs »); whoever takes a sea from its master collects 90 % of its fund. A sea that falls back to
+  nobody empties its fund, and standing second earns nothing. The 🚩 table shows each sea's fund and your monthly dues.
+- **Salon naval reminder:** a month before the show, its opportunity card comes back with the FLASH, even if you closed
+  it, with a toast saying how many of your ships are entered.
+
+### Changes
+
+- **L'Armada needs 15 ships** kept six months (18 before), all at work at the same time at least twice.
+- **Computer leaders play like shipowners:** they pick trips on real profit per day, buy another ship while the next
+  one still pays its head-office cost, swap their weakest earner for a ship earning 1.4 times more, and fund their
+  victory plan with the money the fleet can spare, all of it during their own or a rival's countdown. No switch at a
+  fixed date, level or sum is left. Each leader has its own appetite for risk: Hector is the most careful, then Amani,
+  then Zafir; Lucía is the boldest and borrows up to 80 % of her fleet's value. Computer companies sign shareholders'
+  pacts too.
+- **Akinyi Odhiambo is now Amani Kamau** (« la Gardienne », Kijani Shipping, Mombasa).
+- **Iran's flag** now shows its red emblem: the plain ring read as a lifebuoy on the ceremony's flagpoles.
+
+### Saves
+
+- Games saved before this release keep their current fleet (4 ships at least) as their limit and the old bank rule
+  until their first end-of-June meeting. Sea funds start empty.
+
 ## v0.052
 
 The Salon naval gets a parade: once a year, send up to three of your best-looking ships to the show, let the jury rate

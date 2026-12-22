@@ -4,8 +4,8 @@ import { SHIP_TYPES, SHIP_NAMES, SURVEY } from '../data/ships.js';
 import { shipNamePool } from '../data/names.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
-import { depotWorth } from '../data/depot.js';
-import { loanCut, fullShadowCredit, freeShips } from './perks.js';
+import { depotWorth, depotStock } from '../data/depot.js';
+import { loanCut, fullShadowCredit, freeShips, creditBonus, virtueTop } from './perks.js';
 import { newCrewXp } from './crew.js';
 import { imageShare } from './honours.js';
 import { seedDefects, syncCondition } from './defects.js';
@@ -18,7 +18,7 @@ export const BOOK_LABELS = {
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
-  siege: 'Frais de siège',
+  siege: 'Frais de grande flotte',
   ports: 'Ports, pilotes et canaux',
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
@@ -26,7 +26,9 @@ export const BOOK_LABELS = {
   interets: 'Intérêts bancaires',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
+  mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
   entrepot: 'Entrepôt',
+  actionnaires: 'Part des actionnaires',
   divers: 'Divers',
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
@@ -68,7 +70,7 @@ export function lastTrip(state, ship) {
   return tr.length ? tr[tr.length - 1] : null;
 }
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -96,6 +98,20 @@ export function news(state, text, opts = {}) {
   if (state.news.length > 160) state.news.length = 160;
 }
 
+// La chronique d'une compagnie : les grands moments que le reste de la sauvegarde ne garde pas jusqu'au bout (le journal
+// n'a que 160 nouvelles, pastShips les 30 derniers départs). Seule « La une de la partie » la lit, à la fin (ui/chronicle.js) :
+// elle ne change aucune règle. Entrées { t, k, … } : 'ship' premier navire, 'sunk' naufrage, 'best' plus beau voyage
+// (une seule, remplacée), 'level' nouveau bureau, 'bid' offre de rachat repoussée. CHRON_KEPT au plus : la plus ancienne
+// part, sauf le premier navire.
+export const CHRON_KEPT = 40;
+export function chron(state, company, k, data = {}) {
+  const L = company?.chron;
+  if (!L) return;
+  if (k === 'best') { const i = L.findIndex((e) => e.k === 'best'); if (i >= 0) L.splice(i, 1); }
+  L.push({ t: state.t, k, ...data });
+  if (L.length > CHRON_KEPT) L.splice(L.findIndex((e) => e.k !== 'ship'), 1);
+}
+
 export const companyOf = (state, ship) => state.companies[ship.owner];
 export const companyName = (state, id) => state.companies[id]?.name ?? '?';
 export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner === companyId);
@@ -112,13 +128,13 @@ export function isIdle(ship) {
   return ship.status === 'port' && !ship.busyWhat && !ship.plan;
 }
 
-// ---------- Frais de siège ----------
+// ---------- Frais de grande flotte (choix du propriétaire 2026-12-20 : « Frais de grande flotte sounds better ») ----------
 // Choix du propriétaire (2026-12-08 : « au-delà de 20 navires, c'est un cauchemar pour un joueur »). Jusqu'à FLEET.free
 // navires, rien. Chaque navire au-delà coûte FLEET.step de plus par mois que le précédent : 250 k$ pour le 13e, 500 k$
 // pour le 14e… (15 navires : 1,5 M$ par mois ; 18 : 5,25 ; 20 : 9). Tous les navires de la compagnie comptent, désarmés
-// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de siège ».
+// compris ; pas les commandes au chantier. Prélevés chaque jour (game.js), poste « Frais de grande flotte ».
 export const FLEET = { free: 12, step: 250000 };
-// Navires sans frais de siège d'une compagnie : FLEET.free, un de plus pour le détenteur du record « L'Armada » (sim/perks.js).
+// Navires sans frais de grande flotte d'une compagnie : FLEET.free, plus PERKS.freeShips pour le détenteur du record « L'Armada » (sim/perks.js).
 export const fleetFree = (state, cid) => FLEET.free + freeShips(state, cid);
 export const fleetStep = (n, free = FLEET.free) => FLEET.step * Math.max(0, n - free); // ce que coûte par mois le n-ième navire
 export const fleetOverhead = (n, free = FLEET.free) => { const k = Math.max(0, n - free); return FLEET.step * k * (k + 1) / 2; }; // par mois, pour n navires
@@ -129,6 +145,9 @@ export function fleetValue(state, companyId) {
 export function cargoValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + (sh.cargo && sh.cargo.cost ? sh.cargo.cost : 0), 0);
 }
+// La marchandise de négoce achetée et pas encore vendue, à son prix d'achat : en cale (une cargaison de contrat n'a pas
+// de prix d'achat) et à l'entrepôt. Le bénéfice de la promesse aux actionnaires la compte (sim/pact.js).
+export const tradeStock = (state, companyId) => cargoValue(state, companyId) + depotStock(state.companies[companyId]);
 export function ordersValue(state, companyId) {
   return state.orders.filter((o) => o.owner === companyId).reduce((s, o) => s + o.paid, 0);
 }
@@ -164,22 +183,53 @@ export function cargoLoans(state, companyId) {
   return v;
 }
 
-export function creditLimit(state, company) {
-  // Liste noire : la banque de l'ombre prête moins, sauf au détenteur du méfait « Ennemi public numéro un » (sim/perks.js).
-  const cut = company.blacklisted && !fullShadowCredit(state, company.id) ? 0.5 : 1;
-  return Math.max(0, (0.6 * fleetValue(state, company.id) + standing(company).confidence * 25000) * cut); // les banques regardent la confiance
+// Part de la valeur de la flotte que prête la banque : celle du pacte des actionnaires (sim/pact.js, choix du propriétaire
+// 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
+// embargo, sim/home.js) ignore le pacte : il prête toujours BANK.lend.
+export const bankShare = (company) => (company.lender || company.pact?.bank == null ? BANK.lend : company.pact.bank);
+// Liste noire : la banque de l'ombre prête sa part de la flotte, pacte ou non (choix du propriétaire 2026-12-20 : « make it
+// 40% and this perk will raise it to 60% ») ; le détenteur du méfait « Ennemi public numéro un » a la part pleine (sim/perks.js).
+// Le haut fait « Sans tache » ajoute sa part au-dessus, pacte ou non (sim/perks.js creditBonus).
+export const SHADOW_BANK = { credit: 0.4, full: 0.6 };
+const lenderShare = (state, company) => (company.blacklisted ? (fullShadowCredit(state, company.id) ? SHADOW_BANK.full : SHADOW_BANK.credit) : bankShare(company));
+export const creditShare = (state, company) => lenderShare(state, company) + creditBonus(company);
+// fleet : la valeur de flotte à prendre (0 pour une compagnie sans navire, isEmpty).
+export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
+  return Math.max(0, creditShare(state, company) * fleet + standing(company).confidence * 25000); // les banques regardent la confiance
 }
+// Sans navire ni navire commandé au chantier (game.checkEmpty) : sa dette au-delà de sa limite de crédit, une compagnie
+// a BANK.emptyDays jours pour s'en sortir, sinon c'est la faillite (choix du propriétaire, 2026-12-20).
+export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === company.id) && !state.orders.some((o) => o.owner === company.id);
 // Découvert et banque (game.checkBank, choix du propriétaire 2026-12-04) : le jeu s'arrête quand la trésorerie passe
 // sous `lowCash` pendant que le temps tourne ; le banquier prévient à `warn` de découvert ; au-delà de la limite
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14 };
+// emptyDays : sans navire ni commande et la dette au-delà de la limite de crédit, les jours avant la faillite (game.checkEmpty).
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30 }; // lend : part de la flotte prêtée hors pacte (bankShare)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
-// Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis).
-export const SHADOW_LENDER = { rate: 0.08, quota: 2, days: 180 };
+// Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
+// la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.
+// 35% is stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », puis « Let's put
+// the median at 8,5. So it should start at 10, then 9, then 8 then 7 ») : rate jusqu'à ✮`from`, `star` de moins par étoile
+// de la Mafia au-dessus (✮1 10 %, ✮2 9 %, ✮3 8 %, ✮4 7 %), ni confiance ni surcoût de liste noire.
+export const SHADOW_LENDER = { rate: 0.1, star: 0.01, from: 1, quota: 2, days: 180 };
+// L'étoile que lit l'ombre : celle du gang de votre ville ; sans gang chez vous (liste noire hors d'un pays sous embargo),
+// votre meilleure étoile, toutes villes confondues (company.mafia, sim/mafia.js ; une ville où l'on n'a rien fait compte ✮0,
+// sous `from` de toute façon).
+export function shadowStar(company) {
+  const S = company.mafia || {}, own = S[company.homePort]?.lv;
+  if (own != null || company.lender) return own || 0;
+  return Math.max(0, ...Object.values(S).map((e) => e?.lv || 0));
+}
+// Le taux de l'ombre, quand c'est elle qui prête (liste noire, ou prêteur de l'ombre au quota tenu) ; null sinon.
+export const shadowRateAt = (star) => SHADOW_LENDER.rate - SHADOW_LENDER.star * Math.max(0, star - SHADOW_LENDER.from);
+export function shadowRate(company) {
+  if (!company.blacklisted && !company.lender?.good) return null;
+  return shadowRateAt(shadowStar(company));
+}
 export function interestRate(company) {
-  const L = company.lender;
-  const rate = (L ? (L.good ? SHADOW_LENDER.rate : FLAGS[company.flag].rate) : FLAGS[company.flag].rate) + ((100 - standing(company).confidence) / 100) * 0.06 + (company.blacklisted ? 0.15 : 0); // banque de l'ombre
+  // La banque : le taux du pays, plus jusqu'à 6 points selon la confiance (un prêteur de l'ombre au quota manqué aussi).
+  const rate = shadowRate(company) ?? FLAGS[company.flag].rate + ((100 - standing(company).confidence) / 100) * 0.06;
   return Math.max(0.01, rate - loanCut(company)); // haut fait « Le Juste » : 2 points de moins (sim/perks.js)
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.
@@ -214,11 +264,14 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, repeat: 0.4, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
 // Part du bonus pour une livraison répétée : n = livraisons déjà faites (0 → 100 %, 1 → 40 %, 2 → 16 %…).
 export const repeatShare = (n) => VIRTUE_SOURCES.repeat ** (n || 0);
-export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + standing(company).virtue / 100);
+export const oilVirtueLoss = (company) => VIRTUE_SOURCES.oil * (VIRTUE_SOURCES.oilFloor + Math.min(100, standing(company).virtue) / 100);
 export const deedBonus = (company) => Math.min(5, Object.keys(company.hon?.deeds || {}).length);
 // L'infamie (affaires noires) abaisse pour toujours les deux plafonds : c'est le prix des affaires noires.
+// « Mers propres » (sim/perks.js virtueTop) : la vertu monte jusqu'à PERKS.virtueCap, quel que soit le nombre de hauts faits ;
+// au-dessus de 100 elle ne rapporte rien de plus (chaque effet de la vertu s'arrête à 100), elle amortit seulement ses pertes
+// (la réputation est le plus bas des deux notes).
 export const trustCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
-export const virtueCap = (company) => Math.min(100 - Math.min(80, company.infamy || 0), REP_BASE_CAP + deedBonus(company));
+export const virtueCap = (company) => Math.min((virtueTop(company) || 100) - Math.min(80, company.infamy || 0), virtueTop(company) || REP_BASE_CAP + deedBonus(company));
 export const repCap = (company) => Math.min(trustCap(company), virtueCap(company));
 // Infamie publique + dossier secret (sim/shadow.js) : la ligne de la liste noire se juge sur le total.
 export const infamyTotal = (company) => (company?.infamy || 0) + (company?.secretInfamy || 0);
@@ -275,7 +328,7 @@ export function changeTrust(company, delta, src) {
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
-const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon']);
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);
@@ -292,7 +345,7 @@ export function changeVirtue(company, delta, src) {
   syncReputation(company);
   logStanding(company, 'virtue', src, company.virtue - b);
 }
-// Les deux à la fois : hauts faits (le plafond monte), campagne de presse, plafond à réappliquer (0).
+// Les deux à la fois : hauts faits (le plafond monte), plafond à réappliquer (0).
 export function changeReputation(company, delta, src) {
   standing(company);
   const b1 = company.confidence, b2 = company.virtue;
@@ -334,6 +387,7 @@ export function firstSurveyDue(t, builtT, graceDays = 0) {
 // grace : délai minimal avant la première visite du chantier (navire d'occasion, navire de départ).
 export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0, seed = null } = {}) {
   const T = SHIP_TYPES[typeId];
+  const first = !state.ships.some((s) => s.owner === owner) && !state.companies[owner]?.pastShips?.length; // le tout premier navire
   const builtT = Math.round(state.t - age * 365 * HOURS_PER_DAY);
   const ship = {
     id: state.nextId++, owner, type: typeId, name: name ? fleetName(state, owner, name) : pickShipName(state, rng, state.companies[owner]?.flag),
@@ -367,6 +421,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
   if (xp) ship.xp = xp;
   shipTrack(state, ship);
   state.ships.push(ship);
+  if (first) chron(state, state.companies[owner], 'ship', { name: ship.name, type: typeId });
   return ship;
 }
 
@@ -386,6 +441,7 @@ export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
       end: state.t, why, price: Math.round(price), result: Math.round(bookTotal(s.book)), n: s.n,
     });
     if (company.pastShips.length > 30) company.pastShips.length = 30;
+    if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, n: s.n, to: ship.voyage?.to ?? null });
   }
   state.ships = state.ships.filter((s) => s !== ship);
   ctx?.forget(ship.id);

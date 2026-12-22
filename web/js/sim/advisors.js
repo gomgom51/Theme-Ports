@@ -1,5 +1,5 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : un guide par chemin de victoire, choisi après le premier contrat
-// encaissé (Max, le conseiller par défaut, se présente pendant la visite guidée). Aucun bonus de jeu : il mène la
+// encaissé (Petruța, la conseillère par défaut, présente la visite guidée). Aucun bonus de jeu : il mène la
 // compagnie sur « La route » de sa victoire, étape par étape, et donne au plus un conseil par mois. Changement libre une
 // fois par mois du calendrier du jeu (le premier choix ne compte pas). Les compagnies de l'ordinateur n'en ont pas ;
 // chaque compagnie d'un joueur a le sien. Aucun tirage au sort : la suite aléatoire de la partie ne bouge pas.
@@ -10,15 +10,13 @@
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET } from './core.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady } from './victory.js';
-import { SEA_RULE, seaShares, seaShare, seaHeld, seaScoreText, seaCap, seaReach, seaChaser, nearSea } from './seas.js';
-import { seaOf, seaAt } from './regions.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, TRUST, REP_BASE_CAP, FLEET, creditLimit } from './core.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits, seatOf } from './council.js';
-import { hon, deedCount, recordsHeld, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
-import { TAKEOVER } from './takeover.js';
+import { hon, deedCount, recordsHeld, recordCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
+import { TAKEOVER, BREAK, sizeRatio, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { DARK_KINDS, SANCTION, darkPorts, vendettaOf } from './dark.js';
 import { MAFIA, STAR_NAMES, starAt, familyIn, DARK_FLAGS } from './mafia.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -31,30 +29,32 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
-import { money, pct, pctOf, tonnesShort } from './format.js';
+import { money, pct, pctOf, dec } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
 
-export const ADVISOR_IDS = ['max', 'petruta', 'grace', 'leo', 'viktor'];
+export const ADVISOR_IDS = ['petruta', 'max', 'grace', 'leo', 'viktor'];
 // Chemin de chaque conseiller : « riche » (finir le plus riche, et qu'aucun autre ne gagne avant) ou une victoire.
-export const ADVISOR_PATH = { max: 'riche', petruta: 'domination', grace: 'reputation', leo: 'legend', viktor: 'shadow' };
+// Échange du propriétaire 2026-12-21 (« la domination, c'est surtout racheter et les actionnaires : Mako sur la
+// domination, et Petruța conseillère générale, qui en sait plus sur tout ») : Petruța mène « Le plus riche » et
+// présente la visite, Max mène « Seul maître à bord ». Chaque route reste celle de sa victoire ; les paroles sont dans
+// la voix de qui la mène.
+export const ADVISOR_PATH = { petruta: 'riche', max: 'domination', grace: 'reputation', leo: 'legend', viktor: 'shadow' };
 
 // Seuils des étapes, des paroles et des conseils du mois (propositions approuvées le 2026-12-07 et le 2026-12-08).
 export const ADVISE = {
-  endMonths: 15,          // Max : « un an et trois mois avant la fin » (parties à durée fixe)
-  rivalAt: 0.75,          // Max : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
+  endMonths: 15,          // Petruța (le plus riche) : « un an et trois mois avant la fin » (parties à durée fixe)
+  rivalAt: 0.75,          // Petruța (le plus riche) : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
   trust: 90, virtue: 90,  // Grace, étapes 1 et 2 : confiance 90, vertu 90
-  domMonths: [3],         // Petruța : mois tenus avec les mers de la victoire
-  seaThin: 0.8,           // Petruța : une mer à vous où un concurrent fait 80 % de vos tonnes ou plus ne tient qu'à un fil
   holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
   emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
   // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
   // frigorifique, ce n'est pas malin ») : leurs contrats paient déjà le retour à vide (BALLAST_HOLD de toutes leurs cales à
   // oneWay ou plus : pétroliers, chimiquiers, gaziers, frigorifiques, transporteurs de voitures). Leurs voyages à vide ne
-  // comptent ni pour le conseil ni pour l'étape « Gagner à l'aller et au retour » de Max ; leurs voyages chargés, si.
+  // comptent ni pour le conseil ni pour l'étape « Gagner à l'aller et au retour » de Petruța ; leurs voyages chargés, si.
   oneWay: 1.3,
   // Conseil : le navire le moins rentable depuis son achat (choix du propriétaire 2026-12-09 : les pertes sur six mois
   // accusaient les longues routes juste avant la paie). Jugé parmi les navires gardés yieldMonths mois ou plus, s'il y en
@@ -65,27 +65,27 @@ export const ADVISE = {
   // Conseil : pourquoi la confiance ou la vertu a baissé le mois dernier (choix du propriétaire 2026-12-13). Une baisse
   // nette d'au moins fallMin points, la cause qui a le plus pesé ; la même cause pas redite avant fallEvery mois.
   fallMin: 2, fallEvery: 3,
-  idleCash: 0.2,          // Max : trésorerie au-delà de 20 % de la valeur nette, sans dette
+  idleCash: 0.2,          // Petruța : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
-  listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, campagnes), dit une semaine après la scène
+  listedDays: 7,          // Viktor : ce qui change sur la liste noire (dénonciations, QG stratégique), dit une semaine après la scène
   pullMin: 1,             // Grace, conseil maritime : un concurrent qui a fait descendre l'ordre des mers d'un point ou plus sur 12 mois
   charterShare: 0.5,      // Grace, conseil maritime : la moitié des voyages chargés des six derniers mois en marchandises utiles
   remindMonths: 3,        // l'étape en cours redite en conseil du mois au plus une fois tous les trois mois
   // La route (2026-12-08). Les nombres écrits en toutes lettres dans les paroles (« trois voyages sur quatre »,
   // « quatre pays », « six mois ») suivent loaded, DARK_FLAGS (sim/mafia.js) et VICTORY : à réécrire s'ils changent.
-  loaded: 0.75, loadedMin: 4, // Max, étape 1 : trois voyages sur quatre chargés (90 derniers jours, au moins 4 voyages)
-  earners: 3,             // Max, étape 2 : trois navires, aucun en perte depuis son achat (parmi ceux gardés yieldMonths mois)
-  images: 3,              // Max, étape 3 : trois distinctions en même temps (hauts faits, records, méfaits : l'image, sim/honours.js)
+  loaded: 0.75, loadedMin: 4, // Petruța (le plus riche), étape 1 : trois voyages sur quatre chargés (90 derniers jours, au moins 4 voyages)
+  earners: 3,             // Petruța, étape 2 : trois navires, aucun en perte depuis son achat (parmi ceux gardés yieldMonths mois)
+  images: 3,              // Petruța, étape 3 : trois distinctions en même temps (hauts faits, records, méfaits : l'image, sim/honours.js)
   records: 3,             // Leo, étape 2 : trois records
   leadEvery: 6,           // qui mène (sim/closeness.js threatTo) : dit au plus tous les six mois, quand le meneur ou son chemin change
 };
 
-// L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Max, pas encore choisi). route : l'étape en cours
+// L'état du conseiller d'une compagnie d'un joueur (nouvelle partie : Petruța, pas encore choisie). route : l'étape en cours
 // de « La route » ({ at, t } : son indice, la dernière fois qu'elle a été dite), qui n'avance que vers l'avant.
-export const newAdvisor = (picked = false) => ({ id: 'max', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {}, gangs: {}, course: null, lead: null });
+export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, bigSaid: null, said: {}, gangs: {}, course: null, lead: null });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -132,34 +132,30 @@ const rankOf = (state, c) => {
   const own = netWorth(state, c.id);
   return 1 + activeCompanies(state).filter((o) => o.id !== c.id && netWorth(state, o.id) > own).length;
 };
-// Une mer vue par la compagnie : ses tonnes face au seuil à passer (le maître à dépasser, ou la moitié si elle est à personne).
-const seaVs = (state, row, c) => (row.ruler != null && row.ruler !== c.id
-  ? `vous ${tonnesShort(row.pts[c.id])}, ${state.companies[row.ruler].name} ${tonnesShort(row.pts[row.ruler])}`
-  : `vous ${pctOf(seaShare(row, c.id))} des tonnes`);
 
 function momentsOf(state, c, id) {
-  if (id === 'max') {
+  const path = ADVISOR_PATH[id];
+  if (path === 'riche') {
+    // Petruța ne loue presque jamais : « Bine » est son plus grand compliment (le propriétaire, 2026-12-15), gardé pour
+    // les grands moments (la première place du classement).
     const solo = activeCompanies(state).length < 2;
     return [
       ...(solo ? [] : [step('first', 'Numéro un du classement', () => rankOf(state, c) === 1,
-        () => 'Numéro un du classement ! Maintenant, on creuse l\'écart, capitaine : des cales pleines, des contrats enchaînés, et pas un navire qui dort.')]),
+        () => 'Numéro un. … Bine. Maintenant, l\'écart : des cales pleines, des contrats enchaînés. Pas un navire qui dort.')]),
       ...(state.settings.duration ? [step('end', `${ADVISE.endMonths} mois avant la fin`, () => monthsLeft(state) <= ADVISE.endMonths, () => {
         const left = Math.max(1, Math.round(monthsLeft(state)));
         const lead = activeCompanies(state).filter((o) => o.id !== c.id).sort((a, b) => netWorth(state, b.id) - netWorth(state, a.id))[0];
-        if (!lead || rankOf(state, c) === 1) return `Plus que ${left} mois avant la fin, et vous êtes numéro un ! Gardez la tête, capitaine : des contrats sûrs, pas de pari.`;
-        return `Plus que ${left} mois avant la fin, et ${lead.name} vaut ${money(netWorth(state, lead.id) - netWorth(state, c.id))} de plus que vous ! Les gros contrats, capitaine, et vendez ce qui ne rapporte pas.`;
+        if (!lead || rankOf(state, c) === 1) return `${left} mois avant la fin. Vous êtes numéro un. … Gardez la tête : des contrats sûrs. Pas de pari.`;
+        return `${left} mois avant la fin. ${lead.name} vaut ${money(netWorth(state, lead.id) - netWorth(state, c.id))} de plus que vous. … Les gros contrats. Et vendez ce qui ne rapporte pas.`;
       })] : []),
     ];
   }
-  if (id === 'petruta') {
-    // Petruța ne loue presque jamais : « Bine » est son plus grand compliment (le propriétaire, 2026-12-15), gardé pour
-    // les grands moments (les mers de la victoire).
-    const months = holdMonthsOf(VICTORY.domHoldDays), need = VICTORY.domSeas;
+  if (path === 'domination') {
+    // Max, le courtier : le dernier concurrent encore debout.
+    const R = dominationRivals(state, c);
     return [
-      step('clock', `${need} mers : la tenue commence`, () => !!c.domHold,
-        () => `${need} mers. … Bine. Tenez-les ${months} mois. Ils vont tous venir en reprendre une.`, { again: true }),
-      ...ADVISE.domMonths.filter((m) => m < months).map((m) => step(`dom${m}`, `${m} mois tenus`, () => heldMonths(state, c.domHold) >= m,
-        () => `${m} mois. … Encore ${months - m}. Les mers où l'on vous suit de près : c'est là qu'on vous attend.`, { again: true })),
+      step('last', 'Un seul concurrent encore debout', () => R.out > 0 && R.left.length === 1,
+        () => `Plus qu'un, capitaine : ${R.left[0].name} ! Ne lui laissez pas le temps de respirer, c'est le dernier article du catalogue.`),
     ];
   }
   if (id === 'grace') {
@@ -177,7 +173,7 @@ function momentsOf(state, c, id) {
     const months = holdMonthsOf(VICTORY.legendHoldDays);
     return [
       step('hold0', `${VICTORY.legendRecords} records : la tenue commence`, () => !!c.legendHold,
-        () => `${VICTORY.legendRecords} records ! Moi, j'en avais ${VICTORY.legendRecords + 1} à votre âge. Tenez-les ${months} mois, pour de vrai, cales pleines : on va essayer de vous en prendre un.`, { again: true }),
+        () => `${VICTORY.legendRecords} records ! Moi, j'en avais ${VICTORY.legendRecords + 1} à votre âge. Tenez-les ${months} mois : on va essayer d'en faire plus que vous sur l'un d'eux.`, { again: true }),
       step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.legendHold) >= ADVISE.holdMonths,
         () => `${ADVISE.holdMonths} mois avec ${VICTORY.legendRecords} records. Moi, je n'ai jamais lâché les miens. Encore ${months - ADVISE.holdMonths} : défendez le plus fragile.`, { again: true }),
     ];
@@ -186,10 +182,10 @@ function momentsOf(state, c, id) {
   // alertes à 75 et 90 % ont déjà leurs annonces : rien de plus ici).
   const lead = shadowLead(state, c);
   return [
-    // Sur la liste noire, les autres frappent sans retenue (dénonciation à la douane, campagnes sans vertu ni fuite :
-    // sim/plots.js) ; dit une fois, une semaine après la scène de la liste.
+    // Sur la liste noire, les autres frappent sans retenue (dénonciation à la douane, coups sous la table sans fuite ni coup
+    // bas : sim/warroom.js) ; dit une fois, une semaine après la scène de la liste.
     step('listed', 'Sur la liste', () => !!c.blacklisted && state.t - (c.blacklisted.t ?? 0) >= ADVISE.listedDays * D,
-      () => 'Sur la liste, on vous vise sans remords. Les honnêtes paient un informateur pour signaler vos cargaisons noires à la douane, et leurs campagnes contre vous ne leur coûtent plus aucune vertu ni ne s\'ébruitent jamais. Vos affaires noires, dans un vieux petit cargo discret. Et quand la rumeur d\'une campagne arrive, parez.'),
+      () => 'Sur la liste, on vous vise sans remords. Les honnêtes paient un informateur pour signaler vos cargaisons noires à la douane, et leurs coups sous la table contre vous ne s\'ébruitent plus jamais. Vos affaires noires, dans un vieux petit cargo discret. Et au QG stratégique, la sûreté : un cran de moins à leurs coups sous la table.'),
     step('rival', 'Un autre tire plus fort', () => shadowSet(c) && !!lead.best && lead.best.pull > lead.mine,
       () => `${lead.best.c.name} a fait plus descendre l'ordre des mers que vous sur ${ORDER.pullMonths} mois. Si la jauge tombait à ${VICTORY.shadowOrder} aujourd'hui, c'est elle qui gagnerait. Plus d'affaires, plus souvent, et la grosse affaire de l'année dès qu'elle est prête.`), // une fois (la page de la flotte fantôme suit la course)
   ];
@@ -245,63 +241,60 @@ const bestStar = (c) => darkPorts().map((p) => ({ p, s: starAt(c, p) })).sort((a
 const shadowSet = shadowReady;
 
 function routeOf(state, c, id) {
-  if (id === 'max') {
+  const path = ADVISOR_PATH[id];
+  if (path === 'riche') {
+    // Petruța : peu de mots, des silences « … », toujours juste.
     const n = shipsOf(state, c.id).length;
     return [
       stage('loaded', 'Gagner à l\'aller et au retour', 'Trois voyages sur quatre chargés',
         () => 'Un voyage à vide brûle du carburant et paie les escales pour rien. Dans Appareiller, le chiffre sur chaque port est le nombre de contrats qui y attendent ce navire : choisissez une destination qui en a, et il repart chargé. Selon votre flotte, un retour à vide peut être normal : pétroliers, gaziers, frigorifiques et transporteurs de voitures chargent dans un sens, et leur contrat paie déjà le retour. Ces voyages-là ne comptent pas.',
-        () => 'Règle numéro un, capitaine : un navire ne voyage jamais pour rien. À vide, c\'est du carburant et des escales payés de votre poche. Dans Appareiller, le chiffre sur chaque port, c\'est le nombre de contrats qui y attendent ce navire : visez-en un, et il gagne à l\'aller comme au retour ! Vos pétroliers, gaziers, frigorifiques ou transporteurs de voitures rentrent à vide ? Normal : leur contrat a payé le retour, je ne les compte pas.',
+        () => 'Un navire vide brûle votre argent : carburant, escales. … Dans Appareiller, le chiffre sur chaque port : les contrats qui l\'y attendent. Visez-en un. Pétroliers, gaziers, frigorifiques et transporteurs de voitures rentrent vides : c\'est normal, leur contrat paie le retour. Je ne les compte pas.',
         () => { const t = recentTrips(state, c); return `Voyages chargés : ${t.n - t.empty} / ${t.n} (${ADVISE.emptyDays} derniers jours)`; },
         () => { const t = recentTrips(state, c); return t.n >= ADVISE.loadedMin && (t.n - t.empty) / t.n >= ADVISE.loaded; }),
       stage('earn', 'Grandir avec ce qui rapporte', `${ADVISE.earners} navires, tous rentables`,
         () => `On grandit avec des navires qui gagnent. Bureau › Résultats › Par navire, tri « Rentabilité », montre ce que chacun rapporte pour son prix depuis l'achat ; un navire est jugé après ${ADVISE.yieldMonths} mois, le temps que ses longues routes paient. Chez le courtier, chaque modèle montre ses points forts sur des échelles ; un vieux navire bon marché coûte plus en réparations.`,
-        () => 'Un navire de plus quand les autres rapportent, pas avant. Bureau › Résultats › Par navire, tri « Rentabilité » : vous voyez qui gagne et qui coûte, depuis l\'achat. Chez le courtier, les échelles disent à quoi sert chaque modèle. Les vieux pas chers ? Ils passent leur vie au chantier. Faites vos comptes, capitaine !',
+        () => 'Un navire de plus quand les autres rapportent. Pas avant. … Bureau › Résultats › Par navire, tri « Rentabilité » : qui gagne, qui coûte, depuis l\'achat. Chez le courtier, les échelles disent à quoi sert chaque modèle. Les vieux pas chers vivent au chantier.',
         () => `Navires : ${Math.min(n, ADVISE.earners)} / ${ADVISE.earners} · en perte depuis l'achat : ${lossMakers(state, c).length}`,
         () => n >= ADVISE.earners && !lossMakers(state, c).length),
       stage('image', 'Une image qui vaut de l\'or', `${ADVISE.images} distinctions en même temps`,
         () => `Le classement lit la valeur nette : vos actifs (navires et trésorerie, moins les dettes) plus l'image de vos distinctions. Chaque haut fait, record ou méfait tenu en ajoute une part : ${pctOf(imageFor(1))} des actifs pour une, ${pctOf(imageFor(2))} pour deux, ${pctOf(imageFor(3))} pour trois, jusqu'à ${pctOf(IMAGE.cap)}. Les hauts faits restent acquis (sauf « Le Juste ») ; un record ou un méfait part avec celui qui le prend. Les niveaux du bureau et les prêteurs ne comptent que les actifs. Chaque distinction donne aussi un avantage, écrit dessus.`,
-        () => `Vous voulez valoir plus sans acheter un seul navire ? Des distinctions, capitaine ! Chaque haut fait, record ou méfait tenu ajoute une part de vos actifs à votre valeur : ${pctOf(imageFor(ADVISE.images))} de plus au classement avec ${ADVISE.images}. Et les hauts faits, c'est à vie ! Les médailles 🌟 🏆 🗡 disent lesquels sont à portée.`,
+        () => `Valoir plus sans acheter un navire. … Les distinctions. Chaque haut fait, record ou méfait tenu ajoute une part de vos actifs à votre valeur : ${pctOf(imageFor(ADVISE.images))} de plus au classement avec ${ADVISE.images}. Les hauts faits restent. Les médailles 🌟 🏆 🗡 disent lesquels sont à portée.`,
         () => `Distinctions : ${Math.min(honoursHeld(state, c), ADVISE.images)} / ${ADVISE.images} · image : +${pctOf(imageShare(state, c))} de vos actifs`,
         () => honoursHeld(state, c) >= ADVISE.images),
       stage('first', 'Rester numéro un', state.settings.duration ? 'Numéro un du classement à la date limite' : 'Numéro un du classement',
-        () => `Le classement, c'est la valeur nette : navires et trésorerie, moins les dettes, plus l'image de vos distinctions. Un concurrent à ${pctOf(ADVISE.rivalAt)} d'une victoire reçoit un point rouge, et Max vous dit comment le freiner (« À freiner », plus bas).`,
-        () => 'Maintenant, on reste devant ! Le classement, c\'est la valeur nette : navires plus caisse, moins les dettes, plus l\'image de vos distinctions. Et si un concurrent approche d\'une victoire, je vous le dis, avec la façon de le freiner. Personne ne gagne avant nous, capitaine !',
+        () => `Le classement, c'est la valeur nette : navires et trésorerie, moins les dettes, plus l'image de vos distinctions. Un concurrent à ${pctOf(ADVISE.rivalAt)} d'une victoire reçoit un point rouge, et Petruța vous dit comment le freiner (« À freiner », plus bas).`,
+        () => 'Maintenant, rester devant. … Le classement lit la valeur nette : navires et caisse, moins les dettes, plus l\'image de vos distinctions. Si un concurrent approche d\'une victoire, je vous le dirai. Et comment le freiner.',
         () => (state.settings.duration ? `Rang : ${rankOf(state, c)} / ${activeCompanies(state).length} · ${Math.max(0, Math.round(monthsLeft(state)))} mois avant la fin` : `Rang : ${rankOf(state, c)} / ${activeCompanies(state).length}`)),
     ];
   }
-  if (id === 'petruta') {
-    // Maître des mers (choix du propriétaire 2026-12-15 ; sept mers le 2026-12-17) : la mer d'attache, deux mers, cinq
-    // (VICTORY.domSeas, 2026-12-19), puis les garder. Le plafond (une mer par niveau de bureau) suit la même marche : niveau 2
-    // pour deux, 5 pour cinq.
-    const S = seaShares(state), need = VICTORY.domSeas, months = holdMonthsOf(VICTORY.domHoldDays), n = seaHeld(state, c.id), cap = seaCap(c);
-    const home = seaAt(seaOf(c.homePort)), H = home ? S[home.ix] : null, near = nearSea(state, c.id), R = near ? seaAt(near.ix) : null;
-    // Une phrase entière par cas : des morceaux collés (« …${a}${b} ») se traduisent mal.
-    const heldText = (x, k) => {
-      if (cap < k && near) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
-      if (cap < k) return `Mers tenues : ${x} / ${k} · niveau ${k} du bureau pour en tenir ${k}`;
-      if (near) return `Mers tenues : ${x} / ${k} · la plus à portée : ${R.name} (${seaVs(state, near, c)})`;
-      return `Mers tenues : ${x} / ${k}`;
+  if (path === 'domination') {
+    // Max, le courtier (« capitaine », l'argent). « Seul maître à bord » : racheter ou briser tout le monde (choix du
+    // propriétaire 2026-12-20, à la place des mers) : le niveau des rachats, un premier concurrent, puis tous.
+    const R = dominationRivals(state, c), lv = TAKEOVER.minLevel, n = R.counted.length;
+    // Le plus à portée : celui qu'on brise (endetté au-delà de sa limite, et l'on a le plus dépensé contre lui), sinon le
+    // plus petit à côté de vous. Une phrase entière par cas.
+    const prey = R.left.find((r) => overLimit(state, r) && breakerOf(state, r)?.c === c)
+      || R.left.slice().sort((a, b) => sizeRatio(state, c, b) - sizeRatio(state, c, a))[0];
+    const preyText = (k) => {
+      if (!prey) return `Concurrents éliminés : ${R.out} / ${n}`;
+      if (overLimit(state, prey) && breakerOf(state, prey)?.c === c) return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · ${prey.name} est à briser`;
+      return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · le plus à portée : ${prey.name}, vous pesez ${dec(Math.max(0, sizeRatio(state, c, prey)), 1)} fois sa valeur nette`;
     };
     return [
-      stage('home', 'Votre mer', `Être maître de votre mer : ${home?.name}`,
-        () => `Une mer sans maître va à la compagnie qui y fait plus de la moitié des tonnes chargées des douze derniers mois (${tonnesShort(SEA_RULE.floor)} au moins en tout). Ensuite, elle lui reste tant que personne n'y en fait plus qu'elle. Chaque voyage payé, parti la cale à moitié pleine au moins (contrat, négoce, aide d'urgence), compte ${seaScoreText()}, dans la mer où il charge et dans celle où il livre. Les affaires noires et les colis ne comptent pas. Votre niveau de bureau dit combien de mers vous pouvez tenir : une au niveau 1, ${need} au niveau ${need}. La médaille 🚩 montre les sept mers, et les colore sur la carte.`,
-        () => `${home?.name}. Votre mer d'abord. … Plus de la moitié des tonnes, sur douze mois. Ensuite, restez devant. C'est tout.`,
-        () => (H ? `${home.name} : ${seaVs(state, H, c)} · ${H.ruler != null ? 'il faut faire plus que son maître' : 'il en faut plus de la moitié'}` : 'Aucune mer'),
-        () => !!H && H.ruler === c.id),
-      stage('two', 'Deux mers', 'Tenir deux mers en même temps',
-        () => `Un voyage compte à son départ et à son arrivée : la même ligne fait vivre deux mers. Une mer tenue par un concurrent passe à vous dès que vous y chargez plus de tonnes que lui sur douze mois. Un navire neuf compte plus qu'un vieux. Il faut le niveau 2 du bureau (${OFFICE_TIERS[1].name.toLowerCase()}) pour tenir deux mers.`,
-        () => 'Une mer. … Ce n\'est rien. Une ligne chargée en nourrit deux. Et un navire neuf pèse plus qu\'un vieux.',
-        () => heldText(Math.min(n, 2), 2),
-        () => n >= 2),
-      stage('four', `${need} mers`, `Tenir ${need} mers en même temps`,
-        () => `À ${need} mers, le compte à rebours de ${months} mois démarre, et tout le monde est prévenu. Il faut le niveau ${need} du bureau (${OFFICE_TIERS[need - 1].name.toLowerCase()}) pour les tenir. Un concurrent vous prend une mer en y chargeant plus de tonnes que vous ; il peut aussi lancer une campagne contre vos navires (parez-la, onglet Concurrents). Un rachat reste un raccourci, dès le niveau ${TAKEOVER.minLevel + 1}, si ses actionnaires acceptent votre offre : les navires gardés comptent pour vous dès le rachat, mais les tonnes de la compagnie rachetée restent dans ses mers, à personne, jusqu'à sortir des douze mois.`,
-        () => `Deux. … Correct. Maintenant, ${need}. Quand vous y serez, tout le monde le saura. Le reste se gagne voyage après voyage.`,
-        () => heldText(n, need),
-        () => n >= need),
-      stage('hold', 'Les garder', `${need} mers, ${months} mois`,
-        () => `Sous ${need} mers, le compte repart de zéro. Une mer reste à vous tant que personne n'y charge plus de tonnes que vous : surveillez celles où un concurrent vous suit de près (⛵ et ⚠ sur la médaille 🚩 : ses navires chargés en route).`,
-        () => `${months} mois avec ${need} mers. … Sous ${need}, tout recommence. Regardez qui vous suit de près.`,
-        () => (c.domHold ? `${Math.floor(heldMonths(state, c.domHold))} / ${months} mois · mers tenues : ${n}` : `Mers tenues : ${n} / ${need}`)),
+      stage('level', 'Le niveau des rachats', `Atteindre le niveau ${lv + 1} du bureau (${OFFICE_TIERS[lv].name.toLowerCase()})`,
+        () => `Racheter un concurrent, ou le briser, s'ouvre au niveau ${lv + 1} du bureau. Avant, on grandit : la valeur nette fait le niveau, et la taille compte aussi pour racheter (peser ${dec(TAKEOVER.size, 1)} fois la cible). Chaque navire que vous reprendrez comptera pour la limite de vos actionnaires.`,
+        () => `Personne ne vend à un petit, capitaine ! On grossit d'abord : au niveau ${lv + 1} du bureau, les rachats s'ouvrent. Et c'est la valeur nette qui fait le niveau.`,
+        () => `Niveau ${levelOf(c) + 1} / ${lv + 1}`,
+        () => levelOf(c) >= lv),
+      stage('first', 'Le premier', 'Racheter ou briser un premier concurrent',
+        () => `Deux portes, au Classement de la médaille 🚩. Le rachat : peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette, puis une offre à ses actionnaires (de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)}, ${pctOf(TAKEOVER.fee)} de frais à chaque tentative) ; sa réputation et son infamie les retiennent. La créance : un concurrent endetté au-delà de sa limite de crédit se brise sans vote, par celui qui a le plus dépensé contre lui en un an (coups du QG stratégique, chargeurs débauchés, dénonciations). Il a ${BREAK.graceDays} jours pour se redresser ; vous payez sa valeur nette + ${pctOf(TAKEOVER.offerMin)}, vous reprenez ses dettes, et vous perdez ${BREAK.virtue} de vertu. Chaque offre ou créance use une tentative accordée par vos actionnaires : promettez-leur des rachats à la réunion de juin, et tenez la promesse.`,
+        () => 'Le niveau est là, capitaine, on passe aux affaires ! Promettez des rachats à vos actionnaires en juin, et tenez parole : chaque offre use une tentative qu\'ils vous accordent. Le premier qui tombe ? Le plus endetté : il tombe vite !',
+        () => preyText(1),
+        () => R.out >= 1),
+      stage('all', 'Tous', 'Racheter ou briser tous vos concurrents',
+        () => `Chaque concurrent en moins rend les autres prudents : ils grandissent, gardent leur dette basse et vous frappent ensemble. Un concurrent qui pèse plus de ${pctOf(1 / TAKEOVER.size)} de votre valeur nette ne se rachète pas : poussez-le dans la dette en frappant ses affaires, au QG stratégique. Gardez la vôtre sous votre limite de crédit : la même porte s'ouvre contre vous.`,
+        () => 'Un de moins, capitaine ! Les autres ont compris : ils vont emprunter moins et vous frapper ensemble. Gardez votre dette sous votre limite de crédit, et on continue nos courses.',
+        () => preyText(n)),
     ];
   }
   if (id === 'grace') {
@@ -339,7 +332,7 @@ function routeOf(state, c, id) {
         },
         () => deedCount(c) >= VICTORY.repDeeds),
       stage('hold', 'Cent, tenu six mois', `Réputation 100 et niveau ${VICTORY.repLevel + 1}, puis ${months} mois à 100 (${grace} jours pour y revenir après une chute)`,
-        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent lancer une campagne contre votre image. Retombée sous 100, votre réputation a ${grace} jours pour y revenir, sinon le compte repart de zéro. Si vous siégez au conseil maritime, à son tour de l'année, il peut vous soutenir : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
+        () => `Vos concurrents sont prévenus à ${pctOf(VICTORY.alerts[0])} et ${pctOf(VICTORY.alerts[1])} de votre victoire et peuvent semer le doute (QG stratégique) : votre compte à rebours attend alors votre retour à 100, sans repartir de zéro. Retombée sous 100 pour une autre raison, votre réputation a ${grace} jours pour y revenir, sinon le compte repart de zéro. Si vous siégez au conseil maritime, à son tour de l'année, il peut vous soutenir : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours. Plus la réputation monte, plus la marine répond vite à vos appels : à 100, vos navires se défendent au mieux contre les pirates.`,
         () => `Le sommet, capitaine ! Réputation 100 et le niveau ${VICTORY.repLevel + 1}, puis ${months} mois à la tenir. Vos concurrents seront prévenus, et certains essaieront de vous salir. Si vous retombez sous 100, vous aurez ${grace} jours pour y revenir : passé ce délai, le compte repart de zéro. Et à 100, la marine accourt dès que vos navires appellent : les pirates n'ont qu'à bien se tenir. Je crois en vous !`,
         () => {
           const rep = Math.floor(c.reputation ?? 0), lv = levelOf(c) + 1, need = VICTORY.repLevel + 1;
@@ -348,7 +341,7 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'leo') {
-    const n = recordsHeld(state, c.id).length, need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays);
+    const n = recordCount(state, c.id), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays);
     const prog = () => `Records : ${n} / ${need}`;
     return [
       stage('pick', 'Choisir ses records', 'Détenir un premier record',
@@ -359,9 +352,10 @@ function routeOf(state, c, id) {
         () => `Chaque famille de navires ouvre d'autres records : plusieurs familles pour « Tout ce qui flotte » (chaque marchandise a ses cales), ${HONOURS.families} familles en même temps pour « La flotte complète », des voyages chargés vers les glaces pour « Le brise-glace ». Une flotte d'une seule famille n'en tient jamais ${need}.`,
         () => `Moi, j'avais ${HONOURS.families} familles de navires en même temps. Chaque famille ouvre ses records : les marchandises, la flotte complète, les glaces. Une flotte d'une seule famille n'a jamais tenu ${need} records. La mienne en tenait ${need + 1}.`,
         prog, () => n >= ADVISE.records),
-      stage('real', 'Les tenir pour de vrai', `${need} records en même temps`,
-        () => 'Un record tenu sur le papier (voyages à moitié vides ou à perte, navires gardés moins de trois mois) est repris par un concurrent qui fait mieux pour de vrai. Gardez les cales pleines et les voyages rentables.',
-        () => `Un record sur le papier, ça ne tient pas. Moi, les miens étaient en béton : cales pleines, voyages qui paient, navires gardés. Un concurrent qui fait mieux pour de vrai vous reprend le reste. ${need} records, et des vrais.`,
+      // Ce qui compte pour un record (X1, choix du propriétaire 2026-12-20) : vrais voyages, navires gardés.
+      stage('real', 'Des voyages qui comptent', `${need} records en même temps`,
+        () => `Seuls comptent les voyages à cale remplie à ${pctOf(HONOURS.solidFill)} au moins qui rapportent plus qu'ils ne coûtent, et les navires gardés ${Math.round(HONOURS.solidDays / 30)} mois. Un concurrent qui fait plus que vous vous prend le record.`,
+        () => `Moi, chaque voyage comptait : cales pleines, voyages qui paient, navires gardés. Les voyages à moitié vides, personne ne les compte. ${need} records, et faites plus que tout le monde.`,
         prog, () => n >= need),
       stage('hold', 'Six mois', `Garder ${need} records ${months} mois`,
         () => `Tout le monde est prévenu et visera votre record le plus fragile ; Leo vous dit quand un concurrent est à moins de ${pctOf(ADVISE.recordNear)} de l'un d'eux.`,
@@ -434,19 +428,19 @@ export function advisorRoute(state, c, id = c.advisor.id) {
 // Le titre d'une parole d'étape (« Étape 2 / 5 · La première affaire noire »).
 export const stageTitle = (route) => `Étape ${route.at + 1} / ${route.stages.length} · ${route.stages[route.at].name}`;
 
-// Avancement vers le chemin du conseiller : la victoire (0..1), ou le rang au classement pour Max.
+// Avancement vers le chemin du conseiller : la victoire (0..1), ou le rang au classement (« Le plus riche », Petruța).
 export function advisorGoal(state, c) {
   const path = ADVISOR_PATH[c.advisor.id];
   if (path === 'riche') return { path, rank: rankOf(state, c), of: activeCompanies(state).length };
   return { path, frac: victoryProgress(state, c, path).frac, on: victoryOn(state, path) };
 }
 
-// ---------- Max : un concurrent à 75 % d'une victoire, et comment le freiner ----------
+// ---------- Petruța (le plus riche) : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 export const BLOCK_HOW = {
-  domination: 'Pour le freiner : reprenez-lui une mer (y charger plus de tonnes que lui, médaille 🚩). Une campagne contre ses navires y aide.',
-  get reputation() { return `Pour le freiner : une campagne contre son image le fait retomber sous 100 ; s'il n'y revient pas en ${VICTORY.repHoldGrace} jours, son compte à rebours repart de zéro.`; },
-  legend: 'Pour le freiner : prenez-lui un record. Un record tenu sur le papier se reprend par un coup honnête.',
-  shadow: 'Pour le freiner : ruinez-le. Une faillite efface sa flotte fantôme (campagnes contre ses navires ou ses clients, à deux c\'est plus fort).',
+  get domination() { return `Pour le freiner : pesez plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, gardez votre dette sous votre limite de crédit, et au QG stratégique barrez ses rachats ou frappez ses affaires : endetté au-delà de sa limite, c'est lui qui se brise.`; },
+  reputation: 'Pour le freiner : semez le doute (QG stratégique). Sa confiance ou sa vertu baisse, et son compte à rebours attend qu\'il revienne à 100.',
+  legend: 'Pour le freiner : prenez-lui un record en faisant plus que lui, ou contestez-en un (QG stratégique) : son compte à rebours attend qu\'il refasse la preuve.',
+  shadow: 'Pour le freiner : faites tomber un de ses contacts (QG stratégique) : une étoile de gang de moins, et son compte à rebours attend qu\'il la regagne. Ou ruinez-le : une faillite efface sa flotte fantôme.',
 };
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
 function rivalMarks(state, c) {
@@ -457,7 +451,7 @@ function rivalMarks(state, c) {
   }
   return out;
 }
-// Concurrents à surveiller (carte de Max) : à 75 % ou plus d'une victoire.
+// Concurrents à surveiller (carte de Petruța, « Le plus riche ») : à 75 % ou plus d'une victoire.
 export const rivalsToBlock = (state, c) => Object.keys(rivalMarks(state, c)).map((k) => {
   const [id, kind] = k.split(':');
   const r = state.companies[+id];
@@ -485,13 +479,14 @@ const FALL_WHY = {
   'saisies de la banque': 'La banque saisit un navire quand le découvert dépasse ce qu\'elle tolère. Gardez de la trésorerie : le banquier prévient avant.',
   'marchandise louche': 'Les lots douteux des ports louches coûtent de la confiance et de la vertu.',
   [BACK_TO_TARGET]: 'Vos concurrents livrent plus souvent à l\'heure que vous : votre confiance glisse vers ce que vaut votre fiabilité face à eux.',
-  'campagnes de presse': 'Un concurrent mène une campagne de presse contre vous. La rumeur dit ce que coûte la parade.',
+  'doute semé': 'Un concurrent a semé le doute contre vous au QG stratégique. Le service de presse (une défense d\'un an, au QG stratégique) en retire un cran la prochaine fois.',
+  'QG stratégique': 'Ce que vous avez payé au QG stratégique pour un coup contre un concurrent.',
   'pétrole': 'Chaque départ chargé de pétrole en coûte, brut ou raffiné.',
   'affaires noires': 'Les affaires noires se savent, même sans preuve.',
   'contrebande': 'Une cargaison de contrebande saisie fait la une.',
   'douanes et amendes': 'Les amendes et les saisies de la douane font la une. Le risque de chaque colis et de chaque port sous embargo est écrit sur l\'offre.',
   'marées noires': 'Une marée noire vient d\'un pétrolier usé ou à simple coque. Réparez-le, ou faites renforcer sa coque au chantier.',
-  'scandales': 'Une campagne contre un concurrent s\'est ébruitée : chaque coup peut fuir, et le scandale retombe sur vous.',
+  'scandales': 'Un coup sous la table (QG stratégique) s\'est ébruité : vertu en moins, et une amende de la moitié de l\'argent payé.',
   'coups bas': 'Le milieu jase sur vos coups bas, même sans preuve.',
   'faux certificats': 'Le certificat de complaisance a été découvert.',
   'infamie': 'L\'infamie, le prix des affaires noires découvertes, plafonne la confiance et la vertu, pour de bon.',
@@ -523,7 +518,7 @@ const VOICE = {
   // navires qui déchargent ou attendent vides à quai, et un colis caché à bord compte comme un chargement.
   empty: {
     max: () => 'Faites travailler vos cargos, vraquiers et porte-conteneurs dans les deux sens, capitaine : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Visez un port qui en a : le retour paie aussi le carburant et les escales. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : c\'est normal, leur contrat paie le retour.',
-    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant, ses escales, et compte ses tonnes dans deux mers. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
+    petruta: () => 'Faites revenir vos cargos, vraquiers et porte-conteneurs chargés. Dans Appareiller, le chiffre sur chaque port : les contrats qui y attendent ce navire. Un retour chargé paie son carburant et ses escales. … À vide, rien. Pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide : leur contrat paie le retour.',
     grace: () => 'Une astuce pour vos cargos, vraquiers et porte-conteneurs : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent votre navire. Choisissez un port qui en a, et chaque retour paiera son carburant et ses escales ! Vos pétroliers, gaziers, frigorifiques et transporteurs de voitures, eux, rentrent à vide, et c\'est très bien : leur contrat paie le retour.',
     leo: () => 'Mon secret, rien que pour vous : dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent le navire. Mes cargos, mes vraquiers et mes porte-conteneurs n\'ont jamais visé un port à zéro. Un retour chargé paie son carburant et ses escales. Mes pétroliers et mes gaziers, eux, rentraient à vide : leur contrat payait le retour.',
   },
@@ -583,7 +578,7 @@ const VOICE = {
   // s'il existe (choix du propriétaire 2026-12-18 : « sinon, aucun intérêt à changer »).
   far: {
     max: {
-      open: (r) => `À ce rythme, ${r} finira bien plus riche que vous, capitaine.`,
+      open: (r, p) => `À ce rythme, ${r} gagne « ${p} » avant vous, capitaine.`,
       road: (p, who) => `Si l'argent ne suit pas : sur « ${p} », vous êtes dans la course. ${who} saurait vous y mener.`,
     },
     petruta: {
@@ -610,10 +605,10 @@ const VOICE = {
 export function leadWhy(state, F) {
   const x = F.info, n = F.c.name, out = [];
   if (F.kind === 'domination') {
-    if (x.parts[0].key === 'buyout') return [`${n} a racheté ou dépassé tous ses concurrents.`];
-    out.push(!x.held ? `${n} charge plus que les autres dans plusieurs mers, sans en tenir encore une.`
-      : x.held === 1 ? `${n} tient déjà une des ${VICTORY.domSeas} mers de la victoire.` : `${n} tient ${x.held} des ${VICTORY.domSeas} mers de la victoire.`);
-    out.push(x.level >= 1 ? `Son bureau a déjà le niveau qui ouvre ${VICTORY.domSeas} mers.` : `Son bureau grandit vers le niveau qui ouvre ${VICTORY.domSeas} mers.`);
+    if (!x.left) return [`${n} a racheté ou brisé tous ses concurrents.`];
+    out.push(!x.held ? `${n} n'a encore racheté ni brisé personne, mais il grossit.`
+      : x.held === 1 ? `${n} a déjà racheté ou brisé un concurrent.` : `${n} a déjà racheté ou brisé ${x.held} concurrents.`);
+    out.push(x.level >= 1 ? 'Son bureau a le niveau des rachats.' : 'Son bureau grandit vers le niveau des rachats.');
   } else if (F.kind === 'legend') {
     out.push(!x.held ? `${n} ne tient encore aucun record, mais s'approche de plusieurs.`
       : x.held === 1 ? `${n} tient déjà un des ${VICTORY.legendRecords} records de la victoire.` : `${n} tient ${x.held} des ${VICTORY.legendRecords} records de la victoire.`);
@@ -654,13 +649,13 @@ const roadName = (p) => (p === 'riche' ? 'Le plus riche' : VICTORY_INFO[p].name)
 // '' : « Le plus riche », qui n'a pas de parts. Une part absente d'ici : l'étape en cours de la route.
 const LAG_MOVE = {
   riche: { '': () => 'Faites grossir votre valeur nette : des navires qui rapportent, des voyages chargés dans les deux sens, et des distinctions (chaque haut fait, record ou méfait tenu ajoute une part de vos actifs).' },
-  domination: { '1. Mers': () => 'Prenez une mer de plus : chargez-y plus de tonnes que son maître sur douze mois (la page de la médaille 🚩 montre chaque mer). Une mer par niveau de bureau : grossir ouvre la suivante.' },
+  domination: { 'Concurrents éliminés': () => `Grossissez jusqu'à peser ${dec(TAKEOVER.size, 1)} fois un concurrent, puis faites une offre à ses actionnaires (onglet Concurrents). Un concurrent endetté au-delà de sa limite se brise, par celui qui a le plus dépensé contre lui.` },
   reputation: {
     'Réputation': () => 'Remontez la plus basse de vos deux notes : votre réputation, c\'est elle. Des livraisons à l\'heure pour la confiance ; des cargaisons utiles, des aides d\'urgence et la vitesse réduite pour la vertu.',
     'Hauts faits': () => 'Visez les hauts faits les plus rapides : les aides d\'urgence livrées à temps, un chargeur tricheur dénoncé, des chargeurs fidèles (Bureau › Chargeurs). Chacun relève aussi le plafond de votre réputation.',
     'Niveau': () => 'Grossissez : le niveau du bureau suit vos actifs, navires et trésorerie moins les dettes. Des contrats longs et bien payés, et un navire de plus quand les autres rapportent.',
   },
-  legend: { 'Records détenus': () => 'Battez un record mal gardé : la page de la médaille 🏆 donne chaque barre et qui la tient. Le plus gros bénéfice sur un voyage tombe en un grand coup ; un record tenu sur le papier se reprend par un coup honnête.' },
+  legend: { 'Records détenus': () => 'Battez un record mal gardé : la page de la médaille 🏆 donne chaque barre et qui la tient. Le plus gros bénéfice sur un voyage tombe en un grand coup ; pour prendre un record, faites plus que son détenteur.' },
   shadow: {
     'Sur la liste noire': () => `Franchissez la ligne : chaque affaire noire grossit votre dossier secret, et à ${BLACKLIST.infamy} d'infamie, c'est la liste noire. Les ports louches vous ouvrent alors leurs chargeurs.`,
     'De la famille (✮4)': () => 'Montez vos étoiles dans les pays sous embargo qui vous manquent : trois affaires noires, un service et un colis pour le même gang font passer de ✮3 à ✮4. Prise par la douane, une affaire noire coûte une étoile.',
@@ -719,24 +714,26 @@ function tips(state, c) {
 }
 
 function pathTip(state, c) {
-  const id = c.advisor.id;
-  if (id === 'max') {
+  const id = c.advisor.id, path = ADVISOR_PATH[id];
+  if (path === 'riche') {
+    // Petruța : la trésorerie qui dort.
     const worth = netWorth(state, c.id);
-    // Passé FLEET.free navires, un navire de plus paie des frais de siège : un plus gros à la place d'un petit.
+    // Passé FLEET.free navires, un navire de plus paie des frais de grande flotte : un plus gros à la place d'un petit.
     if (c.debt <= 0 && worth > 0 && c.cash > ADVISE.idleCash * worth) return { key: 'idle', text: shipsOf(state, c.id).length >= FLEET.free
-      ? `Mettez ces ${money(c.cash)} au travail, capitaine : au-delà de ${FLEET.free} navires, chaque navire de plus ajoute des frais de siège. Vendez un petit navire et achetez-en un plus gros : plus de cale, et pas un sou de frais en plus !`
-      : `Mettez ces ${money(c.cash)} au travail, capitaine : un navire de plus, tant que les autres rapportent. L'argent qui dort en caisse, sans dette, ne rapporte rien !` };
-  } else if (id === 'petruta') {
-    // Une mer à vous où un concurrent vous suit de près d'abord, sinon celle qui basculerait le plus vite vers vous.
-    const thin = seaShares(state).filter((r) => r.ruler === c.id).map((r) => ({ r, ch: seaChaser(state, r, c.id) }))
-      .filter((x) => x.ch && x.ch.k >= ADVISE.seaThin).sort((a, b) => b.ch.k - a.ch.k)[0];
-    if (thin) return { key: 'seaThin', text: `Des voyages chargés vers ${seaAt(thin.r.ix).name}. ${state.companies[thin.ch.co].name} y charge déjà ${pctOf(thin.ch.k)} de vos tonnes. … Ça ne tient pas.` };
-    const near = nearSea(state, c.id);
-    if (near && seaHeld(state, c.id) < seaCap(c)) {
-      const R = seaAt(near.ix), by = near.ruler != null ? state.companies[near.ruler] : null;
-      return { key: 'seaNear', text: by
-        ? `Des voyages chargés vers ${R.name}. Vous y chargez ${pctOf(seaReach(near, c.id))} des tonnes de ${by.name} ; plus que lui, et elle est à vous. … Elle est à prendre.`
-        : `Des voyages chargés vers ${R.name}. Vous y faites ${pctOf(seaShare(near, c.id))} des tonnes ; il en faut plus de la moitié. … Elle est à prendre.` };
+      ? `${money(c.cash)} qui dorment. … Au-delà de ${FLEET.free} navires, chaque navire de plus paie des frais de grande flotte. Vendez un petit navire, achetez-en un plus gros : plus de cale, pas de frais en plus.`
+      : `${money(c.cash)} qui dorment en caisse, sans dette. … Un navire de plus. Tant que les autres rapportent.` };
+  } else if (path === 'domination') {
+    // Max : votre dette d'abord (la porte s'ouvre aussi contre vous), puis un concurrent à briser, puis un qui s'en approche.
+    const mine = creditLimit(state, c), top = breakerOf(state, c);
+    if (top && c.debt > BREAK.watch * mine) return { key: 'ownDebt', text: overLimit(state, c)
+      ? `Remboursez, capitaine, tout de suite : votre dette dépasse votre limite de crédit, et ${top.c.name} a dépensé ${money(top.cost)} contre vous. Il peut vous briser !`
+      : `Remboursez, capitaine : votre dette approche de votre limite de crédit, et ${top.c.name} a dépensé ${money(top.cost)} contre vous. Avant qu'il ne puisse vous briser !` };
+    if (levelOf(c) >= TAKEOVER.minLevel && !ownBreak(state, c.id)) {
+      const over = activeCompanies(state).filter((r) => r.id !== c.id && overLimit(state, r));
+      const mineToBreak = over.find((r) => breakerOf(state, r)?.c === c);
+      if (mineToBreak) return { key: 'breakNow', text: `La créance est à vous, capitaine, au Classement : ${mineToBreak.name} doit plus que sa limite de crédit, et c'est vous qui avez le plus dépensé contre elle !` };
+      const race = over[0], who = race && breakerOf(state, race);
+      if (race && who) return { key: 'breakRace', text: `Frappez les affaires de ${race.name} au QG stratégique, capitaine : elle doit plus que sa limite de crédit, mais ${who.c.name} a dépensé ${money(who.cost)} contre elle. Dépassez-le, et la créance est pour vous !` };
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
@@ -850,7 +847,7 @@ export function advisorsDaily(state, notes) {
     const held = recordsHeld(state, c.id);
     if (A.id === 'leo') for (const rid of A.recs.filter((r) => !held.includes(r))) {
       const by = state.companies[recordHolder(state, rid)?.holder];
-      speak(state, notes, c, by ? `${by.name} vous a pris le record « ${RECORDS[rid].name} ». Moi, quand on m'en prenait un, je le reprenais le mois suivant. Battez-le pour de vrai.` : `Vous n'avez plus le record « ${RECORDS[rid].name} ». Moi, je reprenais toujours les miens. Un record, ça se reprend.`, 'Record perdu');
+      speak(state, notes, c, by ? `${by.name} vous a pris le record « ${RECORDS[rid].name} ». Moi, quand on m'en prenait un, je le reprenais le mois suivant. Faites plus que lui.` : `Vous n'avez plus le record « ${RECORDS[rid].name} ». Moi, je reprenais toujours les miens. Un record, ça se reprend.`, 'Record perdu');
     }
     A.recs = held;
     // Viktor : la grosse affaire de l'année est prête (sim/bigjob.js), dite une fois par affaire.
@@ -858,12 +855,12 @@ export function advisorsDaily(state, notes) {
       A.bigSaid = c.bigNext ?? 0;
       speak(state, notes, c, 'Les gangs ont un gros coup pour vous. Amenez un navire libre et vide à quai dans une ville où vous êtes de la famille (✮4) : un cargo ou un porte-conteneurs pour les armes ou la grève, un pétrolier de brut pour le brut volé.', 'Le gros coup');
     }
-    // Max : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
+    // Petruța (le plus riche) : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
     const marks = rivalMarks(state, c);
-    if (A.id === 'max') for (const k of Object.keys(marks)) {
+    if (ADVISOR_PATH[A.id] === 'riche') for (const k of Object.keys(marks)) {
       if (A.watch[k]) continue;
       const [rid, kind] = k.split(':');
-      speak(state, notes, c, `Alerte, capitaine ! ${state.companies[+rid].name} est à ${pctOf(ADVISE.rivalAt)} de la victoire « ${VICTORY_INFO[kind].name} ». ${BLOCK_HOW[kind]}`, 'À freiner');
+      speak(state, notes, c, `${state.companies[+rid].name}. À ${pctOf(ADVISE.rivalAt)} de la victoire « ${VICTORY_INFO[kind].name} ». … ${BLOCK_HOW[kind]}`, 'À freiner');
     }
     A.watch = marks;
     // Le cap (choix du propriétaire 2026-12-18) : du 18e mois, un relevé tous les trois mois, le 1er (et dès qu'un autre
