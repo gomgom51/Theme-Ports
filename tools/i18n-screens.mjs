@@ -12,7 +12,9 @@
 // Relevé : nœuds de texte, infobulles (title), aria-label, placeholder, et les textes de la carte
 // passés par tr() (mode développeur, window.__i18nMissing).
 //
-// Usage : node tools/i18n-screens.mjs [jours de partie, 730 par défaut] [graine, 4242 par défaut]
+// Usage : node tools/i18n-screens.mjs [jours de partie, 730 par défaut] [graine, 4242 par défaut] [--save nom]
+// --save : part d'une sauvegarde de tests/saves/ (ex. v9-bundle57, six ans de jeu) au lieu d'une partie neuve : les écrans
+// des années 2030, du pacte, des étoiles de la Mafia, du conseil… qu'une partie de deux ans ne montre pas.
 // Il faut Playwright (déjà là dans les sessions Claude Code). Pas dans la CI (choix du propriétaire) :
 // lancé à chaque version groupée, avec `npm test`. Sans Playwright installé : playwright-core + Chrome.
 // Exceptions : tools/i18n-ignore.json, comme pour tools/i18n-check.mjs.
@@ -22,11 +24,14 @@ import { readFileSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { gunzipSync } from 'node:zlib';
 import { extract } from './i18n-extract.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DAYS = Number(process.argv[2] || 730);
-const SEED = Number(process.argv[3] || 4242);
+const ARGS = process.argv.slice(2), AT = ARGS.indexOf('--save');
+const SAVE = AT >= 0 ? ARGS.splice(AT, 2)[1] : null;
+const DAYS = Number(ARGS[0] || 730);
+const SEED = Number(ARGS[1] || 4242);
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
@@ -72,10 +77,14 @@ await page.evaluate(async ({ texts, names, ignored }) => {
     }
     return out.join(' > ');
   };
+  // Ce que frenchWords laisse passer (des mots qui existent aussi dans le dictionnaire anglais, à cause de « Río de la
+  // Plata » ou d'« orders pour in ») : petits mots, « 5 j », mois abrégés, lettres accentuées hors des noms propres.
+  const SMALL = /(^|[^\p{L}'’-])(de|la|un|et|par|il|elle|ils|ne|se|ce|je|nous|vous|ans|jours?|mois|navires?|janv|févr|avr|juil|déc|sept(?=\.))(?=[^\p{L}'’-]|$)|\d[\s\u202f\u00a0]j(?![\p{L}'’])|\p{L}*[éèêàçùûœÉÈÀ]\p{L}*/iu;
+  const small = (k) => { const r = SMALL.exec(m.withoutNames(k)); return r ? [r[0].trim()] : []; };
   const add = (txt, label, how) => {
     const k = txt.trim();
     if (!k || skip.has(k) || found.has(k)) return;
-    const bad = m.frenchWords(k);
+    const bad = [...m.frenchWords(k), ...small(k)];
     if (bad.length) found.set(k, { text: k, words: [...new Set(bad)], where: `${label} · ${how}` });
   };
   window.__scan = (label) => {
@@ -94,6 +103,12 @@ await page.evaluate(async ({ texts, names, ignored }) => {
       }
     }
     for (const t of window.__i18nMissing || []) add(m.tr(t), label, 'tr() (carte, canevas)');
+  };
+  // Textes dessinés (carte, bureau, images de scène) : lus au passage du pinceau.
+  const drawn = new Set(), fill = CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText = function (s, ...rest) {
+    if (!drawn.has(s)) { drawn.add(s); add(String(s), 'dessin', 'fillText (canevas)'); }
+    return fill.call(this, s, ...rest);
   };
   // Ferme fenêtres, scènes et bulles (sans rien accepter : clic à côté, ou « Annuler »).
   window.__closeAll = () => {
@@ -118,7 +133,17 @@ await step('nouvelle partie', async () => { const { setupScreen } = await import
 await step('chargement', async () => { const { loadScreen } = await import('./js/ui/screens.js'); loadScreen(window.__app); });
 
 // ---------- Une partie, notifications jouées par le jeu ----------
-await page.evaluate((seed) => {
+if (SAVE) {
+  const raw = gunzipSync(readFileSync(join(ROOT, `tests/saves/${SAVE}.json.gz`))).toString('utf8');
+  await page.evaluate(async ({ raw, seed }) => {
+    window.__seed = seed;
+    const { saveGame } = await import('./js/ui/save.js');
+    const { hideScreen } = await import('./js/ui/screens.js');
+    saveGame(JSON.parse(raw), 'auto');
+    window.__app.loadSlot('auto');
+    hideScreen();
+  }, { raw, seed: SEED });
+} else await page.evaluate((seed) => {
   window.__seed = seed;
   window.__app.newGame({
     seed, duration: 0, difficulty: 'normal', autoPause: false, guide: false,
@@ -132,6 +157,7 @@ await page.evaluate((seed) => {
 }, SEED);
 await page.waitForTimeout(300);
 await scan('début de partie');
+const day0 = await page.evaluate(() => Math.round(window.__app.state.t / 24));
 for (let d = 0; d < DAYS; d += 10) {
   await page.evaluate(async ({ from, n }) => {
     const app = window.__app, st = app.state;
@@ -218,12 +244,12 @@ await step('fin de partie : la une', async () => {
   await openChronicle(window.__app);
 });
 
-const days = await page.evaluate(() => Math.round(window.__app.state.t / 24));
+const days = await page.evaluate(() => Math.round(window.__app.state.t / 24)) - day0;
 const left = await page.evaluate(() => [...window.__frLeft.values()]);
 await browser.close();
 server.close();
 for (const e of left) console.log(`${e.where}\n  EN ${JSON.stringify(e.text)}\n  mots français : ${e.words.join(', ')}`);
 if (errors.length) console.log(`\nErreurs dans la page :\n  ${[...new Set(errors)].slice(0, 10).join('\n  ')}`);
-console.log(`\nPartie de ${days} jours (graine ${SEED}), ${panels.length} panneaux : ${left.length} textes encore en français à l'écran.`);
+console.log(`\nPartie de ${days} jours (graine ${SEED}${SAVE ? `, depuis ${SAVE}` : ''}), ${panels.length} panneaux : ${left.length} textes encore en français à l'écran.`);
 if (left.length) console.log('Ajoutez la traduction dans web/js/i18n/en.js, ou affichez les morceaux recollés dans des nœuds de texte séparés.');
 process.exit(left.length || errors.length ? 1 : 0);

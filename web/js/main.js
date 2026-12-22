@@ -185,13 +185,15 @@ app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) =>
 };
 // Navigateur : le bouton « Précédent » (ou celui de la souris) revient au panneau précédent au
 // lieu de quitter la page. Une seule entrée d'historique sert de garde tant qu'un panneau est ouvert.
+// Retirer la garde (history.back) prend un instant : un panneau rouvert entre-temps attend que ce soit fait pour poser la
+// sienne. Posée trop tôt, elle partait avec l'ancienne, et la fermeture suivante sortait le joueur de la page du jeu.
 let backGuard = false, skipPop = false;
 function armBrowserBack() {
-  if (backGuard || isAndroid()) return;
+  if (backGuard || skipPop || isAndroid()) return;
   try { history.pushState({ pda: 'panel' }, ''); backGuard = true; } catch { /* historique indisponible */ }
 }
 window.addEventListener('popstate', () => {
-  if (skipPop) { skipPop = false; return; } // garde retirée par la fermeture du panneau
+  if (skipPop) { skipPop = false; if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // garde retirée par la fermeture du panneau
   backGuard = false;
   if (app.boss) { if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // jeu caché (touche patron) : rien ne bouge
   if (app.mode === 'game' && app.ui.panel && !document.querySelector('.dialog-wrap')) { app.back(); if (app.ui.panel) armBrowserBack(); }

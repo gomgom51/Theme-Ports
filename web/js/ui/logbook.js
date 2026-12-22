@@ -84,7 +84,7 @@ export function defectTotalsEl(ship) {
   if (!all.length) return null;
   const costs = all.filter((x) => x.cost), rest = all.filter((x) => !x.cost), n = rest.length;
   return h('div.g-loss', [
-    ...costs.map((x) => h('span.g-cap.bad', { title: `${x.long} (${x.by.join(', ')})` }, x.short)),
+    ...costs.map((x) => h('span.g-cap.bad', { title: `${x.long}\nÀ réparer : ${x.by.join(', ')}.` }, x.short)),
     n ? h('span.g-cap', { title: rest.map((x) => x.long).join('\n') }, costs.length ? (n > 1 ? `+${n} autres effets` : '+1 autre effet') : n > 1 ? `${n} effets d'avaries` : '1 effet d\'avarie') : null,
   ]);
 }

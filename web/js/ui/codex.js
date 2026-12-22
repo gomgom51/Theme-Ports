@@ -28,7 +28,7 @@ function victoriesList(app) {
 function deedsList(app) {
   const me = app.company(), H = hon(me);
   return h('div', [
-    h('p.hint', `Des badges que toutes les compagnies peuvent gagner, et qui restent acquis. Chacun des cinq premiers relève d'un point le plafond de votre confiance et de votre vertu (95 pour la conduite ordinaire), et de ${TRUST.deed} points la cible de votre confiance ; la victoire « La plus respectée » en demande cinq.`),
+    h('p.hint', `Des badges que toutes les compagnies peuvent gagner, et qui restent acquis (sauf « Le Juste », perdu au premier écart). Chacun des cinq premiers relève d'un point le plafond de votre confiance et de votre vertu (95 pour la conduite ordinaire), et de ${TRUST.deed} points la cible de votre confiance ; la victoire « La plus respectée » en demande cinq.`),
     perkRule('deed'),
     h('div.codex-list', DEED_IDS.map((id) => {
       const got = H.deeds[id], p = got ? null : DEEDS[id].progress(app.state, me);

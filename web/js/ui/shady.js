@@ -141,7 +141,7 @@ export function offersSection(app, ship) {
         fineShareLine(state, ship.owner, seizureFine(pay)),
         justWarn(state.companies[ship.owner]),
       ]),
-      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Le couteau dans le bureau » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
+      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
     ]));
   }
   return box;

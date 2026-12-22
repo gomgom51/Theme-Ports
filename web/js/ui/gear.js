@@ -56,7 +56,7 @@ export function gearWorth(state, ship, id) {
   return { for: { cachettes: 'Pour les colis discrets', brouilleur: 'Pour les escales sous embargo et les colis', glace: 'Pour les ports arctiques et le passage du Nord-Est', nanos: 'Pour ne plus repasser au chantier' }[id] || null };
 }
 
-// Tout ce qui change ce navire, d'où que ça vienne, en trois groupes de lignes { icon, name, what, tag }.
+// Tout ce qui change ce navire, d'où que ça vienne, en trois groupes de lignes { icon, name, year, what, tag }.
 export function shipBuffs(ship) {
   const build = [];
   for (const o of ship.opts || []) if (o !== 'glace') build.push({ icon: BUILD_OPTIONS[o]?.icon || '', name: optionName(o), what: optionWhat(o), tag: ship.freeOpt === o ? 'offert par le chantier' : null });
@@ -64,7 +64,7 @@ export function shipBuffs(ship) {
   const gen = ship.gen || 0;
   for (const s of stepsUpTo(gen)) {
     const what = s.burn ? `carburant −${pctOf(1 - s.burn)}` : s.knots ? `+${s.knots} nœud` : s.autoFuel ? 'fait le plein seul à chaque escale' : s.selfRepair ? `une avarie mineure réparée chaque mois, jusqu'à ${SELF_REPAIR.max} %` : null;
-    if (what) build.push({ icon: s.icon, name: `${s.name} (${s.year})`, what });
+    if (what) build.push({ icon: s.icon, name: s.name, year: s.year, what });
   }
   const yearly = Math.max(0, gen - TECH_YEARLY.from + 1);
   if (yearly) build.push({ icon: TECH_YEARLY.icon, name: yearly > 1 ? `Progrès de ${TECH_YEARLY.from} à ${gen}` : `Progrès de ${gen}`, what: `carburant −${pctOf(1 - TECH_YEARLY.burn ** yearly)}` });

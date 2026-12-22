@@ -1,6 +1,6 @@
 // Écrans plein écran : accueil, nouvelle partie (choix du port d'attache), fin de partie.
 import { homeTag, homeBonusBox } from './homebonus.js';
-import { getLang, setLang, registerNames } from '../i18n.js';
+import { getLang, setLang, registerNames, tr } from '../i18n.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
 import { refusedName, brandFor } from '../data/eggs.js';
@@ -30,9 +30,14 @@ import { openChronicle } from './chronicle.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
 // sans reprendre leur nom.
-const DEFAULT_NAMES = ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'];
-registerNames(DEFAULT_NAMES); // des noms propres : jamais traduits
+const DEFAULT_NAMES = {
+  fr: ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'],
+  en: ['Safe Harbour Shipping', 'Alster-Lloyd', 'Everbloom Marine', 'Lake Geneva Shipping'],
+};
+const defaultNames = () => DEFAULT_NAMES[getLang()];
+registerNames(Object.values(DEFAULT_NAMES).flat()); // des noms propres : jamais traduits
 registerNames(LEADER_IDS.flatMap((id) => [LEADER_ROSTER[id].name, LEADER_ROSTER[id].company])); // les dirigeants et leurs compagnies
+const leaderCompany = (id) => tr(LEADER_ROSTER[id].company); // « Golden Sabre Holding » en anglais (i18n.js, RENAMED)
 // Le dirigeant d'une compagnie de l'ordinateur (data/leaders.js) : au hasard, ou choisi (choix du propriétaire 2026-12-18 :
 // « des compagnies tirées au hasard à chaque partie, et le choix laissé aux joueurs »). Un dirigeant par siège.
 function leaderPick(cfg, s, i, render) {
@@ -40,11 +45,11 @@ function leaderPick(cfg, s, i, render) {
   const cur = s.leader && !others.has(s.leader) ? s.leader : 'random';
   return h('select.input.leader-pick', { 'aria-label': `Dirigeant de la compagnie ${i + 1}`, onchange: (e) => {
     s.leader = e.target.value;
-    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader]?.company ?? s.name); // l'initiale suit la compagnie
+    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader] ? leaderCompany(s.leader) : s.name); // l'initiale suit la compagnie
     render();
   } }, [
     h('option', { value: 'random', selected: cur === 'random' }, 'Dirigeant au hasard'),
-    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${LEADER_ROSTER[id].company}`)),
+    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${leaderCompany(id)}`)),
   ]);
 }
 // Sous le siège : qui c'est (ui/leaders.js leaderLine), ou un mot si le dirigeant sera tiré au sort.
@@ -137,7 +142,7 @@ export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
     duration: DEFAULT_YEARS, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
     victories: { domination: true, reputation: true, legend: true, shadow: true },
-    slots: DEFAULT_NAMES.map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
+    slots: defaultNames().map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
   });
   const render = () => {
     const humans = cfg.slots.filter((s) => s.kind === 'human').length;
@@ -178,7 +183,7 @@ export function setupScreen(app) {
               refused.hidden = !why;
               if (why) {
                 refused.textContent = why;
-                e.target.value = DEFAULT_NAMES[i];
+                e.target.value = defaultNames()[i];
                 e.target.classList.remove('refused');
                 void e.target.offsetWidth; // relance l'animation à chaque refus
                 e.target.classList.add('refused');
@@ -344,17 +349,18 @@ function startFromSetup(app, cfg) {
   cfg.slots.forEach((s, i) => {
     if (s.kind === 'none') return;
     let port = s.port;
-    let name = s.name.trim() || 'Compagnie';
+    let name = s.name.trim() || tr('Compagnie');
     const leader = leaders[i];
     if (leader) {
       port = leaderPorts[i];
-      name = LEADER_ROSTER[leader].company;
+      name = leaderCompany(leader);
+      registerNames([name]);
     } else if (s.kind === 'ai') {
       const choices = good.filter((p) => !used.has(p));
       port = pick(choices) || HOME_PORTS.find((p) => !used.has(p));
       used.add(port);
       // Nom laissé par défaut : un nom tiré de sa ville (une « Alster-Lloyd » basée à Busan sonnait faux).
-      if (name === DEFAULT_NAMES[i]) { name = companyNameFor(PORTS[port].name, PORTS[port].flag, pick); registerNames([name]); }
+      if (name === defaultNames()[i]) { name = companyNameFor(tr(PORTS[port].name), PORTS[port].flag, pick); registerNames([name]); }
     }
     const logo = leader && isInitialLogo(s.logo) ? initialLogo(name) : s.logo; // un dirigeant tiré au sort : l'initiale de sa compagnie
     companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo, ...(leader ? { leader } : {}) });

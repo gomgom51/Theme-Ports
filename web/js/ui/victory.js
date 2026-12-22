@@ -218,7 +218,7 @@ export function recordProgress(state, me, kind, id) {
   if (rec?.holder === me.id) return h('div.rec-progress', [bar(1), h('div.small.good', `À vous : ${R.fmt(rec.value)}`)]);
   // Le détenteur, au bout de la ligne (son nom n'est pas traduit) ; depuis quand, au survol.
   const holder = state.companies[rec?.holder];
-  const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? `Depuis le ${date(rec.t, true)}` : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · libre'];
+  const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? tr(`Depuis le ${date(rec.t, true)}`) : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · libre'];
   // Ennemi public numéro un : hors de la liste noire, la jauge suit votre infamie jusqu'à la ligne (shadow.BLACKLIST.infamy).
   if (kind === 'evil' && id === 'ennemi' && !me.blacklisted) return h('div.rec-progress', [bar(infamyTotal(me) / BLACKLIST.infamy), h('div.small.muted', [`Vous : infamie ${Math.round(infamyTotal(me))} / ${BLACKLIST.infamy}`, ...who])]);
   // Record « complet » (« Toutes les escales ») : personne ne peut faire plus, le premier le garde ; si sa compagnie

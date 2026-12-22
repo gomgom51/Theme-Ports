@@ -1211,7 +1211,7 @@ function yardTab(app, ship) {
   // Ce navire : tout ce qui le change, d'où que ça vienne.
   const queue = refitQueue(state, ship);
   const B = shipBuffs(ship);
-  const row = (r, extra = null) => h('div.buff-row', [h('span.buff-icon', r.icon), h('span.buff-name', r.name), h('span.buff-what', r.what || ''), extra]);
+  const row = (r, extra = null) => h('div.buff-row', [h('span.buff-icon', r.icon), h('span.buff-name', [r.name, r.year ? ` (${r.year})` : null]), h('span.buff-what', r.what || ''), extra]);
   const gearRow = (r) => {
     const job = queue.find((x) => x.id === r.id), waiting = job && job.start > state.t;
     return row(r, h('span.buff-side', [

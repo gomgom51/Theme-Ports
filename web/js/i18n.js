@@ -8,7 +8,8 @@ import { COUNTRIES } from './data/countries.js';
 import { FLAGS, PORTS } from './data/ports.js';
 import { CLIENTS } from './data/clients.js';
 import { CAPTAIN_NAMES } from './data/ships.js';
-import { ALL_SHIP_NAMES, ALL_TRADER_NAMES } from './data/names.js';
+import { LEADER_ROSTER } from './data/leaders.js';
+import { ALL_SHIP_NAMES, ALL_TRADER_NAMES, traderNames } from './data/names.js';
 import { KEYS, read, write } from './ui/storage.js';
 
 export const LANGS = { fr: 'Français', en: 'English' };
@@ -29,7 +30,7 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Fin de phrase : point suivi d'une majuscule ou d'un pourcentage (« … avariée. 18 % de … »),
 // mais pas d'une année (« 16 janv. 2027 »).
 const SENTENCE_BREAK = /[.!?…]\s+(?:[A-ZÀ-ÖØ-Þ«"]|\d+\s?%)/;
-for (const [fr, en] of Object.entries(EN)) {
+function learn(fr, en) {
   if (/\{\d+\}/.test(fr)) {
     const parts = fr.split(/\{\d+\}/);
     const order = (fr.match(/\{(\d+)\}/g) || []).map((m) => +m.slice(1, -1));
@@ -48,6 +49,15 @@ for (const [fr, en] of Object.entries(EN)) {
     EXACT.set(fr, en);
     LOWER.set(fr.toLowerCase(), en);
   }
+}
+for (const [fr, en] of Object.entries(EN)) learn(fr, en);
+// « {0} Cliquez : la pompe. » : la variable de tête peut tenir plusieurs phrases, que le texte est alors
+// découpé pour traduire une à une. La phrase qui la suit doit donc se connaître aussi toute seule.
+for (const [fr, en] of Object.entries(EN)) {
+  const alone = fr.slice(4);
+  if (!/^\{0\} [A-ZÀ-Þ]/.test(fr) || !en.startsWith('{0} ') || alone.length < 8 || alone.includes('{0}') || alone in EN) continue;
+  const down = (t) => t.replace(/\{(\d+)\}/g, (_, n) => `{${n - 1}}`);
+  if (!(down(alone) in EN)) learn(down(alone), down(en.slice(4)));
 }
 PATTERNS.sort((a, b) => b.weight - a.weight); // les motifs les plus précis d'abord
 // Mots anglais employés en minuscules quelque part : on peut les mettre en minuscule en milieu de phrase.
@@ -118,7 +128,16 @@ function protect(t) {
   const sub = (x) => x.replace(re, (_, pre, n) => pre + String.fromCharCode(TOKEN0 + nameList.indexOf(n)));
   return sub(sub(t));
 }
-const unprotect = (t) => t.replace(/[\uE100-\uEFFF]/g, (c) => nameList[c.charCodeAt(0) - TOKEN0] ?? c);
+const unprotect = (t) => t.replace(/[\uE100-\uEFFF]/g, (c) => shown(nameList[c.charCodeAt(0) - TOKEN0] ?? c));
+// Une maison de négoce porte le nom de sa ville (« Hambourg Handel ») : il suit la langue (« Hamburg Handel »).
+const RENAMED = new Map();
+for (const P of Object.values(PORTS)) {
+  const en = EXACT.get(P.name);
+  if (en && en !== P.name) traderNames(P.name, P.flag).forEach((n, k) => RENAMED.set(n, traderNames(en, P.flag)[k]));
+}
+// Les compagnies des dirigeants de l'ordinateur au nom français (« Sabre d'Or Holding ») ont le leur en anglais.
+for (const { company } of Object.values(LEADER_ROSTER)) if (EN[company]) RENAMED.set(company, EN[company]);
+const shown = (n) => RENAMED.get(n) ?? n;
 for (const C of Object.values(CLIENTS)) addName(C.name);
 for (const n of [...ALL_SHIP_NAMES, ...CAPTAIN_NAMES, ...ALL_TRADER_NAMES]) addName(n);
 
@@ -230,7 +249,7 @@ function split(s, depth) {
 // Ce qui n'est pas dans le dictionnaire garde son texte, aux formats anglais.
 function part(v, depth) {
   const core = v.trim();
-  if (!core || TOKEN_ONLY.test(core) || NAMES.has(core)) return v; // un nom connu (navire « Mistral ») reste tel quel
+  if (!core || TOKEN_ONLY.test(core) || NAMES.has(core)) return v.replace(core, shown(core)); // un nom connu (navire « Mistral ») reste tel quel
   if (MONEY_ONLY.test(core)) return v.replace(core, englishFormats(core)); // « Prix : 12 k$ » → « Price: $12k »
   // Un nom propre absent du dictionnaire (navire, compagnie) reste tel quel : « Île de Batz ».
   if (looksLikeName(core) && !EXACT.has(core) && !LOWER.has(core.toLowerCase())) return v.replace(core, englishFormats(core));
@@ -307,11 +326,14 @@ const MONTHS = { janvier: 'January', 'février': 'February', mars: 'March', avri
 const SHORT = { 'janv.': 'Jan', 'févr.': 'Feb', mars: 'Mar', 'avr.': 'Apr', mai: 'May', juin: 'Jun', 'juil.': 'Jul', 'août': 'Aug', 'sept.': 'Sep', 'oct.': 'Oct', 'nov.': 'Nov', 'déc.': 'Dec' };
 const SP = '[\\u202f\\u00a0 ]';
 const RE_MONTH = new RegExp(`(\\d{1,2})(?:er)?${SP}(${Object.keys(MONTHS).join('|')})(?=${SP}\\d{4}|\\b)`, 'g');
-const RE_SHORT = new RegExp(`(\\d{1,2})${SP}(${Object.keys(SHORT).map(esc).join('|')})(?=${SP}|$)`, 'g');
+const RE_SHORT = new RegExp(`(\\d{1,2})(?:er)?${SP}(${Object.keys(SHORT).map((m) => m.replace('.', '')).join('|')})(?:[.\u2024]|(?![\\p{L}]))`, 'gu');
+// Le point d'un mois abrégé (« 7 janv. ») n'est pas une fin de phrase : remplacé par un signe à part le temps de la
+// traduction, sinon « Jusqu'au {0}. » le prenait et le mois restait en français (« Until 7 janv. »).
+const RE_MONTH_DOT = /(\d(?:er)?[\s\u202f\u00a0](?:janv|févr|avr|juil|sept|oct|nov|déc))\./g;
 function englishFormats(s) {
   return s
     .replace(RE_MONTH, (_, d, m) => `${d} ${MONTHS[m]}`)
-    .replace(RE_SHORT, (_, d, m) => `${d} ${SHORT[m]}`)
+    .replace(RE_SHORT, (_, d, m) => `${d} ${SHORT[m] || SHORT[`${m}.`]}`)
     // Virgule décimale → point ; mais pas « 1,234 » (trois chiffres pile) : c'est un nombre déjà passé à l'anglais
     // (un texte traduit deux fois, nœud cloné par exemple), dont il ne faut pas faire « 1.234 ». Le jeu n'écrit
     // jamais trois décimales.
@@ -333,14 +355,14 @@ export function tr(s) {
   let out = cache.get(s);
   if (out !== undefined) return out;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
-  out = m[2] ? m[1] + translate(m[2]) + m[3] : s;
+  out = m[2] ? m[1] + translate(m[2].replace(RE_MONTH_DOT, '$1\u2024')).replace(/\u2024/g, '.') + m[3] : s;
   if (cache.size > 8000) cache.clear();
   cache.set(s, out);
   if (DEV && looksFrench(out)) warnFrench(s, out);
   return out;
 }
 function translate(t) {
-  if (NAMES.has(t)) return t; // un nom seul (navire « Mistral », chargeur) ne se traduit pas, même s'il ressemble à un mot
+  if (NAMES.has(t)) return shown(t); // un nom seul (navire « Mistral », chargeur) ne se traduit pas, même s'il ressemble à un mot
   // Une somme seule (« 12,45 M$ », « 450 k$ », « 1,2 Md$ ») : rien à traduire, seulement le format anglais
   // (« $12.45M ») ; sans cela, l'unité passait pour un mot et la somme restait à la française.
   if (MONEY_ONLY.test(t)) return englishFormats(t);
@@ -394,10 +416,12 @@ function properNames() {
   knownRe = new RegExp(`(^|[^\\p{L}])(${all.map(esc).join('|')})(?=[^\\p{L}]|$)`, 'gu');
   return knownRe;
 }
+// Le texte sans les noms propres (navires, compagnies, ports, pays) : pour les contrôles de traduction.
+export const withoutNames = (s) => stripNames(s).replace(properNames(), '$1 ');
 // Mots français d'un texte affiché en anglais (hors noms propres) : [] s'il est bien traduit.
 export function frenchWords(s) {
   if (!s || typeof s !== 'string' || !/[A-Za-zÀ-ÿ]{2}/.test(s)) return [];
-  const t = stripNames(s).replace(properNames(), '$1 ');
+  const t = withoutNames(s);
   const fr = frenchOnly();
   const out = [];
   const m = FRENCH_WORD.exec(t);
