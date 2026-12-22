@@ -3,17 +3,17 @@
 import { h, date, money, num, pctOf, dec, confirmBox, oddsText } from './dom.js';
 import { logoBadge } from './logos.js';
 import { tr } from '../i18n.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, shadowLead } from '../sim/victory.js';
-import { closeness, daysLeft } from '../sim/closeness.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote } from '../sim/honours.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, levelOf } from '../sim/victory.js';
+import { closeness } from '../sim/closeness.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, recordCount } from '../sim/honours.js';
 import { repCap, TRUST, creditLimit, netWorth, imageValue, infamyTotal } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
-import { ORDER, COUNCIL, shadyWeight } from '../sim/order.js';
+import { ORDER, COUNCIL, shadyWeight, orderOf } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { DARK_FLAGS, starIn } from '../sim/mafia.js';
+import { DARK_FLAGS, starIn, familyIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
@@ -24,7 +24,7 @@ import { councilNextAt, seatOf } from '../sim/council.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
-const bar = (f, cls = '') => h('span.vic-bar', { class: cls }, [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%` } })]);
+const bar = (f) => h('span.vic-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%` } })]);
 
 // ---------- Victoires ----------
 // Bouton vers le guide complet (toutes les victoires, hauts faits, trophées et méfaits, et leurs conditions).
@@ -32,32 +32,55 @@ const codexLink = (app, tab) => h('button.btn.small.codex-link', { onclick: () =
 // Victoire active (ou déjà gagnée par quelqu'un : on garde l'affichage, sans nouvelle victoire possible).
 const shownOn = (state, kind) => victoryOn(state, kind) || (state.victoryClaimed && (state.settings.victories?.[kind] ?? true));
 
-// Le temps estimé avant la victoire (sim/closeness.js : chaque part au rythme des douze derniers mois de la compagnie,
-// enchaînées comme la règle les enchaîne), en jours, mois ou années ; au-delà de la date limite, ou pas à ce rythme.
-const ETA_TIP = 'Temps estimé avant la victoire, au rythme de ses douze derniers mois sur chaque part du chemin.';
-function etaText(state, d) {
-  if (d == null) return 'pas à ce rythme';
-  const left = daysLeft(state);
-  if (left != null && d > left) return 'après la date limite';
-  return d < 60 ? `≈ ${Math.max(1, Math.round(d))} j` : d < 730 ? `≈ ${Math.round(d / 30.4)} mois` : `≈ ${Math.round(d / 365)} ans`;
+// La barre d'un chemin : un repère là où commence la dernière ligne droite (sim/closeness.js, l'alerte à 75 %).
+const roadBar = (f) => h('span.vic-bar.vic-road', { class: f >= VICTORY.alerts[1] ? 'hot' : f >= VICTORY.alerts[0] ? 'warm' : '', title: `À ${pctOf(VICTORY.alerts[0])}, tout est prêt : la dernière ligne droite commence.` }, [
+  h('span', { style: { width: `${roadPct(f)}%` } }), h('i.vic-mark', { style: { left: `${VICTORY.alerts[0] * 100}%` } })]);
+// Ce qui manque à une compagnie sur ce chemin, en morceaux courts (chacun se traduit seul).
+const count = (n, one, many) => (n <= 0 ? null : n === 1 ? one : many(n));
+function missing(state, c, kind) {
+  const V = VICTORY;
+  if (kind === 'reputation') return [levelOf(c) < V.repLevel ? `le niveau ${V.repLevel + 1}` : null,
+    count(V.repDeeds - deedCount(c), 'un haut fait', (n) => `${n} hauts faits`),
+    c.repHold ? null : count(Math.ceil(100 - c.reputation), 'un point de réputation', (n) => `${n} points de réputation`)];
+  if (kind === 'legend') {
+    const n = V.legendRecords - recordCount(state, c.id); // cinq records : roadLine dit que le compte à rebours attend la preuve
+    return [count(n, 'un record', (k) => `${k} records`), n > 0 && legendFrozen(state, c) ? 'la preuve d\'un record contesté' : null];
+  }
+  if (kind === 'shadow') return [c.blacklisted ? null : 'la liste noire',
+    count(DARK_FLAGS.length - familyIn(c).length, '✮4 dans un pays', (n) => `✮4 dans ${n} pays`),
+    orderOf(state) > V.shadowOrder ? `l'ordre des mers à ${V.shadowOrder} (aujourd'hui ${Math.round(orderOf(state))})` : null];
+  return closeness(state, c, kind)?.stuck?.why === 'level' ? [`le niveau ${TAKEOVER.minLevel + 1}`] : [];
 }
-// « Seul maître à bord » sans date à ce rythme : ce qui bloque (sim/closeness.js, stuck) en quelques mots ; au survol, une
-// ligne par concurrent en cause, puis la règle (chaque ligne traduite à part).
-const STUCK = {
-  grow: { text: 'doit grandir plus vite que ses rivaux', each: (n) => `${n} grandit au moins aussi vite.`, rule: () => `Pour racheter un concurrent, il faut peser ${dec(TAKEOVER.size, 1)} fois sa valeur nette.` },
-  level: { text: 'doit grandir', rule: () => ['Sa valeur nette n\'a pas monté sur ses douze derniers mois.', `Les rachats s'ouvrent au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).`] },
-  cash: { text: 'doit mettre de l\'argent de côté', each: (n) => `${n} : pas de quoi payer son rachat.`, rule: () => 'Sa trésorerie et ses actifs n\'ont pas monté sur ses douze derniers mois.' },
-  list: { text: 'sur la liste noire', rule: () => 'Sur la liste noire, une compagnie ne rachète ni ne brise personne.' },
-  never: { text: 'ne rachète personne', rule: () => 'Parmi les compagnies de l\'ordinateur, seules les conquérantes rachètent ou brisent leurs concurrents.' },
-  vote: { text: 'leurs actionnaires refusent', each: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.` },
+// « Seul maître à bord » : le prochain concurrent à sortir, et ce qui retient la compagnie (sim/closeness.js stuckOn).
+const NEXT_RIVAL = {
+  list: () => 'Sur la liste noire, une compagnie ne rachète ni ne brise personne.',
+  pacifist: () => 'Cette compagnie ne rachète pas ses concurrents.',
+  size: (n, x) => `Doit encore distancer ${n} : ${dec(x.ratio, 1)} fois sa taille, il en faut ${dec(TAKEOVER.size, 1)}.`,
+  never: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.`,
+  board: (n) => `Doit obtenir de son conseil une tentative de rachat pour viser ${n}.`,
+  wait: (n, x) => `Nouvelle offre possible sur ${n} le ${date(x.until, true)}.`,
+  cash: (n) => `Doit mettre de côté de quoi racheter ${n}.`,
+  ready: (n) => `Peut faire une offre sur ${n}.`,
+  offer: (n, x) => `Offre sur ${n} : ses actionnaires votent le ${date(x.until, true)}.`,
+  claim: (n, x) => `Créance sur ${n} : échéance le ${date(x.until, true)}.`,
 };
-function etaEl(state, c, kind, p) {
-  const s = p.eta == null && kind === 'domination' ? closeness(state, c, kind)?.stuck : null, S = s && STUCK[s.why];
-  if (!S) return h('span.vic-eta', { title: ETA_TIP }, etaText(state, p.eta));
-  const names = s.ids.map((id) => state.companies.find((o) => o.id === id)?.name).filter(Boolean);
-  const tip = [...(S.each ? names.map(S.each) : []), ...[S.rule?.()].flat()].filter(Boolean).map((l) => tr(l)).join('\n');
-  return h('span.vic-eta', { title: tip }, S.text);
+// La phrase sous la barre : ce qui attend (un compte à rebours arrêté), sinon ce qui manque, sinon la date de la victoire
+// (le compte à rebours court : elle est sûre si rien ne l'arrête).
+function roadLine(state, c, kind, p) {
+  if (kind === 'reputation' && c.repHold && c.doubt) return 'Compte à rebours en attente : réputation à ramener à 100.';
+  if (kind === 'reputation' && repGraceLeft(state, c) != null) return `Réputation à ramener à 100 d'ici ${repGraceLeft(state, c)} j, sinon le compte à rebours repart de zéro.`;
+  if (kind === 'shadow' && state.shadowHold && c.blacklisted && shadowFrozen(c)) return 'Compte à rebours en attente : une étoile de gang à regagner.';
+  const miss = missing(state, c, kind).filter(Boolean);
+  if (miss.length) return ['Il manque : ', ...miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)])];
+  if (kind === 'legend' && legendFrozen(state, c)) return 'Compte à rebours en attente : la preuve d\'un record contesté.';
+  const x = kind === 'domination' ? closeness(state, c, kind)?.stuck : null;
+  if (x) return NEXT_RIVAL[x.why](state.companies[x.id]?.name, x);
+  if (p.eta == null) return kind === 'shadow' && shadowReady(c) && state.shadowHold ? 'Une autre compagnie tire plus fort sur l\'ordre des mers : la victoire serait la sienne.' : null;
+  const end = state.settings.duration ? state.settings.duration * 365 * D : Infinity, on = state.t + p.eta * D;
+  return on > end ? 'Son compte à rebours finirait après la fin de la partie.' : `Victoire le ${date(on, true)} si rien ne l'arrête.`;
 }
+// Le détail de chaque étape, au survol (choix du propriétaire 2026-12-22 : moins de chiffres sur la page).
+const partsTip = (p) => p.parts.map((x) => `${x.frac >= 1 ? '✓ ' : ''}${tr(x.label)} : ${[x.text].flat().filter(Boolean).map((t) => tr(t)).join('')}`).join('\n');
 // Onglet « La course » d'une victoire : où en est chaque compagnie sur ce chemin.
 export function raceTab(app, kind) {
   const { state } = app;
@@ -83,9 +106,9 @@ export function raceTab(app, kind) {
     card.append(h('div.vic-rows', rows.map(({ c, p }) => h('div.vic-row', { class: c.id === me ? 'mine' : '' }, [
       badge(c, 24),
       h('div.grow', [
-        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span', [p.won ? null : etaEl(state, c, kind, p), h('span.vic-pct', pctOf(Math.max(0, Math.min(1, p.frac))))])]),
-        bar(p.frac, p.frac >= VICTORY.alerts[1] ? 'hot' : p.frac >= VICTORY.alerts[0] ? 'warm' : ''),
-        h('div.vic-parts', p.parts.map((x) => h('span.vic-part', { class: x.frac >= 1 ? 'done' : '' }, [`${x.frac >= 1 ? '✓ ' : ''}${x.label} : `, h('b', x.text)]))),
+        h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span.vic-pct', pctOf(roadPct(p.frac) / 100))]),
+        roadBar(p.frac),
+        p.won || state.victoryClaimed ? null : h('div.vic-miss', { title: partsTip(p) }, roadLine(state, c, kind, p)),
       ]),
     ]))));
     // Une ligne chacune ; la règle complète au survol.

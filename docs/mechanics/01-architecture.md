@@ -10,7 +10,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          generated text around names (« à Le Havre » → « au Havre », « du Écume » → « de l'Écume »)
   js/sim/                pure simulation (no DOM) — everything in these docs; sim/brains/ = the expert brains that
                          play the computer leaders and the balance tool's expert players (counter.js: countering
-                         whoever leads); closeness.js = the road to each victory (its %, estimated days); leadersay.js =
+                         whoever leads); closeness.js = the road to each victory (its %); leadersay.js =
                          the computer leaders' lines to players ([17](17-victory-paths-index.md) lists everything
                          that depends on the victory path)
   js/data/               static data: ports, flags, ships, goods, clients, equipment, defects (the logbook), offices,
@@ -85,7 +85,7 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, checkEmpty (empty and over its limit), AI: aiDaily,
    aiPlots, aiWar, aiDefence (day%30==15), aiTakeover (day%30==20); a computer leader: leaderDaily instead (its course on check days, then its brain)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
-→ 1st of month: monthly (first `closenessMonthly`, every value of each company's road to each victory in `closeLog`, the best paces kept in `state.roadPace`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
+→ 1st of month: monthly (first `closenessMonthly`, each company's net cash in `closeLog`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → pactDaily (`sim/pact.js`, [12](12-finance-bank.md): on the 1st, the shareholders' cut for last month's ships past the limit, the June meeting on 1 July, board letters in January and April; every day, ships past the limit and the end of a player's 7 days to pick)
 → levelsDaily → honoursDaily → victoryDaily (the shadow fleet's 6-month hold clock
    `state.shadowHold`) → checkEnd
@@ -126,7 +126,6 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   storms[], canals{suez|panama}, strikes{port:until}, news[] ({t, text, company, kind}, plus `ev` = world-event id and
   `topic` = opp | ice | season | end when set, `sim/core.js` `news`), seen{company:{alerts, fleet, news}} (read marks:
   red counters, newspaper diamond), payments[], receivables[],
-  roadPace{value: best pace} (the best pace any company showed on each value of the road over 6 months or more, kept for the game, `sim/closeness.js`),
   offers[] (parcels), cases[] (customs bribe choices), war[] (war room moves `{id, move, route, by, partner, target, t, kinds, costs, level, shield, price, open, until, leaked, hits, plan, record, …}`, `sim/warroom.js`, [14](14-rivalry-takeovers.md); `plots[]` and `campaignInvites[]` until save 10), bids[], tenders[], lots[], dubiousLots[], auction, yardDeal,
   aftermath[], goodwill[], clients{id:{rel,downUntil,named}}, disasters{}, ice{}, iceSeason,
   oilCrisis, bigJobs[] and oilGlut (the blacklisted company's big jobs and the stolen crude's freight dip, [11](11-grey-black-trade.md)), records{}, evil{}, familyRival{}, spills[], wrecks[], stats{}, marketHistory[], trustReport,

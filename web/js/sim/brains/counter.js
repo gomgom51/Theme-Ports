@@ -2,7 +2,7 @@
 // commence à gagner, et ce qu'il faut faire pour l'en empêcher »). Tous les cerveaux (les dirigeants de l'ordinateur et
 // les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne qui menace ; quand une concurrente approche
 // d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
-// lue sans la part « compte à rebours », beforeClock, pour contrer avant qu'il parte),
+// le compte à rebours ne part qu'à 75 % : on contre avant),
 // il la contre, avec ce qui arrête vraiment ce chemin :
 // - chaque chemin : le coup du QG stratégique qui le vise (sim/warroom.js, base.js warMove ; un par trimestre) : barrer ses
 //   rachats (« Seul maître à bord »), contester un record (« Compagnie légendaire »), semer le doute (« La plus respectée »),
@@ -96,7 +96,7 @@ export function watch(x) {
   const { st } = x;
   if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * D) return;
   x.mem.counterT = st.t;
-  const F = threatTo(st, x.c, true); // lue avant son compte à rebours (closeness.js beforeClock)
+  const F = threatTo(st, x.c);
   if (!F) { x.mem.counter = null; return; }
   const clock = clockOf(st, F.c);
   const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
