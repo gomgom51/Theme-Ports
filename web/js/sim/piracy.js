@@ -13,7 +13,7 @@ import { skillDefence, crewFight, lookout, repelBounty, FIGHTERS } from './crew.
 import { money } from './format.js';
 import { coverage } from './insurance.js';
 import { piratesK } from './perks.js';
-import { orderK, orderOf, voyageOrder } from './order.js';
+import { orderK, orderOf, voyageOrder, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 //  lon, lat : où se pose le pavillon pirate sur la carte
@@ -67,9 +67,11 @@ export const PIRACY = {
   release: [3, 7], deal: 0.55, dealDays: [30, 60],
 };
 // Le contexte de piraterie du jour : niveau de l'ordre des mers, × par zone, zones endormies réveillées par un événement.
-// Un navire le garde du jour de son départ (voyage.pirates, règle n° 1).
-export function piracyNow(state) {
-  const k = {}, woke = [];
+// Un navire le garde du jour de son départ (voyage.pirates, règle n° 1). ship : ce navire, s'il porte un convoi de danger
+// (convoyOf) ; la zone de son contrat le guette, même endormie.
+export function piracyNow(state, ship = null) {
+  const k = {}, woke = [], run = convoyOf(ship);
+  if (run) woke.push(run.zone);
   for (const b of state.piracy?.boosts || []) {
     if (b.until <= state.t) continue;
     for (const z of PIRACY_ZONES) {
@@ -79,6 +81,13 @@ export function piracyNow(state) {
   }
   return { v: orderOf(state), k, woke };
 }
+// Convoi de danger à bord (sim/seajobs.js, cargo.special), pas encore attaqué : { zone }, ou null. Les pirates de sa zone
+// l'attendent : la chance d'être attaqué est celle de la carte (ORDER.jobs.convoy.odds), quelles que soient la vitesse, la
+// jauge du jour et les vagues ; seules comptent la chance de la compagnie (« Corsaire », la chasse des pirates : piratesK). Une
+// attaque au plus par convoi : ensuite, la zone redevient ordinaire.
+export const convoyOf = (ship) => (ship?.cargo?.special?.kind === 'convoy' && !ship.cargo.special.hit ? ship.cargo.special : null);
+const convoyHazard = (company) => -Math.log(1 - ORDER.jobs.convoy.odds) * piratesK(company);
+export const convoyOdds = (company) => 1 - Math.exp(-convoyHazard(company));
 const pirOf = (state, ship) => ship?.voyage?.pirates ?? piracyNow(state);
 // Une zone est-elle active dans ce contexte (sans contexte : seulement les zones de toujours) ?
 export const zoneOn = (z, p) => z.wake == null || (!!p && (p.v < z.wake || p.woke.includes(z.id)));
@@ -161,12 +170,12 @@ export function repelChance(ship, speed, s, rep = 0, guards = false) {
 // p : contexte de piraterie (piracyNow : zones réveillées, vagues) ; la réputation de la compagnie aide à repousser.
 // guards : avec des gardes armés pour ce voyage (GUARDS).
 export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null, guards = false) {
-  const zones = piracyAlong(route, p);
+  const zones = piracyAlong(route, p), run = convoyOf(ship);
   if (!zones.length) return null;
   let noAttack = 1, worst = null;
   for (const { zone, nm } of zones) {
     const days = nm / (24 * speed);
-    noAttack *= Math.exp(-zone.rate * zoneK(zone, p) * piratesK(company) * ok * days);
+    noAttack *= Math.exp(-(zone.id === run?.zone ? convoyHazard(company) : zone.rate * zoneK(zone, p) * piratesK(company) * ok * days));
     if (!worst || zone.strength[1] > worst.strength[1]) worst = zone;
   }
   const mid = (worst.strength[0] + worst.strength[1]) / 2;
@@ -174,14 +183,18 @@ export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null,
   return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid, rep, guards), repelWorst: repelChance(ship, speed, worst.strength[1], rep, guards), worst };
 }
 
-// Une heure de mer : une attaque survient-elle ? Renvoie le rapport de combat.
-export function piracyHour(state, rng, ship, pos) {
+// Une heure de mer : une attaque survient-elle ? Renvoie le rapport de combat. step : les milles de cette heure (un convoi de
+// danger répartit son risque sur les milles de sa zone, voyage.convoyNm, posés au départ).
+export function piracyHour(state, rng, ship, pos, step = 0) {
   const P = pirOf(state, ship);
   const z = piracyZoneAt(pos.lon, pos.lat, P);
   if (!z) return null;
   const company = companyOf(state, ship);
   // « Corsaire » : deux fois moins souvent ; l'ordre des mers et les vagues du jour du départ multiplient (sim/order.js).
-  if (!rng.chance((z.rate * zoneK(z, P) * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
+  const convoy = convoyOf(ship)?.zone === z.id && ship.voyage?.convoyNm > 0;
+  if (!rng.chance(convoy ? 1 - Math.exp(-convoyHazard(company) * step / ship.voyage.convoyNm)
+    : (z.rate * zoneK(z, P) * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
+  if (convoy) ship.cargo.special.hit = true;
   const s = Math.round(rng.range(z.strength[0], z.strength[1]) * 10) / 10;
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
   const phases = [];
@@ -201,7 +214,7 @@ export function piracyHour(state, rng, ship, pos) {
   st.piracy.attacks++;
   if (repelled) {
     st.piracy.repelled++;
-    onRepelled(companyOf(state, ship));
+    if (!convoy) onRepelled(companyOf(state, ship)); // une attaque de convoi ne compte pas pour « Corsaire » : un haut fait relève la jauge qui ouvre les convois
     report.outcome = 'repelled';
     shipLog(state, ship, `Attaque de pirates repoussée (${z.name})`);
     // Combattants au niveau 3 : les assureurs versent une part de ce qu'un pillage leur aurait coûté (jamais tout),
@@ -236,8 +249,7 @@ export function piracyHour(state, rng, ship, pos) {
   }
   // Navire détourné : rançon à payer (ou à négocier, pour un joueur).
   st.piracy.hijacked++;
-  const cargoValue = ship.cargo ? ship.cargo.qty * GOODS[ship.cargo.good].price : 0;
-  const ransom = Math.round(Math.max(150000, Math.min(9e6, eco.shipValue(state, ship) * 0.1 + cargoValue * 0.02)) / 10000) * 10000;
+  const ransom = ransomFor(state, ship);
   ship.voyage.stalledUntil = state.t + 365 * D; // retenu jusqu'au paiement
   ship.hijacked = { ransom, t: state.t, zone: z.name };
   changeTrust(company, -3, 'navires détournés');
@@ -248,6 +260,14 @@ export function piracyHour(state, rng, ship, pos) {
   if (!company.human) resolveHijack(state, rng, ship.id, 'payer');
   return report;
 }
+
+// La rançon demandée pour ce navire et sa cargaison ; ce que coûte en moyenne un abordage que l'équipage n'a pas repoussé : la
+// rançon, ou un pillage avec la protection anti-pirates. Lues aussi avant de signer un convoi de danger (sim/seajobs.js).
+export function ransomFor(state, ship) {
+  const cargoValue = ship.cargo ? ship.cargo.qty * GOODS[ship.cargo.good].price : 0;
+  return Math.round(Math.max(150000, Math.min(9e6, eco.shipValue(state, ship) * 0.1 + cargoValue * 0.02)) / 10000) * 10000;
+}
+export const boardedCost = (state, ship) => (hasCitadel(ship) ? Math.round((LOOT[0] + LOOT[1]) / 2 * lootSize(ship) / 1000) * 1000 : ransomFor(state, ship));
 
 // Rançon : 'payer' (libéré en quelques jours) ou 'negocier' (PIRACY.deal du prix, mais un à deux mois de captivité).
 export const dealPrice = (ransom) => Math.round((ransom * PIRACY.deal) / 10000) * 10000;

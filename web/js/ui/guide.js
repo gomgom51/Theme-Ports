@@ -183,6 +183,7 @@ function hide() { ring(null); hideCalm('guide'); current = null; }
 
 function finish(app, early) {
   app.state.guide.on = false;
+  if (early) app.state.guide.open.order = true; // « Tout montrer » : la jauge de l'ordre des mers aussi (ui/firstgame.js gaugeWaits)
   remember();
   hide();
   stepGates(app);

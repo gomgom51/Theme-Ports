@@ -32,12 +32,15 @@ the moments follow the company at the helm.
 | `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue score |
 | `office` | second month, a debt or a negative balance | the office |
 | `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, shipyard, crew |
-| `world` | third month | news, ports, order of the seas |
+| `world` | third month | news, ports |
+| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card |
 | `victory` | `VICTORY_DAYS` (196 days: mid-July, after the June shareholders' meeting) | the choice of a victory, the medals |
 
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
 banners, pirates on the map. Only announcements of deals wait for their corner to open (`QUIET`, `quietNote`): tenders,
-bargain lots, auctions, yard deals, golden deals taken, emergency aid; new goods, the tech show, the order's moves.
+bargain lots, auctions, yard deals, golden deals taken, emergency aid, special jobs, the order's stages; new goods, the tech show.
+The order of the seas card (owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
+first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it).
 After the choice only its medal (and a rival's that gets close) stays on the rail until the end of the first year.
 
 ## The moments (`STEPS` in `ui/guide.js`)
@@ -53,7 +56,7 @@ until it is done and rings its button in gold (`.guide-target`, stable markers `
 - **First ship** (`adviseShips`, `firstShips`): three used ships, the cheapest once repaired first, waiting in the home port,
   insurable, no survey due; « Voir les N navires à vendre » opens the full broker.
 - **First two contracts** (`adviseContract`): one card carries « Le conseil de Petruța » and comes first. No embargo, no
-  charity, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
+  charity, no special job, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
   and no known foul play (`foulPlay`), then the best profit per day.
 - **Payment window, everyone:** the trust gained or lost by this delivery (`payment.trust`, recorded at delivery in
   `sim/game.js`), with a sentence for the first three deliveries of a first game.

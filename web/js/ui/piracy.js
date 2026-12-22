@@ -28,13 +28,15 @@ export function piracyLine(ship, route, speed, company = null, ok = 1, p = null,
   const line = h(`div.risk-line${cls ? '.' + cls : ''}`, [h('span', '☠ Votre route traverse :'), ' ', ...names, '. ', h('span', `Risque d'attaque ≈ ${pctOf(r.attack)}. Défense ${num1(defence(ship) + (guards ? GUARDS.fight : 0))}${icons ? ` (${icons})` : ''} : chance de repousser une attaque ordinaire ${pctOf(r.repel)}, les plus dangereuses ${pctOf(r.repelWorst)}. Sans protection anti-pirates, un navire abordé est détourné contre rançon. Ralentir allonge le passage ; aller vite aide à semer les pirates.`), hasDeed(company, 'pirates') ? h('span.good', ' Haut fait « Corsaire » : deux fois moins d\'attaques, compris dans ce risque.') : null,
     company?.pirateHunt ? h('span.warn-text', ` Les pirates de ${company.pirateHunt.from} chassent vos navires jusqu'au ${date(company.pirateHunt.until, true)} : +${pctOf(company.pirateHunt.k)} d'attaques, compris dans ce risque.`) : null]);
   if (!app || ship.status !== 'port') return line;
-  return h('div', [line, piracyFixes(app, ship, route, speed, company, ok, p, guards)]);
+  return h('div', [line, guardFixes(app, ship, route, speed, company, ok, p)]);
 }
-// Les parades d'un départ dans les eaux des pirates : gardes pour ce voyage, protection posée ici.
-function piracyFixes(app, ship, route, speed, company, ok, p, guards) {
-  const { state } = app;
+// Les parades d'un départ dans les eaux des pirates : gardes pour ce voyage, protection posée ici. Aussi sur le contrat d'un
+// convoi de danger (ui/panel-ship.js), où le navire part tout seul une fois chargé : loaded, ce navire le convoi à bord.
+export function guardFixes(app, ship, route, speed, company, ok, p, loaded = ship) {
+  const { state } = app, guards = !!ship.guardsNext;
   const q = guardQuote(route, speed, p);
-  const without = piracyRisk(ship, route, speed, company, ok, p, false), withG = piracyRisk(ship, route, speed, company, ok, p, true);
+  if (!q) return null;
+  const without = piracyRisk(loaded, route, speed, company, ok, p, false), withG = piracyRisk(loaded, route, speed, company, ok, p, true);
   const bars = (v) => gradeEl(Math.max(0.5, Math.min(5, v * 5)), { title: `Chance de repousser une attaque ordinaire : ${pctOf(v)}` });
   const days = Math.max(GUARDS.minDays, Math.ceil(q.days));
   const box = h('div.risk-fix', [

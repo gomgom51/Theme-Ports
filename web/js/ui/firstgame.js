@@ -8,6 +8,7 @@ import { yearOf, dateOf } from '../sim/util.js';
 import { startPort } from '../sim/home.js';
 import { paymentRisk } from '../sim/clients.js';
 import { foulPlay } from '../sim/payments.js';
+import { orderBand, orderOf } from '../sim/order.js';
 import { h } from './dom.js';
 
 const DAY = 24;
@@ -30,12 +31,22 @@ const GATES = {
   virtue: (app) => monthsIn(app.state) >= 1, // ou le premier jour où elle est en jeu (openGate)
   office: (app, c) => monthsIn(app.state) >= 1 || c.debt > 0 || c.cash < 0,
   trade: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3, // marchés, opportunités, concurrents, négoce, chantier, équipage
-  world: (app) => monthsIn(app.state) >= 2, // journal, ports, ordre des mers
+  world: (app) => monthsIn(app.state) >= 2, // journal, ports
+  order: (app) => isOpen(app, 'trade') && outOfBalance(app.state), // la jauge de l'ordre des mers : le jour où elle change quelque chose (voir gaugeWaits)
   victory: (app) => app.state.t - app.state.guide.t0 >= VICTORY_DAYS * DAY,
 };
 // Six mois, et deux semaines : pas le jour de la réunion des actionnaires (fin juin, sim/pact.js), la grosse fenêtre de l'été.
 const VICTORY_DAYS = 196;
 const YEAR = 12;
+// La jauge de l'ordre des mers (choix du propriétaire, 2026-12-22) : tant qu'elle est en Équilibre, elle ne change rien et ne
+// s'ouvre qu'à sa première sortie, même longtemps après la fin de la première partie. « Tout montrer » (☰) la montre.
+const outOfBalance = (state) => orderBand(orderOf(state)) !== 0;
+function gaugeWaits(app) {
+  const g = app.mode === 'game' ? app.state?.guide : null;
+  if (!g || g.open.order || !(g.on || g.done.fin)) return false;
+  if (!g.on && outOfBalance(app.state)) g.open.order = true;
+  return !g.open.order;
+}
 export function openGate(app, key) { const g = firstGame(app); if (g) g.open[key] = true; }
 export const isOpen = (app, key) => { const g = firstGame(app); return !g || !!g.open[key]; };
 
@@ -46,6 +57,7 @@ export function stepGates(app) {
   // Après le choix de la victoire, sa médaille seule (et celle d'un concurrent qui approche) jusqu'à la fin de l'année.
   const medal = app.mode === 'game' && app.state?.guide?.medal && monthsIn(app.state) < YEAR ? app.state.guide.medal : '';
   if (body.dataset.medal !== medal) body.dataset.medal = medal;
+  body.classList.toggle('no-order', gaugeWaits(app));
   if (!g) return;
   const c = app.state.companies[app.ui.activeCompany];
   for (const [key, when] of Object.entries(GATES)) {
@@ -56,7 +68,7 @@ export function stepGates(app) {
 
 // Les annonces d'affaires à saisir ne surgissent pas tant que leur coin de l'écran est fermé (elles y seront le jour où il
 // s'ouvre). Jamais un risque, une perte ou une offre douteuse : ceux-là se disent dès le premier jour.
-const QUIET = { trade: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'broker', 'goldenTaken', 'aid'], world: ['newgood', 'techshow', 'order'] };
+const QUIET = { trade: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'broker', 'goldenTaken', 'aid', 'order', 'seajob', 'jobTaken'], world: ['newgood', 'techshow'] };
 export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).some(([gate, kinds]) => kinds.includes(n.kind) && !isOpen(app, gate));
 
 // ---------- Le conseil de Petruța ----------
@@ -66,7 +78,7 @@ export function adviseContract(app, rows) {
   if (!firstGame(app) || app.state.companies[app.ui.activeCompany].delivered >= 2) return null;
   const me = app.state.companies[app.ui.activeCompany], sure = (r) => paymentRisk(app.state, me, r.c.client).bankrupt < 0.02;
   const spare = (r) => (r.c.deadline - app.state.t) / DAY - r.est.totalDays;
-  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && r.profit > 0 && spare(r) >= 1 && sure(r));
+  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special && r.profit > 0 && spare(r) >= 1 && sure(r));
   // Petruța connaît ses chargeurs : d'abord ceux qui paieront sans histoire (sim/payments.js foulPlay) et laissent de la marge.
   const calm = good.filter((r) => spare(r) >= 2 && !foulPlay(app.state, me, r.c));
   return (calm.length ? calm : good).reduce((a, r) => (!a || r.perDay > a.perDay ? r : a), null)?.c.id ?? null;

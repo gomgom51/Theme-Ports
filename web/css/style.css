@@ -1137,6 +1137,8 @@ html.no-motion .sal-reveal { animation: none; }
 .form-row .input { width: auto; flex: 1 1 140px; min-width: 0; }
 .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
+.tag.job-convoy { color: #5a3a92; border-color: #b79ede; background: #f1eafb; }
+.tag.job-state { color: #8a5a00; border-color: #e0b84a; }
 /* Nom d'un type de navire cliquable : ce qu'il peut transporter (ui/cargolist.js). */
 .type-pick { cursor: pointer; }
 .type-pick .type-caret { margin-left: 3px; font-size: 0.85em; opacity: 0.6; }
@@ -2165,7 +2167,8 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
    encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
 body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
 body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
-body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news, #sea-order),
+body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news),
+body.no-order #sea-order,
 body.first:not(.o-victory) .rail .vic-rail,
 body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
 body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
@@ -2245,10 +2248,14 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 :is(.opp, .opps-toggle).tender { --kind: var(--teal); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
+/* Missions de l'ordre des mers : violet du côté de l'étoile de la Mafia, or du côté de l'étoile d'or (ui/seaorder.js). */
+:is(.opp, .opps-toggle).convoy { --kind: #8a5cc4; }
+:is(.opp, .opps-toggle).state { --kind: #c9971f; }
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
 :is(.opp, .opps-toggle).show { --kind: #e07b39; } /* défilé du salon naval : orange de fête (ni le bleu marine des boutons, ni le gris d'une carte fermée, ni le violet des lots douteux) */
 .opp.lot .opp-icon { color: #4d8a3c; }
 .opp.dubious .opp-icon { color: #5b4a6b; }
+.opp.convoy .opp-icon { color: #6b4aa0; }
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }

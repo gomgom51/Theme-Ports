@@ -1,7 +1,7 @@
 // Cartes d'opportunité : restent à l'écran (en bas à gauche, au-dessus du classement) tant que
 // le joueur ne les ferme pas. Les nouvelles du monde sur lesquelles vous pouvez agir : appels d'offres des
-// villes, lots soldés, lots louches, ventes aux enchères, missions d'aide d'urgence, et vos pistes de
-// démarchage. Une affaire en or ne s'annonce pas : on la découvre au port (fiche du navire). Construites à
+// villes, lots soldés, lots louches, ventes aux enchères, missions d'aide d'urgence, missions spéciales de l'ordre
+// des mers (convois de danger, cargaisons d'État), et vos pistes de démarchage. Une affaire en or ne s'annonce pas : on la découvre au port (fiche du navire). Construites à
 // partir de l'état de la partie : elles survivent à un chargement et montrent toujours les chiffres du moment.
 // Le monde n'en ouvre pas plus de cinq à la fois (sim/trade.js OPPS), les plus pressées d'abord.
 import { PORTS } from '../data/ports.js';
@@ -31,6 +31,9 @@ import { rank } from '../sim/crew.js';
 import { bestSources } from '../sim/intel.js';
 import { onOrders } from '../sim/orders.js';
 import { PREP_RANK, prepFocus } from './intel.js';
+import { taintActive } from '../sim/shady.js';
+import { openJob } from '../sim/seajobs.js';
+import { JOB_ICON, jobTitle, jobMore, jobReasons, jobDetails } from './seajobs.js';
 import { animationsOn } from './motion.js';
 import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
@@ -64,9 +67,13 @@ export function lotServable(state, cid, l) {
   return usable(state, cid).some((s) => lotFits(s, l));
 }
 
+// Une mission spéciale que l'un de vos navires peut prendre (cale, ports, taille ; pour l'État, pas de tampon d'embargo).
+const jobShips = (state, cid, c) => shipsFor(state, cid, c).filter((s) => !s.seized && !s.hijacked && s.status !== 'laidup' && !(c.special.kind === 'state' && taintActive(state, s)));
+export const jobServable = (state, cid, c) => jobShips(state, cid, c).length > 0;
+
 // Échéance d'une carte (pour mettre les plus pressées en tête).
 const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until
-  : o.kind === 'lead' ? o.c.reservedUntil : Math.max(...o.list.map((c) => c.expires)));
+  : o.kind === 'lead' ? o.c.reservedUntil : o.kind === 'convoy' || o.kind === 'state' ? o.c.expires : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
 export function opportunities(state, ctx, cid) {
@@ -88,6 +95,12 @@ export function opportunities(state, ctx, cid) {
     const key = `lead:${c.id}`;
     if (dismissed[key] != null) continue;
     out.push({ key, kind: 'lead', c, open: true });
+  }
+  // Mission spéciale de l'ordre des mers (sim/seajobs.js) : si un de vos navires peut la prendre (une carte déjà montrée reste).
+  const job = openJob(state);
+  if (job) {
+    const key = `${job.special.kind}:${job.id}`;
+    if (dismissed[key] == null && (jobServable(state, cid, job) || co.seenOpps?.[key] != null)) out.push({ key, kind: job.special.kind, c: job, open: true });
   }
   // Appels d'offres des villes : ceux qu'un de vos navires peut servir, et quelques jours encore une
   // fois complets (une carte déjà montrée reste jusqu'au bout).
@@ -212,13 +225,10 @@ function aidCard(app, o) {
   };
 }
 
-function leadCard(app, o) {
-  const { state } = app;
-  const c = o.c, G = GOODS[c.good];
-  const cid = app.ui.activeCompany;
-  // Vos navires capables et à temps ; celui pour qui la piste a été trouvée d'abord. Un autre peut la prendre à sa place.
-  const all = reachList(state, app.ctx, shipsFor(state, cid, c), c.from), able = all.filter((r) => state.t + r.days * D <= c.reservedUntil);
-  const best = able.find((r) => r.ship.id === c.prospectShip) || able[0], ship = best?.ship;
+// « Dubaï → Alexandrie » : chaque port dans son nœud, pour que son nom se traduise.
+const fromTo = (c) => h('b', [h('span', portName(c.from)), ' → ', h('span', portName(c.to))]);
+// Le bouton d'un contrat repéré de loin : le prendre (navire sur place), y aller (navire à quai ailleurs), ou voir le port.
+function contractGo(app, c, ship) {
   const here = ship && ship.status === 'port' && ship.port === c.from;
   const go = () => {
     if (here) app.open('ship', ship.id, 'contrats');
@@ -226,17 +236,51 @@ function leadCard(app, o) {
     else app.open('port', c.from);
     if (ship) app.focusShip(ship.id); else app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4));
   };
+  return h('button.btn.small', { onclick: go }, here ? 'Voir' : ship && ship.status === 'port' ? 'Y aller' : 'Port');
+}
+function leadCard(app, o) {
+  const { state } = app;
+  const c = o.c, G = GOODS[c.good];
+  const cid = app.ui.activeCompany;
+  // Vos navires capables et à temps ; celui pour qui la piste a été trouvée d'abord. Un autre peut la prendre à sa place.
+  const all = reachList(state, app.ctx, shipsFor(state, cid, c), c.from), able = all.filter((r) => state.t + r.days * D <= c.reservedUntil);
+  const best = able.find((r) => r.ship.id === c.prospectShip) || able[0];
   return {
-    head: [h('span.opp-icon', '📋'), h('b', `${portName(c.from)} → ${portName(c.to)}`)],
+    head: [h('span.opp-icon', '📋'), fromTo(c)],
     sum: money(c.pay), sub: h('span', `${tonnes(c.qty)} ${G.icon}`),
     shut: best ? null : noShip(state, cid, { ...c, ports: [c.from, c.to], until: c.reservedUntil, late: all.length > 0 }).text,
     reasons: [shipPro(best), pro('Réservé pour vous : aucun concurrent ne peut le prendre')],
     facts: factsLine(state, c.reservedUntil),
-    actions: [h('button.btn.small', { onclick: go }, here ? 'Voir' : ship && ship.status === 'port' ? 'Y aller' : 'Port')],
+    actions: [contractGo(app, c, best?.ship)],
     more: [
       h('b', 'Piste de démarchage'), h('div', `${G.name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)}`),
       ...shipsMore(able),
     ],
+  };
+}
+
+// Mission spéciale de l'ordre des mers : un convoi de danger ou une cargaison d'État (ui/seajobs.js : ce qu'elle risque, pour
+// le navire le plus proche). Ouverte à toutes les compagnies, au premier arrivé.
+function jobCard(app, o) {
+  const { state, ctx } = app;
+  const c = o.c, G = GOODS[c.good], cid = app.ui.activeCompany;
+  const free = jobShips(state, cid, c), all = reachList(state, ctx, free, c.from), able = all.filter((r) => state.t + r.days * D <= c.expires);
+  const best = able[0], ship = best?.ship, speed = ship ? SHIP_TYPES[ship.type].speed : 0;
+  const route = ship ? ctx.route(c.from, c.to, ctx.closedCanals(state, ship)) : null;
+  const stamped = !free.length && c.special.kind === 'state' && shipsFor(state, cid, c).some((s) => taintActive(state, s));
+  return {
+    head: [h('span.opp-icon', JOB_ICON[c.special.kind]), h('b', jobTitle(c)), ' · ', fromTo(c)],
+    sum: money(c.pay), sub: h('span.pos', jobMore(c)),
+    shut: best ? null : stamped ? 'Vos navires qui la portent ont le tampon d\'un pays sous embargo' : noShip(state, cid, { ...c, ports: [c.from, c.to], until: c.expires, late: all.length > 0 }).text,
+    reasons: best ? [shipPro(best), ...jobReasons(state, ship, c, route, speed)] : [],
+    facts: factsLine(state, c.expires, `${G.name}, ${tonnes(c.qty)}`),
+    actions: [contractGo(app, c, ship)],
+    more: best ? [
+      h('b', jobTitle(c)),
+      ...jobDetails(state, ship, c, route, speed),
+      h('div.muted', `Ouverte à toutes les compagnies, au premier arrivé. Livraison : ${days(c.special.leg / D)} à partir de la signature.`),
+      ...shipsMore(able),
+    ] : null,
   };
 }
 
@@ -505,7 +549,7 @@ export function renderOpps(app) {
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard };
+  const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
     // À votre portée, puis hors de portée (🔒 et la raison), puis terminées.

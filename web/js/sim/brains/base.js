@@ -58,6 +58,7 @@ import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
 import { money } from '../format.js';
+import { hireGuards } from '../seajobs.js';
 
 export const D = HOURS_PER_DAY;
 export const YEAR = 365 * D;
@@ -331,6 +332,7 @@ export class Expert {
     const speed = slow && slow.cost <= this.spendable() ? slow.speed : T.speed;
     if (!this.fuelFor(ship, o.to, speed)) return false;
     if (o.kind === 'contract') {
+      hireGuards(ship, o.c); // convoi de danger : des gardes au départ
       if (!act.acceptContract(st, ctx, ship.id, o.c.id, { speed, autoRefuel: true }).ok) return false;
       B.afterLoad?.(this, ship, o);
     } else {

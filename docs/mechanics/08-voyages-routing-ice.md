@@ -163,7 +163,8 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
+  and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
+  (`noJobs`, [10](10-world-events.md)): its risk is the player's to accept. Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
   under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
   profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
   contract within the search range. « Within range » (`around`): every port the ship reaches empty in `search` days

@@ -16,7 +16,7 @@ import { playIntro } from './ui/intro.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
+import { renderOpps, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
 import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
@@ -1149,6 +1149,18 @@ function handleNotes(notes) {
     if (n.kind === 'goldenTaken') {
       const viewer = app.state.companies[app.ui.activeCompany];
       if (n.by !== app.ui.activeCompany && viewer?.human && viewer.seenOpps?.[`golden:${n.contractId}`] != null) toast(n.text, { kind: 'warn', timeout: 8000 });
+      continue;
+    }
+    // Mission spéciale de l'ordre des mers (sim/seajobs.js) : seulement si l'un de vos navires peut la prendre ; puis, si un
+    // concurrent la prend après que vous en avez vu la carte.
+    if (n.kind === 'seajob') {
+      const c = app.state.contracts.find((x) => x.id === n.contractId);
+      if (c && jobServable(app.state, n.company, c)) { app.audio.play('opportunity'); breakingNews(app, n.company, `${c.special.kind}:${c.id}`); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      continue;
+    }
+    if (n.kind === 'jobTaken') {
+      const viewer = app.state.companies[app.ui.activeCompany], seen = viewer?.seenOpps || {};
+      if (n.by !== app.ui.activeCompany && viewer?.human && (seen[`convoy:${n.contractId}`] ?? seen[`state:${n.contractId}`]) != null) toast(n.text, { kind: 'warn', timeout: 8000 });
       continue;
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }

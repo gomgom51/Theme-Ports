@@ -12,7 +12,7 @@ import {
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
-import { taintShip, isEmbargoed } from './shady.js';
+import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
@@ -28,7 +28,7 @@ import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num, num1 } from './format.js';
 import { orderOf } from './order.js';
-import { piracyNow, guardQuote } from './piracy.js';
+import { piracyNow, guardQuote, piracyAlong, convoyOf } from './piracy.js';
 import { dropWait } from './mafia.js';
 import { icebergShip } from '../data/eggs.js';
 import { syncCondition, handlingK } from './defects.js';
@@ -331,7 +331,7 @@ function launch(state, ctx, ship, plan) {
   // la route, personne n'embarque et rien n'est payé.
   let guards = false;
   if (ship.guardsNext) {
-    const q = guardQuote(p.route, p.speed, piracyNow(state));
+    const q = guardQuote(p.route, p.speed, piracyNow(state, ship));
     if (q) {
       book(state, company, -q.price, 'equipage', ship);
       shipLog(state, ship, `Gardes armés embarqués pour ce voyage : ${money(q.price)}`);
@@ -339,12 +339,14 @@ function launch(state, ctx, ship, plan) {
     }
     ship.guardsNext = false;
   }
+  const convoy = convoyOf(ship);
   ship.voyage = {
     guards, // gardes armés à bord pour ce voyage (sim/piracy.js)
     from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
-    pirates: piracyNow(state), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
+    pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
+    ...(convoy ? { convoyNm: piracyAlong(p.route, piracyNow(state, ship)).find((z) => z.zone.id === convoy.zone)?.nm || 0 } : {}), // convoi de danger : les milles où les pirates l'attendent
     ...(polarFree(state, ship) ? { polar: true } : {}), // « Maître du Nord » au départ : le passage du Nord-Est reste libre jusqu'à l'arrivée
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
@@ -461,6 +463,9 @@ export function contractBlock(state, ctx, ship, contract) {
     const p = planVoyage(state, ctx, { ...ship, port: contract.from, cargo: null, plan: null }, contract.to, T.speed * 0.85);
     if (p.error) return no('range', p.error);
   }
+  // Cargaison d'État (sim/seajobs.js) : pas de navire marqué par un pays sous embargo.
+  const stamp = contract.special?.kind === 'state' ? taintActive(state, ship) : null;
+  if (stamp) return no('stamp', `L'État refuse ce navire : il porte le tampon d'un pays sous embargo jusqu'au ${formatDate(taintEnd(stamp))}.`);
   const refusal = clientRefusal(state, company, contract);
   if (refusal?.kind === 'rancune') return no('client', refusal.why === 'abandon'
     ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
@@ -492,7 +497,8 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   c.takenBy = ship.id;
   onPortDeal(companyOf(state, ship), ship.port); // « Toutes les escales » : un contrat signé ici
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
-  if (c.charity?.leg) c.deadline = state.t + c.charity.leg; // aide d'urgence : le délai court à partir de la signature
+  const leg = eco.legOf(c);
+  if (leg) c.deadline = state.t + leg; // aide d'urgence, mission spéciale : le délai court à partir de la signature
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
@@ -509,7 +515,11 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   c.fate = foulPlay(state, companyOf(state, ship), c);
   // Affaire en or prise : les joueurs humains le savent (la concurrence se voit).
   if (c.golden) (state.queuedNotes ??= []).push({ kind: 'goldenTaken', contractId: c.id, by: ship.owner, text: `${companyOf(state, ship).name} a pris l'affaire en or de ${portName(c.from)} (${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)}).` });
+  if (c.special) (state.queuedNotes ??= []).push({ kind: 'jobTaken', contractId: c.id, by: ship.owner, text: c.special.kind === 'convoy'
+    ? `${companyOf(state, ship).name} a pris le convoi de danger de ${portName(c.from)} à ${portName(c.to)}.`
+    : `${companyOf(state, ship).name} a pris la cargaison d'État de ${portName(c.from)} à ${portName(c.to)}.` });
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
+  if (c.special) ship.cargo.special = { kind: c.special.kind, zone: c.special.zone || null, to: c.to, t: state.t, hit: false }; // convoi de danger ou cargaison d'État : son risque voyage avec elle
   if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, c.qty, ship.type));
   ship.plan = { to: c.to, speed: p.speed, autoRefuel: opts.autoRefuel ?? true };
