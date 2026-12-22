@@ -40,7 +40,6 @@ import { seaOf } from './regions.js';
 import { money, pctOf, tonnes } from './format.js';
 import { styleOf, STYLE_SAFE_CASH, aiMisses } from '../data/aistyles.js';
 import { leaderSay } from './leadersay.js';
-import { setProof } from './closeness.js';
 
 const D = HOURS_PER_DAY;
 const round10k = (v) => Math.round(v / 10000) * 10000;
@@ -764,7 +763,3 @@ export function proofGain(state, c, ship, o) {
 }
 // Les ports d'une enquête « Toutes les escales » encore à faire (repositionnement).
 export const proofPorts = (c) => { const k = c.contests?.ports; return k && !k.done ? k.named.filter((p) => !k.got[p]) : []; };
-
-// La route vers la victoire (sim/closeness.js) lit où en est la preuve d'une enquête : le compte à rebours de la légende
-// attend le temps de la refaire.
-setProof(proofProgress);

@@ -3,7 +3,7 @@
 //
 // Il regarde les cerveaux de l'extérieur (méthodes d'Expert enveloppées, sim/brains/base.js) et lit l'état du jeu, sans
 // rien changer à la partie : aucun tirage au sort, aucune écriture dans l'état, et aucun appel hors de leurs propres appels
-// aux fonctions qui gardent un résultat en cache pour la journée ou l'heure (closeness.js frontRunner / threatTo, et
+// aux fonctions qui gardent un résultat en cache pour la journée ou l'heure (closeness.js threatTo, et
 // spendable / sprint / promiseBehind / reserved d'un cerveau) : un appel du relevé à une autre heure que le cerveau lui
 // donnerait une valeur d'une autre heure. Les lectures faites ici sont pures (closeness, victoryProgress, canTakeover,
 // canBreak, aiOffer, creditLimit, shipYield, yieldOf).
@@ -18,7 +18,7 @@
 // rachetables ou cassables, salon naval) et qui pouvait les prendre, les comptes à rebours et alertes et qui y a répondu.
 import { Expert, D, YEAR } from '../../web/js/sim/brains/base.js';
 import { shipsOf, netWorth, levelOf, creditLimit, isIdle, bookTotal, shipYield, standing } from '../../web/js/sim/core.js';
-import { closeness, beforeClock } from '../../web/js/sim/closeness.js';
+import { closeness } from '../../web/js/sim/closeness.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn, dominationRivals } from '../../web/js/sim/victory.js';
 import { TAKEOVER, canTakeover, canBreak, aiOffer, mayBuy, ownBid, ownBreak, overLimit } from '../../web/js/sim/takeover.js';
 import { recordCount, deedCount } from '../../web/js/sim/honours.js';
@@ -638,14 +638,15 @@ class Recorder {
   sample(c) {
     const { st } = this, m = this.month(c.id), P = c.pact, L = c.lastMonth || {}, mind = this.mindOf(c), plan = this.planOf(c);
     const close = {}, early = {}, medal = {}, road = {};
-    // Une part de route : [clé, id, %, jours (−1 : jamais à ce rythme), longueur, (ses étapes : un concurrent, PR 305 3ef4d2c)].
-    const leg = (p, sub) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, Number.isFinite(p.days) ? Math.round(p.days) : -1, Math.round(p.len ?? 0), ...(sub?.length ? [sub.map((l) => leg(l).filter((_, i) => i !== 1))] : [])];
+    // Une part de route : [clé, id, %, −1 (les jours annoncés, avant la version 6), points sur 100].
+    const leg = (p) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, -1, Math.round(p.pts * 100) / 100];
+    const LAST = ['hold', 'pay', 'offer']; // la dernière ligne droite (sim/closeness.js ROAD.last)
     for (const k of VICTORY_KINDS) {
       const x = closeness(st, c, k);
-      if (x) { close[k] = pc(x.frac); early[k] = pc(beforeClock(x)); }
-      // La route (sim/closeness.js, depuis la PR 305) : l'estimation en jours et chaque part [clé, id, %, jours, longueur]
-      // (jours -1 : jamais à ce rythme), pour le test de justesse (tools/analysis/accuracy.mjs).
-      if (x && 'eta' in x) road[k] = { f: Math.round(x.frac * 1000) / 1000, ...(x.pre != null ? { pre: Math.round(x.pre * 1000) / 1000 } : {}), eta: x.eta ?? null, parts: x.parts.map((p) => leg(p, p.legs)), ...(x.stuck ? { stuck: x.stuck } : {}) };
+      if (x) { close[k] = pc(x.frac); early[k] = pc(x.parts.reduce((a, p) => a + (LAST.includes(p.key) ? 0 : p.frac * p.pts), 0) / 100); }
+      // La route (sim/closeness.js), pour le test de justesse (tools/analysis/accuracy.mjs) : le %, les jours qui restent si
+      // le compte à rebours court (eta), ses parts et leurs points (of : leur total ; absent des relevés d'avant la version 6).
+      if (x) road[k] = { f: Math.round(x.frac * 1000) / 1000, eta: x.eta == null ? null : Math.round(x.eta), of: 100, parts: x.parts.map(leg), ...(x.stuck ? { stuck: x.stuck } : {}) };
       if (victoryOn(st, k)) medal[k] = pc(victoryProgress(st, c, k).frac);
     }
     const vals = Object.values(L).filter((v) => typeof v === 'number');

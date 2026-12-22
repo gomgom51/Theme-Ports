@@ -1,7 +1,7 @@
 // Le guide des victoires : les quatre victoires, la réputation (reputation.js), les hauts faits, les records (trophées) et
 // les six méfaits, avec leurs conditions exactes (textes et seuils tirés du code : toujours à jour).
 import { h, bar, date, pctOf } from './dom.js';
-import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryProgress } from '../sim/victory.js';
+import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryProgress, roadPct } from '../sim/victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, recordHolder, hon } from '../sim/honours.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { holderLine, recordProgress, perkLine, perkRule } from './victory.js';
@@ -21,7 +21,7 @@ function victoriesList(app) {
       const V = VICTORY_INFO[k], off = state.settings?.victories?.[k] === false;
       if (off) return card(h('div.codex-icon', V.icon), V.name, V.text, h('div.small.muted', 'Désactivée dans cette partie.'), 'off');
       const p = victoryProgress(state, app.company(), k);
-      return card(h('div.codex-icon', V.icon), V.name, V.text, h('div', [bar(p.frac), h('div.small.muted', `Vous : ${Math.round(p.frac * 100)} % du chemin`)]));
+      return card(h('div.codex-icon', V.icon), V.name, V.text, h('div', [bar(p.frac), h('div.small.muted', `Vous : ${roadPct(p.frac)} % du chemin`)]));
     })),
   ]);
 }

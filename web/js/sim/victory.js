@@ -81,12 +81,12 @@ const holdRep = (state, c) => Math.min(100, (c.reputation ?? 0) + (councilBacks(
 // Tenue en cours et retombée sous 100 : les jours qui restent pour y revenir (arrondis au jour supérieur), sinon null.
 export const repGraceLeft = (state, c) => (c.repHold?.below == null ? null
   : Math.max(0, Math.ceil(VICTORY.repHoldGrace - (state.t - c.repHold.below) / D)));
-// La route vers chaque victoire (sim/closeness.js) : son % et le temps estimé avant la victoire. Posée par closeness.js
+// La route vers chaque victoire (sim/closeness.js) : son %, et les jours qui restent quand son compte à rebours court. Posée par closeness.js
 // (pas d'import dans ce sens : closeness.js lit les règles d'ici) ; sans elle (ce module chargé seul), la moyenne des parts.
 let roadOf = null;
 export const setRoad = (fn) => { roadOf = fn; };
 // Les parts (étapes, à l'écran sur la page de chaque victoire), le % (frac : la route, une seule échelle pour le joueur,
-// les conseillers et l'ordinateur), le temps estimé (eta, jours ; null : pas au rythme de la compagnie) et la victoire.
+// les conseillers et l'ordinateur), eta (jours avant la fin du compte à rebours s'il court, sinon null) et la victoire.
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
   let parts;
@@ -134,6 +134,9 @@ export function victoryProgress(state, company, kind) {
   const frac = won ? 1 : road ? Math.min(0.99, road.frac) : parts.reduce((a, p) => a + p.frac, 0) / parts.length;
   return { parts, frac, eta: won ? 0 : road?.eta ?? null, won };
 }
+
+// Le % affiché, arrondi vers le bas : 75 % ne se lit qu'une fois tout prêt (sim/closeness.js).
+export const roadPct = (f) => Math.floor(Math.max(0, Math.min(1, f)) * 100 + 1e-6);
 
 // Niveaux de toutes les compagnies (maturité) : un niveau atteint est acquis.
 export function levelsDaily(state, notes) {
@@ -260,13 +263,10 @@ export function victoryDaily(state, notes) {
         const pc = Math.round(VICTORY.alerts[step - 1] * 100);
         news(state, `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %).`, { company: c.id, kind: 'event' });
         for (const h of state.companies.filter((x) => x.human && !x.bankrupt)) {
-          const left = kind === 'domination' ? dominationRivals(state, c).left : null;
           notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: kind, step, voiced: h.id !== c.id && !!c.ai?.leader, text: h.id === c.id
             ? `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`
-            : left
-              ? (left.length === 1
-                ? `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il ne lui reste qu'un concurrent à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`
-                : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il lui reste ${left.length} concurrents à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`)
+            : kind === 'domination' // à 75 %, il ne reste qu'un concurrent (sim/closeness.js)
+              ? `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il ne lui reste qu'un concurrent à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`
               : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin. Touchez l'icône de cette victoire pour voir où il en est.` });
           // Un dirigeant de l'ordinateur le dit de sa voix, à tout le monde (choix du propriétaire 2026-12-18 : « ils se
           // vantent quand ils approchent de la victoire ») : la même alerte, son portrait dans la boîte qui parle.

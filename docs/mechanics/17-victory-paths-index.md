@@ -13,10 +13,10 @@ Paths: `domination` (« Seul maître à bord »), `reputation` (« La plus respe
 
 | Scale | File | What it counts | Who reads it |
 |---|---|---|---|
-| `victoryProgress(state, c, kind)` → `{ frac, eta, parts, won }` | `sim/victory.js` | `parts`: the steps shown on the victory page (rivals out, records held, deeds done, level reached, hold days); `won`; `frac` and `eta` come from the road below (`setRoad`), the same % everywhere since 2026-12-20 | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's target (`sim/plots.js bestFrac`, `aiTarget`); the war room's computer moves (`AI_WAR.from` 60 %, `bestPath`, `pathFrac`) and a partner's « ahead » rule (60 %, `aheadOf`, `sim/warroom.js`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
-| `closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, days, len }], … }` | `sim/closeness.js` | The road (owner 2026-12-20): each part's distance, its time at the company's pace (12-month log) and its length at the game's best pace (`state.roadPace`); % = work done (at that length) over work done plus the time left at the company's own pace (a stalled part weighs the whole game); `eta` = days to the win, parts chained as the rule chains them (doc 15) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` (every value of the road) and `state.roadPace` |
+| `victoryProgress(state, c, kind)` → `{ frac, eta, parts, won }` | `sim/victory.js` | `parts`: the steps shown on the victory page (rivals out, records held, deeds done, level reached, hold days); `won`; `frac` and `eta` (days left while a countdown runs) come from the road below (`setRoad`), the same % everywhere since 2026-12-20 | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's target (`sim/plots.js bestFrac`, `aiTarget`); the war room's computer moves (`AI_WAR.from` 60 %, `bestPath`, `pathFrac`) and a partner's « ahead » rule (60 %, `aheadOf`, `sim/warroom.js`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
+| `closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, pts }], … }` | `sim/closeness.js` | The road (owner 2026-12-22): fixed points per part (`ROAD`), % = points done; 75 = everything ready, 75 to 100 = the last stage; no pace, no estimate (doc 15) | Computer brains: `threatTo` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the victory page's sentence (`stuck`, `ui/victory.js`); the monthly log `company.closeLog` (net cash) |
 
-A rule change usually touches both: `victoryProgress` (the steps on the victory page, `won`) and the matching road in `closeness` (its parts, their measure in `measure`, and how the estimate chains them).
+A rule change usually touches both: `victoryProgress` (the steps on the victory page, `won`) and the matching road in `closeness` (its parts and their points in `ROAD`, which must add up to 75 before the last stage).
 
 ## Rules and numbers
 
@@ -32,15 +32,15 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
-| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.roadPace`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
+| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 
 ## Closeness and the lead
 
 | What | Where | Notes |
 |---|---|---|
-| `closeness` per path (`dominationRoad`, `legendRoad`, `repRoad`, `shadowRoad`; `rivalRoute`, `sequence`, `recordLeg`, `gateLeg`, `recordReach`, `levelLeg`, `cleanLeg`, `holdLeg` / `proofWait` / `setProof`, `paceAround`); `ROAD` (months 12, steady 6, endless 36) | `sim/closeness.js` | One road per path: change it with the path's rules |
+| `closeness` per path (`dominationRoad` with `rivalOf` / `stuckOn` / `steadyRatio` / `steadyCash`, `legendRoad`, `repRoad`, `shadowRoad`; `levelPart`, `holdPart`, `recordReach`); `ROAD` (points per part) | `sim/closeness.js` | One road per path: change it with the path's rules |
 | `LEAD_RULE` (front 0.5, ahead 0.15), `threatTo` | `sim/closeness.js` | The rival that threatens a company: counters start, the advisor names it |
-| `frontRunner` (cached per day; the roads too), `closenessMonthly` (log + `state.roadPace`), `CLOSE_LOG`, `daysLeft` | `sim/closeness.js` | |
+| `raceOf` (every company at its closest victory, cached per day; the roads too), `closenessMonthly` (net cash log) | `sim/closeness.js` | |
 
 ## Computer players (leaders and expert bots)
 
