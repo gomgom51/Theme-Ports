@@ -4,11 +4,11 @@ File: `sim/core.js` (`standing`, `changeTrust`, `changeVirtue`, `changeReputatio
 `earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`, the `TRUST` knob and slip counting
 in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`,
 the bonus hook), `honours.cleanConduct`.
-UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
+UI: ★ next to the cash (limiting score in red), monthly letter ([18](18-first-game.md)), trust gained on each payment window. Office → Company shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
 starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
-virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the report's
-toast « Voir le rapport » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the monthly
+letter's « Le rapport du trimestre » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -111,7 +111,7 @@ trust, its change over the quarter, reliability vs the market, the shipper with 
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
 (`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
-virtue columns. Humans get a `trustReport` note (toast 📋 with both scores, "Voir le rapport" → Office → Compagnie). The
+virtue columns. The monthly letter of January, April, July and October links to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources

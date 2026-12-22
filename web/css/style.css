@@ -1161,7 +1161,7 @@ html.no-motion .sal-reveal { animation: none; }
 .keep-day { font-size: 12px; color: var(--muted); margin-top: -4px; white-space: nowrap; }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
-.card.advised { border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
+.card.advised { position: relative; border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
 .adv-ribbon { position: absolute; top: -12px; left: 14px; background: #f0b429; color: #3a2600; font-weight: 800; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
 .card.contract.door { flex-wrap: wrap; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--paper-2) 0 12px, #ece5d3 12px 24px); }
 .card.door .price { color: var(--muted); }
@@ -2128,28 +2128,70 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
   .book-day { display: none; }
 }
 
-/* ---------- Visite guidée (premiers pas) ---------- */
-.guide {
-  position: fixed; z-index: 55; width: min(372px, calc(calc(100 * var(--vw)) - 16px)); padding: 11px 14px 10px 12px;
-  background: var(--navy); color: #fbf8f1; border-radius: 12px; box-shadow: 0 12px 32px rgba(10, 22, 34, 0.35);
-  font-size: 13.5px; line-height: 1.45;
+/* ---------- Première partie guidée et lettre du mois (ui/calm.js, choix du propriétaire 2026-12-22) ----------
+   Une seule carte crème, en haut à gauche, à la place de la boîte du conseiller : un visage, un titre, une ou deux phrases. */
+.calm-card {
+  position: fixed; z-index: 11; left: calc(12px + var(--safe-l)); top: 70px; width: 500px; display: flex; gap: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 34px rgba(28, 42, 51, 0.32); overflow: hidden;
 }
-.guide[hidden] { display: none; }
-.guide-arrow { position: absolute; width: 14px; height: 14px; background: var(--navy); transform: rotate(45deg); border-radius: 2px; }
-.guide-step { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9fc3d4; }
-.guide h3 { margin: 2px 0 5px; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; text-transform: none; color: #fff; }
-.guide p { margin: 0 0 9px; }
-/* Max présente la visite (choix du propriétaire 2026-12-12) : son portrait et son nom à gauche de chaque bulle. */
-.guide-main { display: flex; gap: 12px; align-items: flex-start; }
-.guide-face { flex: none; width: 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 3px; }
-.guide-face canvas { border-radius: 8px; box-shadow: 0 0 0 2px rgba(251, 248, 241, 0.22); }
-.guide-face span { font-family: var(--stencil); font-size: 10.5px; line-height: 1.15; letter-spacing: 0.03em; text-align: center; color: #9fc3d4; }
-.guide-body { flex: 1; min-width: 0; }
-.guide .guide-say { font-style: italic; color: #f3e3bd; }
-.guide-buttons { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.guide-skip { background: none; border: 0; padding: 4px 0; color: rgba(251, 248, 241, 0.7); font-size: 12px; text-decoration: underline; cursor: var(--cursor-click); }
-.guide-skip:hover { color: #fff; }
-.guide .btn { background: #fbf8f1; color: var(--navy); border-color: #fbf8f1; font-weight: 800; }
+.calm-card.big { width: 660px; }
+.calm-card[hidden] { display: none; }
+.calm-card.pop { animation: adv-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+.no-motion .calm-card.pop { animation: none; }
+.calm-face { flex: none; background: #3a2116; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.calm-face span { flex: 1; display: grid; place-items: center; padding: 3px 6px 4px; font-family: var(--stencil); font-size: 14px; letter-spacing: 0.03em; color: #f3e3bd; }
+.calm-main { flex: 1; min-width: 0; padding: 12px 34px 13px 18px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.calm-main h3 { margin: 0 0 5px; font-family: var(--stencil); font-size: 21px; line-height: 1.15; letter-spacing: 0.02em; text-transform: none; color: var(--navy); }
+.calm-main p { margin: 0; }
+.calm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 11px; }
+.calm-link { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--ink-2); text-decoration: underline; cursor: var(--cursor-click); }
+.calm-link:hover { color: var(--navy); }
+.calm-close { position: absolute; top: 6px; right: 6px; }
+.big .calm-main { padding: 14px 36px 14px 22px; }
+.big .calm-main h3 { font-size: 25px; margin-bottom: 8px; }
+.letter-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.letter-icon { flex: none; width: 26px; font-size: 21px; line-height: 1; text-align: center; }
+.letter-what { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.letter-what b { font-weight: 600; }
+.letter-what span { font-size: 13px; color: var(--ink-2); }
+.letter-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.letter-val small { font-size: 14px; }
+.letter-tip { padding-top: 10px; }
+
+/* L'écran s'ouvre au fil de la première partie (ui/firstgame.js stepGates pose body.first et body.o-…) : ce qui n'est pas
+   encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
+body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
+body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
+body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news, #sea-order),
+body.first:not(.o-victory) .rail .vic-rail,
+body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
+body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
+body.first:not(.o-office) #hud-pact { display: none !important; }
+body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
+body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="equipage"], [data-tab="journal"]),
+body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
+/* La victoire choisie : sa médaille seule, et celle d'une victoire qu'un concurrent approche (point rouge). */
+body[data-medal]:not([data-medal=""]) .vic-rail .vic-btn:not(:has(.vic-dot:not([hidden]))) { display: none; }
+body[data-medal="domination"] .vic-rail [data-victory="domination"], body[data-medal="reputation"] .vic-rail [data-victory="reputation"],
+body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="shadow"] .vic-rail [data-victory="shadow"] { display: grid !important; }
+.center-row { display: flex; justify-content: center; margin: 14px 0 4px; }
+
+/* Une note en jeu ou gagnée, dite sur le moment (encaissement, embargo) ; .line : une ligne discrète, passé les débuts. */
+.standing-block { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 9px; background: #fffdf6; border: 2px solid #f0b429; line-height: 1.35; }
+.standing-block > div { flex: 1; min-width: 0; }
+.standing-block.line { padding: 5px 12px; border: 1px solid var(--line); background: var(--paper-2); font-size: 13px; }
+.standing-block.line b { font-weight: 600; }
+.sb-icon { flex: none; font-size: 26px; line-height: 1; }
+.standing-block.line .sb-icon { font-size: 18px; }
+.sb-val { flex: none; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.standing-block.line .sb-val { font-size: 14px; font-weight: 800; }
+.sb-val small { font-size: 0.72em; }
+.gain-risk { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gain-risk > div { padding: 10px 14px; border-radius: 9px; background: var(--paper-2); border: 1px solid var(--line); }
+.gr-k { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.gr-v { font-size: 24px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+/* L'anneau doré sur le vrai bouton. */
 .guide-target { outline: 3px solid #f5a623; outline-offset: 2px; animation: guide-pulse 1.6s ease-out infinite; }
 @keyframes guide-pulse {
   0% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.55); }
@@ -2871,7 +2913,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .rail-dot[hidden] { display: none; }
 .rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
 .adv-face { display: block; flex: none; image-rendering: pixelated; }
-/* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine de la visite guidée). Sous les
+/* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine des fenêtres). Sous les
    fenêtres et les scènes (z-index), au-dessus de la colonne des opportunités (z-index 9) : advisors.js la pose à gauche,
    sous le bouton « Opportunités (n) » (choix du propriétaire, 2026-12-12). Elle surgit de la gauche (.pop). */
 .adv-box {
@@ -2983,13 +3025,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
 .adv-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
-/* Visite guidée : Max se présente pendant le premier contrat. */
-.guide-advisor { display: flex; gap: 10px; align-items: center; margin: 2px 0 8px; padding: 6px 8px 6px 6px; background: rgba(251, 248, 241, 0.1); border-radius: 8px; }
-.guide-advisor p { margin: 0; font-size: 13px; line-height: 1.35; }
-/* La carte de Max dans le mot d'accueil de la visite (fenêtre claire). */
-.guide-welcome { margin: 0 0 12px; padding: 8px 12px 8px 8px; background: rgba(30, 58, 85, 0.07); }
-.guide-welcome canvas { border-radius: 8px; flex: none; }
-.guide-welcome p { font-size: 14px; }
 
 /* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
    contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :

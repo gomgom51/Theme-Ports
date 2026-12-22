@@ -226,6 +226,7 @@ function fillDefaults(state) {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
+    c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};

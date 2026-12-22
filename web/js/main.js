@@ -1,6 +1,5 @@
 // Point d'entrée : boucle de jeu, interface principale, notifications, sauvegardes.
 import { startPort } from './sim/home.js';
-import { standingSummary } from './ui/standing.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
@@ -8,7 +7,7 @@ import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, 
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
+import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { shipPanel, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
@@ -19,7 +18,9 @@ import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_S
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors, guideWelcome } from './ui/advisors.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
+import { letterTick, monthNote, resetLetters } from './ui/letter.js';
+import { adoptGuide, quietNote } from './ui/firstgame.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -853,16 +854,16 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
+    if (quietNote(app, n)) continue; // première partie : une affaire à saisir attend que son coin de l'écran soit ouvert
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     // Conseiller : un cap franchi, le conseil du mois, un concurrent à freiner. La boîte qui parle, sans arrêter le temps.
+    if (n.kind === 'advisor' && n.tip && !app.state.settings.noLetter && notes.some((x) => x.kind === 'month' && x.company === n.company)) continue; // dans la lettre du mois
     if (n.kind === 'advisor' || n.kind === 'leader') { advisorSay(app, n); continue; } // un dirigeant de l'ordinateur parle dans la même boîte (sim/leadersay.js)
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
-    // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
-    if (n.kind === 'standing') { toast(standingSummary(n.log, prefixOf(n)), { timeout: 15000, tag: `standing-${n.company}` }); continue; }
-    // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
-    if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
+    // La lettre du mois (ui/letter.js) : le résultat, ce qui a compté, et le conseil du mois (note « advisor » du même jour).
+    if (n.kind === 'month') { monthNote(app, n, notes.find((x) => x.kind === 'advisor' && x.tip && x.company === n.company)); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
     // Le tableau d'un gang, à quai, cales vides (sim/dark.js) : la scène du marché, puis les affaires au choix.
     if (n.kind === 'darkoffer') {
@@ -1000,9 +1001,9 @@ function handleNotes(notes) {
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Marchés', onAction: see });
       continue;
     }
-    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
+    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt annoncé une semaine
     // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
-    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'taxWarn') {
       const cid = n.company;
       if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
@@ -1516,6 +1517,7 @@ function loop(now) {
   updateHud();
   stepWorldNow(app, now);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
@@ -1526,6 +1528,8 @@ function enterGame(state) {
   document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
   pruneDismissed(state);
   resetAdvisors(); // rien ne reste des paroles de la partie précédente
+  resetLetters();
+  adoptGuide(state);
   registerGameNames(state);
   registerStateShips(state);
   app.state = state;
@@ -1555,22 +1559,10 @@ app.newGame = (opts) => {
   companiesNamed(app); // œufs de Pâques : un nom de compagnie qui cache quelque chose (ui/eggs.js)
   autoSave(state);
   const humans = state.companies.filter((c) => c.human);
-  // Visite guidée : un mot d'accueil, puis les bulles prennent le relais.
+  // Première partie : la carte de Petruța accueille le joueur (ui/guide.js), sans fenêtre ; seules les issues définitives
+  // se disent avant de commencer.
   if (opts.guide) {
-    dialog({
-      title: 'Bienvenue, armateur !',
-      body: h('div', [
-        guideWelcome(), // Petruța présente la visite dès la première minute (choix du propriétaire 2026-12-12 pour Max, 2026-12-21 pour elle)
-        h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
-        h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
-        hardcoreLine(state),
-        h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
-      ]),
-      buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }],
-    }).then(() => {
-      const home = PORTS[app.company().homePort];
-      app.map.centerOn(home.lon, home.lat, Math.max(app.map.minScale, 3));
-    });
+    if (state.settings.hardcore) dialog({ title: 'Bienvenue, armateur !', body: h('div', [hardcoreLine(state)]), buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }] });
     return;
   }
   dialog({

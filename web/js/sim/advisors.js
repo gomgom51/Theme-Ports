@@ -1059,10 +1059,22 @@ export function advisorsDaily(state, notes) {
   const first = dateOf(state.t).getUTCDate() === 1;
   for (const c of state.companies) {
     const A = c.advisor;
-    if (!c.human || c.bankrupt || !A || !A.picked) continue;
+    // Première partie (ui/firstgame.js) : le choix du conseiller attend le sixième mois ; Petruța conseille dès la première
+    // livraison. Sa première étape (livrer à l'heure) est déjà dite par la fenêtre d'encaissement : ouverte sans parole.
+    const early = !!A && !A.picked && !!state.guide?.on && c.delivered > 0;
+    if (!c.human || c.bankrupt || !A || !(A.picked || early)) continue;
+    if (early && !A.route) {
+      const R = routeOf(state, c, A.id);
+      tick(A, R);
+      A.cues = {};
+      openStep(state, c, R, 0);
+      (A.said ??= {}).spoke = state.t;
+    }
     // A.said : la date de chaque parole datée (affaires noires de Viktor, conseil de rentabilité), oubliée après un an.
     if (first) for (const k of Object.keys(A.said ??= {})) if (state.t - A.said[k] > 365 * D) delete A.said[k];
     const opened = routeDaily(state, notes, c, first);
+    // Avant le choix, une seule chose à la fois : l'étape en cours, et le conseil du mois. Le reste attend.
+    if (early) { if (first) monthTipOf(state, notes, c); continue; }
     // Viktor : un gang qui vous fait confiance, dit une fois par ville et par étoile.
     if (A.id === 'viktor') viktorDark(state, notes, c, opened);
     warHits(state, notes, c);
@@ -1117,16 +1129,16 @@ export function advisorsDaily(state, notes) {
     // voit ») : à la place du conseil du mois, comme le cap.
     if (first && !warned) warned = leadLine(state, notes, c);
     // Le conseil du mois, le 1er.
-    if (first && !warned) {
-      const tip = tips(state, c);
-      if (tip) {
-        A.tip = { t: state.t, key: tip.key, text: tip.text, title: tip.title, ...(tip.go ? { go: tip.go } : {}) };
-        if (tip.stage) A.route.t = state.t;
-        for (const k of tip.mark || []) (A.said ??= {})[k] = state.t;
-        speak(state, notes, c, tip.text, tip.title || 'Ce mois-ci', { tip: tip.key, prog: tip.prog, ...(tip.go ? { go: tip.go } : {}) });
-      }
-    }
+    if (first && !warned) monthTipOf(state, notes, c);
   }
+}
+function monthTipOf(state, notes, c) {
+  const A = c.advisor, tip = tips(state, c);
+  if (!tip) return;
+  A.tip = { t: state.t, key: tip.key, text: tip.text, title: tip.title, ...(tip.go ? { go: tip.go } : {}) };
+  if (tip.stage) A.route.t = state.t;
+  for (const k of tip.mark || []) (A.said ??= {})[k] = state.t;
+  speak(state, notes, c, tip.text, tip.title || 'Ce mois-ci', { tip: tip.key, prog: tip.prog, ...(tip.go ? { go: tip.go } : {}) });
 }
 // Le conseil de ce mois-ci (carte du conseiller), s'il y en a un.
 export const monthTip = (state, c) => (c.advisor?.tip && monthIndex(c.advisor.tip.t) === monthIndex(state.t) ? c.advisor.tip : null);

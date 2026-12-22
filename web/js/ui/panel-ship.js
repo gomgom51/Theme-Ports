@@ -25,14 +25,14 @@ import { flagEl } from './flags.js';
 import { watersLabel } from './waters.js';
 import { riskLine, riskSummary, foulLine } from './payment.js';
 import { reasonsEl, lockEl, pro, but, risk } from './tile.js';
-import { adviseContract, adviceRibbon, firstGame } from './firstgame.js';
+import { adviseContract, adviceRibbon, openGate } from './firstgame.js';
 import { contractK, hasDeed, PERKS } from '../sim/perks.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, qtyText, defectLoss } from './gauge.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine } from './piracy.js';
 import { portServicesLink } from './plots.js';
-import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive } from '../sim/shady.js';
+import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION_VIRTUE } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, feelsTrend, repairTipCard, fuelTipLine } from './intel.js';
@@ -66,18 +66,25 @@ function reservedTip(c) {
 // Seconde ligne d'une destination d'Appareiller : ses étiquettes, ou rien (la ligne reste sur une seule rangée).
 const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
 const EMBARGO_TAG = () => h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo');
-async function embargoOk(app, ship, port, value = 0) {
+// gain : ce qu'il resterait du voyage (contrat) ; sans lui (négoce), la valeur de l'affaire.
+async function embargoOk(app, ship, port, value = 0, gain = null) {
   if (!isEmbargoed(port)) return true;
   const co = app.state.companies[ship.owner];
   if (taintActive(app.state, ship)) return !justWarn(co) || confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [justWarn(co)]), 'Oui, commercer'); // « Le Juste » se perd même navire déjà marqué
   const risk = sanctionPreview(app.state, ship, value);
-  return confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [
-    h('p', `${portName(port)} est sous embargo. Le ${ship.name} sera marqué pendant ${Math.round(markDays(app.state, ship) / 30)} mois : à chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie, il risquera une amende.`),
+  openGate(app, 'virtue'); // première partie : la vertu entre en scène le jour où elle est en jeu
+  const months = Math.round(markDays(app.state, ship) / 30);
+  // Deux colonnes, ce qu'on gagne et ce qu'on risque, puis la vertu (choix du propriétaire, 2026-12-22).
+  return dialog({ title: `${portName(port)} : un pays sous embargo`, cls: 'embargo-ask', body: h('div', [
+    h('div.gain-risk', [
+      h('div', [h('div.gr-k', 'Vous gagnez'), h('div.gr-v.pos', `≈ ${money(gain ?? value)}`), h('div.small', gain == null ? 'le montant de l\'affaire' : 'une fois le voyage payé')]),
+      h('div', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, [h('div.gr-k', `Vous risquez, pendant ${months} mois`), h('div.gr-v.neg', `${money(risk.fine)} d'amende`),
+        h('div.small', `${pct(risk.odds * 100)} de risque à chaque escale du ${ship.name} en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie`)]),
+    ]),
+    h('div.standing-block', [h('span.sb-icon', { 'aria-hidden': 'true' }, '💚'), h('div', [h('b', 'La vertu : votre nom dans la presse'), h('div.small', `Si vous êtes pris, la presse en parle et vous perdez ${SANCTION_VIRTUE} points de vertu. Certains chargeurs paient mieux un nom propre.`)])]),
     papersActive(app.state, ship) ? h('p.warn-text', 'Ses papiers réécrits tomberont : le tampon revient, ancienne piste comprise.') : null,
     justWarn(co),
-    h('p.warn-text', `Risque à chaque escale : ${pct(risk.odds * 100)}, pour une amende d'environ ${money(risk.fine)}.`),
-    h('p.muted', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, 'Le risque est rappelé avant chaque départ.'),
-  ]), 'Oui, commercer');
+  ]), buttons: [{ label: 'Laisser cette affaire', value: false, kind: 'ghost' }, { label: 'Prendre le risque', value: true }] });
 }
 import { EQUIPMENT } from '../data/equipment.js';
 import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, removeBlock, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
@@ -189,7 +196,7 @@ function shipDetails(state, ship) {
   const company = state.companies[ship.owner];
   const age = eco.ageYears(state, ship);
   // Revue débutants (2026-11-30) : les atouts et défauts en vue ; le radar et les chiffres repliés.
-  return h('div.ship-sheet', [
+  return h('div.ship-sheet.later', [
     h('div.ship-caption', [typePick(state, 'b', T.name, ship.type, { gen: ship.gen || 0, key: `s${ship.id}` }), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
     rolesEl(ship.type, { ship, age }),
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
@@ -454,7 +461,7 @@ function contractsBase(app, ship) {
   const gold = eco.goldenShown(ok);
   const advised = adviseContract(app, ok); // première partie : celui que Petruța montre
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id), r.c.id === advised);
-  const shown = [...ok, ...slow];
+  const shown = [...ok.filter((r) => r.c.id === advised), ...ok.filter((r) => r.c.id !== advised), ...slow];
   // La porte la plus proche que la confiance ouvrira (tout le reste convient à ce navire) reste en vue : c'est ce qui montre
   // à quoi sert la confiance. Une seule, hors embargo si possible, la mieux payée à exigence égale. Le reste du port est dans
   // le repli, rangé par raison.
@@ -508,7 +515,7 @@ function contractReasons(state, ship, c, eta, late) {
   const gap = (c.deadline - eta) / 24, spoil = GOODS[c.good].perishable ? 'Marchandise périssable : chaque jour de retard en gâte 4 %.' : null;
   if (late > 0) {
     const n = Math.max(1, Math.round(-gap));
-    out.push(risk('⏰', `${n > 1 ? `${n} jours` : '1 jour'} de retard probable : payé ${pctOf(late)} de moins, et votre confiance baisse`, spoil));
+    out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et votre confiance baisse` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et votre confiance baisse`, spoil));
   } else if (gap >= 3) out.push(pro(`${Math.floor(gap)} jours d'avance`, spoil));
   else out.push(but(gap >= 2 ? '2 jours de marge' : gap >= 1 ? 'Un seul jour de marge' : 'Juste à temps, sans marge', spoil));
   if (c.embargo) out.push(embargoRisk(state, ship));
@@ -572,7 +579,7 @@ function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, sp
       why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'il vous reste ≈' : 'vous perdez ≈'), ' ', h('b', money(Math.abs(profit)))]),
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? h('button.btn.primary.small', { disabled: true, title: fuelNote }, 'Accepter') : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
-        if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay))) return;
+        if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
@@ -1511,7 +1518,7 @@ function speedControl(app, ship, speed, destNm) {
   const speedOut = h('b', `${num1(speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
-  const ecoLine = h('p.eco-line.small');
+  const ecoLine = h('p.eco-line.small'); // cachée au tout début d'une première partie, comme la réglette (.later, .eco-line)
   const showEco = (v) => {
     const share = slowShare(v, T.speed);
     if (share <= 0) { ecoLine.className = 'eco-line small muted'; ecoLine.textContent = `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, l'allure économique rapporte un peu de vertu : moins d'émissions.`; return; }
@@ -1526,7 +1533,7 @@ function speedControl(app, ship, speed, destNm) {
   slider.addEventListener('input', () => { speedOut.textContent = `${num1(+slider.value)} nœuds`; showEco(+slider.value); });
   slider.addEventListener('change', () => { app.form.speed[ship.id] = +slider.value; app.refresh(); });
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
-  return [h('div.speed-row', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
+  return [h('div.speed-row.later', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
     techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
 }
 
@@ -1887,9 +1894,7 @@ function voyageTab(app, ship) {
   slider.addEventListener('input', upd);
   slider.addEventListener('change', () => app.act(() => act.setSpeed(state, ship.id, +slider.value)));
   upd();
-  box.append(h('h3', 'Changer de vitesse'));
-  box.append(h('div.speed-row', [speedOut, slider]));
-  box.append(fuelOut);
+  box.append(h('div.later', [h('h3', 'Changer de vitesse'), h('div.speed-row', [speedOut, slider]), fuelOut]));
   return box;
 }
 

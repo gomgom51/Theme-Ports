@@ -71,6 +71,7 @@ export function sanctionRisk(state, ship, port, ord = null, departT = null) {
   const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
   return { odds: orderK(state, 'sanction', v) * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
 }
+export const SANCTION_VIRTUE = 8; // vertu perdue quand l'amende tombe
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
   return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
@@ -83,7 +84,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
   if (company.ai) company.ai.noEmbargoUntil = state.t + 365 * D; // l'ordinateur retient la leçon un an
-  changeVirtue(company, -8, 'douanes et amendes');
+  changeVirtue(company, -SANCTION_VIRTUE, 'douanes et amendes');
   ship.taint = null;
   const from = FLAGS[PORTS[risk.taint.port].flag].name;
   // Le port plutôt que le pays : un nom de pays demande son article (« la Pologne », « les Pays-Bas »).

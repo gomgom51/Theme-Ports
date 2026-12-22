@@ -463,10 +463,11 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 | leo | Leo Kwan « le Blouson » | Compagnie légendaire | keynote CEO, black leather jacket, record chart and gold cup |
 | viktor | Viktor Grom « l'Iceberg » | La flotte fantôme | cold heavyweight, blond flat-top, commando plate carrier (no uniform, no insignia) |
 
-- **When:** Petruța presents the guided tour from the first minute (owner's pick 2026-12-12 for Max: « the visite guidée should be
-  with max from min1 », moved to her, the default advisor, on 2026-12-21: « Petruța presents the tour »): her card and a welcome line in the tour's welcome window (`guideWelcome`), then her portrait
-  and name at the left of every tour bubble (`guideFace`, `ui/guide.js`), with a line of her own on the first-contract
-  step (`say` on the step); she keeps presenting the tour after another advisor is picked (the tour steps are unchanged). After the first contract is cashed in (no payment left waiting, or 3 deliveries),
+- **When:** Petruța, the default advisor since 2026-12-21, presents the guided first game from the first minute
+  ([18](18-first-game.md): her portrait on every card, `guideFace`; once a victory is picked its advisor speaks). There, only
+  her current stage and her monthly tip are said before the choice (`early`), and the choice comes after `VICTORY_DAYS`
+  (mid-July of the first year) in plain words (`pathPlain`, « Que voulez-vous devenir ? », owner's pick 2026-12-22). In any
+  other game: after the first contract is cashed in (no payment left waiting, or 3 deliveries),
   the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
   with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from

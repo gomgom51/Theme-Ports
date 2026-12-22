@@ -1,362 +1,226 @@
-// Premiers pas guidés : des bulles qui montrent les gestes essentiels au moment où ils servent,
-// pointées sur le vrai bouton. Une étape se termine quand le joueur fait le geste (ou touche
-// « Compris »). Facultatif : proposé à l'écran « Nouvelle partie » (coché d'office tant qu'aucune
-// visite n'a été faite sur cet appareil), « Passer la visite » à tout moment, et l'avancement est
-// gardé dans la partie (reprise après un chargement). La visite ne touche jamais au temps et ne
-// passe jamais devant une fenêtre ou une scène, sauf l'étape de l'encaissement qui l'explique.
-import { shipsOf, shipById, hasCargo } from '../sim/core.js';
-import { h, toast } from './dom.js';
-import { localRect, viewport } from './scale.js';
+// La première partie guidée (choix du propriétaire, 2026-12-22, « Build all eight moments ») : Petruța dit une chose à la
+// fois, le jour où elle commence à compter, dans une seule carte en haut à gauche ; un anneau doré montre le vrai bouton. Une
+// carte se termine quand le joueur fait le geste (ou touche « Compris »). Ce qui est caché en attendant : ui/firstgame.js.
+// Proposée à l'écran « Nouvelle partie » (« Première partie ? »), arrêtée ou reprise dans le menu ☰ (« Tout montrer »),
+// l'avancement est gardé dans la partie. Elle ne touche jamais au temps et ne passe jamais devant une fenêtre ou une scène.
+// Remplace les bulles de la visite guidée (2026-12-12 à 2026-12-22).
+import { shipsOf, hasCargo, portName } from '../sim/core.js';
+import { toast, money, date } from './dom.js';
 import { KEYS, read, write } from './storage.js';
 import { guideFace } from './advisors.js';
+import { firstGame, newGuide, stepGates, isOpen } from './firstgame.js';
+import { showCalm, hideCalm, calmKey } from './calm.js';
 
-// Cochée d'office pour une première partie sur cet appareil.
+// « Oui » d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
 const remember = () => write(KEYS.guideDone, '1');
 
 const DAY = 24;
+const GAP = 3 * DAY; // jours de jeu entre deux cartes qui expliquent (celles à « Compris ») : jamais deux d'affilée
 const $ = (sel) => document.querySelector(sel);
-// L'élément, s'il est réellement visible : dans l'écran, et dans la zone visible de ce qui le
-// fait défiler (le corps d'un panneau, la rangée d'onglets).
+// L'élément, s'il est réellement visible : dans l'écran, et dans la zone visible de ce qui le fait défiler.
 function shown(el) {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)) return null;
-  // Encore en train d'apparaître (boutons de l'encaissement, révélés après les lignes) : on attend.
-  if (+getComputedStyle(el.parentElement || el).opacity < 0.6 || +getComputedStyle(el).opacity < 0.6) return null;
-  const box = el.parentElement?.closest('.panel-body, .tabs, .dialog');
+  const box = el.parentElement?.closest('.panel-body, .tabs');
   if (box) {
     const b = box.getBoundingClientRect();
     if (r.bottom < b.top + 4 || r.top > b.bottom - 4 || r.right < b.left + 4 || r.left > b.right - 4) return null;
   }
   return el;
 }
-// Une cible dans le panneau : si elle existe mais est hors de vue, on l'amène à l'écran (une fois).
+// Une cible dans le panneau : si elle existe mais est hors de vue, on l'amène à l'écran (une fois par carte).
 let scrolledTo = '';
 function inPanel(sel) {
   const el = $(`#panel ${sel}`);
   if (!el) return null;
-  if (!shown(el) && scrolledTo !== sel + (current?.id || '')) {
+  if (!shown(el) && el.offsetParent && scrolledTo !== sel + (current?.id || '')) {
     scrolledTo = sel + (current?.id || '');
     el.scrollIntoView({ block: 'center', inline: 'nearest' });
   }
   return shown(el);
 }
-const exists = (sel) => !!$(`#panel ${sel}`);
 const rail = (p) => shown($(`.rail [data-panel="${p}"]`));
 const mine = (app) => shipsOf(app.state, app.ui.activeCompany);
 const company = (app) => app.state.companies[app.ui.activeCompany];
 const panelIs = (app, type, id) => app.ui.panel?.type === type && (id === undefined || app.ui.panel.id === id);
-const shipTab = (app) => $('#panel .tabs .tab.active')?.dataset.tab || null;
+const shipTab = () => $('#panel .tabs .tab.active')?.dataset.tab || null;
 const idleShip = (app) => mine(app).find((s) => s.status === 'port' && !s.busyWhat && !s.plan && !hasCargo(s) && !s.pendingDelivery && !s.seized);
-const dialogOpen = () => !!$('.dialog-wrap');
-// Ce que l'onglet « Contrats » a montré pour ce navire, dans ce port, ce jour-là : un contrat
-// possible ou aucun (pour ne pas renvoyer le joueur d'un onglet à l'autre).
-let contractsSeen = null;
-const seenKey = (app, ship) => `${ship.id}|${ship.port}|${Math.floor(app.state.t / DAY)}`;
-const noContract = (app, ship) => contractsSeen?.key === seenKey(app, ship) && !contractsSeen.any;
+const worn = (s) => s.status === 'port' && !s.busyWhat && !s.plan && s.condition < 75;
+const ordered = (app) => app.state.orders.some((o) => o.owner === app.ui.activeCompany);
+const openShip = (app, ship, tab = 'contrats') => { app.open('ship', ship.id, tab); app.focusShip(ship.id); };
+const advisedCard = () => $('#panel .card.contract.advised');
+const contractOf = (app, el) => app.state.contracts.find((c) => String(c.id) === el?.dataset.contract);
 
-// Les étapes, par ordre de priorité. after : étapes à finir avant ; when : le bon moment ;
-// done : le geste est fait (vérifié aussi en avance si `ahead`) ; show : cible et texte, ou null
-// (attendre), ou 'skip' (rien à montrer sur cet écran) ; ok : bouton « Compris » ; say : une réplique de Petruța, qui présente
-// la visite (son portrait est dans chaque bulle ; Max jusqu'au 2026-12-21).
+// Le contrat que Petruța montre, ou le départ à vide quand le port n'a rien pour ce navire. first : la toute première fois.
+function cargoCard(app, ship, first) {
+  if (!panelIs(app, 'ship', ship.id)) return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', text: `Le ${ship.name} est à quai, sans cargaison. Ouvrez-le pour lui en trouver une.`, el: rail('fleet'), buttons: [{ label: 'Ouvrir le navire', kind: 'primary', on: () => openShip(app, ship) }] };
+  const tab = shipTab();
+  if (tab === 'contrats') {
+    const el = advisedCard(), c = contractOf(app, el);
+    app.form.noCargoHere = !el && !$('#panel [data-guide="accept"]');
+    if (el && c) {
+      return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', el: inPanel('.card.contract.advised [data-guide="accept"]') || el,
+        text: first ? `Prenez ces marchandises pour ${portName(c.to)}. Le navire charge, part et décharge tout seul.` : `Le jeu s'est arrêté pour vous. Ces marchandises pour ${portName(c.to)} lui laissent le temps d'arriver à l'heure : c'est ce qui compte le plus.` };
+    }
+    if (!app.form.noCargoHere) return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', text: 'Choisissez une cargaison : le prix, ce qu\'il vous reste, et les raisons de la prendre ou non sont sur chaque carte.', el: inPanel('[data-guide="accept"]') };
+    return { title: 'Rien pour lui ici', text: 'Aucune cargaison ne convient à ce navire dans ce port. Partez à vide vers un port qui en a, tout près.', el: inPanel('.tabs [data-tab="depart"]'), buttons: [{ label: 'Choisir un port', kind: 'primary', on: () => app.openTab('depart') }] };
+  }
+  if (tab === 'depart') {
+    if (!app.form.noCargoHere) return null;
+    const sail = inPanel('[data-guide="sail"]');
+    return sail ? { title: 'Rien pour lui ici', text: 'Le trajet et le carburant sont calculés. Appareillez : une cargaison l\'attend là-bas.', el: sail }
+      : { title: 'Rien pour lui ici', text: 'Le chiffre sur chaque port compte les cargaisons qui y attendent ce navire. Choisissez-en un tout près.', el: inPanel('[data-guide="dest"]') };
+  }
+  return null;
+}
+
+// Les cartes, par ordre de priorité. when : le bon moment ; done : le geste est fait ; show : { title, text, el (à entourer),
+// buttons, ok (« Compris ») } ou null (attendre). info : une explication, espacée des autres (GAP).
 const STEPS = [
   {
-    id: 'navire', title: 'Votre premier navire', ahead: true,
+    id: 'navire',
     when: () => true,
-    done: (app) => mine(app).length > 0 || app.state.orders.some((o) => o.owner === app.ui.activeCompany),
-    show: (app) => {
-      if (panelIs(app, 'broker')) {
-        const buy = inPanel('[data-guide="buy"]:not(:disabled)');
-        if (buy) return { el: buy, text: 'Les navires d\'occasion sont les plus abordables. Regardez l\'âge et l\'état : un vieux navire coûte moins cher, mais tombe plus souvent en panne. Touchez « Acheter » sur celui qui vous plaît.' };
-        const tab = inPanel('.tabs .tab:not(.active)');
-        return tab ? { el: tab, text: 'Rien d\'abordable ici : regardez l\'autre onglet.' } : null;
-      }
-      const b = rail('broker');
-      return b && { el: b, text: 'Tout commence chez le courtier : touchez 🏗️ pour acheter votre premier navire.' };
-    },
+    done: (app) => mine(app).length > 0 || ordered(app),
+    show: (app) => (panelIs(app, 'broker')
+      ? { title: 'Commencez petit', text: 'Un petit navire entre dans presque tous les ports, et vous laisse de quoi le réparer.', el: inPanel('.card.advised [data-guide="buy"]:not(:disabled)') || inPanel('[data-guide="buy"]:not(:disabled)') }
+      : { title: 'Bienvenue à bord', text: `Vous avez ${money(company(app).cash)} et pas encore de navire. Un petit navire d'occasion suffit pour commencer à gagner de l'argent.`, el: rail('broker'),
+        buttons: [{ label: 'Choisir mon premier navire', kind: 'primary', on: () => app.open('broker') }, { label: 'Je connais le jeu : tout montrer', kind: 'link', on: () => finish(app, true) }] }),
   },
   {
-    id: 'contrat', title: 'Un premier contrat', after: ['navire'], ahead: true, say: '« Un navire à quai ne rapporte rien. … Un contrat. »',
-    when: (app) => mine(app).length > 0,
-    done: (app) => company(app).delivered > 0 || mine(app).some((s) => s.cargo?.contractId || s.pendingDelivery || s.status === 'sea' || s.plan || s.st?.n > 0),
-    show: (app) => {
-      const ship = mine(app).find((s) => s.status === 'port');
-      if (!ship) return null;
-      if (panelIs(app, 'ship', ship.id)) {
-        const tab = shipTab(app);
-        const ACC = '.card.contract:not(.disabled) [data-guide="accept"]';
-        if (tab === 'contrats') {
-          contractsSeen = { key: seenKey(app, ship), any: exists(ACC) };
-          const acc = contractsSeen.any && inPanel(ACC);
-          if (acc) return { el: acc, text: 'Voici les contrats du port : la paie, la destination, la date limite et le bénéfice estimé. Choisissez-en un qui rapporte bien sans « retard probable », puis « Accepter » : le navire chargera et partira tout seul.' };
-          if (contractsSeen.any) return null; // le contrat arrive à l'écran
-          const dep = inPanel('.tabs [data-tab="depart"]');
-          return dep && { el: dep, text: 'Aucun contrat possible pour ce navire ici. Partez à vide vers un port mieux fourni (onglet « Appareiller »), ou lancez le temps : de nouvelles offres arrivent chaque jour.' };
-        }
-        // Départ à vide : choisir un port qui a des contrats, puis appareiller.
-        if (tab === 'depart' && noContract(app, ship)) {
-          const sail = inPanel('[data-guide="sail"]');
-          if (sail) return { el: sail, text: 'Le trajet, le carburant et les risques sont estimés ici. Appareillez : une fois là-bas, prenez un contrat.' };
-          const dest = inPanel('[data-guide="dest"]');
-          return dest && { el: dest, text: 'Choisissez une destination proche qui a des contrats pour ce navire (le nombre est indiqué sur chaque port).' };
-        }
-        const tc = inPanel('.tabs [data-tab="contrats"]');
-        return tc && { el: tc, text: 'Ouvrez l\'onglet « Contrats » : ce sont les cargaisons à transporter au départ de ce port.' };
-      }
-      const f = rail('fleet');
-      return f && { el: f, text: 'Ouvrez votre navire : touchez 🚢 Flotte, ou son étiquette 🚢 au bout du nom de son port, sur la carte.' };
-    },
+    // Le navire est perdu ou vendu : on repart, avec trois navires au choix comme au premier jour (jamais « faite »).
+    id: 'repartir',
+    when: (app) => mine(app).length === 0 && !ordered(app),
+    show: (app) => ({ title: 'On repart', text: `Plus de navire, mais il vous reste ${money(company(app).cash)}. Un petit navire suffit pour recommencer à gagner de l'argent.`, el: panelIs(app, 'broker') ? inPanel('.card.advised [data-guide="buy"]:not(:disabled)') : rail('broker'),
+      buttons: panelIs(app, 'broker') ? [] : [{ label: 'Voir les navires', kind: 'primary', on: () => app.open('broker') }] }),
   },
   {
-    id: 'encaisser', title: 'Être payé', after: ['contrat'], inDialog: true, ok: true,
-    when: () => !!shown($('.dialog [data-guide="collect"]')),
-    done: (app) => company(app).delivered > 0 && !app.state.payments.some((p) => p.company === app.ui.activeCompany),
-    show: () => {
-      const b = shown($('.dialog [data-guide="collect"]'));
-      return b && { el: b, text: 'Le client paie à la livraison… en principe : un retard, une avarie ou un client peu fiable changent la somme. Encaissez maintenant, ou plus tard depuis la Flotte.' };
-    },
+    id: 'contrat',
+    when: (app) => company(app).delivered === 0 && !!idleShip(app),
+    done: (app) => company(app).delivered > 0 || mine(app).some((s) => s.cargo?.contractId || s.pendingDelivery),
+    show: (app) => cargoCard(app, idleShip(app), true),
   },
   {
-    id: 'temps', title: 'Le temps', after: ['contrat'], ahead: true,
-    when: () => true,
+    id: 'temps',
+    when: (app) => app.speed === 0 && mine(app).some((s) => s.busyWhat || s.plan || s.status === 'sea'),
     done: (app) => app.speed > 0,
-    show: () => {
-      const b = shown($('.speed [data-speed="1"]'));
-      return b && { el: b, text: 'Lancez le temps avec ▶ (▶▶ et ▶▶▶ vont plus vite). Le jeu se met en pause tout seul quand un navire a besoin de vous, et repart à la vitesse par défaut (double-clic sur une vitesse, contour rouge) dès que le dernier a ses ordres.' };
-    },
+    show: () => ({ title: 'Lancez le temps', text: 'Touchez ▶. Le jeu s\'arrête tout seul dès qu\'un navire a besoin de vous.', el: shown($('.speed [data-speed="1"]')) }),
   },
   {
-    id: 'mer', title: 'En mer', after: ['temps'], ok: true,
+    id: 'mer', ok: true,
     when: (app) => mine(app).some((s) => s.status === 'sea'),
-    done: () => false,
+    done: (app) => company(app).delivered > 0,
     show: (app) => {
-      const ship = mine(app).find((s) => s.status === 'sea');
-      if (!ship) return null;
-      if (shipById(app.state, app.ui.selectedShip)?.status !== 'sea') app.ui.selectedShip = ship.id; // ses infos dans la barre du haut
-      const ctxEl = shown($('#hud-context .ctx-ship'));
-      if (ctxEl) return { el: ctxEl, text: `Le ${ship.name} fait route. En haut : sa destination, sa date d'arrivée et son carburant. Touchez un navire sur la carte pour le suivre.` };
-      const f = rail('fleet');
-      return f ? { el: f, text: `Le ${ship.name} fait route. La Flotte 🚢 montre où sont vos navires et ce qu'ils font ; touchez un navire sur la carte pour le suivre.` } : 'skip';
+      const s = mine(app).find((x) => x.status === 'sea');
+      return { title: 'En mer', text: `Le ${s.name} sera à ${portName(s.voyage.to)} le ${date(s.voyage.eta, true)}. En attendant, survolez ce qui vous intrigue : presque tout s'explique.` };
     },
   },
   {
-    id: 'bulles', title: 'Les explications', after: ['mer'], ok: true,
-    when: () => !dialogOpen(),
-    done: () => false,
-    show: () => {
-      const el = shown($('#hud-rep')) || shown($('#hud-menu'));
-      return el ? { el, text: 'Presque tout s\'explique : survolez un bouton, un chiffre ou une icône pour voir une info-bulle. Sur téléphone ou tablette, gardez le doigt appuyé dessus.' } : 'skip';
-    },
-  },
-  {
-    id: 'ordres', title: 'En attente d\'ordres', after: ['contrat'], ok: true,
-    when: (app) => company(app).delivered > 0 && !!idleShip(app),
-    done: (app) => !idleShip(app),
+    // La porte fermée (choix du propriétaire : c'est là qu'on comprend la confiance) : la carte du chargeur qui en demande plus.
+    id: 'porte', ok: true,
+    when: (app) => company(app).delivered > 0 && panelIs(app, 'ship') && !!$('#panel .card.contract.door'),
     show: (app) => {
-      const ship = idleShip(app);
-      if (!ship) return null;
-      if (panelIs(app, 'ship', ship.id)) {
-        const el = shipTab(app) === 'contrats' ? inPanel('.card.contract:not(.disabled) [data-guide="accept"]') || inPanel('.tabs [data-tab="contrats"]') : inPanel('.tabs [data-tab="contrats"]');
-        return el && { el, text: `Le ${ship.name} attend vos ordres : le jeu s'est mis en pause. Prenez un nouveau contrat, ou partez à vide vers un port mieux fourni (onglet « Appareiller ») : le temps repartira tout seul.` };
-      }
-      const f = rail('fleet');
-      return f && { el: f, text: `Le ${ship.name} attend vos ordres : le jeu s'est mis en pause. Ouvrez-le (🚢 Flotte, ou sur la carte) pour lui donner un nouveau contrat.` };
+      const el = inPanel('.card.contract.door .lock') || shown($('#panel .card.contract.door')), c = contractOf(app, $('#panel .card.contract.door'));
+      return el && c ? { title: 'Une porte encore fermée', text: `Ce chargeur ne confie ses cargaisons qu'à ceux en qui il a confiance 🤝 : ${Math.ceil(c.minRep || 0)} au moins. Livrez à l'heure, et il vous ouvrira.`, el } : null;
     },
   },
   {
-    id: 'alertes', title: 'Les alertes', after: ['temps'], ok: true,
-    when: () => !!shown($('#badge-alerts:not([hidden])')),
+    id: 'ordres',
+    when: (app) => company(app).delivered > 0 && company(app).delivered < 3 && !!idleShip(app),
+    done: (app) => company(app).delivered >= 3 || (company(app).delivered > 0 && mine(app).some((s) => s.cargo?.contractId)),
+    show: (app) => cargoCard(app, idleShip(app), false),
+  },
+  {
+    // L'escale : quand il y a vraiment quelque chose à réparer. Le plein se fait seul au départ.
+    id: 'escale', ok: true, info: true,
+    when: (app) => company(app).delivered > 1 && mine(app).some(worn),
+    show: (app) => {
+      const s = mine(app).find(worn);
+      return { title: 'Avant de repartir', text: `Le ${s.name} a besoin de réparations 🔧. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`, el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null,
+        buttons: panelIs(app, 'ship', s.id) ? [] : [{ label: 'Voir le navire', on: () => openShip(app, s, 'escale') }] };
+    },
+  },
+  {
+    id: 'alertes', ok: true, info: true,
+    when: (app) => isOpen(app, 'alerts') && !!shown($('#badge-alerts:not([hidden])')),
     done: (app) => panelIs(app, 'alerts'),
-    show: () => {
-      const b = rail('alerts');
-      return b && { el: b, text: 'La cloche rassemble ce qui demande votre attention : retards, navires immobilisés, risques à venir. Un chiffre rouge, c\'est du nouveau.' };
-    },
+    show: () => ({ title: 'La cloche', text: 'Elle rassemble ce qui demande votre attention : retards, risques, navires immobilisés. Un chiffre rouge, c\'est du nouveau.', el: rail('alerts') }),
   },
   {
-    // La colonne des opportunités (en bas à gauche), dès qu'une première carte s'y montre. Une seule sorte expliquée
-    // (les appels d'offres, les plus courants) : chaque carte dit le reste au survol.
-    id: 'opportunites', title: 'Les opportunités', after: ['temps'], ok: true,
-    when: () => !dialogOpen() && !!shown($('[data-guide="opps"]')),
-    done: () => false,
-    show: () => {
-      const el = shown($('[data-guide="opps"]'));
-      return el ? { el, text: 'Les opportunités : des affaires à saisir, les plus pressées en tête. La plus courante, l\'appel d\'offres 📣 : une ville paie un prix fixé pour une marchandise, au premier qui la livre. Survolez une carte pour le détail ; × la ferme.' } : 'skip';
-    },
+    id: 'vertu', ok: true, info: true,
+    when: (app) => isOpen(app, 'virtue') && !!shown($('#hud-virtue')),
+    show: () => ({ title: 'Votre nom, dans la presse', text: '💚 La vertu dit si votre nom est propre : céréales et aide d\'urgence la font monter, pétrole et affaires douteuses la font baisser. Certains chargeurs paient mieux un nom propre.', el: shown($('#hud-virtue')) }),
   },
   {
-    id: 'escale', title: 'Plein et réparations', after: ['ordres'], ok: true,
-    when: (app) => mine(app).some((s) => s.status === 'port' && !s.seized),
-    done: () => false,
-    show: (app) => {
-      const sel = shipById(app.state, app.ui.selectedShip);
-      if (!sel || sel.owner !== app.ui.activeCompany || sel.status !== 'port') app.ui.selectedShip = mine(app).find((s) => s.status === 'port' && !s.seized).id;
-      const el = shown($('#hud-context .ctx-btn'));
-      return el ? { el, text: 'Au port, faites le plein ⛽ (le prix change d\'un port à l\'autre) ou réparez 🔧 les avaries du carnet : chacune a son effet en mer, et celles marquées 🏛 font immobiliser le navire s\'il est inspecté. Au départ, le carburant manquant est acheté tout seul.' } : 'skip';
-    },
+    id: 'commerce', ok: true, info: true,
+    when: (app) => isOpen(app, 'trade') && !!rail('markets'),
+    show: (app) => ({ title: 'La compagnie grandit', el: rail('markets'),
+      text: mine(app).length > 1 ? 'Avec deux navires, vous pouvez choisir. 📈 Marchés dit où chaque marchandise se vend cher. À gauche, les opportunités : des affaires à saisir avant les autres.'
+        : 'Il est temps de voir plus grand. 📈 Marchés dit où chaque marchandise se vend cher. À gauche, les opportunités : des affaires à saisir avant les autres.' }),
   },
   {
-    id: 'bureau', title: 'Le bureau', after: ['encaisser'], ok: true,
-    when: (app) => app.state.t - (app.state.guide.t0 ?? 0) >= 25 * DAY,
-    done: (app) => panelIs(app, 'office'),
-    show: () => {
-      const b = rail('office');
-      return b && { el: b, text: 'Votre bureau : trésorerie, prêts de la banque pour acheter d\'autres navires, et le résultat de chaque navire (Résultats › Par navire).' };
-    },
+    id: 'monde', ok: true, info: true,
+    when: (app) => isOpen(app, 'world') && !!rail('news'),
+    show: () => ({ title: 'Le monde bouge', text: 'Le journal 📰 raconte ce qui change les prix et les routes : tempêtes, grèves, pirates, embargos.', el: rail('news') }),
   },
   {
-    // Premier bilan du mois : la réputation, la confiance et la vertu, en une bulle.
-    id: 'reputation', title: 'Réputation, confiance, vertu', after: ['encaisser'], ok: true,
-    when: (app) => !!company(app)?.standingLast,
-    done: (app) => panelIs(app, 'office') && shipTab(app) === 'compagnie',
-    show: () => {
-      const el = shown($('[data-guide="rep"]'));
-      return el && { el, text: '★ Votre réputation : la plus basse des deux notes. 🤝 La confiance (peut-on compter sur vous ?) fait tourner vos affaires : contrats, banque, rachat. 💚 La vertu (que dit la presse de vous ?) compte pour la victoire « La plus respectée » et quelques chargeurs. Touchez-la pour le détail.' };
-    },
-  },
-  {
-    id: 'negoce', title: 'Le négoce', after: ['bureau'], ok: true,
-    when: (app) => app.ui.panel?.type === 'ship' && !!inPanel('.tabs [data-tab="negoce"]'),
-    done: (app) => app.ui.panel?.type === 'ship' && shipTab(app) === 'negoce',
-    show: () => {
-      const t = inPanel('.tabs [data-tab="negoce"]');
-      return t && { el: t, text: 'Autre façon de gagner : le négoce. Achetez vous-même une marchandise et revendez-la plus cher ailleurs. Plus risqué que les contrats, parfois bien plus rentable.' };
-    },
-  },
-  {
-    id: 'victoires', title: 'Les victoires', after: ['negoce'], ok: true,
-    when: () => true,
-    done: (app) => panelIs(app, 'victory'),
-    show: () => {
-      const v = shown($('.vic-rail'));
-      return v && { el: v, text: 'Quatre façons de gagner avant la fin : 🚩 racheter ou ruiner tous vos concurrents, 🌟 la réputation parfaite, 🏆 cinq records, 🗡 la flotte fantôme. L\'anneau autour de chaque médaille montre où vous en êtes, un point rouge un concurrent qui approche du but. Touchez une médaille pour voir la course.' };
-    },
-  },
-  {
-    id: 'fin', title: 'Bon vent !', after: ['victoires', 'reputation'], ok: true, last: true,
-    when: () => true,
-    done: () => false,
-    show: () => {
-      const m = shown($('#hud-menu'));
-      return m && { el: m, text: 'Vous savez l\'essentiel. Le reste se découvre en jouant ; l\'aide complète est dans le menu ☰. Bon vent !' };
-    },
+    id: 'fin', ok: true, last: true,
+    when: (app) => isOpen(app, 'victory') && !!company(app).advisor?.picked,
+    show: () => ({ title: 'Bon vent !', text: 'Tout l\'écran est ouvert. Votre conseiller vous dira la suite, une étape à la fois. L\'aide complète est dans le menu ☰.', el: shown($('#hud-menu')) }),
   },
 ];
 
 // ---------- Affichage ----------
-let bubble = null, target = null, current = null, lastRun = 0;
+let target = null, current = null, lastRun = 0;
+function ring(el) {
+  if (target === el) return;
+  target?.classList.remove('guide-target');
+  target = el || null;
+  target?.classList.add('guide-target');
+}
+function hide() { ring(null); hideCalm('guide'); current = null; }
 
-function clearTarget() { target?.classList.remove('guide-target'); target = null; }
-function hide() { clearTarget(); if (bubble) bubble.hidden = true; current = null; }
-
-function finish(app, skipped) {
-  const g = app.state.guide;
-  g.on = false;
+function finish(app, early) {
+  app.state.guide.on = false;
   remember();
   hide();
-  if (skipped) toast('Visite guidée arrêtée. Le menu ☰ permet de la reprendre.', { timeout: 4000 });
+  stepGates(app);
+  app.refresh();
+  if (early) toast('Tout l\'écran est ouvert. Le menu ☰ permet de reprendre la première partie guidée.', { timeout: 5000 });
 }
 
-function render(app, step, view, n) {
-  if (!bubble) {
-    bubble = h('div.guide', { id: 'guide', role: 'dialog', 'aria-live': 'polite' });
-    document.body.append(bubble);
-  }
-  const key = `${step.id}|${view.text}`;
-  if (bubble.dataset.key !== key) {
-    bubble.dataset.key = key;
-    const g = app.state.guide;
-    // Petruța présente chaque étape : son portrait et son nom à gauche, sa réplique éventuelle au-dessus du texte.
-    bubble.replaceChildren(
-      h('div.guide-arrow'),
-      h('div.guide-main', [
-        guideFace(),
-        h('div.guide-body', [
-          h('div.guide-step', `Premiers pas · ${n}/${STEPS.length}`),
-          h('h3', step.title),
-          ...(step.say ? [h('p.guide-say', step.say)] : []), // (replaceChildren écrirait « null »)
-          h('p', view.text),
-        ]),
-      ]),
-      h('div.guide-buttons', [
-        step.last ? h('span') : h('button.guide-skip', { type: 'button', onclick: () => finish(app, true) }, 'Passer la visite'),
-        step.ok ? h('button.btn.small', { type: 'button', onclick: () => { g.done[step.id] = true; if (step.last) finish(app, false); else hide(); run(app, true); } }, step.last ? 'Terminer' : 'Compris') : null,
-      ]),
-    );
-  }
-  bubble.hidden = false;
-  if (target !== view.el) { clearTarget(); target = view.el; target.classList.add('guide-target'); }
-  place(view.el, step.inDialog ? view.el.closest('.dialog') : null);
-}
-
-// La bulle à côté de la cible, du côté où elle tient, avec la flèche vers la cible. `box` : un
-// cadre à ne pas recouvrir (la fenêtre d'encaissement) : la bulle se met à côté de lui.
-function place(el, box = null) {
-  const t = localRect(el); // en px de l'interface (zoom de ui/scale.js)
-  const b = box ? localRect(box) : null;
-  // Côtés gauche/droite : on longe le cadre ; haut/bas : on longe le cadre aussi.
-  const r = b ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width, height: b.height } : t;
-  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
-  const { w: W, h: H } = viewport(), m = 8, gap = 14;
-  const fits = {
-    left: r.left - gap - bw >= m, right: r.right + gap + bw <= W - m,
-    bottom: r.bottom + gap + bh <= H - m, top: r.top - gap - bh >= m,
-  };
-  const order = W < 700 ? ['bottom', 'top', 'left', 'right'] : ['left', 'bottom', 'top', 'right'];
-  const side = order.find((s) => fits[s]) || (H - r.bottom > r.top ? 'bottom' : 'top');
-  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-  let x, y;
-  if (side === 'left' || side === 'right') {
-    x = side === 'left' ? r.left - gap - bw : r.right + gap;
-    y = clamp(t.top + t.height / 2 - bh / 2, m, H - bh - m); // à hauteur de la cible
-  } else {
-    y = side === 'bottom' ? r.bottom + gap : r.top - gap - bh;
-    x = clamp(t.left + t.width / 2 - bw / 2, m, W - bw - m);
-  }
-  bubble.style.left = `${Math.round(x)}px`;
-  bubble.style.top = `${Math.round(clamp(y, m, H - bh - m))}px`;
-  bubble.dataset.side = side;
-  const a = bubble.querySelector('.guide-arrow');
-  if (side === 'left' || side === 'right') a.style.cssText = `top:${Math.round(clamp(t.top + t.height / 2 - y - 7, 10, bh - 24))}px;${side === 'left' ? 'right:-7px' : 'left:-7px'}`;
-  else a.style.cssText = `left:${Math.round(clamp(t.left + t.width / 2 - x - 7, 12, bw - 26))}px;${side === 'bottom' ? 'top:-7px' : 'bottom:-7px'}`;
-}
-
-// À chaque image (au plus toutes les 150 ms) : quelle étape montrer, et où.
-export function guideTick(app, force = false) {
+// À chaque image (au plus toutes les 150 ms) : quoi ouvrir, quelle carte montrer.
+export function guideTick(app) {
   const now = performance.now();
-  if (!force && now - lastRun < 150) return;
+  if (now - lastRun < 150) return;
   lastRun = now;
-  run(app, false);
-}
-function run(app) {
-  const g = app.mode === 'game' ? app.state?.guide : null;
-  if (!g?.on) { if (bubble && !bubble.hidden) hide(); return; }
-  const isDone = (id) => !!g.done[id];
-  // Gestes déjà faits (le joueur va plus vite que la visite) : étapes terminées sans bulle.
-  for (const s of STEPS) if (!isDone(s.id) && s.ahead && (s.after || []).every(isDone) && s.done(app)) g.done[s.id] = true;
-  if (current && !isDone(current.id) && current.done(app)) g.done[current.id] = true;
-  const blocked = dialogOpen() || app.sceneQueue?.length || $('.scene-wrap');
+  stepGates(app);
+  const g = firstGame(app);
+  if (!g) { if (current) hide(); return; }
+  for (const s of STEPS) if (!g.done[s.id] && s.done?.(app)) g.done[s.id] = true;
+  // Une fenêtre, une scène, la lettre du mois ou la boîte du conseiller parlent déjà : la carte attend.
+  if ($('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length || calmKey()?.startsWith('letter')) { ring(null); hideCalm('guide'); return; }
   let pick = null, view = null;
   for (const s of STEPS) {
-    if (isDone(s.id) || !(s.after || []).every(isDone)) continue;
-    if (blocked && !s.inDialog) continue;
-    if (!s.when(app)) continue;
-    const v = s.show(app);
-    if (v === 'skip') { g.done[s.id] = true; continue; }
-    if (v?.el) { pick = s; view = v; break; }
+    if (g.done[s.id] || !s.when(app) || (s.info && current?.id !== s.id && app.state.t - (g.said ?? -1e9) < GAP)) continue;
+    view = s.show(app);
+    if (view) { pick = s; break; }
   }
-  if (!pick) { if (bubble && !bubble.hidden) { clearTarget(); bubble.hidden = true; } current = null; return; }
+  if (!pick) { if (current) hide(); return; }
   current = pick;
-  // Numéro d'étape : la dernière est toujours « n/n » (une étape facultative peut être sautée).
-  const n = pick.last ? STEPS.length : Math.min(STEPS.filter((s) => isDone(s.id)).length + 1, STEPS.length - 1);
-  render(app, pick, view, n);
+  const buttons = [...(view.buttons || [])];
+  if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : 'Compris', kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
+  showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(company(app).advisor?.picked ? company(app).advisor.id : 'petruta'), title: view.title, body: view.text, buttons });
+  ring(view.el);
 }
 
-// Nouvelle partie avec visite, ou reprise depuis le menu.
-export function startGuide(state) { state.guide = { on: true, done: {}, t0: state.t }; }
-export function toggleGuide(app) {
+// Nouvelle partie guidée, ou reprise depuis le menu ☰.
+export function startGuide(state) { state.guide = newGuide(state); }
+export function toggleGuide(app, on) {
   const g = app.state.guide;
-  if (g?.on) { finish(app, false); toast('Visite guidée arrêtée.', { timeout: 2500 }); return; }
-  if (!g || STEPS.every((s) => g.done?.[s.id])) startGuide(app.state); else g.on = true;
-  toast('Visite guidée reprise.', { timeout: 2500 });
+  if (!on) { if (g?.on) finish(app, true); return; }
+  if (!g) { startGuide(app.state); app.state.guide.t0 = 0; } else g.on = true;
+  stepGates(app);
+  app.refresh();
 }

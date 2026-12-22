@@ -150,6 +150,12 @@ export function setupScreen(app) {
     const active = cfg.slots.filter((s) => s.kind !== 'none').length;
     screen('setup', h('div.setup-card', [
       h('h2', 'Nouvelle partie'),
+      // Première partie (choix du propriétaire, 2026-12-22) : l'écran s'ouvre au fil du jeu, Petruța montre les gestes.
+      h('div.field', [
+        h('div.field-label', 'Est-ce votre première partie ?'),
+        h('div.seg', [[true, 'Oui, guidez-moi'], [false, 'Non, montrez-moi tout']].map(([v, label]) => h('button', { type: 'button', class: cfg.guide === v ? 'active' : '', 'aria-pressed': cfg.guide === v ? 'true' : 'false', onclick: () => { cfg.guide = v; render(); } }, label))),
+        h('div.small.muted', cfg.guide ? 'L\'écran commence presque vide et s\'ouvre au fil du jeu, chaque chose le jour où elle sert.' : 'Tout est à l\'écran dès le premier jour.'),
+      ]),
       // Un seul choix possible (durée, difficulté, sorte de compagnie) : la barre segmentée du menu ☰ ; plusieurs (les
       // victoires) : des pastilles à cocher (revue des boutons, 2026-12-07).
       h('div.field', [h('div.field-label', 'Durée'), h('div.seg', DURATIONS.map((d) => h('button', { type: 'button', class: cfg.duration === d.years ? 'active' : '', 'aria-pressed': cfg.duration === d.years ? 'true' : 'false', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
@@ -224,7 +230,6 @@ export function setupScreen(app) {
         humans === 0 ? h('div.small.warn-text', 'Il faut au moins une compagnie « Joueur ».') : null,
       ]),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.autoPause, onchange: (e) => { cfg.autoPause = e.target.checked; } }), ' Mettre le jeu en pause quand un navire attend des ordres']),
-      h('label.check', [h('input', { type: 'checkbox', checked: cfg.guide, onchange: (e) => { cfg.guide = e.target.checked; } }), ' Visite guidée : des bulles montrent les premiers gestes (on peut l\'arrêter à tout moment)']),
       // Issues définitives (choix du propriétaire, 2026-12-05) : optionnel, annoncé et expliqué avant de commencer.
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.hardcore, onchange: (e) => { cfg.hardcore = e.target.checked; render(); } }), ' Issues définitives : un coup dur ne s\'efface pas en rechargeant']),
       cfg.hardcore ? h('div.small.muted.check-note', 'Une seule sauvegarde, écrite dès que quelque chose arrive : pas de sauvegarde manuelle ni d\'export pour cette partie. Avarie, amende ou naufrage restent arrivés. Choisi maintenant, pour toute la partie.') : null,

@@ -308,12 +308,13 @@ export function openLogbook(app, ship, tip = null) {
 }
 
 // ---------- Courtier et enchères : le carnet passe avec le navire ----------
-// La ligne de la carte : le nombre d'avaries et ce que coûterait de tout réparer dans un grand chantier.
+// Tout réparer dans un grand chantier, aux cours d'aujourd'hui.
+export const listingRepairs = (state, l) => listingDefects(l, state.t).reduce((a, e) => a + DEFECT.pts[e.s] * pointCost(SHIP_TYPES[l.type], DEFECT.depth[e.s]), 0) * REPAIR_FACTOR[3] * repairIndex(state);
+// La ligne de la carte : le nombre d'avaries et ce que coûterait de tout réparer.
 export function listingLine(state, l) {
   const list = listingDefects(l, state.t);
   if (!list.length) return null;
-  const T = SHIP_TYPES[l.type];
-  const cost = list.reduce((a, e) => a + DEFECT.pts[e.s] * pointCost(T, DEFECT.depth[e.s]), 0) * REPAIR_FACTOR[3] * repairIndex(state);
+  const cost = listingRepairs(state, l);
   const serious = list.filter((e) => e.s === 1).length, n = list.length;
   const title = 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.';
   if (serious) return h('span.muted', { title }, n > 1 ? ` · ${n} avaries dont ${serious} graves · réparations ≈ ${money(cost)}` : ` · 1 avarie grave · réparations ≈ ${money(cost)}`);

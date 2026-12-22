@@ -1,6 +1,6 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
-import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
@@ -15,6 +15,7 @@ import {
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
+import { monthLetter } from './letter.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { closenessMonthly } from './closeness.js';
@@ -58,7 +59,7 @@ import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1, numMax1, pctOf } from './format.js';
+import { money, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
 import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
 import { councilDaily } from './council.js';
@@ -866,7 +867,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
-  const payment = createPayment(state, ship, c, penalty, damage);
+  const payment = createPayment(state, ship, c, penalty, damage), trustWas = company.confidence;
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
@@ -904,6 +905,7 @@ function deliverContract(state, ship, rng, notes) {
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
     shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
   }
+  payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
   state.contracts = state.contracts.filter((x) => x !== c);
 }
 
@@ -1133,37 +1135,31 @@ function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
-  if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
-    const R = closeTrustQuarter(state);
-    for (const c of state.companies) {
-      const row = R.rows.find((x) => x.id === c.id);
-      if (c.human && row && notes) notes.push({ kind: 'trustReport', company: c.id, text: `Rapport du trimestre : 🤝 ${Math.floor(row.trust)} ${row.delta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.delta))} · 💚 ${Math.floor(row.virtue)} ${row.vDelta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.vDelta))}` });
-    }
-  }
+  if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) closeTrustQuarter(state);
   for (const company of state.companies) {
     if (company.bankrupt) continue;
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
     // Impôt du mois écoulé (sim/home.js taxDue) : pertes des mois d'avant déduites, rachats à part ; ville verte : moins
-    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul.
+    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul (lettre du mois).
     const T = taxDue(company);
     if (T.tax > 0) book(state, company, -T.tax, 'impots');
     company.taxLoss = T.carryAfter;
-    if (company.human && notes && T.tax >= TAX.note) {
-      notes.push({ kind: 'tax', company: company.id, text: T.used
-        ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
-        : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` });
-    }
+    const tax = T.tax >= TAX.note ? { tax: T.tax, how: T.used
+      ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
+      : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` } : null;
     company.lastMonth = company.month;
     // Ce que rapporte un navire en moyenne par mois, frais de grande flotte, part des actionnaires et rachats mis à part (moyenne glissante) : ce
     // qu'un joueur lirait dans ses résultats avant d'acheter un navire de plus, et ce que l'IA pèse (ai.js, shipLimit).
     { const n = shipsOf(state, company.id).length; if (n) { const x = (bookTotal(company.lastMonth) - (company.lastMonth.siege || 0) - (company.lastMonth.rachats || 0) - (company.lastMonth.actionnaires || 0)) / n; company.perShip = company.perShip == null ? x : company.perShip * 0.75 + x * 0.25; } }
     company.month = emptyBook();
     // Bilan du mois : ce qui a fait monter ou baisser la confiance et la vertu, par cause.
-    const L = company.standingMonth;
-    company.standingLast = L || null;
+    company.standingLast = company.standingMonth || null;
     company.standingMonth = { confidence: {}, virtue: {} };
-    const moved = L && [...Object.values(L.confidence || {}), ...Object.values(L.virtue || {})].some((v) => Math.abs(v) >= 0.05);
-    if (company.human && moved && notes) notes.push({ kind: 'standing', company: company.id, log: L });
+    // La lettre du mois (sim/letter.js) : le résultat et ce qui a compté, à la place d'un mot par sujet.
+    const runs = Math.max(0, (company.delivered || 0) - (company.deliveredMark || 0));
+    company.deliveredMark = company.delivered || 0;
+    const letter = company.human && notes && state.t > 0 ? monthLetter(state, company, { runs, tax }) : null;
+    if (letter && (letter.runs || letter.result || letter.facts.length)) notes.push({ kind: 'month', company: company.id, letter }); // un mois où rien ne s'est passé ne fait pas de lettre
   }
 }
 

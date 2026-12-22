@@ -24,6 +24,8 @@ import { threatTo } from '../sim/closeness.js';
 import { shipsOf } from '../sim/core.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { boatShowDialog } from './boatshow.js';
+import { calmOpen } from './calm.js';
+import { firstGame, isOpen } from './firstgame.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
@@ -43,7 +45,7 @@ export const ADVISOR_INFO = {
   // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
   // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
   // grand compliment. Conseillère générale depuis le 2026-12-21 (« elle en sait plus sur tout ») : « Le plus riche », la
-  // conseillère par défaut, et la visite guidée.
+  // conseillère par défaut, et la première partie guidée (ui/guide.js).
   petruta: {
     name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG',
     line: 'Le port voit tout. Les comptes aussi.',
@@ -75,6 +77,14 @@ const pathRule = (path) => ({
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
+}[path]);
+// Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
+const pathPlain = (path) => ({
+  riche: 'Faire la plus grosse fortune avant la fin.',
+  domination: 'Racheter ou ruiner tous vos concurrents, un par un.',
+  reputation: 'Devenir la compagnie que tous les ports admirent.',
+  legend: 'Battre des records que personne d\'autre ne tient.',
+  shadow: 'Travailler avec les gangs et régner dans l\'ombre.',
 }[path]);
 const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
@@ -174,7 +184,7 @@ function shipFor(app, go) {
   const score = (s) => (s.status === 'port' ? 4 : 0) + (go === 'parcels' && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
   return shipsOf(app.state, app.ui.activeCompany).sort((a, b) => score(b) - score(a))[0] || null;
 }
-function showMe(app, go) {
+export function showMe(app, go) {
   const [word, id] = go.split(':');
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
@@ -189,7 +199,7 @@ let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, h
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
 const POP_QUIET_MS = 1500;
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
-const blocked = (app) => !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
+const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
 // Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
 // (line.leader, note 'leader' de sim/leadersay.js).
@@ -318,35 +328,34 @@ function place(app) {
 // ---------- Fenêtre « Quelle victoire visez-vous ? » (choix du conseiller) ----------
 let picking = false;
 function pickCard(app, id, change, close) {
-  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company();
+  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company(), plain = !!firstGame(app);
   const off = path !== 'riche' && app.state.settings.victories?.[path] === false;
   const mine = c.advisor.id === id;
   // La victoire d'abord (choix du propriétaire, 2026-12-07) : bandeau texturé à sa couleur, médaille, règle en une ligne ;
   // le conseiller vient dessous, comme le guide de ce chemin.
   return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), 'data-vic': path }, [
-    h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
+    h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', plain ? pathPlain(path) : pathRule(path))]),
     h('p.adv-card-first', [h('span', 'Premier pas :'), ' ', h('b', (({ at, stages }) => stages[at].goal)(advisorRoute(app.state, c, id)))]),
-    h('div.adv-card-by', 'Votre guide'),
+    plain ? null : h('div.adv-card-by', 'Votre guide'),
     advisorPortrait(id, 144),
     h('div.adv-card-name', { 'data-no-tr': '' }, I.name),
-    h('div.adv-card-nick', `« ${I.nick} »`),
-    h('p.adv-card-line', `« ${I.line} »`),
+    ...(plain ? [] : [h('div.adv-card-nick', `« ${I.nick} »`), h('p.adv-card-line', `« ${I.line} »`)]),
     off ? h('p.adv-card-off', 'Victoire désactivée dans cette partie')
-      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, mine ? 'Garder ce cap' : 'Viser cette victoire'),
+      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, plain ? 'C\'est ce que je veux' : mine ? 'Garder ce cap' : 'Viser cette victoire'),
   ]);
 }
 export async function pickAdvisor(app, { change = false } = {}) {
   if (picking) return;
   picking = true;
-  const c = app.company(), cid = c.id;
+  const c = app.company(), cid = c.id, G = change ? null : firstGame(app);
   try {
     const id = await dialog({
-      title: 'Quelle victoire visez-vous ?', wide: true, cls: 'adv-pick',
+      title: G ? 'Que voulez-vous devenir ?' : 'Quelle victoire visez-vous ?', wide: true, cls: G ? 'adv-pick plain' : 'adv-pick',
       body: (close) => h('div', [
-        h('p.adv-pick-sub', change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
+        h('p.adv-pick-sub', G ? 'Six mois en mer déjà. Choisissez un but : son conseiller vous y mène, une étape à la fois. Vous pourrez changer d\'avis.' : change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
           : 'Premier contrat livré. Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
         h('div.adv-pick-row', ADVISOR_IDS.map((id) => pickCard(app, id, change, close))),
-        h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
+        G ? null : h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
       ]),
       buttons: [],
     });
@@ -354,6 +363,7 @@ export async function pickAdvisor(app, { change = false } = {}) {
     if (!co?.advisor) return;
     const was = co.advisor.id, first = !co.advisor.picked;
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
+    if (G) G.medal = ADVISOR_PATH[co.advisor.id]; // seule sa médaille reste au rail pour commencer (ui/firstgame.js)
     if (r.ok && (r.fresh || first)) {
       // Une seule boîte (2026-12-22) : l'étape de la route où la compagnie commence (les étapes déjà faites sont passées).
       const R = advisorRoute(app.state, co);
@@ -376,7 +386,7 @@ export function advisorTick(app) {
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
   } else if (queue.length) start(app, queue.shift());
   const A = c?.advisor;
-  if (A && !A.picked && !picking && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
+  if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }
 
 // ---------- Bouton du rail ----------
@@ -465,16 +475,9 @@ export function advisorPanel(app) {
   };
 }
 
-// ---------- Visite guidée : Petruța la présente de bout en bout ----------
-// Choix du propriétaire 2026-12-12 (« la visite guidée devrait être avec Max dès la première minute »), puis 2026-12-21 :
-// la conseillère générale la présente (Petruța, conseillère par défaut). Sa carte dans le mot d'accueil (main.js), puis son
-// portrait et son nom à gauche de chaque bulle (ui/guide.js), même après le choix d'un autre conseiller : c'est elle qui
-// fait visiter.
-export const guideFace = () => h('div.guide-face', [advisorPortrait('petruta', 56), h('span', { 'data-no-tr': '' }, ADVISOR_INFO.petruta.name)]);
-export function guideWelcome() {
-  return h('div.guide-advisor.guide-welcome', [advisorPortrait('petruta', 64), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.petruta.name), h('span', ', votre conseillère'), h('br'),
-    h('span', '« Petruța. Capitainerie de Constanța. … Je vous montre les premiers gestes. Quand ils servent. Suivez-moi. »')])]);
-}
+// Le portrait et le prénom à gauche d'une carte crème (ui/calm.js) : Petruța pendant la première partie (ui/guide.js), puis
+// le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
+export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.
 export function resetAdvisors() { queue = []; hideBox(); }

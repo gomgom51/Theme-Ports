@@ -26,8 +26,10 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis.
 - Arriving in an **enforcing** port with active taint: 35 % at rest, 10 % to 55 % with the order of the seas of the departure day ([10](10-world-events.md), `orderK('sanction')` × equip `sanction`, the
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
-  flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
-  `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
+  flag is not enforcing), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
+  `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
+  contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
+  side by side, then the virtue at stake (never said before).
 - Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
   papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
   courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red

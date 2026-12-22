@@ -11,6 +11,7 @@ import { codexPanel } from './codex.js';
 import { jukeboxDialog } from './jukebox.js';
 import { trustEffects, virtueEffects, repQuote, reputationLink, trustReportBox } from './reputation.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
+import { startPort } from '../sim/home.js';
 import { SHIP_TYPES, SHIP_CATEGORIES } from '../data/ships.js';
 import { alertPicker, alertLabel } from './alertmenu.js';
 import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
@@ -54,7 +55,9 @@ import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
-import { listingLine, listingLogbook } from './logbook.js';
+import { listingLine, listingLogbook, listingRepairs } from './logbook.js';
+import { pro, but, risk, reasonsEl } from './tile.js';
+import { adviseShips, adviceRibbon } from './firstgame.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { rankingTab } from './rivals.js';
@@ -385,6 +388,45 @@ function brokerAlertBox(app, forSale) {
 // Noms abrégés des marchandises, là où la place manque (colonnes Exporte / Importe d'un port).
 const GOOD_SHORT = { raffines: 'P. raffinés', chimie: 'P. chimiques' };
 
+// Première partie, premier navire : trois annonces, ce qu'il faut en savoir en trois lignes, et un bouton. L'image ouvre la
+// fiche complète ; « Voir tous les navires » rend la liste entière.
+const portShare = (T) => { const all = Object.values(PORTS); return all.filter((p) => p.draft >= T.draft).length / all.length; };
+function firstShips(app, list, { pick, three }) {
+  const { state, ctx } = app, company = app.company();
+  return h('div', [
+    brokerDesk(brokerLine(state, 'greet', { n: 0, port: '', company: company.name }), []),
+    h('div.list.first-ships', three.map((l) => {
+      const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, opts: [] };
+      const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), insured = listingRisk(state, look).insured;
+      const away = l.port !== startPort(company.homePort);
+      const see = () => inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` });
+      const buy = () => {
+        const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
+        if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
+      };
+      return h(`div.card.with-art.listing-${l.id}`, { class: l.id === pick ? 'advised' : '' }, [
+        l.id === pick ? adviceRibbon() : null,
+        h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: see, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
+        h('div.card-main', [
+          h('div.card-title', [h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` })]),
+          reasonsEl([
+            portShare(T) >= 0.85 ? pro('Entre dans presque tous les ports', 'Son faible tirant d\'eau lui ouvre aussi les petits ports et les canaux.') : null,
+            T.crew <= 12 ? pro('Coûte peu à faire tourner', `${T.crew} marins à payer, un petit moteur.`) : null,
+            T.holds.includes('divers') && T.holds.includes('vrac') ? pro('Transporte presque tout') : null,
+            T.vintage ? but('Gourmand en carburant et en marins') : null,
+            away ? but(`Vous attend à ${portName(l.port)}`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
+            V.soon ? risk('📋', `Inspection obligatoire avant le ${date(V.fake.surveyDue, true)} : ≈ ${money(surveyEstimate(state, V.fake).cost)}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
+            insured ? null : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
+            R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
+          ].filter(Boolean), 3),
+        ]),
+        h('div.card-side', [h('div.price', money(l.price)), h('button.btn.primary', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, 'Acheter')]),
+      ]);
+    })),
+    h('div.center-row', h('button.btn.small', { onclick: () => { app.form.brokerAll = true; app.refresh(); } }, `Voir les ${list.length} navires à vendre`)),
+  ]);
+}
+
 function usedTab(app) {
   const { state, ctx } = app;
   const company = app.company();
@@ -395,6 +437,9 @@ function usedTab(app) {
   const room = Math.max(0, creditLimit(state, company) - company.debt);
   // Par défaut, seulement ce que la trésorerie et le crédit permettent (et les navires de vos alertes).
   const all = app.form.brokerAll, within = list.filter((l) => alerted(l) || purchase(app, l.price).ok);
+  // Première partie : trois navires, celui que Petruța conseille en tête (assurable, remise en état comprise).
+  const first = adviseShips(app, within, (l) => ({ cost: l.price + listingRepairs(state, l), safe: listingRisk(state, { typeId: l.type, condition: l.condition, age: l.age }).insured && !listingVisit(state, l).soon }));
+  if (first) return firstShips(app, list, first);
   const shown = all ? list : within;
   const filter = (on, label, n) => h('button.chip', { class: on === !!all ? 'active' : '', onclick: () => { app.form.brokerAll = on; app.refresh(); } }, `${label} (${n})`);
   // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; sous sa bulle, à côté du buste, les
@@ -1118,7 +1163,7 @@ export function helpPanel(app) {
       p('3. Lancez le temps avec ▶. Le jeu se met en pause dès qu\'un de vos navires attend des ordres (arrivé à vide, déchargement terminé) ou qu\'un événement survient : trois coups de cloche annoncent la pause, un tic-tac le retour du temps. Dès que le dernier navire en attente a reçu ses ordres, le temps repart tout seul, à la vitesse par défaut, choisie d\'un double-clic sur ▶, ▶▶ ou ▶▶▶ (Espace aussi).'),
       p('Info-bulles : survolez un bouton, un chiffre ou une icône pour une explication. Sur téléphone ou tablette, gardez le doigt appuyé dessus.'),
       p('Les grands événements (naufrage, pirates, douane, ouragan, banquier, crises mondiales…) s\'affichent en petite scène animée qui arrête le temps. En bas de la scène, choisissez la vitesse pour repartir (❚❚ ▶ ▶▶ ▶▶▶, ou les touches 1 à 3) ; la croix (✕) la ferme en laissant le jeu en pause. Quand une fenêtre suit toujours la scène (colis livré, navire détourné, douane…), la scène se ferme seule et la fenêtre s\'ouvre. Menu ☰ → Scènes : « Illustrations » les coupe toutes, « Événements du monde » ne garde que les scènes de vos navires.'),
-      p('Visite guidée : des bulles montrent les premiers gestes au moment où ils servent. Elle se lance depuis l\'écran « Nouvelle partie », et le menu ☰ permet de l\'arrêter ou de la reprendre à tout moment.'),
+      p('Première partie guidée : l\'écran s\'ouvre au fil du jeu, et Petruța explique chaque chose le jour où elle sert. Répondez « Oui » à « Est-ce votre première partie ? » sur l\'écran « Nouvelle partie » ; le menu ☰ permet de tout montrer, ou d\'y revenir, à tout moment.'),
       h('h3', 'Gagner de l\'argent'),
       p('Contrats : un chargeur vous paie pour transporter sa marchandise. Revenu garanti, à condition d\'arriver avant la date limite (3 % de pénalité par jour de retard).'),
       p('Négoce : achetez une cargaison dans un port exportateur et revendez-la dans un port importateur. Les estimations donnent le cours attendu à l\'arrivée, mais il peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) achètent une quantité à prix fixe jusqu\'à une date, au premier arrivé : les navires concurrents en route s\'annoncent, avec leur date d\'arrivée. Pour remplir une cale, les négociants du port de chargement ou les acheteurs de la destination avancent une part de la cargaison (prudents dans les grandes places, généreux et chers dans les ports louches et sous embargo) : le prêt est remboursé à la vente, et chaque prêt remboursé améliore les conditions de ce port.'),

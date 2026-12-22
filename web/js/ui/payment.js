@@ -2,17 +2,18 @@
 import { CLIENTS, STYLE_LABEL, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
-import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, talkDelay, foulPlay } from '../sim/payments.js';
+import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, foulPlay } from '../sim/payments.js';
 import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
-import { h, money, tonnes, date, dialog, dropToasts, chance } from './dom.js';
+import { h, money, num1, tonnes, date, dialog, dropToasts, chance } from './dom.js';
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
 import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
 import { cashQuip } from './eggs.js';
+import { firstGame } from './firstgame.js';
 
 // Fidélité sur l'échelle de cinq crans du jeu (deux points de fidélité par cran).
 export function loyaltyDots(loyalty) {
@@ -43,13 +44,6 @@ export function riskSummary(state, company, clientId, ship = null) {
   if (ship && talkMaster(rank(ship, 'negociation'))) return `À l'encaissement : impayé ${chance(r.bankrupt)} · litige ${chance(r.dispute)}, réglé sur place par vos beaux parleurs · retard de paiement ${chance(r.defer)}, de moitié plus court.`;
   return `À l'encaissement : impayé ${chance(r.bankrupt)} · litige ${chance(r.dispute)} · retard de paiement ${chance(r.defer)}.`;
 }
-// Beaux parleurs au niveau 3 à bord : dit sur la carte du contrat, avant de signer (règle n° 1).
-export function talkLine(ship) {
-  const talk = rank(ship, 'negociation');
-  if (!talkMaster(talk)) return null;
-  return h('div.card-sub.muted', `Beaux parleurs à bord : un litige abusif est réglé sur place, et un retard de paiement de ${DEFER_DAYS[0]} à ${DEFER_DAYS[1]} jours passe à ${talkDelay(DEFER_DAYS[0], talk)} à ${talkDelay(DEFER_DAYS[1], talk)} jours.`);
-}
-
 // Haut fait « Lanceur d'alerte » (sim/perks.js) : le mauvais tour que le chargeur prépare pour ce contrat, dit avant la
 // signature (sim/payments.js foulPlay : ce que la signature fixerait). Rien à signaler : pas de ligne.
 const FOUL_TEXT = {
@@ -108,6 +102,20 @@ async function incidentDialog(app, company, incident) {
   app.refresh();
 }
 
+// Ce que la livraison a fait à la confiance, le jour même (choix du propriétaire, 2026-12-22 : des joueurs finissaient cinq
+// parties sans savoir à quoi elle sert). Les trois premières livraisons d'une première partie l'expliquent ; ensuite, une ligne.
+function trustBlock(app, co, p) {
+  if (p.trust == null || p.charity) return null;
+  const late = p.penalty > 0, now = Math.floor(co.confidence), full = firstGame(app) && co.delivered <= 3;
+  const said = late ? 'Livré en retard : la confiance baisse' : p.trust < 0.05 ? 'Livré à l\'heure : la confiance tient bon' : 'Livré à l\'heure : la confiance monte';
+  const delta = Math.abs(p.trust) >= 0.05 ? h('small', { class: p.trust >= 0 ? 'pos' : 'neg' }, ` (${p.trust >= 0 ? '+' : '−'}${num1(Math.abs(p.trust))})`) : null;
+  return h('div.standing-block', { class: full ? 'full' : 'line', title: 'La confiance : peut-on compter sur vous ? Elle ouvre les meilleurs contrats et baisse le prix du crédit.' }, [
+    h('span.sb-icon', { 'aria-hidden': 'true' }, '🤝'),
+    h('div', [h('b', said), full ? h('div.small', late ? 'Chaque retard éloigne les chargeurs aux meilleures cargaisons. Prenez des contrats avec quelques jours de marge.' : 'Vous avez tenu parole. Chaque livraison à l\'heure rapproche de vous les chargeurs aux meilleures cargaisons.') : null]),
+    h('b.sb-val', [String(now), delta]),
+  ]);
+}
+
 export async function openPayment(app, paymentId) {
   const { state } = app;
   const p = state.payments.find((x) => x.id === paymentId);
@@ -131,20 +139,21 @@ export async function openPayment(app, paymentId) {
   ]);
   const co = state.companies[p.company];
   const shipNow = state.ships.find((s) => s.owner === p.company && s.name === p.shipName);
+  const several = state.companies.filter((x) => x.human).length > 1;
   const body = h('div', [
-    // Première ligne : à qui revient l'argent (parties à plusieurs sur le même écran).
-    h('div.pay-who', { style: { borderLeftColor: co.color } }, [
+    // Parties à plusieurs sur le même écran : à qui revient l'argent.
+    !several ? null : h('div.pay-who', { style: { borderLeftColor: co.color } }, [
       h('span.badge-wrap', { html: logoBadge(co.logo, co.color, 40) }),
       h('b', { 'data-no-tr': '' }, co.captain ? `${co.captain} — ${co.name}` : co.name),
     ]),
     // Le navire qui a livré, bien en vue (son portrait s'il est toujours dans la flotte).
     h('div.pay-ship', [
       shipNow ? h('span.pay-ship-art', { html: artForShip(state, shipNow, { sky: false, slot: 'thumb' }) }) : null,
-      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', `vient de livrer à ${portName(p.to)}`)]),
+      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${tonnes(p.qty)}`])]),
     ]),
-    h('p', [h('b', `${GOODS[p.good].icon} ${tonnes(p.qty)} de ${GOODS[p.good].name.toLowerCase()}`), ` livrés à ${portName(p.to)} par le ${p.shipName} le ${date(p.deliveredT, true)}.`]),
     C ? h('p', ['Client : ', clientLine(state, co, p.client)]) : null,
     lines, total,
+    trustBlock(app, co, p),
     ev?.kind === 'contestation' ? h('p.hint', [
       h('span', 'Contester lance un arbitrage d\'environ un mois : votre confiance compte, et les frais d\'avocat sont de 3 %.'), ' ',
       h('span', 'Chances de gagner :'), ' ', h('b', oddsWords(arbitrationOdds(state, co, p.client), p.crew ?? shipNow?.crew ?? 0)), '.',
@@ -159,7 +168,7 @@ export async function openPayment(app, paymentId) {
   } else {
     buttons = [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Encaisser · ${money(finalAmount)}`, value: 'accepter', kind: 'primary', attrs: { 'data-guide': 'collect' } }];
   }
-  const choice = await dialog({ title: 'Encaissement', body, buttons, shake: false }); // revient à chaque livraison : tampon et bruit, sans secousse
+  const choice = await dialog({ title: firstGame(app) && co.delivered === 1 ? 'Votre première livraison' : 'Encaissement', body, buttons, shake: false }); // revient à chaque livraison : tampon et bruit, sans secousse
   if (!choice) return;
   const r = app.withRng((rng) => collect(state, rng, p.id, choice));
   dropToasts(`pay-${p.id}`);

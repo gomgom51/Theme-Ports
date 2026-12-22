@@ -67,7 +67,14 @@ Read the bullet for what you are changing before you start; a change to one of t
   count, badge of the most urgent activity; a rival's is smaller, no badge, so its ships never vanish when they dock);
   one ship → click opens it, several → the port page on its ship list; such a port is always named (`drawTag` in
   `ui/map.js`, mechanics doc 01).
-- Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
+- **Clear tiles and short summaries** (owner, 2026-12-22: « Can we implement more of those at scale? like having the contracts
+  with the reason why you cannot take it in one line is huge in terms of ui »; « your approach on how to summerize what happened
+  on the first month. Just focusing on the important parts. really good. we need more of that in the game »). A tile, with
+  `ui/tile.js`: what it is, the sum in large, two or three reasons in plain words (✔ for, – to know, an icon for a risk, which is
+  never dropped), one button; exact figures on hover. An offer that is closed says in one line what is missing and how much, and
+  if playing opens it, a gauge and how. A summary says the result, the two or three things that weighed most, the next step, and
+  nothing else ([mechanics 18](mechanics/18-first-game.md)). Ask the owner on samples before changing a family of cards.
+- Guided first game (`web/js/ui/guide.js`): its cards ring real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language

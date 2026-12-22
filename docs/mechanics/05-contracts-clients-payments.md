@@ -37,20 +37,29 @@ sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blink
 that can take it shows it. Express golden deals
 (`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
-On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`, new-player review
-2026-11-30, owner's calls): the contracts this ship can take come first, then the Prospect card, then every other offer
-folded under « Hors de portée de ce navire (n) » with its reason (open by itself when none can be taken). A contract
-that is out of fuel (or battery) range only at the slider's speed stays in the list, after the takeable ones, with a grey
-« Accepter » and « ⛽ Pas assez de carburant pour atteindre … à cette vitesse : N nœuds au plus » (`topSpeed`: the
-fastest slider step that reaches it), so the speed slider stays and the player slides back from there (owner's ask
-2026-12-14; before, it went to the folded list and the slider vanished with the last takeable contract). The informant
-and Mafia banners stay above the list (players would not find them otherwise). A card's route reads « current port →
-destination » with flags (`routeChip(to, { from })`). Only tags that change the pick stay: golden, express, urgent,
-avenir, speed, perishable, embargo, ☣ polluting, reserved, ice class, aid, hostile port; « contrat premium » only when
-the trust required locks it; one 💚 tag sums up virtue (`virtueTag`: oil −, useful goods or a clean golden deal +,
-an image-minded shipper's ±% with its explanation in the tooltip); no cabotage tag. The shipper's line carries every
-collection risk in its tooltip (`riskSummary` in `ui/payment.js`); the red risk line under it only shows when
-non-payment reaches 1 % (`PAY_RISK_SHOWN`).
+On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`): the contracts this ship can take
+come first, then **one door** (`doorCard`: the best-paid contract closed only by trust, an embargo one last), then the
+Prospect card, then « Les N autres cargaisons de ce port », folded (open by itself when none can be taken). The informant
+and Mafia banners stay above the list (players would not find them otherwise).
+
+**The card** (owner's pick 2026-12-22, « implement more of those at scale… having the contracts with the reason why you
+cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
+cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
+right the freight, « il vous reste ≈ … » once the voyage is paid and the profit per day; then at most three reasons
+(`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs, the shipper (pays on the nail, disputes,
+shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
+(`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
+single hull, false certificate, fragile coast and ice keep their own line. Tags kept in
+the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the perks already in the price.
+
+**A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
+(`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,
+`busy`, `gone`); `checkContract` uses the same text, so the button, the list and the port page never disagree. The folded
+list groups the cargoes under each reason (`outGroups`), with a count by reason in its header (`blockSummary`: « 11 trop
+lourdes · 1 pour une autre sorte de navire »). A lock that opens by playing (trust) shows the gauge and how to open it
+(`lockEl`). A contract out of fuel (or battery) range only at the slider's speed stays in the list, after the takeable
+ones, with a grey « Accepter » and « ⛽ Pas assez de carburant pour atteindre … à cette vitesse : N nœuds au plus »
+(`topSpeed`: the fastest slider step that reaches it; owner's ask 2026-12-14).
 
 ### A golden deal is the best offer (`GOLDEN_LEAD`, owner's pick 2026-12-12)
 
