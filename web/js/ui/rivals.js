@@ -14,6 +14,7 @@ import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confir
 import { logoBadge } from './logos.js';
 import { AI_STYLES } from '../data/aistyles.js';
 import { leaderPortrait } from './leaders.js';
+import { companyFigure } from './figures.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
 
@@ -86,7 +87,7 @@ export function rankingTab(app) {
     box.append(h('div.rank-card', { class: c.id === me.id ? 'mine' : !alive ? 'out' : null }, [
       h('div.rank-head', [
         h('span.rank', `${i + 1}`),
-        L ? leaderPortrait(c.ai.leader.id, 72) : h('span.rank-flag', { html: logoBadge(c.logo, c.color, 50) }),
+        L ? leaderPortrait(c.ai.leader.id, 72) : companyFigure(c, 72),
         h('div.grow', [
           h('div.rank-name', [L ? h('span.badge-wrap', { html: logoBadge(c.logo, c.color, 22) }) : null, h('b', { 'data-no-tr': '' }, c.name), c.human ? (c.id === me.id ? h('span.muted.small', ' (vous)') : null) : h('span.muted.small', ' (ordinateur)'),
             c.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[c.absorbed.by]?.name || '?'}`) : c.bankrupt ? h('span.tag.bad', 'faillite') : null]),

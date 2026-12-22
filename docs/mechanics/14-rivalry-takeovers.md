@@ -144,7 +144,7 @@ chairs, herringbone and dark green chairs, burgundy carpet and mahogany, white m
 the screen (owner's ask: « switch the floor's color … too close from the table color »); the room goes dark while
 blacklisted. On the table (`warRoomTab`), papers laid down and tilted with it: « Vos défenses » as chits, a « 🚩
 Classement · rachats » brass plate, one telegram per move against you, one file per rival (paper clip, the leader's
-portrait or the company flag, its best path and %, « coup en cours » stamp), the five moves for the picked file
+portrait or the company's picture, its best path and %, « coup en cours » stamp), the five moves for the picked file
 (`app.ui.warTarget`, by default the rival furthest on a path) as ivory push buttons in a steel console strip, and the
 order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Each button carries a round
 lamp in the colour and texture of the victory it aims at (`data-vic`: legend, reputation, domination, shadow; money =
@@ -311,8 +311,8 @@ Classement tab (`rankingTab` in `ui/rivals.js`, 🚩 medal; buyouts left the War
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company
-flag for a seat without a leader), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company's
+picture for a seat without a leader, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
@@ -484,5 +484,9 @@ above say how the code does it). Keep them up to date with the code like the res
   old press buttons? », then « Ivory buttons, but pushing them is actually showing the color of the business, with
   interior light … (and trust is white) », « a bit more contrast on the white one », « you need a button sound », then his
   own file: a cassette recorder's stop key (« such a good one »).
+- Pictures for the players (owner's ask 2026-12-22): « an art rework is also necessary for the icons of the players,
+  especially since they have to be also a place holder for a portrait on the ranking tab ». Of a brass crest and a painted
+  scene per emblem, he found the scenes « way cooler than the portraits », so the leaders and advisors were repainted in the
+  same style (rules in `docs/conventions.md`, « Portraits »). No rule or number changed.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.

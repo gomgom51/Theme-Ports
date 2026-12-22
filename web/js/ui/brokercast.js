@@ -4,9 +4,8 @@
 // sombre #2b2b30, clochette en laiton #e3b33b, serviette brune #6b4320. Un gentleman anglais tiré à quatre épingles
 // (lunettes carrées sombres, cheveux blancs coiffés en arrière, choix du propriétaire) qui parle des coques comme des grands crus.
 // state : { mouth, blink, brow, lift, dy } comme les conseillers (le jeu le montre au repos : ui/broker.js).
-import { W, H, CX, Pix, mix, maskOf, inPoly, fill, outline, lit, stamp, bay } from './advisorkit.js';
+import { W, H, CX, Pix, mix, maskOf, inPoly, fill, outline, lit, stamp, bay, gradient, torso } from './advisorkit.js';
 import { drawHead, drawNeck, eyes, brows, nose, mouth, lines } from './advisorface.js';
-import { gradient, torso } from './advisorcast.js';
 
 // Tenue commune (celle de la scène du quai).
 const SUIT = ['#1b1e23', '#2a2e35', '#3d424a', '#565c66', '#737a86'];

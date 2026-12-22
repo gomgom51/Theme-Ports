@@ -16,7 +16,7 @@ import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { paintWarRoom } from './warroompx.js';
 import { leaderPortrait } from './leaders.js';
-import { logoBadge } from './logos.js';
+import { companyFigure } from './figures.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { reducedMotion, MOTION } from './motion.js';
 
@@ -79,7 +79,7 @@ export function warRoomBackdrop(o) {
 // ---------- L'onglet : les papiers sur la table ----------
 const pathOf = (state, c) => W.bestPath(state, c);
 function portraitOf(c, size) {
-  return c.ai?.leader ? leaderPortrait(c.ai.leader.id, size) : h('span.war-flag', { html: logoBadge(c.logo, c.color, Math.round(size * 0.7)) });
+  return c.ai?.leader ? leaderPortrait(c.ai.leader.id, size) : companyFigure(c, size);
 }
 export function warRoomTab(app) {
   const { state } = app, me = state.companies[app.ui.activeCompany];

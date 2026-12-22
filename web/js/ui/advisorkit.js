@@ -40,7 +40,6 @@ export const inPoly = (pts) => (px, py) => {
   }
   return ins;
 };
-export const inEll = (cx, cy, rx, ry) => (px, py) => ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1;
 // Polygone symétrique : on donne la moitié gauche (de haut en bas), la droite est son miroir autour de CX.
 export const sym = (half) => [...half, ...half.slice().reverse().map(([x, y]) => [2 * CX - x, y])];
 
@@ -97,3 +96,27 @@ export const line = (p, x0, y0, x1, y1, col) => {
 };
 // Bruit déterministe
 export const hash = (x, y, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+// ---------- Fond générique : dégradé tramé ----------
+export function gradient(p, stops, f) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = Math.max(0, Math.min(stops.length - 1.001, f(x + 0.5, y + 0.5)));
+    let b = Math.floor(v); const fr = v - b;
+    if (fr > bay(x, y)) b++;
+    p.set(x, y, stops[Math.min(stops.length - 1, b)], 0);
+  }
+}
+
+// ---------- Buste : épaules symétriques, ombrées de gauche à droite ----------
+export function torso(p, half, rmp, mat, opt = {}) {
+  const pts = sym(half);
+  const m = maskOf(inPoly(pts));
+  fill(p, m, rmp, (px, py) => {
+    const nx = (px - CX) / 34;
+    let v = 2.15 - nx * 1.5 - (py > 74 ? 0.15 : 0);
+    if (opt.top && py < opt.top + 4) v += (CX - px) / 40; // dessus des épaules plus clair à gauche
+    return v;
+  }, mat);
+  outline(p, m, rmp, { allDark: true });
+  return m;
+}
