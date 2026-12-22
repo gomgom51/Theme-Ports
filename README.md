@@ -233,8 +233,9 @@ insomniaques de la Galaxie.
 
 Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
 le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; textures des styles de carte :
-images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
-par `tools/map/textures.py` dans `web/cartes/`.
+images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), lumières des
+villes NASA Black Marble (FreeTiler.com | NASA Earth Observatory) et altitude GMTED2010 (USGS) et ETOPO1 (NOAA, via
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)), retravaillées par `tools/map/textures.py` dans `web/cartes/`.
 Polices : Stardos Stencil (logo, titres, noms des navires et des compagnies) et Libre Baskerville (licence
 SIL OFL, voir `web/fonts/`) ; icônes : police `pda-icons`, dessins originaux (`tools/icons/`).
 Sons : pompe à carburant d'après « basement water pump » (freesound_community,

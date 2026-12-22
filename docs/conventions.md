@@ -109,8 +109,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   Title card, intro and credits draw the plaque with `brandTitle` (`data-no-tr`). Icons and the logo-only Steam assets are
   made by `node tools/brand/render.mjs` (Playwright, not in CI) into `web/icon.svg`, `web/icons/` and `store/`
   (`store/README.md` says which file goes in which Steamworks slot). Ask the owner for direction before drawing new art.
+- Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
+  (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
+  turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
+  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) it has been
+  looked at once in dark mode. On the map, inks come from `ui/mapink.js`.
+- Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names, nothing new at a port or a
+  destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
+  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
+  (Classique, Saisons, Pixel, Pixel fin, Papier découpé, Politique, dark).
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
-  text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
+  text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.

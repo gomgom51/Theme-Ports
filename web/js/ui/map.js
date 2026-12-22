@@ -4,7 +4,7 @@ import { tr } from '../i18n.js';
 import { LAND_DETAILED, LAND_COARSE, GRID } from '../data/world.js';
 import { ICE_PLACES, iceOpen } from '../sim/ice.js';
 import { haversineNm } from '../sim/routing.js';
-import { BORDERS, COUNTRIES, WATERS } from '../data/countries.js';
+import { BORDERS } from '../data/countries.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
@@ -13,15 +13,21 @@ import { embargoOn } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
-import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from './mapships.js';
+import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
-import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
+import { nightShown, drawNight, nightStale, drawWaves, nightRoutes, portGlow } from './mapambient.js';
+import { darkMode } from './darkmode.js';
+import { mapInk } from './mapink.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { stormCloud } from './mapstorm.js';
-import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+import { drawStyledGround, mapStyle, seasonMoved, SEA_INK } from './mapstyle.js';
+import { buildWaters } from './mapwaters.js';
+import { drawSeaNames, placeZoneFlags, freeSpot } from './mapnames.js';
+import { drawRoute } from './maproutes.js';
+import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
 import { hasCargo } from '../sim/core.js';
@@ -30,7 +36,7 @@ import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 
-// Texte de la carte (noms de ports et de pays, badges) : Saira, la police du texte du jeu (--sans dans style.css).
+// Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
 const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
@@ -47,11 +53,7 @@ const LABEL_PLACE = {
 };
 
 // Couleurs de la carte (style carte marine).
-const C = {
-  seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
-  grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
-  portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', country: 'rgba(110,92,60,0.55)', dot: '#fbf8f1',
-};
+let C = mapInk(); // les encres du moment (de jour, ou du mode sombre), relues à chaque dessin du fond
 
 // Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
 // aucune compagnie et se lit sur la mer, la terre et la nuit). Plus le port est grand, plus la pastille et son anneau
@@ -62,16 +64,6 @@ const CITY_BY_SIZE = { k: [0, 0.9, 0.95, 1, 1.08, 1.18], weight: [0, 600, 600, 6
 
 // Tempêtes tournantes des tropiques : dessinées avec un œil.
 const TROPICAL = new Set(['Ouragan', 'Typhon', 'Cyclone']);
-
-// Noms des océans et des mers, en italique comme sur une carte marine.
-const SEAS = [
-  ['Océan Atlantique', -38, 30, 0], ['Océan Atlantique', -18, -24, 0], ['Océan Pacifique', -145, 12, 0],
-  ['Océan Pacifique', -118, -28, 0], ['Océan Pacifique', 168, 28, 0], ['Océan Indien', 78, -22, 0],
-  ['Mer Méditerranée', 17, 34.5, 3], ['Mer de Chine', 114, 13, 3], ['Golfe du Mexique', -90, 25, 3.5],
-  ['Mer des Caraïbes', -75, 14.5, 3.5], ['Mer d\'Arabie', 63, 14, 3.5], ['Golfe de Guinée', 2, 1, 4],
-  ['Mer du Nord', 3, 56, 5], ['Mer Rouge', 38, 20.5, 6], ['Golfe Persique', 51.5, 27.4, 7], ['Mer de Tasman', 160, -38, 4],
-  ['Golfe du Bengale', 88, 14, 4], ['Mer du Japon', 135, 40, 5], ['Mer Baltique', 19, 57, 5], ['Océan Austral', 40, -55, 0],
-];
 
 function buildLines(str) {
   const path = new Path2D();
@@ -84,41 +76,6 @@ function buildLines(str) {
     }
   }
   return path;
-}
-
-// Eaux nationales (≤ 200 milles des côtes) plus claires, limite avec les eaux internationales.
-function buildWatersImage() {
-  const W = 720, H = 360;
-  const owner = new Uint8Array(W * H);
-  const v = WATERS.split(',').map(Number);
-  let i = 0;
-  for (let k = 0; k < v.length; k += 2) { owner.fill(v[k], i, i + v[k + 1]); i += v[k + 1]; }
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  const g = canvas.getContext('2d');
-  const img = g.createImageData(W, H);
-  for (let c = 0; c < W * H; c++) {
-    const row = (c / W) | 0, col = c % W;
-    let a = 0, rgb = [255, 255, 255];
-    if (owner[c]) a = 80;
-    else {
-      // Case des eaux internationales qui touche des eaux nationales : trait de limite.
-      for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-        const r = row + dr;
-        if (r >= 0 && r < H && owner[r * W + (col + dc + W) % W]) { a = 60; rgb = [30, 58, 85]; break; }
-      }
-    }
-    img.data.set([rgb[0], rgb[1], rgb[2], a], c * 4);
-  }
-  g.putImageData(img, 0, 0);
-  // Agrandi et adouci pour éviter l'effet d'escalier de la grille.
-  const smooth = document.createElement('canvas');
-  smooth.width = W * 4; smooth.height = H * 4;
-  const sg = smooth.getContext('2d');
-  sg.imageSmoothingEnabled = true;
-  if ('filter' in sg) sg.filter = 'blur(3px)';
-  sg.drawImage(canvas, 0, 0, W * 4, H * 4);
-  return { canvas: smooth, owner };
 }
 
 const LAT_TOP = 85, LAT_BOTTOM = -60; // bords du monde ; tirée vers le bas, la carte arrête son haut sous la barre du haut
@@ -138,9 +95,6 @@ function buildPath(str) {
   return path;
 }
 
-// Couleur de la compagnie avec transparence (routes en tirets).
-const alpha = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`;
-
 export class MapView {
   constructor(root, handlers = {}) {
     this.root = root;
@@ -158,7 +112,7 @@ export class MapView {
     this.octx = this.over.getContext('2d');
     this.nctx = this.names.getContext('2d');
     this.paths = { detailed: buildPath(LAND_DETAILED), coarse: buildPath(LAND_COARSE), borders: buildLines(BORDERS) };
-    this.waters = buildWatersImage();
+    this.waters = buildWaters();
     // Les drapeaux sont des images : redessiner le fond quand elles sont prêtes.
     for (const id of PORT_IDS) {
       const img = flagImage(PORTS[id].flag);
@@ -185,13 +139,20 @@ export class MapView {
   }
 
   setGame(state, ctx, ui) { this.state = state; this.ctx = ctx; this.ui = ui; this.dirty = true; }
-  // Carte nue (touche patron) : terres, mers, frontières, noms des pays et des mers, rien du jeu.
+  // Carte nue (touche patron) : terres, mers, frontières, noms des mers, rien du jeu.
   setBare(on) { this.bare = on; this.dirty = true; }
   // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
   setMatchPorts(ids) {
     const key = ids ? ids.join(',') + '|' : '';
     if (key === this.matchKey) return;
     this.matchKey = key; this.matchPorts = ids ? new Set(ids) : null; this.dirty = true;
+  }
+
+  // Les contrats que peut prendre le navire à quai dont l'onglet Contrats est ouvert (ui/mapoffers.js), ou null. La partie
+  // visible de la carte se cale sur eux quand l'onglet s'ouvre (fit).
+  setOffers(offers, fit = false) {
+    this.offers = offers;
+    if (offers && fit) fitOffers(this, offers);
   }
 
   resize() {
@@ -392,6 +353,8 @@ export class MapView {
   tap(x, y) {
     this.lastTap = null; // ce que le clic a touché (le double clic s'en sert)
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
+    const offer = offerAt(this.offers, x, y);
+    if (offer) { this.handlers.onOffer?.(offer.id); return; }
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
     for (const s of this.shipScreenPos || []) {
@@ -423,95 +386,24 @@ export class MapView {
     else this.handlers.onEmpty?.();
   }
 
-  // Glaces : les cellules prises (ui/mapice.js en fait la banquise dessinée et son contour), refaites quand un lieu
+  // Glaces : les cellules prises (ui/mapice.js en fait la banquise dessinée), refaites quand un lieu
   // gèle ou dégèle.
   iceMask(state) {
     const frozen = ICE_PLACES.filter((id) => !iceOpen(state, id));
     const key = frozen.join(',');
     if (this.iceKey === key) return this.iceSheet;
     this.iceKey = key;
-    this.iceSheet = null; this.iceEdgePath = null;
+    this.iceSheet = null;
     if (!frozen.length || typeof document === 'undefined') return null;
     const ice = new Uint8Array(GRID.w * GRID.h);
     for (const id of frozen) for (const cell of this.iceCells(id)) ice[cell] = 1;
-    this.iceEdgePath = this.iceEdge(ice);
     this.iceSheet = this.iceShore() && iceSheet(ice, this.iceShore());
     return this.iceSheet;
   }
 
-  // Contour des glaces (choix du propriétaire : un trait bleu glace pour bien les voir, ui/mapice.js le dessine). Limite entre la glace et la
-  // mer libre, en coordonnées du monde (x = longitude, y = −latitude) : carrés marchants sur les centres des cellules,
-  // puis lissé. La terre compte comme de la glace : le trait ne longe jamais une côte, il s'arrête où la glace la
-  // touche.
-  iceEdge(ice) {
-    const W = GRID.w, H = GRID.h, R = 360 / W, land = this.iceShore();
-    if (!land) return null;
-    const links = new Map(); // extrémité → extrémités voisines (deux au plus)
-    const link = (a, b) => {
-      for (const [k, n] of [[a, b], [b, a]]) { if (!links.has(k)) links.set(k, []); links.get(k).push(n); }
-    };
-    // Une extrémité est le milieu d'une arête entre deux centres voisins : vers la droite (paire) ou vers le bas.
-    const right = (i, j) => (j * W + (i % W)) * 2, down = (i, j) => (j * W + (i % W)) * 2 + 1;
-    for (let j = 0; j < H - 1; j++) for (let i = 0; i < W; i++) {
-      const a = j * W + i, b = j * W + (i + 1) % W, c = b + W, d = a + W;
-      if (!(ice[a] || ice[b] || ice[c] || ice[d])) continue; // loin de la glace : pas de trait (les côtes)
-      const A = ice[a] || land[a], B = ice[b] || land[b], C2 = ice[c] || land[c], D = ice[d] || land[d];
-      const top = A !== B && right(i, j), rgt = B !== C2 && down(i + 1, j), bot = D !== C2 && right(i, j + 1), lft = A !== D && down(i, j);
-      const cut = [top, rgt, bot, lft].filter((e) => e !== false);
-      if (cut.length === 2) link(cut[0], cut[1]);
-      else if (cut.length === 4) {
-        if (A) { link(top, rgt); link(bot, lft); } // la glace passe par le centre : on coupe les coins de mer
-        else { link(top, lft); link(rgt, bot); }
-      }
-    }
-    const at = (k) => {
-      const n = k >> 1, col = n % W, row = (n / W) | 0;
-      return k & 1 ? [-180 + (col + 0.5) * R, -90 + (row + 1) * R] : [-180 + (col + 1) * R, -90 + (row + 0.5) * R];
-    };
-    // Enchaîner les segments en lignes (ouvertes au bord d'une côte, fermées sinon), d'un seul tenant autour de
-    // l'antiméridien, puis les lisser (Chaikin, deux passes).
-    const path = new Path2D();
-    let x0 = Infinity, x1 = -Infinity;
-    const follow = (start) => {
-      const keys = [start];
-      for (let cur = start; ;) {
-        const next = links.get(cur)?.pop();
-        if (next === undefined) break;
-        const back = links.get(next); back.splice(back.indexOf(cur), 1);
-        keys.push(next); cur = next;
-        if (next === start) break;
-      }
-      let closed = keys.length > 2 && keys[0] === keys[keys.length - 1];
-      let pts = [];
-      for (const k of closed ? keys.slice(0, -1) : keys) {
-        const p = at(k), last = pts[pts.length - 1];
-        if (last) p[0] += Math.round((last[0] - p[0]) / 360) * 360;
-        pts.push(p);
-      }
-      // Une boucle qui ferait le tour du pôle ne se referme pas sur elle-même une fois déroulée.
-      if (closed && Math.abs(pts[pts.length - 1][0] - pts[0][0]) > 180) closed = false;
-      for (let pass = 0; pass < 2 && pts.length > 2; pass++) {
-        const out = closed ? [] : [pts[0]], n = pts.length;
-        for (let i = 0; i < (closed ? n : n - 1); i++) {
-          const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % n];
-          out.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25], [x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
-        }
-        if (!closed) out.push(pts[n - 1]);
-        pts = out;
-      }
-      pts.forEach(([x, y], i) => {
-        if (i) path.lineTo(x, y); else path.moveTo(x, y);
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
-      });
-      if (closed) path.closePath();
-    };
-    for (const [k, n] of links) if (n.length === 1) follow(k);
-    for (const [k, n] of links) if (n.length) follow(k);
-    return x0 <= x1 ? { path, x0, x1 } : null;
-  }
-  // Ce qui borde la glace sans contour, une valeur par cellule : la terre du routage (côtes comprises, un peu plus
-  // large que la terre dessinée, donc ni boucle le long d'un rivage ni îlot oublié), sauf la banquise permanente
-  // que tools/build_world.mjs ferme au nord des trois couloirs arctiques : de la mer sur la carte, le trait la borde.
+  // Ce qui borde la glace sans être de la mer libre, une valeur par cellule : la terre du routage (côtes comprises, un
+  // peu plus large que la terre dessinée), sauf la banquise permanente que tools/build_world.mjs ferme au nord des trois
+  // couloirs arctiques : de la mer sur la carte.
   iceShore() {
     if (this.shoreGrid) return this.shoreGrid;
     const land = this.ctx?.router?.land;
@@ -588,6 +480,7 @@ export class MapView {
 
   drawBase() {
     const g = this.bctx, { cx, cy, scale } = this.view, dpr = this.dpr;
+    C = mapInk();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
     this.landPath = path; // la terre telle qu'elle est dessinée : masque des vagues (atSea) et glaces
@@ -600,10 +493,12 @@ export class MapView {
       g.fillStyle = grad;
       g.fillRect(0, 0, this.w, this.h);
       // Eaux nationales et eaux internationales.
-      g.imageSmoothingEnabled = true;
       this.copies((off) => {
-        g.drawImage(this.waters.canvas, this.w / 2 + (off - 180 - cx) * scale, this.h / 2 + (-90 - cy) * scale, 360 * scale, 180 * scale);
+        g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (this.w / 2 + (off - cx) * scale), dpr * (this.h / 2 - cy * scale));
+        g.fillStyle = C.near; g.fill(this.waters.near, 'evenodd');
+        g.lineWidth = 1.1 / scale; g.strokeStyle = C.limit; g.stroke(this.waters.line);
       });
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Graticule tous les 30°.
       g.strokeStyle = C.grid;
@@ -645,59 +540,26 @@ export class MapView {
       });
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    // Style de carte (☰ → Affichage) : la carte peinte ou pixel pose son propre fond (mer, terre, relief) ; la
+    // Style de carte (☰ → Affichage) : les cartes peintes (saisons, pixels, papier, politique, nuit) posent leur propre fond (mer, terre, relief) ; la
     // classique, en secours, sous les tuiles qui se calculent encore.
-    const styled = drawStyledGround(this, g, path, () => { sea(); land(); }, SEAS.filter((sn) => scale >= sn[3]));
+    const styled = drawStyledGround(this, g, path, () => { sea(); land(); });
     if (!styled) sea();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Noms des mers.
-    const T = (n) => Math.round(n * mapSize().ui * 2) / 2; // textes de la carte : suivent la taille de l'écran
-    g.font = `italic ${T(scale > 6 ? 14 : 12)}px PdaIcons, 'Libre Baskerville', Georgia, serif`;
-    g.fillStyle = (styled && SEA_INK[mapStyle()]) || C.ocean;
-    g.textAlign = 'center';
-    if ('letterSpacing' in g) g.letterSpacing = '2px';
-    this.eachCopy(() => {
-      for (const [name, lon, lat, minScale] of SEAS) {
-        if (scale < minScale) continue;
-        const [x, y] = this.toScreen(lon, lat);
-        if (x > -100 && x < this.w + 100 && y > -20 && y < this.h + 20) g.fillText(tr(name), x, y);
-      }
-    });
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.textAlign = 'left';
-
-    // Glaces : la banquise blanche et texturée et son contour (ui/mapice.js), sur la mer et sous la nuit ; sur la
-    // carte classique, avant la terre, qui la découpe.
+    // Glaces : la banquise brisée (ui/mapice.js), sur la mer et sous la nuit ; sur la carte classique, avant la terre,
+    // qui la couvre.
     this.iceDrawn = this.state ? this.iceMask(this.state) : null;
-    if (!this.bare) drawIce(this, g, this.iceDrawn, this.iceEdgePath, styled);
+    if (!this.bare) drawIce(this, g, this.iceDrawn, styled);
     if (!styled) land();
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
-    const night = nightShown();
-    if (night) drawNight(this, g);
-
-    // Noms des pays (les grands d'abord visibles, les petits en zoomant) ; liserés clairs la nuit.
-    g.font = `700 ${T(9.5)}px ${SANS}`;
-    g.fillStyle = C.country;
-    g.textAlign = 'center';
-    g.lineJoin = 'round';
-    if ('letterSpacing' in g) g.letterSpacing = '1.5px';
-    this.eachCopy(() => {
-      for (const c of COUNTRIES) {
-        if (Math.sqrt(c.a) * scale < 70) continue;
-        const [x, y] = this.toScreen(c.x, c.y);
-        if (x < -80 || x > this.w + 80 || y < -10 || y > this.h + 10) continue;
-        const name = tr(c.n).toUpperCase();
-        if (night) { g.lineWidth = 3; g.strokeStyle = 'rgba(251,248,241,0.6)'; g.strokeText(name, x, y); }
-        g.fillText(name, x, y);
-      }
-    });
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-    g.textAlign = 'left';
+    // En mode sombre, il fait nuit partout : les ports seuls s'allument, les villes sont dans le fond.
+    if (nightShown()) drawNight(this, g);
+    else if (darkMode()) portGlow(this, g);
+    const seaInk = (styled && SEA_INK[mapStyle()]) || C.ocean;
 
     this.dockTags = [];
     // Touche patron : la carte seule, sans ports ni noms de ports.
-    if (this.bare) { this.dirty = !!this.groundPending; return; }
+    if (this.bare) { drawSeaNames(this, g, seaInk, []); this.dirty = !!this.groundPending; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
     const ng = this.nctx, fs = mapSize().city, k = fs / 11, u = mapSize().ui;
     ng.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -733,7 +595,7 @@ export class MapView {
         }
         g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
-        g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
+        g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
         dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0) + (hit ? 8 * u : 0), hl, hit });
       }
@@ -743,6 +605,8 @@ export class MapView {
     // (il le sera en zoomant). Un port dans un état à connaître (glaces, embargo, gang, grève, marée noire :
     // ui/portmarks.js) passe juste après le port sélectionné et garde toujours son nom et son trait (règle n° 1).
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
+    // L'épingle du siège, au-dessus de votre port d'attache : aucun nom dessous.
+    for (const d of dots) if (this.state?.companies?.[this.ui?.activeCompany]?.homePort === d.id) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
@@ -783,7 +647,7 @@ export class MapView {
       const below = marksBelow(marks) * u;
       const [pside, pdy] = LABEL_PLACE[id] || ['right', 0];
       const other = pside === 'left' ? 'right' : 'left';
-      const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -px], [pside, px], [other, -px], [other, px]];
+      const tries = [[pside, pdy * k * Math.max(0.4, Math.min(1, 6 / scale))], [other, 0], [pside, -px], [pside, px], [other, -px], [other, px], [pside, -1.7 * px], [other, -1.7 * px], [pside, 1.7 * px], [other, 1.7 * px]];
       const box = (side, dy) => {
         const ly = y + dy, x1 = side === 'left' ? x - r - gap - bw : x + r + gap - 1;
         return { x1, x2: x1 + bw, y1: ly - half, y2: ly + half + below, ly, side };
@@ -823,7 +687,9 @@ export class MapView {
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
     }
+    // Les pavillons des zones de piraterie, puis les noms des mers, prennent la place qui reste.
     this.labelBoxes = placed;
+    drawSeaNames(this, g, seaInk, [...placed, ...placeZoneFlags(this, placed, 0.95 * u)]);
     this.dockTags = tags;
     this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }
@@ -867,9 +733,10 @@ export class MapView {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
     if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
-    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.names, 0, 0); g.restore(); };
+    const offers = this.offers; // les contrats d'un navire à quai : le reste de la carte pâlit
+    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (offers) g.globalAlpha = FADE.names; g.drawImage(this.names, 0, 0); g.restore(); };
     if (!state) { names(); return; }
-    drawWaves(this, g); // vagues d'ambiance, sous tout le reste
+    if (offers) fadeMap(this, g); else drawWaves(this, g); // vagues d'ambiance, sous tout le reste
     const { scale } = this.view;
     const ui = this.ui || {};
     const late = []; // dessiné après les noms des ports : navire choisi, pastilles
@@ -879,7 +746,7 @@ export class MapView {
     // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
     // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour
     // qu'elles restent aussi visibles que sur la carte classique.
-    const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
+    const styled = mapStyle() !== 'classic', halo = () => { if (styled && C.zoneHalo) { g.lineWidth = 4.5; g.strokeStyle = C.zoneHalo; g.stroke(); } };
     g.save();
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
     // Seulement les zones actives aujourd'hui (zones endormies réveillées par l'ordre des mers ou une vague), plus
@@ -889,17 +756,17 @@ export class MapView {
       if (!zoneOn(z, pir)) continue;
       g.beginPath();
       if (!this.zonePath(g, z.poly)) continue;
-      g.fillStyle = `rgba(200,50,40,${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
+      g.fillStyle = `rgba(${C.zone},${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
       halo();
-      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? 'rgba(160,34,28,0.95)' : 'rgba(170,40,32,0.8)'; g.stroke();
+      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? C.zoneEdge : 'rgba(170,40,32,0.8)'; g.stroke();
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
       this.eachCopy(() => {
-        const [x, y] = this.toScreen(z.lon, z.lat);
+        const at = this.zoneSpots?.get(z.id) || z, [x, y] = this.toScreen(at.lon, at.lat);
         this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
-        if (scale > 4) {
+        if (scale > 1.7 * this.minScale) { // vue de loin, le pavillon suffit
           g.font = `700 ${T(12)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
-          g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
+          g.lineWidth = 3.5; g.strokeStyle = C.zoneNameHalo; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
+          g.fillStyle = C.zoneName; g.fillText(tr(z.name), x, y + 17 * bs + 4);
         }
       });
     }
@@ -917,7 +784,7 @@ export class MapView {
         if (age > 2) continue;
         const [x, y] = this.toScreen(sp.lon, sp.lat);
         const r = Math.min(22, 3 + Math.sqrt(sp.tonnes) * 0.008 * scale);
-        g.fillStyle = `rgba(25,25,28,${0.42 * (1 - age / 2)})`;
+        g.fillStyle = `rgba(${C.oil},${0.42 * (1 - age / 2)})`;
         // Tache irrégulière et arrondie, allongée par le courant.
         const pts = [];
         for (let k = 0; k < 9; k++) {
@@ -931,6 +798,7 @@ export class MapView {
           g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
         }
         g.fill();
+        if (C.oilRim) { g.lineWidth = 1.2; g.strokeStyle = C.oilRim; g.stroke(); } // reflet : noire sur une mer de nuit, elle se perdait
       }
 
       // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
@@ -958,46 +826,43 @@ export class MapView {
       // Épaves.
       for (const w of state.wrecks || []) {
         const [x, y] = this.toScreen(w.lon, w.lat);
-        g.strokeStyle = 'rgba(70,52,38,0.75)'; g.lineWidth = 1.5;
+        g.strokeStyle = C.wreck; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
       }
 
       // Route prévisualisée (onglet « Appareiller »).
-      const routes = []; // [points, depuis, couleur, tirets, largeur, route] : redessinées plus claires la nuit
-      if (this.preview) {
-        routes.push([this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4]);
-        this.polyline(g, ...routes[0]);
+      const ahead = this.preview && [this.preview.points, 0, C.preview, [7, 5], 2.4];
+      if (ahead) {
+        this.polyline(g, ...ahead);
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
         const end = this.preview.points[this.preview.points.length - 1];
         if (end) {
           const [x, y] = this.toScreen(end[0], end[1]);
           g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2);
-          g.lineWidth = 4; g.strokeStyle = 'rgba(251,248,241,0.9)'; g.stroke();
-          g.lineWidth = 2.4; g.strokeStyle = 'rgba(15,111,118,0.95)'; g.stroke();
+          g.lineWidth = 4; g.strokeStyle = `rgba(${C.trackHalo},0.9)`; g.stroke();
+          g.lineWidth = 2.4; g.strokeStyle = C.preview; g.stroke();
         }
       }
 
-      // Routes des navires du joueur actif.
-      const active = ui.activeCompany;
-      for (const ship of state.ships) {
+      // Routes des navires du joueur actif, et du navire choisi (ui/maproutes.js) ; la nuit, redessinées plus claires.
+      const active = ui.activeCompany, sailing = [];
+      for (const ship of offers ? [] : state.ships) {
         if (ship.status !== 'sea') continue;
-        const mine = ship.owner === active;
         const selected = ship.id === ui.selectedShip;
-        if (!mine && !selected) continue;
+        if (ship.owner !== active && !selected) continue;
         const route = ctx.shipRoute(ship);
         if (!route) continue;
-        // Tirets carrés aux couleurs de la compagnie ; plus marqués pour le navire choisi.
-        const co = state.companies[ship.owner].color;
-        const dash = selected ? [6, 4] : [4, 4], width = selected ? 2.2 : 1.4;
-        routes.push([route.points, ship.voyage.progress, co, dash, width, route]);
-        this.polyline(g, route.points, ship.voyage.progress, alpha(co, selected ? 0.95 : 0.5), dash, width, route);
+        const leg = [route, ship.voyage.progress, state.companies[ship.owner].color, selected];
+        sailing.push(leg);
+        drawRoute(this, g, ...leg, darkMode());
       }
-      // La nuit : liseré crème sous chaque tiret et couleur pleine, comme les noms des pays (côté nuit seulement).
-      if (routes.length) nightRoutes(this, g, (lg) => {
-        for (const [points, from, color, dash, width, route] of routes) {
-          this.polyline(lg, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4, route);
-          this.polyline(lg, points, from, color, dash, width, route);
+      if (sailing.length || this.preview) nightRoutes(this, g, (lg) => {
+        if (this.preview) {
+          const [points, from, color, dash, width] = ahead;
+          this.polyline(lg, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4);
+          this.polyline(lg, points, from, color, dash, width);
         }
+        for (const leg of sailing) drawRoute(this, lg, ...leg, true);
       });
 
       // Navires.
@@ -1022,7 +887,10 @@ export class MapView {
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
           if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
+          if (offers) g.globalAlpha = FADE.ships;
+          else if (C.shipGlow) this.shipGlow(g, x + ox, y + oy, own);
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
+          g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
@@ -1036,7 +904,11 @@ export class MapView {
       }
     });
     names();
-    this.drawTagBadges(g, state, ui.activeCompany, now);
+    if (offers) {
+      drawOffers(this, g, offers, SANS);
+      const [x, y] = this.toScreen(PORTS[offers.from].lon, PORTS[offers.from].lat);
+      this.nameFlag(g, x, y - 9 * mapSize().ui, offers.ship.name, state.companies[offers.ship.owner].color);
+    } else this.drawTagBadges(g, state, ui.activeCompany, now);
     for (const f of late) f();
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
@@ -1124,11 +996,16 @@ export class MapView {
     const base = pts[0][0];
     const { scale } = this.view;
     g.beginPath();
-    pts.forEach((p, i) => {
-      const x = sx + (p[0] - base) * scale;
-      const y = this.h / 2 + (-p[1] - this.view.cy) * scale;
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-    });
+    const at = pts.map((p) => [sx + (p[0] - base) * scale, this.h / 2 + (-p[1] - this.view.cy) * scale]), R = 22 * mapSize().ui;
+    g.lineJoin = 'round';
+    g.moveTo(...at[0]);
+    for (let i = 1; i < at.length - 1; i++) { // virages arrondis
+      const [ax, ay] = at[i - 1], [bx, by] = at[i], [cx, cy] = at[i + 1];
+      const before = Math.hypot(ax - bx, ay - by) || 1, after = Math.hypot(cx - bx, cy - by) || 1, k = Math.min(R, before / 2, after / 2);
+      g.lineTo(bx + ((ax - bx) * k) / before, by + ((ay - by) * k) / before);
+      g.quadraticCurveTo(bx, by, bx + ((cx - bx) * k) / after, by + ((cy - by) * k) / after);
+    }
+    g.lineTo(...at[at.length - 1]);
     g.stroke();
     g.restore();
   }
@@ -1355,7 +1232,11 @@ export class MapView {
     // Force (et nom quand la place le permet), sous le centre pour laisser voir l'œil.
     const force = Math.round(s.force); // la force décroît par fractions hors des tropiques (events.js)
     const text = r >= 46 ? `${tr(s.name)} · ${force}` : String(force);
-    this.badge(g, x, y + Math.min(r * 0.6, core + 16), text, `rgb(${hue})`);
+    // Là où aucun nom de port ne passe : sous le centre, sinon au-dessus, sur les côtés, puis hors du nuage.
+    g.font = `700 ${Math.round(11 * u * 2) / 2}px ${SANS}`;
+    const low = Math.min(r * 0.6, core + 16), w = g.measureText(tr(text)).width / 2 + 7;
+    const at = freeSpot(x, y, w, 10 * u, [[0, low], [0, -Math.min(r * 0.75, core + 26)], [-r * 0.8, 0], [r * 0.8, 0], [0, r], [0, -r], [0, r + 14 * u], [0, r + 30 * u], [-r - w, 8 * u], [r + w, 8 * u]], this.labelBoxes || []);
+    this.badge(g, ...at, text, `rgb(${hue})`);
   }
 
   // Éclairs dans les nuages vus du ciel : un trait fin jaune pâle qui se ramifie, et le nuage qui blanchit autour (choix du
@@ -1425,13 +1306,13 @@ export class MapView {
     }
     g.clip('evenodd');
     const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
-    path(); g.lineWidth = 4.2 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
-    path(); g.lineWidth = 2 * u; g.strokeStyle = 'rgba(28,42,51,0.78)'; g.stroke();
+    path(); g.lineWidth = 4.2 * u; g.strokeStyle = `rgba(${C.trackHalo},0.8)`; g.stroke();
+    path(); g.lineWidth = 2 * u; g.strokeStyle = `rgba(${C.track},0.78)`; g.stroke();
     // Flèche au bout.
     const [ax, ay] = xy[xy.length - 1], [bx, by] = xy[xy.length - 2], an = Math.atan2(ay - by, ax - bx), L = 9 * u;
     g.beginPath(); g.moveTo(ax + Math.cos(an) * 3 * u, ay + Math.sin(an) * 3 * u);
     g.lineTo(ax - Math.cos(an - 0.5) * L, ay - Math.sin(an - 0.5) * L); g.lineTo(ax - Math.cos(an + 0.5) * L, ay - Math.sin(an + 0.5) * L); g.closePath();
-    g.fillStyle = 'rgba(28,42,51,0.85)'; g.fill();
+    g.fillStyle = `rgba(${C.track},0.85)`; g.fill();
     // Un losange par jour (24 h, 48 h), le numéro du jour dedans.
     g.font = `800 ${Math.round(8.5 * u)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let d = 1; d * 8 < xy.length - 1; d++) {
@@ -1481,6 +1362,13 @@ export class MapView {
     g.textAlign = 'left';
   }
 
+  // Lueur sous un navire en mode sombre : sa coque sombre se détache de la mer de nuit. Les vôtres éclairent plus loin.
+  shipGlow(g, x, y, own) {
+    const R = (own ? 34 : 18) * mapSize().ui * this.shipZ, w = g.createRadialGradient(x, y, 0, x, y, R);
+    w.addColorStop(0, `rgba(${C.shipGlow},${own ? 0.5 : 0.24})`); w.addColorStop(1, `rgba(${C.shipGlow},0)`);
+    g.fillStyle = w; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  }
+
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.
   // Fanion du navire choisi (choix du propriétaire 2026-12-14, à la place de l'anneau et du nom au trait) : son nom au
   // pochoir sur un carré de toile à voile (trame fine, ourlet replié), le pavillon de sa compagnie à gauche, une pointe
@@ -1512,11 +1400,11 @@ export class MapView {
     roundRect(g, bx + 2.5 * u, by + 2.5 * u, w - 5 * u, h - 5 * u, 1.5 * u);
     g.strokeStyle = 'rgba(120,98,60,0.45)'; g.lineWidth = Math.max(1, 0.8 * u); g.stroke();
     g.restore();
-    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = C.ink; g.stroke();
+    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = INK; g.stroke();
     const fx = bx + 8 * u, fy = by + h / 2 - 4 * u;
     g.fillStyle = color; g.fillRect(fx, fy, fw, 8 * u);
     g.lineWidth = 1.2 * u; g.strokeRect(fx, fy, fw, 8 * u);
-    g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(name, fx + fw + 6 * u, by + h / 2 + 1 * u);
     g.restore();
   }
@@ -1533,7 +1421,7 @@ export class MapView {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b ? 'var(--cursor-click)' : '';
+    this.over.style.cursor = b || offerAt(this.offers, x, y) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
   }
@@ -1557,7 +1445,7 @@ export class MapView {
       const me = st.companies[this.marksCo];
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
-      if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
+      if (this.iceMask(st) !== this.iceDrawn || seasonMoved(this)) this.dirty = true; // le passage du Nord-Est gèle ou dégèle, un mois commence
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.
     if (st) {
