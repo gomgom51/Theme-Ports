@@ -13,7 +13,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
-import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock } from './trade.js';
+import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock, buysHere } from './trade.js';
 import { shipperK } from './clients.js';
 import { contractK } from './perks.js';
 import { familyDiscount, winterPayK, gradeBonus } from './home.js';
@@ -56,7 +56,7 @@ export function legEstimate(state, ctx, ship, from, to, { qty = 0, hold = null }
 // Prix d'achat d'une quantité (manutention comprise), au cours d'aujourd'hui, en arrivant dans `days` jours.
 // Lot soldé dans ce port (encore ouvert à l'arrivée) : sa part au prix soldé, comme à l'achat (quoteBuy).
 function buyUnit(state, company, port, g, qty, hold, days, shipId = null) {
-  const lot = lotAt(state, port, g);
+  const lot = lotAt(state, port, g, company);
   const part = lot && state.t + days * D <= lot.until ? Math.min(qty, lotRoom(lot, shipId)) : 0;
   const rest = qty - part;
   const q = rest <= 0 ? { avg: 0 } : eco.quoteTrade(state, port, g, rest, 'buy');
@@ -119,7 +119,7 @@ export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
     const room = tender ? tenderRoom(tender, ship.id) : Infinity;
     for (const p of PORT_IDS) {
       if (p === port || !eco.portHandles(p, hold)) continue;
-      const stock = buyableStock(state, p, good);
+      const stock = buyableStock(state, p, good, company);
       if (stock < 100) continue;
       const qty = Math.floor(Math.min(shipDwt(ship), stock, room) / 100) * 100;
       if (qty < 100) continue;
@@ -154,7 +154,7 @@ export function bestOutlets(state, ctx, ship, good, qty, n = 3) {
   const cost = buyUnit(state, company, at.port, good, qty, hold, at.wait, ship.id) * qty;
   const out = [];
   for (const p of PORT_IDS) {
-    if (p === at.port || !(PORTS[p].imp[good] > 0) || !eco.portHandles(p, hold)) continue;
+    if (p === at.port || !buysHere(state, p, good) || !eco.portHandles(p, hold)) continue;
     const leg = legEstimate(state, ctx, ship, at.port, p, { qty, hold });
     if (!leg) continue;
     const days = at.wait + leg.days;
@@ -198,7 +198,7 @@ export function bestOpportunity(state, ctx, ship) {
       const T = SHIP_TYPES[ship.type];
       for (const g of Object.keys(PORTS[at.port].exp)) {
         if (!eco.holdFor(ship.type, g)) continue;
-        const qty = Math.floor(Math.min(shipDwt(ship), buyableStock(state, at.port, g)) / 100) * 100;
+        const qty = Math.floor(Math.min(shipDwt(ship), buyableStock(state, at.port, g, state.companies[ship.owner])) / 100) * 100;
         const o = bestOutlets(state, ctx, ship, g, qty, 1)[0];
         if (o) cands.push({ kind: 'trade', port: at.port, to: o.port, good: g, qty, toPort: at.wait, days: o.days, profit: o.net, perDay: o.perDay });
       }

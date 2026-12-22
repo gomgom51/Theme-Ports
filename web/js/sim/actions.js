@@ -565,7 +565,7 @@ export function undeliverable(state, ship) {
 // ---------- Négoce ----------
 export function quoteBuy(state, ship, good, qty) {
   // Lot soldé dans ce port : sa part au prix fixe, hors marché (le cours n'en bouge pas) ; le reste au cours.
-  const share = lotShare(state, ship.port, good, qty);
+  const share = lotShare(state, ship.port, good, qty, state.companies[ship.owner]);
   const marketQty = qty - (share?.qty || 0);
   const q0 = marketQty > 0 ? eco.quoteTrade(state, ship.port, good, marketQty, 'buy') : { avg: 0, total: 0, delta: 0 };
   const k = 1 - familyDiscount(state.companies[ship.owner], ship.port); // famille d'abord : 5 % moins cher chez soi
@@ -594,7 +594,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
   if (ship.cargo && (ship.cargo.contractId || ship.cargo.good !== good)) return fail('Les cales contiennent déjà une autre cargaison.');
   const onboard = ship.cargo ? ship.cargo.qty : 0;
-  qty = Math.floor(Math.min(qty, shipDwt(ship) - onboard, buyableStock(state, ship.port, good)) / 100) * 100;
+  qty = Math.floor(Math.min(qty, shipDwt(ship) - onboard, buyableStock(state, ship.port, good, company)) / 100) * 100;
   if (qty <= 0) return fail('Plus de place à bord ou plus de stock disponible.');
   const q = quoteBuy(state, ship, good, qty);
   let terms = null;

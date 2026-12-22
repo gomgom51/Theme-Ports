@@ -67,6 +67,7 @@ import { councilDaily } from './council.js';
 import { seaJobsDaily } from './seajobs.js';
 import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
+import { emptySequels, sequelsDaily } from './sequels.js';
 import { newPact, pactDaily } from './pact.js';
 
 const D = HOURS_PER_DAY;
@@ -110,6 +111,7 @@ export function newGame(opts, ctx) {
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), coups du QG stratégique (warroom.js)
   };
+  state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
   syncWorks(state);
   const diff = DIFFICULTIES[state.settings.difficulty];
@@ -1036,6 +1038,7 @@ function daily(state, ctx, rng, notes) {
   // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
+  sequelsDaily(state, ctx, rng, notes); // leurs suites et celles des appels à l'aide : second appel, activités fermées, pirates d'un port
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   yardDealDaily(state, rng, notes); // commande annulée dans un chantier (≈ tous les quatre mois)
   loansDaily(state, notes); // prêts sur cargaison échus

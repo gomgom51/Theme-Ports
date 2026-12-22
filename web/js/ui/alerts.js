@@ -47,6 +47,7 @@ import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
 import { taxDue, taxDay, taxDateText, TAX } from '../sim/home.js';
 import { worksAt, projectOf, worksEffects } from '../sim/works.js';
+import { pirateAlerts } from './sequels.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -129,6 +130,8 @@ export function computeAlerts(state, ctx, companyId) {
       || shipsOf(state, companyId).some((s) => (s.port === port && s.status !== 'sea') || s.voyage?.to === port || s.plan?.to === port);
     if (mine) add('watch', '⚠', portStormText(state, port), { panel: 'port', id: port }, [r.phase === 'fermé' ? `${PORTS[port].name} fermé` : `${PORTS[port].name} fermera`, r.phase === 'fermé' ? `ouragan · jusqu'au ${date(r.until, true)}` : `ouragan · du ${date(r.from, true)} au ${date(r.until, true)}`]);
   }
+
+  pirateAlerts(state, companyId, add); // pirates autour d'un port que personne n'a aidé (ui/sequels.js)
 
   // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).
   if (shipsOf(state, companyId).some(hullBanShip)) {

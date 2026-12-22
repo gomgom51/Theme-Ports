@@ -155,9 +155,16 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
   (`pirates`, weight 2, about once a year) multiplies one active zone by `PIRACY.wave.k` 2.5 for 28–56 days, or, with
   odds `wakeShare` 0.4, wakes a dormant zone for that time; a recession raises every zone × 1.5 for 90 days, a drought
   Aden and Guinea × 1.5 for 60 days ([10](10-world-events.md)). The map darkens a boosted zone.
-- `piracyNow(state)` = `{ v, k, woke }` (order, zone multipliers, zones woken by an event); a voyage keeps the one of its
+- **Around a port nobody helped** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »; `PORT_PIRATES`): an aid
+  call left without any ship twice brings pirates within 100 nm of the port (`portZone`, « Au large de … », strength 1–4) for a
+  year. The rate is set so that crossing the circle once at 14 knots carries a 5 % risk (slower: a bit more); a ship passing
+  close by without calling crosses it too. After `SEQUEL.pirates.spread` (180) days without aid the nearest zone within 900 nm wakes,
+  or is × 1.5 if it is always on (`regionZone`). Any aid delivered to the port, even late, drives them away at once; one such
+  contract always waits on the port's page (`openRelief`). The map draws the circle cut by the coast (`coastRing`); a ship in that
+  port, or on its way there, has an important notification. A ship already at sea keeps the risk of its departure day.
+- `piracyNow(state)` = `{ v, k, woke, ports }` (order, zone multipliers, zones woken by an event, ports ringed by pirates; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
-  zone (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
+  zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
 - Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
   and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 

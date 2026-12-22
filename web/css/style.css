@@ -2253,6 +2253,10 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp.unreach .card-facts { opacity: 0.75; } /* déjà en gris clair : à 0,55, l'échéance ne se lisait plus */
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; }
+/* « Suite · l'aciérie attend toujours son minerai » (sim/sequels.js) : sur toute la largeur, la croix à son bout. */
+.opp-follow { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding-right: 22px; margin-bottom: 1px; }
+.opp:has(.opp-follow) .opp-close { position: absolute; top: 4px; right: 6px; }
+.opp-follow b { color: var(--ink); }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
 .opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }

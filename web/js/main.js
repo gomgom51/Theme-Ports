@@ -976,6 +976,11 @@ function handleNotes(notes) {
       } else toast(`🔔 ${prefixOf(n)}${n.text}`, { timeout: 15000, action: 'Voir', onAction: see });
       continue;
     }
+    // La suite d'une opportunité (sim/sequels.js) : ce qui est arrivé à un port ; sa page dit comment en sortir.
+    if (n.kind === 'sequel' || n.kind === 'piratePort') {
+      toast(prefixOf(n) + n.text, { kind: n.tone === 'bad' ? 'warn' : 'info', timeout: 14000, action: 'Le port', onAction: () => app.open('port', n.port) });
+      continue;
+    }
     // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. Le film de l'ouverture (ui/portworks.js, selon
     // n.works : le projet, son port, sa sorte, la marchandise ou la cale qu'il ouvre), « Le port » à portée de main ;
     // sans les scènes ou en « nouvelle » pour les événements du monde (menu ☰ → Scènes), la nouvelle seule.
