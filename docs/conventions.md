@@ -123,10 +123,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there.
-- Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names, nothing new at a port or a
+- Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names unless the player turns them on (☰ → Affichage), nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
-  (Classique, Saisons, Pixel, Pixel fin, Papier découpé, Politique, dark).
+  (Classique, Carte marine, Pixel, Pixel fin, Papier découpé, Politique, dark), with the seasons on and off.
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands

@@ -23,9 +23,9 @@ import { mapInk } from './mapink.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { stormCloud } from './mapstorm.js';
-import { drawStyledGround, mapStyle, seasonMoved, SEA_INK } from './mapstyle.js';
+import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './mapstyle.js';
 import { buildWaters } from './mapwaters.js';
-import { drawSeaNames, placeZoneFlags, freeSpot } from './mapnames.js';
+import { drawSeaNames, drawCountryNames, placeZoneFlags, freeSpot } from './mapnames.js';
 import { drawRoute } from './maproutes.js';
 import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
@@ -555,11 +555,11 @@ export class MapView {
     // En mode sombre, il fait nuit partout : les ports seuls s'allument, les villes sont dans le fond.
     if (nightShown()) drawNight(this, g);
     else if (darkMode()) portGlow(this, g);
-    const seaInk = (styled && SEA_INK[mapStyle()]) || C.ocean;
+    const seaInk = (styled && SEA_INK[mapStyle()]) || C.ocean, landInk = LAND_INK[nightShown() ? 'night' : mapStyle()];
 
     this.dockTags = [];
     // Touche patron : la carte seule, sans ports ni noms de ports.
-    if (this.bare) { drawSeaNames(this, g, seaInk, []); this.dirty = !!this.groundPending; return; }
+    if (this.bare) { drawCountryNames(this, g, landInk, SANS, drawSeaNames(this, g, seaInk, [])); this.dirty = !!this.groundPending; return; }
     // Ports. Leurs noms vont sur le calque du dessus (this.names).
     const ng = this.nctx, fs = mapSize().city, k = fs / 11, u = mapSize().ui;
     ng.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -687,9 +687,9 @@ export class MapView {
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
     }
-    // Les pavillons des zones de piraterie, puis les noms des mers, prennent la place qui reste.
+    // Les pavillons des zones de piraterie, puis les noms des mers et ceux des pays (une option), prennent la place qui reste.
     this.labelBoxes = placed;
-    drawSeaNames(this, g, seaInk, [...placed, ...placeZoneFlags(this, placed, 0.95 * u)]);
+    drawCountryNames(this, g, landInk, SANS, drawSeaNames(this, g, seaInk, [...placed, ...placeZoneFlags(this, placed, 0.95 * u)]));
     this.dockTags = tags;
     this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }

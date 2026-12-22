@@ -31,7 +31,7 @@ export function styleData(st) {
 
 // Une tuile : job = { st (style), kL (pixels de l'écran par degré), S (côté en pixels de l'écran),
 // P (pixel de la carte pixel), tx, ty (rang de la tuile, posée sur le monde), dpr, ui (taille de l'interface),
-// detailed (côtes détaillées), mo (mois de la partie, 0 = janvier : la neige) } ; tex = les textures de NEED[st] et
+// detailed (côtes détaillées), mo (mois de la partie, 0 = janvier : la neige ; −1 : l'été partout) } ; tex = les textures de NEED[st] et
 // waters (images ou ImageBitmap).
 const PAINTERS = { seasons: chartTile, dark: chartTile, pixel: pixelTile, fine: pixelTile, paper: paperTile, political: politicalTile };
 export const paintTile = (job, tex) => PAINTERS[job.st](job, tex);
