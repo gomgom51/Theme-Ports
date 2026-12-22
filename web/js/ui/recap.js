@@ -13,7 +13,7 @@ import { openLogbook } from './logbook.js';
 const D = 24;
 export const MONTH = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const COST = {
-  rachats: ['🤝', 'Un rachat de compagnie', 'Grosse dépense : un rachat de compagnie'], reparations: ['🔧', 'Réparations, plus que d\'habitude', 'Grosse dépense : les réparations'],
+  rachats: ['🚩', 'Un rachat de compagnie', 'Grosse dépense : un rachat de compagnie'], reparations: ['🔧', 'Réparations, plus que d\'habitude', 'Grosse dépense : les réparations'],
   sinistres: ['⚠️', 'Amendes et dégâts', 'Grosse dépense : les amendes et les dégâts'], interets: ['🏦', 'Les intérêts de la banque pèsent', 'Grosse dépense : les intérêts de la banque'],
   siege: ['💼', 'Les frais de grande flotte pèsent', 'Grosse dépense : les frais de grande flotte'], actionnaires: ['💼', 'La part de vos actionnaires', 'Grosse dépense : la part de vos actionnaires'],
   entrepot: ['📦', 'L\'entrepôt coûte cher', 'Grosse dépense : l\'entrepôt'], ports: ['⚓', 'Ports et canaux, plus que d\'habitude', 'Grosse dépense : les ports et les canaux'],
