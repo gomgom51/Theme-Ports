@@ -7,7 +7,10 @@ pick 2026-11-30) leaves embargoed ports out of the suggested destinations and ou
 sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
-(Buy disabled with the reason). Profit at the best destination follows the slider; shortcuts Max in cash, Max
+(Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
+2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
+crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
+world price on hover of the price. All follow the slider; shortcuts Max in cash, Max
 with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
 « ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
 at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
@@ -198,7 +201,7 @@ market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at s
   outlets list shady ports only), another one than the lot's for a profit (buy-back at cost there); **rewritten papers** (`'papers'`, +`DUBIOUS.papers` 12 % on the lot price): sells
   anywhere, but outside shady ports customs may uncover the fraud at the sale, risk = `DUBIOUS.check` 0.6 × the flag's
   `customsLevel` (≈ 5 % lax to 21 % strict; 0 in a shady port).
-- Rule 1: the buy card shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
+- Rule 1: the buy card (a clear tile, every line of it kept) shows the range (lax to strict) and the penalty; the cargo card, each outlet (`douane : …`)
   and the sale confirmation show the risk here (`riskWords`, precise with a better crew). Caught (`sellDubious`):
   cargo seized, fine = half its market value (`sinistres`, `costStat('douane')`), trust −3, virtue −4, news.
 - A ship under standing orders with dubious cargo calls instead of choosing where to sell (`orders.js`).

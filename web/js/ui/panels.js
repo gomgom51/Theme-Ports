@@ -31,8 +31,8 @@ import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
 import { SHOWROOMS, BUILD_STAGES } from './showroompx.js';
 import { yardBrand, yardChip, yardPlaque, yardRibbon } from './yards.js';
-import { shipStats, radarSVG, AXES } from './radar.js';
-import { rolesEl } from './shiproles.js';
+import { shipStats, radarSVG } from './radar.js';
+import { rolesEl, SHIP_ROLES, SINGLE_HULL } from './shiproles.js';
 import { LOGO_IDS, logoBadge } from './logos.js';
 import { flagEl } from './flags.js';
 import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
@@ -47,7 +47,7 @@ import { marketTrendTag } from './intel.js';
 import { seesTrends, creditBonus, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
 import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RESERVE_LOYALTY, imageFactor } from '../sim/clients.js';
-import { surveyTag, isStrict, listingRisk, lastShipWarn } from './risk.js';
+import { isStrict, listingRisk, lastShipWarn } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
@@ -55,8 +55,8 @@ import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
-import { listingLine, listingLogbook, listingRepairs } from './logbook.js';
-import { pro, but, risk, reasonsEl } from './tile.js';
+import { listingWear, listingLogbook, listingRepairs } from './logbook.js';
+import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
 import { adviseShips, adviceRibbon } from './firstgame.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO } from '../sim/victory.js';
@@ -303,11 +303,6 @@ function typeSpecs(T, ship = null) {
   return `${tonnes(dwt)} · ${num1(speed)} nœuds · ${num1(burn)} t/j · tirant d'eau ${num1(draft)} m · ${holds}`;
 }
 
-// Diagramme miniature d'une carte du courtier : la forme pour comparer, les notes au survol ;
-// un appui ouvre la grande fiche (radar lisible, comparaison).
-function miniRadar(stats, color, open) {
-  return h('button.card-radar', { title: AXES.map((a) => `${a.label} ${stats[a.id]}`).join(' · '), 'aria-label': 'Voir la fiche du navire', onclick: open, html: radarSVG(stats, { color, size: 78, labels: false }) });
-}
 // Séries à superposer au radar de la fiche : le même modèle neuf (navire d'occasion), puis vos navires.
 function compareSets(app, typeId, used) {
   const { state } = app;
@@ -427,6 +422,27 @@ function firstShips(app, list, { pick, three }) {
   ]);
 }
 
+// Une annonce en trois raisons (ui/tile.js) : le meilleur atout du modèle, son défaut, puis tout ce qu'il faudra payer ou
+// craindre (règle n° 1 : un risque n'est jamais écarté, même s'il fait une ligne de plus).
+function listingReasons(app, l, look) {
+  const { state } = app, R = SHIP_ROLES[l.type], V = listingVisit(state, l), W = listingWear(state, l), danger = listingRisk(state, look);
+  const due = date(V.fake.surveyDue, true), fee = money(surveyEstimate(state, V.fake).cost);
+  return [
+    pro(R.pros[0]), but(R.cons[0]),
+    V.soon ? risk('📋', V.refit ? `Grande refonte avant le ${due} : ≈ ${fee}` : `Inspection obligatoire avant le ${due} : ≈ ${fee}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
+    danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
+      : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
+    SHIP_TYPES[l.type].singleHull ? risk('⚠', 'Simple coque : amendes dans les ports exigeants', SINGLE_HULL) : null,
+    W.cost > 0 ? risk('🔧', W.serious ? `Avaries graves à réparer : ≈ ${money(W.cost)}` : `Réparations à prévoir : ≈ ${money(W.cost)}`, 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.') : null,
+  ];
+}
+// Trop cher : la somme qui manque en une ligne, et la part déjà couverte par la trésorerie et le crédit.
+function shortLock(app, price) {
+  const q = act.buyingPower(app.state, app.company(), price), profit = bookTotal(app.company().lastMonth), months = profit > 0 ? Math.ceil(q.short / profit) : 0;
+  const have = 100 * (price - q.short) / price, near = have >= 60; // la jauge seulement quand c'est à portée de quelques voyages
+  return lockEl(`Il manque ${money(q.short)}, crédit compris`, { have: near ? have : null, need: near ? 100 : null, icon: null, hint: months && months <= 24 ? `≈ ${months} mois de bénéfices comme le dernier.` : null });
+}
+
 function usedTab(app) {
   const { state, ctx } = app;
   const company = app.company();
@@ -466,7 +482,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingLogbook(state, l), p.note?.cloneNode(true)]), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l), p.note?.cloneNode(true)]), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -477,18 +493,14 @@ function usedTab(app) {
           h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` }), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
           // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre.
           brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted),
-          h('div.card-sub', typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null)),
-          h('div.card-sub', [`${num1(l.age)} ans · état `, h('b', pct(l.condition)), ` · à ${portName(l.port)}`, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
-          h('div.card-sub', [surveyTag(state, look), listingLine(state, l)]),
-          listingSurvey(state, l),
-          bar(l.condition / 100, { good: 0.7, warn: 0.45 }),
-          p.why,
-          // Atouts et défauts : dans la fenêtre d'inspection seulement (choix du propriétaire, liste plus légère).
+          reasonsEl(listingReasons(app, l, look), 3),
+          h('div.card-facts', { title: typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null) }, [`${num(Math.round(l.age))} ans · état ${pct(l.condition)} · ${tonnes(T.dwt)} · à ${portName(l.port)}`, l.port === company.homePort ? ' ' : null, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
+          p.ok ? p.why : null,
+          p.ok ? null : shortLock(app, l.price),
         ]),
         h('div.card-side', [
-          miniRadar(shipStats(l.type, { condition: l.condition, age: l.age }), look.color, buy),
-          h('div.price', money(l.price)),
-          resaleEl(resale),
+          h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(l.price)),
+          listingRepairs(state, l) > 0 ? h('div.keep', { title: 'Le prix, plus les réparations à prévoir.' }, [h('span', 'remis en état ≈'), ' ', h('b', money(l.price + listingRepairs(state, l)))]) : null,
           h('button.btn.primary.small', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, p.label),
         ]),
       ]);
@@ -527,14 +539,13 @@ function newTab(app) {
       h('button.card-art', { title: 'Inspecter', 'aria-label': `Inspecter : ${T.name}`, onclick: order, html: shipMarkup(id, { ...look, slot: 'card' }) }),
       h('div.card-main', [
         h('div.card-title', [T.name, typePick(state, 'span.tag', T.category, id, { gen, key: 'neuf' })]),
-        h('div.card-sub', T.blurb),
-        h('div.card-sub.muted', typeSpecs(T, model)),
-        p.why,
+        reasonsEl(((R) => [...R.pros.slice(0, 2).map((x) => pro(x)), but(R.cons[0])])(SHIP_ROLES[id]), 3),
+        h('div.card-facts', { title: `${T.blurb}\n${typeSpecs(T, model)}` }, `${tonnes(T.dwt)} · ${num1(T.speed)} nœuds · livré en ${act.buildDays(state, company, yard)} jours`),
+        p.ok ? p.why : null,
+        p.ok ? null : shortLock(app, price),
       ]),
       h('div.card-side', [
-        miniRadar(shipStats(id), company.color, order),
-        h('div.price', money(price)),
-        resaleEl(resale),
+        h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(price)),
         h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: order }, p.label),
       ]),
     ]));

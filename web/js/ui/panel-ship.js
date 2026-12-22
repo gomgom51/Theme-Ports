@@ -35,7 +35,7 @@ import { portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION_VIRTUE } from '../sim/shady.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
-import { briscardCard, destPayInfo, crewPic, trendTag, hasFlair, feelsTrend, repairTipCard, fuelTipLine } from './intel.js';
+import { briscardCard, destPayInfo, crewPic, trendTag, trendReason, hasFlair, feelsTrend, repairTipCard, fuelTipLine } from './intel.js';
 import { fuelAdvice, repairAdvice } from '../sim/advice.js';
 import { isSeasonal, iceRisk, forecastText, escortText, iceClass } from '../sim/ice.js';
 import { darkLines, seizedDialog, boardCard, vendettaAsk } from './dark.js';
@@ -767,11 +767,10 @@ function tradeTab(app, ship) {
     const tender = (g === focusGood && openTenders.find((t) => t.port === focus.to)) || openTenders[0]; // celui pour lequel on l'a préparé d'abord
     box.append(h(g === focusGood ? 'div.card.highlight' : 'div.card', [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
-        h('div.card-sub', `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t`),
+        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
-        dests.length ? h('div.card-sub', ['Meilleure destination : ', h('b', portName(dests[0].p)), isEmbargoed(dests[0].p) ? ' ' : null, isEmbargoed(dests[0].p) ? EMBARGO_TAG() : null, dests[0].tender ? ' 📣' : null, ` (${money(dests[0].unit)}/t, ${days(dests[0].est.totalDays)}) → `, h('b', { class: dests[0].net >= 0 ? 'pos' : 'neg' }, `${money(dests[0].net, true)} pour ${tonnes(dests[0].qty)}`), ...trendAfter(state, ship, dests[0].p, g, dests[0].qty, dests[0].est.totalDays)]) : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
+        dests.length ? null : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
         full >= 100 && dests.length ? tradeSlider(app, ship, g, full, dests) : null,
         full < 100 ? h('div.card-why', 'Stock épuisé, revenez plus tard.') : null,
       ]),
@@ -791,6 +790,7 @@ function dubiousBuyCard(app, ship, l, hold) {
   const handling = qty * (eco.HANDLING_COST[hold] || 0);
   const price = (papers) => Math.round(qty * l.unit * (papers ? 1 + DUBIOUS.papers : 1) + handling);
   const crewLv = ship.crew || 0;
+  const market = eco.buyPrice(state, l.port, l.good), under = Math.max(0, Math.round((1 - l.unit / market) * 100));
   const buy = async (papers) => {
     const text = papers
       ? `${tonnes(qty)} de ${G.name.toLowerCase()} pour ${money(price(true))}, avec des papiers réécrits : vendables partout, mais hors des ports louches la douane peut découvrir la fraude.`
@@ -801,12 +801,15 @@ function dubiousBuyCard(app, ship, l, hold) {
   const btn = (papers, label) => h('button.btn.small', { disabled: price(papers) > company.cash || qty < 100, title: price(papers) > company.cash ? `Payé comptant : il faut ${money(price(papers))} en caisse.` : null, onclick: () => buy(papers) }, `${label} · ${money(price(papers))}`);
   return h('div.card.dubious-lot', [
     h('div.card-main', [
-      h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `${money(l.unit)}/t`), h('span.tag.warn', '🕴 lot louche')]),
-      h('div.card-sub', `À ${portName(l.port)}, ${dubiousStory(l)} : ${tonnes(l.left)} sous le cours (${money(eco.buyPrice(state, l.port, l.good))}/t), jusqu'au ${date(l.until, true)}.`),
-      h('div.card-sub', '• Tel quel : ne se revend que dans un port louche.'),
-      h('div.card-sub', { title: 'Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.' }, `• Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout ; douane hors ports louches : ${riskWords(DUBIOUS.check * 0.08, crewLv)} à ${riskWords(DUBIOUS.check * 0.35, crewLv)}.`),
-      h('div.card-why', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}.`),
-      price(false) > company.cash ? h('div.card-why', `Payé comptant : il faut ${money(price(false))} en caisse.`) : null,
+      h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `acheté ${money(l.unit)}/t`), h('span.tag.warn', '🕴 lot louche')]),
+      reasonsEl([
+        pro(`${under} % sous le cours`, `Cours ici : ${money(market)}/t.`),
+        risk('–', 'Tel quel : ne se revend que dans un port louche'),
+        risk('–', `Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, risque à la douane ${riskWords(DUBIOUS.check * 0.08, crewLv)} à ${riskWords(DUBIOUS.check * 0.35, crewLv)}`, 'Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.'),
+        risk('⚠', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}`),
+      ]),
+      h('div.card-facts', { title: `À ${portName(l.port)}, ${dubiousStory(l)}.` }, `${tonnes(l.left)} à vendre · jusqu'au ${date(l.until, true)}`),
+      price(false) > company.cash ? lockEl(`Il manque ${money(price(false) - company.cash)} (payé comptant)`) : null,
     ]),
     h('div.card-side', [btn(false, 'Tel quel'), btn(true, 'Papiers réécrits')]),
   ]);
@@ -864,18 +867,24 @@ function tradeSlider(app, ship, g, full, dests) {
   const zones = `linear-gradient(90deg, var(--good) 0 ${a}%, var(--warn) ${a}% ${b}%, var(--navy-2) ${b}% ${c}%, var(--line) ${c}% 100%)`;
   const input = h('input.range.trade-range', { type: 'range', min: 100, max: full, step: 100, value: q, 'aria-label': 'Quantité à acheter' });
   input.style.setProperty('--zones', zones);
-  const qtyOut = h('b'), costOut = h('span.muted'), bestOut = h('div.card-sub'), why = h('div.card-why');
-  const buyBtn = h('button.btn.small.primary', { onclick: () => { memo[key] = q; buyDialog(app, ship, g, q, dests.map((d) => atQty(d, q)).sort((x, y) => y.net - x.net)); } });
+  const qtyOut = h('b'), costOut = h('span.muted'), route = h('div'), whys = h('div'), sum = h('div.price'), forQty = h('div.keep'), day = h('div.keep-day'), why = h('div');
+  const buyBtn = h('button.btn.small.primary', { onclick: () => { memo[key] = q; buyDialog(app, ship, g, q, dests.map((d) => atQty(d, q)).sort((x, y) => y.net - x.net)); } }, 'Acheter');
   const show = () => {
-    const c0 = cost(q), d = best(q);
-    qtyOut.textContent = tonnes(q);
-    costOut.textContent = money(c0);
-    bestOut.replaceChildren(...[h('span', 'Meilleure destination :'), ' ', h('b', portName(d.p)), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null, d.tender ? ' 📣' : null, ` (${money(d.unit)}/t, ${days(d.est.totalDays)}) → `,
-      h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)), ' ', h('span.muted', `(${money(d.net / Math.max(1, d.est.totalDays), true)}/j)`), ...trendAfter(state, ship, d.p, g, q, d.est.totalDays)].filter(Boolean));
-    buyBtn.textContent = `Acheter · ${tonnes(q)}`;
+    const c0 = cost(q), d = best(q), up = Math.round((d.unit / (c0 / q) - 1) * 100), sea = Math.round(d.est.totalDays);
+    qtyOut.textContent = tonnes(q); costOut.textContent = money(c0);
+    route.replaceChildren(routeChip(d.p, { from: ship.port, eta: state.t + d.est.totalDays * 24, estimate: true }));
+    whys.replaceChildren(reasonsEl([
+      up >= 0 ? pro(`Se vend ${up} % plus cher là-bas`, `${money(d.unit)}/t au cours d'aujourd'hui.`) : but('Se vend moins cher là-bas', `${money(d.unit)}/t au cours d'aujourd'hui.`),
+      d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
+      trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
+      isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
+      OIL_GOODS.includes(g) ? but('Pétrole : votre vertu baisse un peu') : null,
+    ], 3) || '');
+    sum.className = `price ${d.net >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.net, true);
+    forQty.replaceChildren(h('span', d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée'));
+    day.textContent = `${money(d.net / Math.max(1, d.est.totalDays), true)}/j`;
     buyBtn.disabled = q > bankMax;
-    why.textContent = q > bankMax ? 'Au-delà de vos moyens (trésorerie, prêt sur cargaison ou banque) : réduisez la quantité.' : '';
-    why.hidden = q <= bankMax;
+    why.replaceChildren(q > bankMax ? lockEl(`Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
   };
   let frame = 0;
   input.addEventListener('input', () => { q = clampQ(+input.value); if (!frame) frame = requestAnimationFrame(() => { frame = 0; show(); }); });
@@ -886,7 +895,7 @@ function tradeSlider(app, ship, g, full, dests) {
   // (actions.launch), une cale prise au « Max comptant » pouvait laisser le navire sans de quoi partir. Le plein ici,
   // puis le curseur sur ce que la caisse paie encore comptant.
   const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= left), full, (v) => { memo[key] = clampQ(v); });
-  return h('div.trade-qty', [
+  return h('div.trade-tile', [h('div.card-main', [route, whys]), h('div.card-side', [sum, forQty, day, buyBtn]), h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
     input,
     h('div.trade-zones', [
@@ -895,16 +904,14 @@ function tradeSlider(app, ship, g, full, dests) {
       bankMax > loanMax ? h('span.z-bank', 'emprunt bancaire') : null,
       bankMax < full ? h('span.z-out', 'hors de portée') : null,
     ]),
-    bestOut,
     h('div.chips', [
       cashMax >= 100 && cashMax < full ? h('button.chip', { onclick: () => jump(cashMax) }, `Max comptant · ${tonnes(cashMax)}`) : null,
       refuel,
       loanMax > cashMax && loanMax < full ? h('button.chip', { onclick: () => jump(loanMax) }, `Max avec prêt · ${tonnes(loanMax)}`) : null,
       h('button.chip', { onclick: () => jump(full) }, `Cale pleine · ${tonnes(full)}`),
-      buyBtn,
     ]),
     why,
-  ]);
+  ])]);
 }
 
 // « ⛽ Plein + max comptant » d'une marchandise du négoce : soutes (ou batterie) remplies ici au comptant, au prix du
@@ -1326,10 +1333,11 @@ function yardTab(app, ship) {
       gearPic(id),
       h('div.card-main', [
         h('div.card-title', `${E.icon} ${E.name}`),
-        h('div.card-sub', E.blurb),
-        w.steps ? h('div.card-sub.gear-worth', { title: w.title || null }, [gradeEl(w.steps, { title: w.title || w.words }), ' ', h('span', w.words)])
-          : w.for ? h('div.card-sub.gear-worth', h('span.muted', w.for)) : null,
-        h('div.card-sub.muted', `${Math.max(1, Math.round(E.hours / 24))} j d'installation`),
+        reasonsEl([
+          pro(E.brief, E.blurb),
+          w.steps ? (w.steps >= 2 ? pro(w.words, w.title) : but(w.words, w.title)) : w.for ? pro(w.for) : null,
+          but(Math.round(E.hours / 24) > 1 ? `${Math.round(E.hours / 24)} jours au chantier` : '1 jour au chantier'),
+        ], 3),
         why && price > company.cash && P?.repair ? h('div.card-sub.warn-text', why) : null, // le reste est dit une fois, au-dessus
       ]),
       h('div.card-side', [h('div.price', money(price)), h('button.btn.small', { disabled: !!why, title: why, onclick: () => app.act(() => installEquipment(state, ship.id, id), { sound: 'pay' }) }, queue.length ? 'Ajouter à la file' : 'Installer')]),

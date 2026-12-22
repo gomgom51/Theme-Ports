@@ -1097,8 +1097,6 @@ html.no-motion .sal-reveal { animation: none; }
 .sal-bye b { font-family: var(--stencil); font-size: 42px; letter-spacing: 0.06em; }
 .sal-bye span { font-size: 16px; opacity: 0.85; }
 .card-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
-.card-radar { line-height: 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: var(--cursor-click, pointer); }
-.card-radar:hover, .card-radar:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 /* Atouts et défauts d'un navire (courtier, fiche) : deux colonnes, + en vert, − en rouge. */
 .ship-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-top: 6px; font-size: 12.5px; line-height: 1.35; }
 .ship-roles ul { list-style: none; margin: 0; padding: 0; }
@@ -2249,20 +2247,13 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
-/* Aucun de vos navires ne peut s'en charger : le contenu grisé, la carte (et sa couleur de sorte) reste. */
-.opp.unreach .opp-main { opacity: 0.5; filter: grayscale(1); }
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.opp-head { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opp-head { font-size: 13.5px; }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
-.opp-body, .opp-until, .opp-ships, .opp-from { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.opp-ships { color: var(--ink-2); }
-.opp-from { display: flex; align-items: center; gap: 4px; }
+.opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
 .opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
-.opp-commits { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12.5px; }
-.opp-early { font-size: 12.5px; }
-.opp-commit { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .opp-logo { line-height: 0; display: inline-block; }
 .opp-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 4px; }
 .opp-side .btn.small { padding: 3px 10px; }
@@ -3195,3 +3186,26 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .une-curve .other { stroke-width: 2; opacity: 0.55; }
 .une-curve .halo { stroke: #f7f1e3; stroke-width: 7.5; }
 .une-curve .me { stroke-width: 3.8; }
+
+/* Tuiles claires (ui/tile.js) hors des contrats : courtier, navires neufs, négoce, équipements, opportunités */
+.why-row > span:last-child, .lock-why, .card-facts { text-wrap: pretty; }
+/* « Emprunter 470 k$ et acheter » sur deux lignes : la place va aux raisons */
+.card.with-art .card-side .btn { white-space: normal; max-width: 154px; }
+/* Hors de vos moyens : la carte pâlit, sauf la ligne 🔒 qui dit ce qui manque */
+.card.disabled:has(.lock) { opacity: 1; }
+.card.disabled:has(.lock) :is(.card-art, .card-title, .bk-taste, .why-list, .card-facts, .card-side) { opacity: 0.55; }
+.card-facts { font-size: 13px; color: var(--muted); margin-top: 7px; }
+.card-main > .lock { flex: none; margin-top: 8px; }
+.trade-tile { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.trade-tile .card-main { flex: 1; min-width: 0; }
+.trade-tile .card-side { justify-content: flex-start; }
+.trade-tile .trade-qty { flex: 1 0 100%; margin-top: 4px; }
+.price.pos { color: var(--good); } .price.neg { color: var(--red); }
+.opp .opp-side { justify-content: flex-start; align-items: flex-end; min-width: 108px; }
+.opp .price { font-size: 17px; }
+.opp .why-list { font-size: 13px; margin-top: 4px; gap: 2px; }
+.opp .why-sign { width: 19px; }
+.opp .lock { flex: none; margin-top: 4px; } .opp .lock-why { font-size: 13px; }
+.opp .keep { font-size: 12px; margin-top: -3px; white-space: nowrap; }
+.opp .card-facts { font-size: 12.5px; margin-top: 4px; }
+.opp .opp-side .btn { margin-top: auto; }

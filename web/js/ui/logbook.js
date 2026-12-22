@@ -310,15 +310,9 @@ export function openLogbook(app, ship, tip = null) {
 // ---------- Courtier et enchères : le carnet passe avec le navire ----------
 // Tout réparer dans un grand chantier, aux cours d'aujourd'hui.
 export const listingRepairs = (state, l) => listingDefects(l, state.t).reduce((a, e) => a + DEFECT.pts[e.s] * pointCost(SHIP_TYPES[l.type], DEFECT.depth[e.s]), 0) * REPAIR_FACTOR[3] * repairIndex(state);
-// La ligne de la carte : le nombre d'avaries et ce que coûterait de tout réparer.
-export function listingLine(state, l) {
-  const list = listingDefects(l, state.t);
-  if (!list.length) return null;
-  const cost = listingRepairs(state, l);
-  const serious = list.filter((e) => e.s === 1).length, n = list.length;
-  const title = 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.';
-  if (serious) return h('span.muted', { title }, n > 1 ? ` · ${n} avaries dont ${serious} graves · réparations ≈ ${money(cost)}` : ` · 1 avarie grave · réparations ≈ ${money(cost)}`);
-  return h('span.muted', { title }, n > 1 ? ` · ${n} avaries mineures · réparations ≈ ${money(cost)}` : ` · 1 avarie mineure · réparations ≈ ${money(cost)}`);
+// Pour la carte (panels.js listingReasons) : le nombre d'avaries graves et ce que coûterait de tout réparer.
+export function listingWear(state, l) {
+  return { serious: listingDefects(l, state.t).filter((e) => e.s === 1).length, cost: listingRepairs(state, l) };
 }
 // La liste, en lecture seule, pour la fenêtre d'inspection : partie par partie, la gravité, le nom, les effets.
 export function listingLogbook(state, l) {

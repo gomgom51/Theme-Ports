@@ -140,11 +140,18 @@ generation can take it, and « navire AAAA+ » if it can't. A future good that h
 take moves up to the main list, marked « sous contrat ». A click elsewhere, Échap or scrolling the list closes the menu.
 It follows the panel's refreshes (`data-cargo-key`).
 
-Each card (used and new) and each ship sheet (Appareiller tab, `shipDetails`) lists the model's pros (+) and cons (−) as scales, no figures
+**Cards are clear tiles** (owner's pick « Build all five », 2026-12-22, `ui/tile.js`). Used (`listingReasons`): the model's best
+pro and its con, then every cost or danger, never dropped (rule 1): inspection or refit due within a year with its estimate,
+incident risk from « élevé » up or « trop usé pour être assuré », single hull, repairs (`listingWear`); under the price, the
+price once repaired; age, condition, tonnage and port in one grey line, specs on its hover, resale on the price's hover. New: two pros, one
+con, tonnage, speed, delivery. Too dear: the card fades and one 🔒 line says the sum missing « crédit compris » (`shortLock`), with
+a gauge from 60 % of the price and, when last month made a profit, how many such months are missing.
+
+Each ship sheet (inspection window, Appareiller tab, `shipDetails`) lists the model's pros (+) and cons (−) as scales, no figures
 (`SHIP_ROLES`); every graded scale in the game (discretion, shipper loyalty, crew skill ranks) uses the same
 rising-bars icon (`ui/grade.js`), plus lines built from the data so they stay true: ship cranes, single hull (until a reinforced
 hull is fitted), transponder included, hull discretion level ≥ 3, and "over twenty years" on old used listings.
-The mini radar is a button opening the big sheet (pros/cons in view; labelled radar, comparison chips and specs folded
+The picture is a button opening the big sheet (pros/cons in view, surveyor's dates and logbook of a used ship; labelled radar, comparison chips and specs folded
 under « Caractéristiques »), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
@@ -450,7 +457,7 @@ Under each column, the gear that helps that part, in green (`benefits`: double h
 rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer chips: 🏛 / Graves / Tout cocher / Décocher,
 « État après : N % », and « Réparer N avaries · cost · time ». Entretien crew pre-tick the 🏛, serious and soon-worse
 defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
-(`listingLogbook`); broker cards give the count and repair estimate (`listingLine`). The fuel pump (`ui/pump.js`) pops up from
+(`listingLogbook`); broker cards say whether defects are serious and the repair estimate (`listingWear`). The fuel pump (`ui/pump.js`) pops up from
 the fuel tile in port (`openPump`); in Escale it is the slim pump (tank, one-row display, fill chips, one advice line).
 The Trade tab fills the tank too, before a purchase (« ⛽ Plein + max comptant », [06](06-trade-tenders-finance.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
@@ -481,7 +488,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   bring the reminder back as unread. Automation (rivals, regular line, captain) heads for a yard `SURVEY.sail` 30 days
   ahead; a header one-liner on the ship sheet, the date under Age on the sheet, a
   "Inspection au chantier" / "Grande refonte" section in the Chantier tab (date, estimate, buttons when open; the alert opens that tab), and the next
-  date and estimate on every broker card (orange under a year).
+  date and estimate on a broker card when due within a year (always in its inspection window).
 - **Overdue**: shippers refuse the ship: `checkContract` returns `LATE_SURVEY` and `buyCargo` refuses (no contracts, no
   trade, no bargain lots). Signed contracts and cargo already on board are honoured; the ship can sail empty to a yard.
   Gangs do not care: parcels, dubious lots and dark jobs stay open (grey trade).
@@ -706,8 +713,8 @@ generation steps, yearly progress, « Construit pour durer »; fitted equipment 
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
 formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`: Pirates, Vieux navires, Économie,
 Équipage, Discrétion, Pétroliers, Glaces): each card has its brass-framed pixel picture (`web/img/equipement/`,
-`gearPic`), its text, a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
-fuel price shown as 1–5 rising bars, or a « pour … » line where money is not the point), install days, price and
+`gearPic`), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
+fuel price, ✔ from 2 steps up, – below; or a « pour … » line where money is not the point), install days, price and
 Installer (greyed without a yard). Cards stay dashed (`.card.lacking`: "not installed").
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)

@@ -8,8 +8,8 @@ import { ORDER } from '../sim/order.js';
 import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
-import * as eco from '../sim/economy.js';
 import { h, dialog, confirmBox, money, numMax1 } from './dom.js';
+import { pro, but } from './tile.js';
 import { artForShip } from './shipart.js';
 import { logoBadge } from './logos.js';
 import { deedIcon } from './trophyart.js';
@@ -136,13 +136,13 @@ export function boatShowCard(app, o) {
   const { state } = app, cid = app.ui.activeCompany, S = o.s;
   const mine = entriesOf(state, cid);
   const ready = shipsOf(state, cid).filter((s) => !canEnter(state, s) && (reachT(state, app.ctx, s, S.port) ?? Infinity) <= S.t);
+  const left = Math.ceil((S.t - state.t) / D);
   return {
-    reach: ready.length > 0 || mine.length > 0,
     head: [h('span.opp-icon', '🚢'), h('b', `Salon naval · ${portName(S.port)}`)],
-    lines: [
-      h('div.opp-ships', mine.length ? `${mine.length} / ${SHOW.max} navires inscrits` : ready.length ? `${ready.length} navire${ready.length > 1 ? 's' : ''} à temps` : 'Aucun navire à temps'),
-      h('div.opp-until', [h('span', 'Le 1er janvier'), ' ', h('span.muted', `(${Math.max(0, Math.ceil((S.t - state.t) / D))} j)`), ' · ', h('span.pos', `💚 jusqu'à +${best()}`)]),
-    ],
+    sum: `💚 +${best()}`, sub: h('span', 'de vertu, au mieux'),
+    shut: ready.length || mine.length ? null : 'Aucun navire ne peut y être avant le 1er janvier',
+    reasons: [mine.length ? pro(`${mine.length} / ${SHOW.max} navires inscrits`) : pro(ready.length > 1 ? `${ready.length} de vos navires y seront à temps` : 'Un de vos navires y sera à temps'), but('Un navire soigné brille, un navire usé déçoit')],
+    facts: left > 1 ? `Défilé le 1er janvier, dans ${left} jours` : 'Défilé demain, le 1er janvier',
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => boatShowDialog(app) }, mine.length ? 'Voir' : 'Inscrire')],
     more: [
       h('b', 'Défilé du salon naval'),

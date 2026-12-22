@@ -14,6 +14,7 @@ import { seesTrends } from '../sim/perks.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { h, money, tonnes, date, days, pctOf } from './dom.js';
 import { gradeEl } from './grade.js';
+import { pro, but } from './tile.js';
 
 const goodName = (g) => GOODS[g].name.toLowerCase();
 // Même tampon que l'onglet Négoce : commercer avec un pays sous embargo marque le navire (règle n° 1).
@@ -66,6 +67,13 @@ export function trendTag(state, ship, p, g, qty, nDays, words = false) {
   if (k === 'flat' && !words) return null; // rangée compacte : seules ▲ et ▼ s'affichent, « stable » se dit en toutes lettres
   const [icon, cls, text, title, record] = TREND[k];
   return h('span.tag.trend', { class: cls, title: hasFlair(ship) ? title : record }, words ? text : icon);
+}
+// La même tendance en une raison de tuile (carte du négoce, ui/tile.js) ; null quand rien ne la dit.
+const TREND_WHY = { up: 'Prix probablement plus haut à l\'arrivée', flat: 'Prix probablement stable d\'ici l\'arrivée', down: 'Prix probablement plus bas à l\'arrivée' };
+export function trendReason(state, ship, p, g, qty, nDays) {
+  if (!feelsTrend(state, ship) || !(qty > 0)) return null;
+  const k = sellTrend(state, p, g, qty, nDays, ship.id);
+  return k === 'fixed' ? null : (k === 'down' ? but : pro)(TREND_WHY[k], TREND[k][hasFlair(ship) ? 3 : 4]);
 }
 // Onglet Marchés : la tendance à un mois du cours de vente d'un port, pour le détenteur du record (▲ ▼, rien si stable).
 const MARKET_TREND = {
