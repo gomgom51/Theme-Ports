@@ -903,7 +903,10 @@ function handleNotes(notes) {
       if (n.step === 'start') {
         app.audio.play('bell');
         toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); partnerDialog(app, n.port); } });
-        popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await partnerDialog(app, n.port); });
+        const decide = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await partnerDialog(app, n.port); return true; };
+        // le film d'abord (le bar du quai, un billet rendu, le sourire), la fenêtre des trois sorties ensuite
+        if (scenes && SCENES.partner) playScene('partner', sceneOpts(n, { variant: PORTS[n.port]?.flag, title: 'Le partenariat', next: true }), decide);
+        else popup(decide);
       } else toast(prefixOf(n) + n.text, { kind: n.step === 'done' ? 'money' : 'warn', timeout: n.step === 'warn' ? 15000 : 10000, action: 'Voir', onAction: see });
       continue;
     }

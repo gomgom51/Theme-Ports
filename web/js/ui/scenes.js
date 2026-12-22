@@ -22,7 +22,7 @@ import { paintBrawl } from './brawlscene.js';
 import { paintVote, VOTE_LOOP } from './votescene.js';
 import { paintPact } from './pactscene.js';
 import { paintStowPlan, paintDropOff } from './dealplan.js';
-import { paintGangLevel, paintContacts } from './gangscenes.js';
+import { paintGangLevel, paintContacts, paintPartner } from './gangscenes.js';
 import { paintNewGood } from './goodscenes.js';
 import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
@@ -1722,6 +1722,8 @@ export const SCENES = {
   // ou perdue (« IR-down-3 »). Décor en gros blocs, l'étoile en pixels fins (toile ×3).
   contacts: { title: 'Vos contacts ont trouvé', mood: 'info', res: 3, crisp: true, loop: [4.6, 5.0], draw(g, t, o) { paintContacts(g, t, o); } },
   gangLevel: { title: 'La confiance du gang', mood: 'info', res: 3, crisp: true, loop: [3.6, 4.6], draw(g, t, o) { paintGangLevel(g, t, o); } },
+  // Le partenariat d'un gang (le racket) : le bar du quai, la table, un billet rendu, le sourire (variante : le pays).
+  partner: { title: 'Le partenariat', mood: 'bad', res: 3, crisp: true, loop: [10.9, 11.9], draw(g, t, o) { paintPartner(g, t, o); } },
   // La banque saisit un navire (découvert trop important). Gros plan : le banquier du bureau (tempes grises, lunettes,
   // moustache, cravate rouge) devant la coque du vrai navire, le dossier du navire en main, qu'il referme d'un coup sec.
   // Puis plan large : le navire, passé au gris neutre des annonces du courtier, s'éloigne sans vous ; l'équipage reste

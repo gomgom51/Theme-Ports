@@ -447,3 +447,127 @@ export function paintContacts(g, t, o = {}) {
   for (let i = 0; i < 4; i++) { const x = (i * 53 + t * 6) % W, y = 34 + i * 7 + Math.sin(t + i) * 2; R(g, Math.round(x), Math.round(y), 18, 1, 'rgba(200,190,200,0.07)'); }
   vignette(g, 'rgba(10,8,20,A)', 0.25);
 }
+
+// ---------- Le partenariat (sim/mafia.js PARTNER, le racket) : le gang prend tout le bénéfice de la vente et vous
+// « associe ». Sur le quai, l'homme au feutre et son homme emmènent votre capitaine dans le bar (c'est bien un travail,
+// demande du propriétaire 2026-12-22) ; sur la table de l'arrière-salle, il ramène tout le bénéfice de son côté et vous
+// rend UN billet du bout du doigt ; on finit sur son sourire, une dent en or. Le pays : celui du port. ----------
+const R_NAVY = '#1d2f55', R_CUFF = '#f4f4f4', R_SKIN = '#e8b98f'; // votre capitaine
+const R_COAT = '#2b2b30', R_BCUFF = '#e8e2d0', R_BSKIN = '#c99a74'; // l'homme au feutre
+const R_NOTE = '#6f9f5a', R_NOTE_D = '#3f6f3a', R_NOTE_L = '#a8d090';
+// La maison du quai, à droite : un bar de nuit, mur sombre, fenêtres jaunes, lanterne ambre (le signe du gang) au-dessus
+// de la porte ; open : 0..1 la porte ouverte.
+const R_DOOR = 168;
+function racketBar(g, T, open) {
+  R(g, 146, 38, 54, 61, '#241e2a'); R(g, 144, 34, 58, 5, '#16121a'); for (let y = 44; y < 99; y += 6) R(g, 146, y, 54, 1, '#2c2532');
+  R(g, 152, 50, 10, 12, T.lamp); R(g, 156, 50, 1, 12, '#241e2a'); R(g, 152, 55, 10, 1, '#241e2a'); // les fenêtres
+  R(g, 186, 50, 10, 12, T.lamp); R(g, 190, 50, 1, 12, '#241e2a');
+  R(g, R_DOOR - 1, 70, 14, 1, '#16121a'); R(g, R_DOOR, 71, 12, 28, '#ffd27a'); disc(g, R_DOOR + 6, 85, 10, 'rgba(255,210,122,0.10)');
+  const w = Math.round(12 * (1 - open)); if (w > 0) { R(g, R_DOOR, 71, w, 28, '#4a3020'); R(g, R_DOOR + w - 2, 85, 1, 1, '#c9a24a'); } // la porte, sa poignée
+  R(g, R_DOOR + 5, 64, 2, 2, '#1a1410'); R(g, R_DOOR + 4, 66, 4, 3, AMBER); disc(g, R_DOOR + 6, 67, 6, 'rgba(217,154,43,0.18)'); // la lanterne ambre
+}
+// Le plan large d'entrée : le patron et son homme arrivent ; la porte du bar s'ouvre ; tous entrent ; elle se ferme.
+function racketEnter(g, t, T, o) {
+  quay(g, t, T, o);
+  const op = t < 1.6 ? 0 : t < 3.2 ? ease(clamp01((t - 1.6) / 0.3)) : 1 - ease(clamp01((t - 3.2) / 0.3));
+  racketBar(g, T, op);
+  g.save(); g.scale(3, 3);
+  const door = R_DOOR / 3 + 1; // l'entrée, en pas du quai
+  const a = ease(clamp01((t - 0.2) / 1.0)), step = (k) => (k > 0 && k < 1 ? Math.floor(t * 5) % 2 : 0);
+  const b = ease(clamp01((t - 1.7) / 1.4)); // tout le monde marche vers la porte
+  const cap = 14 + (door - 14) * b, bx = (56 - 34 * a) + (door - 22) * clamp01(b * 1.6), gx = (64 - 34 * a) + (door - 30) * clamp01(b * 1.2);
+  if (bx < door - 0.5) boss(g, Math.round(bx), 26, step(a) || step(b), t);
+  if (cap < door - 0.5) person(g, Math.round(cap), 26, R_NAVY, { hat: R_CUFF, step: step(b) });
+  if (gx < door - 0.5) goon(g, Math.round(gx), 25, step(a) || step(b));
+  g.restore();
+  if (T.snow) snowfall(g, t);
+}
+// Un billet vu de dessus (14 × 8) : cadre sombre, ovale clair.
+function racketNote(g, x, y, w = 14, h = 8) {
+  x = Math.round(x); y = Math.round(y);
+  R(g, x, y, w, h, R_NOTE); R(g, x, y, w, 1, R_NOTE_L); R(g, x, y + h - 1, w, 1, R_NOTE_D); R(g, x + w - 1, y, 1, h, R_NOTE_D);
+  disc(g, x + w / 2, y + h / 2, Math.min(w, h) / 3, R_NOTE_L); R(g, x + 2, y + 2, 2, h - 4, R_NOTE_D);
+}
+function racketDark(g) {
+  R(g, 0, 0, W, H, '#17141f');
+  for (const [x, y, r] of [[30, 26, 14], [150, 18, 10], [178, 70, 16], [70, 90, 12]]) disc(g, x, y, r, 'rgba(255,210,122,0.10)');
+}
+const racketBars = (g) => { R(g, 0, 0, W, 6, '#000'); R(g, 0, H - 6, W, 6, '#000'); };
+// Le visage : le feutre à ruban ambre, l'ombre du bord, et le sourire qui s'ouvre, une dent en or.
+function racketGrin(g, t) {
+  racketDark(g);
+  const s = ease(clamp01((t - 0.3) / 0.8)), tip = t > 1.4 ? ease(clamp01((t - 1.4) / 0.3)) * (1 - ease(clamp01((t - 1.9) / 0.3))) : 0;
+  const hy = -Math.round(tip * 3);
+  R(g, 58, 78, 84, 34, R_COAT); R(g, 86, 74, 28, 8, R_BCUFF); R(g, 96, 80, 8, 20, '#1b1b1f'); // le manteau, l'écharpe claire
+  R(g, 82, 34, 36, 44, R_BSKIN); R(g, 80, 46, 2, 10, R_BSKIN); R(g, 118, 46, 2, 10, R_BSKIN); // le visage, les oreilles
+  R(g, 82, 34, 36, 10, '#7a5a42'); // l'ombre du bord
+  R(g, 82, 44, 36, 1, '#9a7050'); R(g, 88, 39, 7, 1, '#2a1a12'); R(g, 105, 39, 7, 1, '#2a1a12'); // les sourcils
+  R(g, 89, 41, 5, 2, '#1a1a1a'); R(g, 106, 41, 5, 2, '#1a1a1a'); R(g, 90, 41, 1, 1, '#d9c0a0'); R(g, 107, 41, 1, 1, '#d9c0a0'); // les yeux plissés, dans l'ombre
+  for (let i = 0; i < 40; i++) R(g, 84 + (i * 7) % 32, 64 + (i * 3) % 13, 1, 1, '#a87a58'); // la barbe de trois jours
+  R(g, 98, 46, 4, 10, '#b5865e'); // le nez
+  const mw = Math.round(14 + 8 * s), mx = 100 - mw / 2;
+  R(g, mx, 62, mw, 1, '#5a2a1a'); R(g, mx - 1, 61, 2, 1, '#5a2a1a'); R(g, mx + mw - 1, 61, 2, 1, '#5a2a1a'); // la bouche, les coins qui montent
+  if (s > 0.4) { R(g, mx + 2, 63, mw - 4, 3, '#f0ead8'); R(g, mx + 2, 66, mw - 4, 1, '#5a2a1a'); R(g, mx + 4 + Math.round(mw / 2), 63, 3, 3, '#f2c94c'); } // les dents, une dent en or
+  if (s > 0.9 && Math.floor(t * 3) % 4 === 0) { R(g, mx + 7 + Math.round(mw / 2), 61, 1, 1, '#ffffff'); R(g, mx + 6 + Math.round(mw / 2), 60, 3, 1, 'rgba(255,255,255,0.4)'); }
+  // le feutre : calotte qui s'affine, pincée devant (le creux du dessus), bord relevé derrière, tombant devant
+  for (let r = 0; r < 20; r++) { const w = 44 + Math.round(r * 0.4); R(g, 100 - w / 2, 6 + r + hy, w, 1, '#111111'); }
+  R(g, 90, 4 + hy, 20, 2, '#111111'); R(g, 98, 6 + hy, 4, 7, '#26262a'); R(g, 84, 8 + hy, 3, 8, '#26262a'); R(g, 113, 8 + hy, 3, 8, '#26262a'); // le creux, les pinces
+  R(g, 77, 21 + hy, 46, 5, AMBER); R(g, 77, 25 + hy, 46, 1, '#a8701e'); // le ruban ambre
+  R(g, 62, 26 + hy, 76, 4, '#111111'); R(g, 58, 29 + hy, 6, 2, '#111111'); R(g, 136, 29 + hy, 6, 2, '#111111'); R(g, 74, 30 + hy, 52, 2, '#111111'); // le bord, qui plonge sur les yeux
+  if (tip > 0) { R(g, 124, 30 + hy, 12, 10, R_BSKIN); R(g, 132, 40 + hy, 10, 40, R_COAT); } // il touche le bord du feutre
+  racketBars(g);
+  vignette(g, 'rgba(10,8,20,A)', 0.25);
+}
+
+// Une main vue de dessus, posée à plat : la manche (du bord haut ou bas), le dos de la main, quatre doigts.
+function racketHand(g, x, y, dir, sleeve, cuff, skin) {
+  x = Math.round(x); y = Math.round(y);
+  if (dir > 0) { // depuis le bas, doigts vers le haut
+    R(g, x - 2, y + 12, 18, H - y, sleeve); R(g, x - 2, y + 11, 18, 2, cuff);
+    R(g, x, y + 2, 14, 10, skin); for (let i = 0; i < 4; i++) R(g, x + 1 + i * 3, y - 4 + (i === 0 || i === 3 ? 2 : 0), 2, 6, skin);
+    R(g, x + 14, y + 5, 4, 3, skin); // le pouce
+    for (let i = 0; i < 3; i++) R(g, x + 3 + i * 3, y + 2, 1, 1, '#b8865e'); // les jointures
+  } else { // depuis le haut, doigts vers le bas
+    R(g, x - 2, 0, 18, y - 1, sleeve); R(g, x - 2, y - 2, 18, 2, cuff); R(g, x + 6, y - 6, 3, 2, AMBER); // le bouton de manchette
+    R(g, x, y, 14, 10, skin); for (let i = 0; i < 4; i++) R(g, x + 1 + i * 3, y + 10, 2, 6 - (i === 0 || i === 3 ? 2 : 0), skin);
+    R(g, x - 4, y + 3, 4, 3, skin);
+    R(g, x + 12, y + 4, 3, 3, '#f2c94c'); // la chevalière
+  }
+}
+
+// La table de l'arrière-salle, vue de dessus, sous la lampe : le bénéfice en tas de billets froissés au milieu ; sa main
+// passe par-dessus, ramène tout de son côté, pousse UN billet jusqu'à vous du bout du doigt.
+function racketTable(g, t) {
+  R(g, 0, 0, W, H, '#120e14');
+  disc(g, 100, 56, 70, '#3a2618'); disc(g, 100, 56, 62, '#4a3020'); for (let y = 4; y < H; y += 9) R(g, 30, y, 140, 1, 'rgba(30,18,10,0.35)');
+  disc(g, 100, 56, 44, 'rgba(255,210,122,0.10)');
+  const reach = ease(clamp01((t - 0.8) / 0.6)), rake = ease(clamp01((t - 1.4) / 0.9));
+  const handY = Math.round(4 + 70 * reach - 66 * rake); // le bas de sa main qui racle
+  const heap = [[76, 46, 0], [90, 42, 1], [104, 48, 0], [118, 44, 1], [84, 58, 1], [100, 60, 0], [114, 56, 1], [94, 52, 0], [108, 38, 1]];
+  heap.forEach(([x, y, r], i) => {
+    const py = rake > 0 ? Math.max(6 + (i % 3) * 3, Math.min(y, handY - 22 + (i % 2) * 3)) : y;
+    if (r) racketNote(g, x, py, 10, 14); else racketNote(g, x, py, 14, 8); // des billets en vrac, de travers
+  });
+  // sa main gauche reste au bord ; sa main droite passe et racle (0.8-2.3)
+  racketHand(g, 40, 14, -1, R_COAT, R_BCUFF, R_BSKIN);
+  if (t > 0.8 && t < 2.4) { racketHand(g, 94, Math.max(14, handY - 16), -1, R_COAT, R_BCUFF, R_BSKIN); }
+  else racketHand(g, 150, 14, -1, R_COAT, R_BCUFF, R_BSKIN);
+  if (t > 2.4 && t < 3.3 && Math.floor(t * 6) % 2) racketNote(g, 92, 6, 14, 8); // il compte
+  // vos deux mains, à plat, vides
+  racketHand(g, 44, 86, 1, R_NAVY, R_CUFF, R_SKIN); racketHand(g, 142, 86, 1, R_NAVY, R_CUFF, R_SKIN);
+  // UN billet poussé du bout de l'index jusqu'à votre main
+  if (t > 3.4) {
+    const k = ease(clamp01((t - 3.4) / 1.4)), ny = Math.round(14 + 60 * k), nx = Math.round(98 - 52 * k);
+    racketNote(g, nx, ny, 14, 8);
+    if (k < 1) { R(g, nx + 5, ny - 10, 3, 11, R_BSKIN); R(g, nx + 1, ny - 20, 12, 10, R_BSKIN); R(g, nx - 1, 0, 16, Math.max(0, ny - 21), R_COAT); R(g, nx - 1, ny - 23, 16, 2, R_BCUFF); }
+    else if (Math.floor(t * 3) % 3 === 0) R(g, nx + 13, ny, 1, 1, '#ffffff');
+  }
+  vignette(g, 'rgba(10,8,20,A)', 0.35);
+}
+
+export function paintPartner(g, t, o = {}) {
+  const v = o.variant, flag = THEMES[v] ? v : 'IR', T = THEMES[flag], oo = { ...o, flag };
+  if (t < 3.6) racketEnter(g, t, T, oo);
+  else if (t < 8.6) racketTable(g, t - 3.6);
+  else racketGrin(g, t - 8.6);
+}
