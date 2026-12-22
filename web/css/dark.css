@@ -52,6 +52,15 @@
 /* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
 .co:not(.mine) { color: var(--co-light); }
 :is(.office-plate, .office-tag, .war-file) .co:not(.mine) { color: var(--co-ink); }
+/* La promesse aux actionnaires : le fond de la pastille sous la date et de sa carte (Bureau → Actionnaires). Ces variables
+   locales gardaient leur pastel de jour, sous un texte devenu crème (illisible, vu par le propriétaire le 2026-12-22). */
+.hud-pact { --pf: #1f5a3f; }
+.hud-pact.short { --pf: #6b4d17; }
+.hud-pact.broken { --pf: #7a302c; }
+.pact-track { --pb: #17342f; --pl: #2f6b50; }
+.pact-track.short { --pb: #37301f; --pl: #7c5d27; }
+.pact-track.broken { --pb: #3b262b; --pl: #83433f; }
+.pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
 .hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
 .tab.off { color: #71879b; }

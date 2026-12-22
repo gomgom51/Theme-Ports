@@ -119,8 +119,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
-  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) it has been
-  looked at once in dark mode. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
+  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
+  colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
+  on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there.
 - Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names, nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
