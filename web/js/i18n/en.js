@@ -1771,8 +1771,8 @@ export default {
   "L'équipage du {0} peut choisir une spécialité.": "The {0}'s crew can choose a specialty.",
   "Équipage ●": "Crew ●",
   "À chaque palier, choisissez une spécialité : {0} niveaux au plus par spécialité, {1} points en tout. L'équipage reste avec le navire (on change son niveau au port, onglet Escale).": "At each step, choose a specialty: {0} levels at most per specialty, {1} points in all. The crew stays with the ship (you change its level in port, Port call tab).",
-  "{0} jours de mer · prochain point à {1} jours": "{0} days at sea · next point at {1} days",
-  "{0} jours de mer · tous les points sont gagnés": "{0} days at sea · all points earned",
+  "{0} jours d'expérience · prochain point à {1}": "{0} days of experience · next point at {1}",
+  "{0} jours d'expérience · tous les points sont gagnés": "{0} days of experience · all points earned",
   "Un point à attribuer : choisissez une spécialité.": "One point to assign: choose a specialty.",
   "{0} points à attribuer : choisissez des spécialités.": "{0} points to assign: choose specialties.",
   "Niveau {0} sur {1}": "Level {0} of {1}",
@@ -8364,4 +8364,8 @@ export default {
   "Trois coups contre l'ordre des mers s'ouvrent sur la liste noire, avec ✮4 dans les {0} pays.": "Three moves against the order of the seas open once you are blacklisted with ✮4 in the {0} countries.",
   "Vous : sur la liste noire, ✮4 dans {0} pays.": "You: on the blacklist, ✮4 in {0} of them.",
   "Vous : pas encore sur la liste noire, ✮4 dans {0} pays.": "You: not yet on the blacklist, ✮4 in {0} of them.",
+  // Port nouveau : l'équipage gagne de l'expérience (sim/crew.js PORT_XP)
+  "L'équipage y gagne {0} jours d'expérience.": "The crew gains {0} days of experience there.",
+  "La première affaire de votre compagnie dans un port donne {0} jours d'expérience à l'équipage.": "Your company's first deal in a port gives the crew {0} days of experience.",
+  "Première affaire à {0} : {1} jours d'expérience pour l'équipage": "First deal in {0}: {1} days of experience for the crew",
 };

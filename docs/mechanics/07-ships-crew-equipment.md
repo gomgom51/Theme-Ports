@@ -554,6 +554,14 @@ A new crew starts at 0 XP, or with 2 points for a company with the deed « Écol
 XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill); with the IA de bord, two more at 1 050 and 1 320 days (`xpSteps`). XP stops at the
 ship's last step (`xpCap`). `crewMaxed` = the 6 base points earned (an automation gate and « École de la mer », never harder with the IA).
+**New port** (owner's pick 2026-12-22): the first deal the company makes in a port (contract signed or delivered, cargo
+bought or sold, parcel carried: `onPortDeal`, `sim/honours.js`, the moment that also gives trust and counts for « Toutes
+les escales ») gives `PORT_XP` 5 days of experience to the crew that makes it (`portXp`; flat, no learn rate, stops at
+`xpCap`). Once per port and per company, home port excluded, so 65 × 5 = 325 days at most in a game; ports that come with
+a buyout give nothing. The computer players get it too and do not chase it. A point earned that way in port sets
+`ship.crewUp`, and the next hour announces it like one earned at sea (`crewPoint` in `game.js`; no message if the player
+has already picked the skill). Shown in the hover of « ✚ nouveau port » (Set sail list), the hover of the skills line in the
+Équipage tab, and the ship's log; no pop-up. The Équipage tab counts « jours d'expérience », not days at sea.
 Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
 confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
 every order by hand. Player assigns; AI
@@ -777,3 +785,8 @@ above say how the code does it). Keep them up to date with the code like the res
   phase on every voyage, on top of the protection and hired guards, so the level never goes to waste. They replace the
   razor wire the crew used to put up, which pointed to an item gone since v0.043 and added nothing once the protection
   was fitted. Levels 1 (+0.6 per level) and 3 (insurers' bonus) unchanged. Not balance-tested.
+- New ports teach the crew (owner's pick 2026-12-22, « Yes, 5 days, once per company »): a player had assumed that
+  getting into a new port gave the crew experience. Turned down on the same card: 10 days, each crew's own first visits
+  (never ends, starts again with every ship bought and feeds « École de la mer »), and no bonus. Estimated from the eight
+  recorded v0.061 leaders' games, not measured in new ones: +17 % crew learning in year one, 4 % in year two, 1 % in year
+  three. Not balance-tested.

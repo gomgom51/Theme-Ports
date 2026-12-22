@@ -490,7 +490,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   if (p.error) return fail(p.error);
   const hold = eco.holdFor(ship.type, c.good);
   c.takenBy = ship.id;
-  onPortDeal(companyOf(state, ship), ship.port); // « Toutes les escales » : un contrat signé ici
+  onPortDeal(state, companyOf(state, ship), ship.port, ship); // « Toutes les escales » : un contrat signé ici
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
   if (c.charity?.leg) c.deadline = state.t + c.charity.leg; // aide d'urgence : le délai court à partir de la signature
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
@@ -614,7 +614,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   taintShip(state, ship, ship.port, q.total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat de ${num(qty)} t de ${GOODS[good].name.toLowerCase()} à ${portName(ship.port)} (${money(q.total)})`);
-  onPortDeal(companyOf(state, ship), ship.port); // « Toutes les escales » : une cargaison achetée ici
+  onPortDeal(state, companyOf(state, ship), ship.port, ship); // « Toutes les escales » : une cargaison achetée ici
   return { ok: true, qty, total: q.total, lot: q.lot };
 }
 
@@ -709,7 +709,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   }
   taintShip(state, ship, ship.port, q.net);
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value: q.net });
-  onPortDeal(company, ship.port); // « Toutes les escales » : une cargaison vendue ici
+  onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`

@@ -31,7 +31,8 @@ the moments follow the company at the helm.
 | `alerts` | first delivery, or an urgent alert at once | the bell |
 | `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue score |
 | `office` | second month, a debt or a negative balance | the office |
-| `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, crew, equipment, Fleet → Earnings and resale |
+| `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, equipment, Fleet → Earnings and resale |
+| `crew` | with `trade`, or the first crew point earned | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
 | `world` | third month | news, ports, order of the seas |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
