@@ -1,4 +1,4 @@
-// Cuit les portraits des dirigeants et des conseillers : chaque personne de people/ est peinte dans tous ses états (bouche,
+// Cuit les portraits des dirigeants, des conseillers et du courtier : chaque personne de people/ est peinte dans tous ses états (bouche,
 // paupières, sourcils, hochement, geste), puis rangée en calques dans web/js/ui/portraitdata.js. Le jeu ne fait que poser les
 // calques (ui/portraits.js) : la peinture prend 80 à 100 ms par état, bien trop pour parler à douze images par seconde.
 // Chaque combinaison est recomposée et comparée à la peinture directe : un écart d'un pixel arrête tout.
@@ -14,6 +14,7 @@ const TALK = ['close', 'half', 'open', 'oh'];
 const PEOPLE = {
   lucia: { mouths: TALK, lift: true }, hector: { mouths: TALK, lift: true }, akinyi: { mouths: TALK, lift: true }, zafir: { mouths: TALK, lift: true, hand: true },
   max: { mouths: TALK, lift: true, hand: true }, petruta: { mouths: [...TALK, 'bine'], lift: true }, grace: { mouths: TALK, lift: true }, leo: { mouths: TALK, lift: true }, viktor: { mouths: ['close', 'half', 'open'] },
+  augustin: { mouths: TALK, lift: true },
 };
 const EYES = [['half', 0], ['closed', 0], [undefined, 1], ['half', 1], ['closed', 1]];
 const eyesKey = (blink, lift) => `${blink || 'open'}${lift ? 'Up' : ''}`;

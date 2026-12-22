@@ -90,10 +90,11 @@ intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `cont
   (`purchase(…).ok`) and the listings of your alerts; « Tous » shows the whole list. The ship price index left the panel
   subtitle for the tooltip of the cash and credit line.
 - **The broker, Augustin Carène « le Sommelier »** (owner's pick 2026-12-13, cosmetic only: no price or rule depends on
-  him; `ui/broker.js`, portrait `ui/brokercast.js`). At the top of the Occasion and Vendre tabs: his 80 × 80 pixel bust in
+  him; `ui/broker.js`, portrait `tools/portraits/people/augustin.mjs`, repainted 2026-12-22 in the flat style of the other portraits). At the top of the Occasion and Vendre tabs: his 80 × 80 pixel bust in
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; a whole number of screen pixels per art
   pixel, `crispSide` in `scale.js`: 3 at 1080p, 4 at 1440p, so 320 screen pixels on the reference screen; owner's pick
-  2026-12-13, « il est si petit ! », twice the first size), his name, one line in a speech bubble, then beside the bust,
+  2026-12-13, « il est si petit ! », twice the first size; he says his line aloud, mouth, eyelids and brows moving like the advisors', when you reach him or when the
+  line changes, then rests; still with animations off), his name, one line in a speech bubble, then beside the bust,
   under the bubble, the tab's two hint lines (cash and credit, large-fleet costs) and on Occasion the filters (Abordables,
   Tous, 🔔 Alerte); the alert form opens under the desk. On each Occasion card (owner's picks 2026-12-13): the ship sits in a
   bottle lying on two wooden blocks on the card's paper (pale sky inside, putty sea, cork; `ui/bottlepx.js`, room `BOTTLE`

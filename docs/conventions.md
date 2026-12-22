@@ -87,12 +87,12 @@ Read the bullet for what you are changing before you start; a change to one of t
   made by `node tools/brand/render.mjs` (Playwright, not in CI) into `web/icon.svg`, `web/icons/` and `store/`
   (`store/README.md` says which file goes in which Steamworks slot). Ask the owner for direction before drawing new art.
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
-  version for its 3D feel and heavy shadows): leaders, advisors and company pictures share one style. 80 × 80 pixels in a
-  wooden frame, three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
+  version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
+  pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
   that says something about the person; no dithering, no cast shadow except under the chin. Everyone who speaks is animated.
   Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader »); Max shows the bracelet of his watch, not
-  its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. The ship broker
-  (`brokercast.js`) is the last portrait in the older style. How they are made: `docs/mechanics/01-architecture.md`.
+  its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
+  they are made: `docs/mechanics/01-architecture.md`.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.

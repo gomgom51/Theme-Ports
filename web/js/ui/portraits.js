@@ -1,4 +1,4 @@
-// Les portraits qui parlent : quatre dirigeants rivaux et cinq conseillers (choix du propriétaire, 2026-12-22 : à plat, trois
+// Les portraits qui parlent : quatre dirigeants rivaux, cinq conseillers et le courtier (choix du propriétaire, 2026-12-22 : à plat, trois
 // tons, un cerne, de trois quarts ; tous ouvrent la bouche, clignent des yeux et bougent). Ils sont peints dans
 // tools/portraits/ et rangés en calques dans portraitdata.js ; ici, on pose les calques et le cadre de bois.
 import { hash, hex } from './advisorkit.js';
@@ -49,10 +49,10 @@ function unpack(pal, code) {
 }
 const palettes = {};
 const paletteOf = (id) => palettes[id] ||= PORTRAITS[id].pal.match(/.{6}/g).map((c) => rgba(`#${c}`));
-// Le portrait encadré dans un état : { mouth : 'rest' | 'close' | 'half' | 'open' | 'oh' (et 'bine' pour Petruța), blink :
+// Le portrait dans un état, 80 × 80 : { mouth : 'rest' | 'close' | 'half' | 'open' | 'oh' (et 'bine' pour Petruța), blink :
 // 'half' | 'closed', lift : sourcils levés, dy : 1 = la tête baisse d'un pixel, gy : -1 = le geste (le téléphone de Max, le
 // faucon de Zafir) }. Ce qu'une personne n'a pas (les sourcils de Viktor) reste au repos.
-export function portraitImage(id, st = {}) {
+function pixelsOf(id, st) {
   const { at } = PORTRAITS[id], dy = st.dy ? 1 : 0, L = at[dy], blink = st.blink || 'open';
   const eyes = L.eyes[`${blink}${st.lift ? 'Up' : ''}`] ?? L.eyes[blink];
   const out = new Uint32Array(W * W);
@@ -61,5 +61,8 @@ export function portraitImage(id, st = {}) {
     const px = unpack(paletteOf(id), code);
     for (let i = 0; i < px.length; i++) if (px[i]) out[i] = px[i];
   }
-  return framed(out);
+  return out;
 }
+// Dans son cadre de bois (88 × 88), ou nu (80 × 80) pour qui a un autre cadre : le courtier et son laiton.
+export const portraitImage = (id, st = {}) => framed(pixelsOf(id, st));
+export const bareImage = (id, st = {}) => new ImageData(new Uint8ClampedArray(pixelsOf(id, st).buffer), W, W);

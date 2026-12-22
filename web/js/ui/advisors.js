@@ -4,8 +4,8 @@
 // propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
-// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait fixe,
-// leur nom, leur compagnie à la place de l'objectif.
+// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
+// lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { portraitImage, FRAMED } from './portraits.js';
 import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
@@ -120,9 +120,12 @@ function gesture(id, i, prog, quiet) {
   if (id === 'hector') { if (prog > 0.3 && prog < 0.38) st.dy = 1; if (prog > 0.6 && prog < 0.8) st.lift = 1; }
   if (id === 'akinyi') { if (prog > 0.08 && prog < 0.16) st.dy = 1; if (prog > 0.45 && prog < 0.65) st.lift = 1; }
   if (id === 'zafir') { if (prog > 0.1 && prog < 0.28) st.lift = 1; if (prog > 0.5 && prog < 0.7) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.8 && prog < 0.86) st.dy = 1; }
+  if (id === 'augustin') { if (prog > 0.06 && prog < 0.26) st.lift = 1; if (prog > 0.48 && prog < 0.56) st.dy = 1; if (prog > 0.72 && prog < 0.88) st.lift = 1; }
   return st;
 }
-function timeline(id, text) {
+// La parole image par image (FRAME_MS chacune) : combien de lettres sont écrites, dans quel état est le portrait. Le courtier
+// parle de la même façon (ui/broker.js).
+export function timeline(id, text) {
   const T = MOUTHS[id] || TALK, out = [];
   let n = 0, hold = 0, k = 0, shut = T.close, quiet = false;
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
@@ -148,7 +151,7 @@ function timeline(id, text) {
     return { chars: f.chars, st };
   });
 }
-const FRAME_MS = 80;
+export const FRAME_MS = 80;
 
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
