@@ -213,7 +213,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
   star there; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
   average value of the sales it saw counts, `min`). A racket within `again` 365 days of the last one asks `more` one load
   more each time (`last`, `n`). Three ways out (rule 2), in `partnerDialog` (`ui/mafia.js`, Mafia theme), opened by the
-  note `partner` step `start` and from the important notifications: run the loads (the last one raises the company one
+  note `partner` step `start` (after the film `partner`, `paintPartner` in `ui/gangscenes.js`: the fedora man takes your
+  captain into the quay bar, rakes the whole profit to his side and slides one note back, then grins; owner's picks
+  2026-12-22) and from the important notifications: run the loads (the last one raises the company one
   star with that gang, `partnerStar`, never above `starCap` ✮2; ✮1 gets its own line in `STAR_PERKS`), pay `owed` × the
   average profit of the sales it saw (`payOffPartner`, booked `discret`, no star), or refuse (`refusePartner`: the gang's
   grudge `grudgeDays` 365, the usual `DARK.grudgeSeize` 30 % seizure risk at each call there, `grudgeAt`). Loads not sold

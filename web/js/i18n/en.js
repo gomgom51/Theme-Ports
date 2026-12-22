@@ -1955,6 +1955,7 @@ export default {
   "Largage au large": "Drop at sea",
   "Vos contacts ont trouvé": "Your contacts found something",
   "La confiance du gang": "The gang's trust",
+  "Le partenariat": "The partnership",
   "— de {0} à {1} ({2} milles), avant le {3}.": "— from {0} to {1} ({2} miles), before {3}.",
   "Payé": "Paid",
   "en liquide à la livraison. La marchandise occupe toute la cale : pas d'autre chargement pendant ce voyage.": "in cash on delivery. The goods fill the whole hold: no other cargo on this voyage.",
