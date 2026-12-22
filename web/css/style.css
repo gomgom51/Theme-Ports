@@ -1922,6 +1922,7 @@ html.no-motion .slot .input.refused { animation: none; }
 .tip-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0 2px; padding: 0 4px; }
 .tip-line .grow { flex: 1; min-width: 0; cursor: help; }
 .tip-line .check { margin: 0; white-space: nowrap; }
+.pump-auto { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 8px 0 2px; padding: 0 4px; }
 .crew-pic.small { width: 28px; height: 28px; font-size: 24px; }
 /* En-tête de la fiche : la case de l'état ouvre le carnet d'avaries, la cuve la pompe. */
 .stat.g-click { cursor: var(--cursor-click); transition: border-color 0.12s, box-shadow 0.12s; }

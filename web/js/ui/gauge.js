@@ -5,7 +5,7 @@ import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { DEFECT, DEFECTS } from '../data/defects.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { num, num1, pctOf } from '../sim/format.js';
+import { money, num, num1, pctOf } from '../sim/format.js';
 import { selfRepairMax, autoFuel, tankOf, isElectric, realKnots } from '../sim/tech.js';
 import { burnMod } from '../sim/equipment.js';
 import { defectBurn, defectSpeed } from '../sim/defects.js';
@@ -180,9 +180,16 @@ export function hullTitle(state, ship, I) {
   if (selfRepairMax(ship) != null) parts.push(`Nanomachines : une avarie mineure réparée chaque mois, jusqu'à ${selfRepairMax(ship)} %.`);
   return parts.join(' ');
 }
+// Le plein automatique des navires de 2030 et après, et le prix au plus que le joueur a fixé (actions.autoRefuel).
+function autoFuelWords(state, ship) {
+  const cap = act.autoFuelCap(state.companies[ship.owner], ship);
+  if (cap === 0) return isElectric(ship) ? 'Recharge automatique coupée.' : 'Plein automatique coupé.';
+  if (cap === 'borne') return 'Recharge automatique aux bornes seulement.';
+  return cap == null ? 'Plein automatique à chaque escale.' : `Plein automatique jusqu'à ${money(cap)} la tonne.`;
+}
 export function fuelTitle(state, ctx, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
-  const auto = autoFuel(ship) ? ' Plein automatique à chaque escale.' : '';
+  const auto = autoFuel(ship) ? ` ${autoFuelWords(state, ship)}` : '';
   const q = (t) => qtyText(I, t);
   if (I.need == null) {
     return I.electric ? `Batterie ${q(ship.fuel)} · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds. Recharge chère dans les petits ports (groupe électrogène).${auto}`

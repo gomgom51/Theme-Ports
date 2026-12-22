@@ -253,7 +253,7 @@ are read off the ship, so tuning `data/tech.js` also changes ships already in se
 |---|---|---|---|
 | 2028 | Coques profilées 🌊 | burn × 0.9 | — |
 | 2029 | Moteurs rapides ⚙ | +1 knot for the same fuel | +5 % |
-| 2030 | Ravitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
+| 2030 | Ravitaillement automatique ⛽ | refuels at every call (`autoFuel`: the automatic refuel on arrival; the player can set a highest price for the whole fleet at the pump, `company.autoFuel`, `AUTO_FUEL_CHOICES`: any price by default, up to a price a tonne, or never; electric ships have their own setting, every port / charging points only / never; owner's pick 2026-12-22: « Just add a limiter to a price for auto fuel »; on departure the automatic refuelling box still buys enough for the trip), **sealed transponder** (no discreet parcels, no dark jobs, no jammer; the shadow AI stops ordering new ships from then) | — |
 | 2031 | Voiles rigides ⛵ | burn × 0.85 | +5 % |
 | 2032 | Propulsion électrique ⚡ | the Électrique build option (below) | — |
 | 2033 | Nanomachines 🔧 | the ship fixes one minor defect every `DEFECT.nanoDays` (30) days, up to 95 % | +8 % |

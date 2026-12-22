@@ -7,11 +7,25 @@ import { ELECTRIC } from '../data/tech.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { portName } from '../sim/core.js';
-import { isElectric, tankOf, canCharge } from '../sim/tech.js';
+import { isElectric, tankOf, canCharge, autoFuel } from '../sim/tech.js';
 import { fuelAdvice } from '../sim/advice.js';
 import { h, money, num, pctOf, dialog } from './dom.js';
 import { gaugeInfo, tankEl, animateTank, fuelForLeg } from './gauge.js';
 import { fuelTipCard, fuelTipShort, fuelPick, advisedTag } from './intel.js';
+
+// Navires de 2030 et après : le prix au plus de leur plein automatique, le même pour toute la flotte (actions.autoRefuel).
+function autoLine(app, ship) {
+  if (!autoFuel(ship)) return null;
+  const electric = isElectric(ship), cap = act.autoFuelCap(app.state.companies[ship.owner], ship);
+  const choices = electric ? [[null, 'dans tous les ports'], ['borne', 'aux bornes seulement'], [0, 'jamais']]
+    : [[null, 'à tout prix'], ...act.AUTO_FUEL_CHOICES.slice(1).reverse().map((v) => [v, `jusqu'à ${money(v)} la tonne`]), [0, 'jamais']];
+  return h('label.pump-auto', { title: 'Le même réglage pour tous vos navires qui font le plein seuls. Au-delà, ils gardent ce qu\'ils ont ; au départ, la case du plein automatique achète toujours de quoi faire l\'étape.' }, [
+    h('span', electric ? '⛽ Recharge automatique à l\'arrivée :' : '⛽ Plein automatique à l\'arrivée :'), ' ',
+    h('select.input.orders-select', { onchange: (e) => app.act(() => act.setAutoFuel(app.state, ship.owner, electric, choices[+e.target.value][0])) },
+      choices.map(([v, label], i) => h('option', { value: i, selected: v === cap || null }, label))),
+    ' ', h('span.muted', 'toute la flotte'),
+  ]);
+}
 
 // tip : le conseil des mécaniciens experts (sim/advice.js) ; slim : la petite pompe de l'onglet Escale ; onDone : appelé
 // une fois le plein fini (la fenêtre se ferme).
@@ -75,9 +89,9 @@ export function pumpEl(app, ship, { tip = null, slim = false, onDone = null } = 
     [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
   btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
   const chips = fills.length ? h('div.chips', btns) : h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.');
-  if (slim) return h('div', [h('div.pump.slim', [gauge, h('div.pump-main', [screen, chips])]), tip ? fuelTipShort(app, ship, tip) : null]);
+  if (slim) return h('div', [h('div.pump.slim', [gauge, h('div.pump-main', [screen, chips])]), tip ? fuelTipShort(app, ship, tip) : null, autoLine(app, ship)]);
   // Soutes pleines : la carte ne reste que pour la case du plein automatique (niveau 3).
-  return h('div', [h('div.pump', [gauge, screen]), tip ? fuelTipCard(app, ship, tip) : null, chips]);
+  return h('div', [h('div.pump', [gauge, screen]), tip ? fuelTipCard(app, ship, tip) : null, chips, autoLine(app, ship)]);
 }
 
 // La pompe en fenêtre, depuis la cuve de l'en-tête (au port).

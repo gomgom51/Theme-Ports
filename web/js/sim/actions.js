@@ -19,7 +19,7 @@ import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
-import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, rangeDays, optionOpen } from './tech.js';
+import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
@@ -86,6 +86,28 @@ export function buyFuel(state, shipId, tonnes) {
   book(state, company, -cost, 'carburant', ship);
   ship.fuel += qty;
   return { ok: true, qty, cost };
+}
+
+// Ravitaillement automatique à l'arrivée (navires de 2030 et après, sim/tech.js autoFuel) : le plein, sauf au-dessus du
+// prix fixé par le joueur pour toute sa flotte (choix du propriétaire 2026-12-22 : « just add a limiter to a price for
+// auto fuel »). company.autoFuel.fuel : le prix au plus, en $/t (null : à tout prix, 0 : jamais). company.autoFuel.elec, la
+// recharge des navires électriques : null, 0, ou 'borne' (jamais au groupe électrogène des petits ports, trois fois plus
+// cher). Au départ, la case du plein automatique achète toujours de quoi faire l'étape : aucun navire ne reste coincé.
+export const AUTO_FUEL_CHOICES = [0, 400, 450, 500, 550, 600, 650, 700, 750, 800, 900, 1000];
+export const autoFuelCap = (company, ship) => company.autoFuel?.[isElectric(ship) ? 'elec' : 'fuel'] ?? null;
+export function setAutoFuel(state, companyId, electric, cap) {
+  const company = state.companies[companyId];
+  (company.autoFuel ??= { fuel: null, elec: null })[electric ? 'elec' : 'fuel'] = cap;
+  return { ok: true };
+}
+export function autoRefuel(state, ship) {
+  const cap = autoFuelCap(companyOf(state, ship), ship), price = eco.fuelPrice(state, ship.port, ship);
+  const tooMuch = cap === 'borne' ? !canCharge(ship.port) : cap != null && price > cap;
+  if (!tooMuch) return buyFuel(state, ship.id, tankOf(ship));
+  if (cap && tankOf(ship) - ship.fuel >= 1) {
+    shipLog(state, ship, cap === 'borne' ? `Pas de recharge à ${portName(ship.port)} : pas de borne ici.` : `Pas de plein à ${portName(ship.port)} : ${money(price)} la tonne, votre limite est à ${money(cap)}.`);
+  }
+  return { ok: true, qty: 0, cost: 0 };
 }
 
 // Plein automatique des mécaniciens experts (niveau 3) : la case de l'onglet Escale.

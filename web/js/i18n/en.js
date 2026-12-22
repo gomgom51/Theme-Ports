@@ -7765,4 +7765,28 @@ export default {
   // Compagnies des dirigeants de l'ordinateur (i18n.js, RENAMED)
   "Sabre d'Or Holding": "Golden Sabre Holding",
   "Cabinet des Mers": "Cabinet of the Seas",
+  // Prix au plus du plein automatique (navires de 2030 et après)
+  "⛽ Plein automatique à l'arrivée :": "⛽ Automatic refuelling on arrival:",
+  "⛽ Recharge automatique à l'arrivée :": "⛽ Automatic recharge on arrival:",
+  "à tout prix": "at any price",
+  "dans tous les ports": "in every port",
+  "aux bornes seulement": "at charging points only",
+  "jusqu'à {0} la tonne": "up to {0} a tonne",
+  "toute la flotte": "whole fleet",
+  "Plein automatique jusqu'à {0} la tonne.": "Automatic refuelling up to {0} a tonne.",
+  "Plein automatique coupé.": "Automatic refuelling is off.",
+  "Recharge automatique coupée.": "Automatic recharge is off.",
+  "Recharge automatique aux bornes seulement.": "Automatic recharge at charging points only.",
+  "Pas de plein à {0} : {1} la tonne, votre limite est à {2}.": "No refuelling in {0}: {1} a tonne, your limit is {2}.",
+  "Pas de recharge à {0} : pas de borne ici.": "No recharge in {0}: no charging point here.",
+  "Le même réglage pour tous vos navires qui font le plein seuls. Au-delà, ils gardent ce qu'ils ont ; au départ, la case du plein automatique achète toujours de quoi faire l'étape.": "One setting for all your ships that refuel by themselves. Above it, they keep what they have; on departure, the automatic refuelling box still buys enough for the trip.",
+  "jamais": "never",
+  // Mots seuls, dans leur propre nœud de texte
+  "par": "by",
+  "garanti": "guaranteed",
+  "Indisponible.": "Not available.",
+  "{0} tentatives": "{0} attempts",
+  "{0} tentative": "{0} attempt",
+  "en jeu : {0} tentatives": "at stake: {0} attempts",
+  "en jeu : {0} tentative": "at stake: {0} attempt",
 };
