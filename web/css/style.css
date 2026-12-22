@@ -2858,6 +2858,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-line-title { font-size: 12.5px; font-weight: 700; color: #6e7a82; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
 .adv-line-title:empty { display: none; }
 .adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; padding-bottom: 14px; } /* la place du ▼ sous la dernière ligne */
+.adv-show { align-self: flex-start; margin: 0 28px 4px 0; border-color: var(--vic-text, var(--navy)); color: var(--vic-text, var(--navy)); }
 .adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--vic-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
 .adv-close { position: absolute; top: 6px; right: 6px; }
 .adv-box.compact { padding: 10px; }
@@ -2943,6 +2944,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-stage-goal span, .adv-stage-k { color: var(--ink-2); }
 .adv-stage-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .adv-stage-how { margin: 5px 0 0; font-size: 14px; line-height: 1.45; }
+.adv-stage-card .adv-show { margin: 8px 0 2px; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
