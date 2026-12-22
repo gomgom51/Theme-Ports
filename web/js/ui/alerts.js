@@ -39,6 +39,8 @@ import { DARK, darkDetect, jobKind } from '../sim/dark.js';
 import { gangName } from '../data/sanctions.js';
 import { tipK } from '../sim/plots.js';
 import { seizedDialog, vendettaDialog } from './dark.js';
+import { partnerDialog } from './mafia.js';
+import { PARTNER, partnerState, partnerKeep } from '../sim/mafia.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -214,6 +216,12 @@ export function computeAlerts(state, ctx, companyId) {
   }
   for (const [port, until] of Object.entries(company.grudge || {})) {
     if (until > state.t) add('watch', '⚠', `Un gang de ${PORTS[port].name} en veut à votre compagnie jusqu'au ${date(until, true)} : ${Math.round(DARK.grudgeSeize * 100)} % de risque de saisie à chaque escale.`, null, [`Gang de ${PORTS[port].name}`, `${Math.round(DARK.grudgeSeize * 100)} % de saisie par escale · jusqu'au ${date(until, true)}`]);
+  }
+  // Le partenariat d'un gang (sim/mafia.js PARTNER) : les cargaisons dues et la date, ou la prochaine vente qui sera pour lui.
+  for (const port of Object.keys(company.partner || {})) {
+    const P = partnerState(state, company, port);
+    if (P?.owed) add('watch', '🕴', `Associé de ${gangName(port)} à ${PORTS[port].name} : ${P.owed} cargaison${P.owed > 1 ? 's' : ''} d'au moins ${money(P.min)} à y vendre avant le ${date(P.until, true)}, dont elle garde ${pctOf(1 - partnerKeep(company, port))} du bénéfice. Ou payer ${money(P.cost)} pour en finir. Refus ou retard : sa rancune.`, { partner: port }, [`Partenariat · ${PORTS[port].name}`, `${P.owed} cargaison${P.owed > 1 ? 's' : ''} due${P.owed > 1 ? 's' : ''} · avant le ${date(P.until, true)}`]);
+    else if (P?.deals >= PARTNER.free) add('watch', '🕴', `À ${PORTS[port].name}, ${gangName(port)} a vu ${P.deals} ventes avec bénéfice : la prochaine avant le ${date(P.fades, true)} sera pour elle (tout son bénéfice), et un partenariat commencera.`, { panel: 'port', id: port }, [`Gang de ${PORTS[port].name}`, `prochaine vente pour le gang · jusqu'au ${date(P.fades, true)}`]);
   }
   // Vendetta de la Mafia (passager de marque arrêté) : les ports du pays, la date, le prix du sang qui l'arrête.
   for (const [flag, v] of Object.entries(company.vendetta || {})) {
@@ -415,7 +423,7 @@ export function alertsPanel(app) {
   // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

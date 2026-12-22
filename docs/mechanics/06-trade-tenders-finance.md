@@ -61,6 +61,17 @@ fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cas
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 
+**The gang's share in an embargoed gang city** (owner's picks 2026-12-21, `partnerQuote` in `sim/mafia.js`, rules in
+[11](11-grey-black-trade.md) « The partnership »): `quoteSale` returns `gang` { kind 'racket' | 'load', taken, kept } and
+its `net` and `profit` are what the company keeps; `sellCargo` books the whole sale as `negoce` and the gang's share as
+`discret`, stamps the ship on the whole value and passes the sale to `onPartnerSale` (not a buy-back, not out of the
+warehouse). Every estimate of a sale there takes the share off: the outlets and destination rows of the Trade tab, the
+slider and the buy window (`partnerCut`), the standing orders, the AI's trade options and `bestOutlet`. A tag
+« 🕴 pour le gang » or « 🕴 associé » (`partnerTag` in `ui/mafia.js`) sits on the buy window's destination rows, the best
+destination of each buy card and the slider, the outlets and the Set sail list (trade cargo aboard); the sale card and the
+sale report window say the share in a line (`gangCutLine`), or the count of sales the gang has seen (`partnerLine`), in a
+frame in the Mafia's colours (`.mafia-line`, owner's ask 2026-12-22).
+
 **Buy-back at the loading port** (owner's pick, v0.022): cargo sold in the port where it was loaded
 (`cargo.boughtAt`, the last port that filled the hold) is taken back at no more than what was paid for the goods
 (`cargo.cost` minus the purchase handling), then the sale handling is paid: a mistaken purchase can be undone for

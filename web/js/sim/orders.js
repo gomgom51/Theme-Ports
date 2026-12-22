@@ -23,6 +23,7 @@ import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from '.
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong, piracyNow } from './piracy.js';
 import { grudgeAt, vendettaOf } from './dark.js';
+import { partnerCut } from './mafia.js';
 import { papersActive, papersRisk, sanctionRisk } from './shady.js';
 import { orderK, orderOf, ORDER } from './order.js';
 import { isPolluting } from './pollution.js';
@@ -278,7 +279,7 @@ function lineStep(state, ctx, ship, o, call) {
       if (trip) {
         const buy = act.quoteBuy(state, ship, g, qty).total;
         const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id).total - qty * eco.HANDLING_COST[hold];
-        options.push({ kind: 'trade', qty, profit: sell - buy - trip.cost - (back ? back.cost : 0) });
+        options.push({ kind: 'trade', qty, profit: sell - buy - trip.cost - (back ? back.cost : 0) - partnerCut(state, company, other, sell - buy) }); // la part du gang (sim/mafia.js PARTNER)
       }
     }
   }

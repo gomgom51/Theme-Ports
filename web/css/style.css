@@ -3053,6 +3053,16 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .mafia-grid .mafia-card { margin-bottom: 0; }
 .mafia-card.compact { padding: 8px 10px; }
+/* Le partenariat du gang (ui/mafia.js gangCutLine, partnerLine) : la ligne dans un cadre aux couleurs de la Mafia hors de sa
+   carte (carte de la cargaison, bilan du négoce, fenêtre d'achat), demande du propriétaire 2026-12-22 ; dans la carte du
+   gang (page du port), sans second cadre. */
+.mafia-line { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-left: 3px solid #5b3a8c;
+  border-radius: 8px; padding: 6px 10px; margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+.mafia-line .tag { background: rgba(245, 194, 107, .12); color: var(--shady-gold); border-color: rgba(245, 194, 107, .5); }
+.mafia-line .tag.bad { background: rgba(230, 120, 110, .16); color: #f3a59b; border-color: rgba(243, 165, 155, .55); }
+.mafia-line b { color: var(--shady-gold); }
+.mafia-line.alert { border-left-color: #c0574a; }
+.mafia-card .mafia-line { background: none; border: 0; padding: 0; margin: 6px 0 0; font-size: 12.5px; }
 .mafia-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 2px; }
 .mafia-legend .mafia-perks { margin: 0; }
 .mafia-legend .mafia-perk.on { background: var(--shady); }

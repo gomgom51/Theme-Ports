@@ -24,7 +24,7 @@ import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
-import { aiContacts, starAt, starIn } from './mafia.js';
+import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
@@ -345,7 +345,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     if (!trip) continue;
     if (o.skip?.(p, trip)) continue;
     const gross = quoteSellAt(state, p, ship.cargo.good, ship.cargo.qty, trip.days, ship.id).total;
-    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0);
+    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0) - partnerCut(state, company, p, gross * 0.97 - ship.cargo.cost); // la part du gang (sim/mafia.js PARTNER)
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
   return best;
@@ -439,7 +439,8 @@ export function jobOptions(state, ctx, ship, o) {
           // sinon l'IA choisit systématiquement les erreurs d'estimation les plus optimistes.
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);
           const oilShame = o.virtuous && OIL_GOODS.includes(g) ? sell * VIRTUOUS_OIL_PENALTY : 0; // l'IA vertueuse fuit le pétrole
-          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame;
+          const gang = partnerCut(state, company, p, sell - buy.total - interest); // la part du gang de la ville (sim/mafia.js PARTNER)
+          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame - gang;
           options.push({ kind: 'trade', good: g, qty, to: p, finance: fin ? { source: 'origin' } : null, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
         }
       }
