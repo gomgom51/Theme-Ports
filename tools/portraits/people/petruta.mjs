@@ -4,8 +4,9 @@
 import { Pix } from '../../../web/js/ui/advisorkit.js';
 import { poly, blob, shape, flat, rect, disc, put, stroke, ribbon, bands, backdrop, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
-import { eyes, brows, noseAt, head, torso, down } from '../face.mjs';
+import { eyes, brows, head, torso, down } from '../face.mjs';
 
+const NOSE = ['.....hhs...', '.....hhs...', '....khhs...', '...khhhss..', '...khhhss..', '..khhhhss..', '.khhhhhsss.', 'khhhhhhssss', 'khhhhhsKsss', '.kkhhhssssk', '...KKKsKKK.'];
 const SK = ['#7a4034', '#d4927a', '#f2c2a6', '#ffdfc8'], HAIR = ['#3a2010', '#7a5230', '#a87c4c', '#d4ac74'], CO = ['#3c060c', '#8c1620', '#c4262c', '#ea5648'],
   SC = ['#08080e', '#16161f', '#262632', '#444456'];
 // Elle parle du bout des lèvres : ni dents, ni sourire.
@@ -29,24 +30,29 @@ export function petruta(st = {}) {
   stroke(p, [[52, 20, 0.6], [80, 17, 0.6]], '#e8e4d8'); for (const x of [66, 74]) stroke(p, [[x, 24, 0.5], [x - 12, 62, 0.5]], '#d8c088');
   rect(p, 71, 27, 77, 31, '#18202c'); rect(p, 72, 28, 76, 30, '#4a586a');
   rect(p, 0, 62, 80, 80, (x, y) => (y < 64 ? '#d0c4ac' : (y === 71) || (x + (y > 71 ? 8 : 0)) % 17 === 0 ? '#7c7464' : '#a89c86')); backdrop(p);
-  const C = [40.5, 32 + dy, 0], H = head({ jaw: 0.86, chinW: 0.85, w: 0.96, low: 9.6, cx: 1.8, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.5 }, lips: 0.9,
+  const C = [40.5, 32 + dy, 0], H = head({ jaw: 0.82, chinW: 0.42, w: 0.96, low: 9.1, cx: 0.9, cr: 1.9, brow: 1, nose: { b: 1, t: 1.5, w: 1.5 }, lips: 0.9,
     chinY: -0.4 }, C, -0.3, 0.08, 0.03), P = H.P;
   for (const q of [[[48, 12, 9], [56, 26, 8], [58, 42, 7.5], [57, 56, 7], [60, 66, 4]], [[36, 12, 8], [28, 26, 6], [26, 42, 5], [24, 56, 4.6], [22, 64, 2]]]) ribbon(p, D(q), HAIR, { dark: true });
   const R = celPaint(p, [{ sdf: H.sdf }, { sdf: torso([[42, 46, -6], [42, 64, -9], 6, 7], [42, 84, -10, 31, 24, 13], 6) }], [{ ramp: SK, lo: 0.4, hi: 0.985 }, {
     ramp: CO, lo: 0.4, hi: 0.95 }], { castFrom: 1 });
   for (let y = 44; y < 60; y++) for (let x = 30; x < 58; x++) if (R.I[y * 80 + x] === 1) p.set(x, y, SC[R.T[y * 80 + x] === 1 ? 0 : 1], 3);
   flat(p, poly([[27, 46], [32, 46], [36, 56], [28, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[1]));
-  flat(p, poly([[48, 44], [58, 44], [57, 56], [48, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[0]));
-  // écharpe noire, manteau rouge au col relevé
-  shape(p, blob([[30, 49.6], [34, 54], [42, 57], [50, 54], [55, 48.6], [57.6, 58], [50, 66], [49, 82], [35, 82], [35, 66], [28, 60]]), SC, { sh: [4, 1] });
-  for (const [a, b] of [[[32, 55], [42, 60.6]], [[42, 60.6], [55, 55]], [[36, 65], [48, 64]], [[38.5, 68], [38.5, 80]], [[42.5, 67], [42.5, 80]], [[46.5, 67], [46.5,
-    80]]]) stroke(p, [[...a, 0.5], [...b, 0.5]], SC[3]);
+  flat(p, poly([[47, 38], [60, 38], [58, 56], [47, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[0]));
+  // manteau rouge au col relevé
   shape(p, poly([[28, 54], [22, 60], [20, 66], [27, 70], [35.4, 84], [37, 84], [34, 66], [29.6, 60]]), CO, { sh: [0, 3], hi: [-1.4, -1.4] });
-  shape(p, poly([[57, 53], [63, 60], [65, 66], [58, 70], [49, 84], [47.4, 84], [50, 66], [55, 60]]), [CO[0], CO[1], CO[1], CO[2]], { sh: [0, 0] });
-  for (const y of [74]) disc(p, 58, y, 1.6, SC[0]);
+  shape(p, poly([[57, 53], [63, 60], [65, 66], [58, 70], [47, 84], [34, 84], [35, 60], [55, 60]]), [CO[0], CO[1], CO[1], CO[2]], { sh: [0, 0] });
+  disc(p, 58, 74, 1.6, SC[0]);
+  // écharpe de laine noire : deux tours croisés autour du cou, le bout qui pend du côté gauche
+  
+  ribbon(p, [[35, 60, 4], [33.6, 68, 4.8], [34.6, 76, 5], [33.4, 86, 5]], SC, { ring: true, shine: [[0.55, 0.3, -0.2, 0.25]], lines: [[-0.42, 0.1, 1], [0, 0.1, 1], [0.42, 0.1, 1]] });
+  ribbon(p, [[59, 47, 3], [57, 55, 4.4], [47, 62, 5], [36, 60.6, 4.8], [28, 54, 3.4]], SC, { ring: true, lines: [[-0.3, 0.05, 0.95], [0.3, 0.05, 0.95]] });
+  ribbon(p, [[27, 47, 2.6], [30, 53, 3.6], [38, 57, 4], [48, 55, 4.2], [57, 48, 3.4], [60, 43, 2]], SC, { ring: true, shine: [[0.34, 0.2, 0, 0.3]], lines: [[-0.3, 0.05, 0.95], [0.3, 0.05, 0.95]] });
   const at = eyes(p, P, s, 'poker', { I: '#5c8a84', e: '#d09a88', s: SK[1], W: '#fffaf4', K: '#2c1614' }, st);
   brows(p, at, s, '#7a5030', [[-4.4, -5, 0.5], [-1, -5, 0.8], [4, -5, 0.8]], [[-3, -5, 0.8], [0.6, -5, 0.8], [3.2, -5, 0.5]], st);
-  noseAt(p, P, s, SK); const [mx, my] = P(-0.2, 10, 13.4).map(Math.round);
+  // un nez long et fort, l'arête au jour
+  const [nx, ny] = P(0, 6.2, 15.4).map(Math.round);
+  put(p, nx - 6, ny - 9, NOSE, { h: SK[3], s: SK[1], k: '#c07a62', K: SK[0] });
+   const [mx, my] = P(-0.2, 10, 13.4).map(Math.round);
   put(p, mx - 5, my - 2, MOUTH[st.mouth || 'rest'], { K: '#8a3e38', U: '#cc7a6c', L: '#de9080', D: '#4a1620', G: '#b04c52' });
   p.set(Math.round(at.n[0]) + 1, at.n[1] + 7, '#f6ae96');
   // cheveux lâches, raie sur le côté

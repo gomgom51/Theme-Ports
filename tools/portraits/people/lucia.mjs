@@ -2,12 +2,12 @@
 // du propriétaire, ne pas la recouvrir). Vue d'un peu plus loin que les autres, une main sur la hanche : sa silhouette se lit
 // d'un coup d'œil (demande du propriétaire, 2026-12-22), le jour passe entre les bras et la taille, les cheveux dégagent les épaules.
 import { Pix } from '../../../web/js/ui/advisorkit.js';
-import { poly, blob, shape, flat, rect, disc, put, stroke, ribbon, bands, ink } from '../../../web/js/ui/flatkit.js';
+import { poly, blob, box, shape, flat, rect, disc, put, stroke, ribbon, bands, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
 import { headSDF, rotation, place, proj } from '../sculpt.mjs';
 
 const SK = ['#6a2c22', '#c67e58', '#e8aa7e', '#f8cfa2'], HAIR = ['#2c140c', '#5e3319', '#8f582b', '#c98f4c'], TOP = ['#0a0810', '#15121e', '#262236', '#3c3654'],
-  GOLD = ['#7a5210', '#c08a24', '#f0c44c', '#fff0a8'];
+    STEEL = ['#1a1c2a', '#7c88a0', '#b8c4d4', '#f2f8ff'], GOLD = ['#7a5210', '#c08a24', '#f0c44c', '#fff0a8'];
 const MOUTH = { // 11 de large ; T dents, D intérieur, G langue
   grin: ['K.........K.', '.KUUU.UUUK..', '.KTTTTTTTK..', '..KTTTTTK...', '...LLLLL....'],
   close: ['K.........K.', '.KUUU.UUUK..', '..KKKKKKK...', '...LLLLL....'],
@@ -41,6 +41,12 @@ export function lucia(st = {}) {
   stroke(p, [[21.6, 57, 0.5], [22.6, 61, 0.5], [24, 64.6, 0.5]], SK[1]); stroke(p, [[57.6, 57.6, 0.5], [57, 61, 0.5], [55.4, 64.4, 0.5]], SK[0]);
   flat(p, poly([[34, 40], [45, 40], [44.6, 47.4], [40, 48.6], [35, 45]]), (x, y) => (p.m[y * 80 + x] === 1 && p.get(x, y) !== SK[0] ? SK[1] : null), 1);
   stroke(p, [[29, 53.6, 0.5], [35.4, 55, 0.5]], SK[1]); stroke(p, [[43.4, 55, 0.5], [50, 53.4, 0.5]], SK[0]);
+    // au bord du cadre, un couteau tenu pointe en l'air : on ne voit que la lame et le haut de la garde (demande du propriétaire, 2026-12-22)
+  // (lame de couteau, large et cintrée, penchée : droite et debout, elle se lisait comme une bougie)
+  shape(p, blob([[3.7, 52.3], [6.5, 55.8], [9.3, 59], [10.2, 64], [12.2, 78], [5.6, 78.8], [3, 68.6], [1.9, 60.1]], 6), STEEL, { sh: [0, 0] });
+  flat(p, blob([[3.9, 54.3], [4.1, 60.8], [5.2, 68.6], [7.4, 78], [5.9, 78.3], [3.9, 68.6], [2.8, 60.1]], 6), STEEL[3]);
+  stroke(p, [[7, 59.3, 0.5], [8.3, 67.1, 0.5], [9.6, 74.9, 0.5]], STEEL[1]);
+  shape(p, blob([[-1, 77.4], [1.6, 75.4], [8.4, 75.8], [14.4, 73], [17, 73.6], [16.4, 77], [9.4, 79.6], [2, 80]]), GOLD, { sh: [0, 2], hi: [0, -1.4] });
   // robe noire à fines bretelles, décolleté en V bordé de dentelle, prise à la taille
   const dress = blob([[23.4, 60], [23, 65], [26, 71], [28.4, 77], [27, 84], [51.6, 84], [50, 77], [52.6, 71], [55.4, 65], [54.6, 60], [50.6, 58.6], [45.4, 63.6], [39.4,
     70], [33.4, 63.8], [28, 58.8]], 10);

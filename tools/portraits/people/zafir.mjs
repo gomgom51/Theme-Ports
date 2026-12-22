@@ -2,10 +2,12 @@
 import { Pix } from '../../../web/js/ui/advisorkit.js';
 import { poly, blob, oval, and, shape, flat, rect, disc, put, stroke, bands, backdrop, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
-import { eyes, brows, noseAt, mouthAt, head, torso, down } from '../face.mjs';
+import { eyes, brows, mouthAt, head, torso, down } from '../face.mjs';
 
 const SK = ['#5c2a1a', '#a4623e', '#cf8e60', '#efb98a'], CL = ['#5a6478', '#b4c0d2', '#f4f7fb', '#ffffff'], BI = ['#060508', '#16121a', '#262029', '#4a4250'],
   BE = ['#0a0608', '#1a1014', '#2c1c1e', '#4a3230'], GO = ['#6a4410', '#b87f1e', '#f0c040', '#fff0a0'];
+// du front au menton, trois parts égales : le nez long, la bouche à mi-chemin du menton (LIP : sa hauteur sur la tête)
+const LIP = 12, NOSE = ['...h....', '...hh...', '...hhs..', '...hhs..', '..hhhs..', '..hhhss.', '..hhhhss', '.K.hhhss', '..KKKKK.'];
 const MOUTH = { rest: 'flat', close: 'flat', half: 'half', open: 'open', oh: 'oh' };
 export function zafir(st = {}) {
   const p = new Pix(), dy = st.dy || 0, gy = st.gy || 0, D = down(dy), s = 1;
@@ -18,7 +20,7 @@ export function zafir(st = {}) {
   disc(p, 11, 38, 4.6, '#ffffff'); for (const [x, y, w] of [[8, 49, 7], [6, 53, 5], [12, 57, 6], [5, 61, 5]]) rect(p, x, y, x + w, y + 1, '#c4eef0');
   backdrop(p);
   const C = [39, 32.5 + dy, 0], H = head({ jaw: 1.08, chinW: 1.6, w: 0.95, low: 9.6, cx: 1.8, cr: 2.4, brow: 1.8, nose: { b: 1.3, t: 1.9, w: 1.8, len: 0.6 }, lips: 0.7,
-    chinY: 0.4 }, C, 0.3, 0.12, -0.03), P = H.P;
+    chinY: -0.8 }, C, 0.3, 0.12, -0.03), P = H.P;
   // le voile, derrière
   shape(p, blob([[20, 20 + dy], [24, 8 + dy], [38, 2.6 + dy], [52, 6 + dy], [60, 18 + dy], [60, 36 + dy], [57, 50], [60, 62], [50, 68], [26, 66], [13, 65], [16.6, 50],
     [19, 36 + dy]]), CL, { sh: [6, 1] });
@@ -30,16 +32,17 @@ export function zafir(st = {}) {
     stroke(p, q.map(([x, y, r]) => [x, y, r + 0.7]), GO[0]); stroke(p, q, GO[2]); stroke(p, q.map(([x, y]) => [x - 0.6, y, 0.5]), (x, y) => (y % 3 ? GO[3] : GO[1]));
   }
   // barbe courte et nette
-  const [mx, my] = P(0.2, 10, 13.4).map(Math.round), fin = (x, y) => { const i = Math.floor(y) * 80 + Math.floor(x); return R.I[i] === 0; };
-  const jaw = blob([[24.6, 31 + dy], [27.4, 37.6 + dy], [32, 41.4 + dy], [mx - 7, my - 2.6], [mx - 4.6, my - 4.4], [mx + 0.6, my - 5], [mx + 5.4, my - 4.2], [mx + 9,
+  const [mx, my] = P(0.2, LIP, 13.4).map(Math.round), fin = (x, y) => { const i = Math.floor(y) * 80 + Math.floor(x); return R.I[i] === 0; };
+  const jaw = blob([[26, 31 + dy], [29.4, 37.6 + dy], [33, 42.4 + dy], [mx - 7, my - 1.6], [mx - 4.8, my - 3.8], [mx + 0.6, my - 4.4], [mx + 5.4, my - 3.6], [mx + 9,
     my - 4.4], [mx + 8, 56 + dy], [38, 60 + dy], [26, 54 + dy], [22, 40 + dy]]);
   shape(p, and(jaw, fin), BE, { sh: [3, 2], line: false }); flat(p, and(oval(mx + 0.2, my + 0.4, 5.6, 2.6), fin), SK[1]);
-  const at = eyes(p, P, s, 'cold', { I: '#7a4420', e: SK[1], s: SK[1] }, st, -2);
+  const at = eyes(p, P, s, 'man', { I: '#7a4420', e: SK[1], s: SK[1] }, st, -2);
   brows(p, at, s, BE[0], [[-5.4, -5.6, 0.6], [-0.6, -4.9, 1], [4, -3.7, 1.2]], [[-2.8, -3.7, 1.2], [0.6, -4.8, 1], [3.6, -5.4, 0.5]], st);
-  noseAt(p, P, s, SK, { wide: true }); mouthAt(p, P, s, MOUTH[st.mouth || 'rest'], { K: '#4a1a16', U: '#9a5444', L: '#c07a62' });
+  const [nx, ny] = P(0, 7.8, 15.4).map(Math.round);
+  put(p, nx - 3, ny - 8, NOSE, { h: SK[3], s: SK[1], K: SK[0] }); mouthAt(p, P, s, MOUTH[st.mouth || 'rest'], { K: '#4a1a16', U: '#9a5444', L: '#c07a62' }, { y: LIP });
   // le voile, devant : pli sur le front, pan gauche sur l'épaule ; agal noir
-  shape(p, blob([[22.5, 20 + dy], [27, 8 + dy], [40, 3.4 + dy], [53, 8 + dy], [57.4, 19 + dy], [50, 17.4 + dy], [38, 17 + dy], [29, 20 + dy], [25.6, 28 + dy], [25.4,
-    40 + dy], [28.6, 50 + dy], [30, 58], [26, 67], [13.4, 66.6], [16, 56], [18.6, 44 + dy], [19.6, 30 + dy]]), CL, { sh: [3, 1.4] });
+  shape(p, blob([[22.5, 20 + dy], [27, 8 + dy], [40, 3.4 + dy], [53, 8 + dy], [57.4, 19 + dy], [50, 17.4 + dy], [38, 17 + dy], [31, 20 + dy], [27.6, 27 + dy], [27,
+    38 + dy], [29, 50 + dy], [30, 58], [26, 67], [13.4, 66.6], [16, 56], [18.6, 44 + dy], [19.6, 30 + dy]]), CL, { sh: [3, 1.4] });
   stroke(p, [[21.6, 40 + dy, 0.5], [21.4, 54, 0.5], [19, 63, 0.5]], CL[1]);
   shape(p, blob([[53, 15 + dy], [57.4, 18 + dy], [58.6, 32 + dy], [56.4, 44 + dy], [58, 58], [52, 64], [51.6, 50], [54.4, 36 + dy], [54.4, 24 + dy]]), [CL[0], CL[1], CL[1], CL[2]], { sh: [0, 0] });
   for (const k of [0, 2.6]) {
