@@ -170,7 +170,7 @@ function fillDefaults(state) {
   state.marketHistory ??= [];
   state.spills ??= [];
   state.offers ??= [];
-  // Douane en attente de réponse (sim/shady.js) : avant la 0.062, le navire repartait au bout de 60 jours et l'affaire
+  // Douane en attente de réponse (sim/shady.js) : avant la 0.100, le navire repartait au bout de 60 jours et l'affaire
   // restait ouverte pour toujours. Celles-là sont closes ; les autres gagnent leur date limite.
   state.cases = (state.cases || []).filter((c) => state.ships.some((s) => s.id === c.shipId && s.busyWhat === 'saisie'));
   for (const c of state.cases) if (c.until == null) { const s = state.ships.find((x) => x.id === c.shipId); c.t = state.t; c.until = s.busyUntil = Math.min(s.busyUntil, state.t + c.days * 24); }
@@ -184,7 +184,7 @@ function fillDefaults(state) {
   state.yardDeal ??= null; // commande annulée dans un chantier (sim/yarddeal.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
-  state.seaJobs ??= { on: false, next: 0 }; // missions spéciales de l'ordre des mers (sim/seajobs.js, 0.062)
+  state.seaJobs ??= { on: false, next: 0 }; // missions spéciales de l'ordre des mers (sim/seajobs.js, 0.100)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
   if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
   state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre
@@ -256,7 +256,7 @@ function fillDefaults(state) {
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.051)
     if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)
-    // La route pas à pas (0.062) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
+    // La route pas à pas (0.100) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
     // prochain jour et se dit une fois. steps : les étapes franchies ; cues : les moments dits ; hit : le dernier coup subi dit.
     if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; }
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
@@ -272,7 +272,7 @@ function fillDefaults(state) {
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
-    c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.062) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
+    c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.100) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     c.autoFuel ??= { fuel: null, elec: null }; // prix au plus du plein automatique (actions.autoRefuel) : à tout prix, comme avant
     c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
