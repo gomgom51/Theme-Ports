@@ -9,7 +9,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
 import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
@@ -24,13 +24,14 @@ import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
 import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
-import { aiContacts, starAt, starIn } from './mafia.js';
+import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
 import { closedPort } from './shadow.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
+import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
 const D = HOURS_PER_DAY;
 // Tempérament : bâtisseur (records), vertueux (hauts faits, réputation), conquérant (rachats, coups),
@@ -213,7 +214,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
     ship.aiIdleSince = null;
-    if (gearUp(state, ctx, company, ship, best.to)) return; // protection posée avant les eaux des pirates : il repart au prochain tour ; sinon des gardes peut-être
+    if (gearUp(state, ctx, company, ship, best.to, best.c)) return; // protection posée avant les eaux des pirates : il repart au prochain tour ; sinon des gardes peut-être
     if (best.kind === 'contract') {
       // S'assurer de pouvoir payer le plein avant de s'engager.
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
@@ -222,6 +223,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
         ship.aiWait = state.t + 24;
         return;
       }
+      hireGuards(ship, best.c);
       if (act.acceptContract(state, ctx, ship.id, best.c.id, { speed: T.speed, autoRefuel: true }).ok) takeParcel(state, ctx, company, ship, best.c.to);
     } else {
       const r = act.buyCargo(state, ctx, ship.id, best.good, best.qty, best.finance);
@@ -343,7 +345,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     if (!trip) continue;
     if (o.skip?.(p, trip)) continue;
     const gross = quoteSellAt(state, p, ship.cargo.good, ship.cargo.qty, trip.days, ship.id).total;
-    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0);
+    const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0) - partnerCut(state, company, p, gross * 0.97 - ship.cargo.cost); // la part du gang (sim/mafia.js PARTNER)
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
   return best;
@@ -370,6 +372,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
+    if (c.special && o.noJobs) continue; // le capitaine à la barre laisse les missions spéciales au patron (sim/seajobs.js)
     if (o.goods && !o.goods.includes(c.good)) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;
@@ -390,7 +393,8 @@ export function jobOptions(state, ctx, ship, o) {
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
-    let profit = pay - o.costNoise(trip.cost) - (c.embargo ? embargoCost(state, company, ship, c.pay) : 0) + repValue - oilShame;
+    const risk = c.special ? jobRiskCost(state, company, ship, c, trip.plan.route, T.speed) : 0; // mission spéciale : ce que son risque coûte en moyenne
+    let profit = pay - o.costNoise(trip.cost) - risk - (c.embargo ? embargoCost(state, company, ship, c.pay) : 0) + repValue - oilShame;
     options.push({ kind: 'contract', c, to: c.to, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
   }
   const tradeBudget = o.tradeBudget || 0;
@@ -435,7 +439,8 @@ export function jobOptions(state, ctx, ship, o) {
           // sinon l'IA choisit systématiquement les erreurs d'estimation les plus optimistes.
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);
           const oilShame = o.virtuous && OIL_GOODS.includes(g) ? sell * VIRTUOUS_OIL_PENALTY : 0; // l'IA vertueuse fuit le pétrole
-          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame;
+          const gang = partnerCut(state, company, p, sell - buy.total - interest); // la part du gang de la ville (sim/mafia.js PARTNER)
+          let profit = sell * o.saleNoise() - buy.total - trip.cost - risk - interest - locked - (tainted ? embargoCost(state, company, ship, tainted) : 0) - oilShame - gang;
           options.push({ kind: 'trade', good: g, qty, to: p, finance: fin ? { source: 'origin' } : null, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
         }
       }
@@ -473,7 +478,7 @@ function takeParcel(state, ctx, company, ship, to) {
   if (!company.ai?.daring || ship.contraband) return;
   const o = (state.offers || []).find((x) => x.from === ship.port && x.to === to);
   if (!o) return;
-  const route = ctx.route(ship.port, to, ctx.closedCanals(state, SHIP_TYPES[ship.type].draft, ship));
+  const route = ctx.route(ship.port, to, ctx.closedCanals(state, ship));
   const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
   const caught = 1 - (1 - detectionChance(ship, to, company, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   // Ce que coûterait une prise, à sa taille (choix du propriétaire 2026-12-09 : les jeunes compagnies de l'ombre mouraient
@@ -543,7 +548,7 @@ export function aiDaily(state, ctx, rng, company) {
   }
   // Au bord de la saisie : vendre soi-même un navire (mieux payé que par la banque).
   if (company.cash < 0 && company.debt >= creditLimit(state, company) * 0.95) {
-    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !sh.cargo)
+    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !hasCargo(sh))
       .sort((a, b) => (a.status === 'laidup' ? -1 : 0) - (b.status === 'laidup' ? -1 : 0) || eco.shipValue(state, a) - eco.shipValue(state, b));
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
@@ -601,9 +606,10 @@ export function aiDaily(state, ctx, rng, company) {
 // protection anti-pirates si l'attaque est probable (AI_GEAR.protectOdds), le navire repart au prochain tour ; sinon des
 // gardes armés pour ce voyage quand le risque reste fort (AI_GEAR.guardOdds ; la vertueuse, qui vise « Corsaire », dès
 // AI_VIRTUOUS.guardOdds). Renvoie vrai si le navire reste au chantier.
-function gearUp(state, ctx, company, ship, to) {
+// c : le contrat visé (un convoi de danger : les pirates de sa route l'attendent, sim/seajobs.js).
+function gearUp(state, ctx, company, ship, to, c = null) {
   const T = SHIP_TYPES[ship.type], plan = act.planVoyage(state, ctx, ship, to, T.speed);
-  const r = plan.error ? null : piracyRisk(ship, plan.route, T.speed, company, 1, piracyNow(state));
+  const loaded = withJob(ship, c), r = plan.error ? null : piracyRisk(loaded, plan.route, T.speed, company, 1, piracyNow(state, loaded));
   ship.guardsNext = false;
   if (!r) return false;
   if (!hasEquip(ship, 'citadelle') && !ship.busyWhat && PORTS[ship.port].repair && r.attack >= AI_GEAR.protectOdds && company.cash > AI_GEAR.protectCash

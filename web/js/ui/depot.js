@@ -41,17 +41,14 @@ export function depotSection(app) {
   if (!d) {
     const S = DEPOT.sizes[0];
     const draft = { port: c.homePort, size: 1, paid: S.price, insured: false, lots: [] };
-    box.append(h('p.hint', `Stockez des marchandises chez vous en attendant un meilleur cours. Il coûte chaque mois, plein ou vide.`));
-    box.append(h('div.kv', [h('span.kv-label', 'Place'), h('span.kv-value', tonnes(S.cap))]));
-    box.append(h('div.kv', [h('span.kv-label', 'Frais fixes'), h('span.kv-value', `${money(S.upkeep)} par mois`)]));
-    box.append(h('div.kv', [h('span.kv-label', 'Stockage'), h('span.kv-value', `${pctOf(DEPOT.fee)} de la valeur du stock par mois`)]));
-    box.append(riskRows(state, draft));
+    // Une ligne et le bouton (choix du propriétaire, 2026-12-22) : place, frais et risques sont dans la fenêtre, avant de payer.
+    box.append(h('p.hint', `Gardez ${tonnes(S.cap)} de marchandises chez vous en attendant un meilleur cours. ${money(S.upkeep)} par mois, plein ou vide.`));
     box.append(h('button.btn.small.primary', { disabled: S.price > c.cash, title: S.price > c.cash ? `Il faut ${money(S.price)} en caisse.` : null, onclick: async () => {
       if (!(await confirmBox(`Construire un entrepôt à ${portName(c.homePort)} ?`, h('div', [
         h('p', `${tonnes(S.cap)} de place. Frais fixes de ${money(S.upkeep)} par mois, plein ou vide, plus ${pctOf(DEPOT.fee)} de la valeur du stock.`),
         h('p', `Pas de périssables. Le stock ne sert pas les appels d'offres de ${portName(c.homePort)}, et une marchandise achetée ici n'y rapporte que son prix.`),
         riskRows(state, draft),
-        h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix. Changer de port d'attache demande un entrepôt vide.`),
+        h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix.`),
       ]), `Construire · ${money(S.price)}`))) return;
       const r = app.act(() => dep.buildDepot(state, c.id));
       if (r?.ok && r.note) app.handleNotes([r.note]);

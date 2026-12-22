@@ -2,11 +2,12 @@
 //  Hauts faits (9 badges) : chaque compagnie peut tous les gagner. Ils ouvrent les cinq derniers
 //    points de réputation (la réputation ordinaire plafonne à 95) : cinq hauts faits, et la
 //    réputation parfaite devient possible.
-//  Records (9 trophées) : un seul détenteur à la fois. Une seule règle (choix du propriétaire 2026-12-20, X2) : le
-//    premier qui atteint le seuil le prend, faire plus que le détenteur le lui prend. Seul « Toutes les escales »
-//    (66 ports sur 66) ne peut pas être dépassé : il reste au premier. « Toutes les escales » et « Tout l'avenir à
-//    bord » comptent pour deux (weight). Ils trônent sur l'étagère du bureau (huit places : un record sans place à
-//    lui prend la première libre, ui/officepx.js).
+//  Records (9 trophées) : un seul détenteur à la fois. Deux sortes (option retenue par le propriétaire sur la carte du
+//    2026-12-22 ; une seule règle avant, X2 du 2026-12-20) : quatre collections (binary : « La flotte complète », « Tout ce
+//    qui flotte », « Toutes les escales », « Tout l'avenir à bord »), au premier qui les complète, pour de bon ; et cinq
+//    records de taille, où le premier qui atteint le seuil prend le record et où faire plus que le détenteur le lui prend.
+//    « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (weight). Ils trônent sur l'étagère du bureau
+//    (huit places : un record sans place à lui prend la première libre, ui/officepx.js).
 //    Ne comptent que les voyages pour de vrai (choix du propriétaire 2026-12-20, X1 ; il remplace le « papier » et le
 //    coup honnête du 2026-12-06) : chargés au moins à moitié et payants, navires gardés trois mois.
 //  Méfaits (6 preuves sinistres) : les records de l'ombre, mêmes règles, exposés sur le bureau.
@@ -18,10 +19,10 @@ import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, chron, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
-import { pointsEarned, XP_STEPS } from './crew.js';
+import { news, chron, shipLog, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
+import { pointsEarned, XP_STEPS, portXp } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
-import { money, num, num1, pctOf, tonnes } from './format.js';
+import { money, num, num1, numMax1, pctOf, tonnes } from './format.js';
 import { goodGen } from './tech.js';
 import { PERKS, virtueTop } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
@@ -207,14 +208,17 @@ export function onTripPaid(company, tr, ship = null) {
 }
 // « Toutes les escales » (choix du propriétaire 2026-12-20 : « a delivery, a trade sell, a contract signed or a trade buy
 // should all count for the city being done. Parcels too ») : un port compte dès qu'on y fait affaire. Un nouveau port
-// rapporte un peu de confiance, dégressif comme les autres gains.
-export function onPortDeal(company, port) {
+// rapporte un peu de confiance, dégressif comme les autres gains, et de l'expérience à l'équipage qui fait l'affaire
+// (choix du propriétaire 2026-12-22, crew.js PORT_XP).
+export function onPortDeal(state, company, port, ship) {
   const k = inquiry(company, 'ports'); // une enquête : le port nommé compte même déjà desservi
   if (k && k.named.includes(port)) k.got[port] = true;
   const served = (company.portsServed ??= []);
   if (!port || !PORTS[port] || served.includes(port)) return;
   served.push(port);
   changeTrust(company, 0.5 * (1 - standing(company).confidence / 110), 'nouveaux ports');
+  const got = portXp(ship);
+  if (got > 0) shipLog(state, ship, `Première affaire à ${PORTS[port].name} : ${numMax1(got)} jours d'expérience pour l'équipage`);
 }
 export function onDenounce(company) { hon(company).denounced++; }
 export function onRepelled(company) { hon(company).repelled++; }
@@ -342,8 +346,8 @@ export const DEEDS = {
 export const DEED_IDS = Object.keys(DEEDS);
 
 // ---------- Records (trophées) et méfaits (preuves) ----------
-// value : meilleure valeur de la compagnie ; binary : complet, personne ne peut faire plus (« Toutes les escales », 66 ports
-// sur 66) : le premier le garde ;
+// value : meilleure valeur de la compagnie ; binary : une collection, au premier qui la complète (son seuil) : il la garde
+// tant que sa compagnie existe, quoi que fassent les autres (checkRecords) ;
 // missing : ce qui manque encore à la compagnie (liste affichée, pour ne pas avoir à s'en souvenir).
 export const RECORDS = {
   armada: { get perk() { return `+${PERKS.freeShips} navires sans frais de grande flotte`; }, get perkMore() { return `Les frais de grande flotte commencent au-delà de ${FLEET.free + PERKS.freeShips} navires au lieu de ${FLEET.free}.`; }, name: 'L\'Armada', get text() { return `Garder ${HONOURS.armada} navires ${Math.round(HONOURS.armadaDays / 30)} mois, tous au travail ensemble ${HONOURS.armadaBusy} jours.`; }, get more() { return `La plus grande flotte gardée ${Math.round(HONOURS.armadaDays / 30)} mois sans descendre sous sa taille, tous ses navires au travail en même temps (en mer, au chargement ou au déchargement) au moins ${HONOURS.armadaBusy} jours. Faire plus le prend.`; }, unit: 'navires', min: () => HONOURS.armada, value: (s, c) => hon(c).best.fleet, fmt: (v) => `${v} navires` },
@@ -351,15 +355,16 @@ export const RECORDS = {
   coup: { get perk() { return `Affaires en or : +${pctOf(PERKS.golden)}`; }, get perkMore() { return `Le fret des affaires en or que vous signez est payé ${pctOf(PERKS.golden)} de plus.`; }, name: 'Le coup de l\'année', get text() { return `Gagner ${money(HONOURS.coup)} sur un seul voyage.`; }, more: 'Fret ou marge du négoce, moins carburant, ports, canaux et brise-glace. Ni affaire noire, ni aide d\'urgence, ni pays sous embargo. Faire plus le prend.', min: () => HONOURS.coup, value: (s, c) => hon(c).bestTrip, fmt: money },
   ponctuel: { get perk() { return `Contrats : +${pctOf(PERKS.contracts)}`; }, get perkMore() { return `Le fret de tous vos contrats est payé ${pctOf(PERKS.contracts)} de plus, fixé à la signature.`; }, name: 'Réglé comme une horloge', get text() { return `Livrer ${num(HONOURS.streak)} contrats à l'heure, d'affilée.`; }, more: 'La plus longue série de contrats livrés à l\'heure. Un retard la remet à zéro. Faire plus le prend.', min: () => HONOURS.streak, value: (s, c) => hon(c).best.streak, unit: 'livraisons', fmt: (v) => `${num(v)} livraisons` },
   glace: { perk: 'Nord-Est ouvert toute l\'année', perkMore: 'Maître du Nord : vos navires classe glace passent le passage du Nord-Est toute l\'année, comme s\'il n\'y avait pas de glace.', name: 'Le brise-glace', get text() { return `${HONOURS.ice} voyages chargés depuis ou vers un port arctique.`; }, term: { word: 'port arctique', get tip() { return ICE_PORTS.map((p) => PORTS[p].name).join(', '); } }, get more() { return `Un voyage compte si la cale est remplie à ${pctOf(HONOURS.solidFill)} au moins et s'il rapporte plus qu'il ne coûte. Faire plus le prend.`; }, min: () => HONOURS.ice, value: (s, c) => solidOf(c).ice, unit: 'voyages', fmt: (v) => `${v} voyages` },
-  produits: { perk: 'Tendance des prix visible', perkMore: 'Chaque marché montre où vont ses prix, pour tous vos navires.', missing: (s, c) => LEGAL_GOODS.filter((g) => !solidOf(c).goods[g]).map((g) => GOODS[g].name), name: 'Tout ce qui flotte', get text() { return `Transporter ${HONOURS.goods} marchandises différentes.`; }, get more() { return `Parmi les ${LEGAL_GOODS.length} marchandises légales, livrées ou vendues, cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend.`; }, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, unit: 'marchandises', fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
+  produits: { perk: 'Tendance des prix visible', perkMore: 'Chaque marché montre où vont ses prix, pour tous vos navires.', missing: (s, c) => LEGAL_GOODS.filter((g) => !solidOf(c).goods[g]).map((g) => GOODS[g].name), name: 'Tout ce qui flotte', get text() { return `Transporter ${HONOURS.goods} marchandises différentes.`; }, get more() { return `Parmi les ${LEGAL_GOODS.length} marchandises légales, livrées ou vendues, cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Le premier qui y arrive le garde.`; }, binary: true, min: () => HONOURS.goods, value: (s, c) => LEGAL_GOODS.filter((g) => solidOf(c).goods[g]).length, unit: 'marchandises', fmt: (v) => `${v} / ${LEGAL_GOODS.length} marchandises` },
   // Toutes les escales (choix du propriétaire 2026-12-20) : un port compte dès qu'on y fait affaire (onPortDeal) ; plus aucun
   // droit de port ; compte pour deux records (weight : légende, promesse « honneurs », image).
   ports: { get perk() { return PERKS.portFees >= 1 ? 'Plus aucun droit de port' : `Droits de port : −${pctOf(PERKS.portFees)}`; }, get perkMore() { return PERKS.portFees >= 1 ? 'Vous ne payez plus aucun droit de port, nulle part.' : `Vos droits de port coûtent ${pctOf(PERKS.portFees)} de moins, partout.`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')), name: 'Toutes les escales', get text() { return `Faire affaire dans les ${PORT_IDS.length} ports du monde.`; }, more: 'Livrer ou signer un contrat, acheter ou vendre une cargaison, prendre ou remettre un colis : le port compte. Le premier qui fait le tour le garde. Ce record compte pour deux.', weight: 2, binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, unit: 'ports', fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
-  familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Faire plus le prend.`; }, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Le premier qui y arrive le garde.`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
   // Tout l'avenir à bord (choix du propriétaire 2026-12-20) : HONOURS.future marchandises d'avenir sur 8 transportées pour de
-  // vrai ; la valeur est le plus petit tonnage parmi les plus transportées, donc on le prend en en faisant plus. Compte pour
-  // deux records. Sous le seuil, progress compte les marchandises (onglet Records, sim/closeness.js recordReach).
-  avenir: { get perk() { return `Contrats d'avenir : +${pctOf(PERKS.future)}`; }, get perkMore() { return `Le fret des contrats d'avenir que vous signez est payé ${pctOf(PERKS.future)} de plus.`; }, missing: (s, c) => FUTURE_GOODS.filter((g) => !(solidOf(c).future?.[g] > 0)).map((g) => `${GOODS[g].name} (navire ${goodGen(g)}+)`), name: 'Tout l\'avenir à bord', get text() { return `Transporter ${HONOURS.future} des ${FUTURE_GOODS.length} marchandises d'avenir.`; }, get more() { return `Votre valeur : le plus petit tonnage parmi vos ${HONOURS.future} marchandises d'avenir les plus transportées. Elles arrivent une à une de ${goodGen(FUTURE_GOODS[0])} à ${goodGen(FUTURE_GOODS[FUTURE_GOODS.length - 1])}, chacune pour les navires de son année ou plus récents. Cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Faire plus le prend. Ce record compte pour deux.`; }, weight: 2, min: () => 1, value: (s, c) => futureValue(c), progress: (s, c) => { const n = Math.min(HONOURS.future, futureDone(c)); return { frac: n / HONOURS.future, text: `${n} / ${HONOURS.future} marchandises d'avenir` }; }, fmt: tonnes },
+  // vrai ; la valeur est le plus petit tonnage parmi les plus transportées (ce que mesure la preuve d'une enquête,
+  // sim/warroom.js). Une collection depuis le 2026-12-22 : au premier qui en a transporté HONOURS.future. Compte pour
+  // deux records. Sous le seuil, progress compte les marchandises (page 🏆, sim/closeness.js recordReach).
+  avenir: { get perk() { return `Contrats d'avenir : +${pctOf(PERKS.future)}`; }, get perkMore() { return `Le fret des contrats d'avenir que vous signez est payé ${pctOf(PERKS.future)} de plus.`; }, missing: (s, c) => FUTURE_GOODS.filter((g) => !(solidOf(c).future?.[g] > 0)).map((g) => `${GOODS[g].name} (navire ${goodGen(g)}+)`), name: 'Tout l\'avenir à bord', get text() { return `Transporter ${HONOURS.future} des ${FUTURE_GOODS.length} marchandises d'avenir.`; }, get more() { return `Votre valeur : le plus petit tonnage parmi vos ${HONOURS.future} marchandises d'avenir les plus transportées. Elles arrivent une à une de ${goodGen(FUTURE_GOODS[0])} à ${goodGen(FUTURE_GOODS[FUTURE_GOODS.length - 1])}, chacune pour les navires de son année ou plus récents. Cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Le premier qui y arrive le garde. Ce record compte pour deux.`; }, weight: 2, binary: true, min: () => 1, value: (s, c) => futureValue(c), progress: (s, c) => { const n = Math.min(HONOURS.future, futureDone(c)); return { frac: n / HONOURS.future, text: `${n} / ${HONOURS.future} marchandises d'avenir` }; }, fmt: tonnes },
 };
 export const EVIL = {
   // Menace mondiale (« Le couteau dans le bureau » avant : choix du propriétaire 2026-12-20, « it's the description of the
@@ -396,6 +401,14 @@ export const doublesNote = () => {
   return n.length ? `${n.slice(0, -1).map((x) => `« ${x} »`).join(', ')} et « ${n[n.length - 1]} » comptent pour deux.` : '';
 };
 
+// La phrase des règles qui nomme les collections (binary) : au premier qui les complète.
+const FIRST_IDS = RECORD_IDS.filter((id) => RECORDS[id].binary);
+export const firstsNote = () => {
+  const n = FIRST_IDS.map((id) => RECORDS[id].name);
+  return n.length === 4 ? `Quatre records sont des collections, au premier qui les complète : « ${n[0]} », « ${n[1]} », « ${n[2]} » et « ${n[3]} ».`
+    : 'Une collection reste au premier qui la complète.';
+};
+
 // ---------- L'Armada ----------
 // Au travail : en mer (ni détourné, ni saisi), ou à quai à charger ou décharger.
 const atWork = (ship) => (ship.status === 'sea' && !ship.hijacked && !ship.seized)
@@ -422,7 +435,7 @@ function armadaDaily(state, company, fleet) {
   }
   return proven;
 }
-// Où en est une compagnie pour une flotte de n navires (onglet Records) : jours gardés, jours tous au travail.
+// Où en est une compagnie pour une flotte de n navires (page 🏆) : jours gardés, jours tous au travail.
 export function armadaTrack(state, company, n) {
   const A = armadaOf(company), fleet = shipsOf(state, company.id).length;
   if (n < 1 || fleet < n || A.since[n - 1] == null) return { fleet, days: 0, busy: 0 };
@@ -463,11 +476,13 @@ function checkRecords(state, notes, kind) {
   for (const [id, R] of Object.entries(defs)) {
     const cur = b[id];
     const h = cur ? state.companies[cur.holder] : null, alive = !!h && !h.bankrupt;
-    // Une seule règle (choix du propriétaire 2026-12-20, X2) : le premier qui atteint le seuil prend le record ; faire plus
-    // que la meilleure valeur du détenteur le lui prend (à égalité, il le garde). Un record complet (binary : 66 ports sur
-    // 66) ne se dépasse pas : il reste au premier, sauf s'il a disparu (faillite, rachat), où l'égaler suffit.
+    // Le premier qui atteint le seuil prend le record. Un record de taille : faire plus que la meilleure valeur du
+    // détenteur le lui prend (à égalité, il le garde ; choix du propriétaire 2026-12-20, X2). Une collection (binary ; option
+    // retenue par le propriétaire sur la carte du 2026-12-22) : elle reste au premier, quoi que fassent les autres ; s'il a
+    // disparu (faillite, rachat), elle revient au premier qui est au seuil. Avant, seul « Toutes les escales » restait au
+    // premier, et « La flotte complète » montait de 7 à 10 familles entre deux compagnies, un navire acheté à chaque marche.
     if (alive) cur.value = Math.max(cur.value, R.value(state, h));
-    const beats = (v) => v >= R.min() && (!cur || v > cur.value || (R.binary && !alive && v >= cur.value));
+    const beats = (v) => v >= R.min() && (!cur || (R.binary ? !alive : v > cur.value));
     let best = null;
     for (const c of active) {
       if (c.id === cur?.holder) continue;

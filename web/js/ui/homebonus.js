@@ -35,7 +35,7 @@ export function homeBonusBox(port, company = null) {
   if (!embargoedPort(port)) return box;
   return h('div', [box, h('div.card.home-bonus.lender', [h('div.card-main', [
     h('div.card-title', '💀 Prêteur de l\'ombre, au choix'),
-    h('div.card-sub', `La banque d'un pays sous embargo prête cher. Un prêteur de l'ombre prête de ${Math.round(shadowRateAt(1) * 100)} % (✮1) à ${Math.round(shadowRateAt(4) * 100)} % (✮4) selon vos étoiles auprès du gang de votre ville, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois (Bureau, onglet Finances).`),
+    h('div.card-sub', `La banque d'un pays sous embargo prête cher. Un prêteur de l'ombre prête de ${Math.round(shadowRateAt(1) * 100)} % (✮1) à ${Math.round(shadowRateAt(4) * 100)} % (✮4) selon vos étoiles auprès du gang de votre ville, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois (Bureau, onglet Argent).`),
   ])])]);
 }
 function kindBox(port, company) {
@@ -49,7 +49,7 @@ function kindBox(port, company) {
         h('li', 'Refuser une affaire ici ne vous attire ni rancune ni saisie.'),
         h('li', `Jusqu'à ${HOME.parcels} colis discrets proposés à la fois (2 ailleurs).`),
       ]),
-      h('div.card-sub.warn-text', 'Revers : pays sous embargo. Réputation de départ basse, banque chère, et chaque commerce chez vous marque le navire : amende possible dans les ports qui appliquent les sanctions.'),
+      h('div.card-sub.warn-text', 'Revers : pays sous embargo. Vertu de départ basse, banque chère, et chaque commerce chez vous marque le navire : amende possible dans les ports qui appliquent les sanctions.'),
     ])]);
   }
   if (k === 'place') {

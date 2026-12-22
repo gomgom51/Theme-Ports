@@ -12,7 +12,6 @@ import { animationsOn } from './motion.js';
 import { EVENTS } from '../sim/events.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { holdFor, oilCrisis } from '../sim/economy.js';
@@ -70,7 +69,7 @@ export function canalShips(state, ctx, cid, canal) {
     const r = ctx.shipRoute(s);
     if (!r?.canals.includes(canal)) return false;
     const at = r.canalAt?.[canal];
-    return at != null && v.progress < at && ctx.closedCanals(state, SHIP_TYPES[s.type].draft, s).includes(canal);
+    return at != null && v.progress < at && ctx.closedCanals(state, s).includes(canal);
   });
 }
 
@@ -183,7 +182,7 @@ export function initWorldNow(app) {
   row = h('button.now-row', { type: 'button' }); // un vrai bouton : le clavier (Tab, Entrée) ouvre aussi le journal
   root.replaceChildren(tag, row);
   root.title = 'En ce moment · clic : Le Perroquet bourré';
-  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news', null, 'une'); });
+  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news'); });
 }
 
 function chipEl(state, c, enter) {

@@ -141,7 +141,7 @@ export function offersSection(app, ship) {
         fineShareLine(state, ship.owner, seizureFine(pay)),
         justWarn(state.companies[ship.owner]),
       ]),
-      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Le couteau dans le bureau » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
+      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
     ]));
   }
   return box;
@@ -260,8 +260,10 @@ export async function openCase(app, caseId) {
       h('p', `À ${portName(c.port)}, les douaniers ont découvert le colis caché à bord du ${ship?.name || 'navire'}.`),
       h('p', `Amende : ${money(c.fine)}, et ${c.days} jours d'immobilisation.`),
       h('p', `Un douanier laisse entendre qu'un arrangement est possible pour ${money(c.bribe)}. Chance que ça marche : ${Math.round(c.chance * 100)} %. En cas d'échec : amende et immobilisation majorées de moitié, en plus de la somme versée.`),
+      h('p.muted', `Réponse avant le ${date(c.until, true)}, depuis les alertes. Sans réponse, la douane prend l'amende ce jour-là et laisse repartir le navire.`),
     ]),
     buttons: [
+      { label: 'Décider plus tard', value: null, kind: 'ghost' },
       { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'ghost' },
       { label: `Tenter l'arrangement · ${money(c.bribe)}`, value: 'soudoyer', kind: 'primary' },
     ],

@@ -38,6 +38,7 @@ def layers_of(ic):
         out.append((pp(el.attrib['d'], el.attrib.get('fill-rule') == 'evenodd'), fill, op))
     return out
 
+INK = '#1C2A33' # l'encre des contours (style commun des dessins)
 def rgba(hexcol, a):
     h = hexcol.lstrip('#')
     if len(h) == 3: h = ''.join(c * 2 for c in h)
@@ -51,7 +52,10 @@ def main(src, out, family):
     order = ['.notdef', *ZERO]
     glyphs = {n: empty for n in order}
     cmap = {0xFE0E: 'vs15', 0xFE0F: 'vs16', 0x200D: 'zwj', 0x2708: 'plane'}
-    uvs, colr, palette, pidx = [(0x2708, 0xFE0F, None), (0x2708, 0xFE0E, None)], {}, [], {}
+    # L'encre des contours garde l'entrée 2 de la palette quel que soit l'ordre des dessins : le mode sombre du jeu
+    # l'éclaircit par ce numéro (web/css/dark.css, @font-palette-values --night).
+    uvs, colr, ink = [(0x2708, 0xFE0F, None), (0x2708, 0xFE0E, None)], {}, rgba(INK, 1)
+    palette, pidx = [None, None, ink], {ink: 2}
     pua = 0xE000
     for name, ic in icons.items():
         lays = layers_of(ic)
@@ -70,7 +74,9 @@ def main(src, out, family):
         for i, (p, col, a) in enumerate(lays):
             ln = f'{name}.{i}'; order.append(ln); glyphs[ln] = glyph(p, ic['box'])
             key = rgba(col, a)
-            if key not in pidx: pidx[key] = len(palette); palette.append(key)
+            if key not in pidx:
+                at = palette.index(None) if None in palette else len(palette)
+                palette[at:at + 1] = [key]; pidx[key] = at
             colr[name].append((ln, pidx[key]))
         for cp in ic['cps'] + [pua]:
             if cp in cmap: print('doublon', hex(cp), name, file=sys.stderr)

@@ -257,7 +257,7 @@ export function fixedDayCost(T, flag, status, age = 0, crewLevel = 0) {
 export function portFee(T, p) { return (5000 + T.gt) * PORTS[p].fees; }
 // Droits de port d'un navire donné : les logisticiens au niveau 3 en font économiser une part (sim/crew.js portFeeShare) ;
 // avec l'état, les avantages de sa compagnie comptent (sim/perks.js portFeeK : aucun droit dans une ville aidée pour
-// « Main tendue », 15 % de moins partout pour le détenteur de « Toutes les escales »).
+// « Main tendue », PERKS.portFees de moins partout pour le détenteur de « Toutes les escales »).
 export const shipPortFee = (ship, p, state = null) => portFee(SHIP_TYPES[ship.type], p) * portFeeShare(ship) * (state ? portFeeK(state, state.companies[ship.owner], p) : 1);
 export function canalFee(T, canal) { return T.gt * (CANAL_FEE[canal] || 0); }
 
@@ -555,14 +555,17 @@ function refPerDay(state, ctx, id, o) {
 // Garde l'avance d'une affaire en or ouverte (GOLDEN_LEAD.priced) sur les autres contrats ouverts de son port que son
 // navire de référence peut porter : ni une autre affaire en or (elles se relanceraient sans fin), ni une offre réservée à
 // une compagnie (démarchage, famille d'abord, partenaire fidèle : on ne gonfle pas l'affaire en or avec sa propre piste),
-// ni une aide d'urgence. Le fret ne fait que monter.
+// ni une aide d'urgence, ni une mission spéciale. Le fret ne fait que monter.
+// Délai de livraison compté depuis la signature (heures) : aide d'urgence (sim/dark.js) et missions spéciales (sim/seajobs.js) ;
+// 0 : date fixe, comme tout autre contrat.
+export const legOf = (c) => c.charity?.leg || c.special?.leg || 0;
 export function keepGoldenAhead(state, ctx, c) {
   if (!c.golden || c.takenBy !== null) return;
   const ref = refVoyage(state, ctx, c.from, c.to, c.good, c.qty);
   if (!ref) return;
   let best = 0;
   for (const o of state.contracts) {
-    if (o.from !== c.from || o.golden || o.takenBy !== null || o.charity || (o.reservedFor != null && o.reservedUntil > state.t)) continue;
+    if (o.from !== c.from || o.golden || o.takenBy !== null || o.charity || o.special || (o.reservedFor != null && o.reservedUntil > state.t)) continue;
     const v = refPerDay(state, ctx, ref.id, o);
     if (v != null && v > best) best = v;
   }
@@ -573,7 +576,7 @@ export function keepGoldenAhead(state, ctx, c) {
 // peut prendre, avec son bénéfice par jour. Rend l'ensemble des id de celles qui battent d'au moins GOLDEN_LEAD.shown
 // chaque contrat ordinaire de la liste (deux affaires en or peuvent l'être toutes les deux).
 export function goldenShown(rows) {
-  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden).map((r) => r.perDay));
+  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden && !r.c.special).map((r) => r.perDay));
   return new Set(rows.filter((r) => r.c.golden && r.perDay > 0 && r.perDay >= (1 + GOLDEN_LEAD.shown) * plain).map((r) => r.c.id));
 }
 export function refreshContracts(state, ctx, rng, fill = false) {
@@ -583,6 +586,7 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) {
     if (c.takenBy !== null) continue;
     if (c.reservedFor != null && c.reservedUntil > state.t) continue; // offre réservée : en plus du lot du port
+    if (c.special) continue; // mission spéciale (sim/seajobs.js) : de même
     const k = c.giant ? 'giant' : c.from + (c.future ? ':future' : c.regional ? ':regional' : c.big ? ':big' : ':normal');
     count[k] = (count[k] || 0) + 1;
   }

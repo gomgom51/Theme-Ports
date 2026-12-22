@@ -4,7 +4,7 @@
 import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold } from './dom.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
-  yearStats, cutShare, pactRoom, provision, buysFor,
+  yearStats, cutShare, pactRoom, provision, buysFor, fewer,
 } from '../sim/pact.js';
 import { shipsOf, assetWorth, bankShare, tradeStock } from '../sim/core.js';
 import { creditBonus } from '../sim/perks.js';
@@ -26,13 +26,16 @@ export function goalText(kind, tier, worth, hold) {
 function statText(kind, s) {
   if (kind === 'profit') return `bénéfice : ${pctOf(Math.max(0, s.profit))} des actifs`;
   if (kind === 'dividend') return `trésorerie nette : ${pctOf(s.cash)} des actifs`;
-  if (kind === 'respect') return s.rep >= PACT.holdFrom ? `réputation ${Math.floor(s.rep)}` : `réputation ${s.repGain >= 0 ? '+' : '−'}${num(Math.abs(Math.floor(s.repGain)))}`;
+  if (kind === 'respect') { // le niveau dès PACT.holdFrom, avec ce que l'année a gagné tant que le premier n'est pas atteint
+    const rep = Math.floor(s.rep), gain = `${s.repGain >= 0 ? '+' : '−'}${num(Math.abs(Math.floor(s.repGain)))}`;
+    return s.rep >= PACT.hold[0] ? `réputation ${rep}` : s.rep >= PACT.holdFrom ? `réputation ${rep} (${gain})` : `réputation ${gain}`;
+  }
   return s.won > 1 ? `${s.won} distinctions` : `${Math.max(0, s.won)} distinction`;
 }
 const VERDICT_SAY = {
   kept: 'Le conseil hoche la tête et signe vos nouvelles limites.',
   short: 'Silence. Un trait de crayon rouge sous le chiffre : vos limites restent, le pacte suivant donne un navire de moins à chaque palier.',
-  broken: 'Le marteau tombe. Votre limite de navires recule, le pacte suivant donne un navire de moins à chaque palier et moins de crédit, et le marché l\'apprendra.',
+  broken: 'Le marteau tombe. Votre limite de navires recule, le pacte suivant donne moins de navires et moins de crédit, et le marché l\'apprendra.',
 };
 
 // ---------- Bureau → Actionnaires ----------
@@ -107,7 +110,7 @@ export function trackText(t) {
     t.left > 0 ? `il reste ${money(t.left)} à faire en ${t.months} mois, environ ${money(t.left / t.months)} par mois` : 'objectif atteint pour l\'instant : gardez-le jusqu\'au 30 juin'];
   if (t.kind === 'dividend') return [`trésorerie ${money(Math.max(0, t.have))} pour ${money(t.need)} à verser`,
     t.left > 0 ? `il manque ${money(t.left)} ; le dividende est prélevé à la réunion de fin juin` : `gardez ${money(t.need)} en trésorerie jusqu'à la réunion de fin juin`];
-  if (t.hold) return [`réputation ${n}, à tenir : ${t.need}`, `restez à ${t.need} ou plus jusqu'au 30 juin`];
+  if (t.hold) return [`réputation ${n}, à tenir : ${t.need}`, rest > 0 ? `encore ${rest} ${plural(rest, 'point', 'points')} en ${t.months} mois` : `restez à ${t.need} ou plus jusqu'au 30 juin`];
   if (t.kind === 'respect') return [`${n} ${plural(n, 'point gagné', 'points gagnés')} sur ${t.need}`,
     rest > 0 ? `encore ${rest} ${plural(rest, 'point', 'points')} en ${t.months} mois` : 'objectif atteint pour l\'instant'];
   return [`${n} ${plural(n, 'distinction', 'distinctions')} sur ${t.need}`,
@@ -142,7 +145,7 @@ export function paintHudPact(app, c) {
   el.onclick = () => app.open('office', null, 'actionnaires');
 }
 function promiseCard(state, c) {
-  const P = c.pact, t = track(state, c), v = provision(state, c), [big, small] = goalFace(P.kind, P.tier, P.start.worth, P.hold);
+  const P = c.pact, t = track(state, c), v = provision(state, c), [big, small] = goalFace(P.kind, P.tier, P.start.worth, P.hold, false, P.deal?.ask);
   const pace = t.hold || t.kind === 'dividend' ? null : t.elapsed, [now, todo] = trackText(t);
   return h('div.pact-track', { class: t.tone }, [
     h('div.pt-head', [h('span.pb-icon', KIND_ICONS[P.kind]), h('b', `Votre promesse : ${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}`), h('span.pb-tag', TRACK_TAGS[t.tone])]),
@@ -181,9 +184,9 @@ function toneOf(L) {
   return L.grade === 'kept' && L.ratio >= SAFE && (L.cash == null || L.cash >= SAFE * L.need) ? 'safe' : L.grade === 'broken' && L.ratio < FAR ? 'far' : L.grade;
 }
 // Le gros chiffre d'une promesse et sa ligne d'explication. live : l'onglet hors réunion, où bénéfice et dividende se
-// calculent sur les actifs d'aujourd'hui (à la réunion, sur ceux de fin juin).
-function goalFace(kind, tier, worth, hold, live = false) {
-  const G = goalOf(kind, tier, worth, hold), g = PACT.goal[kind][tier];
+// calculent sur les actifs d'aujourd'hui (à la réunion, sur ceux de fin juin). ask : les termes signés d'une promesse en cours.
+function goalFace(kind, tier, worth, hold, live = false, ask = undefined) {
+  const G = goalOf(kind, tier, worth, hold, ask), g = ask ?? PACT.goal[kind][tier];
   if (kind === 'profit') return [money(G.need), live ? `de bénéfice sur l'exercice (${pctOf(g)} de vos actifs, montant d'aujourd'hui)` : `de bénéfice du 1er juillet au 30 juin (${pctOf(g)} de vos actifs)`];
   if (kind === 'dividend') return [money(G.need), live ? `versés à la réunion (${pctOf(g)} de vos actifs, montant d'aujourd'hui)` : `versés à la réunion de fin juin (${pctOf(g)} de vos actifs)`];
   if (kind === 'respect') return G.hold ? [`⭐ ${G.need}`, 'réputation à tenir, ou plus'] : [`+${g} ⭐`, g > 1 ? 'points de réputation' : 'point de réputation'];
@@ -282,7 +285,8 @@ function rulesList() {
   return h('ul.small', [
     h('li', `Promesse tenue : vos limites restent, le pacte suivant comme d'habitude. À ${PACT.repHigh} de réputation ou plus, ${pctOf(PACT.repKept)} suffisent, et chaque pacte donne un navire de plus ; sous ${PACT.repLow}, un de moins.`),
     h('li', `À la limite (au moins ${pctOf(PACT.short)}, ou une distinction de moins) : vos limites restent, le pacte suivant donne un navire de moins à chaque palier. Deux promesses à la limite de suite comptent comme une promesse rompue.`),
-    h('li', `Rompue : la limite de navires revient où elle était avant le pacte, le pacte suivant donne un navire de moins à chaque palier et ${num(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}. Deux de suite : sous surveillance, le palier prudent seulement, sans navire de plus, jusqu'à une promesse tenue.`),
+    h('li', `Rompue : la limite de navires revient où elle était avant le pacte, le pacte suivant donne des navires de moins à chaque palier (${PACT.brokenShips.join(', ')} selon le palier rompu) et ${num(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}. Deux de suite : sous surveillance, le palier prudent seulement, sans navire de plus, jusqu'à une promesse tenue.`),
+    h('li', `Dès ${PACT.holdFrom} de réputation, une promesse de respect est un niveau à atteindre et à tenir fin juin (${PACT.hold.join(', ')} selon le palier), au lieu de points à gagner.`),
     h('li', `Bénéfice ou dividende manqué : à la réunion, vous pouvez dédommager le conseil, ce qui manque fois ${numMax1(PACT.makeGood)}, et le verdict devient « à la limite ». Le respect et les honneurs ne s'achètent pas.`),
     h('li', `Rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
     h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et valables jusqu'à la réunion d'après. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
@@ -311,8 +315,8 @@ export async function pactMeeting(app) {
           const words = kind == null
             ? `Aucune promesse : votre limite reste à ${o.base} navires, la banque prête ${pctOf(PACT.floor)} de la flotte, rien n'est jugé.`
             : rewardOn === 'buys'
-              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${PACT.buys[tier]} tentative(s) de rachat à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là.`
-              : `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Elle ne se change pas avant la réunion de fin juin ${year + 1}.`;
+              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${PACT.buys[tier]} tentative(s) de rachat à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là. Rompue, aucune tentative, et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier.`
+              : `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Elle ne se change pas avant la réunion de fin juin ${year + 1}. Rompue, votre limite revient à ${o.base} navires et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier.`;
           if (!await confirmBox(kind == null ? 'Aucune promesse' : 'Promesse ferme', words, kind == null ? 'Ne rien promettre' : 'Promettre')) return;
           const paid = makeGoodOn && verdict?.makeGood != null ? verdict.makeGood : 0;
           const r = pickPact(state, c.id, { kind, tier, makeGood: makeGoodOn, reward: rewardOn });

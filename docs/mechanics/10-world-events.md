@@ -110,7 +110,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   (scenes thread, `ui/hurricanescene.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
   that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
-  (`handlingDelay`, called by `actions.startBusy`). The port page and the Escale tab say so.
+  (`handlingDelay`, called by `actions.startBusy`). The port page and the departure's risks say so.
 - **On the map** (`map.js` `drawStorm`, owner's picks 2026-12-14: « A and B », light yellow lightning, clouds greyer with
   force; 2026-12-16: clouds like his satellite photo): the clouds are seen from above (`mapstorm.js` `stormCloud`):
   spiral arms (three for a tropical cyclone, a comma of two for a winter storm), thick and dense at the centre, broken
@@ -195,6 +195,46 @@ more than before. Rule 1: a standing order remembers the order of the day it was
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
 
+### Special jobs: what the gauge opens to everyone (`sim/seajobs.js`, `ORDER.jobs`, owner's pick 2026-12-22)
+
+Outside Équilibre the gauge opens a contract that pays more than usual, against a risk written on its card. Why: only the
+council seat and a blacklisted company could act on the gauge; everyone else watched it. Every figure is a proposal accepted
+by the owner on the card, **not balance-tested**.
+
+| | Convoi de danger (under 40) | Cargaison d'État (over 75) |
+|---|---|---|
+| Pay | × `convoy.pay` 1.5 of the ordinary contract | × `state.pay` 1.3 |
+| Risk | `convoy.odds` 1 in 3 of one pirate attack | inspected for sure at its port of arrival |
+| Avoid it | armed guards or the anti-piracy protection (they do not lower the odds of an attack, they win it or limit it to looting) | repair the 🏛 defects before signing |
+| Refused to | nobody | a ship with an active embargo stamp (`contractBlock`); rewritten papers pass |
+| How often | one every 45 to 75 days in Eaux troubles, 22 to 38 in Sans loi (`every`) | same in Surveillées, Sous contrôle |
+
+- `seaJobsDaily` (each day, after `orderDaily`): the first job comes `first` 5–15 days after the gauge leaves Équilibre, never
+  more than one open at a time in the world, inside the opportunity cap `OPPS` ([06](06-trade-tenders-finance.md)). It stays `open`
+  20–30 days, first come first served, then the next clock starts. Back in Équilibre, no new one (the open one stays).
+- `drawJob` tailors it to a ship of a human player drawn at random (every company's ships if there is none): a port that ship
+  reaches in half the opening time, a destination it reaches in one leg (`fittedContract`, `reachFrom` in `sim/prospect.js`,
+  the prospecting rules). Never golden, urgent, end-of-season ice, embargoed or reserved; a shipper of reliability `client` 70 or
+  more; no trust asked. A convoy's route crosses at least `minNm` 150 miles of a pirate zone awake that day.
+- An ordinary contract in `state.contracts` with `special: { kind, leg, zone }`: records, lateness, payment and loyalty as
+  usual. Its delivery time runs from the signature (`legOf`, like emergency aid). `ship.cargo.special` carries the risk.
+- **Convoy**: the attack is worth 1 in 3 whatever the speed, the gauge and the waves, spread over the miles of its zone
+  (`voyage.convoyNm`, `piracyHour`); « Corsaire » and a pirate hunt still count (`piratesK`), and the card's « 1 in N » follows. One
+  attack at most, then the zone is ordinary again. A repelled one does not count for « Corsaire »: that deed lifts the gauge
+  5 points, and convoys would feed it. Details: [09](09-sea-risks.md).
+- **State cargo**: `stateHolding` lists the 🏛 defects (serious ones too under the council's inspection measure) noted
+  before the signature; a defect born later never holds the ship (rule 1). None: « rien à signaler » in the ship's log.
+- **They read the gauge and never move it** (no `moveOrder` here): the line at 10, the six-month hold and who wins « La flotte
+  fantôme » are untouched.
+- On screen: a card in the opportunities column (purple or gold edge, `jobCard` in `ui/opps.js`) when one of the player's ships
+  can carry it, with the opportunity sound; a tag, the odds, the ransom or the repairs, and the guards' tick box on the contract in
+  the ship's Contracts tab (`ui/seajobs.js`, `guardFixes` in `ui/piracy.js`: the ship leaves by itself once loaded, so the guards are
+  hired there); a line on the ship sheet while it is aboard; the strip of the gauge card; the stage's announcement. A rival who takes
+  a job whose card the player saw is told (`jobTaken`).
+- Computer companies weigh the risk in money (`jobRiskCost`) and take guards for a convoy ([16](16-ai.md)); standing orders and the
+  « meilleur contrat » advice never take one: the owner of the ship decides.
+- Saved: `state.seaJobs = { on, next }`.
+
 ### Sanctions lifted when order prevails (`EMBARGO_LIFT` in `sim/events.js`, owner's pick 2026-12-09)
 
 The mirror of the lawless side: once the gauge has stayed at `at` 75 or more for `months` 6 month-ends in a row, the
@@ -236,10 +276,12 @@ stage's colour and the south half steel, its pivot cap on the value; it leans to
 cream halo so it reads on both halves. It slides from its last place at each move. A
 silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
 while that victory is on (owner's pick 2026-12-09, v0.034). The
-stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, what the stage
-changes as arrows (lawless side: pirates, insurance, customs, embargo fines; ordered side: insurance, premium
-contracts; « les règles d'aujourd'hui » in Équilibre). Hover: the six rules of the day (`orderRules`), with the usual
-embargo fine share. Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
+stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, first the job the stage
+opens to everyone (☠ Convois de danger, 🏛 Cargaisons d'État), then what it changes as arrows (lawless side: pirates,
+insurance; ordered side: insurance, premium contracts; « les règles d'aujourd'hui » in Équilibre). Hover: how often the job
+comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included, with the usual
+embargo fine share. In a guided first game the card stays hidden until the gauge first leaves Équilibre
+([18](18-first-game.md)). Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
 the colour of its side (purple toward the Mafia star, gold toward the gold star, never red/green: good or bad depends on how you
 play; no ⚖ anywhere on the card, it means embargo), and last month's change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) »,
 every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that
@@ -428,3 +470,9 @@ above say how the code does it). Keep them up to date with the code like the res
   it meets in emergency session (owner's pick 2026-12-09, so the reputation player can answer a shadow surge): the best
   reputation at 75 or more, no deed needed, picks one more measure, once per fall (the gauge must get back to 60).
   The shadow leader's big job belongs to the shadow-trade thread. Not measured.
+- Special jobs (owner's ask 2026-12-22: « what could we do with the current order of the sea gauge, without disrupting the
+  win condition of shadow? I would really like to see being usefull »; his pick on the card « Open special jobs », over better
+  timing of ship prices and spying): « Below Balance: danger convoys, +50% pay, 1 in 3 risk of pirates. Above it: State
+  cargoes, +30% pay, sure inspection. In Balance: nothing. » Rule kept from it: a new use of the gauge may only read it, never move
+  it. Frequencies told to him the same day, open to change. A pay bonus on every pirate route was left out: 55 % of a first day's
+  contracts cross pirate water, for an expected loss of 1.5–3 % of the pay. Not measured.

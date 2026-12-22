@@ -133,7 +133,7 @@ export function shipRoles(typeId, { ship = null, age = 0 } = {}) {
   if (ship && autoFuel(ship)) pros.push(electric ? 'Se recharge seul à chaque escale' : 'Fait le plein seul à chaque escale');
   if (ship && selfRepairMax(ship) != null) pros.push('Se répare seul, sans chantier');
   if (ship && (ship.opts || []).includes('cales')) pros.push('Cales agrandies');
-  if (ship && (ship.opts || []).includes('tirant')) pros.push('Faible tirant d\'eau : plus de ports');
+  if (ship && (ship.opts || []).includes('tirant')) pros.push('Faible tirant d\'eau : plus de ports et de canaux');
   if (sealed) cons.push('Transpondeur scellé : ni colis discrets ni affaires noires');
   const lv = sealed ? 0 : typeConcealLevel(typeId); // scellé : la discrétion ne sert plus à rien
   if (lv >= 4) pros.push({ t: 'Très discret à la douane', grade: lv });

@@ -39,14 +39,13 @@ or attach it.
 
 It wraps a few methods of the shared brain (`Expert` in `web/js/sim/brains/base.js`: `note`, `spend`, `choose`,
 `buyPlan`, `buyListing`, `orderNew`, `purseMonth`) and reads the game state once a day. It draws no random number,
-writes nothing in the state, and calls none of the functions that keep a value for the day or the hour (`frontRunner`,
-`threatTo`, a brain's `spendable` / `sprint` / `promiseBehind` / `reserved`) except right after the brain itself did, in
+writes nothing in the state, and calls none of the functions that keep a value for the day or the hour (`threatTo`, a brain's `spendable` / `sprint` / `promiseBehind` / `reserved`) except right after the brain itself did, in
 the same hour: a game with `--record` plays exactly like one without. If a brain method it wraps is renamed, the
 matching part of the record stays empty (the game still runs): keep the names, or update the recorder.
 
 - **Every month, every company**: cash, debt, credit limit, net worth, ships and orders, the pact's ship limit, buy
   attempts and bank ceiling, the plan's savings (purse), office level, trust, virtue, reputation, deeds, records (as the game counts them),
-  blacklist, closeness to each victory (`sim/closeness.js`, with and without the countdown part) and the medal
+  blacklist, closeness to each victory (`sim/closeness.js`) and the medal
   progress, last month's income, costs and result, idle and laid-up ship share, days over the credit limit; what the
   plan spent by line, what went into the savings and why not (no profit, cash under its safety line, fleet still
   growing, capped), plan steps taken (and their cost) and refused (no savings, profit promise behind, too dear),
@@ -59,10 +58,10 @@ matching part of the record stays empty (the game still runs): keep the names, o
   each new best voyage of a company above 2 M$ (ship, kind, cargo, route, profit after the voyage's costs, as « Le coup
   de l'année » counts it), every pirate attack on its ships (zone; repelled, looted or hijacked), and monthly its on-time
   streak, best streak, best voyage and attacks repelled.
-- **Victory road** (recorder version 4, on versions with `sim/closeness.js`'s road, from PR 305): every month and every
-  open path, the % (`f`), the estimated days to win (`eta`, `null` = not at this pace), each part as `[key, id, %, days
-  (−1 = never at this pace), length]` (a sole master rival adds its steps: size, cash, vote, or debt, cash, claim, each
-  `[key, %, days, length]`), and for sole master the reason shown when there is no date (`stuck`).
+- **Victory road** (recorder version 6): every month and every open path, the % (`f`), the days left while its countdown
+  runs (`eta`, else `null`), `of` 100, each part as `[key, id, %, −1, points]`, and for sole master what holds the company
+  back (`stuck`). Records of versions 4 and 5 (PR 305 to v0.061, the scale read on the company's pace) have no `of`: `eta`
+  is the estimated days to the win and each part carries its days and its length.
 - **War room and the reputation hold** (recorder version 5, from v0.058; owner's pick 2026-12-20, « Measure first »
   on the trust gap of the reputation countdown): every war room move once, the day it starts (`war`: attacker, target,
   move, route, level, resources paid, points and the score hit for « Semer le doute », and whether the target was
@@ -151,23 +150,17 @@ its line in this table.
 
 ## Is the victory % right? (`tools/analysis/accuracy.mjs`)
 
-Owner's ask (2026-12-20): measure whether the victory % and its time estimate tell the truth. The tool plays nothing:
-it reads the records of a run made with `--play-on` on a version that has the road, and prints six checks.
+Owner's ask (2026-12-20): measure whether the victory % tells the truth. Since 2026-12-22 the % says how much is left, not
+when (fixed points per part, [15](../mechanics/15-victories-honours.md)), so the tool no longer judges dates. It plays
+nothing: it reads the records of a run made with `--play-on`, older scales included (to compare), and prints five checks.
 
-1. **Wins**: the winner's estimate 24, 12, 6 and 3 months before the win, against the time it really took; its rank on
-   that path's % 12 and 6 months before; its % two years before.
-2. **Parts**: every month, each unfinished part's days (a level, a record, a deed, a rival, a country's stars, the order
-   gauge, a running countdown) against the day it was really done. Close = done within half to double the estimate;
-   a sole master rival's steps are judged the same way (`rival.size`, `rival.cash`, `rival.vote` once the vote runs…);
-   also counted: never done though due before the end, left the road first (a rival taken out by someone else, a record
-   no longer among the nearest five), due after the end. Wins are rare; parts are done often, so they judge the pace.
-3. **False alarms**: months that said a win would come before the end of the game when none came, and why the race
-   ended (another company won that path, the company left the game, the game ended).
-4. **Drops**: each monthly fall of more than 5 points, sorted by cause (a part went back, the road changed, or only the
-   parts' lengths moved), and the share of all movement in the % that came from real progress.
-5. **« Not at this pace »**: the share of months with no estimate per path, the part with no pace, and for sole master
-   the reason shown to the player.
-6. **Alerts**: crossings of 75 % and 90 %, and how many were followed by that win within 18 months.
+1. **Wins**: the winner's % 36, 24, 12, 6 and 3 months before the win, since when it was past 75 %, and its rank on that path
+   12 months before.
+2. **Does it rise**: the median % of the companies following each path, year by year.
+3. **Is it steady**: the share of months where it moved by more than 5 points, up or down, the part behind each move, and
+   how often 75 % was crossed back and forth.
+4. **Alerts**: each first crossing of 75 % and 90 %, whether that win came later, and where the parts stood.
+5. **What the computer players see**: which path leads when someone is at 50 % or more (`LEAD_RULE.front`).
 
 ## Changing it
 

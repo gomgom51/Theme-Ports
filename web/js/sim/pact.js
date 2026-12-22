@@ -24,23 +24,28 @@ const D = HOURS_PER_DAY;
 // charter / floor : la charte de l'an 1 (navires, part de la flotte que prête la banque), plancher du plafond bancaire ;
 // tiers : navires de plus et plafond bancaire de chaque palier ; goal : ce que promet chaque genre, par palier
 // (bénéfice et dividende en part de la valeur des actifs, points de réputation gagnés, hauts faits ou méfaits gagnés,
-// un record comptant double) ; hold : la réputation à tenir pour une compagnie déjà à holdFrom ou plus (juste à
-// holdShort points près) ; short : part tenue au moins pour un verdict « à la limite » ; repHigh / repLow / repKept : la
-// réputation lue par le conseil (un navire de plus, un de moins, promesse tenue à 90 %) ; missShips / missBank : ce que
-// coûte au pacte suivant un verdict à la limite (navires) ou rompu (navires et plafond) ; brokenTrust : confiance perdue sur une
+// un record comptant double) ; hold : la réputation à tenir pour une compagnie déjà à holdFrom ou plus (à la limite à
+// holdShort points près ; de 80, +5 / +10 / +15 tombent sur 85 / 90 / 95 : sans saut, et jamais au-dessus du plafond de 95) ; short : part tenue au moins pour un verdict « à la limite » ; repHigh / repLow / repKept : la
+// réputation lue par le conseil (un navire de plus, un de moins, promesse tenue à 90 %) ; missShips : navires de moins
+// au pacte suivant après un verdict à la limite ; brokenShips / missBank : navires de moins, selon le palier rompu, et
+// points de plafond après une promesse rompue ; brokenTrust : confiance perdue sur une
 // promesse rompue ; makeGood : le dédommagement, en multiple de ce qui manque ; cut : la part des actionnaires sur le
 // bénéfice du mois pour le premier navire au-delà de la limite, chaque navire de plus en prenant autant de plus que le
 // précédent (6 %, puis 12 %, puis 18 %…) ; month : le mois de la réunion (juillet, pour fin juin) ; letters : lettres du
 // conseil (mois → mois restants) ; provide : le mois de la lettre « à prévoir » (mars, choix du propriétaire 2026-12-19 :
 // ce que coûtera la réunion, dividende ou dédommagement, pour mettre l'argent de côté) ; pickDays : jours pour choisir la
 // promesse après la réunion.
+// Objectifs relevés (choix du propriétaire 2026-12-22, « it's not balanced at all », carte « Harder goals and both fixes ») :
+// bénéfice 10 / 25 / 45 % avant (l'audacieux passait sous une année ordinaire : 55 % dans 8 parties enregistrées), dividende
+// 3 / 6 / 10 % ; une promesse rompue coûtait un navire de moins quel que soit le palier (rompre l'audacieux rapportait
+// autant que tenir le prudent) ; holdFrom 85 (de 81 à 84, l'audacieux demandait plus que le plafond de 95). Non mesuré.
 export const PACT = {
   charter: 4, floor: 0.3, // plafonds relevés (choix du propriétaire 2026-12-20, « the best should still be 60% ») : 30 / 40 / 50 / 60 %, avant 20 / 30 / 45 / 60 %
   tiers: [{ id: 'prudent', ships: 1, bank: 0.4 }, { id: 'ambitieux', ships: 2, bank: 0.5 }, { id: 'audacieux', ships: 3, bank: 0.6 }],
-  goal: { profit: [0.1, 0.25, 0.45], respect: [5, 10, 15], dividend: [0.03, 0.06, 0.1], honours: [1, 2, 3] },
-  hold: [85, 90, 95], holdFrom: 85, holdShort: 5,
+  goal: { profit: [0.2, 0.45, 0.75], respect: [5, 10, 15], dividend: [0.05, 0.1, 0.2], honours: [1, 2, 3] },
+  hold: [85, 90, 95], holdFrom: 80, holdShort: 5,
   short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
-  missShips: 1, missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
+  missShips: 1, brokenShips: [1, 2, 3], missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
   cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, provide: 2, pickDays: 7,
   buys: [1, 2, 3],      // tentatives de rachat d'une promesse « rachats » tenue, par palier (une de moins si elle est à la limite)
   aiSight: 0.8,         // l'ordinateur sans dirigeant promet des rachats quand un concurrent est à 80 % de la taille requise
@@ -64,6 +69,7 @@ export function newPact(state, c) {
   const start = snap(state, c);
   return {
     stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
+    deal: null, // les termes signés de la promesse en cours (termsOf) : un réglage changé depuis ne la touche pas
     reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
     start, last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
     stock: start.stock, // la marchandise de négoce pas encore vendue à la fin du dernier mois compté (promiseProfit)
@@ -123,7 +129,7 @@ export function outcome(c, verdict, makeGood = false) {
   if (grade === 'broken' && makeGood && verdict.makeGood != null) grade = 'short';
   if (grade === 'short' && P.chain === 'short') grade = 'broken';
   if (grade === 'short') pen = { ships: PACT.missShips, bank: 0 };
-  if (grade === 'broken') { base = P.prevLimit; pen = { ships: PACT.missShips, bank: PACT.missBank }; watch = watch || P.chain === 'broken'; }
+  if (grade === 'broken') { base = P.prevLimit; pen = { ships: P.deal?.miss ?? PACT.missShips, bank: PACT.missBank }; watch = watch || P.chain === 'broken'; }
   if (grade === 'kept') { pen = { ships: 0, bank: 0 }; watch = false; }
   return { grade, base, pen, watch };
 }
@@ -135,29 +141,39 @@ export function tierGives(c, tier, o, reward = 'ships') {
   const ships = reward === 'buys' || o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
   return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank), buys: reward === 'buys' ? PACT.buys[tier] : 0 };
 }
-// La promesse d'un genre et d'un palier, chiffrée pour cette compagnie (worth : valeur des actifs au départ).
-export function goalOf(kind, tier, worth, hold) {
-  if (kind === 'respect' && hold) return { need: PACT.hold[tier], hold: true };
-  const g = PACT.goal[kind][tier];
+// La promesse d'un genre et d'un palier, chiffrée pour cette compagnie (worth : valeur des actifs au départ ; ask : ce
+// qu'elle demande, celui des réglages, ou celui qui a été signé, goalNow).
+const askOf = (kind, tier, hold) => (kind === 'respect' && hold ? PACT.hold : PACT.goal[kind])[tier];
+export function goalOf(kind, tier, worth, hold, g = askOf(kind, tier, hold)) {
+  if (kind === 'respect' && hold) return { need: g, hold: true };
   return kind === 'profit' || kind === 'dividend' ? { need: g * worth, money: true } : { need: g };
 }
+
+// Les termes d'une promesse à la signature (P.deal) : ce qu'elle demande, et les navires de moins au pacte suivant si elle
+// est rompue. C'est eux que la réunion juge (sim/migrations.js pose ceux d'avant 2026-12-22 sur une promesse déjà signée).
+const termsOf = (kind, tier, hold) => ({ ask: askOf(kind, tier, hold), miss: PACT.brokenShips[tier] });
+const goalNow = (P) => goalOf(P.kind, P.tier, P.start.worth, P.hold, P.deal?.ask);
+// Navires de moins, en mots.
+export const fewer = (n) => (n > 1 ? `${n} navires de moins` : 'un navire de moins');
 
 // Où en est la promesse de l'exercice (l'écran, les lettres, le verdict). final : à la réunion, le mois de juin déjà
 // compté (le mois en cours, tout neuf, n'entre pas).
 export function progress(state, c, final = false) {
   const P = c.pact;
   if (!P?.kind) return null;
-  const G = goalOf(P.kind, P.tier, P.start.worth, P.hold);
+  const G = goalNow(P);
   let have;
   if (P.kind === 'profit') have = promiseProfit(state, c, !final);
   else if (P.kind === 'dividend') have = final ? P.paid : Math.max(0, c.cash); // en cours d'exercice : ce que la trésorerie paierait aujourd'hui
   else if (P.kind === 'respect') have = G.hold ? c.reputation : c.reputation - P.start.rep;
   else have = (c.hon?.won ?? 0) - P.start.won;
-  const ratio = G.hold ? (have >= G.need ? 1 : 0) : have / Math.max(1e-9, G.need);
+  const ratio = have / Math.max(1e-9, G.need);
   const elapsed = Math.max(0, Math.min(1, (state.t - P.start.t) / (365 * D)));
-  // En retard : sous le rythme (bénéfice, points, honneurs), sous le niveau à tenir, ou pas de quoi payer le dividende.
-  const behind = G.hold ? have < G.need : P.kind === 'dividend' ? have < G.need : have < G.need * elapsed;
-  return { ...G, have, ratio, elapsed, behind, kind: P.kind, tier: P.tier };
+  // En retard : sous le rythme (bénéfice, points, honneurs), sous le niveau à tenir (ou, parti de plus bas, sous le chemin
+  // qui y mène : from, le niveau du départ), ou pas de quoi payer le dividende.
+  const from = G.hold ? Math.min(G.need, P.start.rep) : 0;
+  const behind = G.hold ? have < from + (G.need - from) * elapsed : P.kind === 'dividend' ? have < G.need : have < G.need * elapsed;
+  return { ...G, have, ratio, elapsed, behind, from, kind: P.kind, tier: P.tier };
 }
 // La promesse en cours, à suivre toute l'année (l'onglet Bureau → Actionnaires, les notifications importantes ; choix
 // du propriétaire 2026-12-21, « How can i follow up on this promise all year round? ») : ce qui s'annonce (tone : kept
@@ -170,8 +186,10 @@ export function track(state, c) {
   const left = Math.max(0, p.need - p.have), months = Math.max(1, Math.round((1 - p.elapsed) * 12));
   const share = (r) => (r >= 1 ? 'kept' : r >= PACT.short ? 'short' : 'broken');
   let tone;
-  if (p.hold) tone = p.have >= p.need ? 'kept' : p.have >= p.need - PACT.holdShort ? 'short' : 'broken';
-  else if (p.kind === 'dividend') tone = p.have >= p.need ? 'kept' : dateOf(state.t).getUTCMonth() < PACT.provide || dateOf(state.t).getUTCMonth() >= PACT.month ? 'short' : share(p.have / p.need);
+  if (p.hold) {
+    const end = p.from < p.need ? p.from + (p.have - p.from) / Math.max(0.05, p.elapsed) : p.have; // au même rythme, ou le niveau d'aujourd'hui
+    tone = !p.behind ? 'kept' : end >= p.need - PACT.holdShort ? 'short' : 'broken';
+  } else if (p.kind === 'dividend') tone = p.have >= p.need ? 'kept' : dateOf(state.t).getUTCMonth() < PACT.provide || dateOf(state.t).getUTCMonth() >= PACT.month ? 'short' : share(p.have / p.need);
   else if (!p.behind) tone = 'kept';
   else {
     const end = p.have / Math.max(0.05, p.elapsed); // au même rythme, à la fin de l'exercice
@@ -201,7 +219,7 @@ function makeGoodPrice(P, p, grade) {
 export function provision(state, c) {
   const P = c.pact;
   if (!P?.kind || P.open || (P.kind !== 'profit' && P.kind !== 'dividend')) return null;
-  const need = goalOf(P.kind, P.tier, P.start.worth).need;
+  const { need } = goalNow(P);
   let have;
   if (P.kind === 'dividend') have = Math.max(0, c.cash);
   else {
@@ -241,7 +259,7 @@ function provisionLetter(v, left) {
 function judge(state, c) {
   const P = c.pact;
   if (P.kind === 'dividend') {
-    const need = goalOf('dividend', P.tier, P.start.worth).need, pay = Math.min(need, Math.max(0, c.cash));
+    const { need } = goalNow(P), pay = Math.min(need, Math.max(0, c.cash));
     c.cash -= pay; // une distribution, pas une dépense : hors des comptes (comme un remboursement d'emprunt)
     P.paid = pay;
   }
@@ -270,7 +288,8 @@ export function yearStats(state, c, live = false) {
 // meilleur du bénéfice et de la trésorerie nette, comme risky).
 export function lastYear(kind, tier, stats) {
   if (kind === 'respect' && stats.rep >= PACT.holdFrom) {
-    const need = PACT.hold[tier], have = stats.rep;
+    // Pas encore au premier niveau (80 à 84) : là où mènerait une année comme celle-ci.
+    const need = PACT.hold[tier], have = stats.rep >= PACT.hold[0] ? stats.rep : Math.min(100, stats.rep + Math.max(0, stats.repGain));
     return { have, need, ratio: have / need, hold: true, grade: have >= need ? 'kept' : have >= need - PACT.holdShort ? 'short' : 'broken' };
   }
   const need = PACT.goal[kind][tier];
@@ -285,7 +304,7 @@ export function risky(kind, tier, stats) {
   const g = PACT.goal[kind][tier];
   if (kind === 'profit') return stats.profit < g;
   if (kind === 'dividend') return Math.max(stats.profit, stats.cash) < g;
-  if (kind === 'respect') return stats.rep >= PACT.holdFrom ? stats.rep < PACT.hold[tier] : stats.repGain < g;
+  if (kind === 'respect') return stats.rep >= PACT.holdFrom ? lastYear(kind, tier, stats).grade !== 'kept' : stats.repGain < g;
   return stats.won < g;
 }
 
@@ -341,7 +360,7 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   P.stage = 'pact';
   P.lent = 0;
   P.prevLimit = o.base;
-  if (kind == null) Object.assign(P, { kind: null, tier: null, reward: 'ships', limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
+  if (kind == null) Object.assign(P, { kind: null, tier: null, deal: null, reward: 'ships', limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
   else {
     const G = tierGives(c, tier, o, reward);
     // Une promesse « rachats » laisse la sanction d'un verdict à la limite ou rompu (navires de moins) au prochain pacte à navires.
@@ -349,6 +368,7 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   }
   Object.assign(P, empty(), { start: start || snap(state, c) });
   P.hold = kind === 'respect' && P.start.rep >= PACT.holdFrom;
+  if (kind != null) P.deal = termsOf(kind, tier, P.hold);
   return o.grade;
 }
 // Le choix du joueur, à la réunion (ui/pact.js) : verdict appliqué, promesse signée pour l'exercice.
@@ -404,7 +424,7 @@ export function pactDaily(state, notes) {
 export function missText(c) {
   const P = c.pact;
   const fall = P.prevLimit < P.limit ? `votre limite reviendrait à ${P.prevLimit} navires` : `votre limite resterait à ${P.limit} navires`;
-  return `Promesse rompue : ${fall}, le pacte suivant donnerait un navire de moins à chaque palier et ${Math.round(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}.`;
+  return `Promesse rompue : ${fall}, le pacte suivant donnerait ${fewer(P.deal?.miss ?? PACT.missShips)} à chaque palier et ${Math.round(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}.`;
 }
 // Ce qui manque, en mots (lettres, écran).
 export function gapText(p) {

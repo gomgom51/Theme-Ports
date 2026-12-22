@@ -27,16 +27,18 @@ import { gradeBonus, tenderLead } from './home.js';
 const D = HOURS_PER_DAY;
 
 // ---------- Opportunités du monde ----------
-// Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée et appels à l'aide d'urgence : au plus
+// Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée, appels à l'aide d'urgence et missions
+// spéciales de l'ordre des mers (sim/seajobs.js) : au plus
 // OPPS.max ouverts en même temps dans le monde, pour que la colonne des opportunités reste lisible. Le
 // compte plein, rien de nouveau n'apparaît (pas même ce qu'un événement aurait amené) avant qu'une ferme.
 export const OPPS = { max: 5 };
 export function openOpps(state) {
   const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t).length;
   const aid = new Set(state.contracts.filter((c) => c.charity && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
+  const jobs = state.contracts.filter((c) => c.special && c.takenBy === null && c.expires > state.t).length;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
   const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
-  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid;
+  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid + jobs;
 }
 export const oppsFull = (state) => openOpps(state) >= OPPS.max;
 
@@ -204,7 +206,7 @@ function newTender(state, rng, forced = null) {
   return null;
 }
 // Annonce d'un appel d'offres : à tous quand il devient public (t.pub) ; avant, en privé à chaque compagnie qui a de
-// l'avance (l'oreille des villes, record « L'ami des villes »), le jour où elle le voit, une seule fois (t.told).
+// l'avance (l'oreille des villes, son port d'attache), le jour où elle le voit, une seule fois (t.told).
 function announceTender(state, t, notes) {
   const G = GOODS[t.good];
   const text = t.why
@@ -216,9 +218,7 @@ function announceTender(state, t, notes) {
     for (const co of state.companies) {
       if (!co.human || co.bankrupt || told.includes(co.id) || !tenderSeen(state, t, co)) continue;
       told.push(co.id);
-      notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: tenderLead(co)
-        ? `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}`
-        : `Record « L'ami des villes », avant les autres (public le ${formatDate(t.pub, true)}) : ${text}` });
+      notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}` });
     }
     return;
   }

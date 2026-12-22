@@ -11,8 +11,9 @@ import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
-import { nightShown, setNightShown } from './mapambient.js';
-import { MAP_STYLES, mapStyle, setMapStyle } from './mapstyle.js';
+import { nightPicked, setNightShown } from './mapambient.js';
+import { MAP_STYLES, pickedStyle, setMapStyle, styleChanged } from './mapstyle.js';
+import { darkMode, setDarkMode } from './darkmode.js';
 import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
@@ -45,7 +46,7 @@ function choice(label, options, get, set, wide = false) {
 // vide pour les autres styles. paint() la refait quand le style change.
 function mapKeyBox() {
   const box = h('div.menu-key');
-  box.paint = () => box.replaceChildren(...mapKey(mapStyle()).map(([color, label, hatch]) => h('span.menu-key-item', [
+  box.paint = () => box.replaceChildren(...mapKey(darkMode() ? null : pickedStyle()).map(([color, label, hatch]) => h('span.menu-key-item', [
     h('span.menu-key-sw', { class: hatch ? 'hatch' : null, style: { backgroundColor: color } }), label,
   ])));
   box.paint();
@@ -110,6 +111,11 @@ function sceneRows() {
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
 function panes(app, act) {
   const st = app.state.settings, key = mapKeyBox();
+  const style = choice('Style de carte', MAP_STYLES, pickedStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true);
+  const night = choice('Nuit à l\'heure réelle', YES_NO, nightPicked, (v) => { setNightShown(v); app.map.dirty = true; });
+  // En mode sombre, la carte de nuit prend la place du style choisi et il fait nuit partout : ces deux lignes attendent.
+  const wait = () => { for (const row of [style, night]) { row.classList.toggle('off', darkMode()); for (const b of row.querySelectorAll('button')) b.disabled = darkMode(); } };
+  wait();
   return {
     partie: [
       h('div.menu-btns', [
@@ -120,6 +126,7 @@ function panes(app, act) {
       // Issues définitives : ni sauvegarde manuelle ni export, et on dit pourquoi.
       st.hardcore ? h('div.small.muted', 'Issues définitives : la partie s\'enregistre seule dès que quelque chose arrive, sans autre sauvegarde ni export.') : null,
       choice('Pause auto', YES_NO, () => !!st.autoPause, (v) => { st.autoPause = v; }),
+      choice('Lettres et résumés', YES_NO, () => !st.noLetter, (v) => { st.noLetter = !v; }),
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
     affichage: [
@@ -131,15 +138,15 @@ function panes(app, act) {
       // nom du port (ui/map.js), quelle que soit la vue.
       choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
-      choice('Style de carte', MAP_STYLES, mapStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); }, true),
-      key,
-      choice('Nuit à l\'heure réelle', YES_NO, nightShown, (v) => { setNightShown(v); app.map.dirty = true; }),
+      style, key, night,
+      // Mode sombre (ui/darkmode.js) : la carte de nuit et les panneaux foncés.
+      choice('Mode sombre', YES_NO, darkMode, (v) => { setDarkMode(v); styleChanged(); app.map.dirty = true; key.paint(); wait(); }),
     ],
     scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
     aide: [
       h('div.menu-btns', [h('button.btn', { onclick: () => act('help') }, 'Comment jouer')]),
-      choice('Visite guidée', YES_NO, () => !!app.state.guide?.on, () => toggleGuide(app)),
+      choice('Première partie guidée', [[true, 'Oui, guidez-moi'], [false, 'Tout montrer']], () => !!app.state.guide?.on, (v) => toggleGuide(app, v)),
     ],
   };
 }

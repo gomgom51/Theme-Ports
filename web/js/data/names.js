@@ -73,6 +73,8 @@ const TRADER_STYLES = {
 export function traderNameFor(city, flag, pick) {
   return pick(TRADER_STYLES[REGION_OF_FLAG[flag] || 'fr']).replace('{c}', city);
 }
+// Les noms possibles des négociants d'une ville, dans l'ordre du style (la même place dans chaque langue).
+export const traderNames = (city, flag) => TRADER_STYLES[REGION_OF_FLAG[flag] || 'fr'].map((s) => s.replace('{c}', city));
 // Tous les négociants possibles, connus dès le chargement (i18n.js, ui/shipnames.js) : un lot qui vient
 // d'apparaître est déjà annoncé avec un nom propre, ni traduit ni coupé par le lien de sa ville.
-export const ALL_TRADER_NAMES = Object.values(PORTS).flatMap((P) => TRADER_STYLES[REGION_OF_FLAG[P.flag] || 'fr'].map((s) => s.replace('{c}', P.name)));
+export const ALL_TRADER_NAMES = Object.values(PORTS).flatMap((P) => traderNames(P.name, P.flag));

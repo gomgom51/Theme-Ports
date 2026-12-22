@@ -14,7 +14,7 @@ import { isTropical, stepStorm, stormForceAt } from './events.js';
 import { pointAlong, makeRoute, haversineNm } from './routing.js';
 import { companyOf, contractById, news, portName, shipLog, shipById } from './core.js';
 import { stormOdds, STORM_SINK_BELOW } from './incidents.js';
-import { speedMod } from './tech.js';
+import { realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { depotStormHit, depotOf } from './depot.js';
 import { damage, pointCost } from './defects.js';
@@ -52,7 +52,7 @@ function track(state, s, hours) {
   }
   return k.pts;
 }
-const knots = (ship) => ship.voyage.speed * speedMod(ship);
+const knots = (ship) => realKnots(ship, ship.voyage.speed);
 const span = (a) => HURRICANE.look + 72 + (a || 0);
 const big = (s) => isTropical(s) && s.force >= HURRICANE.force;
 

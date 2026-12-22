@@ -25,7 +25,7 @@ import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
 import { closeSuez, oilGlut } from './events.js';
 import { bestFrac, tipK } from './plots.js';
-import { sealedTransponder, tankOf, speedMod } from './tech.js';
+import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { iceOpenTill } from './ice.js';
 import { aiMisses } from '../data/aistyles.js';
@@ -76,10 +76,10 @@ export const watchPrice = (j) => Math.round((j.pay * BIG.watch) / 10000) * 10000
 // Trajet du navire et date de l'événement : au moins BIG.lead jours, plus si le voyage est long.
 function tripTo(state, ctx, ship, from, to) {
   const T = SHIP_TYPES[ship.type];
-  const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, T.draft, ship));
+  const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, ship));
   if (!info) return null;
   // D'une traite à la vitesse de service, soutes pleines (la règle d'autonomie du départ) : pas d'escale où la douane fouillerait.
-  const days = info.nm / (24 * T.speed * speedMod(ship));
+  const days = info.nm / (24 * realKnots(ship, T.speed));
   if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * days * 1.08 + T.idleBurn > tankOf(ship)) return null;
   const date = Math.round(state.t + Math.max(BIG.lead, Math.ceil(days * BIG.slack + BIG.spare)) * D);
   return iceOpenTill(state, to, date, ship) ? { to, nm: Math.round(info.nm), date } : null;
@@ -114,7 +114,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
     return { kind, fits, targets };
   });
   if (!jobs.some((j) => j.trip || j.targets?.length)) return null;
-  const pay = gangPay(state, company.id, rng.range(...BIG.pay)); // « Le couteau dans le bureau » : mieux payé
+  const pay = gangPay(state, company.id, rng.range(...BIG.pay)); // « Menace mondiale » : mieux payé
   return { id: state.nextId++, from, shipId: ship.id, pay, jobs };
 }
 // Escale d'un navire libre et vide dans un port noir : la grosse affaire de l'année, si elle est due. Rend true quand

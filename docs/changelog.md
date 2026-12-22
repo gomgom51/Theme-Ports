@@ -3,6 +3,97 @@
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
 included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
 
+## v0.062
+
+A calmer first game that opens step by step, clear cards and letters, fewer tabs, a new world map with a dark mode, big
+event films, portraits that talk, and leaders who play in character. **Not balance-tested**: the shareholders' harder
+promises, the special jobs of the order of the seas, the gang partnership, the collections that stay with the first, the
+crew's experience in new ports, trust 50 for everyone at the start, and the last two fixes of the victory percentage. The
+computer leaders' new rules were only measured on eight games between leaders, never against a human player. **Not seen in
+Firefox yet**: the living pictures, the new maps and dark mode.
+
+### Changes
+
+- **Guided first game:** the new-game screen asks « Est-ce votre première partie ? ». If it is, the screen opens step by
+  step, with one card from Petruța at a time: first ship, first contracts, orders, repairs, the bell, virtue, trading, the
+  news, then the choice of a victory. Urgent alerts, losses and pirates are never hidden. ☰ → Partie turns it on or off.
+- **Everyone starts at trust 50,** whatever the flag (35 to 68 before). More contracts ask for more trust than you have on
+  day one, and the first credit line and bank rate follow.
+- **Clear cards:** contracts, used and new ships, trading, equipment and opportunities all say what it is, the sum, two or
+  three reasons and one button. When you can't take something, one line says why, with the missing number. The payment
+  window says what the delivery did to your trust; the embargo window puts gains and risks side by side.
+- **Letters and summaries:** a monthly, quarterly and yearly letter in place of the scattered messages of the 1st, « Là où
+  vous en étiez » when a save is loaded, a ship's year on top of its log, the month in words in the office. ☰ → Partie →
+  « Lettres et résumés » turns the letters off.
+- **Fewer tabs:** about 48 pages become 34. Medals: one page per victory. Office: Money, Shareholders, Reputation, War room.
+  Ship: one Ship page for the sheet, earnings, equipment and log. Markets, News and the warehouse are single pages, and
+  Set sail lists the few useful ports first.
+- **Advisors hold your hand:** 49 short steps in the order that pays, each with what to do now and why, a « Show me »
+  button that opens the right screen, and fewer messages.
+- **Victory percentage in fixed points:** 0 to 75 % is getting everything ready, 75 to 100 % is the last stage. It only
+  falls when something is really lost. One bar per company and one sentence on what is missing; the estimated time is gone.
+- **Shareholders' promises are harder to keep and dearer to break:** profit goal 20 / 45 / 75 % of the assets (10 / 25 / 45
+  before), dividend 5 / 10 / 20 % (3 / 6 / 10 before), a broken promise costs 1 / 2 / 3 ships in the next pact (always 1
+  before), respect is a level to hold from 80 of reputation (85 before). A promise already signed keeps its old terms.
+- **Special jobs:** the order of the seas gauge now opens better-paid contracts. Under 40, danger convoys (+50 %, 1 risk in 3
+  of one pirate attack); above 75, State cargoes (+30 %, a sure inspection on arrival). About one every two months, one a
+  month at the extremes, one open at a time. The risk is on the card, and in red on the map. They never move the gauge.
+- **Gang partnership:** a gang city under embargo reacts when you keep selling there with a profit. Three sales in 90 days
+  pass, with a warning at the second; the fourth one's whole profit goes to the gang, then it wants three more loads in
+  120 days that leave you 2 % of the profit (10 % in your home port). Run them, pay it off, or refuse and live with its
+  grudge for a year (30 % seizure risk at each call there). The gang's share shows before every sale.
+- **Four collections stay with the first company to complete them:** « Toutes les escales » (already the case), « Tout ce
+  qui flotte », « La flotte complète » and « Tout l'avenir à bord ». The size records still go to whoever does more.
+- **New ports teach your crew:** your company's first deal in a port gives that ship's crew 5 days of experience, once per
+  port.
+- **Computer leaders in character:** Doña Lucía lies low only during her final countdown, no leader sells a ship for the
+  shareholders' limit before 24 months nor buys past that limit, Hector collects from day one, and leaders keep their plan
+  longer. Known weak point: Hector's first five years are poorer than before.
+- **World map:** broken ice, tiny arrows on the routes, no country names, and the contracts of a ship waiting in port shown on
+  the map (five at most). New styles: Seasons (the new default; snow follows the month), Political, Pixel, Fine pixel and
+  Cut paper. A style you had picked is kept, « Painted » becomes Seasons.
+- **Dark mode:** ☰ → Affichage. Night map with the real city lights, dark panels. Off by default.
+- **Event films:** light and reflections on every film; the six endings, the storm, the sinking, the fire and three world
+  news films redrawn as big fine pictures, twelve small scenes told again, nine new films for rates and prices.
+- **Living pictures:** a new opening film, your ship at sea with the coasts and ships really around it, and 66 harbours with
+  their landmark. ☰ → Animations off, or a slow machine, brings the fixed pictures back.
+- **Portraits:** the four leaders and five advisors redrawn flat, and they all talk; Augustin the ship broker too, and he
+  says his line aloud. Every company has its own picture in the ranking and the War room, and badges get a brass rim.
+- **Icons:** trust is a handshake instead of a chain; buyout alerts show the domination medal.
+- **Automatic refuelling of 2030+ ships can have a price limit,** one setting for the whole fleet (any price by default).
+- **Games last ten years by default.** Moving the home port is gone (a forced expulsion still moves it).
+- **Credits:** NASA Black Marble, USGS GMTED2010 and NOAA ETOPO1 for the new maps.
+
+### Bug fixes
+
+- **The fuel gauge promised more days at sea than the ship had.** Cause: it ignored the defects that slow a ship or make it
+  burn more. Guard: gauge, dry-tank warning and departure card read the ship's real speed and burn, and the ship's header
+  says what its defects cost.
+- **A customs window left without an answer held the ship 60 days,** when 10 to 25 were announced, then let it go without the
+  fine. Cause: the wait had its own fixed length. Guard: the case ends with the hold announced and the days waited count;
+  the window can be put off, and says that without an answer customs take the fine and let the ship go.
+- **The « Sans tache » deed survived a customs fine on stolen goods** and a parcel found by a sea patrol. Both now start it
+  again.
+- **A ship on a dark job could be sold or laid up** and was drawn empty. Cause: the job was not counted as cargo. It is now,
+  and the bank seizes empty ships first.
+- **The shallow-draught option did not count for canals.** Cause: canals read the model's draught, not the ship's. They now
+  read the ship's own, like the ports.
+- **Closing a panel then reopening it quickly could leave the game page** at the next close. Cause: the entry that catches the
+  browser's back button was set again before the old one was gone, and left with it. Guard: a reopened panel waits for the
+  old entry to be removed.
+- **The English game froze for seconds on some news** (22 s for one headline). Cause: the translator tried the same pieces
+  over and over. Guard: it remembers what it already tried (about 60 ms now).
+- **French left in the English game:** last sentences, sums and dates in the French format, city names inside company names, old
+  news lines in saves. Guard: the English screen sweep has a stricter detector and can read any released save.
+- **An advisor's tip blamed late rivals** when a trust bonus simply wore off. It now only says to deliver on time.
+- **The sky was missing in two news films** (« Reprise », « Acier en baisse »). Cause: skies were kept by name only, so another
+  film's sky of the same name was taken. Guard: the name now includes the height and the colours.
+- **The blacklist texts gave the wrong loan** to a company with « Sans tache » (40 or 60 % of the fleet instead of 50 or 70 %).
+  Guard: the texts and the bank read the same share (`shadowLoan`).
+- **A tender notice that could no longer appear** (« L'ami des villes, avant les autres ») is removed.
+- **The Crew tab was still hidden in a guided first game** when the first ship had a skill to choose. It now opens with the
+  first crew point.
+
 ## v0.061
 
 The captain at the helm finds his own work, Appareiller opens on the city you picked, a refuel-first chip in Trade, the

@@ -1,36 +1,41 @@
-// Glaces de la carte (choix du propriétaire : plus blanches et texturées, la neige et ses crêtes de pression). La
-// banquise saisonnière (passage du Nord-Est, mer autour des ports saisonniers pris) est posée sur le fond, sous la
-// nuit : un blanc presque opaque, découpé net par les côtes dessinées, avec une texture accrochée au monde (elle glisse
-// avec la carte et grandit avec le zoom, par paliers fondus l'un dans l'autre, sans jamais bouger d'elle-même), puis
-// son contour bleu glace sur un liseré de givre. La carte pixel reçoit la même texture en pixels de la carte, calée sur
-// leur grille, sans fondu. Tout se fait en quelques aplats de la carte graphique, sur la seule bande de latitudes où il
-// y a de la glace, et seulement quand le fond se redessine. La simulation ne lit jamais ce dessin.
-import { pixelStyle, pixelSize } from './mapstyle.js';
+// Glaces de la carte (choix du propriétaire, 2026-12-22 : la « banquise brisée », sans trait bleu). La banquise
+// saisonnière (passage du Nord-Est, mer autour des ports saisonniers pris) est faite de plaques : serrées et couvertes de
+// neige au cœur, écartées au bord, puis quelques plaques à la dérive au large. Chaque plaque a son épaisseur et son
+// ombre : la zone fermée se voit d'elle-même, même à côté de la neige des cartes à saisons. Les plaques sont accrochées
+// au monde (un pavage de Voronoï tiré de leur rang : les mêmes à chaque dessin, sans couture à l'antiméridien) ; leur
+// taille suit le zoom par paliers. Les cartes en pixels reçoivent les mêmes plaques en pixels de la carte, en cinq
+// couleurs. Le dessin est gardé dans un calque un peu plus grand que l'écran (ui/maplayer.js). La simulation ne lit jamais ce dessin.
+import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
 import { mapSize } from './mapships.js';
+import { darkMode } from './darkmode.js';
+import { keptLayer, dropLayer } from './maplayer.js';
 import { GRID } from '../data/world.js';
 import { Rng } from '../sim/util.js';
 
 const ICE_PAINT = {
-  alpha: 0.96, // opacité de la banquise sur la mer
-  sheet: 4, // pixels du masque par cellule de la grille (le bord se lisse entre deux)
-  edge: 96, // seuil du masque lissé (128 = mi-chemin entre glace et mer) : un peu plus bas, la glace passe sous le trait
   shore: 6, // passes d'extension de la glace sous les cellules de côte (la côte dessinée la découpe ensuite)
+  floe: 19, floePixel: 27, // largeur d'une plaque, en px à 1920 × 1080 (à un demi-palier de zoom près) ; cartes en pixels
+  loose: 60, // jusqu'où dérivent les plaques détachées, en px à 1920 × 1080
+  thick: 2.2, // épaisseur visible d'une plaque, en px
+  snow: 34, // la neige couvre les plaques à partir de cette distance du bord, en px
+  night: 'rgba(22,52,84,0.5)', // teinte de la banquise en mode sombre (carte de nuit)
   tile: 280, // côté d'un motif de texture à l'écran, en px à 1920 × 1080 (entre une et deux fois, selon le zoom)
   texels: 512, // côté du motif calculé (× densité de pixels de l'écran)
   pixelTexels: 112, // côté du motif de la carte pixel, en pixels de la carte
   fade: 8, // pas du fondu entre deux paliers de zoom de la texture
-  outline: '#4aa8dc', frost: 'rgba(255,255,255,0.8)', // contour : bleu glace (2 px) sur un liseré de givre (4,5 px)
 };
 
 // Couleurs de la banquise (r, g, b). La carte pixel n'en garde que cinq (PIXEL_INK), sans dégradé.
 const INK = { snow: [251, 253, 254], drift: [218, 231, 240], light: [255, 255, 255], shade: [196, 216, 228], ridge: [158, 190, 210] };
+const FLOE = { milk: 'rgba(234,247,251,0.22)', under: '#bcd6e4', shade: 'rgba(28,84,116,0.28)', side: '#7fb4cf', top: ['#fdfeff', '#f9fcfd', '#f5f9fc', '#f0f6fa'] };
 const PIXEL_INK = [[255, 255, 255], [238, 245, 249], [212, 228, 238], [158, 190, 210], [96, 138, 166]];
 
-// ---------- Masque : les cellules prises, un peu agrandies sous la côte, lissées puis seuillées ----------
+// ---------- Les cellules prises, un peu agrandies sous la côte, et la distance au bord ----------
 // ice : une valeur par cellule de la grille (1 = prise). shore : la terre qui borde la glace (Map.iceShore). Renvoie
-// { c, row0, rows, cells } : c couvre les lignes row0 à row0 + rows de la grille, sur tout le tour du monde.
+// { cells, row0, rows, edge } : la glace tient dans les lignes row0 à row0 + rows ; edge(lon, y) est la distance au bord de
+// la mer libre, en degrés (y = −latitude) : positive dans la glace, négative au large.
 export function iceSheet(ice, shore) {
-  const W = GRID.w, H = GRID.h, cells = Uint8Array.from(ice);
+  const W = GRID.w, H = GRID.h, R = 360 / W, cells = Uint8Array.from(ice);
   // La terre du routage déborde un peu la terre dessinée : la glace gagne les cellules de côte qui ne touchent
   // aucune mer libre (sinon une bande de mer resterait bleue le long du rivage ; la côte dessinée coupe le reste).
   for (let pass = 0; pass < ICE_PAINT.shore; pass++) {
@@ -51,28 +56,31 @@ export function iceSheet(ice, shore) {
   let r0 = H, r1 = -1;
   for (let i = 0; i < W * H; i++) if (cells[i]) { const r = (i / W) | 0; r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
   if (r1 < 0) return null;
-  r0 = Math.max(0, r0 - 2); r1 = Math.min(H - 1, r1 + 2);
-  const rows = r1 - r0 + 1, K = ICE_PAINT.sheet;
-  // Une colonne de chaque côté, reprise de l'autre bord : le lissage passe l'antiméridien sans couture.
-  const small = document.createElement('canvas');
-  small.width = W + 2; small.height = rows;
-  const sg = small.getContext('2d'), img = sg.createImageData(W + 2, rows);
-  for (let r = 0; r < rows; r++) for (let x = 0; x < W + 2; x++) {
-    if (cells[(r0 + r) * W + (x - 1 + W) % W]) img.data[(r * (W + 2) + x) * 4 + 3] = 255;
-  }
-  sg.putImageData(img, 0, 0);
-  const big = document.createElement('canvas');
-  big.width = W * K; big.height = rows * K;
-  const bg = big.getContext('2d', { willReadFrequently: true });
-  bg.imageSmoothingEnabled = true;
-  bg.drawImage(small, -K, 0, (W + 2) * K, rows * K);
-  const out = bg.getImageData(0, 0, big.width, big.height), d = out.data, s = 255 / K;
-  for (let o = 3; o < d.length; o += 4) {
-    const a = Math.max(0, Math.min(255, (d[o] - ICE_PAINT.edge) * (256 / s) + 128));
-    d[o - 3] = d[o - 2] = d[o - 1] = 255; d[o] = a;
-  }
-  bg.putImageData(out, 0, 0);
-  return { c: big, row0: r0, rows, cells };
+  // Deux distances, en cellules, sur la bande de la glace et ses abords : jusqu'à la mer libre (la terre qui borde la
+  // glace n'en est pas : la banquise reste épaisse contre une côte) et jusqu'à la glace.
+  const PAD = 24, t0 = Math.max(0, r0 - PAD), rows = Math.min(H - 1, r1 + PAD) - t0 + 1, n = W * rows;
+  const toSea = new Float32Array(n), toIce = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const c = t0 * W + i; toSea[i] = cells[c] || shore[c] ? 99 : 0; toIce[i] = cells[c] ? 0 : 99; }
+  const spread = (d) => {
+    const get = (r, c) => (r < 0 || r >= rows ? 99 : d[r * W + (c + W) % W]);
+    const step = (r, c, s) => { d[r * W + c] = Math.min(d[r * W + c], get(r, c - s) + 1, get(r - s, c) + 1, get(r - s, c - 1) + 1.41, get(r - s, c + 1) + 1.41); };
+    for (let pass = 0; pass < 2; pass++) { // deux fois : la distance passe l'antiméridien
+      for (let r = 0; r < rows; r++) for (let c = 0; c < W; c++) step(r, c, 1);
+      for (let r = rows - 1; r >= 0; r--) for (let c = W - 1; c >= 0; c--) step(r, c, -1);
+    }
+  };
+  spread(toSea); spread(toIce);
+  const f = Float32Array.from(toSea, (sea, i) => {
+    const c = t0 * W + i;
+    if (cells[c]) return (sea - 0.5) * R;
+    return (shore[c] && toIce[i] < 2.2 ? Math.min(sea - 0.5, 1.5) : 0.5 - toIce[i]) * R; // la glace passe sous la côte dessinée
+  });
+  const val = (r, c) => f[Math.max(0, Math.min(rows - 1, r)) * W + ((c % W) + W) % W];
+  const edge = (lon, y) => {
+    const x = (lon + 180) / R - 0.5, v = (y + 90) / R - 0.5 - t0, i = Math.floor(x), j = Math.floor(v), tx = x - i, ty = v - j;
+    return (val(j, i) * (1 - tx) + val(j, i + 1) * tx) * (1 - ty) + (val(j + 1, i) * (1 - tx) + val(j + 1, i + 1) * tx) * ty;
+  };
+  return { cells, row0: r0, rows: r1 - r0 + 1, edge };
 }
 
 // Bruit lissé qui se répète sur un motif de côté N : des grilles de valeurs (n × n, période N), interpolées en
@@ -182,79 +190,133 @@ function snowTile(N, u, pix) {
   return c;
 }
 
-// ---------- Dessin ----------
-// La banquise et son contour sur le fond g (repère : pixels de l'écran). cutLand : la terre est déjà dessinée (cartes
-// peinte et pixel), on la retire de la glace ; sur la carte classique, la glace se pose avant la terre, qui la couvre.
-export function drawIce(map, g, sheet, edge, cutLand) {
-  if (!sheet) return;
-  const pix = pixelStyle(), dpr = map.dpr, { cx, cy, scale } = map.view, k = scale * dpr;
-  const P = pix ? pixelSize(map) : 1, Wd = g.canvas.width, Hd = g.canvas.height, R = 360 / GRID.w;
-  const X0 = (dpr * map.w) / 2 - cx * k, Y0 = (dpr * map.h) / 2 - cy * k; // le point (0°, 0°), en pixels de l'écran
-  // La bande de latitudes de la glace, à l'écran : rien à faire si elle est hors de vue.
-  const by0 = Math.max(0, Y0 + (-90 + sheet.row0 * R) * k), by1 = Math.min(Hd, Y0 + (-90 + (sheet.row0 + sheet.rows) * R) * k);
-  if (by1 <= by0) return;
-  // Le calque : un pixel par pixel de l'écran, ou par pixel de la carte pixel (calé sur sa grille).
-  const mod = (v, m) => ((v % m) + m) % m, gy = mod(Math.round(Y0), P);
-  const lx0 = pix ? mod(Math.round(X0), P) - P : 0, ly0 = gy + P * Math.floor((Math.floor(by0) - gy) / P);
-  const lw = Math.ceil((Wd - lx0) / P) + 1, lh = Math.ceil((by1 - ly0) / P) + 1;
-  const layer = (map.iceLayer ||= document.createElement('canvas'));
-  if (layer.width < lw || layer.height < lh) { layer.width = Math.max(layer.width, lw); layer.height = Math.max(layer.height, lh); }
-  const lg = layer.getContext('2d');
-  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1;
-  lg.clearRect(0, 0, lw, lh);
-  const a = k / P, e = (X0 - lx0) / P, f = (Y0 - ly0) / P;
-  const world = (off) => lg.setTransform(a, 0, 0, a, e + off * a, f);
-  // Le masque, pour chaque copie visible du monde.
-  lg.imageSmoothingEnabled = true;
-  map.copies((off) => { world(off); lg.drawImage(sheet.c, -180, -90 + sheet.row0 * R, 360, sheet.rows * R); });
-  // La texture, posée sur le masque, accrochée au point (0°, 0°) : sa taille suit le zoom par paliers (× 2 de l'un à
-  // l'autre, fondus entre eux sur la carte lisse ; la carte pixel prend le palier où chaque pixel du motif couvre un à
-  // deux pixels de la carte).
-  // (Le motif est opaque : « source-atop » donne la même chose que « source-in », deux fois plus vite.)
-  lg.setTransform(1, 0, 0, 1, 0, 0);
-  lg.globalCompositeOperation = 'source-atop';
-  lg.imageSmoothingEnabled = !pix;
-  let tile, D;
-  if (pix) { tile = tileFor(true, dpr); D = 360 / 2 ** Math.floor(Math.log2((360 * a) / tile.width)); }
-  else {
-    const lv = Math.log2((360 * scale) / (ICE_PAINT.tile * mapSize().ui)), n0 = Math.floor(lv);
-    tile = blendFor(dpr, lv - n0); D = 360 / 2 ** n0;
-  }
-  const pattern = lg.createPattern(tile, 'repeat'), s = (D * a) / tile.width;
-  pattern.setTransform(new DOMMatrix([s, 0, 0, s, e, f]));
-  lg.fillStyle = pattern; lg.fillRect(0, 0, lw, lh);
-  lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1;
-  // Contour, le long de la mer libre. Il passe l'antiméridien d'un seul tenant (x au-delà de 180) : les copies se
-  // choisissent sur l'étendue du contour, pas sur celle d'un monde. La terre le coupe net là où il touche la côte.
-  if (edge) {
-    lg.lineJoin = 'round'; lg.lineCap = 'round';
-    const u = (mapSize().ui * dpr) / P / a, span = map.w / scale / 2 + 5; // 1 px à 1920 × 1080, en degrés
-    for (let kk = -2; kk <= 2; kk++) {
-      const off = kk * 360;
-      if (edge.x0 + off > cx + span || edge.x1 + off < cx - span) continue;
-      world(off);
-      lg.strokeStyle = ICE_PAINT.frost; lg.lineWidth = Math.max(4.5 * u, pix ? 2 / a : 0); lg.stroke(edge.path); // givre clair
-      lg.strokeStyle = ICE_PAINT.outline; lg.lineWidth = Math.max(2 * u, pix ? 1 / a : 0); lg.stroke(edge.path);
+// ---------- Plaques ----------
+// Tirage fixe pour la plaque (i, j) : la même à chaque dessin.
+function draw3(i, j, k) {
+  let v = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 2147483647)) | 0;
+  v = Math.imul(v ^ (v >>> 13), 1274126177);
+  return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+}
+// Les plaques de la boîte [x0, x1] × [y0, y1] (degrés, y = −latitude), px d'écran de large environ. e : distance au
+// bord en px à 1920 × 1080. Un nombre entier de plaques par tour du monde : le pavage se referme à l'antiméridien.
+function floes(sheet, [x0, x1, y0, y1], pxPerDeg, px) {
+  const n = Math.round(2 ** (Math.round(Math.log2((360 * pxPerDeg) / px) * 2) / 2)), S = 360 / n, out = [];
+  const seed = (i, j) => { const m = ((i % n) + n) % n; return [(i + 0.5 + (draw3(m, j, 1) - 0.5) * 0.86) * S, (j + 0.5 + (draw3(m, j, 2) - 0.5) * 0.86) * S]; };
+  for (let j = Math.floor(y0 / S); j <= y1 / S; j++) for (let i = Math.floor(x0 / S); i <= x1 / S; i++) {
+    const [x, y] = seed(i, j), e = sheet.edge(x, y) * pxPerDeg;
+    if (e < -ICE_PAINT.loose) continue;
+    let P = [[x - S * 1.4, y - S * 1.4], [x + S * 1.4, y - S * 1.4], [x + S * 1.4, y + S * 1.4], [x - S * 1.4, y + S * 1.4]];
+    let far = S * 2; // le sommet le plus loin : une voisine deux fois plus loin ne coupe plus rien
+    for (const [a, b] of AROUND) {
+      const [qx, qy] = seed(i + a, j + b), nx = qx - x, ny = qy - y;
+      if (nx * nx + ny * ny > 4 * far * far) continue;
+      const mx = (qx + x) / 2, my = (qy + y) / 2, cut = [];
+      far = 0;
+      for (let k = 0; k < P.length; k++) {
+        const A = P[k], B = P[(k + 1) % P.length], da = (A[0] - mx) * nx + (A[1] - my) * ny, db = (B[0] - mx) * nx + (B[1] - my) * ny;
+        if (da <= 0) cut.push(A);
+        if ((da < 0 && db > 0) || (da > 0 && db < 0)) { const t = da / (da - db); cut.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+      }
+      P = cut;
+      for (const [vx, vy] of P) far = Math.max(far, Math.hypot(vx - x, vy - y));
+      if (P.length < 3) break;
     }
+    const m = ((i % n) + n) % n;
+    if (P.length > 2) out.push({ P, x, y, e, tint: draw3(m, j, 3), luck: draw3(m, j, 4) });
   }
-  if (cutLand) {
-    lg.globalCompositeOperation = 'destination-out';
-    lg.fillStyle = '#000';
-    map.copies((off) => { world(off); lg.fill(map.landPath || map.paths.coarse); });
-    lg.globalCompositeOperation = 'source-over';
+  return out;
+}
+const AROUND = [];
+for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a || b) AROUND.push([a, b]);
+AROUND.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)); // les plus proches d'abord : la plaque se taille vite
+
+// ---------- Dessin ----------
+// Peint le calque : lw × lh pixels (de l'écran, ou de la carte pixel), son coin à (ox, oy) pixels du point (0°, 0°).
+function paintLayer(map, c, sheet, { a, ox, oy, lw, lh, u, pix, cutLand }) {
+  if (c.width !== lw || c.height !== lh) { c.width = lw; c.height = lh; }
+  const g = c.getContext('2d', { willReadFrequently: pix });
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.clearRect(0, 0, lw, lh);
+  const perDeg = a / u, pad = 3 / perDeg; // px à 1920 × 1080 par degré
+  const all = floes(sheet, [ox / a - pad, (ox + lw) / a + pad, oy / a - pad, (oy + lh) / a + pad], perDeg, pix ? ICE_PAINT.floePixel : ICE_PAINT.floe);
+  // Une plaque ajoutée au chemin : gap = retrait du bord, (dx, dy) = décalage, size = taille (les plaques détachées sont plus petites).
+  const add = (f, gap, dx, dy, size) => {
+    f.P.forEach(([vx, vy], n) => {
+      const px = (vx - f.x) * size * a, py = (vy - f.y) * size * a, m = Math.max(0.2, 1 - gap / Math.max(1, Math.hypot(px, py)));
+      const X = f.x * a - ox + px * m + dx, Y = f.y * a - oy + py * m + dy;
+      if (n) g.lineTo(X, Y); else g.moveTo(X, Y);
+    });
+    g.closePath();
+  };
+  const fill = (color, list, each) => { g.fillStyle = color; g.beginPath(); for (const f of list) each(f); g.fill(); };
+  const plates = [];
+  for (const f of all) {
+    if (f.e >= 0) plates.push({ ...f, size: 1, gap: (0.55 + 2.1 * Math.max(0, 1 - f.e / 46) ** 1.4) * u });
+    else { const p = Math.exp(f.e / 20); if (f.luck < p * 1.05) plates.push({ ...f, size: 0.36 + 0.5 * p, gap: 1.2 * u }); }
   }
+  if (pix) for (const f of plates) f.gap = Math.max(0.6, f.gap); // un pixel entre deux plaques
+  const T = Math.max(1, ICE_PAINT.thick * u), solid = plates.filter((f) => f.e > 26), rim = plates.filter((f) => f.e < 44);
+  fill(FLOE.milk, all.filter((f) => f.e > -16), (f) => add(f, 0, 0, 0, 1)); // eau laiteuse entre les plaques
+  g.strokeStyle = FLOE.under; g.lineWidth = 1.2;
+  fill(FLOE.under, solid, (f) => add(f, 0, 0, 0, 1)); g.stroke();
+  fill(FLOE.shade, plates.filter((f) => f.e < 30), (f) => add(f, f.gap, 1.2 * u, T + 1.6 * u, f.size));
+  fill(FLOE.side, rim, (f) => { for (let d = T; d > 0; d--) add(f, f.gap, 0, d, f.size); });
+  FLOE.top.forEach((color, i) => fill(color, plates.filter((f) => Math.floor(f.tint * FLOE.top.length) === i), (f) => add(f, f.gap, 0, 0, f.size)));
+  // La neige et ses crêtes sur le cœur de la banquise, accrochées au point (0°, 0°) : leur taille suit le zoom par paliers.
+  let tile, D;
+  if (pix) { tile = tileFor(true, 1); D = 360 / 2 ** Math.floor(Math.log2((360 * a) / tile.width)); }
+  else { const lv = Math.log2((360 * perDeg) / ICE_PAINT.tile), n0 = Math.floor(lv); tile = blendFor(map.dpr, lv - n0); D = 360 / 2 ** n0; }
+  const snow = g.createPattern(tile, 'repeat'), s = (D * a) / tile.width;
+  snow.setTransform(new DOMMatrix([s, 0, 0, s, -ox, -oy]));
+  g.imageSmoothingEnabled = !pix;
+  g.globalAlpha = pix ? 1 : 0.42;
+  fill(snow, plates.filter((f) => f.e > ICE_PAINT.snow), (f) => add(f, f.gap, 0, 0, 1));
+  g.globalAlpha = 1;
+  if (pix) toPixels(g, lw, lh);
+  if (darkMode()) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = ICE_PAINT.night; g.fillRect(0, 0, lw, lh); g.globalCompositeOperation = 'source-over'; }
+  if (cutLand) { // la terre est déjà dessinée dessous (cartes à fond peint) : on la retire de la glace
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+    for (let off = -720; off <= 720; off += 360) {
+      if ((off + 180) * a < ox || (off - 180) * a > ox + lw) continue;
+      g.setTransform(a, 0, 0, a, off * a - ox, -oy); g.fill(map.landPath || map.paths.coarse);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
+  }
+}
+// Cartes en pixels : des pixels francs, dans les cinq couleurs de la banquise.
+function toPixels(g, w, h) {
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  for (let o = 0; o < d.length; o += 4) {
+    if (d[o + 3] < 128) { d[o + 3] = 0; continue; }
+    const k = toPixelInk([d[o], d[o + 1], d[o + 2]]);
+    d[o] = k[0]; d[o + 1] = k[1]; d[o + 2] = k[2]; d[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+// La banquise sur le fond g. cutLand : la terre est déjà dessinée (toutes les cartes sauf la classique, où la glace se
+// pose avant la terre, qui la couvre).
+export function drawIce(map, g, sheet, cutLand) {
+  if (!sheet) { dropLayer(map, 'ice'); return; }
+  const pix = pixelStyle(), dpr = map.dpr, k = map.view.scale * dpr, P = pix ? pixelSize(map) : 1;
+  const R = 360 / GRID.w, u = (mapSize().ui * dpr) / P;
+  // La bande de latitudes de la glace et de ses plaques détachées ; rien à faire si elle est hors de vue.
+  const reach = ICE_PAINT.loose * mapSize().ui * dpr, top = (-90 + sheet.row0 * R) * k - reach, bottom = (-90 + (sheet.row0 + sheet.rows) * R) * k + reach;
+  const at = keptLayer(map, g, 'ice', [sheet, mapStyle(), P, dpr, mapSize().ui, cutLand], { P, top, bottom }, (c, L) => {
+    paintLayer(map, c, sheet, { a: L.k / P, ox: L.x / P, oy: L.y / P, lw: L.w / P, lh: L.h / P, u, pix, cutLand });
+  });
+  if (!at) return;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.imageSmoothingEnabled = !pix; g.globalAlpha = ICE_PAINT.alpha;
-  g.drawImage(layer, 0, 0, lw, lh, lx0, ly0, lw * P, lh * P);
+  g.imageSmoothingEnabled = !pix;
+  g.drawImage(at.c, at.x, at.y, at.w, at.h);
   g.restore();
 }
 
-// Un point de l'écran est-il sur la banquise ? (Les vagues l'évitent.)
+// Un point de l'écran est-il sur la banquise ou tout contre ? (Les vagues l'évitent.)
 export function onIce(map, x, y) {
-  const cells = map.iceSheet?.cells;
-  if (!cells) return false;
-  const [lon, lat] = map.toWorld(x, y), W = GRID.w, R = 360 / W;
-  const col = Math.floor(((((lon + 180) % 360) + 360) % 360) / R), row = Math.floor((90 - lat) / R);
-  return row >= 0 && row < GRID.h && !!cells[row * W + col];
+  const sheet = map.iceSheet;
+  if (!sheet) return false;
+  const [lon, lat] = map.toWorld(x, y);
+  return sheet.edge(lon, -lat) * map.view.scale > -16 * mapSize().ui;
 }

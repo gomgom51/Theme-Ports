@@ -1,7 +1,7 @@
 # 11 · Grey and black trade, gangs, blacklist
 
 Files: `sim/shady.js` (embargo, parcels, customs), `sim/dark.js` (gangs, dark jobs, seizures,
-aftermath, charity), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
+aftermath, charity), `sim/mafia.js` (stars, contacts, favours, the partnership), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
 `sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
 
@@ -23,11 +23,14 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   A marked ship wears a red EMBARGO stamp next to its name (ship sheet header, fleet list;
   `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
-  freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis.
+  freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis. Selling
+  there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).
 - Arriving in an **enforcing** port with active taint: 35 % at rest, 10 % to 55 % with the order of the seas of the departure day ([10](10-world-events.md), `orderK('sanction')` × equip `sanction`, the
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
-  flag is not enforcing), virtue −8, stain, taint cleared, AI avoids embargo for a year.
-  `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure.
+  flag is not enforcing), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
+  `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
+  contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
+  side by side, then the virtue at stake (never said before).
 - Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
   papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
   courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red
@@ -125,7 +128,11 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
     (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
-    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more).
+    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more). The answer
+    is due by the end of the hold (`case.until`, shown in the window and on the alert; « Décider plus tard » closes the
+    window); the days already waited count toward the hold. With no answer, `caseDue` (`game.portHour`) takes the fine
+    that day and closes the case (until v0.061 the ship left free after 60 days and the fine never came; owner,
+    2026-12-22: « there's a need to fix this »).
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
     a mission for the gang of the origin port if it is a dark port (`onMission(…, 'parcel')`, Mafia stars below), possible
     aftermath news (70 % if not "nothing"). Found, a parcel from a dark port erases one mission there (`loseMission`).
@@ -198,6 +205,34 @@ wait on a board you can see and plan around, and saying no costs nothing.
     `ship.hideout`); police raid odds from the ship's 5-step discretion scale, 25 % (voyant) to 7 % (insoupçonnable),
     0 at ★4 (`hideoutOdds`, frozen at acceptance). A raid: no fine, no count, the ship sails empty to the nearest open port
     (`endHideout`). Stopping early pays nothing and does not count.
+- **The partnership** (`PARTNER` in `sim/mafia.js`, owner's picks 2026-12-21; real-play report: a player filling
+  coasters in Shanghai and selling them in Vladivostok every ten days made about 64 M$ a year per ship, up to ~128 M$ with
+  three, as the embargo's ×1.08 import price beats the natural gap of manufactures and machines, the thin market recovers
+  in 12 days like any other, and neither China nor Russia fines the stamp). In a gang city of a country under embargo
+  today (`partnerCity`: `darkPort` and `isEmbargoed`, never while that gang holds a grudge against the company), the gang
+  counts the company's trade sales with a profit (`company.partner[port].deals`, buy-backs and warehouse sales left out):
+  `free` 3 in `window` 90 days pass; at the `warn` 2nd a note `partner` step `warn` (toast: « Deux belles affaires à
+  Vladivostok… elle aime les gens qui réussissent. Et elle compte. », with the rule). The next profitable sale is the
+  racket (`partnerTake` kind `racket`): the gang takes its whole profit, and the company owes `loads` 3 loads sold there
+  within `days` 120 (`owed`, `until`), each one leaving it `keep` 2 % of its profit (« votre généreuse part », kind
+  `load`; `homeKeep` 10 % for a company whose home port is that city, `partnerKeep`; every company is hit, whatever its
+  star there; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
+  average value of the sales it saw counts, `min`). A racket within `again` 365 days of the last one asks `more` one load
+  more each time (`last`, `n`). Three ways out (rule 2), in `partnerDialog` (`ui/mafia.js`, Mafia theme), opened by the
+  note `partner` step `start` (after the film `partner`, `paintPartner` in `ui/gangscenes.js`: the fedora man takes your
+  captain into the quay bar, rakes the whole profit to his side and slides one note back, then grins; owner's picks
+  2026-12-22) and from the important notifications: run the loads (the last one raises the company one
+  star with that gang, `partnerStar`, never above `starCap` ✮2; ✮1 gets its own line in `STAR_PERKS`), pay `owed` × the
+  average profit of the sales it saw (`payOffPartner`, booked `discret`, no star), or refuse (`refusePartner`: the gang's
+  grudge `grudgeDays` 365, the usual `DARK.grudgeSeize` 30 % seizure risk at each call there, `grudgeAt`). Loads not sold
+  by the date: the same grudge (`partnerDaily` in `mafiaDaily`, note step `late`). Notes `load`, `small`, `done` are
+  toasts. Rule 1: the count shows on the port page's gang card and the ship's sale card (`partnerLine`; outside the gang
+card the gang's lines sit in a Mafia-colour frame, `.mafia-line`, owner's ask 2026-12-22), the share before
+  every sale and in every estimate ([06](06-trade-tenders-finance.md)), the important notifications list the loads owed
+  and a next sale that will be the gang's. Every company: the AI's estimates take the share off, and when racketed it pays
+  if it has `ai.payCash` twice the sum in cash, else refuses. Calm-market arithmetic (2026-12-21, not a game run): a
+  company that keeps farming Shanghai→Vladivostok drops from ~128 to ~15–19 M$ a year, the other fine-free lanes into
+  an embargoed port to ~5–16. Not measured in games.
 - **Saves before 0.037**: `mafiaFromTrust` (`sim/migrations.js`): a gang that trusted you (old trust ≥ 2) → ★2, trust 1 →
   ★1 with one parcel; the most trusting gang of a country where a dark job was delivered → ★3.
 - **The board** (`refreshBoard`, `boardOf(state, company, port)`): from ★3 (`MAFIA.board`) you see its board, only the
@@ -238,6 +273,10 @@ wait on a board you can see and plan around, and saying no costs nothing.
   méthanier, gazier, vraquier: `NEEDS` in `ui/dark.js`; owner's pick 2026-12-09, it used to read « ≈ 2 × fret »).
   Empty slots show their next date (`nextLines`), only for the slots the simulation posts (`slotsAt`: no sanctioned
   cargo once the embargo is lifted) and only once that date is set.
+- **A dark job is a cargo** (owner, 2026-12-22: « this should be counted as specific cargo, not something else »;
+  `hasCargo(ship)` in `core.js` = `ship.cargo || ship.dark`): with one aboard the ship cannot be sold or laid up
+  (`sellShip`, `layUp`; until v0.061 selling the ship made the job vanish), it sails and is drawn laden, « À bord : » names it,
+  the trip is a loaded one, and a bank seizure takes empty ships first.
 - **Fixed when taken** (rule 1, `jobFor`, the one source for the screen, the simulation and the AI): the ship must reach
   the destination in one leg at service speed on full bunkers (`oneLeg`, no call where customs would search on the way),
   a seasonal destination must be open today and at the deadline (`iceOk`), the deadline is set from that distance, pay
@@ -384,7 +423,7 @@ a campaign against a rival, a different thing.
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse; the holder of « Briseur d'embargo » may send one ship every `PERKS.passDays` 30
   days into such a port, a voyage only, owner's pick 2026-12-20), bank = shadow bank (`SHADOW_BANK.credit` 40 % of the
-  fleet, 60 % for « Ennemi public numéro un », whatever the pact; the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
+  fleet, 60 % for « Ennemi public numéro un », plus 10 % with the deed « Sans tache », whatever the pact; the notice on entering the list, the important notification and the warning before a dark job read that share from `shadowLoan` in `sim/shadow.js`; the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
   shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
   it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
@@ -519,6 +558,18 @@ above say how the code does it). Keep them up to date with the code like the res
   boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
   would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).
+- The partnership (owner's picks 2026-12-21, after a real-play report of a coaster farm Shanghai→Vladivostok): a
+  « mathematical answer » (an import premium that fades with volume) was turned down: « I want the city and its shadow
+  owners to react to this influx of imports by doing something, enforcing something, but not in a subtle way », then « the
+  gang stealing your profit and forcing you to run it a few more times than just cutting it ». His rule: « Let the players
+  do it 3 times before the gang comes on the 4th time. the message comes at the 2nd time. the gang lets the player keep a
+  razor thin margin, calling it "your generous cut" on the next loads. Of course, it's called a partnership. if you do it,
+  you get 1 star. paying the runs does not give you the star. » and « Cut the profit to 2%. the cut is ridiculous on
+  purpose, it's adding salt to the injury. I was thinking of this as just a way to become only 1star or 2star tops. 3
+  stars is actually requiring a different scale of work. » Defaults told to him with it: 90-day window, 3 loads in 120
+  days, one load more when it comes back within a year, refuse = the gang's grudge for a year, only sales count. Then
+  (2026-12-22): « Everyone can be hit. It just makes a better cut with the person from the home port. (10%) » and « Put
+  the line of "associé" in a frame that matches the mafia colors. » Not measured.
 - The family's moves (owner's picks 2026-12-19, `sim/family.js`): once on the blacklist and ✮4 in all four countries (the
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),

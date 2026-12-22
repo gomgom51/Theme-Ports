@@ -1,7 +1,7 @@
 // Notifications importantes : tout ce qui demande votre attention, rassemblé en un
 // seul endroit (navires non assurés, retenus, à court de fuel, découvert, etc.),
 // pour ne pas avoir à ouvrir chaque navire et chaque port.
-import { SHADOW_LENDER, SHADOW_BANK, shadowRate } from '../sim/core.js';
+import { SHADOW_LENDER, shadowRate } from '../sim/core.js';
 import { portStormOf } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -30,7 +30,7 @@ import { councilAlerts, councilDialog } from './council.js';
 import { boatShowAlerts, boatShowDialog } from './boatshow.js';
 import { bidDialog } from './rivals.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, TAKEOVER, BREAK, breakOf, ownBreak, breakerOf, overLimit, canBreak } from '../sim/takeover.js';
-import { BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
+import { BLACKLIST, shadowCreditFull, shadowLoan } from '../sim/shadow.js';
 import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
 import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
@@ -39,6 +39,8 @@ import { DARK, darkDetect, jobKind } from '../sim/dark.js';
 import { gangName } from '../data/sanctions.js';
 import { tipK } from '../sim/plots.js';
 import { seizedDialog, vendettaDialog } from './dark.js';
+import { partnerDialog } from './mafia.js';
+import { PARTNER, partnerState, partnerKeep } from '../sim/mafia.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -74,13 +76,12 @@ export function unreadCounts(state, ctx, cid) {
   seen.fleet = seen.fleet.filter((k) => items.includes(k));
   return { alerts: unread.length, urgent: unread.some((a) => a.level === 0), fleet: items.filter((k) => !seen.fleet.includes(k)).length, unreadKeys: new Set(unread.map((a) => a.key)) };
 }
-// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'payments', 'news' (le journal), ou 's<id>' (un navire).
+// what : 'alerts' (tout le panneau), 'fleet' (navires et paiements), 'news' (le journal), ou 's<id>' (un navire).
 export function markSeen(state, ctx, cid, what) {
   const seen = seenOf(state, cid);
   if (what === 'alerts') seen.alerts = computeAlerts(state, ctx, cid).map((a) => a.key);
   else if (what === 'fleet') seen.fleet = fleetItems(state, cid);
   else if (what === 'news') seen.news = state.t; // le journal ouvert : plus de losange sur son bouton
-  else if (what === 'payments') seen.fleet = [...new Set([...seen.fleet, ...fleetItems(state, cid).filter((k) => k[0] === 'p')])];
   else if (!seen.fleet.includes(what)) seen.fleet.push(what);
 }
 
@@ -206,7 +207,7 @@ export function computeAlerts(state, ctx, companyId) {
   for (const c of state.cases || []) {
     if (c.company !== companyId) continue;
     const s = state.ships.find((x) => x.id === c.shipId);
-    add('urgent', '🤫', `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ?`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
+    add('urgent', '🤫', `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
   }
   for (const s of shipsOf(state, companyId)) {
     if (!s.seized) continue;
@@ -215,6 +216,12 @@ export function computeAlerts(state, ctx, companyId) {
   }
   for (const [port, until] of Object.entries(company.grudge || {})) {
     if (until > state.t) add('watch', '⚠', `Un gang de ${PORTS[port].name} en veut à votre compagnie jusqu'au ${date(until, true)} : ${Math.round(DARK.grudgeSeize * 100)} % de risque de saisie à chaque escale.`, null, [`Gang de ${PORTS[port].name}`, `${Math.round(DARK.grudgeSeize * 100)} % de saisie par escale · jusqu'au ${date(until, true)}`]);
+  }
+  // Le partenariat d'un gang (sim/mafia.js PARTNER) : les cargaisons dues et la date, ou la prochaine vente qui sera pour lui.
+  for (const port of Object.keys(company.partner || {})) {
+    const P = partnerState(state, company, port);
+    if (P?.owed) add('watch', '🕴', `Associé de ${gangName(port)} à ${PORTS[port].name} : ${P.owed} cargaison${P.owed > 1 ? 's' : ''} d'au moins ${money(P.min)} à y vendre avant le ${date(P.until, true)}, dont elle garde ${pctOf(1 - partnerKeep(company, port))} du bénéfice. Ou payer ${money(P.cost)} pour en finir. Refus ou retard : sa rancune.`, { partner: port }, [`Partenariat · ${PORTS[port].name}`, `${P.owed} cargaison${P.owed > 1 ? 's' : ''} due${P.owed > 1 ? 's' : ''} · avant le ${date(P.until, true)}`]);
+    else if (P?.deals >= PARTNER.free) add('watch', '🕴', `À ${PORTS[port].name}, ${gangName(port)} a vu ${P.deals} ventes avec bénéfice : la prochaine avant le ${date(P.fades, true)} sera pour elle (tout son bénéfice), et un partenariat commencera.`, { panel: 'port', id: port }, [`Gang de ${PORTS[port].name}`, `prochaine vente pour le gang · jusqu'au ${date(P.fades, true)}`]);
   }
   // Vendetta de la Mafia (passager de marque arrêté) : les ports du pays, la date, le prix du sang qui l'arrête.
   for (const [flag, v] of Object.entries(company.vendetta || {})) {
@@ -329,13 +336,14 @@ export function computeAlerts(state, ctx, companyId) {
   }
   // Liste noire : ce qu'elle ferme ; ou l'infamie qui s'en approche.
   if (company.blacklisted) add('info', '⛔', shadowCreditFull(state, company)
-    ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(SHADOW_BANK.full)} de votre flotte pour l'Ennemi public numéro un, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`
-    : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(SHADOW_BANK.credit)} de votre flotte, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
+    ? `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(shadowLoan(state, company))} de votre flotte pour l'Ennemi public numéro un, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`
+    : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(shadowLoan(state, company))} de votre flotte, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
   else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
-  // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
+  // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens. Médaille de la domination, comme les créances
+  // et les coups du QG stratégique : 🤝 ne dit plus que la confiance (2026-12-22).
   const bid = pendingBid(state, companyId);
-  if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : vos actionnaires votent le ${date(bid.until, true)} si l'offre tient toujours, ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · vote le ${date(bid.until, true)} (${oddsText(bid.odds ?? 1)})`]);
+  if (bid) add('urgent', '🚩', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : vos actionnaires votent le ${date(bid.until, true)} si l'offre tient toujours, ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · vote le ${date(bid.until, true)} (${oddsText(bid.odds ?? 1)})`]);
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
     // …ou qui approchent de la taille requise (le plus gros).
@@ -343,18 +351,18 @@ export function computeAlerts(state, ctx, companyId) {
       .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
     // Les meilleures chances d'un acheteur : son offre la plus haute (règle n° 1, la chance avant l'offre).
     const best = Math.max(0, ...buyers.map((o) => takeoverOdds(state, o, company, TAKEOVER.offerMax).p));
-    if (buyers.length) add('watch', '🤝', buyers.length > 1
+    if (buyers.length) add('watch', '🚩', buyers.length > 1
       ? `${buyers.map((o) => o.name).join(', ')} pourraient faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances au plus. Pour leur échapper : grandir plus vite qu'eux ; votre réputation retient vos actionnaires.`
       : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
-    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+    else if (near.length) add('watch', '🚩', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
   }
   // Votre offre sur un concurrent, en attente du vote de ses actionnaires ; en rouge si elle ne tient plus (règle n° 1).
   const mine = ownBid(state, companyId);
   if (mine) {
     const tg = state.companies[mine.target], day = date(mine.until, true), odds = oddsText(mine.odds ?? 1);
     const chk = canTakeover(state, companyId, mine.target, { ignoreBid: mine.id, offer: mine.offer, feePaid: true });
-    if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
-    else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
+    if (chk.ok) add('info', '🚩', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
+    else add('urgent', '🚩', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
   }
   // Briser (« Seul maître à bord », sim/takeover.js) : une créance déposée sur vous, ou votre dette qui ouvre la porte à
   // celui qui a le plus dépensé contre vous (règle n° 1 : le risque, la conséquence et comment l'éviter, avant).
@@ -392,14 +400,14 @@ export function computeAlerts(state, ctx, companyId) {
     if (o.bankrupt || !o.legendHold) continue;
     const day = date(o.legendHold.since + VICTORY.legendHoldDays * 24, true);
     if (o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » le ${day} si vous les gardez.`, { panel: 'victory', id: 'legend', tab: 'records' }, [`${VICTORY.legendRecords} records`, `victoire le ${day}`]);
-    else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record en faisant plus que lui.`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
+    else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection), ou en contester un.`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
   const idle = ships.filter(waitsForOrders);
   if (idle.length === 1 && idle[0].orders?.calling) add('info', '📣', `Le ${idle[0].name} vous appelle : ${idle[0].orders.calling}.`, { ship: idle[0].id }, [idle[0].name, 'vous appelle']);
   else if (idle.length) add('info', '⚓', idle.length === 1 ? `Le ${idle[0].name} attend vos ordres.` : `${idle.length} navires attendent vos ordres.`, idle.length === 1 ? { ship: idle[0].id } : { panel: 'fleet' }, [idle.length === 1 ? idle[0].name : `${idle.length} navires`, idle.length === 1 ? 'attend vos ordres' : 'attendent vos ordres']);
   const pay = state.payments.filter((p) => p.company === companyId).length;
-  if (pay) add('info', '💰', `${pay} paiement${pay > 1 ? 's' : ''} à encaisser.`, { panel: 'office' }, [pay > 1 ? `${pay} paiements` : '1 paiement', 'à encaisser']);
+  if (pay) add('info', '💰', `${pay} paiement${pay > 1 ? 's' : ''} à encaisser.`, { panel: 'fleet', tab: 'navires' }, [pay > 1 ? `${pay} paiements` : '1 paiement', 'à encaisser']);
   // Spécialités d'équipage à choisir : une seule ligne, tout en bas (rien ne presse).
   const learners = ships.filter((s) => crewPoints(s) > 0);
   if (learners.length) add('info', '🎖', learners.length === 1 ? `L'équipage du ${learners[0].name} peut choisir une spécialité.` : `Spécialité d'équipage à choisir : ${learners.map((s) => s.name).join(', ')}.`,
@@ -416,7 +424,7 @@ export function alertsPanel(app) {
   // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

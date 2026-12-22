@@ -13,10 +13,10 @@ Paths: `domination` (« Seul maître à bord »), `reputation` (« La plus respe
 
 | Scale | File | What it counts | Who reads it |
 |---|---|---|---|
-| `victoryProgress(state, c, kind)` → `{ frac, eta, parts, won }` | `sim/victory.js` | `parts`: the steps shown on the victory page (rivals out, records held, deeds done, level reached, hold days); `won`; `frac` and `eta` come from the road below (`setRoad`), the same % everywhere since 2026-12-20 | Players: medal rings on the rail (`main.js updateVictoryRail`), the race tab (`ui/victory.js raceTab`), the codex (`ui/codex.js`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's target (`sim/plots.js bestFrac`, `aiTarget`); the war room's computer moves (`AI_WAR.from` 60 %, `bestPath`, `pathFrac`) and a partner's « ahead » rule (60 %, `aheadOf`, `sim/warroom.js`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
-| `closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, days, len }], … }` | `sim/closeness.js` | The road (owner 2026-12-20): each part's distance, its time at the company's pace (12-month log) and its length at the game's best pace (`state.roadPace`); % = work done (at that length) over work done plus the time left at the company's own pace (a stalled part weighs the whole game); `eta` = days to the win, parts chained as the rule chains them (doc 15) | Computer brains: `threatTo` / `frontRunner` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the monthly log `company.closeLog` (every value of the road) and `state.roadPace` |
+| `victoryProgress(state, c, kind)` → `{ frac, eta, parts, won }` | `sim/victory.js` | `parts`: the steps shown on the victory page (rivals out, records held, deeds done, level reached, hold days); `won`; `frac` and `eta` (days left while a countdown runs) come from the road below (`setRoad`), the same % everywhere since 2026-12-20 | Players: medal rings on the rail (`main.js updateVictoryRail`), the race on each medal's page (`ui/victory.js raceTab`, `raceProgress`), the advisor's objective medal (`sim/advisors.js advisorGoal`); the official 75 / 90 % alerts (`victoryDaily`, `VICTORY.alerts`); Max's « À freiner » line and card block (`rivalMarks`, `rivalsToBlock`); Grace's council advice (`councilAdvice`); the old AI's target (`sim/plots.js bestFrac`, `aiTarget`); the war room's computer moves (`AI_WAR.from` 60 %, `bestPath`, `pathFrac`) and a partner's « ahead » rule (60 %, `aheadOf`, `sim/warroom.js`); the experts' `progress()` and `imminent()` (`sim/brains/base.js`); the judge's lagging part `lagOn` (part labels) |
+| `closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, pts }], … }` | `sim/closeness.js` | The road (owner 2026-12-22): fixed points per part (`ROAD`), % = points done; 75 = everything ready, 75 to 100 = the last stage; no pace, no estimate (doc 15) | Computer brains: `threatTo` (who to counter, `sim/brains/counter.js`); the on-course judge `standOn` / `raceTop` (`sim/course.js`); the advisor's « En tête » line and card block (`sim/advisors.js leadLine`, `leadWhy`); the victory page's sentence (`stuck`, `ui/victory.js`); the monthly log `company.closeLog` (net cash) |
 
-A rule change usually touches both: `victoryProgress` (the steps on the victory page, `won`) and the matching road in `closeness` (its parts, their measure in `measure`, and how the estimate chains them).
+A rule change usually touches both: `victoryProgress` (the steps on the victory page, `won`) and the matching road in `closeness` (its parts and their points in `ROAD`, which must add up to 75 before the last stage).
 
 ## Rules and numbers
 
@@ -32,15 +32,15 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
-| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.roadPace`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
+| Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 
 ## Closeness and the lead
 
 | What | Where | Notes |
 |---|---|---|
-| `closeness` per path (`dominationRoad`, `legendRoad`, `repRoad`, `shadowRoad`; `rivalRoute`, `sequence`, `recordLeg`, `gateLeg`, `recordReach`, `levelLeg`, `cleanLeg`, `holdLeg` / `proofWait` / `setProof`, `paceAround`); `ROAD` (months 12, steady 6, endless 36) | `sim/closeness.js` | One road per path: change it with the path's rules |
+| `closeness` per path (`dominationRoad` with `rivalOf` / `stuckOn` / `steadyRatio` / `steadyCash`, `legendRoad`, `repRoad`, `shadowRoad`; `levelPart`, `holdPart`, `recordReach`, `setProof`); `ROAD` (points per part) | `sim/closeness.js` | One road per path: change it with the path's rules |
 | `LEAD_RULE` (front 0.5, ahead 0.15), `threatTo` | `sim/closeness.js` | The rival that threatens a company: counters start, the advisor names it |
-| `frontRunner` (cached per day; the roads too), `closenessMonthly` (log + `state.roadPace`), `CLOSE_LOG`, `daysLeft` | `sim/closeness.js` | |
+| `raceOf` (every company at its closest victory, cached per day; the roads too), `closenessMonthly` (net cash log) | `sim/closeness.js` | |
 
 ## Computer players (leaders and expert bots)
 
@@ -59,13 +59,13 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 
 | What | Where | Paths |
 |---|---|---|
-| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages), `momentsOf`, `pathTip`, `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `records`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
-| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
+| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `BASICS` / `basicsOf`), `momentsOf`, `pathTip`, `hitLine` (hit by a War room move), `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
+| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, `SCREENS` (« Montrez-moi »), the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
-| Victory panels and tabs (`VICTORY_TABS`, race, records, « Vos concurrents » (`rivalTable`), domination's Classement (`rankingTab`), shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
+| Victory pages (`VICTORY_PARTS`: the race, then the companies with what buying or breaking each takes (`rankingTab`, `doorOf`), deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
-| End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js` | all |
+| End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js`, `ui/bigendings.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |
 
 ## Owner's design notes
@@ -87,3 +87,5 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 - 2026-12-21: Max and Petruța swapped paths (« mako on domination, and Petruta as the general advisor, knowing more of
   everything »): `ADVISOR_PATH` maps `petruta` → `riche` and `max` → `domination`; the path branches of `momentsOf`,
   `routeOf`, `pathTip` and the « À freiner » line now test the path, not the advisor's id; save format 11 swaps the ids.
+- 2026-12-22: the advisors hold your hand (« so you do the right things in the right order to be efficient »): the five
+  roads rebuilt as 8 to 11 short steps, the same basics first, then each path's own mechanics (doc 15).

@@ -127,7 +127,7 @@ Details for each point (map, ship art, menu, office, medals, logo, fonts, credit
   with `pixelRatio()`; anything drawn at a point of the world goes through `eachCopy` in `map.js`.
 - Art: pixel styles only (ships from `SHIP_ART`, the office, event scenes); both ship styles (fine and chunky) must keep
   working. Ask the owner for direction before drawing new art, a new family of icons or a new font.
-- Guided tour (`web/js/ui/guide.js`): keep the stable markers (`data-guide="buy|accept|dest|sail|collect"`, panels'
-  `data-tab`, rail `data-panel`) when reworking those buttons, or the tour silently loses its targets.
+- Guided first game (`web/js/ui/guide.js`): keep the stable markers (`data-guide="buy|accept|dest|sail|collect"`, panels'
+  `data-tab`, rail `data-panel`) when reworking those buttons, or it silently loses its targets.
 - Original game only: never reuse the name, art, music or screens of
   *Ports of Call*; keep only the general mechanics.

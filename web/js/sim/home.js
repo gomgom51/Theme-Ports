@@ -2,7 +2,7 @@
 // - Port de l'ombre (port louche d'un pays sous embargo) : vers la flotte fantôme. Les gangs vous
 //   connaissent (affaires noires proposées dès le départ), la douane regarde ailleurs chez vous,
 //   un refus n'y attire pas d'ennuis, et les colis discrets y sont plus nombreux. Ses handicaps
-//   restent : réputation de départ basse, crédit cher, et commercer chez soi marque le navire.
+//   restent : vertu de départ basse, crédit cher, et commercer chez soi marque le navire.
 // - Place financière (grand port) : vers « Seul maître à bord ». Banquiers et avocats sur place :
 //   un rachat coûte moins cher quand on a la confiance des marchés (0 % à 50, jusqu'à 25 % à 100).
 // - Port d'hiver (près des glaces) : chaque navire acheté est livré avec la classe glace, gratuite, et les

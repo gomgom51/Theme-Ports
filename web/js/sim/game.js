@@ -1,6 +1,6 @@
 // Boucle de simulation : création d'une partie, avancée du temps heure par heure.
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
-import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
@@ -9,12 +9,14 @@ import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
-  changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty,
+  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
+import { closeLetter } from './letter.js';
+import { newMarks } from './periods.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { closenessMonthly } from './closeness.js';
@@ -31,7 +33,7 @@ import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
 import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
-import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed } from './shady.js';
+import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed, caseDue } from './shady.js';
 import { equipMod, burnMod, hasEquip, gearOpen, FUTURE_GEAR } from './equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { piracyHour } from './piracy.js';
@@ -41,8 +43,8 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps, fastRepair } from './crew.js';
-import { speedMod, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
+import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -58,10 +60,11 @@ import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
 import { pickStyle, styleOf } from '../data/aistyles.js';
-import { money, num1, numMax1, pctOf } from './format.js';
+import { money, numMax1, pctOf } from './format.js';
 import { SAVE_VERSION } from './migrations.js';
-import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder } from './order.js';
+import { moveOrder, orderMonthly, orderCrossing, orderOf, voyageOrder, ORDER } from './order.js';
 import { councilDaily } from './council.js';
+import { seaJobsDaily } from './seajobs.js';
 import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
 import { newPact, pactDaily } from './pact.js';
@@ -74,6 +77,9 @@ export const DIFFICULTIES = {
   normal: { label: 'Normal', cash: 8e6, aiSkill: 1, text: '8 M$ au départ' },
   difficile: { label: 'Difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents redoutables' },
 };
+// Durée d'une partie, proposée d'abord : 10 ans (choix du propriétaire, 2026-12-22 ; 5 avant : la première victoire tombe vers
+// l'an 9 ou 10, docs/balance/history.md).
+export const DEFAULT_YEARS = 10;
 export const DURATIONS = [
   { years: 2, label: '2 ans' }, { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
 ];
@@ -86,7 +92,7 @@ export function newGame(opts, ctx) {
   const state = {
     version: SAVE_VERSION, seed, t: 0, rng: 0, nextId: 1,
     settings: {
-      duration: opts.duration ?? 5,
+      duration: opts.duration ?? DEFAULT_YEARS,
       difficulty: opts.difficulty || 'normal',
       autoPause: opts.autoPause ?? true,
       // Conditions de victoire (toutes par défaut) ; le temps imparti départage si personne ne gagne.
@@ -99,6 +105,7 @@ export function newGame(opts, ctx) {
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
+    seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), coups du QG stratégique (warroom.js)
@@ -143,10 +150,10 @@ export function newGame(opts, ctx) {
     state.companies.push({
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
-      reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
-      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
+      reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], partner: {}, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {} },
+      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [], marks: null, lastLetter: null,
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
@@ -154,6 +161,7 @@ export function newGame(opts, ctx) {
     });
   });
   for (const c of state.companies) c.pact = newPact(state, c); // pacte des actionnaires (sim/pact.js) : la charte de l'an 1
+  for (const c of state.companies) if (c.human) c.marks = newMarks(state, c); // le début du premier trimestre et de la première année (sim/periods.js)
   for (let d = 0; d < 3; d++) eco.dailyMarketUpdate(state, rng);
   eco.refreshContracts(state, ctx, rng, true);
   // Dans chaque port d'attache, quelques contrats à la portée des petits navires du départ.
@@ -325,16 +333,27 @@ function note(state, notes, kind, ship, text) {
   notes.push({ kind, shipId: ship.id, company: company.id, text });
 }
 
+// Un point d'expérience vient d'être gagné, en mer (gainXp) ou à quai dans un port nouveau (ship.crewUp).
+// Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire ; pas de message
+// si le joueur a déjà choisi la spécialité entre-temps.
+function crewPoint(state, notes, ship) {
+  const co = companyOf(state, ship);
+  if (!co.human) { aiTrain(ship, SHIP_TYPES[ship.type].holds); return; }
+  if (pointsFree(ship) > 0) note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
+  news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${xpSteps(ship).length}.`, { company: co.id, kind: 'fleet' });
+}
+
 function stepHour(state, ctx, rng, notes) {
   state.t += 1;
   moveStorms(state);
   portStormHour(state, rng, notes); // ouragans sur les ports : annonce 24 h avant, fermeture, réouverture (sim/hurricanes.js)
   for (const ship of [...state.ships]) {
     const h = ship.hours || (ship.hours = { laden: 0, ballast: 0, port: 0, laidup: 0 });
-    if (ship.status === 'sea') h[ship.cargo ? 'laden' : 'ballast']++;
+    if (ship.status === 'sea') h[hasCargo(ship) ? 'laden' : 'ballast']++;
     else h[ship.status === 'laidup' ? 'laidup' : 'port']++;
     const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
     sh[a] = (sh[a] || 0) + 1;
+    if (ship.crewUp) { ship.crewUp = false; crewPoint(state, notes, ship); }
     if (ship.status === 'sea') sailHour(state, ctx, rng, ship, notes);
     else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
   }
@@ -377,6 +396,7 @@ function portHour(state, ctx, rng, ship, notes) {
     const what = ship.busyWhat;
     ship.busyWhat = null;
     if (what === 'installation') ship.refit = null; // file du chantier terminée
+    if (what === 'saisie') caseDue(state, rng, ship, (text) => note(state, notes, 'info', ship, text)); // douane restée sans réponse
     if (['saisie', 'otages', 'confisqué', 'recrutement'].includes(what) && ship.pendingDelivery && ship.cargo) {
       act.startBusy(state, ship, 'déchargement', eco.handlingHours(ship.port, ship.cargo.hold, ship.cargo.qty, ship.type));
       return;
@@ -427,7 +447,7 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   // En attente devant un canal fermé.
   if (v.waitCanal) {
-    if (ctx.closedCanals(state, T.draft, ship).includes(v.waitCanal)) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
+    if (ctx.closedCanals(state, ship).includes(v.waitCanal)) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
     note(state, notes, 'info', ship, `Le ${ship.name} peut enfin franchir le ${CANAL_NAMES[v.waitCanal]}.`);
     v.waitCanal = null;
   }
@@ -461,16 +481,9 @@ function sailHour(state, ctx, rng, ship, notes) {
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
   const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
-  const step = v.speed * speedFactor * speedMod(ship); // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
+  const step = realKnots(ship, v.speed) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
-  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire.
-  if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
-    const co = companyOf(state, ship);
-    if (co.human) {
-      note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
-      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${xpSteps(ship).length}.`, { company: co.id, kind: 'fleet' });
-    } else aiTrain(ship, T.holds);
-  }
+  if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) crewPoint(state, notes, ship); // nation de marins : plus vite
 
   // Canal fermé pendant le voyage : on s'arrête devant.
   for (const c of route.canals) {
@@ -488,7 +501,7 @@ function sailHour(state, ctx, rng, ship, notes) {
       }
       continue;
     }
-    if (ctx.closedCanals(state, T.draft, ship).includes(c)) {
+    if (ctx.closedCanals(state, ship).includes(c)) {
       v.progress = at;
       v.waitCanal = c;
       note(state, notes, 'info', ship, `Le ${ship.name} est bloqué devant le ${CANAL_NAMES[c]} fermé. Il attendra la réouverture.`);
@@ -580,7 +593,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   // Pirates : dans les zones à risque, une attaque peut survenir.
-  const pir = piracyHour(state, rng, ship, pos);
+  const pir = piracyHour(state, rng, ship, pos, step);
   if (pir) {
     const n0 = notes.length;
     const texts = {
@@ -708,8 +721,9 @@ function arrive(state, ctx, ship, notes, rng) {
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
-  // Ravitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sans y penser.
-  if (autoFuel(ship)) act.buyFuel(state, ship.id, tankOf(ship)); // sans borne (électrique, petit port) : rien
+  // Ravitaillement automatique (navires de 2030 et après, sim/tech.js) : le plein à chaque escale, sauf au-dessus du
+  // prix fixé par le joueur (actions.autoRefuel).
+  if (autoFuel(ship)) act.autoRefuel(state, ship);
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) {
     tr.d1 = state.t;
@@ -742,7 +756,8 @@ function arrive(state, ctx, ship, notes, rng) {
     st.inspections++;
     if (insp.kind === 'detention') st.detentions++;
   }
-  if (insp?.kind === 'remarques') {
+  if (insp?.kind === 'etat') shipLog(state, ship, `Cargaison d'État inspectée à ${portName(to)} : rien à signaler`);
+  else if (insp?.kind === 'remarques') {
     note(state, notes, 'info', ship, `Inspection du ${ship.name} à ${portName(to)} : quelques remarques, mais le navire est autorisé à repartir. Pensez à le faire réparer.`);
   } else if (insp?.kind === 'detention') {
     book(state, company, -insp.fine, 'sinistres', ship);
@@ -861,7 +876,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
-  const payment = createPayment(state, ship, c, penalty, damage);
+  const payment = createPayment(state, ship, c, penalty, damage), trustWas = company.confidence;
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
@@ -880,7 +895,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
-  onPortDeal(company, c.to); // « Toutes les escales »
+  onPortDeal(state, company, c.to, ship); // « Toutes les escales »
   if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
   const full = charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
@@ -899,6 +914,7 @@ function deliverContract(state, ship, rng, notes) {
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
     shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
   }
+  payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
   state.contracts = state.contracts.filter((x) => x !== c);
 }
 
@@ -1083,6 +1099,7 @@ function daily(state, ctx, rng, notes) {
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
+  seaJobsDaily(state, ctx, rng, notes); // missions spéciales qu'il ouvre (convois de danger, cargaisons d'État)
   familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
   victoryDaily(state, notes);
@@ -1092,16 +1109,19 @@ function daily(state, ctx, rng, notes) {
 
 // Ordre des mers (sim/order.js) : un palier franchi est annoncé à tous, dans les nouvelles et aux joueurs.
 // up : la jauge monte. Les zones de piraterie endormies (sim/piracy.js, wake 40 et 25) s'éveillent ou se rendorment.
+// Ce que le palier ouvre à tout le monde (sim/seajobs.js), au bout de l'annonce.
+const CONVOYS = () => `Des convois de danger s'ouvrent à tous, payés ${pctOf(ORDER.jobs.convoy.pay - 1)} de plus.`;
+const CARGOES = () => `Des cargaisons d'État s'ouvrent à tous, payées ${pctOf(ORDER.jobs.state.pay - 1)} de plus.`;
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti.`,
+  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
   '-1': (v, up) => (up
-    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment.`
-    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale.`),
+    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
+    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
   0: (v, up) => (up
     ? `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
     : `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
-  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium.`,
-  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent.`,
+  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
+  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);
@@ -1128,37 +1148,31 @@ function monthly(state, notes) {
   orderMonthly(state, state.companies.filter((c) => !c.bankrupt)); // ordre des mers : liste noire, renom, retour vers 60
   embargoMonthly(state); // l'ordre l'emporte : sanctions levées (events.js)
   // Rapport du trimestre (confiance et vertu) au début de chaque trimestre (janvier, avril, juillet, octobre), sauf au lancement.
-  if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) {
-    const R = closeTrustQuarter(state);
-    for (const c of state.companies) {
-      const row = R.rows.find((x) => x.id === c.id);
-      if (c.human && row && notes) notes.push({ kind: 'trustReport', company: c.id, text: `Rapport du trimestre : 🤝 ${Math.floor(row.trust)} ${row.delta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.delta))} · 💚 ${Math.floor(row.virtue)} ${row.vDelta >= 0 ? '▲' : '▼'} ${num1(Math.abs(row.vDelta))}` });
-    }
-  }
+  if (dateOf(state.t).getUTCMonth() % 3 === 0 && state.t > 0) closeTrustQuarter(state);
   for (const company of state.companies) {
     if (company.bankrupt) continue;
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
     // Impôt du mois écoulé (sim/home.js taxDue) : pertes des mois d'avant déduites, rachats à part ; ville verte : moins
-    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul.
+    // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul (lettre du mois).
     const T = taxDue(company);
     if (T.tax > 0) book(state, company, -T.tax, 'impots');
     company.taxLoss = T.carryAfter;
-    if (company.human && notes && T.tax >= TAX.note) {
-      notes.push({ kind: 'tax', company: company.id, text: T.used
-        ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
-        : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` });
-    }
+    const tax = T.tax >= TAX.note ? { tax: T.tax, how: T.used
+      ? `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result - T.used)} (bénéfice de ${money(T.result)}, moins ${money(T.used)} de pertes reportées).`
+      : `Impôts sur les bénéfices du mois écoulé : ${money(T.tax)}, soit ${pctOf(T.rate)} de ${money(T.result)} de bénéfice.` } : null;
     company.lastMonth = company.month;
     // Ce que rapporte un navire en moyenne par mois, frais de grande flotte, part des actionnaires et rachats mis à part (moyenne glissante) : ce
     // qu'un joueur lirait dans ses résultats avant d'acheter un navire de plus, et ce que l'IA pèse (ai.js, shipLimit).
     { const n = shipsOf(state, company.id).length; if (n) { const x = (bookTotal(company.lastMonth) - (company.lastMonth.siege || 0) - (company.lastMonth.rachats || 0) - (company.lastMonth.actionnaires || 0)) / n; company.perShip = company.perShip == null ? x : company.perShip * 0.75 + x * 0.25; } }
     company.month = emptyBook();
     // Bilan du mois : ce qui a fait monter ou baisser la confiance et la vertu, par cause.
-    const L = company.standingMonth;
-    company.standingLast = L || null;
+    company.standingLast = company.standingMonth || null;
     company.standingMonth = { confidence: {}, virtue: {} };
-    const moved = L && [...Object.values(L.confidence || {}), ...Object.values(L.virtue || {})].some((v) => Math.abs(v) >= 0.05);
-    if (company.human && moved && notes) notes.push({ kind: 'standing', company: company.id, log: L });
+    // La lettre du mois (sim/letter.js) : le résultat et ce qui a compté, à la place d'un mot par sujet.
+    const runs = Math.max(0, (company.delivered || 0) - (company.deliveredMark || 0));
+    company.deliveredMark = company.delivered || 0;
+    const letter = closeLetter(state, company, { runs, tax });
+    if (letter && notes) notes.push({ kind: 'month', company: company.id, letter });
   }
 }
 
@@ -1192,7 +1206,7 @@ function checkBank(state, ctx, company, notes) {
     if (company.cash >= -limit) { company.bankNotice = 0; return; }
   }
   // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
-  const loaded = (s) => (company.human && s.cargo ? 1 : 0);
+  const loaded = (s) => (company.human && hasCargo(s) ? 1 : 0);
   const ships = shipsOf(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
   if (ships.length) {
     const s = ships[0];

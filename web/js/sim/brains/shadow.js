@@ -20,7 +20,7 @@ import { fakeQuote } from '../survey.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
 import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
-import { shadowFrozen } from '../victory.js';
+import { shadowFrozen, shadowReady } from '../victory.js';
 import { m, D } from './base.js';
 
 // Les limites de risque d'un appétit neutre ; celui du dirigeant les multiplie (base.js, R.odds : Hector ×0,5 … Lucía ×1,5).
@@ -61,13 +61,18 @@ export const shadow = {
     const f = flagOf(from);
     return darkPorts().filter((p) => flagOf(p) === f && starAt(x.c, p) >= 4).length === 1;
   },
-  // Près de la victoire : ✮4 dans tous les pays sauf un au plus, ou une étoile à regagner pendant le compte à rebours de la
-  // flotte fantôme (« Faire tomber un contact », sim/warroom.js). Choix du propriétaire 2026-12-21 (S1, « kinda obvious ») :
-  // sur les parties de la v0.058, Lucía gardait les mêmes limites jusqu'au bout, tenait ses quatre ✮4 un ou deux mois par
-  // partie et perdait un pays ✮4 trente-sept fois en cinq parties, dont neuf seulement par le QG stratégique.
-  closeToWin(x) { return familyIn(x.c).length >= DARK_FLAGS.length - 1 || (!!x.st.shadowHold && shadowFrozen(x.c)); },
-  // La chance de fouille au-delà de laquelle on laisse une affaire du gang de `from`. Près de la victoire, aucune affaire
-  // dont la prise coûterait un pays ✮4 (seulement là où personne ne fouille), et les autres au plus KEEP_RISK.
+  // Près de la victoire : le compte à rebours de la flotte fantôme tourne (ou attend une étoile à regagner, « Faire tomber
+  // un contact », sim/warroom.js) et elle y est en lice. Choix du propriétaire : 2026-12-21 (S1, « kinda obvious »), sur les
+  // parties de la v0.058 Lucía gardait les mêmes limites jusqu'au bout, tenait ses quatre ✮4 un ou deux mois par partie et
+  // perdait un pays ✮4 trente-sept fois en cinq parties ; puis 2026-12-22 (proposition A retenue : elle ne se cache que
+  // pendant son compte à rebours) : la première règle se déclenchait dès ✮4 dans tous les pays sauf un, sans lire l'ordre des mers, que seules ses affaires
+  // livrées font descendre (sim/order.js). Sur la v0.061 (graine 2), ses quatre ✮4 tenus dès l'an 5, elle ne prenait plus
+  // d'affaire pendant quatre ans, l'ordre des mers remontait de 48 à 97 et une créance la brisait à 9,6 ans ; elle
+  // disparaissait dans quatre de ses cinq parties de l'ombre.
+  closeToWin(x) { return !!x.st.shadowHold && (shadowReady(x.c) || shadowFrozen(x.c)); },
+  // La chance de fouille au-delà de laquelle on laisse une affaire du gang de `from`. Pendant le compte à rebours, aucune
+  // affaire dont la prise coûterait un pays ✮4 (seulement là où personne ne fouille), et les autres au plus KEEP_RISK. Avant
+  // lui : la seule ville ✮4 d'un pays au plus KEEP_RISK, les autres RISK_MAX (× 1,2 dans un pays qui manque).
   riskCap(x, from) {
     const last = this.keepsStar(x, from);
     if (this.closeToWin(x)) return last ? 0 : KEEP_RISK * x.R.odds;
@@ -92,7 +97,7 @@ export const shadow = {
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce), et les
   // amendes en route (finesFit).
   parcelOk(x, ship, o) {
-    const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, SHIP_TYPES[ship.type].draft, ship));
+    const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, ship));
     const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
     const p = 1 - (1 - detectionChance(ship, o.to, x.c, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
     const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));

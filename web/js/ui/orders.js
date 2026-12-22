@@ -5,6 +5,8 @@ import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
+import { jobKind } from '../sim/dark.js';
+import { BIG_KINDS } from '../sim/bigjob.js';
 import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
 import { shipDwt } from '../sim/tech.js';
@@ -29,6 +31,11 @@ export function ordersText(state, ship) {
 function holdTag(ship) {
   const cap = shipDwt(ship), c = ship.cargo;
   const label = h('span.orders-hold-label', 'À bord :');
+  if (ship.dark) { // une affaire noire prend les cales comme une autre cargaison (choix du propriétaire, 2026-12-22)
+    const K = ship.dark.big ? BIG_KINDS[ship.dark.kind] : jobKind(ship.dark);
+    return h('span.tag.orders-hold', { title: `${K.name} pour ${portName(ship.dark.to)} : cales prises jusqu'à la livraison.` },
+      [label, h('span', K.icon), h('b', ship.dark.kind === 'vip' ? 'passager' : 'cargaison noire')]);
+  }
   if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);
   const G = GOODS[c.good];
   return h('span.tag.orders-hold', { title: `${G.name} · cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },

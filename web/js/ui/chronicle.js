@@ -46,7 +46,7 @@ const round = (v) => money(Math.abs(v) >= 1e6 ? Math.round(v / 1e6) * 1e6 : Math
 // Une scène du jeu arrêtée à l'instant t, sur un canevas à sa résolution.
 function still(kind, t, o = {}) {
   const S = SCENES[kind], res = S.res || 1;
-  const c = h('canvas.une-pic', { width: W * res, height: H * res });
+  const c = h('canvas.une-pic', { class: res > 1 ? 'fine' : '', width: W * res, height: H * res });
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = res > 1 && !S.crisp;
   g.setTransform(res, 0, 0, res, 0, 0);
@@ -144,7 +144,7 @@ async function storiesOf(state, co) {
   const lost = [...sunk, ...older].sort((a, b) => b.t - a.t)[0];
   if (lost) {
     const line = lost.to ? `En route pour ${port(lost.to)}, il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.` : `Il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.`;
-    out.push({ id: 'sunk', t: lost.t, head: `Le ${lost.name} sombre`, line, pic: () => still('sunk', 1.2, { ship: lookOf(state, co, lost), color: co.color }), names: [lost.name] });
+    out.push({ id: 'sunk', t: lost.t, head: `Le ${lost.name} sombre`, line, pic: () => still('sunk', 5.2, { ship: lookOf(state, co, lost), color: co.color }), names: [lost.name] });
   }
   const lead = takesLead(state, co);
   if (lead) {

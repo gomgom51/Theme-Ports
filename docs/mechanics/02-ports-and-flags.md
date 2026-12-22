@@ -30,8 +30,8 @@ yokohama 1.0 × 80 d, singapour 1.03 × 90 d, dubai 1.05 × 90 d, rotterdam 1.12
 ## Flag fields (`FLAGS[code]`)
 
 `tax` (on positive monthly profit), `crew` (× wages), `subsidy` (aid off the new-build price, partly paid back on a sale within 5 years: `NEWBUILD_AID`), `rating`
-(registry quality → starting trust/virtue = `rating×0.5+25`, customs level, corruption), `rate`
-(bank interest base). A company's flag = its home port's flag (changes on relocation or forced
+(registry quality → starting virtue = `rating×0.5+25`, customs level, corruption; trust starts at `START_TRUST` for everyone, [13](13-reputation.md)), `rate`
+(bank interest base). A company's flag = its home port's flag (fixed for the game, except a forced
 expulsion, see [03](03-home-ports.md)).
 
 The profit tax runs from 6 % to 21 % (owner's pick 2026-12-08, no test asked: every tax under 12 % moved halfway to

@@ -134,6 +134,7 @@ const OLD_GEAR = {
 function retireGear(state) {
   for (const s of state.ships) {
     delete s.equipOff; delete s.trackGap; // transpondeur toujours actif, plus de trou dans la trace
+    s.crewUp ??= false;
     s.guardsNext ??= false;
     s.hurricane ??= null; // choix gardé devant un ouragan (sim/hurricanes.js, 0.044)
     if ((s.xp || 0) > xpCap(s)) s.xp = xpCap(s); // l'expérience s'arrête au dernier palier (IA de bord : 8 points à gagner)
@@ -169,7 +170,10 @@ function fillDefaults(state) {
   state.marketHistory ??= [];
   state.spills ??= [];
   state.offers ??= [];
-  state.cases ??= [];
+  // Douane en attente de réponse (sim/shady.js) : avant la 0.062, le navire repartait au bout de 60 jours et l'affaire
+  // restait ouverte pour toujours. Celles-là sont closes ; les autres gagnent leur date limite.
+  state.cases = (state.cases || []).filter((c) => state.ships.some((s) => s.id === c.shipId && s.busyWhat === 'saisie'));
+  for (const c of state.cases) if (c.until == null) { const s = state.ships.find((x) => x.id === c.shipId); c.t = state.t; c.until = s.busyUntil = Math.min(s.busyUntil, state.t + c.days * 24); }
   state.lots ??= []; // lots soldés (sim/trade.js)
   state.goodsOpen ??= FUTURE_GOODS.filter((g) => goodOpen(state, g)); // marchandises d'avenir déjà arrivées (pas de scène au chargement)
   state.gearOpen ??= FUTURE_GEAR.filter((id) => gearOpen(state, id)); // équipements d'avenir déjà arrivés (idem)
@@ -180,10 +184,11 @@ function fillDefaults(state) {
   state.yardDeal ??= null; // commande annulée dans un chantier (sim/yarddeal.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
+  state.seaJobs ??= { on: false, next: 0 }; // missions spéciales de l'ordre des mers (sim/seajobs.js, 0.062)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
   if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
   state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre
-  state.roadPace ??= {}; // le meilleur rythme montré sur chaque valeur de la route des victoires (sim/closeness.js, 2026-12-20)
+  delete state.roadPace; // le meilleur rythme de chaque part d'une victoire (0.059 à 0.061) : le % ne lit plus de rythme (sim/closeness.js, 2026-12-22)
   state.shadowHold ??= null; state.shadowTold ??= null; // compte à rebours de la flotte fantôme à 10 ({ since, told }), dernière annonce (sim/victory.js, 0.037)
   state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
   state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
@@ -223,6 +228,8 @@ function fillDefaults(state) {
     c.logo ||= logos[i % logos.length];
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
+    c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
+    c.marks ??= null; c.lastLetter ??= null; // repères des lettres du trimestre et de l'année (sim/periods.js) : posés au premier 1er du mois ; le mois en mots, au Bureau
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
     c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
     c.bans ??= {};
@@ -249,6 +256,9 @@ function fillDefaults(state) {
     if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.051)
     if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)
+    // La route pas à pas (0.062) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
+    // prochain jour et se dit une fois. steps : les étapes franchies ; cues : les moments dits ; hit : le dernier coup subi dit.
+    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; }
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
@@ -262,7 +272,9 @@ function fillDefaults(state) {
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
+    c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.062) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
+    c.autoFuel ??= { fuel: null, elec: null }; // prix au plus du plein automatique (actions.autoRefuel) : à tout prix, comme avant
     c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
     if (c.hon) { c.hon.cities ??= 0; c.hon.bestTrip ??= 0; c.hon.iceTrips ??= 0; c.hon.attacks ??= []; delete c.hon.lastAttack; c.hon.solid ??= { ice: 0, goods: {}, ports: {} }; c.hon.solid.future ??= {}; c.hon.aidPorts ??= {}; } // records « L'ami des villes », « Le coup de l'année », « Le brise-glace » ; part solide des records
     // L'Armada gardée six mois (version 0.037) : une partie d'avant garde sa meilleure flotte gardée trois mois, et le compte des six mois part du chargement.
@@ -271,7 +283,7 @@ function fillDefaults(state) {
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
     if (c.ai) c.ai.leader ??= null; // dirigeant de l'ordinateur (sim/leaders.js, 0.051) : une partie d'avant garde ses concurrents d'avant
     if (c.ai?.leader) c.ai.leader.said ??= {}; // quand il a parlé à chaque joueur (sim/leadersay.js)
-    c.closeLog ??= []; // les valeurs de la route des victoires, un relevé par mois (sim/closeness.js ; { t, v } depuis 2026-12-20, l'ancien { t, f } ne compte plus)
+    c.closeLog ??= []; // la trésorerie nette, un relevé par mois ({ t, v: { cash } }), les deux derniers gardés (sim/closeness.js steadyCash)
     if (c.hon) c.hon.won ??= 0; // distinctions gagnées (promesse « honneurs » du pacte) : comptées à partir du chargement
     c.chron ??= []; // chronique de la compagnie (« La une de la partie », 0.059) : une partie d'avant la commence au chargement
   });
@@ -301,6 +313,13 @@ function fillDefaults(state) {
   // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
   // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
   for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Promesses signées avant les objectifs relevés (2026-12-22, sim/pact.js PACT.goal) : jugées sur les termes d'alors,
+  // bénéfice 10 / 25 / 45 % et dividende 3 / 6 / 10 % des actifs, un navire de moins si elles sont rompues.
+  const before = { profit: [0.1, 0.25, 0.45], dividend: [0.03, 0.06, 0.1] };
+  for (const c of state.companies) {
+    const P = c.pact;
+    P.deal ??= P.kind ? { ask: (before[P.kind] || (P.hold ? PACT.hold : PACT.goal[P.kind]))[P.tier], miss: 1 } : null;
+  }
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

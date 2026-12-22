@@ -58,6 +58,7 @@ import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
 import { money } from '../format.js';
+import { hireGuards } from '../seajobs.js';
 
 export const D = HOURS_PER_DAY;
 export const YEAR = 365 * D;
@@ -85,8 +86,9 @@ export const BASE = {
 // un joueur expert est neutre. debt : dette au plus cette part de la valeur de la flotte ; free : part de la ligne de
 // crédit gardée libre ; months : mois de frais gardés en caisse ; odds : les limites de risque du travail louche (colis,
 // affaires noires) multipliées par ce nombre ; campaign : part de la trésorerie au plus dans l'argent d'un coup du QG
-// stratégique (sim/warroom.js).
-const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15 };
+// stratégique (sim/warroom.js) ; promise : ce qu'il ose promettre aux actionnaires, le résultat de l'exercice clos × ce
+// nombre (headroom ; à 1, il promet ce que l'exercice clos a fait).
+const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15, promise: 1 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
 
@@ -331,6 +333,7 @@ export class Expert {
     const speed = slow && slow.cost <= this.spendable() ? slow.speed : T.speed;
     if (!this.fuelFor(ship, o.to, speed)) return false;
     if (o.kind === 'contract') {
+      hireGuards(ship, o.c); // convoi de danger : des gardes au départ
       if (!act.acceptContract(st, ctx, ship.id, o.c.id, { speed, autoRefuel: true }).ok) return false;
       B.afterLoad?.(this, ship, o);
     } else {
@@ -657,12 +660,18 @@ export class Expert {
       else this.warMove(r, MOVE_OF[kind], 3);
     }
   }
+  // Imminente : la concurrente est à l'alerte (VICTORY.alerts[0], 75 % : tout est prêt, sim/closeness.js ROAD), ou son compte
+  // à rebours court, ou son offre ou sa créance. Une seule ligne pour les quatre chemins depuis l'échelle à points fixes
+  // (2026-12-22). Avant : 90 % et une réputation de 97 pour le respect, que l'échelle n'atteint plus qu'une fois le compte à
+  // rebours parti (r.repHold le dit déjà) ; 85 % pour l'ombre, soit 72 jours après le départ de son compte à rebours, quand
+  // l'échelle d'avant y passait un an plus tôt (parties rejouées du 2026-12-22 : 85 % à 6,3 et 6,4 ans, compte à rebours à
+  // 7,3 et 7,4 ans).
   imminent(r) {
-    const { st } = this;
-    if (victoryOn(st, 'reputation') && (r.repHold || (r.reputation >= 97 && this.progress(r, 'reputation') >= 0.9))) return 'reputation';
-    if (victoryOn(st, 'domination') && (this.progress(r, 'domination') >= VICTORY.alerts[0] || ownBid(st, r.id) || ownBreak(st, r.id))) return 'domination'; // presque tout le monde racheté, ou une offre ou une créance en cours
-    if (victoryOn(st, 'shadow') && this.progress(r, 'shadow') >= 0.85) return 'shadow';
-    if (victoryOn(st, 'legend') && r.legendHold) return 'legend';
+    const { st } = this, at = (k) => this.progress(r, k) >= VICTORY.alerts[0];
+    if (victoryOn(st, 'reputation') && (r.repHold || at('reputation'))) return 'reputation';
+    if (victoryOn(st, 'domination') && (at('domination') || ownBid(st, r.id) || ownBreak(st, r.id))) return 'domination'; // presque tout le monde racheté, ou une offre ou une créance en cours
+    if (victoryOn(st, 'shadow') && at('shadow')) return 'shadow';
+    if (victoryOn(st, 'legend') && (r.legendHold || at('legend'))) return 'legend';
     return null;
   }
   // Un coup du QG stratégique (sim/warroom.js) contre une concurrente : move (son chemin, ou « Frapper ses affaires »), n sortes
@@ -711,11 +720,11 @@ export class Expert {
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
   // crédit qui porte la dette ; rien quand il ne faut ni l'un ni l'autre. Puis, de ce palier vers le bas, le premier que
   // l'exercice clos (yearStats, ce que lit la réunion) aurait tenu, dans le genre où il l'aurait tenu avec le plus de marge
-  // (à égalité, l'ordre du plan, brain.promise). L'appétit pour le risque fixe ce qu'il ose (headroom). Le dividende, de
+  // (à égalité, l'ordre du plan, brain.promise). Ce qu'il ose promettre (R.promise) fixe la marge (headroom). Le dividende, de
   // l'argent qui sort, en dernier : quand les navires qu'il ouvre rapportent plus en un an qu'il ne coûte.
   //
   // Une dette au-dessus de ce que prête le plancher (PACT.floor : où tombe le plafond sans promesse, et à peu près après une
-  // promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans l'optimisme de l'appétit (R.odds ramené
+  // promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans optimisme (R.promise ramené
   // à 1 au plus), et faute de mieux, la promesse prudente la plus à portée, si l'exercice clos l'aurait au moins « juste »
   // tenue (PACT.short). De même sous surveillance, dont seule une promesse tenue fait sortir, quand il veut des navires.
   promise(stats, o, worth) {
@@ -724,7 +733,7 @@ export class Expert {
     const tierFor = (ok) => { const t = PACT.tiers.findIndex((_, i) => ok(tierGives(c, i, o))); return t < 0 ? top : Math.min(t, top); };
     const need = Math.max(want.ships > 0 ? tierFor((g) => g.ships >= want.ships) : -1, want.bank ? tierFor((g) => g.bank * fleet >= c.debt) : -1);
     if (need < 0) return { kind: null, tier: null };
-    const odds = want.bank ? Math.min(1, this.R.odds) : this.R.odds;
+    const odds = want.bank ? Math.min(1, this.R.promise) : this.R.promise;
     for (let tier = need; tier >= 0; tier--) {
       let best = null;
       for (const kind of order) {
@@ -767,10 +776,13 @@ export class Expert {
       bank: !c.lender && c.debt > PACT.floor * fleetValue(st, this.cid),
     };
   }
-  // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × l'appétit pour le risque (R.odds) : à 1, ce que
-  // dit l'étiquette « risqué » de la réunion (sim/pact.js risky) ; Lucía (×1,5) promet jusqu'à une fois et demie ce qu'elle a
-  // fait, Hector (×0,5) la moitié. Une réputation à tenir (85 et plus) : seulement le niveau qu'on a déjà.
-  headroom(kind, tier, s, odds = this.R.odds) {
+  // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × ce que le dirigeant ose promettre (R.promise,
+  // data/leaders.js) : à 1, ce que dit l'étiquette « risqué » de la réunion (sim/pact.js risky), et c'est là que sont Hector
+  // et Lucía depuis le 2026-12-22 ; Zafir (×1,25) promet jusqu'à un quart de plus que ce qu'il a fait, Amani (×0,75) un quart
+  // de moins. Une réputation à tenir (PACT.holdFrom et plus) : seulement le niveau qu'on a déjà ; pas
+  // encore au premier (80 à 84), les points gagnés face à ceux qui manquent.
+  headroom(kind, tier, s, odds = this.R.promise) {
+    if (kind === 'respect' && s.rep >= PACT.holdFrom && s.rep < PACT.hold[0]) return (s.repGain * odds) / (PACT.hold[tier] - s.rep);
     if (kind === 'respect' && s.rep >= PACT.holdFrom) return s.rep >= PACT.hold[tier] ? s.rep / PACT.hold[tier] : 0;
     const have = kind === 'profit' ? s.profit : kind === 'respect' ? s.repGain : kind === 'honours' ? s.won : Math.max(s.profit, s.cash);
     return (have * odds) / PACT.goal[kind][tier];
@@ -783,12 +795,19 @@ export class Expert {
     const avg = ships.length ? ships.reduce((a, sh) => a + Math.max(0, this.shipYearly(sh)), 0) / ships.length : 0;
     return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg;
   }
-  // Au-delà de la limite (une promesse rompue, un rachat, un navire acheté quand il payait) : le navire qui rapporte le moins
-  // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires.
+  // Au-delà de la limite (une promesse rompue, un rachat, un navire du plan) : le navire qui rapporte le moins
+  // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires. Comme un remplacement
+  // (improve) : seulement un navire à soi depuis K.swapDays jours au moins, jugé sur tout ce qu'il a rapporté depuis son
+  // achat (shipAverage). Choix du propriétaire, 2026-12-22 (proposition B retenue : pas de revente pour la limite avant 24 mois) :
+  // au fret du jour et sans durée, l'achat au-delà de la limite (grow) suivi de cette vente faisait un remplacement en deux
+  // temps qui contournait la règle des 24 mois ; sur la v0.061, 1 875 des 2 413 navires partis d'une flotte l'étaient
+  // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie. Le même jour, second choix : l'armateur
+  // n'achète plus au-delà de la limite (grow), la vente ne sert plus qu'aux flottes qui la dépassent autrement.
   overLimit() {
     const k = this.ships.length - pactRoom(this.c);
     if (k <= 0 || this.retire.keys().length) return;
-    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s)).map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0];
+    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
+      .map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0];
     if (!weak || weak.y >= this.cutFor(k, weak.y, this.yearProfit() - Math.max(0, weak.y))) return;
     this.retire.add(weak.s.id);
     this.note(`vendra le ${weak.s.name} : au-delà de la limite du pacte, il rapporte moins que la part des actionnaires`);
@@ -999,7 +1018,7 @@ export class Expert {
     return k;
   }
   // Combien de navires garder : ceux qui ne paient pas de frais de grande flotte, plus ceux dont le pas reste sous ce que
-  // rapporte un navire (Bureau → Finances). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
+  // rapporte un navire (Bureau → Argent). La seule taille de flotte : aucun cerveau n'en a d'autre ; le pacte des
   // actionnaires la borne (pactRoom).
   shipTarget() { return Math.min(this.fleetTarget(), pactRoom(this.c)); } // la limite du pacte des actionnaires (sim/pact.js)
   // La taille où le navire suivant paie encore ses frais de grande flotte, sans le pacte (au-delà de sa limite, grow pèse la part
@@ -1031,7 +1050,7 @@ export class Expert {
   // de sa réserve, sans emprunt (reserved ; avant le 2026-12-20, plus aucun achat tant qu'il s'épargnait).
   // Le classement : le rendement par dollar tant que l'argent manque plus que les places ; le bénéfice de l'année, intérêts
   // de ce qu'on emprunte déduits, quand les places manquent (le budget en remplirait plus qu'il n'en reste sous la limite,
-  // au-delà de la limite, et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
+  // et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
   // (2026-12-19). Lu de l'état, sans date ni somme.
   // Un plan qui commande au chantier (brain.builds : la légende dès le niveau 3, choix du propriétaire 2026-12-21) y compare
   // aussi le meilleur navire neuf, à la même mesure que les occasions (bestBuild) : il le commande quand il passe devant.
@@ -1051,18 +1070,14 @@ export class Expert {
       if (yard && (!used || yard.s > used.s)) return this.orderNew(yard.l.type) ? yard : null;
       return used ? this.buyListing(used.l) : null;
     }
-    // Au-delà de la limite du pacte, tant que les frais de grande flotte le permettent : un navire qui rapporte plus que ce qu'il
-    // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
-    // K.better fois ce que rapporte le navire le plus faible, celui que la part ferait vendre ensuite (overLimit). Même
-    // barre qu'un remplacement (improve) : avant (choix du propriétaire, 2026-12-19), un dirigeant achetait puis revendait
-    // 20 à 44 navires par partie autour de sa limite.
-    if (n < this.fleetTarget()) {
-      const k = n + 1 - pactRoom(this.c), P = this.yearProfit();
-      const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => this.shipYearly(s));
-      const bar = kept.length ? Math.max(0, Math.min(...kept)) * this.K.better : 0;
-      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) && y.yearly >= bar ? net(l, y) : 0));
-      if (b) { const ship = this.buyListing(b.l); if (ship) this.note(`au-delà de la limite du pacte (${k} de plus) : il rapporte plus que la part des actionnaires`); return ship; }
-    }
+    // À la limite du pacte, l'armateur n'achète plus de navire en plus : un meilleur navire n'entre que par un remplacement
+    // (improve : 24 mois à soi, K.better fois mieux, le courtier remboursé), comme les autres compagnies de l'ordinateur
+    // (sim/ai.js shipLimit). Choix du propriétaire, 2026-12-22 (option retenue : jamais d'achat au-delà). Avant, il achetait au-delà de
+    // la limite le navire qui rapportait plus que ce qu'il faisait prendre de plus aux actionnaires et K.better fois le plus
+    // faible ; overLimit jugeait ensuite le plus faible, et le vendait : sur les 8 parties rejouées, 909 des 1 954 achats
+    // étaient de ceux-là et 858 des 1 548 navires partis l'étaient pour la limite, 674 dans les 60 jours après leurs 24 mois.
+    // La limite se relève à la réunion (une promesse récompensée en navires, pactNeed). Un navire du plan (buyPlan, buildPlan)
+    // peut encore la dépasser, une promesse rompue l'abaisser : overLimit s'en charge.
     return this.improve(budget, ok, wish);
   }
   // Le bénéfice d'une place : ce que le navire rapporte en un an, moins les intérêts de ce qu'on emprunte pour lui (own : ce

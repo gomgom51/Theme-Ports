@@ -43,7 +43,7 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
   Three Arctic corridors are open on the grid; the rest is pack ice.
 - `DISTANCES[from][to]` = nm or `[nm, canals]`; `DISTANCES_CLOSED["nsr,panama"…]` holds only the
   pairs that change when those passages are closed.
-- `ctx.closedCanals(state, draft, ship)`: Suez/Panama closed by event (`state.canals`), Panama
+- `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama
   draft limit during drought, NSR unless `nsrUsable` (open now and safe for `ICE.nsrHorizon` 20 days)
   and draft ≤ 14. The NSR is only routed when safe (never a gamble).
 - After changing port coordinates or the map: `npm run build:world` / `build:distances`.
@@ -81,10 +81,11 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
-2. Port fee; automatic refuel for 2029+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
+2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
+   the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
    in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
-   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110) and "Toutes les escales" progress
+   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110), 5 days of crew experience (`PORT_XP`, [07](07-ships-crew-equipment.md)) and "Toutes les escales" progress
    (owner's pick 2026-12-20).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
@@ -162,7 +163,8 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
+  and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
+  (`noJobs`, [10](10-world-events.md)): its risk is the player's to accept. Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
   under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
   profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
   contract within the search range. « Within range » (`around`): every port the ship reaches empty in `search` days

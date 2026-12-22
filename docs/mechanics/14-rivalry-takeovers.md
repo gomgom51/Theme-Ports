@@ -2,8 +2,8 @@
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (`rankingTab`, the « Classement » tab of the domination medal 🚩 under the side rail: every company
-ranked with its leader's portrait, buyout and claim boxes on each rival), `ui/warroom.js` (the « QG stratégique » tab,
+`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 under the side rail: every company
+ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/warroompx.js` (the table room's pixel painting), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
@@ -144,7 +144,7 @@ chairs, herringbone and dark green chairs, burgundy carpet and mahogany, white m
 the screen (owner's ask: « switch the floor's color … too close from the table color »); the room goes dark while
 blacklisted. On the table (`warRoomTab`), papers laid down and tilted with it: « Vos défenses » as chits, a « 🚩
 Classement · rachats » brass plate, one telegram per move against you, one file per rival (paper clip, the leader's
-portrait or the company flag, its best path and %, « coup en cours » stamp), the five moves for the picked file
+portrait or the company's picture, its best path and %, « coup en cours » stamp), the five moves for the picked file
 (`app.ui.warTarget`, by default the rival furthest on a path) as ivory push buttons in a steel console strip, and the
 order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Each button carries a round
 lamp in the colour and texture of the victory it aims at (`data-vic`: legend, reputation, domination, shadow; money =
@@ -230,7 +230,7 @@ odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (r
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
          target (infamy 80, ★20): +100 % → 58 %
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
-gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the Classement tab
+gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
 
 Conditions (`canTakeover`, in this order): the buyer not on the blacklist (`outOfTakeovers`); a computer buyer must be a
@@ -268,7 +268,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   carries `vote = { yes, by, target, odds, offer, id }` so the screen can play the film. While it waits, a human buyer is
   warned the day its offer stops holding (`bid.risk`, note `bidRisk`: why, the vote date, the fee lost if nothing
   changes) and again the day it holds once more; the rival card (« Offre déposée : vote … le DATE, NN % ») and the
-  important notifications (🤝, urgent while it does not hold) show the vote date and odds. The human target can accept
+  important notifications (🚩, urgent while it does not hold; like every buyout line there since 2026-12-22, 🤝 is trust only) show the vote date and odds. The human target can accept
   now (« Vendre maintenant »: sale without vote), or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
@@ -307,12 +307,12 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
-Classement tab (`rankingTab` in `ui/rivals.js`, 🚩 medal; buyouts left the War room on the owner's ask 2026-12-21:
+🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company
-flag for a seat without a leader), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company's
+picture for a seat without a leader, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
@@ -374,7 +374,7 @@ cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (
   under its limit; on the due day the target is handed over (`executeTakeover(…, { claim })`: same transfer as a
   buyout, `absorbed.broken`), or the claim falls (`failed`) if the buyer can no longer pay. The filer no longer needs to
   be the top spender once the claim is filed. Settled claims are cleared after 90 days.
-- **Warnings** (rule 1, `ui/alerts.js` and the Classement tab): a human whose debt passes `watch` 85 % of its limit while a
+- **Warnings** (rule 1, `ui/alerts.js` and the 🚩 page): a human whose debt passes `watch` 85 % of its limit while a
   rival that could act has spent against it gets a watch line naming that rival; over the limit, an urgent line; a
   claim on it, an urgent line with the date; its own claim, an info line (urgent if it no longer holds). Each rival card
   shows its debt against its limit and who spent the most against it (`breakBox`), and the 🚩 page lists every rival as
@@ -484,5 +484,9 @@ above say how the code does it). Keep them up to date with the code like the res
   old press buttons? », then « Ivory buttons, but pushing them is actually showing the color of the business, with
   interior light … (and trust is white) », « a bit more contrast on the white one », « you need a button sound », then his
   own file: a cassette recorder's stop key (« such a good one »).
+- Pictures for the players (owner's ask 2026-12-22): « an art rework is also necessary for the icons of the players,
+  especially since they have to be also a place holder for a portrait on the ranking tab ». Of a brass crest and a painted
+  scene per emblem, he found the scenes « way cooler than the portraits », so the leaders and advisors were repainted in the
+  same style (rules in `docs/conventions.md`, « Portraits »). No rule or number changed.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.

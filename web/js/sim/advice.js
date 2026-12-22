@@ -1,4 +1,4 @@
-// Conseils d'équipage, au port (onglet Escale, ui/intel.js), dès le niveau 1 de la spécialité :
+// Conseils d'équipage, au port (pompe et onglet Chantier, ui/intel.js), dès le niveau 1 de la spécialité :
 // - les mécaniciens experts disent si le plein vaut le coup ici, face au prix attendu à destination (ou dans les
 //   ports à portée quand aucune destination n'est choisie) ;
 // - les spécialistes de l'entretien disent si réparer ici vaut le coup, et où réparer au mieux (détour payé),

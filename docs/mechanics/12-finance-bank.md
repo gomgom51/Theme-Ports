@@ -3,9 +3,11 @@
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Finances (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
-(Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
-loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale).
+UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
+(Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
+loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
+the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
+folded, and the accounts by month or by year (« Par mois », « Par année »: `sim/periods.js`, [18](18-first-game.md)).
 
 ## Books (`BOOK_LABELS`)
 
@@ -27,13 +29,14 @@ netWorth = assetWorth + imageValue             (image: honours held, below)
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
 
-Office → Finances lists cash, bank debt, cargo loans and net cash side by side (`financeTab` in `ui/panels.js`), so they
+Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
+and the rate in four tiles (`moneyTab` in `ui/panels.js`), so they
 add up with the top bar, whose « emprunté » line under the cash is bank debt + cargo loans (`updateHud` in `main.js`).
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
 most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %). A lost record or deed takes its share
-away. Shown in Office → Finances (« dont image ») and on each rival card.
+away. Shown on hover of the net worth in Office → Money and on each rival card.
 
 Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), AI targeting, family-first biggest rival, the ranking and its
 history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
@@ -48,9 +51,9 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   - blacklisted: the shadow bank, which ignores the pact: `SHADOW_BANK.credit` 40 % of the fleet, `SHADOW_BANK.full`
     60 % for the holder of the misdeed « Ennemi public numéro un » (owner's pick 2026-12-20, « make it 40% and this perk
     will raise it to 60% »; before: the pact's share halved, the whole share for the first company on the blacklist,
-    [15](15-victories-honours.md)). The credit hint in Office → Finances names it.
+    [15](15-victories-honours.md)). The credit hint in Office → Money names it.
   - plus `PERKS.credit` (10 % of the fleet) for a company with the deed « Sans tache », whatever the lender, above the
-    pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Finances says it under the
+    pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Money says it under the
     credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it.
 - **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
   blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
@@ -110,8 +113,7 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
   (`achats`) and sold the next (`negoce`) was taxed on the whole sale: the owner's save lost 4.84 M$ on 1 March 2029
   (Jan −14.1 M$ untaxed, Feb +32.3 M$ taxed in full) instead of 2.72 M$. A save from before the rule starts with last
   month's loss, if any (`fillDefaults`).
-- **Shown before it is paid** (rule 1): one line in Office → Finances (under the loan terms) and under the table in
-  Office → Résultats: « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
+- **Shown before it is paid** (rule 1): one line in Office → Money (under the four tiles): « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
   or why there is none, the rule on hover, in warning colour when it is more than the cash (`taxLine` in `ui/panels.js`).
   In the last `TAX.warnDays` (7) days before the 1st, a tax larger than the cash puts a line in the important
   notifications (🏛, `ui/alerts.js`) and sends one note (`taxWarn`, `company.taxWarned` = the date warned; time stops
@@ -138,7 +140,7 @@ under `siege`, for players and rivals alike.
 
 What the player has to learn: twelve ships are free, a bigger fleet is a choice whose price is on every offer. Rule 1,
 the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
-Office → Finances (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
+Office → Money (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
 the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
 (`fleetFee`: « Navire n° 14 : + 500 k$ de frais de grande flotte par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
 costs after the buyout (see [14](14-rivalry-takeovers.md)). A company that pays for the first time gets the rule once
@@ -187,10 +189,12 @@ master): the promises are shares of the company's own assets, or reputation poin
   brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
   judged. No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
   any pact; under `repLow` 30: −1 (never below +0).
-- **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
-  left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
-  (`holdFrom`); dividend 3 / 6 / 10 % of the assets, paid from cash at the meeting (a distribution, outside the books,
-  like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
+- **Four kinds** (`PACT.goal`, by tier): profit 20 / 45 / 75 % of the assets at the start of the year (`assetWorth`, image
+  left out); respect +5 / +10 / +15 reputation points, or a level to hold at the end of June, 85 / 90 / 95 (`PACT.hold`),
+  for a company already at 80+ (`holdFrom`: from 80 the points land exactly on those levels, so there is no jump, and no
+  goal is above the 95 ceiling of a company without deeds; a company still under 85 follows the pace from where it
+  started, `from` in `progress`, and its risk tag reads where another year like the last one would take it); dividend
+  5 / 10 / 20 % of the assets, paid from cash at the meeting (a distribution, outside the books, like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
   `sim/honours.js`: a deed or misdeed 1, a record 2).
 - **The profit the board reads** (`promiseProfit` in `sim/pact.js`; owner 2026-12-21: « make the benefit estimate,
   taking into account the value of traded goods », at the price paid, picked over today's selling price): the booked
@@ -214,11 +218,16 @@ master): the promises are shares of the company's own assets, or reputation poin
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
   (`PACT.short`), or one honour short, or within 5 points of the reputation to hold: the limits stand, the next pact gives
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
-  to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
-  (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
+  to where it was before the pact (`prevLimit`), the next pact gives 1 / 2 / 3 ships less at every tier, by the tier
+  that was broken (`brokenShips`: after a broken bold promise, no tier gives a ship the next year unless the reputation
+  adds one), and 15 points less ceiling (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
   only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
   stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
+- **Signed terms** (`pact.deal`: `ask` what the promise asks, `miss` the ships a broken one costs the next pact): the
+  meeting judges what was signed (`goalNow`, `termsOf`), so a change of the numbers never touches a running promise. A
+  save from before 2026-12-22 keeps its running promise on the old terms (`fillDefaults`: profit 10 / 25 / 45 %, dividend
+  3 / 6 / 10 %, one ship less). The binding-promise question says what breaking it costs before the player signs.
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
   missing amount × 1.5 (`makeGood`), booked under `actionnaires`. Respect and honours can't be bought; nothing after a
   short (the second would count as broken anyway).
@@ -237,8 +246,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   helping understanding what should i choose »). The meeting window shows it level first (`stepPicker`, owner's pick
   2026-12-21): « 1. Choisissez votre palier », the three tiers as tabs, each with its four promises as coloured dots, then
   « 2. Votre promesse » with the chosen tier's four tiles; « Tout le tableau » switches to the whole grid and back. The
-  Office tab shows the whole grid. One tile per kind × tier, the promised number first and in money (« 2,93
-  M$ de bénéfice du 1er juillet au 30 juin (25 % de vos actifs) », « 704 k$ versés à la réunion de fin juin »), inside a
+  Office tab shows the whole grid. One tile per kind × tier, the promised number first and in money (« 5,27
+  M$ de bénéfice du 1er juillet au 30 juin (45 % de vos actifs) », « 1,17 M$ versés à la réunion de fin juin »), inside a
   pill in its tier's colour; the row says what the year did, in money for profit and dividend (« cet exercice : 5,90 M$
   de bénéfice »). Each tile is plain, with one coloured tag for what the year would have got (owner 2026-12-21: « remove
   the coloring indeed, and keep only the tag », « The gauge as well »: no tinted tile, no gauge; the level tabs show
@@ -264,7 +273,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   set aside from March for a money promise. And a pill under the date in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
   date is to know: what did i chose? and how far from it I am »): on the left the kind and tier in the tier's colours
-  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 2,93 M$ »), filled
+  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 5,27 M$ »), filled
   green, amber or red like the card; while a meeting waits, « 💼 Promesse à choisir » in red; a click opens Office →
   Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
@@ -304,7 +313,7 @@ above say how the code does it). Keep them up to date with the code like the res
 
 - Large-fleet costs (owner's pick 2026-12-08, "handling 20 ships or more can quickly become a nightmare for a playing
   human"; mechanics doc 12): twelve ships free, each ship beyond costs 250 k$ a month more than the one before (15 ships
-  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Finances). The
+  1.5 M$ a month, 20 ships 9 M$), shown before every purchase (broker, auction, buyout window, Office → Money). The
   fleet-size requirements came down with it: Armada 18 (26 before; owner's pick 2026-12-10: kept 6 months, the whole fleet at work at the same time twice, so it
   can't be bought in a day; 15 since the owner's pick of 2026-12-19, as most games end between years 5 and 10), École de la mer 12 (16); the shadow fleet's ship count (10, was 16) went with the 7-year hold (2026-12-09).
   A human buyer picks which of a bought company's ships to keep, the rest is sold the same day (rule 2). Rivals give
@@ -338,6 +347,14 @@ above say how the code does it). Keep them up to date with the code like the res
   account the value of traded goods », « It is the shareholder promise »): at the price paid (picked over today's selling
   price: buying is neutral, no margin counted before the sale), in the holds and the warehouse, minus what was already
   there at the start of the year (section above, « The profit the board reads »).
+- Harder goals and a broken promise that costs what it promised (owner 2026-12-22, « share holder promises. it's not
+  balanced at all »; he picked « Harder goals and both fixes »): in 8 recorded games between computer leaders (v0.058
+  rules, 312 company-years, no human) a year's profit reached the old 10 / 25 / 45 % in 88 / 79 / 58 % of years, the
+  middle year making 55 % of the assets, so bold asked for less than an ordinary year (the same years would reach 20 / 45 /
+  75 % in 83 / 58 / 33 %). A broken bold promise allowed 7 then 6 ships from 4, a kept prudent one 5 then 6: now 7 then 4.
+  From 81 to 84 reputation, bold respect asked for more than the 95 ceiling: levels from 80 instead of 85. The bold
+  dividend cost about 17 % of a middle year's profit, about 35 % at 20 % of the assets. Honours left alone (too few signed
+  to judge). Not measured: computer leaders should promise lower tiers, so fleets and buyouts may come slower.
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.
