@@ -114,7 +114,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
     return { kind, fits, targets };
   });
   if (!jobs.some((j) => j.trip || j.targets?.length)) return null;
-  const pay = gangPay(state, company.id, rng.range(...BIG.pay)); // « Le couteau dans le bureau » : mieux payé
+  const pay = gangPay(state, company.id, rng.range(...BIG.pay)); // « Menace mondiale » : mieux payé
   return { id: state.nextId++, from, shipId: ship.id, pay, jobs };
 }
 // Escale d'un navire libre et vide dans un port noir : la grosse affaire de l'année, si elle est due. Rend true quand

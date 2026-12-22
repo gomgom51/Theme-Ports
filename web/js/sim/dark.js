@@ -196,7 +196,7 @@ export const boardNext = (state, company, port, slot = 'noir') => (shadowHome(co
 // Un gang qui a une autre compagnie pour associée (✮3 ou plus) paie moins : il les fait jouer l'une contre l'autre.
 export const gangRivals = (state, company, port) => state.companies.some((c) => c !== company && !c.bankrupt && associate(c, port));
 const rivalK = (state, company, port) => (gangRivals(state, company, port) ? 1 - DARK.rivalry : 1);
-// La paie d'une affaire noire pour cette compagnie (« Le couteau dans le bureau », rivalité), celle que l'écran montre.
+// La paie d'une affaire noire pour cette compagnie (« Menace mondiale », rivalité), celle que l'écran montre.
 // base : celle de la route de cette compagnie (jobRoute, porte de derrière).
 export const boardPay = (state, company, j, base = j.base) => Math.round(((base != null ? gangPay(state, company.id, base) : j.pay) * rivalK(state, company, j.from)) / 10000) * 10000;
 

@@ -206,7 +206,7 @@ function newTender(state, rng, forced = null) {
   return null;
 }
 // Annonce d'un appel d'offres : à tous quand il devient public (t.pub) ; avant, en privé à chaque compagnie qui a de
-// l'avance (l'oreille des villes, record « L'ami des villes »), le jour où elle le voit, une seule fois (t.told).
+// l'avance (l'oreille des villes, son port d'attache), le jour où elle le voit, une seule fois (t.told).
 function announceTender(state, t, notes) {
   const G = GOODS[t.good];
   const text = t.why
@@ -218,9 +218,7 @@ function announceTender(state, t, notes) {
     for (const co of state.companies) {
       if (!co.human || co.bankrupt || told.includes(co.id) || !tenderSeen(state, t, co)) continue;
       told.push(co.id);
-      notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: tenderLead(co)
-        ? `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}`
-        : `Record « L'ami des villes », avant les autres (public le ${formatDate(t.pub, true)}) : ${text}` });
+      notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}` });
     }
     return;
   }
