@@ -23,7 +23,7 @@ function factRow(f) {
   if (f.k === 'confidence') return row('🤝', f.delta > 0 ? 'La confiance monte' : 'La confiance baisse', f.why, [String(f.now), ' ', h('small', `(${signed(f.delta)})`)], f.delta > 0 ? 'pos' : 'neg', 'La confiance : peut-on compter sur vous ? Elle ouvre les contrats et baisse le prix du crédit.');
   if (f.k === 'virtue') return row('💚', f.delta > 0 ? 'La vertu monte' : 'La vertu baisse', f.why, [String(f.now), ' ', h('small', `(${signed(f.delta)})`)], f.delta > 0 ? 'pos' : 'neg', 'La vertu : votre nom dans la presse. Certains chargeurs paient mieux un nom propre.');
   if (f.k === 'rank') return row(f.now < f.was ? '📈' : '📉', f.now < f.was ? 'Vous montez au classement' : 'Vous reculez au classement', null, `${f.was} → ${f.now}`, f.now < f.was ? 'pos' : 'neg');
-  if (f.k === 'due') return row('💵', 'Paiements à encaisser', 'dans Flotte', `+${money(f.amount)}`, 'pos', 'Livré, mais pas encore encaissé : le résultat du mois ne le compte pas.');
+  if (f.k === 'due') return row('💰', 'Paiements à encaisser', 'dans Flotte', `+${money(f.amount)}`, 'pos', 'Livré, mais pas encore encaissé : le résultat du mois ne le compte pas.');
   if (f.k === 'tax') return row('🏛', 'Impôts du mois', null, `−${money(f.amount)}`, '', f.how);
   const [icon, text] = COST[f.book];
   return row(icon, text, null, `−${money(f.amount)}`, 'neg');
