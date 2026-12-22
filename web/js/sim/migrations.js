@@ -134,6 +134,7 @@ const OLD_GEAR = {
 function retireGear(state) {
   for (const s of state.ships) {
     delete s.equipOff; delete s.trackGap; // transpondeur toujours actif, plus de trou dans la trace
+    s.crewUp ??= false;
     s.guardsNext ??= false;
     s.hurricane ??= null; // choix gardé devant un ouragan (sim/hurricanes.js, 0.044)
     if ((s.xp || 0) > xpCap(s)) s.xp = xpCap(s); // l'expérience s'arrête au dernier palier (IA de bord : 8 points à gagner)

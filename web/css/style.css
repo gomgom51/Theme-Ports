@@ -2159,7 +2159,7 @@ body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, 
 body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
 body.first:not(.o-office) #hud-pact { display: none !important; }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
-body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="equipage"]),
+body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
 body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
 body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
 /* La victoire choisie : sa médaille seule, et celle d'une victoire qu'un concurrent approche (point rouge). */

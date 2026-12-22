@@ -1774,8 +1774,8 @@ export default {
   "L'équipage du {0} peut choisir une spécialité.": "The {0}'s crew can choose a specialty.",
   "Équipage ●": "Crew ●",
   "À chaque palier, choisissez une spécialité : {0} niveaux au plus par spécialité, {1} points en tout. L'équipage reste avec le navire (on change son niveau au port, onglet Escale).": "At each step, choose a specialty: {0} levels at most per specialty, {1} points in all. The crew stays with the ship (you change its level in port, Port call tab).",
-  "{0} jours de mer · prochain point à {1} jours": "{0} days at sea · next point at {1} days",
-  "{0} jours de mer · tous les points sont gagnés": "{0} days at sea · all points earned",
+  "{0} jours d'expérience · prochain point à {1}": "{0} days of experience · next point at {1}",
+  "{0} jours d'expérience · tous les points sont gagnés": "{0} days of experience · all points earned",
   "Un point à attribuer : choisissez une spécialité.": "One point to assign: choose a specialty.",
   "{0} points à attribuer : choisissez des spécialités.": "{0} points to assign: choose specialties.",
   "Niveau {0} sur {1}": "Level {0} of {1}",
@@ -8476,4 +8476,8 @@ export default {
   "Deux belles affaires à {0}… On l'a remarqué chez {1} : elle aime les gens qui réussissent. Et elle compte. Après {2} ventes avec bénéfice ici en {3} jours, la suivante sera pour elle : tout son bénéfice, puis {4} cargaisons vendues ici dont elle gardera {5} du bénéfice.": "Two fine deals in {0}… {1} has noticed: it likes people who succeed. And it keeps count. After {2} profitable sales here in {3} days, the next one is its own: the whole profit, then {4} loads sold here of whose profit it will keep {5}.",
   "« Désormais, nous sommes associés. » À {0}, {1} prend les {2} de bénéfice de cette vente.": "“From now on, we are partners.” In {0}, {1} takes the {2} profit of this sale.",
   "À {0}, {1} n'a pas vu venir les cargaisons promises. Elle vous en veut jusqu'au {2} : {3} % de risque de saisie à chaque escale ici.": "In {0}, {1} never saw the promised loads. It holds a grudge until {2}: a {3}% risk of seizure at every call here.",
+  // Port nouveau : l'équipage gagne de l'expérience (sim/crew.js PORT_XP)
+  "L'équipage y gagne {0} jours d'expérience.": "The crew gains {0} days of experience there.",
+  "La première affaire de votre compagnie dans un port donne {0} jours d'expérience à l'équipage.": "Your company's first deal in a port gives the crew {0} days of experience.",
+  "Première affaire à {0} : {1} jours d'expérience pour l'équipage": "First deal in {0}: {1} days of experience for the crew",
 };

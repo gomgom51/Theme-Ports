@@ -85,7 +85,7 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
    the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
    in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
-   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110) and "Toutes les escales" progress
+   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110), 5 days of crew experience (`PORT_XP`, [07](07-ships-crew-equipment.md)) and "Toutes les escales" progress
    (owner's pick 2026-12-20).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),

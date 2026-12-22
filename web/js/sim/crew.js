@@ -42,6 +42,11 @@ export const SKILL_IDS = Object.keys(SKILLS);
 export const MAX_RANK = 3;
 export const XP_STEPS = [60, 150, 270, 420, 600, 810]; // jours de mer pour gagner chaque point (le 6e ajouté après les cinq d'origine)
 
+// Port nouveau (choix du propriétaire, 2026-12-22 : un joueur le croyait déjà) : la première affaire de la compagnie dans un
+// port donne tant de jours d'expérience à l'équipage qui la fait (honours.onPortDeal). Une fois par port et par compagnie :
+// rien à refaire en boucle, 65 ports en tout.
+export const PORT_XP = 5;
+
 export const rank = (ship, id) => ship.skills?.[id] || 0;
 // Expérience d'un équipage qui arrive (navire acheté, équipage remplacé) : des points d'avance pour une compagnie qui a
 // le haut fait « École de la mer » (sim/perks.js crewStart), rien sinon.
@@ -99,6 +104,14 @@ export function gainXp(ship, hours = 1, k = 1) {
   const before = pointsEarned(ship);
   ship.xp = Math.min(xpCap(ship), (ship.xp || 0) + (hours / 24) * learnRate(ship, k));
   return pointsEarned(ship) > before;
+}
+// Port nouveau : PORT_XP jours d'un coup, à quai ; renvoie les jours vraiment gagnés (l'expérience s'arrête au dernier palier).
+// Un point gagné ainsi s'annonce à l'heure suivante, comme en mer (ship.crewUp, lu par game.stepHour).
+export function portXp(ship) {
+  const had = ship.xp || 0, before = pointsEarned(ship);
+  ship.xp = Math.min(xpCap(ship), had + PORT_XP);
+  if (pointsEarned(ship) > before) ship.crewUp = true;
+  return ship.xp - had;
 }
 export function train(state, shipId, id) {
   const ship = state.ships.find((s) => s.id === shipId);

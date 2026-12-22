@@ -212,7 +212,7 @@ revenue is written: contract delivery, trade sale at destination) is laden (cont
 costs); it adds to `hon.solid`: Le brise-glace counts them to or from an ice port (`solid.ice`), Tout ce qui flotte
 marks its good (`solid.goods`). La flotte complète counts the families among ships kept `HONOURS.solidDays` (90) days
 (`keptShips`, from `ship.boughtT`). Toutes les escales counts business in a port (`onPortDeal`, which also gives the
-« nouveaux ports » trust). L'ami des villes, Le coup de l'année, Réglé comme une horloge and L'Armada are real by nature.
+« nouveaux ports » trust and 5 days of experience to the crew, [07](07-ships-crew-equipment.md)). L'ami des villes, Le coup de l'année, Réglé comme une horloge and L'Armada are real by nature.
 The record's hover and the Records header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 

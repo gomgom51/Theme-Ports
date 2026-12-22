@@ -149,7 +149,7 @@ voyage{from,to,speed,closed,progress,departT,nm,eta,waitCanal,stalledUntil,storm
 cargo{good,qty,hold,contractId | cost,boughtAt,passed,loan,floor,aim (price aimed at departure, trade report), depot (port of the warehouse it came out of), damage}, plan, pendingDelivery, crew,
 xp, skills, equipment[], taint, contraband, envelope, hideout, contacted (Mafia favours and contacts, sim/mafia.js), dark (`big: true` for a big job, id = the job's; `drop`, `land` for a drug drop at sea off a closed port, doc 11), seized (`land`: where a ship caught at a drop sails on once bailed), hijacked, iced, tip, detention,
 defects[] ({id, s 0 minor / 1 serious, t}, the logbook: sim/defects.js), wear{coque,machines,pont}, repairJobs[] (paid
-work in progress: {id, how 'fix'|'patch', pts, cost, hours}), repairTo (saves of version 8 only), yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), guardsNext (guards ticked for the next departure, sim/piracy.js), fuelDeal (automatic full tank, crew advice), elecAhead (green city
+work in progress: {id, how 'fix'|'patch', pts, cost, hours}), repairTo (saves of version 8 only), yardK, aid, gen, opts[], warrantyUntil, surveyDue, fakeCert (yard survey, sim/survey.js), papers (rewritten papers, sim/shady.js), guardsNext (guards ticked for the next departure, sim/piracy.js), crewUp (a crew point earned in port, announced the next hour), fuelDeal (automatic full tank, crew advice), elecAhead (green city
 electric lead), aiRetire (AI: id of
 the order replacing it, sold at delivery), st (results tracking), log[]`.
 

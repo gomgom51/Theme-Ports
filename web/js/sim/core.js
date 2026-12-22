@@ -415,6 +415,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
+    crewUp: false, // un point d'équipage gagné à quai (port nouveau, sim/crew.js portXp), annoncé à l'heure suivante
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
     brawlT: null, // dernière bagarre d'équipage sur les quais (sim/brawl.js : repos avant la suivante)
     defects: [], wear: { coque: 0, machines: 0, pont: 0 }, repairJobs: null, // carnet d'avaries, usure de chaque partie, travaux en cours (sim/defects.js)

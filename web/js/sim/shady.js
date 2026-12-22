@@ -344,7 +344,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     book(state, company, cb.pay, 'discret', ship);
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
-    onPortDeal(company, cb.from); onPortDeal(company, port); // « Toutes les escales » : colis pris et remis
+    onPortDeal(state, company, cb.from, ship); onPortDeal(state, company, port, ship); // « Toutes les escales » : colis pris et remis
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles

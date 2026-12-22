@@ -4,6 +4,7 @@
 // premier jour. Rien de dangereux n'est caché : une alerte urgente ouvre la cloche tout de suite (règle n° 1), et les
 // offres douteuses, l'informateur et les pirates de la carte restent en vue (choix du propriétaire).
 import { shipsOf } from '../sim/core.js';
+import { pointsEarned } from '../sim/crew.js';
 import { yearOf, dateOf } from '../sim/util.js';
 import { startPort } from '../sim/home.js';
 import { paymentRisk } from '../sim/clients.js';
@@ -30,7 +31,8 @@ const GATES = {
   alerts: (app, c) => c.delivered > 0 || !!document.querySelector('#badge-alerts.urgent:not([hidden])'),
   virtue: (app) => monthsIn(app.state) >= 1, // ou le premier jour où elle est en jeu (openGate)
   office: (app, c) => monthsIn(app.state) >= 1 || c.debt > 0 || c.cash < 0,
-  trade: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3, // marchés, opportunités, concurrents, négoce, chantier, équipage
+  trade: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3, // marchés, opportunités, concurrents, négoce, chantier
+  crew: (app) => isOpen(app, 'trade') || mine(app).some((s) => pointsEarned(s) > 0), // l'onglet Équipage : avec le reste, ou dès le premier point gagné
   world: (app) => monthsIn(app.state) >= 2, // journal, ports
   order: (app) => isOpen(app, 'trade') && outOfBalance(app.state), // la jauge de l'ordre des mers : le jour où elle change quelque chose (voir gaugeWaits)
   victory: (app) => app.state.t - app.state.guide.t0 >= VICTORY_DAYS * DAY,

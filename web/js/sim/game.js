@@ -43,7 +43,7 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, xpSteps, fastRepair } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
@@ -333,6 +333,16 @@ function note(state, notes, kind, ship, text) {
   notes.push({ kind, shipId: ship.id, company: company.id, text });
 }
 
+// Un point d'expérience vient d'être gagné, en mer (gainXp) ou à quai dans un port nouveau (ship.crewUp).
+// Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire ; pas de message
+// si le joueur a déjà choisi la spécialité entre-temps.
+function crewPoint(state, notes, ship) {
+  const co = companyOf(state, ship);
+  if (!co.human) { aiTrain(ship, SHIP_TYPES[ship.type].holds); return; }
+  if (pointsFree(ship) > 0) note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
+  news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${xpSteps(ship).length}.`, { company: co.id, kind: 'fleet' });
+}
+
 function stepHour(state, ctx, rng, notes) {
   state.t += 1;
   moveStorms(state);
@@ -343,6 +353,7 @@ function stepHour(state, ctx, rng, notes) {
     else h[ship.status === 'laidup' ? 'laidup' : 'port']++;
     const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
     sh[a] = (sh[a] || 0) + 1;
+    if (ship.crewUp) { ship.crewUp = false; crewPoint(state, notes, ship); }
     if (ship.status === 'sea') sailHour(state, ctx, rng, ship, notes);
     else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
   }
@@ -472,14 +483,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
   const step = realKnots(ship, v.speed) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
-  // Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire.
-  if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) { // nation de marins : plus vite
-    const co = companyOf(state, ship);
-    if (co.human) {
-      note(state, notes, 'crew', ship, `L'équipage du ${ship.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).`);
-      news(state, `L'équipage du ${ship.name} (${co.name}) gagne un point d'expérience : ${pointsEarned(ship)} sur ${xpSteps(ship).length}.`, { company: co.id, kind: 'fleet' });
-    } else aiTrain(ship, T.holds);
-  }
+  if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) crewPoint(state, notes, ship); // nation de marins : plus vite
 
   // Canal fermé pendant le voyage : on s'arrête devant.
   for (const c of route.canals) {
@@ -891,7 +895,7 @@ function deliverContract(state, ship, rng, notes) {
   }
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
-  onPortDeal(company, c.to); // « Toutes les escales »
+  onPortDeal(state, company, c.to, ship); // « Toutes les escales »
   if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
   const full = charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
