@@ -3,6 +3,9 @@
 // qui y sont vraiment à quai, les vôtres d'abord. Pluie et éclairs seulement sous une vraie tempête (weatherAt), neige et
 // glaces quand le port est pris, aurore quand le passage du Nord-Est est fermé (même sens que le film « freeze »). La plaque
 // du port reste la réponse exacte pour la taille et le chantier.
+// Avec un navire (`own`), c'est l'image en tête de sa fiche tant qu'il est au port (choix du propriétaire, 2026-12-22 : « Same
+// ship, at its quay ») : lui seul, dessiné comme en mer, devant un quai qui traverse toute l'image. Les grues ne travaillent
+// que pendant son chargement ou son déchargement, et il n'y en a pas derrière un navire à liquides ou à rampe.
 import { PORTS } from '../data/ports.js';
 import { weatherAt } from '../sim/events.js';
 import { iceOpen } from '../sim/ice.js';
@@ -10,7 +13,8 @@ import { clamp01 } from './pixel.js';
 import { shipStyle } from './pixelship.js';
 import { Duo, F, L, lerp, nightAt, puffs, R, rnd, shade, shipOf } from './livingstage.js';
 import { floodlit, lookOf, paintShore } from './harbourlooks.js';
-import { gameShip, metres } from './livingsea.js';
+import { SHIP_ART } from './shipshapes.js';
+import { fittedShip, metres, sheetLine, sheetShip, sheetWant } from './livingsea.js';
 
 const BOX = ['#b2502f', '#3c6788', '#c2953a', '#76405c', '#487a50', '#8b9096', '#d6cfbd', '#9c3b38', '#2f5f73', '#cf7d35'];
 // Ce qu'on voit sur le quai, d'après ce que le port exporte le plus.
@@ -21,6 +25,8 @@ const PILES = {
 const HEAPS = ['minerai', 'charbon', 'engrais', 'acier'];
 const QUAY = [0, 0.5, 0.54, 0.6, 0.65, 0.68]; // part de la largeur prise par le quai, selon la taille du port
 const CRANES = [0, 0, 1, 1, 2, 3];
+const NO_CRANE = (ship) => ['tanker', 'spheres', 'cylinders', 'chem', 'box'].some((k) => SHIP_ART[ship.type]?.[k]); // se charge par des tuyaux ou une rampe
+const grabFor = (good) => (HEAPS.includes(good) ? PILES[good] : good === 'cereales' ? '#e9dcb8' : false); // une benne de cette couleur, ou un palonnier
 
 function box(d, x, y, c, al = 1, w = 13) {
   F(d, x, y, w, 5, c, al); F(d, x, y, w, 1, shade(c, 0.28), al); F(d, x, y + 4, w, 1, shade(c, -0.35), al);
@@ -71,22 +77,18 @@ function pile(d, kind, x, y, seed) {
 }
 
 export class HarbourScene {
-  want = () => (shipStyle() === 'chunky' ? 300 : 440);
-  constructor(app, port) { Object.assign(this, { app, port, layer: null, ships: [], shipsAt: -9, was: {} }); }
+  want = () => (this.own ? sheetWant() : shipStyle() === 'chunky' ? 300 : 440);
+  constructor(app, port, own = null) { Object.assign(this, { app, port, own, layer: null, ships: [], shipsAt: -9, was: {} }); }
 
   build(st) {
-    const { port } = this, P = PORTS[port], { W, H } = st, back = (this.back = new Duo(W, H)), d = (this.layer = new Duo(W, H)), look = lookOf(port), k = Math.min(1, H / 150), seed = P.name.length * 7 + P.lat;
-    const WL = (this.WL = Math.round(H * 0.74)), Q = (this.Q = WL - 9), HZ = (this.HZ = WL - 21), E = (this.E = Math.round(W * QUAY[P.size])), wall = '#8d8b84', deck = look.land === 'red' ? '#b98a6c' : ['dry', 'crags', 'med'].includes(look.land) ? '#b9aa8c' : '#a7a396';
+    const { port, own } = this, P = PORTS[port], { W, H } = st, back = (this.back = new Duo(W, H)), d = (this.layer = new Duo(W, H)), look = lookOf(port), k = Math.min(1, H / 150), seed = P.name.length * 7 + P.lat;
+    const WL = (this.WL = Math.round(own ? sheetLine(H) : H * 0.74)), Q = (this.Q = WL - 9), HZ = (this.HZ = WL - 21), E = (this.E = own ? W + 8 : Math.round(W * QUAY[P.size])), wall = '#8d8b84', deck = look.land === 'red' ? '#b98a6c' : ['dry', 'crags', 'med'].includes(look.land) ? '#b9aa8c' : '#a7a396';
     this.lamps = []; this.k = k;
-    this.mark = Math.round(E + (W - E) * 0.42);
+    this.mark = Math.round(own ? W * 0.89 : E + (W - E) * 0.42);
     this.high = paintShore(back, HZ, port, this.mark, k, k * 1.4);
-    // Le brise-lames et son feu, au bord de l'image.
+    // Le brise-lames et son feu, au bord de l'image (caché derrière le quai du navire).
     const bx = Math.round(W * 0.972);
-    F(d, bx - 12, HZ + 5, W - bx + 14, 5, '#6d6a63', 0.86);
-    for (let x = bx - 14; x < W; x += 4) { const h = 2 + Math.floor(R(x) * 3); F(d, x, HZ + 6 - h, 5, h + 5, R(x * 3) > 0.5 ? '#7d7a72' : '#5d5a55', 0.86); }
-    for (const [y, h, c] of [[22, 26, '#f1ece0'], [16, 5, '#c2413a'], [6, 5, '#c2413a']]) F(d, bx - 4, HZ - y, 6, h, c, 0.88);
-    F(d, bx - 5, HZ - 23, 8, 1, '#3a4148', 0.88); F(d, bx - 3, HZ - 27, 4, 4, '#ffe9a8', 0.88, '#fff2b8'); F(d, bx - 3, HZ - 29, 4, 2, '#c2413a', 0.88);
-    this.beacon = [bx - 1, HZ - 25];
+    if (!own) this.breakwater(d, bx, HZ, W);
     // Le quai : tablier, rails, mur, défenses, bittes.
     F(d, 0, Q - 11, E - 4, 12, deck); F(d, 0, Q - 11, E - 4, 1, shade(deck, -0.2)); F(d, 0, Q - 5, E - 3, 1, '#5b5a57'); F(d, 0, Q - 3, E - 3, 1, '#5b5a57');
     for (let x = 0; x < E - 4; x++) for (let y = Q - 10; y < Q; y++) if (R(x * 13 + y * 7) > 0.9) F(d, x, y, 2, 1, shade(deck, R(x + y * 9) > 0.5 ? 0.12 : -0.12));
@@ -101,20 +103,30 @@ export class HarbourScene {
     if (boxes) stacks(d, x + 2, yb, Math.max(0, Math.floor((E - x - 18) / 14)), P.size + 1, Math.round(seed));
     for (let a = 60; a < E - 10; a += 84) { const h = 40; F(d, a, Q - 6 - h, 1, h, '#5d6468'); F(d, a - 3, Q - 7 - h, 7, 1, '#4a5054'); F(d, a - 4, Q - 6 - h, 3, 1, '#e8e2cc', 1, '#ffe9b0'); F(d, a + 2, Q - 6 - h, 3, 1, '#e8e2cc', 1, '#ffe9b0'); this.lamps.push([a, Q - 5 - h, h + 24]); }
     // Les grues, sauf dans un port qui ne charge que des liquides. Une benne pour le vrac, un palonnier pour les boîtes.
-    const bulk = HEAPS.includes(top[0]) || top[0] === 'cereales', n = boxes || bulk ? CRANES[P.size] : 0;
-    this.kc = Math.max(0.6, Math.min(1, (Q - 4) / 108)); this.grab = bulk && (HEAPS.includes(top[0]) ? PILES[top[0]] : '#e9dcb8');
-    const from = Math.min(E - 60, 118); this.cranes = Array.from({ length: n }, (_, i) => Math.round(from + ((E - 48 - from) * (i + 0.7)) / n));
+    const bulk = grabFor(top[0]), n = (boxes || bulk) && !(own && NO_CRANE(own)) ? CRANES[P.size] : 0;
+    this.kc = Math.max(0.6, Math.min(1, (Q - 4) / 108)); this.grab = bulk;
+    if (own) { const a = sheetShip(this.app.state, own, W, H), from = (W - a.w) / 2 + a.w * 0.28; this.cranes = Array.from({ length: n }, (_, i) => Math.round(from + (a.w * 0.62 * (i + 0.5)) / n - 18 * this.kc)); }
+    else { const from = Math.min(E - 60, 118); this.cranes = Array.from({ length: n }, (_, i) => Math.round(from + ((E - 48 - from) * (i + 0.7)) / n)); }
     for (const c of this.cranes) gantryCrane(d, c, Q - 2, look.crane, this.kc);
+  }
+  breakwater(d, bx, HZ, W) {
+    F(d, bx - 12, HZ + 5, W - bx + 14, 5, '#6d6a63', 0.86);
+    for (let x = bx - 14; x < W; x += 4) { const h = 2 + Math.floor(R(x) * 3); F(d, x, HZ + 6 - h, 5, h + 5, R(x * 3) > 0.5 ? '#7d7a72' : '#5d5a55', 0.86); }
+    for (const [y, h, c] of [[22, 26, '#f1ece0'], [16, 5, '#c2413a'], [6, 5, '#c2413a']]) F(d, bx - 4, HZ - y, 6, h, c, 0.88);
+    F(d, bx - 5, HZ - 23, 8, 1, '#3a4148', 0.88); F(d, bx - 3, HZ - 27, 4, 4, '#ffe9a8', 0.88, '#fff2b8'); F(d, bx - 3, HZ - 29, 4, 2, '#c2413a', 0.88);
+    this.beacon = [bx - 1, HZ - 25];
   }
   // Les navires à quai : les vrais, les vôtres d'abord, autant qu'il en tient.
   berth(st) {
-    const { app, port, E } = this, { state } = app, me = app.ui.activeCompany, { W } = st;
+    const { app, port, E, own } = this, { state } = app;
+    if (own) { const a = sheetShip(state, own, st.W, st.H); this.ships = [{ a, x: Math.round(st.W * 0.5 - a.w * 0.5), s: own }]; this.grab = grabFor(own.cargo?.good); return; }
+    const me = app.ui.activeCompany, { W } = st;
     const here = state.ships.filter((s) => s.port === port && s.status !== 'sea').sort((a, b) => (b.owner === me) - (a.owner === me)), len = (s) => W * (0.3 + (metres(s) / 400) * 0.42), out = [];
     let room = E - 14, list = here.slice(0, 4), sum = () => list.reduce((n, s) => n + len(s) + 12, 0);
     while (list.length > 1 && sum() * 0.55 > room) list = list.slice(0, -1);
     const f = Math.min(1, room / Math.max(1, sum()));
     let x = 8;
-    for (const s of list) { const a = gameShip(state, s, len(s) * f); out.push({ a, x, s }); x += a.w + 12; }
+    for (const s of list) { const a = fittedShip(state, s, len(s) * f, this.WL - 1); out.push({ a, x, s }); x += a.w + 12; }
     this.ships = out; this.sig = here.map((s) => `${s.id}${s.name}${s.condition | 0}${s.cargo ? 1 : 0}`).join();
   }
   read(st, dt, hourAt) {
@@ -129,14 +141,14 @@ export class HarbourScene {
     if (stale) this.build(st);
     if (stale || Math.abs(st.t - this.shipsAt) > 1) { this.shipsAt = st.t; this.berth(st); }
     this.read(st, dt, hourAt);
-    const { HZ, WL, Q, E, k, port, ships } = this, { W, H, t, env } = st, d = st.scene, n = nightAt(env.hour), lit = clamp01(n + env.rain * 0.4 + this.storm * 0.3), size = PORTS[port].size;
+    const { HZ, WL, Q, E, k, port, ships, own } = this, { W, H, t, env } = st, d = st.scene, n = nightAt(env.hour), lit = clamp01(n + env.rain * 0.4 + this.storm * 0.3), size = PORTS[port].size;
     env.glow = lit;
     if (this.storm > 0.6) env.flash = rnd(Math.floor(t * 1.4)) > 0.7 ? Math.exp(-((t * 1.4) % 1) * 7) * 0.45 : 0;
     st.cam = 0; st.begin();
     d.img(this.back, 0, 0);
     // Un cargo du monde passe au large dans les grands ports (coque neutre, sans nom : ce n'est le navire de personne ici).
     const pass = ((t * 3 + size * 60) % 900) - 40; // une traversée sur trois minutes et plus : le monument reste visible
-    if (size > 2 && this.ice < 0.5 && pass < W - E + 60) { const far = shipOf('panamax', { style: shipStyle(), len: 40 * k + 14, laden: true, color: '#2c3e50', logo: '', name: '', seed: 'far', wear: 0.2, dmg: 0 }); d.g.globalAlpha = 0.74; d.img(far.d, Math.round(E + pass - far.w), HZ + 2 - far.h); d.g.globalAlpha = 1; }
+    if (!own && size > 2 && this.ice < 0.5 && pass < W - E + 60) { const far = shipOf('panamax', { style: shipStyle(), len: 40 * k + 14, laden: true, color: '#2c3e50', logo: '', name: '', seed: 'far', wear: 0.2, dmg: 0 }); d.g.globalAlpha = 0.74; d.img(far.d, Math.round(E + pass - far.w), HZ + 2 - far.h); d.g.globalAlpha = 1; }
     d.img(this.layer, 0, 0);
     // Camions sur le quai ; un navire amarré cache leurs phares (sinon on dirait les étincelles d'un chantier).
     const hidden = (x) => ships.some((o) => x > o.x - 22 && x < o.x + o.a.w + 22);
@@ -148,6 +160,7 @@ export class HarbourScene {
       for (const a of [2, 5, 15]) F(d, x + a, y - 1, 2, 2, '#16181b');
       if (lit > 0.1 && !hidden(x + (v > 0 ? 24 : -5))) st.light(x + (v > 0 ? 24 : -5), y - 3, 18, [0.9 * lit, 0.85 * lit, 0.65 * lit], 1);
     }
+    if (own) this.work(st, d, lit); // derrière lui : la charge descend dans la cale, jamais devant sa coque
     ships.forEach((o, i) => {
       const { a, x } = o, y = WL + 1 - a.h + Math.round(Math.sin(t * 0.7 + i * 2) * 0.6);
       d.img(a.d, x, y);
@@ -155,27 +168,28 @@ export class HarbourScene {
       for (const [x0, y0, x1] of [[x + a.bow - 3, y + a.h * 0.62, x + a.bow + 12], [x + a.stern + 2, y + a.h * 0.7, x - 5]]) L(d, x0, y0, Math.max(1, x1), Q - 1, '#cfc7b0'); // amarres
       if (lit > 0.05) { st.light(x + a.top[0], y + a.top[1] + 2, 32 * k + 6, [0.5 * lit, 0.42 * lit, 0.26 * lit], 1); st.light(x + a.bow - 6, y + a.h * 0.3, 20 * k + 4, [0.5 * lit, 0.5 * lit, 0.45 * lit], 1); }
     });
-    this.work(st, d, lit);
+    if (!own) this.work(st, d, lit);
     st.refl.img(d, 0, 0, { flip: WL + 0.5 });
     if (this.ice > 0.02) for (let i = 0; i < 40; i++) { const u = R(i * 3), y = WL + 2 + u * (H - WL - 2), w = 5 + R(i) * 22 * (0.4 + u), x = R(i * 7) * (W + 20) - 10 + Math.sin(t * 0.15 + i) * 2; if (R(i * 11) < this.ice) { F(d, x, y, w, 2, '#eaf2f8'); F(d, x + 1, y + 2, w - 1, 1, '#9db8cc'); } }
-    else this.tug(st, d, t, lit);
+    else if (!own) this.tug(st, d, t, lit); // il cacherait le navire de la fiche
     if (n < 0.7 && env.rain < 0.5) for (let i = 0; i < 6; i++) { const x = ((t * (7 + (i % 3) * 2) + i * 131) % (W + 60)) - 30, y = HZ * (0.18 + rnd(i) * 0.5) + Math.sin(t * 0.8 + i * 2) * 5, f = Math.sin(t * 7 + i * 1.7) > 0 ? 1 : 0; F(d, x, y, 2, 1, '#f4f4ee'); F(d, x - 3, y - f, 3, 1, '#eceee9'); F(d, x + 2, y - f, 3, 1, '#d8dcd8'); }
     if (lit > 0.05) {
       if (floodlit(port)) for (const a of [-26, 0, 26]) st.light(this.mark + a * k, HZ - this.high * 0.6, 46 * k, [0.5 * n, 0.4 * n, 0.26 * n], 1);
       for (const [x, y, r] of this.lamps) st.light(x, y, r, [lit, 0.7 * lit, 0.36 * lit], 0);
       const a = Math.max(0, Math.cos(t * 1.1)) ** 10 + 0.25;
-      st.light(this.beacon[0], this.beacon[1], 12 + a * 30, [1.1 * lit * a, lit * a, 0.7 * lit * a], 1);
+      if (!own) st.light(this.beacon[0], this.beacon[1], 12 + a * 30, [1.1 * lit * a, lit * a, 0.7 * lit * a], 1);
     }
     const h = env.hour, up = clamp01((h - 5.6) / 14.2), q = ((h + 5) % 24) / 11;
     const sun = h > 5.4 && h < 20.3 ? [W * (0.06 + 0.86 * up), HZ + 6 - Math.sin(up * Math.PI) * HZ * 0.84, 10 * k] : [0, 0, 0], moon = h > 19.6 || h < 5.2 ? [W * (0.95 - 0.55 * q), HZ * 0.75 - Math.sin(clamp01(q) * Math.PI) * HZ * 0.52, 8 * k] : [0, 0, 0];
     st.end({ HZ, WL, sun, moon });
   }
-  // Les grues travaillent : une charge toutes les quelques secondes, tant qu'un navire est dessous.
+  // Les grues travaillent : une charge toutes les quelques secondes, tant qu'un navire est dessous. Sur la fiche d'un navire :
+  // seulement pendant son chargement (la charge descend) ou son déchargement (elle remonte).
   work(st, d, lit) {
-    const { Q, WL, kc, grab } = this, { t } = st, T = 9;
+    const { Q, WL, kc, grab, own } = this, { t } = st, T = 9, unload = own?.busyWhat === 'déchargement', idle = own && !unload && own.busyWhat !== 'chargement';
     this.cranes.forEach((x, i) => {
-      const X = x + Math.round(18 * kc), top = Q - Math.round(62 * kc), busy = this.ships.some((o) => X > o.x + 6 && X < o.x + o.a.w - 6), u = ((t + i * 4.3) % (T * 2)) / T;
-      const down = busy && u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.25) : 0, y = Math.round(top + (WL - 24 - top) * down), full = busy && u < 0.5, c = BOX[(Math.floor((t + i * 4.3) / (T * 2)) * 3 + i) % BOX.length];
+      const X = x + Math.round(18 * kc), top = Q - Math.round(62 * kc), busy = !idle && this.ships.some((o) => X > o.x + 6 && X < o.x + o.a.w - 6), u = ((t + i * 4.3) % (T * 2)) / T;
+      const down = busy && u < 1 ? Math.min(1, Math.sin(u * Math.PI) * 1.25) : 0, y = Math.round(top + (WL - 24 - top) * down), full = busy && (unload ? u > 0.5 && u < 1 : u < 0.5), c = BOX[(Math.floor((t + i * 4.3) / (T * 2)) * 3 + i) % BOX.length];
       if (grab) { L(d, X - 2, top, X - 2, y, '#33383e'); L(d, X + 2, top, X + 2, y, '#33383e'); F(d, X - 5, y, 11, 3, '#4b5157'); F(d, X - 6, y + 3, 6, 4, '#3a4046'); F(d, X + 1, y + 3, 6, 4, '#3a4046'); if (full) F(d, X - 4, y + 2, 9, 4, grab); }
       else { L(d, X - 5, top, X - 5, y, '#33383e'); L(d, X + 5, top, X + 5, y, '#33383e'); F(d, X - 7, y, 15, 2, '#e8b93a'); if (full) box(d, X - 6, y + 2, c); }
       if (lit > 0.05 && busy) st.light(X, top + 4, 74 * kc, [lit, 0.93 * lit, 0.74 * lit], 0);

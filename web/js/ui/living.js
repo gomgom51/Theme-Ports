@@ -1,7 +1,7 @@
-// Les images vivantes dans les panneaux (choix du propriétaire, 2026-12-22) : la mer d'un navire en route (livingsea.js) et
-// le port (livingharbour.js), dessinées en continu, 30 images par seconde, sur une seule toile WebGL que le panneau affiché
-// reprend à chaque rafraîchissement. Sans carte graphique (WebGL 2), sur une machine trop lente (SLOW) ou animations
-// coupées (☰ → Animations), le jeu garde ses images fixes.
+// Les images vivantes dans les panneaux (choix du propriétaire, 2026-12-22) : la mer d'un navire en route (livingsea.js), son
+// quai quand il est au port, et le port (livingharbour.js), dessinés en continu, 30 images par seconde, sur une seule toile
+// WebGL que le panneau affiché reprend à chaque rafraîchissement. Sans carte graphique (WebGL 2), sur une machine trop lente
+// (SLOW) ou animations coupées (☰ → Animations), le jeu garde ses images fixes.
 import { h } from './dom.js';
 import { animationsOn } from './motion.js';
 import { nightShown } from './mapambient.js';
@@ -59,4 +59,5 @@ function living(app, cls, key, title, make) {
   return el;
 }
 export const livingSea = (app, ship, title) => living(app, 'living-sea', `sea:${ship.id}:${ship.voyage.from}:${ship.voyage.to}`, title, () => new SeaScene(app, ship));
+export const livingBerth = (app, ship, title) => living(app, 'living-sea', `quay:${ship.id}:${ship.port}`, title, () => new HarbourScene(app, ship.port, ship));
 export const livingHarbour = (app, port, title) => living(app, 'living-harbour', `port:${port}`, title, () => new HarbourScene(app, port));
