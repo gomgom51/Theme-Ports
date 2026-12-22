@@ -66,7 +66,8 @@ warehouse). Every estimate of a sale there takes the share off: the outlets and 
 slider and the buy window (`partnerCut`), the standing orders, the AI's trade options and `bestOutlet`. A tag
 « 🕴 pour le gang » or « 🕴 associé » (`partnerTag` in `ui/mafia.js`) sits on the buy window's destination rows, the best
 destination of each buy card and the slider, the outlets and the Set sail list (trade cargo aboard); the sale card and the
-sale report window say the share in a line (`gangCutLine`), or the count of sales the gang has seen (`partnerLine`).
+sale report window say the share in a line (`gangCutLine`), or the count of sales the gang has seen (`partnerLine`), in a
+frame in the Mafia's colours (`.mafia-line`, owner's ask 2026-12-22).
 
 **Buy-back at the loading port** (owner's pick, v0.022): cargo sold in the port where it was loaded
 (`cargo.boughtAt`, the last port that filled the hold) is taken back at no more than what was paid for the goods
