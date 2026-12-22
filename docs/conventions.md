@@ -89,7 +89,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - **Fewer pages** (owner's pick 2026-12-22, « Do all 17 lines », from https://claude.ai/artifact/6x12BJ665kLgr8Ddh2tVcH: 48 pages
-  became 33). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is
+  became 34, the earnings view of the fleet being a second tab). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is
   one line that opens (`fold`) or waits for its moment. A page that takes over a tab gives the old name a line in
   `ui/places.js`, so every link keeps leading somewhere.
 - Office keeps 4 tabs (Argent: cash, loans, insurance folded, accounts; Actionnaires: the shareholders' pact and its June
