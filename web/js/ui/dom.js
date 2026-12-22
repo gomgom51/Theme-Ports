@@ -165,7 +165,7 @@ export function lineChart(series, { width = 520, height = 180, yFormat = (v) => 
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('class', 'chart');
   if (all.length < 2) return svg;
-  const pad = { l: 56, r: 10, t: 10, b: 22 };
+  const pad = { l: 64, r: 10, t: 10, b: 22 }; // 64 : « $236.28M » tient en entier
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs);
   let y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
