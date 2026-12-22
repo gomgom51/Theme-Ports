@@ -244,3 +244,12 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   5.1 and 7.4 years, a conqueror at 5.4 after buying the builder; legend 1. Someone reached 8 regions in 6 games; the
   clock started 23 times and ran to a win 3 times: rivals now break leads (on the old rule no lead older than a month
   was ever lost). About 10 to 25 region changes a year. To watch: reputation takes 12 of 16 on v0.045.
+- Victory % in fixed points (2026-12-22, owner's go for one run; PR #333 at 8a2bb6b, 8 leaders' games, seeds 1 to 8, 12
+  years, `--play-on`, against the same seeds on v0.061; `tools/analysis/accuracy.mjs`): months with a move over 5 points
+  5.5 → 1.7 %; 90 % first crossings 8 (5 won) → 7 (7 won), 75 % 10 (5) → 13 (7); wins 5 → 7 (reputation 6, legend 1).
+  Leaders changing plan before any win 6 → 12, conquerors keeping their plan until the first win 11 of 11 → 2 of 11,
+  rivals out 7 → 3. Cause: `steer` (`sim/leaders.js`) also drops a plan when any rival on any path is `COURSE.far` (25
+  points) ahead; respect and legend collect points early, domination and shadow start near 0. All 12 early changes came
+  from that test alone (gaps on their own path 25 or less, the leading rival at 31 to 64 %). Legend countdown: with five
+  records held it stood still in 71 of 80 months (v0.061: 52 of 62), an inquiry on one record being open
+  (`legendFrozen`); why the leaders do not finish the proof was not traced. Fixes proposed to the owner, none built.
