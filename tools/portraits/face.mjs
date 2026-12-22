@@ -40,6 +40,19 @@ const EYES = {
       closed: ['.......', '.eeeee.', 'eeeeeee', 'eeeeeee', 'KKKKKKK', '..sss..'],
     },
   },
+  // le visage de joueur de poker : grands ouverts, d'aplomb, la paupière du haut droite
+  poker: {
+    near: {
+      open: ['.eeeeeee.', 'KKKKKKKKK', 'KWWIPIWWK', '.WWIPIWW.', '..WIIIW..', '...sss...'],
+      half: ['..eeeee..', '.eeeeeee.', 'KKKKKKKKK', '.WWIPIWW.', '..WIIIW..', '...sss...'],
+      closed: ['.........', '..eeeee..', '.eeeeeee.', '.eeeeeee.', 'KKKKKKKKK', '...sss...'],
+    },
+    far: {
+      open: ['.eeeee.', 'KKKKKKK', 'KWIPIWK', '.WIPIW.', '.WIIIW.', '..sss..'],
+      half: ['..eee..', '.eeeee.', 'KKKKKKK', '.WIPIW.', '.WIIIW.', '..sss..'],
+      closed: ['.......', '..eee..', '.eeeee.', '.eeeee.', 'KKKKKKK', '..sss..'],
+    },
+  },
   cold: {
     near: {
       open: ['.........', 'KKKKKKKKK', '.WWIPIWWK', '..WWIIW..', '..sssss..'],

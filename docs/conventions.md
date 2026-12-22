@@ -90,8 +90,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
   that says something about the person; no dithering, no cast shadow except under the chin. Everyone who speaks is animated.
-  Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader »); Max shows the bracelet of his watch, not
-  its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
+  Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader ») and a silhouette that reads at a glance
+  (seen from a little further than the others, hand on hip, hair off the shoulders, dress darker than the sea behind); Petruța
+  keeps a poker face, eyes open; Prince Zafir a full beard, stern brows, no smile; Max shows the bracelet of his watch, not its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
   they are made: `docs/mechanics/01-architecture.md`.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
