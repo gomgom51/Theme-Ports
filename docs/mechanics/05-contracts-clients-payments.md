@@ -50,7 +50,11 @@ right the freight, « il vous reste ≈ … » once the voyage is paid and the p
 shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
 (`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
 single hull, false certificate, fragile coast and ice keep their own line. Tags kept in
-the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the perks already in the price.
+the title: golden, express, urgent, avenir, ☣ polluting, « 💚 vertu », reserved, and the perks already in the price.
+« 💚 vertu » (`virtueGain`) is on every contract that raises virtue when delivered on time (useful goods, a clean golden deal,
+emergency aid), the trust door's card included (owner, 2026-12-22: « put back the icons on the contracts when it gives
+virtue »): the sentence among the reasons gives way when three others matter more, the tag never does. Oil, which lowers
+virtue, only has its sentence.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
 (`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,

@@ -2246,6 +2246,11 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
+/* Hors de portée (demande du propriétaire, 2026-12-22 : « Grey out the unreachable opportunities too ») : grisée comme les autres
+   cartes fermées, bord compris ; la ligne 🔒 qui dit pourquoi, la croix et le détail au survol restent nets. */
+.opp.unreach { background: var(--paper-2); border-left-color: var(--line-2); }
+.opp.unreach :is(.opp-head, .price, .keep) { opacity: 0.55; filter: grayscale(1); }
+.opp.unreach .card-facts { opacity: 0.75; } /* déjà en gris clair : à 0,55, l'échéance ne se lisait plus */
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
