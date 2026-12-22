@@ -80,7 +80,9 @@ await page.evaluate(async ({ texts, names, ignored }) => {
   // Ce que frenchWords laisse passer (des mots qui existent aussi dans le dictionnaire anglais, à cause de « Río de la
   // Plata » ou d'« orders pour in ») : petits mots, « 5 j », mois abrégés, lettres accentuées hors des noms propres.
   const SMALL = /(^|[^\p{L}'’-])(de|la|un|et|par|il|elle|ils|ne|se|ce|je|nous|vous|ans|jours?|mois|navires?|janv|févr|avr|juil|déc|sept(?=\.))(?=[^\p{L}'’-]|$)|\d[\s\u202f\u00a0]j(?![\p{L}'’])|\p{L}*[éèêàçùûœÉÈÀ]\p{L}*/iu;
-  const small = (k) => { const r = SMALL.exec(m.withoutNames(k)); return r ? [r[0].trim()] : []; };
+  // Un nombre resté à la française : « 35 k$ », « 1,5 », « 12 500 ».
+  const FORMAT = /\d[\s\u202f\u00a0]?(?:k|M|Md)\$|(?<![\d,.])\d+,\d{1,2}(?![\d,])|\d[\u202f\u00a0 ]\d{3}(?!\d)/;
+  const small = (k) => { const s = m.withoutNames(k), r = SMALL.exec(s), f = FORMAT.exec(s); return [...(r ? [r[0].trim()] : []), ...(f ? [`format ${f[0]}`] : [])]; };
   const add = (txt, label, how) => {
     const k = txt.trim();
     if (!k || skip.has(k) || found.has(k)) return;
@@ -92,7 +94,7 @@ await page.evaluate(async ({ texts, names, ignored }) => {
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       if (n.nodeType === 3) {
         const el = n.parentElement;
-        if (!el || el.closest('script,style,textarea,[hidden]') || !/[A-Za-zÀ-ÿ]{2}/.test(n.nodeValue)) continue;
+        if (!el || el.closest('script,style,textarea,[hidden]') || !(/[A-Za-zÀ-ÿ]{2}/.test(n.nodeValue) || FORMAT.test(n.nodeValue))) continue;
         // Conseiller en train de parler : le texte (déjà traduit) s'écrit lettre à lettre, un mot coupé (« sa… »)
         // n'est pas du français. Lu une fois la phrase finie (.done).
         if (el.closest('.adv-box:not(.done) .adv-text')) continue;

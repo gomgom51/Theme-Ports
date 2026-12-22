@@ -427,7 +427,10 @@ See the "Balance tools" section of `CLAUDE.md`. `npm test` = routing + 3-year si
 + `tools/i18n-check.mjs` (English version: no French text left, from the code, glued fragments or a simulated game)
 + `tools/icons-check.mjs` (every emoji in the code has a drawing in the colour icon font `web/fonts/pda-icons.woff2`,
 built from `tools/icons/` by `node tools/icons/build.mjs`, or is listed in `TEXT_GLYPHS`)
-+ `tools/i18n-screens.mjs` (the same on screen: a game played in English in a hidden browser, every panel opened);
++ `tools/i18n-screens.mjs` (the same on screen: a game played in English in a hidden browser, every panel opened; it also refuses sums and
+numbers left in the French format, « 35 k$ », « 1,5 »);
+`node tools/i18n-screens.mjs 40 4242 --save v9-bundle57` starts from a released save in `tests/saves/` instead of a new
+game, and reads the screens a two-year game never reaches (2030s ships, Mafia stars, pact, council);
 `npm run balance` = fleet + strategies (final balance pass only). `npm run build:world` regenerates
 map, countries and distance tables. To measure what a change does to players, compare versions with
 `tools/balance/compare.mjs` (see `docs/balance/README.md`).

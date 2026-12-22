@@ -348,6 +348,10 @@ function englishFormats(s) {
 }
 
 const MONEY_ONLY = new RegExp(`^[+−-]?\\d[\\d.,\\u202f\\u00a0 ]*${SP}?(?:Md|[kM])?\\$$`);
+// Rien que des nombres, des sommes et des dates, avec les signes autour (« ≈ 35 k$ », « 9 févr. 2030 ») : le format
+// anglais suffit ; découpés comme des mots, « k » et « févr » étaient traduits à part et la somme restait à la française.
+const AMOUNTS = new RegExp(`\\d${SP}?(?:Md|[kM])?\\$|\\d${SP}?(?:t|%)(?![\\p{L}])`, 'gu');
+const onlyFormats = (t) => /\d/.test(t) && !/\p{L}/u.test(t.replace(RE_MONTH, '').replace(RE_SHORT, '').replace(AMOUNTS, ''));
 const cache = new Map();
 // Traduit un texte français affiché dans la langue choisie (inchangé en français).
 export function tr(s) {
@@ -365,7 +369,7 @@ function translate(t) {
   if (NAMES.has(t)) return shown(t); // un nom seul (navire « Mistral », chargeur) ne se traduit pas, même s'il ressemble à un mot
   // Une somme seule (« 12,45 M$ », « 450 k$ », « 1,2 Md$ ») : rien à traduire, seulement le format anglais
   // (« $12.45M ») ; sans cela, l'unité passait pour un mot et la somme restait à la française.
-  if (MONEY_ONLY.test(t)) return englishFormats(t);
+  if (MONEY_ONLY.test(t) || (onlyFormats(t) && !EXACT.has(t))) return englishFormats(t);
   const whole = lookup(t, 0);
   if (whole != null && !looksFrench(whole)) return whole;
   // Les noms connus deviennent des jetons : « Le (E)(D) Ferdinand a terminé… » se découpe sans hésiter.
@@ -382,6 +386,7 @@ function translate(t) {
 // Traduction d'un bloc : le texte entier d'abord ; s'il laisse du français (motif mal tombé),
 // le découpage morceau par morceau peut faire mieux.
 function best(t, depth) {
+  if (onlyFormats(t) && !EXACT.has(t)) return englishFormats(t);
   const whole = lookup(t, depth);
   if (whole != null && !looksFrench(whole)) return whole;
   const pieces = loose(t, depth);
