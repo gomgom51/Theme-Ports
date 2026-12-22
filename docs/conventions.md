@@ -120,7 +120,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
   object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) it has been
-  looked at once in dark mode. On the map, inks come from `ui/mapink.js`.
+  looked at once in dark mode. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
+  2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there.
 - Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names, nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
