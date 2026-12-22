@@ -384,7 +384,7 @@ a campaign against a rival, a different thing.
 - Warning at `BLACKLIST.warn` 60. At 80 (secret file included, which then goes public) → **blacklisted forever**: ships cannot enter enforcing
   ports (planning and contracts refuse; the holder of « Briseur d'embargo » may send one ship every `PERKS.passDays` 30
   days into such a port, a voyage only, owner's pick 2026-12-20), bank = shadow bank (`SHADOW_BANK.credit` 40 % of the
-  fleet, 60 % for « Ennemi public numéro un », plus 10 % with the deed « Sans tache », whatever the pact; the texts read `shadowLoan`; the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
+  fleet, 60 % for « Ennemi public numéro un », plus 10 % with the deed « Sans tache », whatever the pact; the notice on entering the list, the important notification and the warning before a dark job read that share from `shadowLoan` in `sim/shadow.js`; the shadow rate: 10 % at ✮1 down to 7 % at ✮4, no trust term, [12](12-finance-bank.md)), but in
   shady ports shippers ignore reputation (the shadow network). Out of the takeover game, both ways: nobody can buy
   it, it buys nobody, and clean companies no longer count it for "Sole master on board" ([14](14-rivalry-takeovers.md)).
   The player sees it in the departure-board scene (`blacklist`, `ui/scenes-office.js`): the office flips tile by tile
