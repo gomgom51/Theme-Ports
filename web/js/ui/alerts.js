@@ -333,9 +333,10 @@ export function computeAlerts(state, ctx, companyId) {
     : `Liste noire internationale depuis le ${date(company.blacklisted.t, true)} : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés à vos navires ; seule la banque de l'ombre vous prête (${pctOf(SHADOW_BANK.credit)} de votre flotte, à ${Math.round(shadowRate(company) * 100)} % avec vos étoiles ✮).`, null, ['Liste noire', `depuis le ${date(company.blacklisted.t, true)}`]);
   else if (company.secretInfamy && infamyTotal(company) >= BLACKLIST.warn) add('watch', '⛔', `Dossier secret : infamie ${Math.round(infamyTotal(company))}. À ${BLACKLIST.infamy}, il sort au grand jour et c'est la liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Dossier secret ${Math.round(infamyTotal(company))}`, `liste noire à ${BLACKLIST.infamy}`]);
   else if ((company.infamy || 0) >= BLACKLIST.warn) add('watch', '⛔', `Infamie ${Math.round(company.infamy)} : à ${BLACKLIST.infamy}, liste noire internationale pour toujours (ports des pays qui appliquent les sanctions et banques régulières fermés).`, null, [`Infamie ${Math.round(company.infamy)}`, `liste noire à ${BLACKLIST.infamy}`]);
-  // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens.
+  // Rachat : une offre sur la table, ou des concurrents qui en ont les moyens. Médaille de la domination, comme les créances
+  // et les coups du QG stratégique : 🤝 ne dit plus que la confiance (2026-12-22).
   const bid = pendingBid(state, companyId);
-  if (bid) add('urgent', '🤝', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : vos actionnaires votent le ${date(bid.until, true)} si l'offre tient toujours, ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · vote le ${date(bid.until, true)} (${oddsText(bid.odds ?? 1)})`]);
+  if (bid) add('urgent', '🚩', `${state.companies[bid.by].name} veut racheter votre compagnie (${money(bid.price)}) : vos actionnaires votent le ${date(bid.until, true)} si l'offre tient toujours, ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent.`, { bid: bid.id }, [state.companies[bid.by].name, `offre de rachat ${money(bid.price)} · vote le ${date(bid.until, true)} (${oddsText(bid.odds ?? 1)})`]);
   else {
     const buyers = state.companies.filter((o) => o.id !== companyId && !o.bankrupt && canTakeover(state, o.id, companyId).ok);
     // …ou qui approchent de la taille requise (le plus gros).
@@ -343,18 +344,18 @@ export function computeAlerts(state, ctx, companyId) {
       .sort((a, b) => sizeRatio(state, b, company) - sizeRatio(state, a, company));
     // Les meilleures chances d'un acheteur : son offre la plus haute (règle n° 1, la chance avant l'offre).
     const best = Math.max(0, ...buyers.map((o) => takeoverOdds(state, o, company, TAKEOVER.offerMax).p));
-    if (buyers.length) add('watch', '🤝', buyers.length > 1
+    if (buyers.length) add('watch', '🚩', buyers.length > 1
       ? `${buyers.map((o) => o.name).join(', ')} pourraient faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances au plus. Pour leur échapper : grandir plus vite qu'eux ; votre réputation retient vos actionnaires.`
       : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
-    else if (near.length) add('watch', '🤝', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+    else if (near.length) add('watch', '🚩', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${dec(TAKEOVER.size, 1)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
   }
   // Votre offre sur un concurrent, en attente du vote de ses actionnaires ; en rouge si elle ne tient plus (règle n° 1).
   const mine = ownBid(state, companyId);
   if (mine) {
     const tg = state.companies[mine.target], day = date(mine.until, true), odds = oddsText(mine.odds ?? 1);
     const chk = canTakeover(state, companyId, mine.target, { ignoreBid: mine.id, offer: mine.offer, feePaid: true });
-    if (chk.ok) add('info', '🤝', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
-    else add('urgent', '🤝', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
+    if (chk.ok) add('info', '🚩', `Votre offre sur ${tg.name} (${money(mine.price)}) : ses actionnaires votent le ${day}, ${odds} de chances qu'ils vendent.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `vote sur votre offre le ${day} (${odds})`]);
+    else add('urgent', '🚩', `Votre offre sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le vote, le ${day}, elle tombera et les frais seront perdus.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `votre offre ne tient plus · vote le ${day}`]);
   }
   // Briser (« Seul maître à bord », sim/takeover.js) : une créance déposée sur vous, ou votre dette qui ouvre la porte à
   // celui qui a le plus dépensé contre vous (règle n° 1 : le risque, la conséquence et comment l'éviter, avant).

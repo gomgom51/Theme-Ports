@@ -268,7 +268,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   carries `vote = { yes, by, target, odds, offer, id }` so the screen can play the film. While it waits, a human buyer is
   warned the day its offer stops holding (`bid.risk`, note `bidRisk`: why, the vote date, the fee lost if nothing
   changes) and again the day it holds once more; the rival card (« Offre déposée : vote … le DATE, NN % ») and the
-  important notifications (🤝, urgent while it does not hold) show the vote date and odds. The human target can accept
+  important notifications (🚩, urgent while it does not hold; like every buyout line there since 2026-12-22, 🤝 is trust only) show the vote date and odds. The human target can accept
   now (« Vendre maintenant »: sale without vote), or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).

@@ -164,6 +164,9 @@ effect on the caps; the first dark cargo found by customs, or reaching 80 in all
 The economy must read trust only (reading the min crushed every risk-taker). Oil costs virtue so an
 oil fleet cannot win the reputation victory. Forgetting below 50 keeps risk-takers alive.
 
+Icon: 🤝 is drawn as a handshake with blue sleeves (owner's pick 2026-12-22; the blue chain before it was « only readable when
+you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`). It means trust only: buyouts use 🚩.
+
 Top bar (`main.js` `hudGauge`, owner's pick): ★ reputation in large, then one 10-cell gauge per score (🤝 trust,
 💚 virtue) with a gold tick at its cap (`trustCap` / `virtueCap`), the score (the limiting one in red) and this
 month's change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`)
