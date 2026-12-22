@@ -6,6 +6,7 @@ import { companyNameFor } from '../data/names.js';
 import { refusedName, brandFor } from '../data/eggs.js';
 import { HOLDS, GOODS } from '../data/goods.js';
 import { COMPANY_COLORS, COMPANY_LOGOS, DEFAULT_YEARS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
+import { START_TRUST, startVirtue } from '../sim/core.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
 import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
 import { guideDefault } from './guide.js';
@@ -281,7 +282,7 @@ function choosePorts(app, cfg, index) {
     const keep = document.querySelector('.port-list')?.scrollTop;
     app.map.highlightPorts = new Set([sel]);
     app.map.centerOn(P.lon, P.lat, Math.max(app.map.minScale, 2.4));
-    const startRep = Math.round(F.rating * 0.5 + 25);
+    const virtue = startVirtue(P.flag);
     screen('setup ports', h('div.port-choice', [
       h('div.port-list', [
         h('h2', [h('span.badge-wrap', { html: logoBadge(slot.logo, slot.color, 40) }), ` ${slot.name || 'Compagnie'} : port d'attache`]),
@@ -302,7 +303,7 @@ function choosePorts(app, cfg, index) {
         h('div.flag-scales', [
           flagScale('Charges légères', 1 + 4 * (0.5 * (1 - F.tax / 0.21) + 0.5 * (1 - (F.crew - 0.8) / 0.625)), `Impôt sur les bénéfices ${pct(F.tax * 100)} · salaires des équipages × ${num1(F.crew)}`),
           flagScale('Prêts bon marché', 1 + 4 * (1 - (F.rate - 0.02) / 0.13), `Taux des prêts ${num1(F.rate * 100)} %`),
-          flagScale('Réputation de départ', 1 + (4 * (startRep - 25)) / 45, `Réputation de départ ${startRep}/100`),
+          flagScale('Vertu de départ', 1 + (4 * (virtue - 25)) / 45, `Vertu de départ ${virtue}/100. La confiance, elle, part de ${START_TRUST} pour toutes les compagnies : elle se gagne.`),
         ]),
         F.subsidy ? h('p.small.muted', `Aide aux navires neufs : ${pct(F.subsidy * 100)} du prix.`) : null,
         h('h3', 'Le port'),

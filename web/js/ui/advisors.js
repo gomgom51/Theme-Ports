@@ -21,6 +21,9 @@ import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
+import { shipsOf } from '../sim/core.js';
+import { SHADY_PORTS } from '../data/sanctions.js';
+import { boatShowDialog } from './boatshow.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
@@ -33,9 +36,8 @@ export const ADVISOR_INFO = {
   // Max Mako, le courtier des années 80 : « Seul maître à bord » depuis le 2026-12-21 (choix du propriétaire : « la
   // domination, c'est surtout racheter et les actionnaires »), « Le plus riche » avant.
   max: {
-    name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · seul maître à bord',
+    name: 'Max Mako', first: 'Max', nick: 'le Requin',
     line: 'Tout s\'achète, capitaine. Surtout un concurrent.',
-    greet: 'Écoutez-moi bien, capitaine. Vos concurrents sont à vendre, ils ne le savent pas encore. On grossit, on promet des rachats à vos actionnaires, et on fait nos courses !',
   },
   // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
   // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
@@ -43,27 +45,23 @@ export const ADVISOR_INFO = {
   // grand compliment. Conseillère générale depuis le 2026-12-21 (« elle en sait plus sur tout ») : « Le plus riche », la
   // conseillère par défaut, et la visite guidée.
   petruta: {
-    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · devenir le plus riche',
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG',
     line: 'Le port voit tout. Les comptes aussi.',
-    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu couler des compagnies plus grosses que la vôtre. Toujours la même chose : la dette.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
     // fenêtre du conseil portent déjà le mot).
-    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame du Conseil', role: 'Votre conseillère · la plus respectée',
+    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame du Conseil',
     line: 'On ne gagne pas seulement en étant efficace.',
-    greet: 'Quel bonheur de vous rencontrer, capitaine ! Au Conseil maritime, on cherche des compagnies sur qui compter : livrez à l\'heure, répondez aux appels à l\'aide, et un jour, c\'est vous qui siégerez à notre table.',
   },
   leo: {
-    name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson', role: 'Votre conseiller · entrer dans la légende',
-    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
+    name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson',
     // Leo parle toujours de lui (choix du propriétaire, 2026-12-07).
-    get greet() { return `Moi, j'ai battu mon premier record à vingt-deux ans. Un record, ça ne se garde pas : ça se bat ! Visez ce que personne n'a osé, puis tenez ${months(VICTORY.legendHoldDays)} mois. Comme moi.`; },
+    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
   },
   viktor: {
-    name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg', role: 'Votre conseiller · la flotte de l\'ombre',
+    name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg',
     line: 'Embargo ? S\'il coule, il coule.',
-    greet: 'Pas de bruit. Pas de traces. Les ports sous embargo paient bien ceux qui ne posent pas de questions. Essayez de ne pas tout gâcher.',
   },
 };
 // Noms propres intraduisibles, même dans une phrase (« Votre conseillère : Grace Hautecœur »).
@@ -160,6 +158,32 @@ function timeline(id, text) {
 }
 const FRAME_MS = 80;
 
+// ---------- « Montrez-moi » ----------
+// L'écran dont parle la parole (choix du propriétaire, 2026-12-22 : « ils doivent vous tenir la main »). sim/advisors.js
+// donne la clé (`go`) : un écran, ou « mot:id » pour un navire.
+const SCREENS = {
+  broker: ['broker', null, 'occasion'],
+  results: ['office', null, 'resultats'], finance: ['office', null, 'finances'], pact: ['office', null, 'actionnaires'], war: ['office', null, 'concurrents'],
+  rank: ['victory', 'domination', 'classement'], deeds: ['victory', 'reputation', 'hauts-faits'], records: ['victory', 'legend', 'records'],
+  misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'],
+};
+const SHIP_TABS = { yard: 'chantier', load: 'contrats', ship: null };
+// Le navire où regarder les contrats ou la destination : à quai d'abord, cales vides d'abord, sinon le prochain à arriver ;
+// pour les colis et les gangs, dans un port louche d'abord.
+function shipFor(app, go) {
+  const score = (s) => (s.status === 'port' ? 4 : 0) + (go === 'parcels' && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
+  return shipsOf(app.state, app.ui.activeCompany).sort((a, b) => score(b) - score(a))[0] || null;
+}
+function showMe(app, go) {
+  const [word, id] = go.split(':');
+  if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
+  if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
+  const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
+  if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
+  app.open('ship', ship.id, id ? SHIP_TABS[word] : ship.status === 'port' ? (word === 'sail' ? 'depart' : 'contrats') : null);
+  app.focusShip(ship.id);
+}
+
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
@@ -185,6 +209,7 @@ function buildBox(app) {
       h('div.adv-goal-pill'),
       h('div.adv-line-title'),
       h('p.adv-text', { 'data-no-tr': '' }),
+      h('button.btn.small.adv-show', { type: 'button', hidden: true, onclick: (e) => { e.stopPropagation(); const go = cur?.go; hideBox(); if (go) showMe(app, go); } }, 'Montrez-moi'),
       h('span.adv-next', { 'aria-hidden': 'true' }),
     ]),
     h('button.adv-close.icon-btn', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); hideBox(); } }, '✕'),
@@ -208,9 +233,10 @@ function start(app, line) {
   if (line.leader) return startLeader(app, line);
   const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
-  cur = { id, company: line.company ?? null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
+  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.remove('leader');
+  box.querySelector('.adv-show').hidden = !cur.go;
   box.dataset.vic = ADVISOR_PATH[id];
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
@@ -238,6 +264,7 @@ function startLeader(app, line) {
   cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline('max', text).map((f) => ({ chars: f.chars })), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
+  box.querySelector('.adv-show').hidden = true;
   if (line.path && line.path !== 'riche') box.dataset.vic = line.path; else delete box.dataset.vic;
   box.querySelector('.adv-name').textContent = L.name;
   box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
@@ -328,10 +355,9 @@ export async function pickAdvisor(app, { change = false } = {}) {
     const was = co.advisor.id, first = !co.advisor.picked;
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
     if (r.ok && (r.fresh || first)) {
-      advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
-      // Puis l'étape de la route où la compagnie commence, expliquée (les étapes déjà faites sont passées).
+      // Une seule boîte (2026-12-22) : l'étape de la route où la compagnie commence (les étapes déjà faites sont passées).
       const R = advisorRoute(app.state, co);
-      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say });
+      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say, go: R.go });
     }
     app.refresh();
   } finally { picking = false; }
@@ -381,8 +407,9 @@ export function advisorPanel(app) {
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
   const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
   const last = A.log[A.log.length - 1];
-  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text }) : null;
   const route = advisorRoute(state, c);
+  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text, go: last.go })
+    : () => advisorSay(app, { company: c.id, advisor: A.id, title: stageTitle(route), text: route.say, go: route.go });
   const tip = monthTip(state, c);
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
@@ -395,7 +422,7 @@ export function advisorPanel(app) {
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
     body: h('div.adv-panel', { 'data-vic': path }, [
       h('div.adv-hero', [
-        h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
+        h('button.adv-hero-btn', { type: 'button', title: 'Réécouter sa dernière parole', onclick: replay }, [hero]),
         h('div.adv-hero-side', [
           h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
             course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
@@ -407,15 +434,17 @@ export function advisorPanel(app) {
       !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,
       off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
       // La route (2026-12-08) : toutes les étapes par leur nom ; celle en cours ouverte (objectif, comment ça marche,
-      // avancement) ; les finies cochées ; les suivantes, leur nom seulement.
+      // avancement, « Montrez-moi ») ; les finies cochées ; une étape passée sans être finie (elle attend un
+      // événement, ou la suite est plus pressée) garde « … » ; les suivantes, leur nom seulement.
       h('h4.adv-h', 'La route'),
       h('ol.adv-route', route.stages.map((s, i) => {
-        const now = i === route.at, done = i < route.at;
-        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : 'later' }, [
-          h('div.adv-stage-head', [h('span.adv-stage-mark', done ? '✓' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
+        const now = i === route.at, done = !now && s.ok, open = i < route.at && !s.ok;
+        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : open ? 'open' : 'later' }, [
+          h('div.adv-stage-head', [h('span.adv-stage-mark', { title: open ? 'En cours : cette étape se finira en chemin.' : null }, done ? '✓' : open ? '…' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
           now ? h('div.adv-stage-card', [
             h('p.adv-stage-goal', [h('span', 'Objectif :'), ' ', h('b', s.goal)]),
             h('p.adv-stage-how', [h('span.adv-stage-k', 'Comment ça marche'), ' ', h('span', route.how)]),
+            route.go ? h('button.btn.small.adv-show', { type: 'button', onclick: () => { hideBox(); showMe(app, route.go); } }, 'Montrez-moi') : null,
           ]) : null,
         ]);
       })),

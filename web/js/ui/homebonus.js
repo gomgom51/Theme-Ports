@@ -49,7 +49,7 @@ function kindBox(port, company) {
         h('li', 'Refuser une affaire ici ne vous attire ni rancune ni saisie.'),
         h('li', `Jusqu'à ${HOME.parcels} colis discrets proposés à la fois (2 ailleurs).`),
       ]),
-      h('div.card-sub.warn-text', 'Revers : pays sous embargo. Réputation de départ basse, banque chère, et chaque commerce chez vous marque le navire : amende possible dans les ports qui appliquent les sanctions.'),
+      h('div.card-sub.warn-text', 'Revers : pays sous embargo. Vertu de départ basse, banque chère, et chaque commerce chez vous marque le navire : amende possible dans les ports qui appliquent les sanctions.'),
     ])]);
   }
   if (k === 'place') {

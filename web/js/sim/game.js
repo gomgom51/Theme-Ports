@@ -9,7 +9,7 @@ import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
-  changeTrust, changeVirtue, earnVirtue, TRUST, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
+  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
@@ -146,9 +146,9 @@ export function newGame(opts, ctx) {
     state.companies.push({
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
-      reputation: Math.round(FLAGS[flag].rating * 0.5 + 25), confidence: Math.round(FLAGS[flag].rating * 0.5 + 25), virtue: Math.round(FLAGS[flag].rating * 0.5 + 25),
+      reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: Math.round(FLAGS[flag].rating * 0.5 + 25), vStart: Math.round(FLAGS[flag].rating * 0.5 + 25), onTime: 0, late: 0, byClient: {}, vBy: {} },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {} },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).

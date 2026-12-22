@@ -16,7 +16,7 @@ home company only: a perk follows the head office (`perkHome(company, kind)` rea
 
 ## Home port = flag
 
-The home port fixes `company.flag` → tax, wages, subsidy, starting trust/virtue, bank rate,
+The home port fixes `company.flag` → tax, wages, subsidy, starting virtue, bank rate,
 embargo stance (see [02](02-ports-and-flags.md)). It also places the starting ships and the three
 starter contracts (`startPort(home)`, destinations within one leg of the starting model:
 `economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
@@ -67,7 +67,7 @@ insider, Gdańsk a national yard.
 | Shadow lender available (all embargoed home ports, not only shadow) | see below |
 | AI with this home gets the `ombre` leaning | `game.newGame` |
 
-Handicaps kept: low starting trust/virtue (ratings 5–25), expensive bank, trading at home taints ships.
+Handicaps kept: low starting virtue (ratings 5–25), expensive bank, trading at home taints ships.
 
 ### 2. Financial hub (`place`) — toward "Seul maître à bord"
 

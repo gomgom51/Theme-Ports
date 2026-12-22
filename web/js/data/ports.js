@@ -2,7 +2,7 @@
 //  tax      : impôt sur les bénéfices
 //  crew     : coefficient sur les salaires d'équipage
 //  subsidy  : aide à la construction sur les navires neufs
-//  rating   : qualité du registre (réputation de départ, accès au crédit)
+//  rating   : qualité du registre (vertu de départ, douanes, corruption)
 //  rate     : taux d'intérêt annuel des prêts
 export const FLAGS = {
   NL: { name: 'Pays-Bas',        tax: 0.090, crew: 1.150, subsidy: 0.00, rating: 85, rate: 0.045 },

@@ -4,7 +4,7 @@ import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYar
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
   book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
@@ -26,7 +26,7 @@ import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal }
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
-import { money, num } from './format.js';
+import { money, num, num1 } from './format.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote } from './piracy.js';
 import { dropWait } from './mafia.js';
@@ -429,46 +429,54 @@ export function cancelPlan(state, shipId) {
 }
 
 // ---------- Contrats ----------
-export function checkContract(state, ctx, ship, contract) {
+// Pourquoi ce navire ne peut pas prendre ce contrat : null (il peut), ou { k, text } ; k : la sorte d'empêchement (l'écran
+// range et résume par sorte), text : une ligne, en mots simples, qui dit ce qui manque et combien (choix du propriétaire,
+// 2026-12-22 : « the reason why you cannot take it in one line is huge in terms of ui »). Confiance trop basse : `need` et
+// `have` en plus, pour la jauge. La confiance est regardée en dernier : k 'trust' veut dire que tout le reste convient.
+export function contractBlock(state, ctx, ship, contract) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  if (!contract || contract.takenBy !== null) return 'Ce contrat n\'est plus disponible.';
-  if (contract.from !== ship.port) return 'Le contrat part d\'un autre port.';
+  const no = (k, text, more) => ({ k, text, ...more });
+  if (!contract || contract.takenBy !== null) return no('gone', 'Ce contrat n\'est plus disponible.');
+  if (contract.from !== ship.port) return no('gone', 'Le contrat part d\'un autre port.');
   const fam = familyBlocked(state, company, contract.from);
-  if (fam) return `Port familial de ${fam.name} : son plus grand concurrent n'y trouve aucun contrat.`;
-  if (ship.cargo) return 'Les cales ne sont pas vides.';
-  if (ship.dark) return 'Les cales sont occupées par la cargaison noire.';
-  if (surveyLate(state, ship)) return LATE_SURVEY;
-  const hold = eco.holdFor(ship.type, contract.good);
-  if (!hold) return `Ce navire ne peut pas transporter : ${GOODS[contract.good].name.toLowerCase()}.`;
-  if (contract.minGen && (ship.gen || 0) < contract.minGen) return `Contrat d'avenir : réservé aux navires neufs de ${contract.minGen} ou plus récents.`;
-  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return 'Un des ports ne peut pas manutentionner ce chargement.';
-  if (contract.qty > shipDwt(ship)) return `Capacité insuffisante (${num(shipDwt(ship))} t).`;
-  if (bannedUntil(companyOf(state, ship), PORTS[contract.to].flag) > state.t) return `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`;
-  if (closedPort(companyOf(state, ship), contract.to)) return `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`;
+  if (fam) return no('closed', `Port familial de ${fam.name} : son plus grand concurrent n'y trouve aucun contrat.`);
+  if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
+  if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
+  if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
+  const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
+  if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
+  if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
+  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
+  if (contract.qty > shipDwt(ship)) return no('size', `Trop lourd : ce navire porte ${num(shipDwt(ship))} t.`);
+  if (bannedUntil(company, PORTS[contract.to].flag) > state.t) return no('closed', `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`);
+  if (closedPort(company, contract.to)) return no('closed', `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`);
   const banned = [contract.from, contract.to].find((p) => hullBanned(state, ship, p));
-  if (banned) return hullBanText(companyOf(state, ship), banned);
-  if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return `Le chargeur exige un navire de ${String(contract.minSpeed).replace('.', ',')} nœuds au moins.`;
-  if (!eco.fitsPort(contract.to, ship)) return `Tirant d'eau trop important pour ${portName(contract.to)}.`;
-  if (contract.ice && !iceClass(ship)) return `Fin de saison à ${portName(contract.to)} : le chargeur exige un navire de classe glace.`;
+  if (banned) return no('closed', hullBanText(company, banned));
+  if (contract.minSpeed && T.maxSpeed < contract.minSpeed) return no('speed', `Trop lent : il faut ${num1(contract.minSpeed)} nœuds, ce navire en fait ${num1(T.maxSpeed)}.`);
+  if (!eco.fitsPort(contract.to, ship)) return no('port', `${to} n'est pas assez profond pour ce navire.`);
+  if (contract.ice && !iceClass(ship)) return no('port', `Les glaces arrivent à ${to} : il faut un navire de classe glace.`);
   // Navire électrique : l'étape doit tenir dans la batterie (à l'allure économique, 85 % de la vitesse de service).
   if (isElectric(ship)) {
     const p = planVoyage(state, ctx, { ...ship, port: contract.from, cargo: null, plan: null }, contract.to, T.speed * 0.85);
-    if (p.error) return p.error;
+    if (p.error) return no('range', p.error);
   }
   const refusal = clientRefusal(state, company, contract);
-  if (refusal?.kind === 'rancune') return refusal.why === 'abandon'
+  if (refusal?.kind === 'rancune') return no('client', refusal.why === 'abandon'
     ? `${refusal.name} refuse vos navires depuis que vous avez abandonné sa cargaison (jusqu'au ${formatDate(refusal.until)}).`
-    : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`;
-  if (refusal?.kind === 'reserve') return `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`;
+    : `${refusal.name} ne travaille plus avec vous depuis que vous l'avez dénoncé (jusqu'au ${formatDate(refusal.until)}).`);
+  if (refusal?.kind === 'reserve') return no('client', `${refusal.name} réserve ce contrat à son partenaire le plus fidèle jusqu'au ${formatDate(refusal.until)}.`);
   // Le réseau de l'ombre : dans les ports louches, on ne demande pas sa réputation à une compagnie de la liste noire.
-  const grey = company.blacklisted && SHADY_PORTS.includes(contract.from);
-  if (refusal?.kind === 'exigence' && !grey) return `${refusal.name} ne travaille qu'avec des armateurs réputés (${refusal.rep} exigée) ou avec ses partenaires fidèles.`;
   // Les chargeurs regardent la confiance (livrer, tenir parole), pas la vertu.
-  if (standing(company).confidence < contract.minRep && !grey) return `Confiance insuffisante : ${contract.minRep} exigée (la vôtre : ${Math.floor(company.confidence)}).`;
-  if (contract.deadline <= state.t) return 'Le délai est déjà dépassé.';
+  if (!(company.blacklisted && SHADY_PORTS.includes(contract.from))) {
+    const have = Math.floor(standing(company).confidence);
+    if (refusal?.kind === 'exigence') return no('trust', `${refusal.name} veut une confiance de ${refusal.rep}, ou un partenaire fidèle. Vous avez ${have}.`, { need: refusal.rep, have });
+    if (company.confidence < contract.minRep) return no('trust', `Ce chargeur veut une confiance de ${contract.minRep}. Vous avez ${have}.`, { need: contract.minRep, have });
+  }
+  if (contract.deadline <= state.t) return no('gone', 'Le délai est déjà dépassé.');
   return null;
 }
+export const checkContract = (state, ctx, ship, contract) => contractBlock(state, ctx, ship, contract)?.text ?? null;
 
 export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   const ship = shipById(state, shipId);

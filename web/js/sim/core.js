@@ -329,6 +329,10 @@ export function changeTrust(company, delta, src) {
 // La cible peut dépasser le plafond de overshoot points (choix du propriétaire, 2026-11-28) : la confiance s'arrête au
 // plafond, mais elle l'atteint vraiment. Bornée au plafond, elle n'en approchait qu'à l'infini (2,5 % de l'écart par
 // livraison, et les faux pas ordinaires la tenaient environ 4 points en dessous) : 100 restait hors d'atteinte.
+// Toutes les compagnies commencent à la même confiance (choix du propriétaire, 2026-12-22 : « Everyone starts at 50 ») :
+// elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
+export const START_TRUST = 50;
+export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
 const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service

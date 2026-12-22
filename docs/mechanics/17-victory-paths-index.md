@@ -59,8 +59,8 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 
 | What | Where | Paths |
 |---|---|---|
-| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages), `momentsOf`, `pathTip`, `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `records`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
-| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
+| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `BASICS` / `basicsOf`), `momentsOf`, `pathTip`, `hitLine` (hit by a War room move), `BLOCK_HOW`, `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
+| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, `SCREENS` (« Montrez-moi »), the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
 | Victory panels and tabs (`VICTORY_TABS`, race, records, « Vos concurrents » (`rivalTable`), domination's Classement (`rankingTab`), shadow status) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
@@ -87,3 +87,5 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 - 2026-12-21: Max and Petruța swapped paths (« mako on domination, and Petruta as the general advisor, knowing more of
   everything »): `ADVISOR_PATH` maps `petruta` → `riche` and `max` → `domination`; the path branches of `momentsOf`,
   `routeOf`, `pathTip` and the « À freiner » line now test the path, not the advisor's id; save format 11 swaps the ids.
+- 2026-12-22: the advisors hold your hand (« so you do the right things in the right order to be efficient »): the five
+  roads rebuilt as 8 to 11 short steps, the same basics first, then each path's own mechanics (doc 15).
