@@ -226,6 +226,7 @@ function fillDefaults(state) {
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
     c.logo ||= logos[i % logos.length];
+    c.mood ??= null; // l'humeur du capitaine d'un joueur (ui/captains.js) ; null : le fier
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
     c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)

@@ -311,8 +311,8 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company's
-picture for a seat without a leader, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
+seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).

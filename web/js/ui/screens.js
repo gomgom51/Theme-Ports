@@ -10,6 +10,8 @@ import { START_TRUST, startVirtue } from '../sim/core.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
 import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
 import { guideDefault } from './guide.js';
+import { CAPTAIN_MOODS } from './captains.js';
+import { companyFigure } from './figures.js';
 import { flagEl } from './flags.js';
 import { yearOf } from '../sim/util.js';
 import { fuelPrice } from '../sim/economy.js';
@@ -138,12 +140,22 @@ export function loadScreen(app) {
   ]));
 }
 
+// Les huit humeurs du capitaine, par quatre : une rangée sur un grand écran, deux sinon.
+function moodGrid(s, render) {
+  const option = ([mood, name]) => h('button.mood-option', {
+    class: mood === s.mood ? 'active' : '', type: 'button', title: name, 'aria-label': name, 'aria-pressed': mood === s.mood ? 'true' : 'false',
+    onclick: () => { s.mood = mood; render(); },
+  }, companyFigure({ human: true, mood, color: s.color, logo: s.logo }, 72));
+  const all = Object.entries(CAPTAIN_MOODS);
+  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, [all.slice(0, 4), all.slice(4)].map((four) => h('div.mood-four', four.map(option))));
+}
+
 // ---------- Nouvelle partie ----------
 export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
     duration: DEFAULT_YEARS, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
     victories: { domination: true, reputation: true, legend: true, shadow: true },
-    slots: defaultNames().map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
+    slots: defaultNames().map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], mood: Object.keys(CAPTAIN_MOODS)[i], open: i === 0 })),
   });
   const render = () => {
     const humans = cfg.slots.filter((s) => s.kind === 'human').length;
@@ -223,10 +235,12 @@ export function setupScreen(app) {
                 disabled: taken.has(c.id) || (brand?.color === s.color && c.id !== s.color),
                 onclick: () => { s.color = c.id; render(); },
               }, h('span', { style: { background: c.id } })))),
+              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, huit humeurs, à votre emblème et votre couleur.
+              s.open && s.kind === 'human' ? moodGrid(s, render) : null,
             ]),
           ]);
         })),
-        h('div.small.muted', 'Touchez l\'emblème d\'une compagnie pour changer son logo et sa couleur.'),
+        h('div.small.muted', 'Touchez l\'emblème d\'une compagnie pour changer son logo, sa couleur et l\'humeur de son capitaine.'),
         humans === 0 ? h('div.small.warn-text', 'Il faut au moins une compagnie « Joueur ».') : null,
       ]),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.autoPause, onchange: (e) => { cfg.autoPause = e.target.checked; } }), ' Mettre le jeu en pause quand un navire attend des ordres']),
@@ -369,7 +383,7 @@ function startFromSetup(app, cfg) {
       if (name === defaultNames()[i]) { name = companyNameFor(tr(PORTS[port].name), PORTS[port].flag, pick); registerNames([name]); }
     }
     const logo = leader && isInitialLogo(s.logo) ? initialLogo(name) : s.logo; // un dirigeant tiré au sort : l'initiale de sa compagnie
-    companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo, ...(leader ? { leader } : {}) });
+    companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo, ...(leader ? { leader } : {}), ...(s.kind === 'human' ? { mood: s.mood } : {}) });
   });
   app.map.highlightPorts = null;
   app.newGame({ duration: cfg.duration, difficulty: cfg.difficulty, autoPause: cfg.autoPause, guide: cfg.guide, hardcore: cfg.hardcore, victories: { ...cfg.victories }, companies });

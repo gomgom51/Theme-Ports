@@ -1,10 +1,11 @@
-// Les figures des compagnies (choix du propriétaire, 2026-12-22) : une petite scène par emblème, à plat comme les portraits,
-// le sujet peint à la couleur de la compagnie. Elles tiennent la place du portrait au Classement (ui/rivals.js) et au QG
-// stratégique (ui/warroom.js) pour une compagnie sans dirigeant nommé : la vôtre, celle d'un autre joueur, une rivale anonyme.
+// Les figures des compagnies sans dirigeant nommé, à la place du portrait au Classement (ui/rivals.js) et au QG stratégique
+// (ui/warroom.js). Un joueur : son vieux capitaine (ui/captains.js). Une rivale anonyme (une partie d'avant les dirigeants) :
+// une petite scène par emblème (choix du propriétaire, 2026-12-22), à plat, le sujet peint à la couleur de la compagnie.
 // Un nouvel emblème de ui/logos.js a besoin de sa figure ici (sans elle : l'ancre).
 import { Pix, mix, W, H } from './advisorkit.js';
 import { poly, blob, oval, ringOf, box, or, and, turn, ramp4, shape, flat, rect, disc, put, stroke, ribbon, bands, backdrop, ink } from './flatkit.js';
 import { framed } from './portraits.js';
+import { paintCaptain } from './captains.js';
 import { INITIAL, isInitialLogo, initialOf } from './logos.js';
 import { h } from './dom.js';
 import { crispSide } from './scale.js';
@@ -571,7 +572,9 @@ function letterMask(ch) {
   return (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[((y | 0) * W + (x | 0)) * 4 + 3] > 110;
 }
 // Une figure par emblème et par couleur, encadrée comme les portraits, peinte une fois (l'initiale : quand sa police est là).
-const drawn = new Map();
+// Les essais de l'écran « Nouvelle partie » (huit humeurs, toutes les couleurs) ne s'entassent pas : KEPT au plus.
+const drawn = new Map(), KEPT = 60;
+const keep = (key, img) => { if (drawn.size >= KEPT) drawn.delete(drawn.keys().next().value); drawn.set(key, img); return img; };
 function figureOf(logoId, color) {
   const key = `${logoId}|${color}`;
   if (drawn.has(key)) return drawn.get(key);
@@ -580,13 +583,14 @@ function figureOf(logoId, color) {
   else (FIG[logoId] || FIG.ancre)(p, R);
   ink(p, mix(R[0], '#0a0616', 0.5));
   const img = framed(p.rgba());
-  if (!letter || document.fonts.check(LETTER_FONT)) drawn.set(key, img);
+  if (!letter || document.fonts.check(LETTER_FONT)) keep(key, img);
   return img;
 }
+const captainOf = (mood, color, logo) => { const key = `${mood}|${color}|${logo}`; return drawn.get(key) || keep(key, framed(paintCaptain(mood, color, logo).rgba())); };
 // La figure d'une compagnie, à peu près `want` pixels de l'interface de côté (un multiple entier de pixels de l'écran par
 // pixel du dessin, comme leaderPortrait).
 export function companyFigure(c, want) {
-  const img = figureOf(c.logo, c.color), cv = h('canvas.leader-face', { width: img.width, height: img.height, 'aria-hidden': 'true' });
+  const img = c.human ? captainOf(c.mood, c.color, c.logo) : figureOf(c.logo, c.color), cv = h('canvas.leader-face', { width: img.width, height: img.height, 'aria-hidden': 'true' });
   const px = crispSide(want, img.width);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
   cv.getContext('2d').putImageData(img, 0, 0);
