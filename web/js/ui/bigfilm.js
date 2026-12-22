@@ -149,7 +149,7 @@ export function foam(g, t, bx, wl, len, c = '#d5e2f0', k = 1) {
 // ---------- Gens ----------
 export const SKINS = ['#e8b98f', '#a86f4c', '#f0c8a0', '#8d5a3b', '#c68a5e', '#e0aa80'];
 export const dark = (c, k = 0.7) => keep(`d${c}${k}`, () => mixc(c, '#0c0a14', 1 - k));
-const lite = (c, k = 0.3) => keep(`h${c}${k}`, () => mixc(c, '#fff4dc', k));
+export const lite = (c, k = 0.3) => keep(`h${c}${k}`, () => mixc(c, '#fff4dc', k));
 function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
 // Une personne de face ou de dos, debout en (x, pieds y), haute de 22 px × s. arms : [gauche, droite], angles depuis le bas
 // (0 le long du corps, 3.1 vers le ciel, > 0 : vers l'extérieur) ; hold : [gauche, droite], ce que tient la main (fonction

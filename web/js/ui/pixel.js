@@ -286,14 +286,7 @@ export function luffCrane(g, x, gy, angle, color = '#d9a83a', len = 30) {
 // Panneau de cours : petite courbe qui se trace puis flèche qui clignote. Sans texte : un pictogramme.
 const TONE = { good: '#5fd47e', bad: '#ff5b4f', info: '#ffc94d' };
 const ICONS = {
-  oil(g, x, y) { R(g, x, y, 5, 7, '#2f6db5'); R(g, x, y + 1, 5, 1, '#9fc3ea'); R(g, x, y + 5, 5, 1, '#9fc3ea'); R(g, x + 1, y - 1, 3, 1, '#2f6db5'); },
-  fuel(g, x, y) { R(g, x + 2, y, 1, 1, '#e8c25a'); R(g, x + 1, y + 1, 3, 2, '#e8c25a'); R(g, x, y + 3, 5, 3, '#e8c25a'); R(g, x + 1, y + 6, 3, 1, '#e8c25a'); R(g, x + 1, y + 3, 1, 2, '#fff2b8'); },
-  grain(g, x, y) { R(g, x + 2, y + 2, 1, 6, '#b08a2e'); for (let i = 0; i < 3; i++) { R(g, x + 1, y + i * 2, 1, 2, '#f0cf5a'); R(g, x + 3, y + i * 2, 1, 2, '#f0cf5a'); } R(g, x + 2, y - 1, 1, 2, '#f0cf5a'); },
-  ore(g, x, y) { R(g, x + 1, y + 2, 4, 2, '#8c5a3e'); R(g, x, y + 4, 7, 3, '#8c5a3e'); R(g, x + 2, y + 3, 1, 1, '#c27a4e'); R(g, x + 4, y + 5, 1, 1, '#c27a4e'); },
-  steel(g, x, y) { R(g, x, y, 7, 2, '#c3cbd3'); R(g, x + 3, y + 2, 1, 3, '#c3cbd3'); R(g, x, y + 5, 7, 2, '#c3cbd3'); },
-  box(g, x, y) { R(g, x, y + 1, 8, 5, '#e67e22'); for (let i = 1; i < 8; i += 2) R(g, x + i, y + 2, 1, 3, '#b35d14'); },
   cash(g, x, y) { R(g, x, y + 1, 8, 5, '#3f8f4f'); R(g, x + 1, y + 2, 6, 3, '#57a86a'); R(g, x + 3, y + 3, 2, 1, '#e8f5d0'); },
-  ship(g, x, y) { R(g, x, y + 4, 8, 2, '#e8ecef'); R(g, x + 1, y + 6, 6, 1, '#e8ecef'); R(g, x + 1, y + 1, 2, 3, '#e8ecef'); R(g, x + 4, y + 2, 3, 2, '#e67e22'); },
 };
 export function arrow(g, x, y, dir, c) {
   const rows = [[3, 1], [2, 3], [1, 5], [0, 7], [2, 3], [2, 3], [2, 3], [2, 3]];
