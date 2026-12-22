@@ -1,6 +1,6 @@
 // Interface des affaires noires (proposition, saisies) et lignes de risque associées.
 // Tous les risques sont dits avant la décision : douane, confiscation, infamie, refus.
-import { portName, shipById, repCap, infamyTotal, shadowRateAt, SHADOW_LENDER, SHADOW_BANK } from '../sim/core.js';
+import { portName, shipById, repCap, infamyTotal, shadowRateAt, SHADOW_LENDER } from '../sim/core.js';
 import * as eco from '../sim/economy.js';
 import { DARK, VIP, bailOf, darkFine, acceptDark, lateGrudge, resolveSeized, grudgeAt, jobFor, jobRoute, jobOdds, darkOddsAt, jobKind, boardOf, boardNext, boardPay, gangRivals, jobLv, darkPort, slotsAt, sanctionPay, jobsToList, vendettaOf, payBlood } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -11,7 +11,7 @@ import { riskWords, levelClass } from './shady.js';
 import { flagEl } from './flags.js';
 import { cargoSteps } from '../sim/shady.js';
 import { crewHint, justWarn, parcelAboardLine } from './risk.js';
-import { crossesLine, BLACKLIST, shadowCreditFull } from '../sim/shadow.js';
+import { crossesLine, BLACKLIST, shadowCreditFull, shadowLoan } from '../sim/shadow.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
@@ -140,8 +140,8 @@ export async function takeDialog(app, ship, j) {
     !late ? h('p', `En retard : plus de paie et une mission effacée vers l'étoile suivante, mais ${gangName(j.from)} passe l'éponge (✮${MAFIA.board} et plus : pas de rancune).`) : h('p', `En retard : plus de paie, une mission effacée, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
     line
       ? h('p.warn-text', shadowCreditFull(state, company)
-        ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (Ennemi public numéro un, la banque de l'ombre vous prêterait ${pctOf(SHADOW_BANK.full)} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
-        : `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête ${pctOf(SHADOW_BANK.credit)} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
+        ? `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (Ennemi public numéro un, la banque de l'ombre vous prêterait ${pctOf(shadowLoan(state, company))} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`
+        : `⛔ Liste noire : cette affaire porterait votre infamie à ${Math.round(infamyTotal(company) + K.infamy)}. À ${BLACKLIST.infamy}, votre compagnie entre sur la liste noire internationale, pour toujours : ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie fermés (navires saisis), banques régulières fermées (la banque de l'ombre prête ${pctOf(shadowLoan(state, company))} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮), chargeurs honnêtes perdus. C'est aussi le chemin de la victoire « La flotte fantôme ».`)
       : !vip && crossesLine(company, K.infamy + DARK.caughtInfamy) ? h('p.warn-text', `⛔ Si la douane trouve la cargaison, l'infamie gagnerait encore ${DARK.caughtInfamy} points et ferait entrer votre compagnie sur la liste noire internationale (à ${BLACKLIST.infamy}).`) : null,
     line ? h('p.small.muted', 'Sur la liste noire, on sort aussi du jeu des rachats : personne ne peut plus vous racheter, et vous ne rachetez plus personne.') : null,
     justWarn(company),

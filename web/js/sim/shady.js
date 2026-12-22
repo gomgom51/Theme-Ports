@@ -238,7 +238,7 @@ export const seizureFine = (pay) => Math.max(500000, pay * 3);
 // L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par
 // Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse `expect` (sim/ai.js).
 export const FINE_SHARE = { show: 0.1, sink: 0.25, expect: 0.03 };
-// Le couteau dans le bureau (méfait, sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
+// Menace mondiale (méfait « couteau », sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
 // affaire noire annoncés à `pay`. Fixé à l'offre ou à l'embarquement.
 export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, cid)) / 10000) * 10000;
 

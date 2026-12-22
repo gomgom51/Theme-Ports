@@ -51,7 +51,9 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
     [15](15-victories-honours.md)). The credit hint in Office → Finances names it.
   - plus `PERKS.credit` (10 % of the fleet) for a company with the deed « Sans tache », whatever the lender, above the
     pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Finances says it under the
-    credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it.
+    credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it. The three blacklist texts (the
+    notice on entering it, the important notification, the warning before a dark job) read `shadowLoan` in
+    `sim/shadow.js`, which counts it too: 50 % or 70 % of the fleet instead of 40 % or 60 %.
 - **Interest rate** = `FLAGS[flag].rate` + `(100 − trust)/100 × 6 %` at a regular bank. When the shadow lends (a
   blacklisted company, or a "good" shadow lender, see [03](03-home-ports.md)): the shadow rate (`shadowRate` in `sim/core.js`, owner's picks 2026-12-19: « Put it at 8% for the shadow bank. 35% is
   stupid », « it shouldnt be subject to trust (rather improve with the silver stars of the city) », « start at 10, then 9,
