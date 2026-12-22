@@ -240,8 +240,8 @@ A new knob gets its line here in the PR that adds it.
   large-fleet costs past twelve ships (`FLEET`: free ships, step per extra ship) in `web/js/sim/core.js` and the rivals' ship
   limit under them (`AI_OVERHEAD_SHARE`, `AI_OVERHEAD_MAX`) in `web/js/sim/ai.js`; the shareholders' pact (`PACT`:
   `charter` ships and `floor` bank ceiling of year 1, `tiers` ships and ceiling, `goal` per kind and tier, `hold` /
-  `holdFrom` / `holdShort` for a company already at 85+, `short` share for an « à la limite » verdict, `repHigh` / `repLow` /
-  `repKept`, `missShips` / `missBank` penalties, `brokenTrust`, `makeGood` multiple, `cut` per extra ship, meeting `month`,
+  `holdFrom` / `holdShort` for a company already at 80+, `short` share for an « à la limite » verdict, `repHigh` / `repLow` /
+  `repKept`, `missShips` (short) / `brokenShips` (by broken tier) / `missBank` penalties, `brokenTrust`, `makeGood` multiple, `cut` per extra ship, meeting `month`,
   `letters`, `provide` (the March letter on what the meeting will cost), `pickDays`, `buys` attempts per tier for a « rachats »
   promise, `aiSight` share of the size rule at which a computer conqueror asks for attempts) in `web/js/sim/pact.js`, and the bank share outside the pact (`BANK.lend`, shadow lender and old
   saves) in `web/js/sim/core.js`.
