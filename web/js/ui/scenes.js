@@ -3,7 +3,7 @@
 // détention, marée noire, et les événements mondiaux de scenes-world.js).
 // Un son facultatif par scène : sons/scene-<nom>.mp3.
 import { h } from './dom.js';
-import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow } from './pixel.js';
+import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow, lamp } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { HONOUR_SCENES } from './scenes-honours.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -27,6 +27,8 @@ import { paintNewGood } from './goodscenes.js';
 import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 import { BROKER } from './broker.js';
+import { lightFilm, FILM_LOOK } from './filmlight.js';
+import { paintFire } from './firefilm.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Un personnage (3 × 7) debout sur la rangée floor.
@@ -1184,6 +1186,7 @@ function whInside(g) {
 }
 function whCrates(g) { for (let c = 0; c < 4; c++) { R(g, 10 + c * 15, 72, 13, 12, '#8a5a2b'); R(g, 10 + c * 15, 76, 13, 1, '#6b4320'); } }
 function glow(g, x, y, r, rgbStr, a) { // lueur douce (dégradé radial), pour le feu
+  lamp(g, x, y, r * 1.6, `rgb(${rgbStr})`, Math.min(0.9, a * 2.2));
   const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgbStr},${a.toFixed(2)})`); gr.addColorStop(1, `rgba(${rgbStr},0)`);
   g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
 }
@@ -2380,36 +2383,7 @@ export const SCENES = {
 
   // Incendie à bord : les flammes montent au milieu du pont, la fumée noircit le ciel, puis
   // l'équipage arrose et maîtrise le feu (la fumée blanchit).
-  fire: {
-    title: 'Incendie à bord !', mood: 'bad', loop: [5, 7],
-    draw(g, t, o) {
-      const I = t < 2.6 ? ease(t / 2) : Math.max(0.12, 1 - ease((t - 2.6) / 2.4) * 0.88);
-      g.drawImage(bands('sky-fire', ['#140f20', '#22162a', '#3a1d30', '#5c2834'], 52), 0, 0);
-      stars(g, t, 10, 24);
-      sea_(g, t, NIGHT, 52);
-      const sh = sceneShip(o), bx = bowAt(sh, 104), wy = 82;
-      const fx = Math.round(bx + sh.x(0.6)), deck = deckUnder(sh, bx, wy, fx); // le feu, sur le pont avant
-      for (let y = 84; y < 108; y += 2) { // reflet du feu sur l'eau
-        g.globalAlpha = I * 0.45 * (1 - (y - 84) / 26);
-        R(g, fx - 10 + Math.sin(t * 6 + y) * 3, y, 22 - (y - 84) * 0.5, 1, '#ff9a3c');
-      }
-      g.globalAlpha = 1;
-      for (const [r, a] of [[26, 0.05], [18, 0.07], [11, 0.1]]) disc(g, fx, deck - 4, r * (0.6 + I * 0.5), `rgba(255,140,50,${(I * a).toFixed(3)})`); // lueur
-      sh.draw(g, bx, wy);
-      const spread = Math.max(2, Math.min(5, Math.round(sh.len / 20)));
-      smoke(g, fx, deck - 14 - I * 4, t, { n: 16, color: I > 0.35 ? '#262626' : '#9aa0a6', alpha: 0.75, rise: 9, drift: 4, size: 4 + I * 3, life: 3 });
-      for (let k = 0; k < spread; k++) flame(g, fx - (spread - 1) * 2.5 + k * 5, deck, t, (2 + I * 6) * (0.6 + (k % 2) * 0.4), k);
-      // Les pompiers du bord : lances à incendie braquées sur le feu, de part et d'autre.
-      const crew = [[Math.round(bx + sh.x(0.32)), 1], [Math.round(bx + sh.x(0.88)), -1]];
-      for (const [x] of crew) person(g, x, stand(deckUnder(sh, bx, wy, x + 1)), '#e8a33a', { hat: '#c0392b' });
-      if (t > 2.4) for (const [x0, dir] of crew) {
-        const y0 = stand(deckUnder(sh, bx, wy, x0 + 1)) + 3, dx = Math.abs(fx - x0) - 2;
-        for (let i = 0; i < 12; i++) { const k = (t * 1.6 + i / 12) % 1; R(g, x0 + 1 + dir * k * dx, y0 - Math.sin(k * PI) * 10 + k * (deck - 3 - y0), 1, 2, 'rgba(200,230,250,0.9)'); }
-      }
-      if (t > 3.2) smoke(g, fx, deck - 8, t, { n: 8, color: '#e8edf0', alpha: 0.45, rise: 7, drift: -3, size: 3, seed: 5 }); // vapeur
-      vignette(g, 'rgba(120,30,10,A)', 0.25 + I * 0.2);
-    },
-  },
+  fire: { title: 'Incendie à bord !', mood: 'bad', loop: [6.6, 9], draw(g, t, o) { paintFire(g, t, o); } },
   // Abordage : dans la brume, votre navire et un autre se heurtent étrave contre étrave ;
   // étincelles, débris, tôle enfoncée, puis on dérive, une bouée flotte.
   collision: {
@@ -2644,6 +2618,13 @@ export const SCENES = {
   ...HONOUR_SCENES,
   ...OFFICE_SCENES,
 };
+// La lumière vivante (filmlight.js) sur chaque film dessiné sur la trame de base ; les films plus fins (res) ont la leur.
+// Un film où la caméra s'approche passe en toile six fois plus fine : l'image glisse au lieu de sauter d'un pixel.
+for (const [kind, S] of Object.entries(SCENES)) {
+  if (S.res) continue;
+  S.draw = lightFilm(S.draw, FILM_LOOK[kind]);
+  if (FILM_LOOK[kind]?.camera) { S.res = 6; S.crisp = true; }
+}
 
 // Montre une scène dans une fenêtre, avec une croix de fermeture en haut à droite (clic sur
 // l'image ou Échap ferment aussi). Renvoie la valeur du bouton choisi, null pour une fermeture.

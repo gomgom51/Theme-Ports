@@ -1,7 +1,7 @@
 // Scènes des événements mondiaux (pétrole, raffineries, récoltes, acier, conteneurs, récession,
 // canaux, grèves) : même principe que les scènes d'incident, sans aucun texte dans l'image.
 // Les mouvements qui se répètent ont une période qui divise la boucle, pour qu'elle soit sans à-coup.
-import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, rain, cloud, box, gantry, luffCrane, board, patrolBoat } from './pixel.js';
+import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, rain, cloud, box, gantry, luffCrane, board, patrolBoat, lamp } from './pixel.js';
 import { sceneShip } from './sceneship.js';
 import { paintPirates } from './piratescene.js';
 
@@ -17,6 +17,7 @@ function texture(key, w, hh, paint) {
 }
 // Halo lumineux doux (dégradé radial), pour les feux et la fonte.
 const glow = (g, x, y, r, c, a) => {
+  lamp(g, x, y, r * 2.6, c, Math.min(0.9, a * 2.4));
   const grd = g.createRadialGradient(x, y, 0, x, y, r);
   grd.addColorStop(0, c); grd.addColorStop(1, 'rgba(0,0,0,0)');
   g.globalAlpha = Math.min(1, a * 2); g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
