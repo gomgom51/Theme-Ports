@@ -2386,7 +2386,9 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const t0 = performance.now();
     const frame = (now) => {
       if (!wrap.isConnected) { close(null); return; } // retirée autrement (bouton retour Android)
-      let t = (now - t0) / 1000;
+      // L'heure de l'image peut précéder t0 de quelques ms : un temps négatif donnait une bouffée de fumée au rayon NaN, et l'erreur
+      // figeait le film sur sa première image (vu sur « Grève sur les quais »).
+      let t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // un tour d'animation : place à la fenêtre qui suit
       if (S.loop && t > S.loop[1]) t = S.loop[0] + ((t - S.loop[0]) % (S.loop[1] - S.loop[0]));
       g.setTransform(res, 0, 0, res, 0, 0);

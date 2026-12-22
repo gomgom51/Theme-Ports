@@ -9,7 +9,7 @@ import { listingOpen, contractBlock } from '../sim/actions.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { paymentBase } from '../sim/payments.js';
 import { advisorRoute } from '../sim/advisors.js';
-import { h, money, date, setFold } from './dom.js';
+import { h, money, date, setFold, tips } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
 import { guideFace, showMe } from './advisors.js';
 import { computeAlerts } from './alerts.js';
@@ -19,8 +19,8 @@ import { MONTH, factRow, letterRow, deliveries } from './recap.js';
 const SHOWN_MS = 14000; // elle se range seule ; la souris dessus la garde (la première d'une première partie attend)
 const LONG_MS = 24000;  // le trimestre et l'année ont plus de lignes
 const QUARTER = ['Janvier à mars', 'Avril à juin', 'Juillet à septembre', 'Octobre à décembre'];
-// Les postes de la période, pour le survol de la première ligne.
-const bookLines = (B) => Object.entries(BOOK_LABELS).filter(([k]) => Math.abs(B[k] || 0) >= 1000).sort((a, b) => Math.abs(B[b[0]]) - Math.abs(B[a[0]])).slice(0, 6).map(([k, label]) => `${label} : ${money(B[k], true)}`).join('\n');
+// Les postes de la période, pour le survol de la première ligne (un par ligne, traduits un à un : tips).
+const bookLines = (B) => tips(Object.entries(BOOK_LABELS).filter(([k]) => Math.abs(B[k] || 0) >= 1000).sort((a, b) => Math.abs(B[b[0]]) - Math.abs(B[a[0]])).slice(0, 6).map(([k, label]) => `${label} : ${money(B[k], true)}`));
 
 const waiting = new Map(); // compagnie → sa lettre pas encore lue (plusieurs joueurs : chacun lit la sienne à son tour)
 let open = null; // { company, at, first, ms }

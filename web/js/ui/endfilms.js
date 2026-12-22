@@ -59,7 +59,7 @@ export function playEndFilm(app, onDone, { force = false } = {}) {
   const frame = (now) => {
     if (closed || !root.contains(canvas)) return;
     const a = app.audio?.endPlaying?.();
-    let t = off + (now - base) / 1000;
+    let t = off + Math.max(0, now - base) / 1000; // la première image peut porter une heure d'avant base
     if (a && a.id === id && a.t !== lastA) {
       lastA = a.t;
       if (Math.abs(a.t - t) > 0.15) { off = a.t; base = now; t = a.t; }
