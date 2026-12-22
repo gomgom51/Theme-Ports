@@ -1,8 +1,8 @@
 // Petruța Marinescu, « DG », capitaine du port de Constanța : manteau rouge, grand col noir, le quai et les coques derrière elle.
 // Un visage de joueuse de poker (demande du propriétaire, 2026-12-22) : le regard droit et ouvert, les sourcils qui ne bougent guère, la
 // bouche close ; tout au plus, sur « Bine. », un coin de bouche qui monte d'un pixel (bouche 'bine').
-// Repris de ses références (2026-12-22) : front arrondi sous des cheveux châtains et lisses, visage presque de face ; la mâchoire et la
-// bouche sont celles du premier dessin, que le propriétaire préfère.
+// Repris de ses références (2026-12-22) : front arrondi sous des cheveux châtains et lisses, visage ovale presque de face ; la bouche
+// est celle du premier dessin à plat, que le propriétaire préfère.
 import { Pix } from '../../../web/js/ui/advisorkit.js';
 import { poly, blob, shape, flat, rect, disc, put, stroke, ribbon, bands, backdrop, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
@@ -34,7 +34,7 @@ export function petruta(st = {}) {
   stroke(p, [[52, 20, 0.6], [80, 17, 0.6]], '#e8e4d8'); for (const x of [66, 74]) stroke(p, [[x, 24, 0.5], [x - 12, 62, 0.5]], '#d8c088');
   rect(p, 71, 27, 77, 31, '#18202c'); rect(p, 72, 28, 76, 30, '#4a586a');
   rect(p, 0, 62, 80, 80, (x, y) => (y < 64 ? '#d0c4ac' : (y === 71) || (x + (y > 71 ? 8 : 0)) % 17 === 0 ? '#7c7464' : '#a89c86')); backdrop(p);
-  const C = [41, 32 + dy, 0], H = head({ ears: false, jaw: 0.82, chinW: 0.6, w: 0.97, low: 9.1, cx: 1.7, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.6 }, lips: 0.9,
+  const C = [41, 32 + dy, 0], H = head({ ears: false, jaw: 0.9, chinW: 0.6, w: 0.97, low: 9.8, cx: 1.7, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.6 }, lips: 0.9,
     chinY: -0.8 }, C, -0.15, 0.07, 0.02), P = H.P;
   // la masse des cheveux derrière la tête
   for (const q of [[[48, 13, 9], [56, 26, 8], [58, 42, 7.5], [59, 56, 6.6], [59, 66, 4]], [[36, 13, 9], [27, 26, 7], [25, 42, 6], [24, 56, 5], [24, 64, 3]]]) ribbon(p, D(q), HAIR, { dark: true });
