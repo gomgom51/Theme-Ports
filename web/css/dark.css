@@ -60,6 +60,7 @@
 .pact-track { --pb: #17342f; --pl: #2f6b50; }
 .pact-track.short { --pb: #37301f; --pl: #7c5d27; }
 .pact-track.broken { --pb: #3b262b; --pl: #83433f; }
+.pt-meter { background: rgba(255, 255, 255, 0.14); } /* le reste de la jauge */
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
 .hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
