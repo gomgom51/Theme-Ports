@@ -8408,7 +8408,7 @@ export default {
   "Vos navires qui la portent ont le tampon d'un pays sous embargo": "Your ships that carry it have an embargo stamp",
   "Ouverte à toutes les compagnies, au premier arrivé. Livraison : {0} à partir de la signature.": "Open to every company, first come first served. Delivery: {0} from signing.",
   "Environ 1 risque sur {0} d'être attaqué par des pirates": "About 1 in {0} risk of a pirate attack",
-  "Les pirates ({0}) l'attendent, à toute vitesse le même risque. Sur tout le voyage : {1} de risque d'attaque.": "Pirates ({0}) are waiting for it, the same risk at any speed. Over the whole trip: {1} risk of attack.",
+  "Les pirates ({0}) l'attendent : le risque est le même à n'importe quelle vitesse. Sur tout le voyage : {1} de risque d'attaque.": "Pirates ({0}) are waiting for it, the same risk at any speed. Over the whole trip: {1} risk of attack.",
   "Gardes à bord : {0} de chances de les repousser.": "Guards on board: {0} chance of driving them off.",
   "L'équipage a {0} de chances de les repousser ; avec des gardes armés ({1}), {2}.": "The crew has a {0} chance of driving them off; with armed guards ({1}), {2}.",
   "Protégé : au pire un pillage, ≈ {0}": "Protected: looting at worst, ≈ {0}",

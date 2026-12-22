@@ -33,7 +33,7 @@ export function jobReasons(state, ship, c, route, speed) {
   if (c.special.kind === 'convoy') {
     const R = convoyRisk(state, ship, c, route, speed), zone = jobZone(c);
     if (!R.now) return [];
-    const odds = `Les pirates (${zone.name}) l'attendent, à toute vitesse le même risque. Sur tout le voyage : ${pctOf(R.now.attack)} de risque d'attaque.`;
+    const odds = `Les pirates (${zone.name}) l'attendent : le risque est le même à n'importe quelle vitesse. Sur tout le voyage : ${pctOf(R.now.attack)} de risque d'attaque.`;
     const fight = ship.guardsNext ? `Gardes à bord : ${pctOf(R.now.repel)} de chances de les repousser.`
       : `L'équipage a ${pctOf(R.bare.repel)} de chances de les repousser ; avec des gardes armés (${money(R.price)}), ${pctOf(R.guarded.repel)}.`;
     return [
