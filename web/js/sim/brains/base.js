@@ -769,8 +769,10 @@ export class Expert {
   }
   // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × l'appétit pour le risque (R.odds) : à 1, ce que
   // dit l'étiquette « risqué » de la réunion (sim/pact.js risky) ; Lucía (×1,5) promet jusqu'à une fois et demie ce qu'elle a
-  // fait, Hector (×0,5) la moitié. Une réputation à tenir (85 et plus) : seulement le niveau qu'on a déjà.
+  // fait, Hector (×0,5) la moitié. Une réputation à tenir (PACT.holdFrom et plus) : seulement le niveau qu'on a déjà ; pas
+  // encore au premier (80 à 84), les points gagnés face à ceux qui manquent.
   headroom(kind, tier, s, odds = this.R.odds) {
+    if (kind === 'respect' && s.rep >= PACT.holdFrom && s.rep < PACT.hold[0]) return (s.repGain * odds) / (PACT.hold[tier] - s.rep);
     if (kind === 'respect' && s.rep >= PACT.holdFrom) return s.rep >= PACT.hold[tier] ? s.rep / PACT.hold[tier] : 0;
     const have = kind === 'profit' ? s.profit : kind === 'respect' ? s.repGain : kind === 'honours' ? s.won : Math.max(s.profit, s.cash);
     return (have * odds) / PACT.goal[kind][tier];

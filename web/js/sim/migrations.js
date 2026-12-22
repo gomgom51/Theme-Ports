@@ -301,6 +301,13 @@ function fillDefaults(state) {
   // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
   // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
   for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Promesses signées avant les objectifs relevés (2026-12-22, sim/pact.js PACT.goal) : jugées sur les termes d'alors,
+  // bénéfice 10 / 25 / 45 % et dividende 3 / 6 / 10 % des actifs, un navire de moins si elles sont rompues.
+  const before = { profit: [0.1, 0.25, 0.45], dividend: [0.03, 0.06, 0.1] };
+  for (const c of state.companies) {
+    const P = c.pact;
+    P.deal ??= P.kind ? { ask: (before[P.kind] || (P.hold ? PACT.hold : PACT.goal[P.kind]))[P.tier], miss: 1 } : null;
+  }
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);
