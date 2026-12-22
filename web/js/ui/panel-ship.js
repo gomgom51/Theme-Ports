@@ -98,6 +98,7 @@ import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW, holdSerious } from '.
 import { yardSpecialty, holdingDefects } from '../sim/defects.js';
 import { DEFECT } from '../data/defects.js';
 import { logbookEl, openLogbook, defectTotalsEl } from './logbook.js';
+import { shipRecap } from './recap.js';
 import { pumpEl, openPump } from './pump.js';
 import { onOrders, canLine, canCaptain, lineWhy, captainWhy } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
@@ -1930,6 +1931,7 @@ function logTab(app, ship) {
   const tot = (hrs.laden || 0) + (hrs.ballast || 0) + (hrs.port || 0) + (hrs.laidup || 0);
   const T = SHIP_TYPES[ship.type];
   return h('div', [
+    shipRecap(app, ship),
     h('div.ship-stats', [
       stat('Recettes', money(ship.earned)),
       stat('Dépenses', money(ship.spent)),

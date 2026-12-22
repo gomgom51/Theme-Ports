@@ -56,6 +56,8 @@ import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
 import { listingWear, listingLogbook, listingRepairs } from './logbook.js';
+import { monthRecap } from './recap.js';
+import { periodOf } from '../sim/periods.js';
 import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
 import { adviseShips, adviceRibbon } from './firstgame.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
@@ -954,15 +956,19 @@ function resultsTab(app) {
     class: view === k ? 'active' : '', 'aria-pressed': view === k ? 'true' : 'false', onclick: () => { app.form.resultsView = k; app.refresh(); },
   }, label)));
   if (view === 'navires') return h('div', [seg, shipResults(app)]);
-  const rows = Object.entries(BOOK_LABELS).filter(([k]) => c.total[k] || c.month[k] || c.lastMonth[k]);
+  // Par mois ou par an : les mêmes trois colonnes, un seul des deux à la fois.
+  const byYear = app.form.resultsBy === 'an' && !!c.marks, Y = byYear ? periodOf(app.state, c, c.marks.y).book : null;
+  const cols = byYear ? [['Cette année', Y], ['L\'an dernier', c.marks.y.prev?.book || {}], ['Depuis le début', c.total]] : [['Ce mois', c.month], ['Mois dernier', c.lastMonth], ['Depuis le début', c.total]];
+  const rows = Object.entries(BOOK_LABELS).filter(([k]) => cols.some(([, b]) => b[k]));
   const cell = (v) => h('td', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted' }, v ? money(v, true) : '—');
   return h('div', [
-    seg,
+    seg, monthRecap(c),
+    c.marks ? h('div.chips', [['mois', 'Par mois'], ['an', 'Par année']].map(([k, label]) => h('button.chip', { class: (k === 'an') === byYear ? 'active' : '', onclick: () => { app.form.resultsBy = k; app.refresh(); } }, label))) : null,
     h('table.table', [
-      h('thead', h('tr', [h('th', ''), h('th', 'Ce mois'), h('th', 'Mois dernier'), h('th', 'Depuis le début')])),
+      h('thead', h('tr', [h('th', ''), ...cols.map(([t]) => h('th', t))])),
       h('tbody', [
-        ...rows.map(([k, label]) => h('tr', [h('td', label), cell(c.month[k]), cell(c.lastMonth[k]), cell(c.total[k])])),
-        h('tr.total', [h('td', 'Résultat'), cell(bookTotal(c.month)), cell(bookTotal(c.lastMonth)), cell(bookTotal(c.total))]),
+        ...rows.map(([k, label]) => h('tr', [h('td', label), ...cols.map(([, b]) => cell(b[k]))])),
+        h('tr.total', [h('td', 'Résultat'), ...cols.map(([, b]) => cell(bookTotal(b)))]),
       ]),
     ]),
     taxLine(app.state, c),

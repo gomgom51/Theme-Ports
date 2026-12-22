@@ -111,7 +111,7 @@ trust, its change over the quarter, reliability vs the market, the shipper with 
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
 (`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
-virtue columns. The monthly letter of January, April, July and October links to it (« Le rapport du trimestre » → Office → Compagnie). The
+virtue columns. `vWhy` is the cause going the same way as the change (the quarterly letter's line). The letters of April, July and October link to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources

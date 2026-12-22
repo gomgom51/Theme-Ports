@@ -2151,7 +2151,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .letter-icon { flex: none; width: 26px; font-size: 21px; line-height: 1; text-align: center; }
 .letter-what { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .letter-what b { font-weight: 600; }
-.letter-what span { font-size: 13px; color: var(--ink-2); }
+.letter-what > span { font-size: 13px; color: var(--ink-2); }
 .letter-val { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .letter-val small { font-size: 14px; }
 .letter-tip { padding-top: 10px; }

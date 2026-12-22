@@ -1,7 +1,8 @@
-# 18 · The first game and the monthly letter
+# 18 · The first game, the letters and the short summaries
 
 Files: `ui/firstgame.js` (what is open, what Petruța advises), `ui/guide.js` (the moments, their words), `ui/calm.js` (the
-one cream card at the top left), `sim/letter.js` and `ui/letter.js` (the monthly letter), `ui/payment.js` (trust on the
+one cream card at the top left), `sim/letter.js`, `sim/periods.js`, `ui/letter.js` and `ui/recap.js` (the letters and the short
+summaries), `ui/payment.js` (trust on the
 collection window), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
 2026-12-22 (« Build all eight moments »): https://claude.ai/artifact/NvpmMMaQc9LxLuVs34MngE
 
@@ -64,7 +65,7 @@ until it is done and rings its button in gold (`.guide-target`, stable markers `
 The owner, 2026-12-22: « your approach on how to summerize what happened on the first month. Just focusing on the important
 parts. really good. we need more of that in the game. »
 
-On the first of the month `monthly` (`sim/game.js`) pushes one note `month` per human company with `letter` = `monthLetter`:
+On the first of the month `monthly` (`sim/game.js`) pushes one note `month` per human company with `letter` = `closeLetter`:
 the month's result, then the `LETTER.rows` (2) facts that weighed most, and nothing else. It replaces four messages (the two
 scores' summary `standing`, the `tax` toast, the `trustReport` toast, the advisor's monthly-tip box). A month with no
 delivery, no result and no fact sends nothing.
@@ -73,6 +74,7 @@ delivery, no result and no fact sends nothing.
 |---|---|---|
 | trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause | points moved, × 1.5 when falling |
 | a cost | `LETTER.cost` (12 %) of the month's income or more and `LETTER.costUsual` (1.6 ×) its average; fines, damage and buyouts always | 2 to 12 |
+| goods bought and not sold yet, or an older stock sold | the change is `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least | 11 |
 | payments to collect | over 10 % of the month's income | 6 |
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
 | tax | taken this month | 2 |
@@ -80,8 +82,35 @@ delivery, no result and no fact sends nothing.
 `ui/letter.js` shows it at the top left with the advisor's face, the monthly tip and « Montrez-moi »; the first line's hover
 lists the accounts, « Tous les comptes » opens the office, « Le rapport du trimestre » the quarterly report in January,
 April, July and October. Time keeps running and it closes by itself after `SHOWN_MS` (14 s, the mouse keeps it); the first
-letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettre du mois »
-turns it off (`state.settings.noLetter`).
+letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »
+turns the letters and « Where you left off » off (`state.settings.noLetter`).
+
+## The quarter, the year and the other summaries
+
+The owner, 2026-12-22: « A quaterly maybe? », then his pick « Add all five » on the samples
+(https://claude.ai/artifact/MRDr6XB8LQEsFx1nZjhGTU). One letter a month, never two: on 1 April, 1 July and 1 October the letter
+covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the other months stay as above.
+
+| Summary | Where | What it says |
+|---|---|---|
+| Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
+| Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
+| « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts |
+| A ship's year | top of its Journal de bord (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
+| The month in words | top of Office → Résultats (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
+
+- **How a period is counted.** The books only know this month, last month and the total. `company.marks` keeps the totals on the
+  1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books, deliveries, unsold goods at the price paid and one
+  short record per ship; a period is today minus its mark (`periodOf`). `p` keeps last year's ship records, so a ship's logbook
+  still says something in January (`PERIOD.young`). Humans only; about 3 kB in a save.
+- **A save from before** gets its marks on its first 1st of the month: it keeps monthly letters until a mark is old enough
+  (`PERIOD.quarter` 80 days, `PERIOD.year` 330).
+- **The big cost** is the largest of the costs the letters talk about (repairs, fines and damage, interest, large fleet,
+  shareholders, ports, warehouse, buyouts), from `LETTER.spanCost` (5 %) of what came in and went out. Fuel, crews, upkeep and taxes
+  follow the voyages and stay on hover: the line never claims to be the biggest cost of all.
+- **A ship's result** counts the goods on board at the price paid. A ship taken over with a rival company waits for the next
+  mark: its record started with another owner.
+- **Virtue's cause** in the quarter is the heaviest one going the same way as the change (`vWhy` in `state.trustReport`).
 
 ## Rule for tiles and summaries
 

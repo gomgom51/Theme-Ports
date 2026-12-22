@@ -5,7 +5,8 @@ Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, 
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
 UI Office → Finances (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
 (Office → Results → By ship: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
-loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale).
+loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Results → Company opens on
+the last month in words, then the accounts by month or by year (« Par mois », « Par année »: `sim/periods.js`, [18](18-first-game.md)).
 
 ## Books (`BOOK_LABELS`)
 

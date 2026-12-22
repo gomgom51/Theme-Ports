@@ -1,39 +1,31 @@
 // La lettre du mois (choix du propriétaire, 2026-12-22) : une carte en haut à gauche, le 1er, sans arrêter le temps. Le
-// résultat du mois, les deux choses qui ont le plus compté (sim/letter.js), et le conseil du mois de votre conseiller avec
-// « Montrez-moi ». Tout le reste est au Bureau. Elle remplace les mots du 1er (bilan des deux notes, impôt, rapport du
-// trimestre) et la boîte du conseil du mois : une seule carte au lieu de quatre. ☰ → Partie → « Lettre du mois » la coupe.
-import { shipsOf, BOOK_LABELS } from '../sim/core.js';
-import { listingOpen } from '../sim/actions.js';
-import { h, money, setFold } from './dom.js';
+// résultat, ce qui a le plus compté (sim/letter.js), et le conseil du mois de votre conseiller avec « Montrez-moi ». Tout le
+// reste est au Bureau. Elle remplace les mots du 1er (bilan des deux notes, impôt, rapport du trimestre) et la boîte du
+// conseil du mois : une seule carte au lieu de quatre. Le 1er avril, juillet et octobre elle couvre le trimestre, le 1er
+// janvier l'année. Au chargement d'une partie, la même carte dit « Là où vous en étiez » (leftOff).
+// ☰ → Partie → « Lettres et résumés » les coupe.
+import { shipsOf, portName, hasCargo, BOOK_LABELS } from '../sim/core.js';
+import { listingOpen, contractBlock } from '../sim/actions.js';
+import { waitsForOrders } from '../sim/orders.js';
+import { paymentBase } from '../sim/payments.js';
+import { advisorRoute } from '../sim/advisors.js';
+import { h, money, date, setFold } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
 import { guideFace, showMe } from './advisors.js';
+import { computeAlerts } from './alerts.js';
 import { firstGame } from './firstgame.js';
+import { MONTH, factRow, letterRow, deliveries } from './recap.js';
 
 const SHOWN_MS = 14000; // elle se range seule ; la souris dessus la garde (la première d'une première partie attend)
-const MONTH = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
-const COST = {
-  rachats: ['🤝', 'Un rachat de compagnie'], reparations: ['🔧', 'Réparations, plus que d\'habitude'], sinistres: ['⚠️', 'Amendes et dégâts'],
-  interets: ['🏦', 'Les intérêts de la banque pèsent'], siege: ['💼', 'Les frais de grande flotte pèsent'], actionnaires: ['💼', 'La part de vos actionnaires'],
-  entrepot: ['📦', 'L\'entrepôt coûte cher'], ports: ['⚓', 'Ports et canaux, plus que d\'habitude'],
-};
-const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
-const row = (icon, text, sub, val, tone, title) => h('div.letter-row', { title: title || null }, [h('span.letter-icon', { 'aria-hidden': 'true' }, icon), h('span.letter-what', [h('b', text), sub ? h('span', sub) : null]), h('b.letter-val', { class: tone }, val)]);
-
-function factRow(f) {
-  if (f.k === 'confidence') return row('🤝', f.delta > 0 ? 'La confiance monte' : 'La confiance baisse', f.why, [String(f.now), ' ', h('small', `(${signed(f.delta)})`)], f.delta > 0 ? 'pos' : 'neg', 'La confiance : peut-on compter sur vous ? Elle ouvre les contrats et baisse le prix du crédit.');
-  if (f.k === 'virtue') return row('💚', f.delta > 0 ? 'La vertu monte' : 'La vertu baisse', f.why, [String(f.now), ' ', h('small', `(${signed(f.delta)})`)], f.delta > 0 ? 'pos' : 'neg', 'La vertu : votre nom dans la presse. Certains chargeurs paient mieux un nom propre.');
-  if (f.k === 'rank') return row(f.now < f.was ? '📈' : '📉', f.now < f.was ? 'Vous montez au classement' : 'Vous reculez au classement', null, `${f.was} → ${f.now}`, f.now < f.was ? 'pos' : 'neg');
-  if (f.k === 'due') return row('💰', 'Paiements à encaisser', 'dans Flotte', `+${money(f.amount)}`, 'pos', 'Livré, mais pas encore encaissé : le résultat du mois ne le compte pas.');
-  if (f.k === 'tax') return row('🏛', 'Impôts du mois', null, `−${money(f.amount)}`, '', f.how);
-  const [icon, text] = COST[f.book];
-  return row(icon, text, null, `−${money(f.amount)}`, 'neg');
-}
-// Les postes du mois, pour le survol de la première ligne.
+const LONG_MS = 24000;  // le trimestre et l'année ont plus de lignes
+const QUARTER = ['Janvier à mars', 'Avril à juin', 'Juillet à septembre', 'Octobre à décembre'];
+// Les postes de la période, pour le survol de la première ligne.
 const bookLines = (B) => Object.entries(BOOK_LABELS).filter(([k]) => Math.abs(B[k] || 0) >= 1000).sort((a, b) => Math.abs(B[b[0]]) - Math.abs(B[a[0]])).slice(0, 6).map(([k, label]) => `${label} : ${money(B[k], true)}`).join('\n');
 
 const waiting = new Map(); // compagnie → sa lettre pas encore lue (plusieurs joueurs : chacun lit la sienne à son tour)
-let open = null; // { t, company }
-export function resetLetters() { waiting.clear(); open = null; hideCalm('letter'); }
+let open = null; // { company, at, first, ms }
+let back = null; // « Là où vous en étiez », pas encore rangée : { company, at }
+export function resetLetters() { waiting.clear(); open = back = null; hideCalm('letter'); }
 // n : la note du mois ; tip : le conseil du mois du conseiller (note « advisor » du même jour), ou null.
 export function monthNote(app, n, tip) {
   if (app.state.settings.noLetter) return;
@@ -46,37 +38,78 @@ function firstAdvice(app, c) {
   return shipsOf(state, c.id).length === 1 && c.cash > cheap * 1.3 ? { text: `Il vous reste ${money(c.cash)}. Un deuxième navire rapporterait à son tour.`, go: 'broker', label: 'Voir les navires' } : null;
 }
 
+// La première ligne : le résultat, les livraisons, et (trimestre, année) la comparaison avec la période d'avant.
+function resultRow(c, L) {
+  const ok = L.result >= 0, year = L.span === 'year', gap = L.was == null ? null : L.result - L.was;
+  const title = L.span === 'month' ? (ok ? 'Bénéfice du mois' : 'Perte du mois') : year ? (ok ? 'Bénéfice de l\'année' : 'Perte de l\'année') : ok ? 'Bénéfice du trimestre' : 'Perte du trimestre';
+  const more = L.span === 'month' ? null : L.stock >= 0.25 * Math.abs(L.result) && L.stock >= 100000 ? `et ${money(L.stock)} de marchandises à revendre`
+    : -L.stock >= 0.25 * Math.abs(L.result) && -L.stock >= 100000 ? `dont ${money(-L.stock)} de marchandises payées plus tôt`
+    : gap == null ? null : year ? (gap >= 0 ? `${money(gap)} de plus que l'année d'avant` : `${money(-gap)} de moins que l'année d'avant`) : gap >= 0 ? `${money(gap)} de plus que le trimestre d'avant` : `${money(-gap)} de moins que le trimestre d'avant`;
+  return letterRow('💰', title, more ? [h('span', deliveries(L.runs)), ', ', h('span', more)] : deliveries(L.runs), money(L.result, true), ok ? 'pos' : 'neg', bookLines(L.span === 'month' ? c.lastMonth : L.book));
+}
+// Le conseil de l'année : le navire qui a perdu de l'argent, et son inspection si elle approche.
+const loserTip = (x) => ({ text: [h('span', `Le ${x.name} a perdu ${money(x.lost)} dans l'année.`), ' ', h('span', x.survey ? `Son inspection tombe le ${date(x.survey, true)} : vendez-le avant, ou remettez-le en état.` : 'Remettez-le en état, changez-le de route ou vendez-le.')], go: `ship:${x.ship}` });
+
 function show(app, c, L) {
   const G = firstGame(app), first = !!G && !G.letters, close = () => { if (G) G.letters = (G.letters || 0) + 1; waiting.delete(c.id); open = null; hideCalm('letter'); };
-  const tip = (first && firstAdvice(app, c)) || L.tip;
-  const id = c.advisor?.id || 'petruta';
-  const ok = L.result >= 0;
+  const tip = (first && firstAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
+  const link = first ? { label: 'Plus tard', on: close } : L.span === 'year' ? { label: 'Toute l\'année', kind: 'link', on: () => { close(); app.form.resultsBy = 'an'; app.open('office', null, 'resultats'); } }
+    : { label: L.quarter ? 'Le rapport du trimestre' : 'Tous les comptes', kind: 'link', on: () => { close(); if (L.quarter) setFold('rapport-trimestre', true); app.open('office', null, L.quarter ? 'compagnie' : 'resultats'); } };
   showCalm('letter', `letter|${c.id}|${L.t}`, {
-    big: true, face: guideFace(id, 176), onclose: close,
-    title: first ? 'Votre premier mois' : [h('span', MONTH[L.month]), ` ${L.year}`],
+    big: true, face: guideFace(c.advisor?.id || 'petruta', 176), onclose: close,
+    title: first ? 'Votre premier mois' : L.span === 'year' ? `L'année ${L.year}` : [h('span', L.span === 'quarter' ? QUARTER[Math.floor(L.month / 3)] : MONTH[L.month]), ` ${L.year}`],
     body: [
-      h('div.letter-rows', [
-        row('💰', ok ? 'Bénéfice du mois' : 'Perte du mois', L.runs === 0 ? 'aucune livraison' : L.runs === 1 ? '1 livraison' : `${L.runs} livraisons`, money(L.result, true), ok ? 'pos' : 'neg', bookLines(c.lastMonth)),
-        ...L.facts.map(factRow),
-      ]),
+      h('div.letter-rows', [resultRow(c, L), ...L.facts.map((f) => factRow(f, L.span))]),
       tip ? h('p.letter-tip', tip.text) : null,
     ],
-    buttons: [
-      tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null,
-      first ? { label: 'Plus tard', on: close } : { label: L.quarter ? 'Le rapport du trimestre' : 'Tous les comptes', kind: 'link', on: () => { close(); if (L.quarter) setFold('rapport-trimestre', true); app.open('office', null, L.quarter ? 'compagnie' : 'resultats'); } },
-    ].filter(Boolean),
+    buttons: [tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null, link].filter(Boolean),
   });
   if (first) app.speed = 0; // la toute première attend d'être lue
-  open = { company: c.id, at: performance.now(), first };
+  open = { company: c.id, at: performance.now(), first, ms: L.span === 'month' ? SHOWN_MS : LONG_MS };
+}
+
+// ---------- « Là où vous en étiez », au chargement d'une partie ----------
+// Ce qui attend le joueur (navires sans ordres, paiements, alertes pressantes) et l'étape où il en était avec son
+// conseiller. Pas pendant une première partie guidée : Petruța y parle déjà.
+export function leftOff(app) {
+  const { state } = app;
+  back = state.settings.noLetter || state.over || firstGame(app) ? null : { company: app.company().id, at: null };
+}
+function showBack(app, c) {
+  const { state } = app, close = () => { back = null; hideCalm('letter'); };
+  const idle = shipsOf(state, c.id).filter(waitsForOrders), one = idle.length === 1 ? idle[0] : null, empty = one && !hasCargo(one);
+  const offers = empty ? state.contracts.filter((k) => k.from === one.port && k.takenBy === null && !contractBlock(state, app.ctx, one, k)).length : 0;
+  const due = state.payments.filter((p) => p.company === c.id).reduce((a, p) => a + paymentBase(p), 0), urgent = computeAlerts(state, app.ctx, c.id).filter((a) => a.level === 0).length;
+  const route = c.advisor ? advisorRoute(state, c) : null, step = route?.stages[route.at];
+  const rows = [
+    one ? letterRow('⚓', `Le ${one.name} attend vos ordres`, empty ? `à ${portName(one.port)}, cales vides` : `à ${portName(one.port)}, chargé`, offers ? (offers > 1 ? `${offers} contrats` : '1 contrat') : null) : null,
+    idle.length > 1 ? letterRow('⚓', `${idle.length} navires attendent vos ordres`, idle.slice(0, 4).map((s) => s.name).join(', ') + (idle.length > 4 ? '…' : '')) : null,
+    due ? factRow({ k: 'due', amount: due }) : null,
+    urgent ? letterRow('⚠️', urgent > 1 ? `${urgent} alertes pressantes` : '1 alerte pressante', 'dans les notifications importantes') : null,
+    step ? letterRow('🧭', `Votre étape : ${step.name}`, route.prog) : null,
+  ].filter(Boolean);
+  if (!rows.length) { back = null; return; }
+  const go = idle.length ? { label: `Ouvrir le ${idle[0].name}`, kind: 'primary', on: () => { close(); app.open('ship', idle[0].id); app.focusShip(idle[0].id); } } : due ? { label: 'Ouvrir la flotte', kind: 'primary', on: () => { close(); app.open('fleet'); } }
+    : route?.go ? { label: 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, route.go); } } : null;
+  showCalm('letter', `back|${c.id}|${state.t}`, { big: true, face: guideFace(c.advisor?.id || 'petruta', 176), onclose: close, title: 'Là où vous en étiez', body: h('div.letter-rows', rows), buttons: [go, { label: 'Plus tard', on: close }].filter(Boolean) });
 }
 
 // À chaque image : la lettre de la compagnie aux commandes, quand rien d'autre ne parle ; elle se range seule.
 export function letterTick(app) {
   if (app.mode !== 'game') return;
   const c = app.company(), L = c && waiting.get(c.id);
-  if (document.querySelector('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length) { if (open) { hideCalm('letter'); open.at += 16; } return; }
+  if (document.querySelector('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length) { if (open || back) { hideCalm('letter'); if (open) open.at += 16; } return; }
+  // Au chargement, le temps est arrêté : la carte reste, puis se range quand le temps a repris un moment.
+  if (back && (L || back.company !== c?.id || app.ui.panel)) { // une lettre l'attend, ou le joueur a déjà ouvert quelque chose
+    back = null; hideCalm('letter');
+  }
+  if (back) {
+    if (!calmKey()?.startsWith('back')) showBack(app, c);
+    if (back && (!app.speed || calmHover())) back.at = null; else if (back) { back.at ??= performance.now(); if (performance.now() - back.at > SHOWN_MS) { back = null; hideCalm('letter'); } }
+    return;
+  }
   if (!L) { if (open) { open = null; hideCalm('letter'); } return; }
   if (!open || open.company !== c.id || !calmKey()?.startsWith('letter')) { const at = open?.company === c.id ? open.at : null; show(app, c, L); if (at) open.at = at; return; }
-  if (!open.first && calmHover()) open.at = performance.now() - SHOWN_MS / 2;
-  if (!open.first && performance.now() - open.at > SHOWN_MS) { waiting.delete(c.id); open = null; hideCalm('letter'); }
+  if (!open.first && calmHover()) open.at = performance.now() - open.ms / 2;
+  if (!open.first && performance.now() - open.at > open.ms) { waiting.delete(c.id); open = null; hideCalm('letter'); }
 }

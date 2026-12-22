@@ -510,6 +510,10 @@ cost on this trip (« Avaries sur ce trajet : +0,4 j de mer, +13 t de carburant 
 Voyage tab shows the real speed with the ordered one under it. The gauge forgot the lost knots until v0.061 and
 promised an arrival the ship could not make.
 
+**A ship's year** (owner's pick 2026-12-22, « Add all five »): the Journal de bord tab opens on what the ship earned this
+year, how much it sailed laden, what held it back and its serious defects (`shipRecap` in `ui/recap.js`, [18](18-first-game.md)),
+then the list of events as before.
+
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"); its hover gives the logbook counts and

@@ -15,7 +15,8 @@ import {
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
-import { monthLetter } from './letter.js';
+import { closeLetter } from './letter.js';
+import { newMarks } from './periods.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { closenessMonthly } from './closeness.js';
@@ -150,7 +151,7 @@ export function newGame(opts, ctx) {
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {} },
-      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [],
+      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [], marks: null, lastLetter: null,
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
@@ -158,6 +159,7 @@ export function newGame(opts, ctx) {
     });
   });
   for (const c of state.companies) c.pact = newPact(state, c); // pacte des actionnaires (sim/pact.js) : la charte de l'an 1
+  for (const c of state.companies) if (c.human) c.marks = newMarks(state, c); // le début du premier trimestre et de la première année (sim/periods.js)
   for (let d = 0; d < 3; d++) eco.dailyMarketUpdate(state, rng);
   eco.refreshContracts(state, ctx, rng, true);
   // Dans chaque port d'attache, quelques contrats à la portée des petits navires du départ.
@@ -1158,8 +1160,8 @@ function monthly(state, notes) {
     // La lettre du mois (sim/letter.js) : le résultat et ce qui a compté, à la place d'un mot par sujet.
     const runs = Math.max(0, (company.delivered || 0) - (company.deliveredMark || 0));
     company.deliveredMark = company.delivered || 0;
-    const letter = company.human && notes && state.t > 0 ? monthLetter(state, company, { runs, tax }) : null;
-    if (letter && (letter.runs || letter.result || letter.facts.length)) notes.push({ kind: 'month', company: company.id, letter }); // un mois où rien ne s'est passé ne fait pas de lettre
+    const letter = closeLetter(state, company, { runs, tax });
+    if (letter && notes) notes.push({ kind: 'month', company: company.id, letter });
   }
 }
 

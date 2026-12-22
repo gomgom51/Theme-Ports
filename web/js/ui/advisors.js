@@ -68,7 +68,7 @@ export const ADVISOR_INFO = {
 };
 // Noms propres intraduisibles, même dans une phrase (« Votre conseillère : Grace Hautecœur »).
 registerNames(Object.values(ADVISOR_INFO).flatMap((i) => [i.name, i.first]));
-const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
+export const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
 const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon);
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({

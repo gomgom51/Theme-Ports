@@ -74,7 +74,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   never dropped), one button; exact figures on hover. An offer that is closed says in one line what is missing and how much, and
   if playing opens it, a gauge and how. A summary says the result, the two or three things that weighed most, the next step, and
   nothing else ([mechanics 18](mechanics/18-first-game.md)). Done: contracts, opportunities, used and new ships, trade, equipment (his
-  pick « Build all five »). Ask the owner on samples before changing another family of cards.
+  pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
+  lines from `ui/recap.js`). Ask the owner on samples before changing another family of cards.
 - Guided first game (`web/js/ui/guide.js`): its cards ring real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.

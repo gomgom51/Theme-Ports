@@ -19,7 +19,7 @@ import { AudioManager } from './ui/audio.js';
 import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
-import { letterTick, monthNote, resetLetters } from './ui/letter.js';
+import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
 import { adoptGuide, quietNote } from './ui/firstgame.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
@@ -1591,11 +1591,12 @@ app.loadSlot = (slot) => {
   const state = loadGame(slot);
   if (!state) { toast('Impossible de charger cette sauvegarde.', { kind: 'bad' }); return; }
   enterGame(state);
+  leftOff(app); // « Là où vous en étiez » (ui/letter.js)
   toast(`Partie chargée : ${formatDate(state.t)}.`, { timeout: 3000 });
 };
 
 app.importSave = async () => {
-  try { enterGame(await importFile()); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
+  try { enterGame(await importFile()); leftOff(app); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
 };
 
 app.toTitle = () => {

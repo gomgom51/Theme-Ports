@@ -120,7 +120,7 @@ function panes(app, act) {
       // Issues définitives : ni sauvegarde manuelle ni export, et on dit pourquoi.
       st.hardcore ? h('div.small.muted', 'Issues définitives : la partie s\'enregistre seule dès que quelque chose arrive, sans autre sauvegarde ni export.') : null,
       choice('Pause auto', YES_NO, () => !!st.autoPause, (v) => { st.autoPause = v; }),
-      choice('Lettre du mois', YES_NO, () => !st.noLetter, (v) => { st.noLetter = !v; }),
+      choice('Lettres et résumés', YES_NO, () => !st.noLetter, (v) => { st.noLetter = !v; }),
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
     affichage: [
