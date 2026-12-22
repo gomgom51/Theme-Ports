@@ -37,7 +37,7 @@ export function petruta(st = {}) {
   const C = [41, 32 + dy, 0], H = head({ ears: false, jaw: 0.9, chinW: 0.6, w: 0.97, low: 9.8, cx: 1.7, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.6 }, lips: 0.9,
     chinY: -0.8 }, C, -0.15, 0.07, 0.02), P = H.P;
   // la masse des cheveux derrière la tête
-  for (const q of [[[48, 13, 9], [56, 26, 8], [58, 42, 7.5], [59, 56, 6.6], [59, 66, 4]], [[36, 13, 9], [27, 26, 7], [25, 42, 6], [24, 56, 5], [24, 64, 3]]]) ribbon(p, D(q), HAIR, { dark: true });
+  for (const q of [[[48, 13, 9], [55, 26, 8], [56, 42, 7.5], [57.6, 56, 6.6], [58, 66, 4]], [[36, 13, 9], [27, 26, 7], [25, 42, 6], [24, 56, 5], [24, 64, 3]]]) ribbon(p, D(q), HAIR, { dark: true });
   const R = celPaint(p, [{ sdf: H.sdf }, { sdf: torso([[42, 46, -6], [42, 64, -9], 6, 7], [42, 84, -10, 31, 24, 13], 6) }], [{ ramp: SK, lo: 0.4, hi: 0.985 }, {
     ramp: CO, lo: 0.4, hi: 0.95 }], { castFrom: 1 });
   // sous les yeux, pas de tache claire : la joue reste d'un seul ton
@@ -61,9 +61,9 @@ export function petruta(st = {}) {
   put(p, nx - 5, ny - 8, NOSE, { h: SK[3], s: SK[1], k: SK[1], K: '#9a5444' });
   const [mx, my] = P(-0.2, 10.4, 13.4).map(Math.round);
   put(p, mx - 5, my - 2, MOUTH[st.mouth || 'rest'], { K: '#8a3e38', U: '#cc7a6c', L: '#de9080', D: '#4a1620', G: '#b04c52' });
-  // cheveux lissés vers l'arrière, raie sur le côté, qui tombent droit devant les épaules
+  // cheveux lissés vers l'arrière, raie sur le côté, qui tombent droit devant les épaules ; ils couvrent le côté du front et longent la joue
   const t = [47, 9.6];
-  ribbon(p, D([[t[0] - 1, t[1], 2.6], [54, 11, 4.8], [60.2, 18.4, 4.8], [62, 30, 4.6], [61, 43, 5], [61.4, 54, 5.2], [60, 63, 4.4], [56, 70, 1.4]]), HAIR, { shine: [[0.3, 0.07, 0, 0.45], [0.7, 0.07, 0.1, 0.35]],
+  ribbon(p, D([[t[0] - 1, t[1], 2.6], [53, 12, 5.4], [57.4, 20, 6], [58, 30, 5.4], [57.4, 42, 5.4], [59.4, 54, 5.6], [58.6, 63, 4.6], [55, 70, 1.4]]), HAIR, { ring: true, shine: [[0.3, 0.07, 0, 0.45], [0.7, 0.07, 0.1, 0.35]],
     lines: [[-0.2, 0.25, 0.95], [0.35, 0.4, 0.97]] });
   ribbon(p, D([[t[0] + 1, t[1], 2.6], [38.4, 9.6, 5.4], [30, 14.2, 5.4], [24.9, 23, 4.7], [23.6, 35, 4.2], [22.6, 48, 4.4], [23.6, 59, 4], [27.6, 66.6, 1.2]]), HAIR, {
     shine: [[0.2, 0.1, -0.1, 0.45], [0.6, 0.07, 0, 0.4]], lines: [[0.1, 0.2, 0.95], [-0.45, 0.3, 0.9]] });
