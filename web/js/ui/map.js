@@ -25,6 +25,7 @@ import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
 import { buildWaters } from './mapwaters.js';
 import { SEAS, drawSeaNames, placeZoneFlags, freeSpot } from './mapnames.js';
 import { drawRoute } from './maproutes.js';
+import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
 import { stepStorm } from '../sim/events.js';
 import { hasCargo } from '../sim/core.js';
@@ -148,6 +149,13 @@ export class MapView {
     const key = ids ? ids.join(',') + '|' : '';
     if (key === this.matchKey) return;
     this.matchKey = key; this.matchPorts = ids ? new Set(ids) : null; this.dirty = true;
+  }
+
+  // Les contrats que peut prendre le navire à quai dont l'onglet Contrats est ouvert (ui/mapoffers.js), ou null. La partie
+  // visible de la carte se cale sur eux quand l'onglet s'ouvre (fit).
+  setOffers(offers, fit = false) {
+    this.offers = offers;
+    if (offers && fit) fitOffers(this, offers);
   }
 
   resize() {
@@ -348,6 +356,8 @@ export class MapView {
   tap(x, y) {
     this.lastTap = null; // ce que le clic a touché (le double clic s'en sert)
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
+    const offer = offerAt(this.offers, x, y);
+    if (offer) { this.handlers.onOffer?.(offer.id); return; }
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
     for (const s of this.shipScreenPos || []) {
@@ -723,9 +733,10 @@ export class MapView {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
     if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
-    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.names, 0, 0); g.restore(); };
+    const offers = this.offers; // les contrats d'un navire à quai : le reste de la carte pâlit
+    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (offers) g.globalAlpha = FADE.names; g.drawImage(this.names, 0, 0); g.restore(); };
     if (!state) { names(); return; }
-    drawWaves(this, g); // vagues d'ambiance, sous tout le reste
+    if (offers) fadeMap(this, g); else drawWaves(this, g); // vagues d'ambiance, sous tout le reste
     const { scale } = this.view;
     const ui = this.ui || {};
     const late = []; // dessiné après les noms des ports : navire choisi, pastilles
@@ -834,7 +845,7 @@ export class MapView {
 
       // Routes des navires du joueur actif, et du navire choisi (ui/maproutes.js) ; la nuit, redessinées plus claires.
       const active = ui.activeCompany, sailing = [];
-      for (const ship of state.ships) {
+      for (const ship of offers ? [] : state.ships) {
         if (ship.status !== 'sea') continue;
         const selected = ship.id === ui.selectedShip;
         if (ship.owner !== active && !selected) continue;
@@ -875,7 +886,9 @@ export class MapView {
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
           if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
+          if (offers) g.globalAlpha = FADE.ships;
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
+          g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
@@ -889,7 +902,11 @@ export class MapView {
       }
     });
     names();
-    this.drawTagBadges(g, state, ui.activeCompany, now);
+    if (offers) {
+      drawOffers(this, g, offers, SANS);
+      const [x, y] = this.toScreen(PORTS[offers.from].lon, PORTS[offers.from].lat);
+      this.nameFlag(g, x, y - 9 * mapSize().ui, offers.ship.name, state.companies[offers.ship.owner].color);
+    } else this.drawTagBadges(g, state, ui.activeCompany, now);
     for (const f of late) f();
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
@@ -1395,7 +1412,7 @@ export class MapView {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b ? 'var(--cursor-click)' : '';
+    this.over.style.cursor = b || offerAt(this.offers, x, y) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
   }

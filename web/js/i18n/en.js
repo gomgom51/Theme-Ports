@@ -1143,6 +1143,8 @@ export default {
   "déc.": "Dec",
   "paie rubis sur l'ongle": "pays on the nail",
   "paie souvent en retard": "often pays late",
+  "en retard": "late",
+  "embargo": "embargo",
   "conteste volontiers les factures": "readily disputes invoices",
   "finances fragiles": "shaky finances",
   "Barbelés et lances à eau": "Razor wire and water cannons",

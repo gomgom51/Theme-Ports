@@ -1,14 +1,14 @@
-// La route de vos navires en mer (choix du propriétaire, 2026-12-22 : des flèches qui avancent vers le port, plus petites
-// que la première maquette) : à vos couleurs sur un liseré crème léger de jour ; la nuit, plus claires et lumineuses.
+// La route de vos navires en mer (choix du propriétaire, 2026-12-22 : de toutes petites flèches qui avancent vers le
+// port) : à vos couleurs sur un liseré crème léger de jour ; la nuit, plus claires et lumineuses.
 import { pointAlong } from '../sim/routing.js';
 import { screenHeading } from './mapheading.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
 
 const ROUTE = {
-  size: 0.66, selected: 0.9, // taille des flèches (1 = 10,4 px de large à 1920 × 1080) ; celles du navire choisi
-  step: 14, // pas entre deux flèches, en px (× taille du navire choisi)
-  flow: 13, // px par seconde
+  size: 0.46, selected: 0.66, // taille des flèches (1 = 10,4 px de large à 1920 × 1080) ; celles du navire choisi
+  step: 11, // pas entre deux flèches, en px (plus long pour le navire choisi)
+  flow: 12, // px par seconde
   edge: 'rgba(251,248,241,0.6)', // liseré de jour
 };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

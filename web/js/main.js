@@ -9,7 +9,7 @@ import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
-import { shipPanel, nextShip, sailFromMap } from './ui/panel-ship.js';
+import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
@@ -149,6 +149,14 @@ app.map = new MapView($('#map'), {
   // Double clic sur une ville, un de vos navires choisi : son onglet Appareiller sur cette ville (sinon le zoom).
   onPortDouble: (id) => app.mode === 'game' && sailFromMap(app, id),
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
+  // L'étiquette d'un contrat sur la carte (ui/mapoffers.js) : sa tuile, dans l'onglet Contrats déjà ouvert.
+  onOffer: (id) => {
+    const card = panelEl.querySelector(`[data-contract="${id}"]`);
+    if (!card) return;
+    lastInteraction = performance.now();
+    card.scrollIntoView({ block: 'center' });
+    card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
+  },
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
@@ -274,6 +282,7 @@ function renderPanel() {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
+    app.map.setOffers(null);
     return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
@@ -337,6 +346,7 @@ function renderPanel() {
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
   document.body.classList.add('panel-open');
+  app.map.setOffers(p.type === 'ship' && tabId === 'contrats' ? mapOffers() : null, !!motion); // ses contrats, sur la carte
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
   if (motion === 'in' || (motion === 'swap' && outMs >= 0)) gripAfter(drawerIn(panelEl, Math.max(0, outMs))?.finished);
