@@ -1,6 +1,6 @@
 // Le grand écran (choix du propriétaire 2026-12-22 : « I would love to see the big picture for our endings, and a few selected
 // events ») : des films en pixels trois fois plus fins (600 × 336), la caméra qui bouge, la mer en plusieurs plans, le navire
-// dans son dessin fin. Ici, la boîte à outils ; les films : bigendings.js (fins de partie), bigevents.js (événements).
+// dans son dessin fin. Ici, la boîte à outils ; les films : bigendings.js (fins de partie), bigevents.js (événements), bigsmall.js (petites scènes).
 import { hash, clamp01, ease, rgb, BAYER, R, puff, W, H } from './pixel.js';
 import { shipLayer } from './pixelship.js';
 import { SHIP_ART } from './shipshapes.js';

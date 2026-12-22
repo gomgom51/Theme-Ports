@@ -5,7 +5,7 @@
 //   · la lueur de chaque lampe sur les coques, l'eau et les quais, la nuit qui s'assombrit autour.
 // Tout reste sur la grille de pixels du film, en paliers tramés (BAYER) : jamais de flou lisse.
 // FILM_LOOK (en bas) : ce qu'un film change. camera : le lent rapprochement ; night : la nuit autour des lampes (0 à 1) ; glow :
-// la force des lampes relevées ; lamps : des lampes en plus ; mirror : la force des reflets ; reach : leur hauteur.
+// la force des lampes relevées ; lamps : des lampes en plus ; mirror : la force des reflets.
 import { W, H, BAYER, hash, clamp01, ease, rgb, trace, traceStart, vignette } from './pixel.js';
 
 const N = W * H;
@@ -106,7 +106,7 @@ function relight(L, lamps, t) {
     if (day > 0.35) breeze(d, t, y0);
     src.set(d);
     reflect(d, t, 0, W, y0 - 1, Math.min(14 - day * 7, (H - y0) * 0.4), 0.24 * a, 0.7); // le ciel et la côte, près de l'horizon
-    for (const f of trace.floats) if (f.wl > y0 - 2) reflect(d, t, f.x0, f.x1, f.wl, L.reach ?? Math.max(6, f.h * 0.95), 0.62 * a);
+    for (const f of trace.floats) if (f.wl > y0 - 2) reflect(d, t, f.x0, f.x1, f.wl, Math.max(6, f.h * 0.95), 0.62 * a);
     for (const s of trace.suns) if (s.y < y0 + s.r) sunPath(d, t, s, y0);
   }
   if (lamps.length) {
@@ -142,7 +142,7 @@ export const lightFilm = (draw, look = {}) => (g, t, o) => {
 const near = (z, x, y, s) => ({ camera: [z, x, y, s] });
 export const FILM_LOOK = {
   hijack: near(1.18, 96, 72, 4.2), repelled: near(1.14, 96, 72, 4.6), looted: near(1.2, 106, 72, 4.4),
-  patrol: near(1.12, 112, 50, 3.6), customs: near(1.12, 118, 52, 3.8), gang: near(1.12, 120, 80, 3.8),
+  patrol: near(1.12, 112, 50, 3.6), gang: near(1.12, 120, 80, 3.8),
   paid: near(1.14, 110, 60, 4.4), offer: near(1.14, 104, 80, 3.6),
-  collision: near(1.16, 112, 72, 4.2), leak: { ...near(1.2, 104, 76, 3.8), reach: 8 }, breakdown: near(1.2, 110, 74, 3.4), reefer: near(1.1, 112, 70, 3.4),
+  collision: near(1.16, 112, 72, 4.2),
 };

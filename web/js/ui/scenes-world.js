@@ -1,10 +1,11 @@
 // Scènes des événements mondiaux (pétrole, raffineries, récoltes, acier, conteneurs, récession,
 // canaux, grèves) : même principe que les scènes d'incident, sans aucun texte dans l'image.
 // Les mouvements qui se répètent ont une période qui divise la boucle, pour qu'elle soit sans à-coup.
-import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, cloud, box, gantry, luffCrane, board, patrolBoat, lamp } from './pixel.js';
+import { W, H, hash, clamp01, ease, R, bands, sea, stars, vignette, person, wake, gulls, DAY, line, smoke, flame, disc, cloud, box, luffCrane, board, patrolBoat, lamp } from './pixel.js';
 import { sceneShip } from './sceneship.js';
 import { paintPirates } from './piratescene.js';
 import { paintBigRefinery, paintBigRecession, paintBigStrike } from './bigevents.js';
+import { paintBigOilUp, paintBigSteel, paintBigBoxes, paintBigIdle } from './bigsmall.js';
 
 const PI = Math.PI;
 const tex = new Map();
@@ -24,22 +25,6 @@ const glow = (g, x, y, r, c, a) => {
   g.globalAlpha = Math.min(1, a * 2); g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
 };
 
-// Chevalet de pompage (balancier qui hoche la tête), en ombre chinoise.
-function pumpJack(g, x, gy, t, ph, c = '#24140f') {
-  const phi = t * PI + ph, a = Math.sin(phi) * 0.3, ca = Math.cos(a), sa = Math.sin(a);
-  const px = x, py = gy - 17;
-  R(g, x - 18, gy, 34, 2, c);
-  line(g, x - 5, gy, px, py, c); line(g, x + 5, gy, px, py, c); line(g, x - 4, gy, px, py, c);
-  const lx = px - 13 * ca, ly = py - 13 * sa, rx = px + 11 * ca, ry = py + 11 * sa;
-  line(g, lx, ly, rx, ry, c); line(g, lx, ly + 1, rx, ry + 1, c);
-  R(g, lx - 2, ly - 1, 3, 6, c); // tête de cheval
-  R(g, lx - 1, ly + 5, 1, Math.max(1, gy - 3 - (ly + 5)), c); // tige
-  R(g, lx - 3, gy - 3, 5, 3, c); // tête de puits
-  const cx = x + 11, cy = gy - 6, pinx = cx + 3 * Math.cos(phi), piny = cy + 3 * Math.sin(phi);
-  R(g, cx - 1, cy, 3, gy - cy, c);
-  line(g, rx, ry + 1, pinx, piny, c);
-  R(g, pinx - 2, piny - 2, 5, 4, c); // contrepoids
-}
 function barrel(g, x, y) {
   R(g, x, y, 6, 8, '#2f6db5'); R(g, x, y + 1, 6, 1, '#9fc3ea'); R(g, x, y + 6, 6, 1, '#9fc3ea'); R(g, x + 4, y, 1, 8, 'rgba(0,0,0,0.22)');
 }
@@ -47,12 +32,6 @@ function valve(g, x, y, a) {
   for (let k = 0; k < 12; k++) { const b = k * PI / 6; R(g, x + Math.round(Math.cos(b) * 3), y + Math.round(Math.sin(b) * 3), 1, 1, '#c0392b'); }
   line(g, x - Math.cos(a) * 3, y - Math.sin(a) * 3, x + Math.cos(a) * 3, y + Math.sin(a) * 3, '#c0392b');
   line(g, x + Math.sin(a) * 3, y - Math.cos(a) * 3, x - Math.sin(a) * 3, y + Math.cos(a) * 3, '#c0392b');
-}
-function truck(g, x, gy, load) {
-  R(g, x - 12, gy - 4, 24, 2, '#2a2f38');
-  R(g, x + 6, gy - 11, 6, 7, '#f2efe6'); R(g, x + 9, gy - 10, 3, 3, '#7fb6d8');
-  for (const wx of [-10, -5, 7]) R(g, x + wx, gy - 2, 3, 2, '#111');
-  if (load) box(g, x - 4, gy - 12, load, 8, 8);
 }
 // Navire vu du dessus, cap vers la droite à l'angle a (longueur 100 × 16 à l'échelle 1).
 function topShipSprite(color, kind) {
@@ -164,24 +143,7 @@ function patrolQuiet(g, x, y) {
 
 export const WORLD_SCENES = {
   // Le pétrole s'envole : champ pétrolifère au couchant, chevalets de pompage, torchère.
-  oilUp: {
-    title: 'Le pétrole s\'envole', mood: 'bad', loop: [2.4, 6.4],
-    draw(g, t) {
-      g.drawImage(bands('sky-desert', ['#3b1d3a', '#7a2f3c', '#c4553a', '#ec8f43', '#f7c56a'], 70), 0, 0);
-      disc(g, 150, 64, 12, '#ffe08a');
-      for (let x = 0; x < W; x++) R(g, x, 62 + Math.round(3 * Math.sin(x / 23) + 2 * Math.sin(x / 9 + 1)), 1, 10, '#9a5634');
-      g.drawImage(bands('dunes', ['#8e4a2c', '#7a3e26', '#5e301e', '#40200f'], 42), 0, 70);
-      for (const tx of [160, 178]) { R(g, tx, 56, 15, 14, '#3a2420'); R(g, tx + 1, 55, 13, 1, '#3a2420'); R(g, tx, 60, 15, 1, '#4a302a'); }
-      R(g, 122, 28, 2, 42, '#2b1a1a'); R(g, 120, 66, 6, 4, '#2b1a1a');
-      glow(g, 123, 24, 7, '#ff9a3a', 0.25);
-      flame(g, 123, 27, t, 4, 3);
-      smoke(g, 123, 16, t, { n: 8, color: '#2a1a1a', alpha: 0.5, rise: 4, drift: 3, size: 3, life: 2 });
-      pumpJack(g, 34, 78, t, 0);
-      pumpJack(g, 84, 86, t, 1.3);
-      board(g, 146, 4, 1, t, 'bad', 'oil');
-      vignette(g, 'rgba(60,0,0,A)', 0.3);
-    },
-  },
+  oilUp: { title: 'Le pétrole s\'envole', mood: 'bad', res: 3, crisp: true, still: 6, draw: paintBigOilUp },
   // Surproduction : cuves pleines, barils qui s'empilent, pétroliers chargés au mouillage.
   oilDown: {
     title: 'Surproduction pétrolière', mood: 'good', loop: [2.6, 4.6],
@@ -285,14 +247,7 @@ export const WORLD_SCENES = {
     },
   },
   // Plan de relance : l'aciérie tourne à plein, le minerai arrive par vraquier.
-  steelBoom: {
-    title: 'Plan de relance en Asie', mood: 'good', loop: [2.4, 4.4],
-    draw(g, t) {
-      g.drawImage(bands('sky-mill', ['#1c1530', '#3b1f3f', '#6b2e45', '#a3473f', '#d8763f'], 86), 0, 0);
-      steelMill(g, t, true);
-      board(g, 146, 4, 1, t, 'good', 'ore');
-    },
-  },
+  steelBoom: { title: 'Plan de relance en Asie', mood: 'good', res: 3, crisp: true, still: 9.5, draw: paintBigSteel },
   // Ralentissement industriel : la même aciérie, froide, sous un ciel gris.
   steelDown: {
     title: 'Ralentissement industriel', mood: 'bad', loop: [2.4, 4.4],
@@ -330,62 +285,11 @@ export const WORLD_SCENES = {
     },
   },
   // Ruée sur les conteneurs : le portique décharge sans arrêt, les camions se relaient.
-  containers: {
-    title: 'Ruée sur les conteneurs', mood: 'good', loop: [3.2, 9.6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-sunny', ['#6fb0dd', '#8cc2e6', '#acd4ee', '#cde5f3'], 62), 0, 0);
-      disc(g, 112, 16, 7, '#fff3c0');
-      sea(g, t, DAY, 62);
-      sceneShip(o, 'box', { laden: true }).draw(g, 190, 92);
-      R(g, 0, 70, 74, 42, '#8d9097'); R(g, 0, 70, 74, 1, '#b5b8be'); R(g, 72, 70, 2, 42, '#5b6068');
-      for (let i = 0; i < 4; i++) for (let k = 0; k < [3, 2, 3, 1][i]; k++) box(g, 2 + i * 11, 65 - k * 5, BOX[(i * 2 + k) % 6]);
-      const n = Math.floor(t / 3.2), k = (t / 3.2) % 1;
-      const bay = n % 2 ? 150 : 128, next = n % 2 ? 128 : 150, under = 58, LIFT = 52, DECK = 69, TRUCK = 88, load = BOX[n % 6];
-      let tx, hy, carry = null;
-      if (k < 0.15) { tx = bay; hy = LIFT + (DECK - LIFT) * (k / 0.15); }
-      else if (k < 0.3) { tx = bay; hy = DECK - (DECK - LIFT) * ((k - 0.15) / 0.15); carry = load; }
-      else if (k < 0.55) { tx = bay + (under - bay) * ease((k - 0.3) / 0.25); hy = LIFT; carry = load; }
-      else if (k < 0.7) { tx = under; hy = LIFT + (TRUCK - LIFT) * ((k - 0.55) / 0.15); carry = load; }
-      else if (k < 0.8) { tx = under; hy = TRUCK - (TRUCK - LIFT) * ((k - 0.7) / 0.1); }
-      else { tx = under + (next - under) * ease((k - 0.8) / 0.2); hy = LIFT; }
-      const tk = k < 0.2 ? -40 : k < 0.5 ? -30 + 88 * ease((k - 0.2) / 0.3) : k < 0.78 ? 58 : 58 - 98 * Math.pow((k - 0.78) / 0.22, 2);
-      truck(g, tk, 100, k >= 0.7 ? load : null);
-      gantry(g, 50, 100, { reach: 118, back: 16, top: 50, trolley: tx, hoist: hy, load: carry });
-      gulls(g, (t % 3.2), 2, [170, 40], -1);
-      board(g, 146, 4, 1, t, 'good', 'box');
-    },
-  },
+  containers: { title: 'Ruée sur les conteneurs', mood: 'good', res: 3, crisp: true, still: 5, draw: paintBigBoxes },
   // Récession : pluie, grues relevées, navires désarmés au mouillage.
   recession: { title: 'Récession mondiale', mood: 'bad', res: 3, crisp: true, still: 5, draw: paintBigRecession },
   // Trop de navires : le chantier lance encore un navire, la rade est déjà pleine.
-  overcapacity: {
-    title: 'Trop de navires', mood: 'bad', loop: [3.6, 5.6],
-    draw(g, t) {
-      g.drawImage(bands('sky-clear2', ['#86b9d9', '#a2cae3', '#c0dbec', '#dcebf3'], 60), 0, 0);
-      sea(g, t, DAY, 60);
-      for (let i = 0; i < 14; i++) {
-        const x = 76 + (i * 37) % 124 + (hash(i, 3) % 8), y = 63 + (i % 3) * 3;
-        sceneShip({}, ['box', 'tank', 'bulk'][i % 3], { color: ['#2c3e50', '#7a1f22', '#24323c', '#3d6b4a'][i % 4], laden: true, far: 0.16 }).draw(g, x + 8, y - 1);
-      }
-      // Le chantier et sa cale de lancement.
-      g.fillStyle = '#8d9097'; g.beginPath(); g.moveTo(0, 56); g.lineTo(34, 56); g.lineTo(74, 80); g.lineTo(74, H); g.lineTo(0, H); g.fill();
-      line(g, 4, 62, 74, 76, '#5b6068'); line(g, 4, 64, 74, 78, '#5b6068');
-      luffCrane(g, 14, 58, 0.9, '#d9a83a', 24);
-      // Le prochain navire, déjà en construction (membrures).
-      if (t > 2.6) { for (let x = 6; x < 40; x += 3) R(g, x, 52 + (x - 6) * 0.2, 1, 9 - Math.abs(x - 23) * 0.15, '#a0522d'); R(g, 6, 61 + 0, 34, 1, '#a0522d'); }
-      const p = clamp01((t - 0.6) / 2.2), s = p * p * (3 - 2 * p);
-      const sh = sceneShip({}, 'bulk', { color: '#2f6f8f', laden: false, far: 0.5 }), half = sh.len / 2;
-      const x = 26 + s * 100, onSlip = x < 70; // x : milieu du navire
-      if (onSlip) sh.draw(g, x + half, 64 + (x + half - 4) * 0.2 - sh.depth - 1, { slope: 0.2, keel: true }); // la quille sur les rails
-      else {
-        const a = 0.2 * (1 - clamp01((x - 70) / 22)), wy = 75 + Math.min(2, (x - 70) * 0.1) + Math.sin(t * PI) * 0.6 * clamp01((x - 90) / 20);
-        sh.draw(g, x + half, wy + Math.tan(a) * half, { slope: a });
-      }
-      const sp = clamp01((t - 1.7) / 1.4);
-      if (sp > 0 && sp < 1) for (let i = 0; i < 16; i++) { const a = PI * (0.15 + 0.7 * (hash(i, 1) % 100) / 100), v = 6 + hash(i, 2) % 10; R(g, 96 + Math.cos(a) * v * sp * 2, 78 - Math.sin(a) * v * sp * 3 + sp * sp * 14, 1, 1, '#eaf6fb'); }
-      board(g, 146, 4, -1, t, 'bad', 'ship');
-    },
-  },
+  overcapacity: { title: 'Trop de navires', mood: 'bad', res: 3, crisp: true, still: 7, draw: paintBigIdle },
   // Reprise : à l'aube, les navires rentrent au port à la file, les grues tournent.
   recovery: {
     title: 'Reprise du commerce mondial', mood: 'good', loop: [3.2, 19.2],

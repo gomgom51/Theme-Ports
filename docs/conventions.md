@@ -57,6 +57,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   the living light (owner's pick 2026-12-22, `ui/filmlight.js`): lamps, reflections, sea breeze; new films only list their lamps.
   The six end films, the storm, the sinking, the fire, the refinery outage, the recession and the strike are in big picture (owner's pick
   2026-12-22, `ui/bigfilm.js`): 600 × 336, the ship in its fine drawing whatever the ship style, the hull cut at the waterline and reflected.
+  Twelve small scenes got a new idea rather than a finer drawing (owner's review 2026-12-22, `ui/bigsmall.js`): a place and people instead of the
+  ship seen from the side plus an icon. A trouble on board shows the player's ship first, then the camera goes in through a porthole (`goInside`).
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
