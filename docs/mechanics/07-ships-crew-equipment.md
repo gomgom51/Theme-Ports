@@ -333,6 +333,10 @@ an underline). Only a hull too shallow even then moves the name aft, a few pixel
 letters may then touch its dark bottom edge, and as a last resort (laden small ships at scene size) the name drops
 its accents and cedilla rather than vanish.
 
+At sea, the other tabs of the ship sheet show the voyage itself (owner's pick 2026-12-22, `ui/livingsea.js`): the coast left
+behind, the capes passed, the coast ahead, the real weather on the ship and the real ships close by; see `living.js` in
+[01](01-architecture.md).
+
 **Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Escale and Chantier tabs show the ship from the
 bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
 and container blocks, stockpiles, loading arms and tanks, car park; the quay runs out of the frame and the port fills

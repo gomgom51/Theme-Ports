@@ -90,6 +90,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, removeBlock, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
 import { gearPic, gearMini, gearWorth, shipBuffs } from './gear.js';
 import { portPlaque } from './portplaque.js';
+import { livingSea } from './living.js';
 import { yardRibbon } from './yards.js';
 import { rolesEl } from './shiproles.js';
 import { gradeEl } from './grade.js';
@@ -279,8 +280,11 @@ export function shipPanel(app, id, tab) {
   // Où il est et ce qu'il fait : pastille bleue sur la rangée de la cargaison (« À bord : … »), sous l'image
   // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
   const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
+  // En mer, l'image vit : la côte, le temps et l'heure du voyage (ui/living.js) ; ailleurs, et sans animations, le dessin fixe.
+  const bowTab = tab === 'chantier' || tab === 'escale' || ship.status === 'laidup', artTitle = `${T.name} — ${SHIP_ART[ship.type].L} m`;
+  const sea = ship.status === 'sea' && !bowTab ? livingSea(app, ship, artTitle) : null;
   const glance = h('div.ship-glance', [
-      h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(tab === 'chantier' || tab === 'escale' || ship.status === 'laidup' ? { view: 'bow' } : {}) }), title: `${T.name} — ${SHIP_ART[ship.type].L} m` }),
+      sea ? h('div.ship-hero-art', [sea]) : h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(bowTab ? { view: 'bow' } : {}) }), title: artTitle }),
       h('div.ship-gauges', [
         // Un clic sur l'état ouvre le carnet d'avaries, sur la cuve la pompe (au port) : choix du propriétaire, 2026-12-19.
         h('div.stat.g-hull', { class: mine ? 'g-click' : null, title: mine ? `${hullTitle(state, ship, G)} Cliquez : le carnet d'avaries.` : hullTitle(state, ship, G),

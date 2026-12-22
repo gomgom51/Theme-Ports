@@ -51,6 +51,7 @@ import { isStrict, listingRisk, lastShipWarn } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
+import { livingHarbour } from './living.js';
 import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
@@ -268,6 +269,8 @@ export function portPanel(app, id) {
   }
   // La plaque dit la taille et le chantier (les mots au survol) : plus besoin de leurs cases.
   const headArt = portPlaque(P, `${SIZE_LABEL[P.size]} · ${REPAIR_LABEL[P.repair]}`);
+  const view = livingHarbour(app, id, P.name); // le port vivant, sous son nom (ui/living.js)
+  if (view) body.prepend(view);
   return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), headArt, body };
 }
 

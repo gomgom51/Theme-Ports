@@ -685,6 +685,11 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .px-ship canvas { position: absolute; image-rendering: pixelated; }
 /* Salle d'exposition du chantier derrière le navire (fenêtre de commande, showroompx.js) : 2 × 1. */
 .px-ship.room { aspect-ratio: 2 / 1; }
+/* Images vivantes (living.js) : la mer d'un navire en route, le port. Le canevas est posé en pixels entiers. */
+.living { position: relative; overflow: hidden; line-height: 0; background: #5f8f9e; }
+.living canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.living-sea { aspect-ratio: 400 / 110; }
+.living-harbour { height: 200px; margin-bottom: 8px; border-radius: 10px; }
 /* L'image grandit avec le panneau jusqu'à sa largeur d'origine (panneau de 820 px), pas au-delà : un panneau élargi
    donne la place aux listes, l'en-tête reste centré. */
 .ship-hero-art { flex: 1; min-width: 0; max-width: 680px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); line-height: 0; }

@@ -44,6 +44,12 @@ Read the bullet for what you are changing before you start; a change to one of t
   like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
+- Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`). Rules: a
+  ship in a picture is cut at its waterline and its reflection starts there (« the boat is litterally floating above the
+  water »); against the light, everything is a dark shape and the colours are few; a picture never invents a risk: rain and
+  lightning only in a real storm, ice and northern lights only when the ice is really there, welding sparks mean repairs, no
+  fog banks (fog = collision film); a company's colour stays readable at sunset; both ship styles work; the fixed picture
+  comes back with ☰ → Animations off or without a graphics card.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
   canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
