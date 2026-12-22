@@ -42,7 +42,10 @@ function missing(state, c, kind) {
   if (kind === 'reputation') return [levelOf(c) < V.repLevel ? `le niveau ${V.repLevel + 1}` : null,
     count(V.repDeeds - deedCount(c), 'un haut fait', (n) => `${n} hauts faits`),
     c.repHold ? null : count(Math.ceil(100 - c.reputation), 'un point de réputation', (n) => `${n} points de réputation`)];
-  if (kind === 'legend') return [count(V.legendRecords - recordCount(state, c.id), 'un record', (n) => `${n} records`)];
+  if (kind === 'legend') {
+    const n = V.legendRecords - recordCount(state, c.id); // cinq records : roadLine dit que le compte à rebours attend la preuve
+    return [count(n, 'un record', (k) => `${k} records`), n > 0 && legendFrozen(state, c) ? 'la preuve d\'un record contesté' : null];
+  }
   if (kind === 'shadow') return [c.blacklisted ? null : 'la liste noire',
     count(DARK_FLAGS.length - familyIn(c).length, '✮4 dans un pays', (n) => `✮4 dans ${n} pays`),
     orderOf(state) > V.shadowOrder ? `l'ordre des mers à ${V.shadowOrder} (aujourd'hui ${Math.round(orderOf(state))})` : null];

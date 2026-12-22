@@ -252,4 +252,6 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   points) ahead; respect and legend collect points early, domination and shadow start near 0. All 12 early changes came
   from that test alone (gaps on their own path 25 or less, the leading rival at 31 to 64 %). Legend countdown: with five
   records held it stood still in 71 of 80 months (v0.061: 52 of 62), an inquiry on one record being open
-  (`legendFrozen`); why the leaders do not finish the proof was not traced. Fixes proposed to the owner, none built.
+  (`legendFrozen`); why the leaders do not finish the proof was not traced. Both
+  fixed the same day on the owner's pick, not run since: `steer` reads `COURSE.alarm` instead, and a contested record loses 5
+  points until proved again.

@@ -107,9 +107,12 @@ function steer(state, c) {
   const open = Object.keys(R.plans).filter((p) => victoryOn(state, p));
   const closed = !victoryOn(state, L.plan); // sa victoire n'est plus en jeu (une partie qui continue après une victoire)
   const top = raceTop(state, c);
-  // Un plan ne marche pas : loin derrière sur ce chemin, ou plus de COURSE.far points derrière celui qui approche le plus
-  // d'une victoire (un plan où personne n'avance, pendant qu'un autre file vers la sienne, ne marche pas non plus).
-  const fails = (p) => { const s = standOn(state, c, p); return !!s && (s.word === 'far' || (!!top && top.frac - s.mine > COURSE.far)); };
+  // Un plan ne marche pas : loin derrière sur ce chemin, ou un concurrent a tout prêt pour une victoire, quel que soit son
+  // chemin (COURSE.alarm : 75 %), quand la compagnie n'est pas à mi-route (50 %) du sien. Avant le 2026-12-22 : plus de 25
+  // points derrière n'importe qui. Or le respect et la légende rapportent des points dès les premiers mois, le rachat et
+  // l'ombre partent de zéro : neuf conquérants sur onze changeaient de plan avant la première victoire (docs/balance/history.md).
+  const [ready, half] = COURSE.alarm;
+  const fails = (p) => { const s = standOn(state, c, p); return !!s && (s.word === 'far' || (top?.frac >= ready && s.mine < half)); };
   L.far = !closed && fails(L.plan) ? L.far + 1 : 0;
   if (!closed && (L.far < COURSE.switchAfter || (L.switched != null && state.t - L.switched < COURSE.switchEvery * MONTH))) return;
   // Un autre de ses plans où il est dans la course (le plus proche du meneur) ; sinon, d'un plan B, retour au plan A ;

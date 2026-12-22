@@ -7324,6 +7324,7 @@ export default {
   "un point de réputation": "one reputation point",
   "{0} points de réputation": "{0} reputation points",
   "un record": "one record",
+  "la preuve d'un record contesté": "the proof of a contested record",
   "la liste noire": "the blacklist",
   "✮4 dans un pays": "✮4 in one country",
   "✮4 dans {0} pays": "✮4 in {0} countries",

@@ -32,7 +32,8 @@ export const ROAD = {
   last: 25,                                     // la dernière ligne droite, sur chaque chemin (le reste, 75 : tout préparer)
   level: 10,                                    // le niveau de bureau demandé (réputation, seul maître)
   reputation: { deed: 9, rep: 20, from: 50 },   // chaque haut fait (cinq) ; la réputation, de `from` à 100
-  legend: { place: 15, chase: 10 },             // une des cinq places de record : tenue ; au plus, tant qu'elle ne l'est pas
+  legend: { place: 15, chase: 10, proof: 5 },   // une des cinq places de record : tenue ; au plus, tant qu'elle ne l'est pas ;
+                                                // ce que perd un record contesté tant que sa preuve n'est pas refaite
   shadow: { list: 10, star: 10, order: 25 },    // la liste noire ; ✮4 dans chaque pays ; l'ordre des mers, une fois sur la liste
   domination: { rivals: 65, size: 0.4, cash: 0.2, never: 0.6, pay: 15, offer: 10 },
   // Seul maître : `rivals` points partagés entre les concurrents. Un concurrent sorti vaut sa part ; debout, `size` de sa
@@ -95,11 +96,18 @@ export function recordReach(state, id, c) {
 }
 // « Compagnie légendaire » : cinq places de record, puis le compte à rebours. Les plus avancés d'abord ; « Toutes les
 // escales » et « Tout l'avenir à bord » en tiennent deux (recordWeight). Pas tenu, un record vaut au plus ROAD.legend.chase.
+// Tenu mais contesté (une enquête ouverte, sim/warroom.js), il perd ROAD.legend.proof points, rendus à mesure que la preuve
+// se refait (choix du propriétaire 2026-12-22 : le compte à rebours l'attend, tout n'est donc pas prêt). Il compte parmi les
+// cinq même quand la compagnie en tient davantage : n'importe quelle enquête arrête le compte à rebours (legendFrozen).
+let proofOf = () => null; // (state, c, id) → { have, need } : posé par sim/warroom.js, que ce module n'importe pas
+export const setProof = (fn) => { proofOf = fn; };
 function legendRoad(state, c) {
   const R = ROAD.legend, places = RECORD_IDS.flatMap((id) => {
-    const mine = recordHolder(state, id)?.holder === c.id, f = mine ? 1 : (recordReach(state, id, c) * R.chase) / R.place;
-    return Array(recordWeight(id)).fill(part('record', id, f, R.place));
-  }).sort((a, b) => b.frac - a.frac).slice(0, VICTORY.legendRecords);
+    const n = recordWeight(id), mine = recordHolder(state, id)?.holder === c.id, k = c.contests?.[id], open = mine && !!k && !k.done;
+    const p = open ? proofOf(state, c, id) : null, proved = p?.need ? clamp01(p.have / p.need) : 0;
+    const pts = mine ? R.place - (open ? (R.proof / n) * (1 - proved) : 0) : recordReach(state, id, c) * R.chase;
+    return Array(n).fill({ ...part('record', id, pts / R.place, R.place), open });
+  }).sort((a, b) => b.open - a.open || b.frac - a.frac).slice(0, VICTORY.legendRecords);
   const hold = holdPart(state, c, 'legend'), parts = [...places, hold];
   return { frac: total(parts), eta: hold.left, parts, held: recordCount(state, c.id) };
 }

@@ -617,7 +617,7 @@ to slow it, `BLOCK_HOW`; on « Le plus riche » the line is how to grow net wort
 advisor (`VOICE.far[id].road`). Switching stays the player's choice (one free change a month).
 
 The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) checks in a row where their plan
-fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
+fails (« Loin derrière » on it, or a rival past 75 % on any path, `raceTop`, while they are under 50 % on theirs), at most once
 every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A, and
 never to a plan the same check would call failing at once (`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
 
@@ -639,7 +639,7 @@ rings, the 75 / 90 % alerts, the victory page, the judge above, the advisors, th
 | Path | Getting ready (75) | Last stage (25) |
 |---|---|---|
 | La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 |
-| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
+| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again; the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
 | La flotte fantôme | blacklist (infamy): 10; missions towards ✮4 in each of the four countries: 10 each; order of the seas from `ORDER.rest` 60 to 10: 25, counted only for a blacklisted company (it is the world's gauge) | days held out of `shadowHoldDays` 180, times its own pull over the strongest eligible pull (`shadowLead`) |
 | Seul maître à bord | office level 3: 10; 65 shared equally between all rivals (below) | cash to pay the last rival: 15; the offer or claim on him moving towards its vote or deadline: 10 |
 
@@ -660,8 +660,10 @@ escales », `binary`) can't be taken any more: 0, unless its holder is gone; a r
 (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar, half of it when someone holds it.
 
 **Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
-gang star freezes the countdown. The days held stay counted, and only what was lost (the reputation under 100) comes
-off. A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
+gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
+under 100, the star, or `ROAD.legend.proof` (5) points for each contested record, given back as its proof is redone
+(`proofProgress`, which `warroom.js` hands over through `setProof`). A contested record always counts among the five,
+even for a company that holds more, since any open inquiry stops the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
 95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.
 
 **The victory page** (`roadBar`, `roadLine`, `missing`, `NEXT_RIVAL` in `ui/victory.js`): one bar per company with a mark
@@ -689,8 +691,11 @@ everything ready is 75 %, `front` comes before it by itself, and brains and advi
 computed once per game day (cached). `company.closeLog` only keeps the last two monthly readings of net cash
 (`closenessMonthly`).
 
-**Not balance-tested.** The thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`,
-`COUNTER.full`, `COURSE`, the war room's 60 % (`AI_WAR.from`, `aheadOf`), `imminent`. New values go to the owner first.
+**Run on 8 leaders' games** (2026-12-22, `docs/balance/history.md`): steadier, rising every year, and every company that
+passed 90 % won. It showed two things, fixed the same day on the owner's pick and not run since: conquerors dropped their
+plan too early (`steer`, [16](16-ai.md)), and a legend with a contested record stood at 75 % while its countdown waited.
+The other thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`, `COUNTER.full`, `COURSE`'s
+gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`), `imminent`. New values go to the owner first.
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
 
@@ -875,4 +880,5 @@ above say how the code does it). Keep them up to date with the code like the res
   in it, one bar and one sentence on the victory page. Kept from before: the % rises when you get closer, no « steps done
   + next step », the 75 and 90 % alerts stay where they are, and sole master says whom to outgrow. New players told him
   « too many informations in front of me, and too little help to understand what matters »: hence the step details on
-  hover only.
+  hover only. After the 8 games, his second pick: « Fix both »: computer leaders leave a plan only when far behind on it,
+  or when a rival has everything ready while they are under 50 %; a contested record loses 5 points until proved again.
