@@ -85,8 +85,9 @@ export const BASE = {
 // un joueur expert est neutre. debt : dette au plus cette part de la valeur de la flotte ; free : part de la ligne de
 // crédit gardée libre ; months : mois de frais gardés en caisse ; odds : les limites de risque du travail louche (colis,
 // affaires noires) multipliées par ce nombre ; campaign : part de la trésorerie au plus dans l'argent d'un coup du QG
-// stratégique (sim/warroom.js).
-const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15 };
+// stratégique (sim/warroom.js) ; promise : ce qu'il ose promettre aux actionnaires, le résultat de l'exercice clos × ce
+// nombre (headroom ; à 1, il promet ce que l'exercice clos a fait).
+const RISK_NEUTRAL = { debt: 0.5, free: 0.25, months: 1, odds: 1, campaign: 0.15, promise: 1 };
 
 const YARD_CASH = 0.3; // part du prix d'une commande qui compte au choix du chantier (le reste revient dans la cote)
 
@@ -717,11 +718,11 @@ export class Expert {
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
   // crédit qui porte la dette ; rien quand il ne faut ni l'un ni l'autre. Puis, de ce palier vers le bas, le premier que
   // l'exercice clos (yearStats, ce que lit la réunion) aurait tenu, dans le genre où il l'aurait tenu avec le plus de marge
-  // (à égalité, l'ordre du plan, brain.promise). L'appétit pour le risque fixe ce qu'il ose (headroom). Le dividende, de
+  // (à égalité, l'ordre du plan, brain.promise). Ce qu'il ose promettre (R.promise) fixe la marge (headroom). Le dividende, de
   // l'argent qui sort, en dernier : quand les navires qu'il ouvre rapportent plus en un an qu'il ne coûte.
   //
   // Une dette au-dessus de ce que prête le plancher (PACT.floor : où tombe le plafond sans promesse, et à peu près après une
-  // promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans l'optimisme de l'appétit (R.odds ramené
+  // promesse rompue) ne survivrait pas à un échec : la promesse se juge alors sans optimisme (R.promise ramené
   // à 1 au plus), et faute de mieux, la promesse prudente la plus à portée, si l'exercice clos l'aurait au moins « juste »
   // tenue (PACT.short). De même sous surveillance, dont seule une promesse tenue fait sortir, quand il veut des navires.
   promise(stats, o, worth) {
@@ -730,7 +731,7 @@ export class Expert {
     const tierFor = (ok) => { const t = PACT.tiers.findIndex((_, i) => ok(tierGives(c, i, o))); return t < 0 ? top : Math.min(t, top); };
     const need = Math.max(want.ships > 0 ? tierFor((g) => g.ships >= want.ships) : -1, want.bank ? tierFor((g) => g.bank * fleet >= c.debt) : -1);
     if (need < 0) return { kind: null, tier: null };
-    const odds = want.bank ? Math.min(1, this.R.odds) : this.R.odds;
+    const odds = want.bank ? Math.min(1, this.R.promise) : this.R.promise;
     for (let tier = need; tier >= 0; tier--) {
       let best = null;
       for (const kind of order) {
@@ -773,11 +774,12 @@ export class Expert {
       bank: !c.lender && c.debt > PACT.floor * fleetValue(st, this.cid),
     };
   }
-  // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × l'appétit pour le risque (R.odds) : à 1, ce que
-  // dit l'étiquette « risqué » de la réunion (sim/pact.js risky) ; Lucía (×1,5) promet jusqu'à une fois et demie ce qu'elle a
-  // fait, Hector (×0,5) la moitié. Une réputation à tenir (PACT.holdFrom et plus) : seulement le niveau qu'on a déjà ; pas
+  // Ce que l'exercice clos a fait, rapporté à ce que demande la promesse, × ce que le dirigeant ose promettre (R.promise,
+  // data/leaders.js) : à 1, ce que dit l'étiquette « risqué » de la réunion (sim/pact.js risky), et c'est là que sont Hector
+  // et Lucía depuis le 2026-12-22 ; Zafir (×1,25) promet jusqu'à un quart de plus que ce qu'il a fait, Amani (×0,75) un quart
+  // de moins. Une réputation à tenir (PACT.holdFrom et plus) : seulement le niveau qu'on a déjà ; pas
   // encore au premier (80 à 84), les points gagnés face à ceux qui manquent.
-  headroom(kind, tier, s, odds = this.R.odds) {
+  headroom(kind, tier, s, odds = this.R.promise) {
     if (kind === 'respect' && s.rep >= PACT.holdFrom && s.rep < PACT.hold[0]) return (s.repGain * odds) / (PACT.hold[tier] - s.rep);
     if (kind === 'respect' && s.rep >= PACT.holdFrom) return s.rep >= PACT.hold[tier] ? s.rep / PACT.hold[tier] : 0;
     const have = kind === 'profit' ? s.profit : kind === 'respect' ? s.repGain : kind === 'honours' ? s.won : Math.max(s.profit, s.cash);
