@@ -42,11 +42,13 @@ export function lucia(st = {}) {
   flat(p, poly([[34, 40], [45, 40], [44.6, 47.4], [40, 48.6], [35, 45]]), (x, y) => (p.m[y * 80 + x] === 1 && p.get(x, y) !== SK[0] ? SK[1] : null), 1);
   stroke(p, [[29, 53.6, 0.5], [35.4, 55, 0.5]], SK[1]); stroke(p, [[43.4, 55, 0.5], [50, 53.4, 0.5]], SK[0]);
     // au bord du cadre, un couteau tenu pointe en l'air : on ne voit que la lame et le haut de la garde (demande du propriétaire, 2026-12-22)
-  // (lame de couteau, large et cintrée, penchée : droite et debout, elle se lisait comme une bougie)
-  shape(p, blob([[3.7, 52.3], [6.5, 55.8], [9.3, 59], [10.2, 64], [12.2, 78], [5.6, 78.8], [3, 68.6], [1.9, 60.1]], 6), STEEL, { sh: [0, 0] });
-  flat(p, blob([[3.9, 54.3], [4.1, 60.8], [5.2, 68.6], [7.4, 78], [5.9, 78.3], [3.9, 68.6], [2.8, 60.1]], 6), STEEL[3]);
-  stroke(p, [[7, 59.3, 0.5], [8.3, 67.1, 0.5], [9.6, 74.9, 0.5]], STEEL[1]);
-  shape(p, blob([[-1, 77.4], [1.6, 75.4], [8.4, 75.8], [14.4, 73], [17, 73.6], [16.4, 77], [9.4, 79.6], [2, 80]]), GOLD, { sh: [0, 2], hi: [0, -1.4] });
+  // (lame de couteau, large et cintrée, penchée : droite et debout, elle se lisait comme une bougie ; gy la lève d'un pixel)
+  const K = (q) => q.map(([x, y, r]) => [x, y + (st.gy || 0), r]);
+  shape(p, poly(K([[6.6, 77], [12.6, 77], [13.4, 86], [7.4, 86]])), TOP, { sh: [2, 0] });
+  shape(p, blob(K([[3.7, 52.3], [6.5, 55.8], [9.3, 59], [10.2, 64], [12.2, 78], [5.6, 78.8], [3, 68.6], [1.9, 60.1]]), 6), STEEL, { sh: [0, 0] });
+  flat(p, blob(K([[3.9, 54.3], [4.1, 60.8], [5.2, 68.6], [7.4, 78], [5.9, 78.3], [3.9, 68.6], [2.8, 60.1]]), 6), STEEL[3]);
+  stroke(p, K([[7, 59.3, 0.5], [8.3, 67.1, 0.5], [9.6, 74.9, 0.5]]), STEEL[1]);
+  shape(p, blob(K([[-1, 77.4], [1.6, 75.4], [8.4, 75.8], [14.4, 73], [17, 73.6], [16.4, 77], [9.4, 79.6], [2, 80]])), GOLD, { sh: [0, 2], hi: [0, -1.4] });
   // robe noire à fines bretelles, décolleté en V bordé de dentelle, prise à la taille
   const dress = blob([[23.4, 60], [23, 65], [26, 71], [28.4, 77], [27, 84], [51.6, 84], [50, 77], [52.6, 71], [55.4, 65], [54.6, 60], [50.6, 58.6], [45.4, 63.6], [39.4,
     70], [33.4, 63.8], [28, 58.8]], 10);

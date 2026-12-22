@@ -51,7 +51,7 @@ const palettes = {};
 const paletteOf = (id) => palettes[id] ||= PORTRAITS[id].pal.match(/.{6}/g).map((c) => rgba(`#${c}`));
 // Le portrait dans un état, 80 × 80 : { mouth : 'rest' | 'close' | 'half' | 'open' | 'oh' (et 'bine' pour Petruța), blink :
 // 'half' | 'closed', lift : sourcils levés, dy : 1 = la tête baisse d'un pixel, gy : -1 = le geste (le téléphone de Max, le
-// faucon de Zafir) }. Ce qu'une personne n'a pas (les sourcils de Viktor) reste au repos.
+// faucon de Zafir, le couteau de Lucía) }. Ce qu'une personne n'a pas (les sourcils de Viktor) reste au repos.
 function pixelsOf(id, st) {
   const { at } = PORTRAITS[id], dy = st.dy ? 1 : 0, L = at[dy], blink = st.blink || 'open';
   const eyes = L.eyes[`${blink}${st.lift ? 'Up' : ''}`] ?? L.eyes[blink];

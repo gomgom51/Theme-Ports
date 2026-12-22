@@ -12,7 +12,7 @@ const HERE = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('../../
 const TALK = ['close', 'half', 'open', 'oh'];
 // mouths : en plus de 'rest' ; lift : ses sourcils se lèvent ; hand : son geste (gy = -1).
 const PEOPLE = {
-  lucia: { mouths: TALK, lift: true }, hector: { mouths: TALK, lift: true }, akinyi: { mouths: TALK, lift: true }, zafir: { mouths: TALK, lift: true, hand: true },
+  lucia: { mouths: TALK, lift: true, hand: true }, hector: { mouths: TALK, lift: true }, akinyi: { mouths: TALK, lift: true }, zafir: { mouths: TALK, lift: true, hand: true },
   max: { mouths: TALK, lift: true, hand: true }, petruta: { mouths: [...TALK, 'bine'], lift: true }, grace: { mouths: TALK, lift: true }, leo: { mouths: TALK, lift: true }, viktor: { mouths: ['close', 'half', 'open'] },
   augustin: { mouths: TALK, lift: true },
 };

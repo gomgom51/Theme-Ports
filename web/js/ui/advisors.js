@@ -118,7 +118,7 @@ function gesture(id, i, prog) {
   if (id === 'grace') { if (prog > 0.1 && prog < 0.3) st.lift = 1; if (prog > 0.5 && prog < 0.58) st.dy = 1; }
   if (id === 'leo') { if ((prog > 0.08 && prog < 0.32) || (prog > 0.62 && prog < 0.78)) st.lift = 1; if (prog > 0.3 && prog < 0.36) st.dy = 1; }
   if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'half'; }
-  if (id === 'lucia') { if (prog > 0.15 && prog < 0.32) st.lift = 1; if (prog > 0.55 && prog < 0.63) st.dy = 1; }
+  if (id === 'lucia') { if (prog > 0.15 && prog < 0.32) st.lift = 1; if (prog > 0.3 && prog < 0.5) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.55 && prog < 0.63) st.dy = 1; if (prog > 0.75 && prog < 0.9) st.gy = i % 6 < 3 ? -1 : 0; }
   if (id === 'hector') { if (prog > 0.3 && prog < 0.38) st.dy = 1; if (prog > 0.6 && prog < 0.8) st.lift = 1; }
   if (id === 'akinyi') { if (prog > 0.08 && prog < 0.16) st.dy = 1; if (prog > 0.45 && prog < 0.65) st.lift = 1; }
   if (id === 'zafir') { if (prog > 0.1 && prog < 0.28) st.lift = 1; if (prog > 0.5 && prog < 0.7) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.8 && prog < 0.86) st.dy = 1; }
