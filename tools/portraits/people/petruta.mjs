@@ -1,7 +1,8 @@
 // Petruța Marinescu, « DG », capitaine du port de Constanța : manteau rouge, grand col noir, le quai et les coques derrière elle.
 // Un visage de joueuse de poker (demande du propriétaire, 2026-12-22) : le regard droit et ouvert, les sourcils qui ne bougent guère, la
 // bouche close ; tout au plus, sur « Bine. », un coin de bouche qui monte d'un pixel (bouche 'bine').
-// Repris de ses références (2026-12-22) : front arrondi sous des cheveux châtains et lisses, visage ovale presque de face.
+// Repris de ses références (2026-12-22) : front arrondi sous des cheveux châtains et lisses, visage presque de face ; la mâchoire et la
+// bouche sont celles du premier dessin, que le propriétaire préfère.
 import { Pix } from '../../../web/js/ui/advisorkit.js';
 import { poly, blob, shape, flat, rect, disc, put, stroke, ribbon, bands, backdrop, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
@@ -11,12 +12,12 @@ const NOSE = ['.....s....', '....hs....', '....hss...', '....hss...', '...hhss..
 const SK = ['#7a4034', '#d4927a', '#f2c2a6', '#ffdfc8'], HAIR = ['#24140c', '#56361f', '#825634', '#b98a58'], CO = ['#3c060c', '#8c1620', '#c4262c', '#ea5648'],
   SC = ['#08080e', '#16161f', '#262632', '#444456'];
 // Elle parle du bout des lèvres : ni dents, ni sourire.
-const LINE = ['...UU.UU..', '.UUUUUUUU.', 'KKKKKKKKKK', '..LLLLLL..', '...LLLL...'];
+const LINE = ['..UUUUUU..', 'KKKKKKKKKK', '..LLLLLL..', '...LLLL...'];
 const MOUTH = {
-  rest: LINE, close: LINE, bine: ['K..UU.UU..', '.KUUUUUUU.', '..KKKKKKKK', '..LLLLLL..', '...LLLL...'],
-  half: ['...UU.UU..', '.UUUUUUUU.', '.KKKKKKKK.', '..DDDDDD..', '..LLLLLL..', '...LLLL...'],
-  open: ['...UU.UU..', '.UUUUUUUU.', '.KDDDDDDK.', '.KDDDDDDK.', '..DGGGGD..', '..LLLLLL..', '...LLLL...'],
-  oh: ['...UUUU...', '..UKKKKU..', '..KDDDDK..', '..KDDDDK..', '..LLLLLL..', '...LLLL...'],
+  rest: LINE, close: LINE, bine: ['K.UUUUUU..', '.KKKKKKKKK', '..LLLLLL..', '...LLLL...'],
+  half: ['..UUUUUU..', '.KKKKKKKK.', '..DDDDDD..', '..LLLLLL..', '...LLLL...'],
+  open: ['..UUUUUU..', '.KKKKKKKK.', '..DDDDDD..', '..DGGGGD..', '..LLLLLL..', '...LLLL...'],
+  oh: ['...UUUU...', '..KKKKKK..', '..KDDDDK..', '..KDDDDK..', '...LLLL...'],
 };
 // sourcils fins, plus sombres que les cheveux : bas vers le nez, l'arche au dernier tiers
 const BROW_NEAR = ['...BBBBB..', '.BBBBBBBBB', 'BBBb....bB'], BROW_FAR = ['.BBBB..', 'BBBBBBB', 'b...BBB'];
@@ -33,7 +34,7 @@ export function petruta(st = {}) {
   stroke(p, [[52, 20, 0.6], [80, 17, 0.6]], '#e8e4d8'); for (const x of [66, 74]) stroke(p, [[x, 24, 0.5], [x - 12, 62, 0.5]], '#d8c088');
   rect(p, 71, 27, 77, 31, '#18202c'); rect(p, 72, 28, 76, 30, '#4a586a');
   rect(p, 0, 62, 80, 80, (x, y) => (y < 64 ? '#d0c4ac' : (y === 71) || (x + (y > 71 ? 8 : 0)) % 17 === 0 ? '#7c7464' : '#a89c86')); backdrop(p);
-  const C = [41, 32 + dy, 0], H = head({ ears: false, jaw: 0.9, chinW: 0.6, w: 0.97, low: 9.8, cx: 1.7, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.6 }, lips: 0.9,
+  const C = [41, 32 + dy, 0], H = head({ ears: false, jaw: 0.82, chinW: 0.6, w: 0.97, low: 9.1, cx: 1.7, cr: 2.4, brow: 1, nose: { b: 1, t: 1.5, w: 1.6 }, lips: 0.9,
     chinY: -0.8 }, C, -0.15, 0.07, 0.02), P = H.P;
   // la masse des cheveux derrière la tête
   for (const q of [[[48, 13, 9], [56, 26, 8], [58, 42, 7.5], [59, 56, 6.6], [59, 66, 4]], [[36, 13, 9], [27, 26, 7], [25, 42, 6], [24, 56, 5], [24, 64, 3]]]) ribbon(p, D(q), HAIR, { dark: true });
@@ -43,7 +44,7 @@ export function petruta(st = {}) {
   for (let y = 30 + dy; y < 40 + dy; y++) for (let x = 26; x < 44; x++) if (R.I[y * 80 + x] === 0 && R.T[y * 80 + x] === 3) p.set(x, y, SK[2], 1);
   for (let y = 44; y < 60; y++) for (let x = 30; x < 58; x++) if (R.I[y * 80 + x] === 1) p.set(x, y, SC[R.T[y * 80 + x] === 1 ? 0 : 1], 3);
   flat(p, poly([[27, 46], [32, 46], [36, 56], [28, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[1]));
-  flat(p, poly([[47, 38], [60, 38], [58, 56], [47, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[0]));
+  flat(p, poly([[43, 48], [47, 38], [60, 38], [58, 56], [43, 56]]), (x, y) => (p.m[y * 80 + x] ? null : HAIR[0]));
   // manteau rouge au col relevé
   shape(p, poly([[28, 54], [22, 60], [20, 66], [27, 70], [35.4, 84], [37, 84], [34, 66], [29.6, 60]]), CO, { sh: [0, 3], hi: [-1.4, -1.4] });
   shape(p, poly([[57, 53], [63, 60], [65, 66], [58, 70], [47, 84], [34, 84], [35, 60], [55, 60]]), [CO[0], CO[1], CO[1], CO[2]], { sh: [0, 0] });
@@ -58,8 +59,8 @@ export function petruta(st = {}) {
   // le nez droit et long, l'arête au jour, le bout rond : un peu plus grand que ceux des autres
   const [nx, ny] = P(0, 6.2, 15.4).map(Math.round);
   put(p, nx - 5, ny - 8, NOSE, { h: SK[3], s: SK[1], k: SK[1], K: '#9a5444' });
-  const [mx, my] = P(-0.2, 10.7, 13.4).map(Math.round);
-  put(p, mx - 5, my - 3, MOUTH[st.mouth || 'rest'], { K: '#7c3230', U: '#c46a62', L: '#dc8a80', D: '#4a1620', G: '#8e3a44' });
+  const [mx, my] = P(-0.2, 10.4, 13.4).map(Math.round);
+  put(p, mx - 5, my - 2, MOUTH[st.mouth || 'rest'], { K: '#8a3e38', U: '#cc7a6c', L: '#de9080', D: '#4a1620', G: '#b04c52' });
   // cheveux lissés vers l'arrière, raie sur le côté, qui tombent droit devant les épaules
   const t = [47, 9.6];
   ribbon(p, D([[t[0] - 1, t[1], 2.6], [54, 11, 4.8], [60.2, 18.4, 4.8], [62, 30, 4.6], [61, 43, 5], [61.4, 54, 5.2], [60, 63, 4.4], [56, 70, 1.4]]), HAIR, { shine: [[0.3, 0.07, 0, 0.45], [0.7, 0.07, 0.1, 0.35]],
