@@ -1,7 +1,7 @@
 // La troupe et les plans des films en grand écran (bigfleet.js, bigstore.js…) : le port et le quai, le capitaine, Augustin, le
 // banquier, les marins, la mouette ; le cordage ; le recul d'un plan serré à un plan large. Boîte à outils de base : bigfilm.js.
 import { R, hash } from './pixel.js';
-import { keep, sheet, GW, lite, dark, DAYCLOUD, GOLDCLOUD, grad, bank, calm, GH, human, smooth, span, oval, shine, SKINS } from './bigfilm.js';
+import { keep, sheet, GW, lite, dark, DAYCLOUD, GOLDCLOUD, grad, bank, calm, GH, human, SKINS, smooth, span, oval, shine } from './bigfilm.js';
 
 export const step = (t, on = true, v = 8) => (on ? 1 + Math.floor(t * v) % 2 : 0);
 export const SKY = { day: ['#3f8cc8', '#74b2de', '#aed6ea', '#f0ecd4'], dawn: ['#3c4a7c', '#8a7ca4', '#e0a48c', '#fbdca4'], dusk: ['#2c2a58', '#6c3f70', '#c8625c', '#f8b868'], grey: ['#6c7c8a', '#8c9aa4', '#b0b8bc', '#d4d6cc'] };
@@ -32,10 +32,15 @@ export function perched(g, x, y, s, { d = 1, paint = null, k = 1, cry = 0, wide 
 }
 export const COAT = '#1d2f55'; // le capitaine : le même dans tous les films
 export const captain = (g, x, y, s, p = {}) => human(g, x, y, { s, k: 2, coat: COAT, legs: '#141c30', hat: 'officer', beard: '#c8c4bc', hair: '#b8b4ac', ...p });
-// Augustin, le Sommelier (ui/brokercast.js) : costume gris, chapeau sombre, col blanc, lunettes carrées, cheveux blancs.
+// Augustin, le courtier, comme sur son portrait (tools/portraits/people/augustin.mjs) : melon gris à ruban lie-de-vin, bord relevé,
+// lunettes noires à verres clairs, yeux bleus, grosse moustache blanche, nœud papillon lie-de-vin, costume gris.
 export function augustin(g, x, y, s, p = {}) {
-  human(g, x, y, { s, k: 0, coat: '#3d424a', legs: '#2a2e35', hat: 'cap', hatC: '#2b2b30', hair: '#e8e8e4', ...p }); const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c);
-  P(-4, -26, 9, 1, '#2b2b30'); P(-3, -22, 1, 3, '#e8e8e4'); P(3, -22, 1, 3, '#e8e8e4'); P(-1, -17, 3, 3, '#f4f1ea'); P(0, -16, 1, 2, '#7a2434'); P(-2, -21, 2, 1.6, '#20242c'); P(1, -21, 2, 1.6, '#20242c'); P(-0.2, -21, 1.4, 0.5, '#20242c');
+  const WH = '#f2eee2', RED = '#7a2236', HAT = '#454955', INK = '#1a1c24';
+  human(g, x, y, { s, k: 0, coat: '#444a56', legs: '#2a2e35', hat: 'bare', hair: SKINS[0], ...p }); const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c);
+  P(-1, -17, 3, 6, WH); P(-1, -17, 1, 6, '#d0ccc4'); P(-2, -17.2, 1.8, 2, RED); P(1.2, -17.2, 1.8, 2, RED); P(-0.2, -16.8, 1.4, 1.2, '#501424'); P(-2, -17.2, 1.8, 0.5, '#a83a50'); P(1.2, -17.2, 1.8, 0.5, '#a83a50');
+  P(-3, -23.4, 1, 3, WH); P(3, -23.4, 1, 3, WH); P(-2, -20.4, 0.8, 0.8, '#e09a84'); P(2.4, -20.4, 0.8, 0.8, '#e09a84'); P(-0.8, -28.8, 2.8, 0.8, HAT); P(-1.8, -28.2, 4.8, 1, HAT); P(-2.5, -27.4, 6.2, 2.4, HAT); P(-1.7, -27.8, 1.2, 1.8, '#6c7280'); P(-2.5, -25.4, 6.2, 1.3, RED); P(-4.2, -24.2, 9.6, 1, INK); P(-4.9, -24.8, 1.4, 1, INK); P(4.7, -24.8, 1.4, 1, INK);
+  for (const e of [-2, 0.9]) { P(e, -22.4, 2.3, 2.2, INK); P(e + 0.4, -22, 1.5, 1.4, '#ffffff'); P(e + 0.8, -22, 0.8, 1.1, '#3a7ab8'); } P(0.2, -21.8, 0.8, 0.5, INK); P(0.2, -20.8, 1, 1.4, '#d09a74');
+  P(-0.8, -19.6, 2.8, 1, WH); P(-1.7, -19.2, 1.6, 1.1, WH); P(1.2, -19.2, 1.6, 1.1, WH); P(-2, -18.7, 0.7, 0.9, WH); P(2.4, -18.7, 0.7, 0.9, WH); P(0.4, -19.5, 0.4, 0.9, '#cfc8b8');
 }
 let shotA = null, shotB = null;
 export const film = (n) => (n ? (shotB ||= sheet(GW, GH, () => {})) : (shotA ||= sheet(GW, GH, () => {}))); // deux toiles d'appoint, pour passer d'un plan à l'autre
@@ -76,6 +81,7 @@ export const hullOf = (v) => keep(`cast-hull${v.key}`, () => { const [a, b, c] =
 export const beam = (g, x0, y0, x1, y1, w, c) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2)); for (let i = 0; i <= n; i++) R(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, c); };
 export const eyes = (g, x, y, s, dx = 0, dy = 0) => { for (const e of [-1.7, 0.8]) { R(g, x + e * s, y - 22 * s, 1.9 * s, 2 * s, '#ffffff'); R(g, x + (e + 0.6 + dx * 0.5) * s, y + (-21.4 + dy * 0.5) * s, 0.8 * s, s, '#14161c'); } };
 export const fade = (g, a, c = '#0a0c14') => { if (a > 0) { g.globalAlpha = Math.min(1, a); R(g, -2, -2, GW + 4, GH + 4, c); g.globalAlpha = 1; } };
+export const cut = (g, t, ...T) => { for (const c of T) fade(g, 1 - Math.abs(t - c) / 0.16); }; // le noir entre deux plans, aux instants T
 // Les gestes et les objets communs : un bras tendu, la surprise, les éclats, l'enveloppe et les billets.
 export const kraft = (g, x, y, s, fat = 1) => { R(g, x - 6 * s, y - 4 * s, 12 * s, 8 * s, '#c49a64'); R(g, x - 6 * s, y - 4 * s, 12 * s, s, '#e0bc88'); for (let i = 0; i < 5; i++) R(g, x + (-6 + i) * s, y + (-4 + i * 0.7) * s, s, s, '#947044'); for (let i = 0; i < 5; i++) R(g, x + (5 - i) * s, y + (-4 + i * 0.7) * s, s, s, '#947044'); for (let i = 0; i < 3 * fat; i++) R(g, x - 5 * s, y - (5 + i) * s, 10 * s, s, i % 2 ? '#e4f0d8' : '#6cb070'); };
 export const notes = (g, x, y, s, n = 4) => { for (let i = 0; i < n; i++) { R(g, x - 6 * s, y - (i + 1) * 2.4 * s, 12 * s, 2.4 * s, i % 2 ? '#8cc88c' : '#6cb070'); R(g, x - 6 * s, y - (i + 1) * 2.4 * s, 12 * s, 0.5 * s, '#d8f0cc'); R(g, x - 1.2 * s, y - (i + 1) * 2.4 * s, 2.4 * s, 2.4 * s, '#f0ece0'); } };
