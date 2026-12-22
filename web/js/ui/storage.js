@@ -24,8 +24,9 @@ export const KEYS = {
   voteScenes: 'pda-vote-scenes', // ui/scenes.js (vote des actionnaires sur une offre de rachat : le film, ou la notification)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
+  darkMode: 'pda-dark-mode', // ui/darkmode.js (mode sombre : carte de nuit et panneaux foncés)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
-  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, peinte, pixel, pixel fin, papier découpé, politique)
+  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : classique, saisons, pixel, pixel fin, papier découpé, politique)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   panelNarrowWidth: 'pda-panel-narrow-w', // ui/panelsize.js (largeur des panneaux étroits : la recherche de ports)

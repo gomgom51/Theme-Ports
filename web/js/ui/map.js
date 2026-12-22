@@ -17,13 +17,15 @@ import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf } from '.
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
-import { nightShown, drawNight, nightStale, drawWaves, nightRoutes } from './mapambient.js';
+import { nightShown, drawNight, nightStale, drawWaves, nightRoutes, portGlow } from './mapambient.js';
+import { darkMode } from './darkmode.js';
+import { mapInk } from './mapink.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { stormCloud } from './mapstorm.js';
-import { drawStyledGround, mapStyle, SEA_INK } from './mapstyle.js';
+import { drawStyledGround, mapStyle, seasonMoved, SEA_INK } from './mapstyle.js';
 import { buildWaters } from './mapwaters.js';
-import { SEAS, drawSeaNames, placeZoneFlags, freeSpot } from './mapnames.js';
+import { drawSeaNames, placeZoneFlags, freeSpot } from './mapnames.js';
 import { drawRoute } from './maproutes.js';
 import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
@@ -51,12 +53,7 @@ const LABEL_PLACE = {
 };
 
 // Couleurs de la carte (style carte marine).
-const C = {
-  seaTop: '#c2d9e4', seaBottom: '#b5cfdc', land: '#efe5c9', coast: '#7c8986', border: '#b29c74',
-  grid: 'rgba(30,58,85,0.08)', equator: 'rgba(30,58,85,0.18)', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)',
-  portHl: '#0f6f76', ocean: 'rgba(30,58,85,0.5)', dot: '#fbf8f1',
-  near: 'rgba(255,255,255,0.3)', limit: 'rgba(44,92,120,0.34)', // eaux nationales et leur limite
-};
+let C = mapInk(); // les encres du moment (de jour, ou du mode sombre), relues à chaque dessin du fond
 
 // Points des ports (choix du propriétaire) : pastille crème cerclée d'encre, sans couleur (elle ne se confond avec
 // aucune compagnie et se lit sur la mer, la terre et la nuit). Plus le port est grand, plus la pastille et son anneau
@@ -483,6 +480,7 @@ export class MapView {
 
   drawBase() {
     const g = this.bctx, { cx, cy, scale } = this.view, dpr = this.dpr;
+    C = mapInk();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const path = scale >= 4.5 ? this.paths.detailed : this.paths.coarse;
     this.landPath = path; // la terre telle qu'elle est dessinée : masque des vagues (atSea) et glaces
@@ -542,9 +540,9 @@ export class MapView {
       });
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    // Style de carte (☰ → Affichage) : la carte peinte ou pixel pose son propre fond (mer, terre, relief) ; la
+    // Style de carte (☰ → Affichage) : les cartes peintes (saisons, pixels, papier, politique, nuit) posent leur propre fond (mer, terre, relief) ; la
     // classique, en secours, sous les tuiles qui se calculent encore.
-    const styled = drawStyledGround(this, g, path, () => { sea(); land(); }, SEAS.filter((sn) => scale >= sn[3]));
+    const styled = drawStyledGround(this, g, path, () => { sea(); land(); });
     if (!styled) sea();
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -554,7 +552,9 @@ export class MapView {
     if (!this.bare) drawIce(this, g, this.iceDrawn, styled);
     if (!styled) land();
     // Nuit à l'heure réelle (option) : le voile sur la mer et la terre, sous les noms et les ports.
+    // En mode sombre, il fait nuit partout : les ports seuls s'allument, les villes sont dans le fond.
     if (nightShown()) drawNight(this, g);
+    else if (darkMode()) portGlow(this, g);
     const seaInk = (styled && SEA_INK[mapStyle()]) || C.ocean;
 
     this.dockTags = [];
@@ -595,7 +595,7 @@ export class MapView {
         }
         g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
-        g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ink; g.stroke();
+        g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
         dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0) + (hit ? 8 * u : 0), hl, hit });
       }
@@ -746,7 +746,7 @@ export class MapView {
     // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
     // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour
     // qu'elles restent aussi visibles que sur la carte classique.
-    const styled = mapStyle() !== 'classic', halo = () => { if (styled) { g.lineWidth = 4.5; g.strokeStyle = 'rgba(250,246,232,0.85)'; g.stroke(); } };
+    const styled = mapStyle() !== 'classic', halo = () => { if (styled && C.zoneHalo) { g.lineWidth = 4.5; g.strokeStyle = C.zoneHalo; g.stroke(); } };
     g.save();
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
     // Seulement les zones actives aujourd'hui (zones endormies réveillées par l'ordre des mers ou une vague), plus
@@ -756,17 +756,17 @@ export class MapView {
       if (!zoneOn(z, pir)) continue;
       g.beginPath();
       if (!this.zonePath(g, z.poly)) continue;
-      g.fillStyle = `rgba(200,50,40,${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
+      g.fillStyle = `rgba(${C.zone},${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
       halo();
-      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? 'rgba(160,34,28,0.95)' : 'rgba(170,40,32,0.8)'; g.stroke();
+      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? C.zoneEdge : 'rgba(170,40,32,0.8)'; g.stroke();
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
       this.eachCopy(() => {
         const at = this.zoneSpots?.get(z.id) || z, [x, y] = this.toScreen(at.lon, at.lat);
         this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
         if (scale > 1.7 * this.minScale) { // vue de loin, le pavillon suffit
           g.font = `700 ${T(12)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.lineWidth = 3.5; g.strokeStyle = 'rgba(244,239,227,0.9)'; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
-          g.fillStyle = 'rgba(150,32,26,0.98)'; g.fillText(tr(z.name), x, y + 17 * bs + 4);
+          g.lineWidth = 3.5; g.strokeStyle = C.zoneNameHalo; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
+          g.fillStyle = C.zoneName; g.fillText(tr(z.name), x, y + 17 * bs + 4);
         }
       });
     }
@@ -784,7 +784,7 @@ export class MapView {
         if (age > 2) continue;
         const [x, y] = this.toScreen(sp.lon, sp.lat);
         const r = Math.min(22, 3 + Math.sqrt(sp.tonnes) * 0.008 * scale);
-        g.fillStyle = `rgba(25,25,28,${0.42 * (1 - age / 2)})`;
+        g.fillStyle = `rgba(${C.oil},${0.42 * (1 - age / 2)})`;
         // Tache irrégulière et arrondie, allongée par le courant.
         const pts = [];
         for (let k = 0; k < 9; k++) {
@@ -798,6 +798,7 @@ export class MapView {
           g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
         }
         g.fill();
+        if (C.oilRim) { g.lineWidth = 1.2; g.strokeStyle = C.oilRim; g.stroke(); } // reflet : noire sur une mer de nuit, elle se perdait
       }
 
       // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
@@ -825,12 +826,12 @@ export class MapView {
       // Épaves.
       for (const w of state.wrecks || []) {
         const [x, y] = this.toScreen(w.lon, w.lat);
-        g.strokeStyle = 'rgba(70,52,38,0.75)'; g.lineWidth = 1.5;
+        g.strokeStyle = C.wreck; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
       }
 
       // Route prévisualisée (onglet « Appareiller »).
-      const ahead = this.preview && [this.preview.points, 0, 'rgba(15,111,118,0.95)', [7, 5], 2.4];
+      const ahead = this.preview && [this.preview.points, 0, C.preview, [7, 5], 2.4];
       if (ahead) {
         this.polyline(g, ...ahead);
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
@@ -838,8 +839,8 @@ export class MapView {
         if (end) {
           const [x, y] = this.toScreen(end[0], end[1]);
           g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2);
-          g.lineWidth = 4; g.strokeStyle = 'rgba(251,248,241,0.9)'; g.stroke();
-          g.lineWidth = 2.4; g.strokeStyle = 'rgba(15,111,118,0.95)'; g.stroke();
+          g.lineWidth = 4; g.strokeStyle = `rgba(${C.trackHalo},0.9)`; g.stroke();
+          g.lineWidth = 2.4; g.strokeStyle = C.preview; g.stroke();
         }
       }
 
@@ -853,7 +854,7 @@ export class MapView {
         if (!route) continue;
         const leg = [route, ship.voyage.progress, state.companies[ship.owner].color, selected];
         sailing.push(leg);
-        drawRoute(this, g, ...leg, false);
+        drawRoute(this, g, ...leg, darkMode());
       }
       if (sailing.length || this.preview) nightRoutes(this, g, (lg) => {
         if (this.preview) {
@@ -887,6 +888,7 @@ export class MapView {
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
           if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
           if (offers) g.globalAlpha = FADE.ships;
+          else if (C.shipGlow) this.shipGlow(g, x + ox, y + oy, own);
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
           g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
@@ -1304,13 +1306,13 @@ export class MapView {
     }
     g.clip('evenodd');
     const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
-    path(); g.lineWidth = 4.2 * u; g.strokeStyle = 'rgba(251,248,241,0.8)'; g.stroke();
-    path(); g.lineWidth = 2 * u; g.strokeStyle = 'rgba(28,42,51,0.78)'; g.stroke();
+    path(); g.lineWidth = 4.2 * u; g.strokeStyle = `rgba(${C.trackHalo},0.8)`; g.stroke();
+    path(); g.lineWidth = 2 * u; g.strokeStyle = `rgba(${C.track},0.78)`; g.stroke();
     // Flèche au bout.
     const [ax, ay] = xy[xy.length - 1], [bx, by] = xy[xy.length - 2], an = Math.atan2(ay - by, ax - bx), L = 9 * u;
     g.beginPath(); g.moveTo(ax + Math.cos(an) * 3 * u, ay + Math.sin(an) * 3 * u);
     g.lineTo(ax - Math.cos(an - 0.5) * L, ay - Math.sin(an - 0.5) * L); g.lineTo(ax - Math.cos(an + 0.5) * L, ay - Math.sin(an + 0.5) * L); g.closePath();
-    g.fillStyle = 'rgba(28,42,51,0.85)'; g.fill();
+    g.fillStyle = `rgba(${C.track},0.85)`; g.fill();
     // Un losange par jour (24 h, 48 h), le numéro du jour dedans.
     g.font = `800 ${Math.round(8.5 * u)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let d = 1; d * 8 < xy.length - 1; d++) {
@@ -1360,6 +1362,13 @@ export class MapView {
     g.textAlign = 'left';
   }
 
+  // Lueur sous un navire en mode sombre : sa coque sombre se détache de la mer de nuit. Les vôtres éclairent plus loin.
+  shipGlow(g, x, y, own) {
+    const R = (own ? 34 : 18) * mapSize().ui * this.shipZ, w = g.createRadialGradient(x, y, 0, x, y, R);
+    w.addColorStop(0, `rgba(${C.shipGlow},${own ? 0.5 : 0.24})`); w.addColorStop(1, `rgba(${C.shipGlow},0)`);
+    g.fillStyle = w; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  }
+
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.
   // Fanion du navire choisi (choix du propriétaire 2026-12-14, à la place de l'anneau et du nom au trait) : son nom au
   // pochoir sur un carré de toile à voile (trame fine, ourlet replié), le pavillon de sa compagnie à gauche, une pointe
@@ -1391,11 +1400,11 @@ export class MapView {
     roundRect(g, bx + 2.5 * u, by + 2.5 * u, w - 5 * u, h - 5 * u, 1.5 * u);
     g.strokeStyle = 'rgba(120,98,60,0.45)'; g.lineWidth = Math.max(1, 0.8 * u); g.stroke();
     g.restore();
-    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = C.ink; g.stroke();
+    shape(); g.lineWidth = 1.6 * u; g.strokeStyle = INK; g.stroke();
     const fx = bx + 8 * u, fy = by + h / 2 - 4 * u;
     g.fillStyle = color; g.fillRect(fx, fy, fw, 8 * u);
     g.lineWidth = 1.2 * u; g.strokeRect(fx, fy, fw, 8 * u);
-    g.fillStyle = C.ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillText(name, fx + fw + 6 * u, by + h / 2 + 1 * u);
     g.restore();
   }
@@ -1436,7 +1445,7 @@ export class MapView {
       const me = st.companies[this.marksCo];
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
-      if (this.iceMask(st) !== this.iceDrawn) this.dirty = true; // le passage du Nord-Est gèle ou dégèle
+      if (this.iceMask(st) !== this.iceDrawn || seasonMoved(this)) this.dirty = true; // le passage du Nord-Est gèle ou dégèle, un mois commence
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.
     if (st) {

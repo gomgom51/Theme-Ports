@@ -34,6 +34,7 @@ import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
 import { officeTier, OFFICE_TIERS, musicStep, reachedTier, shownTier, MUSIC_LOW } from './data/offices.js';
 import { officeShot, honourSpot } from './ui/officescene.js';
+import { applyDarkMode } from './ui/darkmode.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
@@ -1699,6 +1700,7 @@ initTooltips();
 initBossKey(app); // touche A : cacher le jeu derrière une simple carte, et le retrouver tel quel
 initI18n(); // langue : français, ou anglais (choix enregistré, sinon langue de l'appareil)
 watchShipNames(); // noms de navires au pochoir, jusque dans les phrases (après la traduction)
+applyDarkMode(); // mode sombre choisi par le joueur (html.dark, ui/darkmode.js)
 applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-motion)
 // Largeur du panneau, réglable à sa poignée ; le décor du Bureau suit (une fois par image).
 let refitting = 0;

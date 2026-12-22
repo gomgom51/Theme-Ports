@@ -1,0 +1,32 @@
+/* Mode sombre (ui/darkmode.js) : la palette de base, puis ce que le recolorage de style.css ne devine pas. Chargée après la
+   feuille recolorée, seulement quand le mode est allumé. */
+:root {
+  --sea: #0b1c30;
+  --paper: #182a3f;
+  --paper-2: #1f344b;
+  --paper-3: #29415b;
+  --ink: #f1ebdc;
+  --ink-2: #cbd4dc;
+  --muted: #94a6b5;
+  --line: #30465e;
+  --line-2: #48617b;
+  --navy: #2f5c86;
+  --navy-2: #3b6c99;
+  --navy-ink: #a8cbe6; /* le bleu marine quand il sert d'encre */
+  --on-color: #fbf8f1; /* le texte clair des boutons de couleur */
+  --teal: #55b9be;
+  --red: #ee6a5f;
+  --green: #5fbf86;
+  --good: #66c78d;
+  --warn: #e8b04f;
+  --bad: #f3857a;
+  --virtue: #66c78d;
+  --star: #f0c04a;
+  --hand-ink: #b9d3f0;
+  --shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+/* Icônes : leur contour d'encre se perdait sur les panneaux foncés ; il devient bleu gris clair. 2 = l'encre #1c2a33 dans la
+   palette de la police (tools/icons/build_colr.py : l'ordre où les couleurs apparaissent dans les dessins). */
+@font-palette-values --night { font-family: 'PdaIcons'; override-colors: 2 #9db4c8; }
+html { font-palette: --night; }

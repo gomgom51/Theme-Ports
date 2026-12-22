@@ -4,10 +4,11 @@
 // ombre : la zone fermée se voit d'elle-même, même à côté de la neige des cartes à saisons. Les plaques sont accrochées
 // au monde (un pavage de Voronoï tiré de leur rang : les mêmes à chaque dessin, sans couture à l'antiméridien) ; leur
 // taille suit le zoom par paliers. Les cartes en pixels reçoivent les mêmes plaques en pixels de la carte, en cinq
-// couleurs. Le dessin est gardé dans un calque un peu plus grand que l'écran : la carte le fait glisser et l'étire
-// pendant un zoom, et ne le refait qu'une fois le zoom posé. La simulation ne lit jamais ce dessin.
+// couleurs. Le dessin est gardé dans un calque un peu plus grand que l'écran (ui/maplayer.js). La simulation ne lit jamais ce dessin.
 import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
 import { mapSize } from './mapships.js';
+import { darkMode } from './darkmode.js';
+import { keptLayer, dropLayer } from './maplayer.js';
 import { GRID } from '../data/world.js';
 import { Rng } from '../sim/util.js';
 
@@ -17,8 +18,7 @@ const ICE_PAINT = {
   loose: 60, // jusqu'où dérivent les plaques détachées, en px à 1920 × 1080
   thick: 2.2, // épaisseur visible d'une plaque, en px
   snow: 34, // la neige couvre les plaques à partir de cette distance du bord, en px
-  margin: 0.25, // le calque dépasse de l'écran de cette part de sa largeur (et de sa hauteur), de chaque côté
-  settle: 150, // millisecondes sans changer de zoom avant de refaire le calque
+  night: 'rgba(22,52,84,0.5)', // teinte de la banquise en mode sombre (carte de nuit)
   tile: 280, // côté d'un motif de texture à l'écran, en px à 1920 × 1080 (entre une et deux fois, selon le zoom)
   texels: 512, // côté du motif calculé (× densité de pixels de l'écran)
   pixelTexels: 112, // côté du motif de la carte pixel, en pixels de la carte
@@ -273,6 +273,7 @@ function paintLayer(map, c, sheet, { a, ox, oy, lw, lh, u, pix, cutLand }) {
   fill(snow, plates.filter((f) => f.e > ICE_PAINT.snow), (f) => add(f, f.gap, 0, 0, 1));
   g.globalAlpha = 1;
   if (pix) toPixels(g, lw, lh);
+  if (darkMode()) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = ICE_PAINT.night; g.fillRect(0, 0, lw, lh); g.globalCompositeOperation = 'source-over'; }
   if (cutLand) { // la terre est déjà dessinée dessous (cartes à fond peint) : on la retire de la glace
     g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
     for (let off = -720; off <= 720; off += 360) {
@@ -296,41 +297,19 @@ function toPixels(g, w, h) {
 // La banquise sur le fond g. cutLand : la terre est déjà dessinée (toutes les cartes sauf la classique, où la glace se
 // pose avant la terre, qui la couvre).
 export function drawIce(map, g, sheet, cutLand) {
-  if (!sheet) { map.iceLayer = null; return; }
-  const pix = pixelStyle(), dpr = map.dpr, { cx, cy, scale } = map.view, k = scale * dpr, P = pix ? pixelSize(map) : 1;
-  const W = g.canvas.width, H = g.canvas.height, R = 360 / GRID.w, u = (mapSize().ui * dpr) / P;
-  const X0 = Math.round((dpr * map.w) / 2 - cx * k), Y0 = Math.round((dpr * map.h) / 2 - cy * k); // le point (0°, 0°), en pixels de l'écran
+  if (!sheet) { dropLayer(map, 'ice'); return; }
+  const pix = pixelStyle(), dpr = map.dpr, k = map.view.scale * dpr, P = pix ? pixelSize(map) : 1;
+  const R = 360 / GRID.w, u = (mapSize().ui * dpr) / P;
   // La bande de latitudes de la glace et de ses plaques détachées ; rien à faire si elle est hors de vue.
   const reach = ICE_PAINT.loose * mapSize().ui * dpr, top = (-90 + sheet.row0 * R) * k - reach, bottom = (-90 + (sheet.row0 + sheet.rows) * R) * k + reach;
-  const y0 = Math.max(-Y0, top), y1 = Math.min(H - Y0, bottom);
-  if (y1 <= y0) return;
-  // Ce que le calque gardé couvre, à l'échelle d'aujourd'hui, à un tour du monde près.
-  const id = [mapStyle(), P, dpr, mapSize().ui, cutLand].join('|'), old = map.iceLayer;
-  const place = (L) => {
-    const z = k / L.k;
-    for (const off of [0, -360 * k, 360 * k]) {
-      const x = L.x * z + off, y = L.y * z;
-      if (x <= -X0 && x + L.w * z >= W - X0 && y <= y0 + 1 && y + L.h * z >= y1 - 1) return [x, y, L.w * z, L.h * z];
-    }
-    return null;
-  };
-  const now = performance.now();
-  if (map.iceZoom?.k !== k) {
-    clearTimeout(map.iceZoom?.timer);
-    map.iceZoom = { k, at: map.iceZoom ? now : -Infinity, timer: setTimeout(() => { map.dirty = true; }, ICE_PAINT.settle + 10) };
-  }
-  let L = old?.sheet === sheet && old.id === id ? old : null, at = L && place(L);
-  if (!at || (L.k !== k && now - map.iceZoom.at >= ICE_PAINT.settle)) {
-    const mx = W * ICE_PAINT.margin, my = H * ICE_PAINT.margin, snap = (v) => Math.floor(v / P) * P;
-    const x = snap(-X0 - mx), y = snap(Math.max(top, -Y0 - my)), w = Math.ceil((W + 2 * mx) / P) * P, h = Math.ceil((Math.min(bottom, H - Y0 + my) - y) / P) * P;
-    L = map.iceLayer = { sheet, id, k, x, y, w, h, c: old?.c || document.createElement('canvas') };
-    paintLayer(map, L.c, sheet, { a: k / P, ox: x / P, oy: y / P, lw: w / P, lh: h / P, u, pix, cutLand });
-    at = [x, y, w, h];
-  }
+  const at = keptLayer(map, g, 'ice', [sheet, mapStyle(), P, dpr, mapSize().ui, cutLand], { P, top, bottom }, (c, L) => {
+    paintLayer(map, c, sheet, { a: L.k / P, ox: L.x / P, oy: L.y / P, lw: L.w / P, lh: L.h / P, u, pix, cutLand });
+  });
+  if (!at) return;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = !pix;
-  g.drawImage(L.c, X0 + at[0], Y0 + at[1], at[2], at[3]);
+  g.drawImage(at.c, at.x, at.y, at.w, at.h);
   g.restore();
 }
 

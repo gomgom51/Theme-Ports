@@ -7,29 +7,29 @@ import { tr } from '../i18n.js';
 import { PORTS } from '../data/ports.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
+import { mapInk } from './mapink.js';
 
 const TAG = {
-  veil: 'rgba(226,236,238,0.55)', // ce qui pâlit la carte
   names: 0.38, ships: 0.3, // opacité des noms des ports et des autres navires pendant ce temps
   best: '#2c7a4b', warn: '#b8322a', plain: '#43525c', paper: '#fbf8f1', ink: '#1c2a33',
   place: 400, // millisecondes entre deux recherches de place des étiquettes (l'interface peut bouger)
 };
 export const FADE = { names: TAG.names, ships: TAG.ships };
 
-export function fadeMap(map, g) { g.fillStyle = TAG.veil; g.fillRect(0, 0, map.w, map.h); }
+export function fadeMap(map, g) { g.fillStyle = mapInk().veil; g.fillRect(0, 0, map.w, map.h); }
 
 // offers : { ship, from, list: [{ id, to, points, money, days, icon, gold, warn, top }] }, le meilleur en premier. sans : la police.
 export function drawOffers(map, g, offers, sans) {
-  const u = mapSize().ui, { list, from } = offers;
+  const u = mapSize().ui, { list, from } = offers, ink = mapInk();
   const at = (id) => map.toScreen(PORTS[id].lon, PORTS[id].lat);
   const end = map.preview?.points.at(-1); // la route survolée dans le panneau est déjà dessinée
   const flow = reducedMotion() ? 0 : -((performance.now() / 1000) * 18 * u) % (14 * u);
   for (const o of [...list].reverse()) {
     if (end && o.points.at(-1)[0] === end[0] && o.points.at(-1)[1] === end[1]) continue;
     const w = (o.top ? 4 : 2.2) * u;
-    map.polyline(g, o.points, 0, 'rgba(251,248,241,0.8)', [], w + 2.4 * u, null);
+    map.polyline(g, o.points, 0, ink.offerHalo, [], w + 2.4 * u, null);
     g.lineDashOffset = flow;
-    map.polyline(g, o.points, 0, o.top ? '#14243a' : '#5d6c76', [9 * u, 5 * u], w, null);
+    map.polyline(g, o.points, 0, o.top ? ink.offerBest : ink.offer, [9 * u, 5 * u], w, null);
     g.lineDashOffset = 0;
   }
   const ring = (id, color, R) => {
