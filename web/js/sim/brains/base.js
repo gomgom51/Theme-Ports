@@ -784,11 +784,17 @@ export class Expert {
     return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg;
   }
   // Au-delà de la limite (une promesse rompue, un rachat, un navire acheté quand il payait) : le navire qui rapporte le moins
-  // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires.
+  // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires. Comme un remplacement
+  // (improve) : seulement un navire à soi depuis K.swapDays jours au moins, jugé sur tout ce qu'il a rapporté depuis son
+  // achat (shipAverage). Choix du propriétaire, 2026-12-22 (proposition B retenue : pas de revente pour la limite avant 24 mois) :
+  // au fret du jour et sans durée, l'achat au-delà de la limite (grow) suivi de cette vente faisait un remplacement en deux
+  // temps qui contournait la règle des 24 mois ; sur la v0.061, 1 875 des 2 413 navires partis d'une flotte l'étaient
+  // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie.
   overLimit() {
     const k = this.ships.length - pactRoom(this.c);
     if (k <= 0 || this.retire.keys().length) return;
-    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s)).map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0];
+    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
+      .map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0];
     if (!weak || weak.y >= this.cutFor(k, weak.y, this.yearProfit() - Math.max(0, weak.y))) return;
     this.retire.add(weak.s.id);
     this.note(`vendra le ${weak.s.name} : au-delà de la limite du pacte, il rapporte moins que la part des actionnaires`);
@@ -1053,9 +1059,10 @@ export class Expert {
     }
     // Au-delà de la limite du pacte, tant que les frais de grande flotte le permettent : un navire qui rapporte plus que ce qu'il
     // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
-    // K.better fois ce que rapporte le navire le plus faible, celui que la part ferait vendre ensuite (overLimit). Même
-    // barre qu'un remplacement (improve) : avant (choix du propriétaire, 2026-12-19), un dirigeant achetait puis revendait
-    // 20 à 44 navires par partie autour de sa limite.
+    // K.better fois ce que rapporte le navire le plus faible. Même barre qu'un remplacement (improve) : avant (choix du
+    // propriétaire, 2026-12-19), un dirigeant achetait puis revendait 20 à 44 navires par partie autour de sa limite. Depuis
+    // le 2026-12-22 le navire le plus faible n'est plus vendu aussitôt (overLimit : 24 mois à soi) : la flotte garde les deux
+    // et paie la part.
     if (n < this.fleetTarget()) {
       const k = n + 1 - pactRoom(this.c), P = this.yearProfit();
       const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => this.shipYearly(s));
