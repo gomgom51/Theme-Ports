@@ -6,8 +6,9 @@
 // (Le coup de l'année) ; les familles qui manquent parmi les navires qui rapportent (La flotte complète) ; L'Armada (une
 // flotte de HONOURS.armada gardée six mois, toute au travail en même temps : pas de désarmement) quand le bénéfice de la
 // flotte en porte les frais de grande flotte. Règles : sim/honours.js (RECORDS, HONOURS, onTripPaid).
-// Choix du propriétaire 2026-12-19 : pas seulement dans la légalité : les pays sous embargo (ils paient, et Toutes les
-// escales les compte ; l'amende attendue entre dans le prix du voyage) et des colis sur une partie de la flotte. Avant
+// Choix du propriétaire 2026-12-19 : pas seulement dans la légalité : les pays sous embargo (Toutes les escales les compte)
+// et des colis sur une partie de la flotte. Depuis le 2026-12-22 (option retenue par le propriétaire sur la carte du jour),
+// un port sous embargo seulement pour l'ajouter à Toutes les escales (needsPort, portBlocked, skip). Avant
 // le 2026-12-19 : des sommes fixes par voyage (2,5 M$ une marchandise nouvelle…), « riche » à 150 M$, l'Armada à 60 M$ en
 // caisse, et plus que des familles qui manquent passé le niveau 3 ou deux ans et demi.
 // L'armateur d'abord (choix du propriétaire 2026-12-21, option A : « the records are design to be reached by a player aiming
@@ -29,6 +30,8 @@ import { dateOf } from '../util.js';
 import { recordGain, recordNeed } from './counter.js';
 import { D } from './base.js';
 import { shadow } from './shadow.js';
+import { isEmbargoedPort } from '../economy.js';
+import { imageDefects } from '../defects.js';
 import { proofGain, proofPorts } from '../warroom.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
@@ -45,7 +48,7 @@ const RECORDS_FROM = 3, BUILDS_FROM = 2;
 
 export const legend = {
   id: 'legend', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
-  avoidEmbargo: () => false, // l'amende attendue entre dans le calcul du voyage (ai.js embargoCost)
+  avoidEmbargo: () => false, // les ports sous embargo se trient un par un (portBlocked) ; l'amende attendue entre dans le calcul du voyage (ai.js embargoCost)
   finance: true,
   promise: ['honours', 'profit', 'respect'], // un record compte double dans la promesse « honneurs » (sim/pact.js)
   init(x) { x.mem = { targets: [], planM: null }; },
@@ -98,6 +101,23 @@ export const legend = {
     if (this.target(x, 'glace') && ICE.has(p)) return 3;
     return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) ? 2 : 0;
   },
+  // Un port sous embargo ne sert qu'à « Toutes les escales » : la légende y va pour un port qui lui manque tant qu'elle vise
+  // ce record, ou pour un port que nomme une enquête sur lui (sim/warroom.js proofPorts) ; l'affaire faite, elle n'y charge
+  // plus rien et n'y revient pas. Avant le 2026-12-22, tout commerce sous embargo dont le prix couvrait l'amende attendue :
+  // le calcul comptait l'amende en argent, pas les SANCTION_VIRTUE points de vertu de chaque amende (sim/shady.js). Sur
+  // quatre parties rejouées avec le relevé de la vertu, 22 à 55 amendes par partie pour la compagnie de la légende, plus de la
+  // moitié de la vertu qu'elle perdait ; sur les huit parties, sa réputation sous 30 dans 69 % des mois de la quatrième à la
+  // sixième année, et un navire de moins à chaque promesse aux actionnaires (sim/pact.js).
+  // (un record complet tenu par un autre ne se prend plus, recordReach 0 : plus de raison d'y aller)
+  needsPort(x, p) {
+    if (proofPorts(x.c).includes(p)) return true;
+    return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) && recordReach(x.st, 'ports', x.c) > 0;
+  },
+  portBlocked(x, ship, p) { return isEmbargoedPort(p) && !this.needsPort(x, p); },
+  skip(x, ship) { return isEmbargoedPort(ship.port) && !this.needsPort(x, ship.port); },
+  // La coque rouillée à vue se répare dès qu'un chantier du port le peut, comme le fait la réputation (même carte) : un
+  // point de vertu par escale dans un port soucieux de son image, 21 points par an sur ces parties.
+  mustFix: (x, ship) => imageDefects(ship),
   // Un contrat signé : le colis qu'on propose avec, s'il passe (le calcul de l'ombre), sur une partie de la flotte.
   afterLoad(x, ship, o) {
     if (x.ships.filter((s) => s.contraband).length >= Math.max(1, Math.floor(x.ships.length * SHADY))) return;

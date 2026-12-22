@@ -19,7 +19,7 @@ import { proposeParcel, acceptProposal, SEIZURE_VIRTUE } from '../shady.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
-import { fxOf } from '../defects.js';
+import { imageDefects } from '../defects.js';
 import { VICTORY } from '../victory.js';
 import { ROAD } from '../closeness.js';
 import { dateOf } from '../util.js';
@@ -260,7 +260,7 @@ export const reputation = {
   // de sauvetage (découvert, dette au-delà de la limite de crédit) et la vieille coque dont la remise en état ou la refonte
   // coûte plus qu'elle ne vaut.
   keepShip: (x, s) => !hon(x.c).deeds.ecole && clean(s.type),
-  mustFix: (x, ship) => (ship.defects || []).filter((e) => (fxOf(e).virtue || 0) < 0).map((e) => e.id),
+  mustFix: (x, ship) => imageDefects(ship),
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],
   // Les achats de l'armateur : seulement des coques propres, dès le premier navire (choix du propriétaire, 2026-12-20 : « make
