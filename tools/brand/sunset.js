@@ -1,4 +1,5 @@
-// Fond « coucher de soleil » des visuels Steam : une image fixe de l'intro (ui/intro.js), à toute taille.
+// Fond « coucher de soleil » des visuels Steam : une image fixe de la première intro (avant le film de
+// ui/sunsetfilm.js, 2026-12-22), à toute taille.
 // Ciel tramé (matrice de Bayer), soleil coupé de bandes, reflets, quai avec entrepôt, grue et phare,
 // caboteur à quai, oiseaux dans le bas du ciel (loin du logo). Module navigateur (tools/brand/sheet.html).
 import { BRAND as C } from '../../web/js/ui/brand.js';
