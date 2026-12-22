@@ -783,13 +783,14 @@ export class Expert {
     const avg = ships.length ? ships.reduce((a, sh) => a + Math.max(0, this.shipYearly(sh)), 0) / ships.length : 0;
     return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg;
   }
-  // Au-delà de la limite (une promesse rompue, un rachat, un navire acheté quand il payait) : le navire qui rapporte le moins
+  // Au-delà de la limite (une promesse rompue, un rachat, un navire du plan) : le navire qui rapporte le moins
   // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires. Comme un remplacement
   // (improve) : seulement un navire à soi depuis K.swapDays jours au moins, jugé sur tout ce qu'il a rapporté depuis son
   // achat (shipAverage). Choix du propriétaire, 2026-12-22 (proposition B retenue : pas de revente pour la limite avant 24 mois) :
   // au fret du jour et sans durée, l'achat au-delà de la limite (grow) suivi de cette vente faisait un remplacement en deux
   // temps qui contournait la règle des 24 mois ; sur la v0.061, 1 875 des 2 413 navires partis d'une flotte l'étaient
-  // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie.
+  // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie. Le même jour, second choix : l'armateur
+  // n'achète plus au-delà de la limite (grow), la vente ne sert plus qu'aux flottes qui la dépassent autrement.
   overLimit() {
     const k = this.ships.length - pactRoom(this.c);
     if (k <= 0 || this.retire.keys().length) return;
@@ -1037,7 +1038,7 @@ export class Expert {
   // de sa réserve, sans emprunt (reserved ; avant le 2026-12-20, plus aucun achat tant qu'il s'épargnait).
   // Le classement : le rendement par dollar tant que l'argent manque plus que les places ; le bénéfice de l'année, intérêts
   // de ce qu'on emprunte déduits, quand les places manquent (le budget en remplirait plus qu'il n'en reste sous la limite,
-  // au-delà de la limite, et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
+  // et flotte faite) : sinon les places comptées se remplissaient de petites coques bon marché
   // (2026-12-19). Lu de l'état, sans date ni somme.
   // Un plan qui commande au chantier (brain.builds : la légende dès le niveau 3, choix du propriétaire 2026-12-21) y compare
   // aussi le meilleur navire neuf, à la même mesure que les occasions (bestBuild) : il le commande quand il passe devant.
@@ -1057,19 +1058,14 @@ export class Expert {
       if (yard && (!used || yard.s > used.s)) return this.orderNew(yard.l.type) ? yard : null;
       return used ? this.buyListing(used.l) : null;
     }
-    // Au-delà de la limite du pacte, tant que les frais de grande flotte le permettent : un navire qui rapporte plus que ce qu'il
-    // fait prendre de plus aux actionnaires (leur part monte avec chaque navire au-delà, sim/pact.js cutShare), et au moins
-    // K.better fois ce que rapporte le navire le plus faible. Même barre qu'un remplacement (improve) : avant (choix du
-    // propriétaire, 2026-12-19), un dirigeant achetait puis revendait 20 à 44 navires par partie autour de sa limite. Depuis
-    // le 2026-12-22 le navire le plus faible n'est plus vendu aussitôt (overLimit : 24 mois à soi) : la flotte garde les deux
-    // et paie la part.
-    if (n < this.fleetTarget()) {
-      const k = n + 1 - pactRoom(this.c), P = this.yearProfit();
-      const kept = this.ships.filter((s) => !this.retire.has(s.id) && s.status !== 'laidup').map((s) => this.shipYearly(s));
-      const bar = kept.length ? Math.max(0, Math.min(...kept)) * this.K.better : 0;
-      const b = this.bestListing(budget, ok, (l, y) => (y.yearly > this.cutFor(k, y.yearly, P) && y.yearly >= bar ? net(l, y) : 0));
-      if (b) { const ship = this.buyListing(b.l); if (ship) this.note(`au-delà de la limite du pacte (${k} de plus) : il rapporte plus que la part des actionnaires`); return ship; }
-    }
+    // À la limite du pacte, l'armateur n'achète plus de navire en plus : un meilleur navire n'entre que par un remplacement
+    // (improve : 24 mois à soi, K.better fois mieux, le courtier remboursé), comme les autres compagnies de l'ordinateur
+    // (sim/ai.js shipLimit). Choix du propriétaire, 2026-12-22 (option retenue : jamais d'achat au-delà). Avant, il achetait au-delà de
+    // la limite le navire qui rapportait plus que ce qu'il faisait prendre de plus aux actionnaires et K.better fois le plus
+    // faible ; overLimit jugeait ensuite le plus faible, et le vendait : sur les 8 parties rejouées, 909 des 1 954 achats
+    // étaient de ceux-là et 858 des 1 548 navires partis l'étaient pour la limite, 674 dans les 60 jours après leurs 24 mois.
+    // La limite se relève à la réunion (une promesse récompensée en navires, pactNeed). Un navire du plan (buyPlan, buildPlan)
+    // peut encore la dépasser, une promesse rompue l'abaisser : overLimit s'en charge.
     return this.improve(budget, ok, wish);
   }
   // Le bénéfice d'une place : ce que le navire rapporte en un an, moins les intérêts de ce qu'on emprunte pour lui (own : ce
