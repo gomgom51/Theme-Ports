@@ -3,7 +3,7 @@
 // détention, marée noire, et les événements mondiaux de scenes-world.js).
 // Un son facultatif par scène : sons/scene-<nom>.mp3.
 import { h } from './dom.js';
-import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, heli, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow } from './pixel.js';
+import { W, H, hash, clamp01, ease, rgb, R, bands, sea, stars, vignette, cone, person, crate, skiff, wake, patrolBoat, box, seal, padlock, quay, gulls, DAY, NIGHT, STORM, line, rain, board, cloud, disc, smoke, flame, arrow, lamp } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { HONOUR_SCENES } from './scenes-honours.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -27,6 +27,9 @@ import { paintNewGood } from './goodscenes.js';
 import { DARK_CUT, darkFakes, darkSmokes, darkWaste, feedFakes, feedSmokes, feedWaste } from './darkfilms.js';
 import { drawOfficeShot, officeLeft } from './officescene.js';
 import { BROKER } from './broker.js';
+import { lightFilm, FILM_LOOK } from './filmlight.js';
+import { paintBigStorm, paintBigSunk, paintBigFire } from './bigevents.js';
+import { paintBigBreakdown, paintBigLeak, paintBigReefer, paintBigDetention, paintBigGrounding, paintBigIce, paintBigCustoms, paintBigAid } from './bigsmall.js';
 
 // Le navire de la scène (sceneship.js) : son modèle, à l'échelle, posé par l'étrave.
 // Un personnage (3 × 7) debout sur la rangée floor.
@@ -126,14 +129,6 @@ function icebreaker(g, x, y) { // brise-glace (proue à droite)
 }
 
 // ---------- Incidents ----------
-// Remorqueur vu de profil (proue vers dir : 1 à droite, -1 à gauche), flottaison à y.
-function tugSide(g, x, y, dir = 1) {
-  x = Math.round(x); y = Math.round(y);
-  R(g, x - 9, y - 3, 18, 3, '#b8332c'); R(g, x - 8, y, 16, 1, '#1d1d1d');
-  R(g, x + (dir > 0 ? 6 : -9), y - 4, 3, 1, '#b8332c');
-  R(g, x - 3 - dir, y - 8, 7, 5, '#f4f4f4'); R(g, x - 2 - dir, y - 7, 5, 1, '#24323c');
-  R(g, x - dir * 4, y - 11, 2, 3, '#e3b33b');
-}
 // Gerbe de particules (étincelles, débris, embruns) issue de (x, y) à l'instant k (0 → 1).
 function burst(g, x, y, k, n, cols, spread = 18, up = 16, seed = 0) {
   if (k < 0 || k > 1) return;
@@ -1184,6 +1179,7 @@ function whInside(g) {
 }
 function whCrates(g) { for (let c = 0; c < 4; c++) { R(g, 10 + c * 15, 72, 13, 12, '#8a5a2b'); R(g, 10 + c * 15, 76, 13, 1, '#6b4320'); } }
 function glow(g, x, y, r, rgbStr, a) { // lueur douce (dégradé radial), pour le feu
+  lamp(g, x, y, r * 1.6, `rgb(${rgbStr})`, Math.min(0.9, a * 2.2));
   const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${rgbStr},${a.toFixed(2)})`); gr.addColorStop(1, `rgba(${rgbStr},0)`);
   g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
 }
@@ -1427,32 +1423,7 @@ export const SCENES = {
   // nuit calme ; les canots s'éloignent. Note 'sunk' avec titanic (data/eggs.js), sinon la scène « sunk ».
   titanic: { title: 'Iceberg droit devant', mood: 'bad', loop: [10.4, 11.4], draw(g, t, o) { paintTitanic(g, t, o); } },
   // Naufrage : tempête de nuit, le navire s'incline et sombre, l'hélicoptère hélitreuille l'équipage.
-  sunk: {
-    title: 'Naufrage !', mood: 'bad', loop: [5.6, 7.6],
-    draw(g, t, o) {
-      const flash = t > 0.8 && (t % 3.7) < 0.12;
-      g.drawImage(bands('sky-storm', flash ? ['#4a5d86', '#5b6f99', '#6c80aa'] : ['#05080f', '#0b1222', '#121c33', '#1a2945'], 58), 0, 0);
-      if (flash) { g.strokeStyle = '#fffbe6'; g.lineWidth = 1; g.beginPath(); g.moveTo(150, 0); g.lineTo(144, 18); g.lineTo(152, 22); g.lineTo(146, 44); g.stroke(); }
-      sea(g, t, STORM, 58, 58, H, 2);
-      // Le navire sombre par la poupe, l'étrave se dresse (moins haut pour un grand navire).
-      const p = clamp01((t - 1) / 4.8), sh = sceneShip(o);
-      const bx = bowAt(sh, 112), wy = 76 + 22 * Math.pow(p, 1.7);
-      const slope = -Math.atan(Math.min(0.45, 30 / sh.len) * ease(p * 1.6));
-      sh.draw(g, bx, wy, { slope });
-      sea(g, t, STORM, 58, 77, H, 2); // l'eau recouvre ce qui a sombré
-      const mx = Math.max(56, bx - sh.len * 0.55);
-      if (p > 0.55) for (let i = 0; i < 6; i++) { const k = (t * 0.9 + i * 0.37) % 1; R(g, mx - 7 + (hash(i, 9) % 14), 77 - k * 10, 1, 1, 'rgba(180,210,240,0.8)'); }
-      // Radeau de survie et hélicoptère.
-      R(g, 34, 79, 12, 3, '#f07c1f'); R(g, 35, 78, 10, 1, '#f5a04f'); person(g, 36, 72, '#f07c1f'); person(g, 41, 72, '#f07c1f');
-      const hx = 30 + Math.sin(t * 1.3) * 2, hy = 20;
-      cone(g, hx + 6, hy + 6, 22, 82, 52, 82, '#fff4c2', 0.13);
-      const k = (t % 3) / 3, ry = 70 - k * 44;
-      R(g, hx + 6, hy + 7, 1, Math.max(1, ry - hy - 7), '#d8d8d8'); person(g, hx + 5, ry, '#f07c1f');
-      heli(g, hx, hy, t);
-      for (let i = 0; i < 70; i++) { const x = (hash(i, 4) % (W + 40) + t * 70) % (W + 40) - 20, y = (hash(i, 5) % H + t * 150) % H; R(g, x, y, 1, 1, 'rgba(160,190,230,0.55)'); R(g, x - 1, y + 1, 1, 1, 'rgba(160,190,230,0.4)'); }
-      vignette(g, 'rgba(0,0,0,A)', 0.5);
-    },
-  },
+  sunk: { title: 'Naufrage !', mood: 'bad', res: 3, crisp: true, draw: paintBigSunk },
   // Pirates : les skiffs abordent, les pirates montent à bord et hissent leur drapeau.
   hijack: {
     title: 'Navire détourné par des pirates', mood: 'bad', loop: [4.4, 6.4],
@@ -1573,32 +1544,7 @@ export const SCENES = {
     },
   },
   // Douane : nuit sur le quai, lampes torches, la caisse s'ouvre, le sceau tombe.
-  customs: {
-    title: 'La douane a trouvé le colis', mood: 'bad', loop: [4, 6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-night', ['#070c1a', '#0d1630', '#142142', '#1b2c52'], 50), 0, 0);
-      stars(g, t);
-      for (let i = 0; i < 9; i++) R(g, 92 + i * 12, 38 - (i % 3) * 5, 11, 12 + (i % 3) * 5, ['#3a2f45', '#2f3b4a', '#4a3434'][i % 3]);
-      R(g, 176, 14, 2, 36, '#2b3442'); R(g, 160, 14, 30, 2, '#2b3442');
-      sea(g, t, NIGHT, 50, 50, 84);
-      sceneShip(o).draw(g, 52, 81); // à quai, l'étrave vers la scène (un grand navire déborde à gauche)
-      quay(g, 84);
-      R(g, 156, 52, 1, 32, '#3c434c'); R(g, 153, 50, 7, 3, '#ffe9a6');
-      cone(g, 156, 52, 136, 84, 178, 84, '#ffe9a6', 0.16);
-      const open = clamp01((t - 2.4) / 0.4);
-      crate(g, 118, 86, open);
-      if (open > 0 && Math.floor(t * 6) % 2) R(g, 121, 82, 1, 1, '#ffffff');
-      const aim = open > 0 ? 0 : Math.sin(t * 2.2) * 0.3;
-      cone(g, 106, 86, 118 - 6 + aim * 20, 84, 124 + aim * 20, 92, '#fff6c8', 0.28);
-      cone(g, 140, 86, 128 + aim * 20, 84, 132 + aim * 20, 93, '#fff6c8', 0.28);
-      person(g, 102, 83, '#1f3d6b', { hat: '#14294a' }); person(g, 140, 83, '#1f3d6b', { hat: '#14294a' });
-      const sp = clamp01((t - 3.1) / 0.8);
-      const shake = sp > 0 && sp < 0.25 ? Math.round(Math.sin(t * 80) * 1.5) : 0;
-      if (shake) g.translate(shake, 0);
-      seal(g, 100, 34, sp);
-      if (shake) g.translate(-shake, 0);
-    },
-  },
+  customs: { title: 'La douane a trouvé le colis', mood: 'bad', res: 3, crisp: true, still: 7, wait: 8, draw: paintBigCustoms },
   // Garde-côtes : vedette aux gyrophares, projecteur, colis trouvé.
   patrol: {
     title: 'Colis saisi par les garde-côtes', mood: 'bad', loop: [3.8, 5.8],
@@ -1768,25 +1714,7 @@ export const SCENES = {
     },
   },
   // Détention : inspecteur au quai, navire enchaîné, panneau d'interdiction.
-  detention: {
-    title: 'Navire immobilisé par les inspecteurs', mood: 'bad', loop: [0, 4],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-grey', ['#b9c6ce', '#c6d1d8', '#d3dce1', '#dde4e8'], 50), 0, 0);
-      for (let i = 0; i < 3; i++) { const x = ((t * 4 + i * 80) % (W + 60)) - 40; R(g, x, 10 + i * 9, 34, 5, '#eef2f4'); R(g, x + 6, 7 + i * 9, 20, 3, '#eef2f4'); }
-      sea(g, t, DAY, 50, 50, 84);
-      const bx = 78;
-      sceneShip(o).draw(g, bx, 81);
-      quay(g, 84);
-      R(g, 102, 84, 5, 4, '#3c434c'); // bitte d'amarrage
-      for (let i = 0; i < 6; i++) R(g, 99 - i * ((99 - bx) / 6), 83 - i, 3, 2, i % 2 ? '#8d939a' : '#b9bfc5'); // chaîne, de la bitte à l'étrave
-      padlock(g, 100, 75);
-      R(g, 168, 66, 1, 18, '#6d747c');
-      g.fillStyle = '#d0312d'; g.beginPath(); g.arc(168.5, 64, 5, 0, Math.PI * 2); g.fill(); R(g, 165, 63, 7, 2, '#fff');
-      const nod = Math.floor(t * 1.5) % 2;
-      person(g, 140, 82 + nod * 0, '#f2c230', { hat: '#ffffff' });
-      R(g, 143, 85, 3, 3, '#f4f4f4'); R(g, 144, 86, 1, 1, '#888');
-    },
-  },
+  detention: { title: 'Navire immobilisé par les inspecteurs', mood: 'bad', res: 3, crisp: true, still: 4.6, draw: paintBigDetention },
   // Marée noire : la nappe gagne la côte, les oiseaux s'enfuient. Variante 'etranger' (événement mondial) :
   // le pétrolier d'un autre, coque neutre.
   pollution: {
@@ -1814,59 +1742,7 @@ export const SCENES = {
   // conteneurs passent par-dessus bord.
   // L'intensité suit la force : coup de vent gris (force 8 et 9), nuit d'orage et éclairs
   // à partir de 10, creux énormes à 12. Variantes : conteneurs ou cargaison emportés.
-  storm: {
-    title: 'Dans la tempête', mood: 'bad', loop: [2, 6],
-    draw(g, t, o) {
-      const f = clamp01(((o.force ?? 12) - 8) / 4), night = f >= 0.5;
-      const flash = night && (t % 4) > 1.3 && (t % 4) < 1.42;
-      g.drawImage(flash ? bands('sky-storm-f', ['#5b6f99', '#6c80aa', '#7d91bb'], 80)
-        : night ? bands('sky-storm2', ['#04070d', '#0a1120', '#111b30', '#18263f'], 80)
-          : bands('sky-gale', ['#262f3d', '#33404f', '#43505f', '#56626f'], 80), 0, 0);
-      if (flash) { line(g, 40, 0, 34, 16, '#fffbe6'); line(g, 34, 16, 42, 20, '#fffbe6'); line(g, 42, 20, 36, 40, '#fffbe6'); }
-      for (let i = 0; i < 8; i++) { const w = 30 + hash(i, 32) % 30, x = ((hash(i, 31) % 260) - t * 65 % 260 + 260) % 260 - 40, y = 8 + (hash(i, 33) % 40); R(g, x, y, w, 4, flash ? '#8b9cc0' : '#1c283c'); R(g, x + 4, y - 2, w - 10, 2, flash ? '#8b9cc0' : '#1c283c'); }
-      const surf = (x) => 72 + (7 + 7 * f) * Math.sin(x / 24 - t * PI / 2) + (2 + f) * Math.sin(x / 9 + t * PI);
-      const water = (x0, x1, dy) => {
-        for (let x = x0; x < x1; x++) {
-          const y = Math.round(surf(x)) + dy;
-          R(g, x, y, 1, 2, '#6f8db3'); R(g, x, y + 2, 1, 7, '#14284a'); R(g, x, y + 9, 1, H, '#0d1c33');
-          if (y < 62 && !dy) R(g, x, y - 1, 1, 1, '#e8f0f8');
-          if (hash(x, Math.floor(t * 6)) % 23 === 0) R(g, x, y + 3 + hash(x, 5) % 8, 2, 1, '#4f6f99');
-        }
-      };
-      water(0, W, 0);
-      // Le navire se pose sur la houle (droite des moindres carrés sous sa coque) : un petit navire en épouse
-      // la pente, un long navire enjambe les creux et y montre sa carène.
-      const sh = sceneShip(o), half = sh.len / 2, sx = 100;
-      let n = 0, su = 0, sv = 0, suu = 0, suv = 0;
-      for (let u = -half; u <= half; u += 2) { const v = surf(sx + u); n++; su += u; sv += v; suu += u * u; suv += u * v; }
-      const a = Math.atan((suv - (su * sv) / n) / Math.max(1e-6, suu - (su * su) / n)), sy = sv / n + (Math.tan(a) * su) / n;
-      let gap = 0; // sous un long navire, un creux plus profond que sa carène : il s'y enfonce un peu
-      for (let u = -half; u <= half; u += 2) gap = Math.max(gap, surf(sx + u) - (sy + 3 + Math.tan(a) * u + sh.depth));
-      const bx = Math.round(sx + half), wy = sy + 3 + Math.min(6, gap) + Math.tan(a) * half;
-      // Conteneurs arrachés (au début seulement, la boucle reste calme).
-      if (o.variant === 'boxes' && t < 2) for (let i = 0; i < 3; i++) {
-        const k = clamp01((t - 0.6 - i * 0.2) / 1.1);
-        if (k <= 0 || k >= 1) continue;
-        const x = sx - 6 + i * 7 - k * (14 + i * 6), y = sy + sh.deck(0.5) - Math.sin(k * PI) * 8 + k * k * 22;
-        g.save(); g.translate(x, y); g.rotate(k * (2 + i)); R(g, -2, -2, 5, 4, ['#c0392b', '#d4ac0d', '#2e86c1'][i]); g.restore();
-      }
-      sh.draw(g, bx, wy, { slope: a, keel: true });
-      water(Math.max(0, Math.round(bx - sh.len) - 4), Math.min(W, bx + 4), 4); // la vague devant recouvre le bas de la coque
-      // Cargaison avariée : un paquet de mer déferle sur le pont (au début seulement).
-      if (o.variant === 'cargo' && t > 0.7 && t < 2) {
-        const k = (t - 0.7) / 1.3;
-        for (let i = 0; i < 40; i++) { const u = (hash(i, 41) % 100) / 100, v = (hash(i, 42) % 100) / 100; R(g, sx - half * 0.8 + u * half * 1.6, sy + sh.deck(0.5) + 3 - Math.sin(k * PI) * (6 + v * 10) + k * 4, 1 + (i % 2), 1, i % 3 ? '#e8f0f8' : '#a9c4e0'); }
-      }
-      // Paquets de mer sur l'étrave quand elle plonge.
-      const dip = clamp01(a * 5);
-      if (dip > 0) {
-        const ex = bx - 2, ey = wy - 4;
-        for (let i = 0; i < 16; i++) { const k = (t * 2 + i / 16) % 1, v = 0.5 + (hash(i, 7) % 50) / 100; R(g, ex + (hash(i, 8) % 2 ? 1 : -1) * k * 10 * v, ey - Math.sin(k * PI) * 14 * dip * v, 1, 1, '#e8f0f8'); }
-      }
-      rain(g, t, Math.round(50 + 60 * f), 'rgba(160,190,230,0.5)', 150 + 20 * f, 40 + 30 * f);
-      vignette(g, 'rgba(0,0,0,A)', 0.5);
-    },
-  },
+  storm: { title: 'Dans la tempête', mood: 'bad', res: 3, crisp: true, draw: paintBigStorm },
   // Le banquier : rouge de colère, il tape du poing ; le compte plonge au tableau.
   // Scandale : un coup bas éventé. La une d'un journal tournoie comme au cinéma, s'arrête, et les
   // flashes des photographes crépitent. Le texte sous la scène nomme la compagnie et le prix payé.
@@ -2341,77 +2217,11 @@ export const SCENES = {
   },
   // Votre navire pris par les glaces au port : la banquise l'enserre, la neige s'accumule sur
   // le pont, des stalactites pendent, un matelot déneige ; le givre gagne les bords de l'image.
-  icecaught: {
-    title: 'Pris par les glaces', mood: 'bad', loop: [4.4, 6.4],
-    draw(g, t, o) {
-      const p = ease((t - 0.5) / 3.2), lock = t > 3.6 && t < 3.9;
-      const sh = sceneShip(o), bx = bowAt(sh, 104, 186), sx0 = bx - sh.len, wy = 81;
-      g.drawImage(bands('sky-winter', ['#6d7d8e', '#8796a5', '#a3afbb', '#bcc5cd'], 56), 0, 0);
-      sea_(g, t, { cols: ['#3e5566', '#35495a', '#2d3f4f', '#253545'], crest: '#7f97a8' }, 56, 56, 84);
-      for (let y = 56; y < 84; y++) { // la glace se referme des deux côtés vers le navire
-        const d = (y - 56) / 28, gap = (1 - p) * 70 * (0.5 + d);
-        iceRow(g, y, 0, sx0 + 18 - gap + Math.sin(y) * 2, 1); iceRow(g, y, bx - 6 + gap - Math.sin(y * 1.3) * 2, W, 2);
-      }
-      const shake = lock ? Math.round(Math.sin(t * 60)) : 0;
-      sh.draw(g, bx + shake, wy);
-      for (let x = Math.max(0, Math.round(sx0)); x < bx - 2; x += 3) { // neige sur le pont, stalactites sous le liston
-        const fr = sh.fr(x - bx), top = Math.round(wy + sh.deck(fr)), rim = Math.round(wy + sh.rim(fr));
-        const hgt = Math.round(p * (1 + (hash(x, 79) % 3)));
-        if (hgt) R(g, x + shake, top - hgt + 1, 3, hgt, ICE_C.snow);
-        if (p > 0.4 && hash(x, 80) % 3 === 0) R(g, x + 1 + shake, rim + 2, 1, 1 + Math.round(p * (hash(x, 81) % 4)), '#cfe6f1');
-      }
-      if (p > 0.95) for (let y = 79; y < 84; y++) iceRow(g, y, Math.max(0, sx0 - 12), Math.min(W, bx + 12), 4); // le navire est soudé à la banquise
-      quay(g, 84); R(g, 0, 84, W, 2, ICE_C.snow);
-      // Un matelot déneige le pont à la pelle.
-      const mx = Math.round(bx + sh.x(0.55)), my = stand(deckUnder(sh, bx, wy, mx + 1)), dig = Math.floor(t * 2.5) % 2;
-      person(g, mx + shake, my, '#c0392b', { hat: '#2b2b30' });
-      R(g, mx + 3 + shake, my + 2 + dig, 1, 4, '#6b4320'); R(g, mx + 3 + shake, my + 6 + dig, 2, 1, '#9aa3ab');
-      if (dig) for (let i = 0; i < 4; i++) R(g, mx + 6 + i * 2 + shake, my - 1 - i, 1, 1, ICE_C.snow);
-      snow(g, t, 70, 16, 12);
-      // Givre qui gagne les bords et les coins de l'image.
-      const f = clamp01((t - 1.8) / 2.2);
-      for (let i = 0; i < 420 * f; i++) {
-        const side = i % 4, k = hash(i, 82) % (side < 2 ? H : W);
-        const corner = Math.min(k, (side < 2 ? H : W) - k) < 18 ? 2 : 1; // plus épais dans les coins
-        const dpt = Math.floor(((hash(i, 83) % 100) / 100) ** 2 * 16 * corner * f);
-        const [x, y] = side === 0 ? [dpt, k] : side === 1 ? [W - 1 - dpt, k] : side === 2 ? [k, dpt] : [k, H - 1 - dpt];
-        R(g, x, y, 1, 1, dpt < 4 ? '#ffffff' : dpt < 9 ? '#e4f2f9' : '#c9e2ef');
-      }
-    },
-  },
+  icecaught: { title: 'Pris par les glaces', mood: 'bad', res: 3, crisp: true, still: 7, draw: paintBigIce },
 
   // Incendie à bord : les flammes montent au milieu du pont, la fumée noircit le ciel, puis
   // l'équipage arrose et maîtrise le feu (la fumée blanchit).
-  fire: {
-    title: 'Incendie à bord !', mood: 'bad', loop: [5, 7],
-    draw(g, t, o) {
-      const I = t < 2.6 ? ease(t / 2) : Math.max(0.12, 1 - ease((t - 2.6) / 2.4) * 0.88);
-      g.drawImage(bands('sky-fire', ['#140f20', '#22162a', '#3a1d30', '#5c2834'], 52), 0, 0);
-      stars(g, t, 10, 24);
-      sea_(g, t, NIGHT, 52);
-      const sh = sceneShip(o), bx = bowAt(sh, 104), wy = 82;
-      const fx = Math.round(bx + sh.x(0.6)), deck = deckUnder(sh, bx, wy, fx); // le feu, sur le pont avant
-      for (let y = 84; y < 108; y += 2) { // reflet du feu sur l'eau
-        g.globalAlpha = I * 0.45 * (1 - (y - 84) / 26);
-        R(g, fx - 10 + Math.sin(t * 6 + y) * 3, y, 22 - (y - 84) * 0.5, 1, '#ff9a3c');
-      }
-      g.globalAlpha = 1;
-      for (const [r, a] of [[26, 0.05], [18, 0.07], [11, 0.1]]) disc(g, fx, deck - 4, r * (0.6 + I * 0.5), `rgba(255,140,50,${(I * a).toFixed(3)})`); // lueur
-      sh.draw(g, bx, wy);
-      const spread = Math.max(2, Math.min(5, Math.round(sh.len / 20)));
-      smoke(g, fx, deck - 14 - I * 4, t, { n: 16, color: I > 0.35 ? '#262626' : '#9aa0a6', alpha: 0.75, rise: 9, drift: 4, size: 4 + I * 3, life: 3 });
-      for (let k = 0; k < spread; k++) flame(g, fx - (spread - 1) * 2.5 + k * 5, deck, t, (2 + I * 6) * (0.6 + (k % 2) * 0.4), k);
-      // Les pompiers du bord : lances à incendie braquées sur le feu, de part et d'autre.
-      const crew = [[Math.round(bx + sh.x(0.32)), 1], [Math.round(bx + sh.x(0.88)), -1]];
-      for (const [x] of crew) person(g, x, stand(deckUnder(sh, bx, wy, x + 1)), '#e8a33a', { hat: '#c0392b' });
-      if (t > 2.4) for (const [x0, dir] of crew) {
-        const y0 = stand(deckUnder(sh, bx, wy, x0 + 1)) + 3, dx = Math.abs(fx - x0) - 2;
-        for (let i = 0; i < 12; i++) { const k = (t * 1.6 + i / 12) % 1; R(g, x0 + 1 + dir * k * dx, y0 - Math.sin(k * PI) * 10 + k * (deck - 3 - y0), 1, 2, 'rgba(200,230,250,0.9)'); }
-      }
-      if (t > 3.2) smoke(g, fx, deck - 8, t, { n: 8, color: '#e8edf0', alpha: 0.45, rise: 7, drift: -3, size: 3, seed: 5 }); // vapeur
-      vignette(g, 'rgba(120,30,10,A)', 0.25 + I * 0.2);
-    },
-  },
+  fire: { title: 'Incendie à bord !', mood: 'bad', res: 3, crisp: true, draw: paintBigFire },
   // Abordage : dans la brume, votre navire et un autre se heurtent étrave contre étrave ;
   // étincelles, débris, tôle enfoncée, puis on dérive, une bouée flotte.
   collision: {
@@ -2448,136 +2258,16 @@ export const SCENES = {
   },
   // Échouement : le navire file vers la côte et touche les rochers au pied du phare ; il se
   // cabre, les embruns jaillissent, puis deux remorqueurs viennent le tirer de là.
-  grounding: {
-    title: 'Échouement', mood: 'bad', loop: [4.6, 6.6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-ground', ['#7fb0cc', '#94bfd6', '#acd0e2', '#c5dfec'], 52), 0, 0);
-      sea_(g, t, DAY, 52);
-      // Côte, falaise et phare à droite.
-      R(g, 166, 46, 34, 40, '#7d7262'); R(g, 158, 58, 10, 28, '#8a7f6e'); R(g, 166, 46, 34, 3, '#6f8f4f');
-      R(g, 182, 22, 6, 24, '#f4f4f4'); for (let y = 26; y < 46; y += 8) R(g, 182, y, 6, 3, '#c0392b');
-      R(g, 181, 18, 8, 4, '#3c434c'); R(g, 183, 19, 4, 2, '#ffe48a');
-      const beam = (t * 0.9) % 2 < 1;
-      if (beam) cone(g, 185, 20, 120, 10, 120, 30, '#fff3b0', 0.18);
-      // Le navire file vers les rochers (étrave en 136), se cabre au choc, puis les remorqueurs tirent.
-      const sh = sceneShip(o), hit = 1.8, sail = Math.min(t, hit) / hit;
-      const tug = clamp01((t - 2.8) / 1.6), pull = t > 4.4 ? Math.sin((t - 4.4) * 3) * 0.6 : 0;
-      const bx = Math.round(40 + ease(sail) * 96 - tug * 3 + pull), ang = t > hit ? -0.07 * ease((t - hit) / 0.3) * (1 - tug * 0.3) * Math.min(1, 100 / sh.len) : 0;
-      const shake = t > hit && t < hit + 0.4 ? Math.round(Math.sin(t * 70)) : 0;
-      sh.draw(g, bx + shake, 82, { slope: ang });
-      for (const [x, w, hh] of [[132, 8, 5], [140, 10, 7], [150, 9, 5], [126, 6, 3]]) { R(g, x, 86 - hh, w, hh, '#4a4f55'); R(g, x + 1, 86 - hh, w - 3, 1, '#6d747c'); } // rochers
-      burst(g, 136, 80, (t - hit) / 1, 22, ['#e8f3f8', '#b7d3e6', '#ffffff'], 16, 24, 7); // embruns
-      if (tug > 0) { // remorqueurs qui tirent la poupe vers le large
-        const [px, py] = sh.at(bx, 82, -sh.len + 2, -4, { slope: ang });
-        for (const [dx, dy] of [[-12, 86], [4, 92]]) {
-          const tx = Math.max(12 + dx, px + dx) - (1 - tug) * 50;
-          tugSide(g, tx, dy, -1);
-          line(g, tx + 8, dy - 4, px, py, '#3c3c3c');
-          for (let i = 0; i < 5; i++) R(g, tx - 12 - i * 4 - ((t * 20) % 4), dy + 1 + (i % 2), 3, 1, '#e8f3f8'); // l'hélice brasse
-        }
-      }
-      gulls(g, t % 4, 2, [200, 30]);
-    },
-  },
+  grounding: { title: 'Échouement', mood: 'bad', res: 3, crisp: true, still: 8, draw: paintBigGrounding },
   // Voie d'eau : une tôle fissurée cède, la cale se remplit (vue en coupe), le navire
   // s'enfonce un peu ; puis les pompes rejettent l'eau par-dessus bord.
-  leak: {
-    title: 'Voie d\'eau', mood: 'bad', loop: [4, 6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-leak', ['#8796a3', '#9aa7b2', '#adb8c1', '#bfc8cf'], 52), 0, 0);
-      const SEAL = { cols: ['#4f6b78', '#46626f', '#3e5866', '#364f5c'], crest: '#93acb7' };
-      sea_(g, t, SEAL, 52);
-      const level = t < 2.5 ? ease(t / 2.5) * 0.7 : 0.7 - ease((t - 2.5) / 2) * 0.35; // eau dans la cale
-      const sinkY = Math.round(level * 4), y = 82 + sinkY;
-      const sh = sceneShip(o), bx = bowAt(sh, 104);
-      sh.draw(g, bx, y);
-      sea_(g, t, SEAL, 52, 84, H); // l'eau monte sur la coque
-      // Vue en coupe de la cale, sur le flanc : l'eau entre par la fissure.
-      const ww = Math.round(Math.max(18, Math.min(32, sh.len * 0.4))), wh = 13;
-      const wx0 = Math.round(bx + sh.x(0.55) - ww / 2), wy0 = y - wh - 2;
-      R(g, wx0 - 1, wy0 - 1, ww + 2, wh + 2, '#f4f4f4'); R(g, wx0, wy0, ww, wh, '#2b2f38');
-      for (let i = 0; i * 8 + 8 <= ww; i++) R(g, wx0 + 3 + i * 8, wy0 + 2, 5, 5, '#6b4f2e'); // marchandise
-      const wl = Math.round(wh * level);
-      R(g, wx0, wy0 + wh - wl, ww, wl, 'rgba(70,140,190,0.85)'); R(g, wx0, wy0 + wh - wl, ww, 1, '#a9d3ea');
-      line(g, wx0 + 2, wy0 + wh, wx0 + 4, wy0 + wh - 3, '#111'); line(g, wx0 + 4, wy0 + wh - 3, wx0 + 3, wy0 + wh - 5, '#111'); // fissure
-      if (t < 3) for (let i = 0; i < 6; i++) { const k = (t * 2 + i / 6) % 1; R(g, wx0 + 3 + k * 8, wy0 + wh - 3 - Math.sin(k * PI) * 3, 1, 1, '#cfe8f5'); }
-      if (t > 2.5) for (let j = 0; j < 2; j++) { // les pompes rejettent l'eau par-dessus bord
-        const fr = 0.22 + j * 0.12, sx = Math.round(bx + sh.x(fr)), sy = Math.round(y + sh.rim(fr));
-        for (let i = 0; i < 12; i++) { const k = (t * 1.4 + i / 12 + j * 0.5) % 1; R(g, sx - k * 16, sy + 1 + k * k * (y - sy + 2) - Math.sin(k * PI) * 4, 1, 2, 'rgba(210,235,248,0.9)'); }
-      }
-      vignette(g, 'rgba(20,40,60,A)', 0.2);
-    },
-  },
+  leak: { title: 'Voie d\'eau', mood: 'bad', res: 3, crisp: true, still: 7, draw: paintBigLeak },
   // Avarie de machine : la cheminée tousse de la fumée noire, puis plus rien ; le navire dérive,
   // deux boules noires au mât (« navire non maître de sa manœuvre »), le mécanicien tape.
-  breakdown: {
-    title: 'Avarie de machine', mood: 'info', loop: [3.6, 5.6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-breakdown', ['#7fb6d6', '#97c6df', '#b2d5e8', '#cbe3ef'], 52), 0, 0);
-      cloud(g, 40 - t * 2, 16, 30); cloud(g, 150 - t * 2, 24, 24);
-      sea_(g, t, DAY, 52);
-      const stop = ease(t / 2.2), bob = Math.round(Math.sin(t * 2) * 0.6);
-      const sh = sceneShip(o), bx = bowAt(sh, 104), wy = 82 + bob, stern = bx - sh.len;
-      for (let i = 0; i < 10; i++) { const k = (t * 1.5 + i / 10) % 1; g.globalAlpha = (1 - stop) * (1 - k); R(g, stern - 4 - k * 40, 83 + (i % 2), 5, 1, '#e8f3f8'); } // le sillage s'éteint
-      g.globalAlpha = 1;
-      sh.draw(g, bx, wy);
-      if (t < 1.8 && sh.funnel) { // la machine tousse
-        const fx = bx + sh.funnel[0], fy = wy + sh.funnel[1];
-        for (let i = 0; i < 4; i++) { const k = ((t * 1.3 + i / 4) % 1); if (Math.floor(t * 3 + i) % 3) disc(g, fx + k * 8, fy - k * 14, 2 + k * 4, `rgba(30,30,30,${(0.8 * (1 - k)).toFixed(2)})`); }
-      }
-      if (t > 1.8) { // deux boules noires au mât de l'avant (« non maître de sa manœuvre »)
-        const k = clamp01((t - 1.8) / 0.6), mx = Math.round(bx + sh.x(0.9)), base = deckUnder(sh, bx, wy, mx);
-        R(g, mx, base - 18, 1, 18, '#6d747c');
-        disc(g, mx, base - 12 - k * 4, 2, '#111'); disc(g, mx, base - 6 - k * 4, 2, '#111');
-      }
-      // Le mécanicien, au panneau de la salle des machines, tape au marteau.
-      const ex = Math.round(bx + sh.x(0.45)), ey = stand(deckUnder(sh, bx, wy, ex + 1)), hammer = Math.floor(t * 4) % 2;
-      person(g, ex, ey, '#2e4a7a', { hat: '#f4f4f4' });
-      R(g, ex + 4, ey + 1 - hammer * 2, 1, 4, '#6b4320'); R(g, ex + 3, ey - hammer * 2, 3, 2, '#9aa3ab');
-      if (!hammer) burst(g, ex + 6, ey + 5, (t * 4) % 1, 6, ['#ffd34d', '#fff6c0'], 6, 6, 11);
-      R(g, ex + 7, ey + 4, 6, 3, '#3c434c'); R(g, ex + 8, ey + 5, 4, 1, '#1d1d1d'); // panneau ouvert
-    },
-  },
+  breakdown: { title: 'Avarie de machine', mood: 'info', res: 3, crisp: true, still: 7.6, draw: paintBigBreakdown },
   // Panne des groupes frigorifiques : les voyants passent au rouge, le thermomètre grimpe,
   // la chaleur ondule au-dessus de la cargaison, un technicien se bat avec le tableau électrique.
-  reefer: {
-    title: 'Panne des groupes frigorifiques', mood: 'bad', loop: [3.6, 5.6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-reefer', ['#5aa0d0', '#78b4dc', '#9cc8e6', '#c2def0'], 52), 0, 0);
-      disc(g, 30, 18, 8, '#ffe48a'); disc(g, 30, 18, 12, 'rgba(255,228,138,0.25)'); // soleil des tropiques
-      sea_(g, t, DAY, 52);
-      const sh = sceneShip(o), bx = bowAt(sh, 92, 158), wy = 82;
-      sh.draw(g, bx, wy);
-      const heat = ease(t / 3);
-      const n = Math.max(2, Math.min(5, Math.floor((sh.len * 0.4) / 9))), x0 = Math.round(bx + sh.x(0.5));
-      let topY = 99;
-      for (let i = 0; i < n; i++) { // conteneurs frigorifiques sur le pont et leur voyant
-        const x = x0 + i * 9 - (n > 3 ? 9 : 0), y0 = deckUnder(sh, bx, wy, x + 4) - 6;
-        topY = Math.min(topY, y0);
-        R(g, x, y0, 8, 6, '#f2f2ee'); R(g, x, y0, 8, 1, '#ffffff'); R(g, x + 1, y0 + 2, 6, 1, '#d4d4cc');
-        const red = t > 0.8 + i * 0.15;
-        R(g, x + 6, y0 + 4, 1, 1, red ? (Math.floor(t * 4 + i) % 2 ? '#ff3b30' : '#7a1f22') : '#4cd964');
-      }
-      for (let i = 0; i < 6; i++) { // la chaleur ondule
-        const x = x0 - 6 + i * Math.max(4, n * 1.5), k = (t * 0.8 + i / 6) % 1;
-        g.globalAlpha = heat * 0.5 * (1 - k); R(g, x + Math.sin(t * 5 + i) * 2, topY - 4 - k * 12, 3, 1, '#fff2c0');
-      }
-      g.globalAlpha = 1;
-      // Thermomètre qui grimpe, du bleu au rouge.
-      const tx = 172, top = 18, bot = 84;
-      R(g, tx - 2, top, 6, bot - top, '#f4f4f4'); R(g, tx - 1, top + 1, 4, bot - top - 2, '#dfe6ea');
-      disc(g, tx + 1, bot + 3, 6, '#f4f4f4');
-      const lvl = 0.12 + heat * 0.78, col = heat < 0.4 ? '#3b8fd9' : heat < 0.7 ? '#e8a33a' : '#e0412b';
-      R(g, tx, bot - (bot - top - 4) * lvl, 2, (bot - top - 4) * lvl + 2, col); disc(g, tx + 1, bot + 3, 4, col);
-      for (let y = top + 6; y < bot; y += 8) R(g, tx + 4, y, 2, 1, '#8a9aa6');
-      if (heat < 0.5) { g.globalAlpha = 1 - heat * 2; R(g, tx - 9, bot - 2, 5, 1, '#3b8fd9'); R(g, tx - 7, bot - 4, 1, 5, '#3b8fd9'); g.globalAlpha = 1; } // flocon qui s'efface
-      // Le technicien au tableau électrique, entre deux étincelles.
-      const ex = Math.round(bx + sh.x(0.3)), ey = stand(deckUnder(sh, bx, wy, ex + 1));
-      R(g, ex - 8, ey, 6, 7, '#5b6470'); R(g, ex - 7, ey + 1, 4, 2, '#1d1d1d');
-      person(g, ex, ey, '#2e4a7a', { hat: '#f2c230' });
-      if (Math.floor(t * 3) % 3 === 0) burst(g, ex - 5, ey + 2, (t * 3) % 1, 7, ['#ffd34d', '#fff6c0', '#5fd3e8'], 7, 8, 13);
-    },
-  },
+  reefer: { title: 'Panne des groupes frigorifiques', mood: 'bad', res: 3, crisp: true, still: 6.4, draw: paintBigReefer },
 
   // Saisie par un gang : la nuit, des voitures noires barrent le quai, des hommes armés montent
   // à bord, les feux du navire s'éteignent un à un.
@@ -2616,36 +2306,18 @@ export const SCENES = {
   },
   // Aide d'urgence : au petit matin, le navire décharge des caisses marquées d'un cœur ; la
   // foule attend, des bénévoles font la chaîne, les gens applaudissent.
-  charity: {
-    title: 'L\'aide d\'urgence est arrivée', mood: 'good', loop: [3.6, 5.6],
-    draw(g, t, o) {
-      g.drawImage(bands('sky-dawn', ['#f2b28a', '#f6c9a0', '#f4dcbc', '#e9e6d4'], 50), 0, 0);
-      disc(g, 160, 44, 9, '#fff0b8');
-      sea_(g, t, DAY, 50, 50, 84);
-      const sh = sceneShip(o), bx = 108, wy = 81;
-      sh.draw(g, bx, wy);
-      quay(g, 84);
-      // Les caisses passent de main en main, de la passerelle au tas sur le quai.
-      const aidBox = (x, y) => { R(g, x, y, 7, 6, '#f4f1e6'); R(g, x, y, 7, 1, '#d8d3c6'); R(g, x + 2, y + 2, 1, 1, '#d6455a'); R(g, x + 4, y + 2, 1, 1, '#d6455a'); R(g, x + 2, y + 3, 3, 1, '#d6455a'); R(g, x + 3, y + 4, 1, 1, '#d6455a'); };
-      const gx = Math.round(bx + sh.x(0.86)), gy = Math.round(wy + sh.rim(0.86)), foot = gx + (84 - gy);
-      gangway(g, gx, gy, 84);
-      const pile = Math.min(6, Math.floor(t * 1.5));
-      for (let i = 0; i < pile; i++) aidBox(150 + (i % 3) * 8, 92 - Math.floor(i / 3) * 6);
-      const k = (t * 1.2) % 1; aidBox(foot + k * (146 - foot), 84 - Math.sin(k * PI) * 4); // la caisse qui passe
-      g.save(); g.scale(2, 2);
-      for (const [x, c] of [[60, '#2e86c1'], [66, '#27ae60']]) person(g, x, 42, c, { hat: '#f4f4f4' }); // bénévoles
-      [[84, '#c0392b'], [88, '#8e44ad'], [92, '#e67e22'], [96, '#2c3e50'], [99, '#16a085']].forEach(([x, c], i) => {
-        const cheer = t > 2 ? Math.floor(t * 4 + i) % 2 : 0;
-        person(g, x, 44 - cheer * 0.5, c); if (cheer) R(g, x - 0.5, 44, 1, 1, '#e8b98f');
-      });
-      g.restore();
-      gulls(g, t % 4, 3, [200, 26]);
-    },
-  },
+  charity: { title: 'L\'aide d\'urgence est arrivée', mood: 'good', res: 3, crisp: true, still: 7, draw: paintBigAid },
   ...WORLD_SCENES,
   ...HONOUR_SCENES,
   ...OFFICE_SCENES,
 };
+// La lumière vivante (filmlight.js) sur chaque film dessiné sur la trame de base ; les films plus fins (res) ont la leur.
+// Un film où la caméra s'approche passe en toile six fois plus fine : l'image glisse au lieu de sauter d'un pixel.
+for (const [kind, S] of Object.entries(SCENES)) {
+  if (S.res) continue;
+  S.draw = lightFilm(S.draw, FILM_LOOK[kind]);
+  if (FILM_LOOK[kind]?.camera) { S.res = 6; S.crisp = true; }
+}
 
 // Montre une scène dans une fenêtre, avec une croix de fermeture en haut à droite (clic sur
 // l'image ou Échap ferment aussi). Renvoie la valeur du bouton choisi, null pour une fermeture.
@@ -2696,8 +2368,8 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const time = next ? null : h('div.speed.scene-speed', { role: 'group', 'aria-label': 'Vitesse du temps' }, SPEEDS.map(([v, label, tip, aria]) =>
       h('button', { type: 'button', class: [v === 0 ? 'active' : '', v === def ? 'default' : ''].filter(Boolean).join(' '), title: tip, 'aria-label': aria, onclick: () => pick(v) }, label)));
     if (time) app.sceneTimed = true;
-    // La suite s'annonce : un mince trait qui se remplit le temps d'un tour de l'animation.
-    const wait = S.loop ? S.loop[1] : 4;
+    // La suite s'annonce : un mince trait qui se remplit le temps d'un tour de l'animation (ou de `wait` secondes).
+    const wait = S.wait || (S.loop ? S.loop[1] : 4);
     const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;

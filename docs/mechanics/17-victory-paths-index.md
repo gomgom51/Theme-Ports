@@ -65,7 +65,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
 | Victory pages (`VICTORY_PARTS`: the race, then the companies with what buying or breaking each takes (`rankingTab`, `doorOf`), deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
-| End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js` | all |
+| End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js`, `ui/bigendings.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |
 
 ## Owner's design notes

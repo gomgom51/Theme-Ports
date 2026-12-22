@@ -34,11 +34,13 @@ function picture(n, color) {
   const key = `${n.t}|${n.ev}|${color}`;
   if (!pictures.has(key)) {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    const res = S.res || 1;
+    c.width = W * res; c.height = H * res;
     const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = res > 1 && !S.crisp;
+    g.setTransform(res, 0, 0, res, 0, 0);
     try {
-      S.draw(g, S.loop ? (S.loop[0] + S.loop[1]) / 2 : 3, { color, variant: null, force: null, ship: null });
+      S.draw(g, S.still ?? (S.loop ? (S.loop[0] + S.loop[1]) / 2 : 3), { color, variant: null, force: null, ship: null });
       pictures.set(key, c.toDataURL());
     } catch {
       pictures.set(key, null); // une scène qui veut des données de partie : pas d'image, la une reste lisible
@@ -46,7 +48,7 @@ function picture(n, color) {
     if (pictures.size > 12) pictures.delete(pictures.keys().next().value);
   }
   const src = pictures.get(key);
-  return src ? h('img.np-pic', { src, alt: '' }) : null;
+  return src ? h('img.np-pic', { class: (S.res || 1) > 1 ? 'fine' : '', src, alt: '' }) : null;
 }
 
 // La première phrase (le grand gel : la suite est sur la fiche des ports).
