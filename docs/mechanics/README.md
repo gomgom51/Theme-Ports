@@ -194,7 +194,7 @@ A new knob gets its line here in the PR that adds it.
   tier draws / days kept, loan share / bounds / days / rate / late and never odds, envelope pay / days to bring back, hideout
   days / pay a day / raid odds by discretion, `friend`: the Mafia's friendship (window, points and papers discount per level), `ties` per star and cap: « Frapper ses affaires » under the table hits harder, AI odds) and the gang's partnership in an
   embargoed city (`PARTNER`: profitable sales let pass `free` in `window` days, the warning sale `warn`, loads `loads` and
-  `more` per repeat within `again` days, days to run them `days`, share kept `keep`, a load's minimum value `loadMin`,
+  `more` per repeat within `again` days, days to run them `days`, share kept `keep` (`homeKeep` at the company's own home port), a load's minimum value `loadMin`,
   star cap `starCap`, the refusal grudge `grudgeDays`, AI pay-off cash `ai.payCash`) in `web/js/sim/mafia.js`,
   the family's moves of a shadow company on the blacklist and ✮4 in all four countries (`FAMILY`: days each lasts, days
   between two buys; `FAMILY_MOVES`: price of the code of silence 30 M$, the bought council 40 M$, customs on the payroll

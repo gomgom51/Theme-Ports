@@ -7760,7 +7760,7 @@ export default {
   "🕴 pour le gang": "🕴 for the gang",
   "Associé de {0} : elle garde {1} du bénéfice de vos cargaisons vendues ici.": "Partner of {0}: it keeps {1} of the profit on your loads sold here.",
   "Tout le bénéfice de cette vente pour {0} ({1}), puis {2} cargaisons vendues ici dont elle garde {3} du bénéfice.": "The whole profit of this sale goes to {0} ({1}), then {2} loads sold here of whose profit it keeps {3}.",
-  "Pour {0} : {1} du bénéfice. Votre généreuse part : {2}.": "For {0}: {1} of the profit. Your generous cut: {2}.",
+  "Pour {0} : {1} du bénéfice. Votre généreuse part :": "For {0}: {1} of the profit. Your generous cut:",
   "Plus rien à régler avec ce gang.": "Nothing left to settle with this gang.",
   "« Désormais, nous sommes associés. »": "“From now on, we are partners.”",
   "À {0}, {1} prend sa part de vos affaires.": "In {0}, {1} takes its share of your business.",

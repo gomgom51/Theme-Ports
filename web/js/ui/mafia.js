@@ -8,7 +8,7 @@
 import { h, money, num, date, dialog, toast, pctOf } from './dom.js';
 import { starEl } from './mafiastar.js';
 import { riskWords } from './shady.js';
-import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, payOffPartner, refusePartner } from '../sim/mafia.js';
+import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, partnerKeep, payOffPartner, refusePartner } from '../sim/mafia.js';
 import { darkPort, vendettaOf, DARK } from '../sim/dark.js';
 import { gangName } from '../data/sanctions.js';
 import { portName, shipById } from '../sim/core.js';
@@ -143,16 +143,16 @@ export async function favourDialog(app, favourId) {
 }
 
 // ---------- Le partenariat ----------
-const GANG_KEEPS = () => pctOf(1 - PARTNER.keep);
+const GANG_KEEPS = (company, port) => pctOf(1 - partnerKeep(company, port));
 // Où en est la compagnie avec le gang de ce port (page du port, carte de la cargaison) : les ventes qu'il a vues, ou les
-// cargaisons dues. Rien tant qu'il n'a rien vu.
+// cargaisons dues, dans un cadre aux couleurs de la Mafia (.mafia-line). Rien tant qu'il n'a rien vu.
 export function partnerLine(state, company, port) {
   const st = partnerState(state, company, port);
   if (!st || (!st.owed && !st.deals)) return null;
   const G = gangName(port);
-  if (st.owed) return h('p.small.warn-text', `🕴 Associé de ${G} : ${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)} à vendre ici avant le ${date(st.until, true)}, dont elle garde ${GANG_KEEPS()} du bénéfice. Ou ${money(st.cost)} pour en finir.`);
-  if (st.deals >= PARTNER.free) return h('p.small.warn-text', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free}. Vendre encore ici avec bénéfice avant le ${date(st.fades, true)} : tout le bénéfice pour elle, puis ${st.next} cargaisons dont elle garde ${GANG_KEEPS()} du bénéfice.`);
-  return h('p.small.mafia-dim', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free} en ${PARTNER.window} jours. Au-delà, la suivante sera pour elle.`);
+  if (st.owed) return h('div.mafia-line', `🕴 Associé de ${G} : ${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)} à vendre ici avant le ${date(st.until, true)}, dont elle garde ${GANG_KEEPS(company, port)} du bénéfice. Ou ${money(st.cost)} pour en finir.`);
+  if (st.deals >= PARTNER.free) return h('div.mafia-line.alert', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free}. Vendre encore ici avec bénéfice avant le ${date(st.fades, true)} : tout le bénéfice pour elle, puis ${st.next} cargaisons dont elle garde ${GANG_KEEPS(company, port)} du bénéfice.`);
+  return h('div.mafia-line', `🕴 Ventes avec bénéfice vues ici par ${G} : ${st.deals} sur ${PARTNER.free} en ${PARTNER.window} jours. Au-delà, la suivante sera pour elle.`);
 }
 // L'étiquette d'une destination (achat, débouchés, appareiller) : la prochaine vente y est pour le gang, ou vous y êtes associé.
 export function partnerTag(state, company, port) {
@@ -161,16 +161,16 @@ export function partnerTag(state, company, port) {
   const G = gangName(port);
   return g.kind === 'racket'
     ? h('span.tag.bad', { title: `Ventes avec bénéfice vues ici par ${G} en ${PARTNER.window} jours : ${PARTNER.free}. Le bénéfice de la prochaine sera pour elle, et le partenariat commence.` }, '🕴 pour le gang')
-    : h('span.tag.warn', { title: `Associé de ${G} : elle garde ${GANG_KEEPS()} du bénéfice de vos cargaisons vendues ici.` }, '🕴 associé');
+    : h('span.tag.warn', { title: `Associé de ${G} : elle garde ${GANG_KEEPS(company, port)} du bénéfice de vos cargaisons vendues ici.` }, '🕴 associé');
 }
 // La part du gang sur cette vente (carte de la cargaison, bilan du négoce), dite avant de vendre.
 export function gangCutLine(state, ship, q) {
   const g = q?.gang;
   if (!g || (g.kind === 'racket' && g.taken <= 0)) return null;
-  const G = gangName(ship.port), st = partnerState(state, state.companies[ship.owner], ship.port);
-  return h('div.card-sub', g.kind === 'racket'
-    ? [h('span.tag.bad', '🕴 pour le gang'), ` Tout le bénéfice de cette vente pour ${G} (${money(g.taken)}), puis ${st?.next ?? PARTNER.loads} cargaisons vendues ici dont elle garde ${GANG_KEEPS()} du bénéfice.`]
-    : [h('span.tag.warn', '🕴 associé'), ` Pour ${G} : ${money(g.taken)} du bénéfice. Votre généreuse part : ${money(g.kept)}.`]);
+  const company = state.companies[ship.owner], port = ship.port, G = gangName(port), st = partnerState(state, company, port);
+  return g.kind === 'racket'
+    ? h('div.mafia-line.alert', [h('span.tag.bad', '🕴 pour le gang'), ` Tout le bénéfice de cette vente pour ${G} (${money(g.taken)}), puis ${st?.next ?? PARTNER.loads} cargaisons vendues ici dont elle garde ${GANG_KEEPS(company, port)} du bénéfice.`])
+    : h('div.mafia-line', [h('span.tag', '🕴 associé'), ` Pour ${G} : ${money(g.taken)} du bénéfice. Votre généreuse part : `, h('b', money(g.kept)), '.']);
 }
 // Les trois sorties du partenariat (règle n° 2), avec ce que chacune coûte (règle n° 1). Ouverte au début du partenariat,
 // puis depuis les notifications importantes.
@@ -182,7 +182,7 @@ export async function partnerDialog(app, port) {
   const seize = pctOf(DARK.grudgeSeize);
   const body = h('div', [
     h('p', [h('i', '« Désormais, nous sommes associés. »'), ` À ${portName(port)}, ${G} prend sa part de vos affaires.`]),
-    h('p', ['Vendez ici ', h('b', `${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)}`), ` avant le ${date(st.until, true)} : elle garde ${GANG_KEEPS()} de leur bénéfice. Les ${pctOf(PARTNER.keep)} restants : « votre généreuse part ».`]),
+    h('p', ['Vendez ici ', h('b', `${st.owed} cargaison${st.owed > 1 ? 's' : ''} d'au moins ${money(st.min)}`), ` avant le ${date(st.until, true)} : elle garde ${GANG_KEEPS(company, port)} de leur bénéfice. Les ${pctOf(partnerKeep(company, port))} restants : « votre généreuse part ».`]),
     h('ul.small', [
       h('li', [h('b', 'Faire les cargaisons'), ...(lv < PARTNER.starCap ? [' : elle vous fera monter d\'une étoile, ', starEl(lv + 1, { size: 15 }), ` ${STAR_NAMES[lv + 1]}.`] : [` : pas d'étoile de plus, elle ne fait pas monter au-delà de ✮${PARTNER.starCap} pour si peu.`])]),
       h('li', [h('b', `Payer ${money(st.cost)}`), ' : le bénéfice qu\'elle attendait de ces cargaisons. Fini tout de suite, sans étoile.']),

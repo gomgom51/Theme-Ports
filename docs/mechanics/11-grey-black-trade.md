@@ -209,7 +209,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Vladivostok… elle aime les gens qui réussissent. Et elle compte. », with the rule). The next profitable sale is the
   racket (`partnerTake` kind `racket`): the gang takes its whole profit, and the company owes `loads` 3 loads sold there
   within `days` 120 (`owed`, `until`), each one leaving it `keep` 2 % of its profit (« votre généreuse part », kind
-  `load`; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
+  `load`; `homeKeep` 10 % for a company whose home port is that city, `partnerKeep`; every company is hit, whatever its
+  star there; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
   average value of the sales it saw counts, `min`). A racket within `again` 365 days of the last one asks `more` one load
   more each time (`last`, `n`). Three ways out (rule 2), in `partnerDialog` (`ui/mafia.js`, Mafia theme), opened by the
   note `partner` step `start` and from the important notifications: run the loads (the last one raises the company one
@@ -217,7 +218,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   average profit of the sales it saw (`payOffPartner`, booked `discret`, no star), or refuse (`refusePartner`: the gang's
   grudge `grudgeDays` 365, the usual `DARK.grudgeSeize` 30 % seizure risk at each call there, `grudgeAt`). Loads not sold
   by the date: the same grudge (`partnerDaily` in `mafiaDaily`, note step `late`). Notes `load`, `small`, `done` are
-  toasts. Rule 1: the count shows on the port page's gang card and the ship's sale card (`partnerLine`), the share before
+  toasts. Rule 1: the count shows on the port page's gang card and the ship's sale card (`partnerLine`; outside the gang
+card the gang's lines sit in a Mafia-colour frame, `.mafia-line`, owner's ask 2026-12-22), the share before
   every sale and in every estimate ([06](06-trade-tenders-finance.md)), the important notifications list the loads owed
   and a next sale that will be the gang's. Every company: the AI's estimates take the share off, and when racketed it pays
   if it has `ai.payCash` twice the sum in cash, else refuses. Calm-market arithmetic (2026-12-21, not a game run): a
@@ -553,8 +555,9 @@ above say how the code does it). Keep them up to date with the code like the res
   you get 1 star. paying the runs does not give you the star. » and « Cut the profit to 2%. the cut is ridiculous on
   purpose, it's adding salt to the injury. I was thinking of this as just a way to become only 1star or 2star tops. 3
   stars is actually requiring a different scale of work. » Defaults told to him with it: 90-day window, 3 loads in 120
-  days, one load more when it comes back within a year, refuse = the gang's grudge for a year, only sales count. Not
-  measured.
+  days, one load more when it comes back within a year, refuse = the gang's grudge for a year, only sales count. Then
+  (2026-12-22): « Everyone can be hit. It just makes a better cut with the person from the home port. (10%) » and « Put
+  the line of "associé" in a frame that matches the mafia colors. » Not measured.
 - The family's moves (owner's picks 2026-12-19, `sim/family.js`): once on the blacklist and ✮4 in all four countries (the
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),

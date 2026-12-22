@@ -40,7 +40,7 @@ import { gangName } from '../data/sanctions.js';
 import { tipK } from '../sim/plots.js';
 import { seizedDialog, vendettaDialog } from './dark.js';
 import { partnerDialog } from './mafia.js';
-import { PARTNER, partnerState } from '../sim/mafia.js';
+import { PARTNER, partnerState, partnerKeep } from '../sim/mafia.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -221,7 +221,7 @@ export function computeAlerts(state, ctx, companyId) {
   // Le partenariat d'un gang (sim/mafia.js PARTNER) : les cargaisons dues et la date, ou la prochaine vente qui sera pour lui.
   for (const port of Object.keys(company.partner || {})) {
     const P = partnerState(state, company, port);
-    if (P?.owed) add('watch', '🕴', `Associé de ${gangName(port)} à ${PORTS[port].name} : ${P.owed} cargaison${P.owed > 1 ? 's' : ''} d'au moins ${money(P.min)} à y vendre avant le ${date(P.until, true)}, dont elle garde ${pctOf(1 - PARTNER.keep)} du bénéfice. Ou payer ${money(P.cost)} pour en finir. Refus ou retard : sa rancune.`, { partner: port }, [`Partenariat · ${PORTS[port].name}`, `${P.owed} cargaison${P.owed > 1 ? 's' : ''} due${P.owed > 1 ? 's' : ''} · avant le ${date(P.until, true)}`]);
+    if (P?.owed) add('watch', '🕴', `Associé de ${gangName(port)} à ${PORTS[port].name} : ${P.owed} cargaison${P.owed > 1 ? 's' : ''} d'au moins ${money(P.min)} à y vendre avant le ${date(P.until, true)}, dont elle garde ${pctOf(1 - partnerKeep(company, port))} du bénéfice. Ou payer ${money(P.cost)} pour en finir. Refus ou retard : sa rancune.`, { partner: port }, [`Partenariat · ${PORTS[port].name}`, `${P.owed} cargaison${P.owed > 1 ? 's' : ''} due${P.owed > 1 ? 's' : ''} · avant le ${date(P.until, true)}`]);
     else if (P?.deals >= PARTNER.free) add('watch', '🕴', `À ${PORTS[port].name}, ${gangName(port)} a vu ${P.deals} ventes avec bénéfice : la prochaine avant le ${date(P.fades, true)} sera pour elle (tout son bénéfice), et un partenariat commencera.`, { panel: 'port', id: port }, [`Gang de ${PORTS[port].name}`, `prochaine vente pour le gang · jusqu'au ${date(P.fades, true)}`]);
   }
   // Vendetta de la Mafia (passager de marque arrêté) : les ports du pays, la date, le prix du sang qui l'arrête.

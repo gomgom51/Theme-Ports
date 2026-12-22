@@ -157,7 +157,8 @@ export const associate = (company, port) => starAt(company, port) >= MAFIA.board
 // Une ville sous embargo paie cher ce qui lui manque (sim/economy.js embargoFactor), et rien n'y arrêtait une compagnie qui
 // revenait vendre la même cargaison tous les dix jours. Son gang s'en mêle, sans finesse : après `free` ventes avec
 // bénéfice ici en `window` jours, il prend tout le bénéfice de la suivante et s'invite comme « associé » : les `loads`
-// cargaisons suivantes vendues ici lui laissent 1 − keep de leur bénéfice (« votre généreuse part » : `keep`). Prévenu à
+// cargaisons suivantes vendues ici lui laissent 1 − keep de leur bénéfice (« votre généreuse part » : `keep`, `homeKeep` dans
+// son port d'attache ; tout le monde y passe, quelle que soit son étoile, choix du propriétaire 2026-12-22). Prévenu à
 // la vente n° `warn`. Trois sorties (règle n° 2) : faire les cargaisons (une étoile, jusqu'à ✮`starCap`), payer pour en
 // finir (pas d'étoile), refuser (sa rancune, `grudgeDays`) ; pas livrées à temps, la même rancune. Repris dans l'année
 // (`again`), une cargaison de plus (`more`) à chaque fois. Une cargaison compte si elle vaut au moins `loadMin` de la valeur
@@ -167,11 +168,14 @@ export const PARTNER = {
   free: 3, warn: 2, window: 90,
   loads: 3, more: 1, again: 365, days: 120,
   keep: 0.02, loadMin: 0.5,
+  homeKeep: 0.1,    // dans son port d'attache, la compagnie garde 10 % (« It just makes a better cut with the person from the home port »)
   starCap: 2,       // « I was thinking of this as just a way to become only 1star or 2star tops »
   grudgeDays: 365,
   ai: { payCash: 2 }, // l'ordinateur paie s'il a deux fois la somme en caisse, sinon il refuse
 };
 const partnerOf = (company, port) => company?.partner?.[port] || null;
+// La part du bénéfice laissée à la compagnie sur une cargaison du partenariat : un peu plus chez elle.
+export const partnerKeep = (company, port) => (company?.homePort === port ? PARTNER.homeKeep : PARTNER.keep);
 // Le gang de ce port surveille-t-il les ventes de cette compagnie ?
 export const partnerCity = (state, company, port) => !!company && darkPort(port) && isEmbargoed(port) && !grudgeAt(state, company, port);
 const recentDeals = (state, P) => (P?.deals || []).filter((d) => d.t > state.t - PARTNER.window * D);
@@ -183,7 +187,7 @@ const nextLoads = (state, P) => (P?.last != null && state.t - P.last < PARTNER.a
 export function partnerTake(state, company, port) {
   if (!partnerCity(state, company, port)) return null;
   const P = partnerOf(company, port);
-  if (owedOf(state, P)) return { kind: 'load', share: 1 - PARTNER.keep };
+  if (owedOf(state, P)) return { kind: 'load', share: 1 - partnerKeep(company, port) };
   return recentDeals(state, P).length >= PARTNER.free ? { kind: 'racket', share: 1 } : null;
 }
 // La part du gang sur une vente ici au bénéfice `profit` : { kind, taken, kept } ou null (sim/actions.js quoteSale, écrans).
@@ -237,7 +241,7 @@ export function onPartnerSale(state, company, port, sale) {
   P.deals = recentDeals(state, P);
   if (sale.gang?.kind !== 'racket') {
     P.deals.push({ t: state.t, value: Math.round(sale.value), profit: Math.round(sale.profit) });
-    if (P.deals.length === PARTNER.warn) say('warn', `Deux belles affaires à ${portName(port)}… On l'a remarqué chez ${G} : elle aime les gens qui réussissent. Et elle compte. Après ${PARTNER.free} ventes avec bénéfice ici en ${PARTNER.window} jours, la suivante sera pour elle : tout son bénéfice, puis ${nextLoads(state, P)} cargaisons vendues ici dont elle gardera ${pctOf(1 - PARTNER.keep)} du bénéfice.`);
+    if (P.deals.length === PARTNER.warn) say('warn', `Deux belles affaires à ${portName(port)}… On l'a remarqué chez ${G} : elle aime les gens qui réussissent. Et elle compte. Après ${PARTNER.free} ventes avec bénéfice ici en ${PARTNER.window} jours, la suivante sera pour elle : tout son bénéfice, puis ${nextLoads(state, P)} cargaisons vendues ici dont elle gardera ${pctOf(1 - partnerKeep(company, port))} du bénéfice.`);
     return;
   }
   const seen = [...P.deals, { value: sale.value, profit: sale.profit }];
