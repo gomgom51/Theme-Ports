@@ -142,13 +142,22 @@ for (const C of Object.values(CLIENTS)) addName(C.name);
 for (const n of [...ALL_SHIP_NAMES, ...CAPTAIN_NAMES, ...ALL_TRADER_NAMES]) addName(n);
 
 // ---------- Traduction ----------
-function lookup(t, depth) {
+// Les morceaux déjà cherchés pendant la traduction en cours (profondeur, texte → résultat). Sans cette mémoire, une longue
+// phrase recoupait les mêmes morceaux des milliers de fois : 22 s pour « Trop de navires — … », et l'écran figé d'autant.
+const memo = new Map();
+const once = (find, tag) => (t, depth) => {
+  const key = `${tag}${depth}|${t}`;
+  let r = memo.get(key);
+  if (r === undefined) { r = find(t, depth) ?? null; memo.set(key, r); }
+  return r;
+};
+const lookup = once((t, depth) => {
   const r = lookupCore(t, depth);
   if (r != null || depth > 3) return r;
   // Même texte sans le point final (journal de bord) : « Avarie de machine à bord du X ».
   if (/[A-Za-zÀ-ÿ0-9)]$/.test(t)) { const r2 = lookupCore(t + '.', depth); if (r2 != null) return r2.replace(/\.$/, ''); }
   return null;
-}
+}, 'm');
 function lookupCore(t, depth) {
   const r = lookupPattern(t, depth);
   return r && typeof r === 'object' ? r.text : r;
@@ -260,7 +269,7 @@ function part(v, depth) {
 const STRONG = /( · | — | → | \/ )/;
 const SEMI = /([\s\u202f\u00a0];\s)/;
 const COMMA = /(, )/;
-function loose(t, depth) {
+const loose = once((t, depth) => {
   if (depth > 4) return null;
   // Icône ou signe autour d'un libellé (« ⛽ Nom ») ; puis, si besoin, guillemet fermant compris
   // dans le libellé (« 📡 Transpondeur « discret » »).
@@ -279,7 +288,7 @@ function loose(t, depth) {
     first ??= r;
   }
   return first;
-}
+}, 'l');
 function bySeparator(t, sep, depth) {
   const pieces = t.split(sep);
   if (pieces.length < 2) return null;
@@ -366,6 +375,7 @@ export function tr(s) {
   return out;
 }
 function translate(t) {
+  memo.clear();
   if (NAMES.has(t)) return shown(t); // un nom seul (navire « Mistral », chargeur) ne se traduit pas, même s'il ressemble à un mot
   // Une somme seule (« 12,45 M$ », « 450 k$ », « 1,2 Md$ ») : rien à traduire, seulement le format anglais
   // (« $12.45M ») ; sans cela, l'unité passait pour un mot et la somme restait à la française.
