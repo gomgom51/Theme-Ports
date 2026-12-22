@@ -765,6 +765,5 @@ export function proofGain(state, c, ship, o) {
 // Les ports d'une enquête « Toutes les escales » encore à faire (repositionnement).
 export const proofPorts = (c) => { const k = c.contests?.ports; return k && !k.done ? k.named.filter((p) => !k.got[p]) : []; };
 
-// La route vers la victoire (sim/closeness.js) lit où en est la preuve d'une enquête : le compte à rebours de la légende
-// attend le temps de la refaire.
+// Le % de la légende (sim/closeness.js) lit où en est la preuve d'un record contesté.
 setProof(proofProgress);

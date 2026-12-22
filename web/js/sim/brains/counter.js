@@ -2,7 +2,7 @@
 // commence à gagner, et ce qu'il faut faire pour l'en empêcher »). Tous les cerveaux (les dirigeants de l'ordinateur et
 // les joueurs experts) : chaque semaine, l'échelle de sim/closeness.js désigne qui menace ; quand une concurrente approche
 // d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
-// lue sans la part « compte à rebours », beforeClock, pour contrer avant qu'il parte),
+// le compte à rebours ne part qu'à 75 % : on contre avant),
 // il la contre, avec ce qui arrête vraiment ce chemin :
 // - chaque chemin : le coup du QG stratégique qui le vise (sim/warroom.js, base.js warMove ; un par trimestre) : barrer ses
 //   rachats (« Seul maître à bord »), contester un record (« Compagnie légendaire »), semer le doute (« La plus respectée »),
@@ -20,8 +20,8 @@
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { threatTo, recordReach, LEAD_RULE } from '../closeness.js';
-import { VICTORY, VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
+import { threatTo, recordReach, LEAD_RULE, ROAD } from '../closeness.js';
+import { VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
 import { ownBid, ownBreak } from '../takeover.js';
 import { leaderSay } from '../leadersay.js';
 import { RECORDS, recordHolder, hon, HONOURS, LEGAL_GOODS, recordsHeld, recordWeight } from '../honours.js';
@@ -55,10 +55,11 @@ export function clockOf(st, r) {
 }
 
 // ---------- Les records, voyage par voyage (le cerveau de la légende et ceux qui la contrent) ----------
-// Ce qu'il faut pour un record : son seuil, ou un de plus que son détenteur (si c'est un autre).
+// Ce qu'il faut pour un record : son seuil (une collection ne demande jamais plus), ou un de plus que son détenteur (si
+// c'est un autre).
 export function recordNeed(st, id, cid) {
   const h = recordHolder(st, id);
-  return Math.max(RECORDS[id].min(), h && h.holder !== cid ? h.value + 1 : 0);
+  return Math.max(RECORDS[id].min(), !RECORDS[id].binary && h && h.holder !== cid ? h.value + 1 : 0);
 }
 // Ce qu'un voyage ajoute à un record, dans son unité (une marchandise nouvelle, un appel d'offres remporté, un voyage des
 // glaces, un port nouveau, une livraison à l'heure, le bénéfice de plus qu'un plus gros voyage) : les gestes que compte
@@ -80,15 +81,16 @@ export function recordUnits(x, ship, o, id) {
   return 0;
 }
 // La part de l'échelle « Compagnie légendaire » (closeness.js) qu'un voyage fait gagner sur un record pas encore à soi :
-// ses unités rapportées à ce qu'il en faut, dans la moyenne des VICTORY.legendRecords meilleurs records (la moitié de
-// l'échelle, l'autre est le compte à rebours) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
+// ses unités rapportées à ce qu'il en faut, aux points d'une place de record pas encore tenue (closeness.js
+// ROAD.legend.chase : dix sur cent, la même valeur qu'avant l'échelle à points fixes, où cinq records faisaient la moitié
+// de l'échelle) ; « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (recordWeight, comme la victoire).
 export function recordGain(x, ship, o, id) {
   const h = recordHolder(x.st, id);
-  if (h?.holder === x.cid || (RECORDS[id].binary && h)) return 0; // à soi, ou complet chez un autre (66 ports sur 66)
+  if (h?.holder === x.cid || (RECORDS[id].binary && h && !x.st.companies[h.holder]?.bankrupt)) return 0; // à soi, ou une collection chez un autre
   const u = recordUnits(x, ship, o, id);
   if (!(u > 0)) return 0;
   const need = recordNeed(x.st, id, x.cid), left = Math.max(0, need - RECORDS[id].value(x.st, x.c));
-  return (Math.min(u, left) / need / VICTORY.legendRecords / 2) * recordWeight(id);
+  return (Math.min(u, left) / need) * (ROAD.legend.chase / 100) * recordWeight(id);
 }
 
 // Qui contrer, et avec quel effort ? x.mem.counter = { by, kind, e, record? } ou null.
@@ -96,7 +98,7 @@ export function watch(x) {
   const { st } = x;
   if (st.t - (x.mem.counterT ?? -1e9) < COUNTER.every * D) return;
   x.mem.counterT = st.t;
-  const F = threatTo(st, x.c, true); // lue avant son compte à rebours (closeness.js beforeClock)
+  const F = threatTo(st, x.c);
   if (!F) { x.mem.counter = null; return; }
   const clock = clockOf(st, F.c);
   const e = clock ? 1 : Math.max(0, Math.min(1, (F.frac - LEAD_RULE.front) / (COUNTER.full - LEAD_RULE.front)));
@@ -109,7 +111,7 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Le record qu'il tient et qu'on approche le plus (pas « Toutes les escales » complet : personne ne fait plus que 66 ports).
+// Le record qu'il tient et qu'on approche le plus (pas une collection : elle reste à son premier détenteur).
 function recordToBeat(x, by) {
   const held = recordsHeld(x.st, by);
   let id = null, r = -1;

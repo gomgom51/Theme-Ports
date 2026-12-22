@@ -64,7 +64,7 @@ import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
-import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
+import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, roadPct } from './sim/victory.js';
 import { orderOf } from './sim/order.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
@@ -408,14 +408,14 @@ function updateVictoryRail(s, c) {
     let rival = 0;
     if (on) for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
     const f = Math.max(0, Math.min(1, mine));
-    b.style.setProperty('--p', `${Math.round(f * 100)}`);
+    b.style.setProperty('--p', `${roadPct(f)}`);
     b.classList.toggle('off', !on);
     b.classList.toggle('warm', on && f >= VICTORY.alerts[0] && f < VICTORY.alerts[1]);
     b.classList.toggle('hot', on && f >= VICTORY.alerts[1]);
     b.querySelector('.vic-dot').hidden = !(on && rival >= VICTORY.alerts[0]);
     b.querySelector('.vic-dot').classList.toggle('hot', on && rival >= VICTORY.alerts[1]);
     const label = !on ? `${info.name} : ${s.victoryClaimed ? 'une victoire a déjà été remportée' : 'désactivée pour cette partie'}`
-      : `${info.name} : vous en êtes à ${Math.round(f * 100)} %, le concurrent le plus avancé à ${Math.round(Math.min(1, rival) * 100)} %`;
+      : `${info.name} : vous en êtes à ${roadPct(f)} %, le concurrent le plus avancé à ${roadPct(rival)} %`;
     b.title = label;
     b.setAttribute('aria-label', label);
   }

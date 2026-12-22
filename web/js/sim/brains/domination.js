@@ -12,6 +12,7 @@ import { buysLeft } from '../pact.js';
 import { warPrice, WAR } from '../warroom.js';
 import { dominationRivals } from '../victory.js';
 import { OFFICE_TIERS } from '../../data/offices.js';
+import { imageDefects } from '../defects.js';
 import { m, D } from './base.js';
 
 const LV_BUY = OFFICE_TIERS[TAKEOVER.minLevel].min;
@@ -23,6 +24,12 @@ export const domination = {
   promise: ['profit', 'respect', 'honours'], // à marge égale, la promesse aux actionnaires que fait sa flotte (base.js promise)
   init(x) { x.mem = { saving: false }; },
   denounce: () => false, // la fidélité des chargeurs rapporte plus que la vertu, ici
+  // La coque rouillée à vue se répare dès qu'un chantier du port le peut, comme le fait la réputation (option retenue par le
+  // propriétaire sur la carte du 2026-12-22). Avant, rien : un point de vertu par escale dans un port soucieux de son image,
+  // 17 points par an sur les parties rejouées avec le relevé de la vertu, et avec le pétrole (23 points) une réputation
+  // sous 30 dans 71 % des mois passé la sixième année (un navire de moins par promesse, sim/pact.js ; un bouclier plus
+  // mince et de moins bonnes chances à ses propres offres, sim/takeover.js).
+  mustFix: (x, ship) => imageDefects(ship),
   // Le rachat en vue : la cible la moins chère à payer parmi celles qui ont presque la taille requise.
   saving(x) {
     const { st, cid, c } = x;

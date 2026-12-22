@@ -19,8 +19,9 @@ import { proposeParcel, acceptProposal, SEIZURE_VIRTUE } from '../shady.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
-import { fxOf } from '../defects.js';
+import { imageDefects } from '../defects.js';
 import { VICTORY } from '../victory.js';
+import { ROAD } from '../closeness.js';
 import { dateOf } from '../util.js';
 import { D, m } from './base.js';
 import { shadow } from './shadow.js';
@@ -156,11 +157,14 @@ export const reputation = {
       x.note(`colis discret pour ${PORTS[offer.to].name} : ${m(offer.pay)}, fouille ${Math.round(ok.p * 100)} %`);
     }
   },
-  // Le gain d'un voyage sur l'échelle (closeness.js) : la réputation (le plus bas de la confiance et de la vertu, de 50 à
-  // 100, le quart de l'échelle) qu'il fait monter, aux gains du jeu (dégressifs, sous les plafonds) ; et l'aide d'urgence
+  // Le gain d'un voyage sur l'échelle (closeness.js ROAD.reputation, ses points : la réputation de `from` à 100 en vaut
+  // `rep`, chaque haut fait `deed`) : la réputation (le plus bas de la confiance et de la vertu) qu'il fait monter, aux
+  // gains du jeu (dégressifs, sous les plafonds) ; et l'aide d'urgence
   // vers « Main tendue » (un appel servi en entier compte HONOURS.aidFull fois) et le contrat qui fidélise son chargeur
   // (« Partenaires fidèles »), quand ces hauts faits sont visés (replan).
   // Avant le 2026-12-19 : des sommes fixes (250 k$ le point de vertu, 1,5 M$ une aide), qui faisaient gagner des voyages à perte.
+  // Jusqu'à l'échelle à points fixes (2026-12-22), la réputation et les hauts faits comptaient chacun pour un quart : un haut
+  // fait valait dix points de réputation ; aux points de l'échelle (9 contre 20 pour cinquante points), il en vaut 22,5.
   gain(x, ship, o) {
     const { st, c } = x, s = standing(c), H = hon(c);
     const g = o.kind === 'contract' ? o.c.good : o.good;
@@ -181,16 +185,17 @@ export const reputation = {
       dT += VIRTUE_SOURCES.tenderTrust;
       if (!FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.tenderNeed + VIRTUE_SOURCES.opportunity;
     }
-    return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + deeds / VICTORY.repDeeds / 4;
+    return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + (deeds * ROAD.reputation.deed) / 100;
   },
   // La réputation (le plus bas de la confiance et de la vertu) qu'élèvent dV de vertu et dT de confiance, sous leurs plafonds,
-  // sur l'échelle (de 50 à 100, le quart de l'échelle). Aussi pendant la tenue : retombée sous 100, elle a
+  // sur l'échelle (ROAD.reputation : `rep` points de `from` à 100). Aussi pendant la tenue : retombée sous 100, elle a
   // VICTORY.repHoldGrace jours pour y revenir.
   lift(x, dV, dT = 0) {
     const { c } = x, s = standing(c);
     dV = Math.min(dV, Math.max(0, virtueCap(c) - s.virtue));
     dT = Math.min(dT, Math.max(0, trustCap(c) - s.confidence));
-    return Math.max(0, Math.min(s.confidence + dT, s.virtue + dV) - Math.min(s.confidence, s.virtue)) / 50 / 4;
+    const R = ROAD.reputation;
+    return (Math.max(0, Math.min(s.confidence + dT, s.virtue + dV) - Math.min(s.confidence, s.virtue)) / (100 - R.from)) * (R.rep / 100);
   },
   // La vertu du salon naval (sim/boatshow.js, sans dégressivité : changeVirtue) sur l'échelle (base.js show).
   virtueGain(x, dV) { return this.lift(x, dV); },
@@ -199,7 +204,7 @@ export const reputation = {
   // is participating to the salon until she gets the deed », et 2026-12-21 pour l'argent des deux autres).
   mustShow: (x) => !hon(x.c).deeds.pavois,
   // Un Pavillon d'honneur sur l'échelle (base.js show) : sa vertu, et un pas vers « Grand pavois » s'il est visé.
-  prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? 1 / HONOURS.pavois / VICTORY.repDeeds / 4 : 0); },
+  prizeGain(x, dV) { return this.lift(x, dV + SHOW.prize) - this.lift(x, dV) + (this.deedTarget(x, 'pavois') ? ROAD.reputation.deed / HONOURS.pavois / 100 : 0); },
   // L'allure économique (sim/core.js slowVirtue) tant que la vertu tient la réputation en dessous de la confiance et sous son
   // plafond : au plus lent que permet le délai (VIRTUE_SOURCES.slowFull × la vitesse de service, 1,25 × la marge du délai
   // au moins ; le négoce à 0,8, le cours bouge peu en quelques jours), au prix des jours perdus (le bénéfice par jour du
@@ -255,7 +260,7 @@ export const reputation = {
   // de sauvetage (découvert, dette au-delà de la limite de crédit) et la vieille coque dont la remise en état ou la refonte
   // coûte plus qu'elle ne vaut.
   keepShip: (x, s) => !hon(x.c).deeds.ecole && clean(s.type),
-  mustFix: (x, ship) => (ship.defects || []).filter((e) => (fxOf(e).virtue || 0) < 0).map((e) => e.id),
+  mustFix: (x, ship) => imageDefects(ship),
   crewLevel: (x, sh) => (SHIP_TYPES[sh.type].price >= 40 ? 2 : 1), // moins d'incidents : « Sans tache »
   skills: () => ['briscard', 'entretien', 'mecanique', 'negociation', 'logistique', 'combat'],
   // Les achats de l'armateur : seulement des coques propres, dès le premier navire (choix du propriétaire, 2026-12-20 : « make

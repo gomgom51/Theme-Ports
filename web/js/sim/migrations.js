@@ -187,7 +187,7 @@ function fillDefaults(state) {
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure
   if (state.council) { state.council.fall ??= false; if (state.council.m) state.council.m.urgent ??= false; }
   state.gangBoards ??= {}; // tableaux des gangs partagés (sim/dark.js, 2026-12-09) : l'ancien tableau d'une compagnie ne compte plus qu'à son port de l'ombre
-  state.roadPace ??= {}; // le meilleur rythme montré sur chaque valeur de la route des victoires (sim/closeness.js, 2026-12-20)
+  delete state.roadPace; // le meilleur rythme de chaque part d'une victoire (0.059 à 0.061) : le % ne lit plus de rythme (sim/closeness.js, 2026-12-22)
   state.shadowHold ??= null; state.shadowTold ??= null; // compte à rebours de la flotte fantôme à 10 ({ since, told }), dernière annonce (sim/victory.js, 0.037)
   state.piracy ??= { boosts: [] }; // vagues de piraterie en cours (sim/piracy.js)
   state.embargo ??= { lifted: [], high: 0, next: null }; // sanctions levées quand l'ordre l'emporte (sim/events.js)
@@ -281,7 +281,7 @@ function fillDefaults(state) {
     if (c.ai && c.ai.style === undefined) c.ai.style = defaultStyle(c, state.companies.map((o) => o.ai?.style).filter(Boolean)); // style de jeu (data/aistyles.js), sans tirage
     if (c.ai) c.ai.leader ??= null; // dirigeant de l'ordinateur (sim/leaders.js, 0.051) : une partie d'avant garde ses concurrents d'avant
     if (c.ai?.leader) c.ai.leader.said ??= {}; // quand il a parlé à chaque joueur (sim/leadersay.js)
-    c.closeLog ??= []; // les valeurs de la route des victoires, un relevé par mois (sim/closeness.js ; { t, v } depuis 2026-12-20, l'ancien { t, f } ne compte plus)
+    c.closeLog ??= []; // la trésorerie nette, un relevé par mois ({ t, v: { cash } }), les deux derniers gardés (sim/closeness.js steadyCash)
     if (c.hon) c.hon.won ??= 0; // distinctions gagnées (promesse « honneurs » du pacte) : comptées à partir du chargement
     c.chron ??= []; // chronique de la compagnie (« La une de la partie », 0.059) : une partie d'avant la commence au chargement
   });
@@ -311,6 +311,13 @@ function fillDefaults(state) {
   // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
   // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
   for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Promesses signées avant les objectifs relevés (2026-12-22, sim/pact.js PACT.goal) : jugées sur les termes d'alors,
+  // bénéfice 10 / 25 / 45 % et dividende 3 / 6 / 10 % des actifs, un navire de moins si elles sont rompues.
+  const before = { profit: [0.1, 0.25, 0.45], dividend: [0.03, 0.06, 0.1] };
+  for (const c of state.companies) {
+    const P = c.pact;
+    P.deal ??= P.kind ? { ask: (before[P.kind] || (P.hold ? PACT.hold : PACT.goal[P.kind]))[P.tier], miss: 1 } : null;
+  }
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

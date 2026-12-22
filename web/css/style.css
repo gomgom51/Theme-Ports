@@ -2360,13 +2360,14 @@ html.no-motion .opp-flash { display: none; }
 .vic-line { display: flex; justify-content: space-between; gap: 8px; }
 .vic-line .nm { font-size: 15px; }
 .vic-pct { font-weight: 800; font-variant-numeric: tabular-nums; }
-.vic-eta { margin-right: 10px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vic-bar { display: block; height: 6px; border-radius: 3px; background: var(--paper-3); overflow: hidden; }
 .vic-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 .vic-bar.warm > span { background: #d39b2a; }
 .vic-bar.hot > span { background: #c4362c; }
-.vic-parts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ink-2); }
-.vic-part.done { color: #2f7a4f; }
+.vic-bar.vic-road { position: relative; height: 8px; border-radius: 4px; }
+/* Le repère des 75 % : tout est prêt, la dernière ligne droite commence. */
+.vic-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--navy); }
+.vic-miss { font-size: 13px; color: var(--ink-2); }
 /* Vos concurrents (« Seul maître à bord », ui/victory.js rivalTable) : médaillon, nom, état (rachetable, à briser, à
    l'abri, éliminée), pourquoi, votre taille face à la sienne, sa dette face à sa limite de crédit. */
 .rv-tag { justify-self: start; padding: 0 7px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; white-space: nowrap; }

@@ -48,6 +48,9 @@ export const defectSpeed = (ship) => (ship?.defects?.length ? Math.max(0.5, 1 - 
 // Chargement et déchargement plus longs (grues grippées, pompes de cargaison usées).
 export const handlingK = (ship, what) => 1 + sumFx(ship, what === 'chargement' ? 'load' : 'unload');
 export const virtueHit = (ship) => sumFx(ship, 'virtue');
+// Les avaries qui coûtent de la vertu à chaque escale dans un port soucieux de son image (« Coque rouillée à vue ») : celles
+// qu'un dirigeant fait réparer dès qu'un chantier du port le peut (sim/brains : mustFix, base.js fixNow).
+export const imageDefects = (ship) => listOf(ship).filter((e) => (fxOf(e).virtue || 0) < 0).map((e) => e.id);
 // Chance d'un incident au port (démarrage raté au départ, amarre qui casse à l'arrivée).
 export function portOdds(ship, key) {
   let none = 1;

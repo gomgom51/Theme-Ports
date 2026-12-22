@@ -189,10 +189,12 @@ master): the promises are shares of the company's own assets, or reputation poin
   brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
   judged. No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
   any pact; under `repLow` 30: −1 (never below +0).
-- **Four kinds** (`PACT.goal`, by tier): profit 10 / 25 / 45 % of the assets at the start of the year (`assetWorth`, image
-  left out); respect +5 / +10 / +15 reputation points, or hold 85 / 90 / 95 (`PACT.hold`) for a company already at 85+
-  (`holdFrom`); dividend 3 / 6 / 10 % of the assets, paid from cash at the meeting (a distribution, outside the books,
-  like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
+- **Four kinds** (`PACT.goal`, by tier): profit 20 / 45 / 75 % of the assets at the start of the year (`assetWorth`, image
+  left out); respect +5 / +10 / +15 reputation points, or a level to hold at the end of June, 85 / 90 / 95 (`PACT.hold`),
+  for a company already at 80+ (`holdFrom`: from 80 the points land exactly on those levels, so there is no jump, and no
+  goal is above the 95 ceiling of a company without deeds; a company still under 85 follows the pace from where it
+  started, `from` in `progress`, and its risk tag reads where another year like the last one would take it); dividend
+  5 / 10 / 20 % of the assets, paid from cash at the meeting (a distribution, outside the books, like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
   `sim/honours.js`: a deed or misdeed 1, a record 2).
 - **The profit the board reads** (`promiseProfit` in `sim/pact.js`; owner 2026-12-21: « make the benefit estimate,
   taking into account the value of traded goods », at the price paid, picked over today's selling price): the booked
@@ -216,11 +218,16 @@ master): the promises are shares of the company's own assets, or reputation poin
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
   (`PACT.short`), or one honour short, or within 5 points of the reputation to hold: the limits stand, the next pact gives
   one ship less per tier (`missShips`). Two shorts in a row count as broken. Broken = under 75 %: the ship limit goes back
-  to where it was before the pact (`prevLimit`), the next pact gives one ship less per tier and 15 points less ceiling
-  (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
+  to where it was before the pact (`prevLimit`), the next pact gives 1 / 2 / 3 ships less at every tier, by the tier
+  that was broken (`brokenShips`: after a broken bold promise, no tier gives a ship the next year unless the reputation
+  adds one), and 15 points less ceiling (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
   only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
   stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
+- **Signed terms** (`pact.deal`: `ask` what the promise asks, `miss` the ships a broken one costs the next pact): the
+  meeting judges what was signed (`goalNow`, `termsOf`), so a change of the numbers never touches a running promise. A
+  save from before 2026-12-22 keeps its running promise on the old terms (`fillDefaults`: profit 10 / 25 / 45 %, dividend
+  3 / 6 / 10 %, one ship less). The binding-promise question says what breaking it costs before the player signs.
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
   missing amount × 1.5 (`makeGood`), booked under `actionnaires`. Respect and honours can't be bought; nothing after a
   short (the second would count as broken anyway).
@@ -239,8 +246,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   helping understanding what should i choose »). The meeting window shows it level first (`stepPicker`, owner's pick
   2026-12-21): « 1. Choisissez votre palier », the three tiers as tabs, each with its four promises as coloured dots, then
   « 2. Votre promesse » with the chosen tier's four tiles; « Tout le tableau » switches to the whole grid and back. The
-  Office tab shows the whole grid. One tile per kind × tier, the promised number first and in money (« 2,93
-  M$ de bénéfice du 1er juillet au 30 juin (25 % de vos actifs) », « 704 k$ versés à la réunion de fin juin »), inside a
+  Office tab shows the whole grid. One tile per kind × tier, the promised number first and in money (« 5,27
+  M$ de bénéfice du 1er juillet au 30 juin (45 % de vos actifs) », « 1,17 M$ versés à la réunion de fin juin »), inside a
   pill in its tier's colour; the row says what the year did, in money for profit and dividend (« cet exercice : 5,90 M$
   de bénéfice »). Each tile is plain, with one coloured tag for what the year would have got (owner 2026-12-21: « remove
   the coloring indeed, and keep only the tag », « The gauge as well »: no tinted tile, no gauge; the level tabs show
@@ -266,7 +273,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   set aside from March for a money promise. And a pill under the date in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
   date is to know: what did i chose? and how far from it I am »): on the left the kind and tier in the tier's colours
-  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 2,93 M$ »), filled
+  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 5,27 M$ »), filled
   green, amber or red like the card; while a meeting waits, « 💼 Promesse à choisir » in red; a click opens Office →
   Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
@@ -340,6 +347,14 @@ above say how the code does it). Keep them up to date with the code like the res
   account the value of traded goods », « It is the shareholder promise »): at the price paid (picked over today's selling
   price: buying is neutral, no margin counted before the sale), in the holds and the warehouse, minus what was already
   there at the start of the year (section above, « The profit the board reads »).
+- Harder goals and a broken promise that costs what it promised (owner 2026-12-22, « share holder promises. it's not
+  balanced at all »; he picked « Harder goals and both fixes »): in 8 recorded games between computer leaders (v0.058
+  rules, 312 company-years, no human) a year's profit reached the old 10 / 25 / 45 % in 88 / 79 / 58 % of years, the
+  middle year making 55 % of the assets, so bold asked for less than an ordinary year (the same years would reach 20 / 45 /
+  75 % in 83 / 58 / 33 %). A broken bold promise allowed 7 then 6 ships from 4, a kept prudent one 5 then 6: now 7 then 4.
+  From 81 to 84 reputation, bold respect asked for more than the 95 ceiling: levels from 80 instead of 85. The bold
+  dividend cost about 17 % of a middle year's profit, about 35 % at 20 % of the assets. Honours left alone (too few signed
+  to judge). Not measured: computer leaders should promise lower tiers, so fleets and buyouts may come slower.
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.

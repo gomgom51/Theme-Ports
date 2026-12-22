@@ -169,10 +169,10 @@ before `techShow`.
 | coup | Le coup de l'année | 20 M$ profit on one voyage (`coup`) |
 | ponctuel | Réglé comme une horloge | 320 on-time deliveries in a row |
 | glace | Le brise-glace | 30 laden voyages to or from an ice port (`ice`), real voyages only (`solid.ice`, below) |
-| produits | Tout ce qui flotte | 15 of 18 goods carried on real voyages (`solid.goods`); numbered since 2026-12-20, up to 18 |
-| ports (complete) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. Complete (`binary`): nobody can do more than 66, so the first to finish keeps it |
-| familles | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`); numbered since 2026-12-20, up to 10 |
-| avenir | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), so doing more takes it. **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
+| produits (collection) | Tout ce qui flotte | 15 of 18 goods carried on real voyages (`solid.goods`). A collection (`binary`) since 2026-12-22: the first company at 15 keeps it (it was numbered up to 18 from 2026-12-20, doing more took it) |
+| ports (collection) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. A collection (`binary`): the first to finish keeps it |
+| familles (collection) | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`). A collection (`binary`) since 2026-12-22: the first company with 7 keeps it, even if it sells those ships later (it was numbered up to 10 from 2026-12-20, doing more took it) |
+| avenir (collection) | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), read by the trophy and the proof of a contest. A collection (`binary`) since 2026-12-22: the first company with 6 goods keeps it (doing more tonnage took it before). **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
 
 **Tout l'avenir à bord** (owner's ask 2026-12-20: « the record is basically the one player that transported all the new
 goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be beaten). This record would
@@ -185,9 +185,9 @@ smallest tonnage takes it. The goods arrive one every nine months (January 2028 
 its year or newer (`goodGen`): the first six can all be carried from October 2031 (year 4.75 of a game starting in
 2027), with at least four new ships (a bulk-capable or general cargo ship, a heavy-lift or car carrier, an LNG carrier and
 a chemical or product tanker, from 2028 to 2031). Under the bar, the gauge counts the goods (`progress`: « 3 / 6
-marchandises d'avenir »; held by a rival, it is half the way and « puis plus de N t » follows), and so does
-`recordReach` in `sim/closeness.js` (the AI's legend plan and the victory %): goods first, then half for the goods and
-half for doing more than the holder. The « Il vous manque » list names each missing good with the ship year it needs.
+marchandises d'avenir »; held by a rival, « pris pour de bon » follows), and so does
+`recordReach` in `sim/closeness.js` (the AI's legend plan and the victory %): the goods, and 0 once a rival holds it. The
+« Il vous manque » list names each missing good with the ship year it needs.
 Old saves start at zero for this record (`fillDefaults`: `hon.solid.future`).
 
 **L'Armada, kept and at work** (owner's pick 2026-12-10: "keep 18 ships for 6 months, and make sure they are all
@@ -216,12 +216,16 @@ marks its good (`solid.goods`). La flotte complète counts the families among sh
 The record's hover and the Records header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 
-**One rule to take a record or a misdeed (X2)** (same pick): be first over the bar, then do more than the holder
-(`checkRecords`). Each day the holder's value rises with its own count (never falls); any other company over the bar
-with more takes it, the best one first. A complete record (`binary`, only Toutes les escales: 66 of 66 ports) cannot be
-beaten, so it stays with the first company to finish it; if that company disappears (bankruptcy, buyout), matching it
-is enough. The Records list shows « à battre : plus de N », or « pris pour de bon » for a complete record held
-(`recordProgress`). Old saves: a record that had a paper part (glace, produits, familles) keeps its solid part as its
+**Two kinds of records (2026-12-22; one rule for all before, X2 of 2026-12-20)** (`checkRecords`). A *size* record
+(L'Armada, L'ami des villes, Le coup de l'année, Réglé comme une horloge, Le brise-glace: 5 points) and every misdeed:
+be first over the bar, then do more than the holder. Each day the holder's value rises with its own count (never
+falls); any other company over the bar with more takes it, the best one first. A *collection* (`binary`: Tout ce qui
+flotte, Toutes les escales, La flotte complète, Tout l'avenir à bord: 6 points) stays with the first company to
+complete it, whatever the others do later; if that company disappears (bankruptcy, buyout), the collection is free
+again at its bar. A rival can still contest it in the war room ([14](14-rivalry-takeovers.md)): the proof is the
+same as before. The Records list shows « à battre : plus de N » for a size record, « pris pour de bon » for a
+collection held by a rival (`recordProgress`); the rule texts name the four collections (`firstsNote` in
+`sim/honours.js`, read by the Records list and the legend card). Old saves: a record that had a paper part (glace, produits, familles) keeps its solid part as its
 value (`fillDefaults` in `sim/migrations.js`), and its `solid` field is dropped.
 
 Lower bars were tried and withdrawn (owner's pick 2026-12-04). On 2026-12-01, after the victory trace in
@@ -351,9 +355,10 @@ the next full balance check.
 
 - Progress (`victoryProgress`): `parts` are the steps shown on the victory page (domination: « Concurrents éliminés »,
   rivals out / rivals); `frac` (the ring, the 75 / 90 % alerts, every reader) is the road to that victory below (« How
-  close to each victory »), capped at 99 % until `won`; `eta` the estimated days to the win. The 75 % and 90 % alerts
-  to the others say how many rivals are left and how to stop him (weigh more than 1 / 2.5 of his net worth, keep their
-  debt under their credit limit, block his buyouts in the war room).
+  close to each victory »), capped at 99 % until `won`, shown rounded down (`roadPct`); `eta` the days left on its
+  countdown while it runs, else `null`. Sole master's 75 % and 90 % alerts to the others say that one rival is left and
+  how to stop him (weigh more than 1 / 2.5 of his net worth, keep their debt under their credit limit, block his
+  buyouts in the war room).
 
 ### Racheter ou briser (`sim/takeover.js`, owner's pick 2026-12-19/20)
 
@@ -394,10 +399,10 @@ balance-measured.
   done (owner's pick 2026-12-20). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
   lost), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
   (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
-  and a note to every human when it starts (the others: take one of its records by doing more than it),
+  and a note to every human when it starts (the others: take one of its records by doing more than it, a collection excepted, or contest one),
   told again on loss, a restart within `VICTORY.retell` (90) days not announced twice (`legendTold`); the important notifications
-  keep a line with the victory date while it runs (`ui/alerts.js`). Progress = records held / 5 and days held / 180
-  (two parts), so the 75 % and 90 % alerts fire after about 3 and 5 months of holding.
+  keep a line with the victory date while it runs (`ui/alerts.js`). The 75 % alert fires with the countdown's start and
+  the 90 % one after about 3.6 months of holding (the last 25 points are the 180 days, `ROAD.last`).
 - Every rival counts for sole master, blacklisted or not (since 2026-12-20; before, a clean leader skipped blacklisted
   rivals and won at once when the last clean one crossed the line, `crownedByBlacklist`, removed).
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
@@ -616,12 +621,11 @@ parcel tip, « Le gros coup » (once per big job) and the stage reminder (every 
 The owner: advisors should tell players who are really too far behind, never in the first 18 months (« early game is all
 about development »), and suggest a change of course « only if the current player is really behind the others, and if
 another path would look better; if not, there's no point in changing ». One judge, `standOn(state, c, path)`, serves the
-advisors and the computer leaders (who change plan with it). It only compares the companies of the same game, so it
-needs no measured pace:
+advisors and the computer leaders (who change plan with it). It only compares the companies of the same game:
 
 - From game month `COURSE.from` (18), every `COURSE.every` (3) months on the 1st (`courseDue`), it reads how close the
   company and the most advanced rival on that path are (`closeness(...).frac`, the road below, the same % as the rings
-  since 2026-12-20; the thresholds below were set on the older scales and wait for the owner's review).
+  since 2026-12-20; the thresholds below were set on older scales and wait for the owner's review).
 - **Dans la course** (in the race): no rival more than `COURSE.behind` (10 points of 100) ahead. **En retard** (behind):
   10 to `COURSE.far` (25) points. **Loin derrière** (really behind): more than 25 points, or a rival past `COURSE.alarm`
   75 % (the official warning) while the company is under 50 %.
@@ -643,147 +647,87 @@ to slow it, `BLOCK_HOW`; on « Le plus riche » the line is how to grow net wort
 Switching stays the player's choice (one free change a month).
 
 The computer leaders read the same judge to change plan: after `COURSE.switchAfter` (2) checks in a row where their plan
-fails (« Loin derrière » on it, or more than `COURSE.far` behind the rival closest to any victory, `raceTop`), at most once
+fails (« Loin derrière » on it, or a rival past 75 % on any path, `raceTop`, while they are under 50 % on theirs), at most once
 every `COURSE.switchEvery` (24) months, to a plan where `otherRoad` finds them in the race, else back to plan A, and
 never to a plan the same check would call failing at once (`steer` in `sim/leaders.js`, [16](16-ai.md)). The advisors keep reading one path at a time.
 
-### How close to each victory: the road (`sim/closeness.js`, owner's asks 2026-12-18 and 2026-12-20)
+### How close to each victory: the road (`sim/closeness.js`, owner's picks 2026-12-20 and 2026-12-22)
 
-The owner, 2026-12-20, on the two scales before (the rings counted finished steps only, so a legend plan read 0 % for
-years; the second scale averaged its parts with equal weights, so a conqueror read 80-95 % with no rival bought): « these
-numbers are fucking stupid »; « build an elaborate system, based on the data available, weighting the different
-distances between the goals of the game and the estimated time you might have to reach those goals »; « the % has to
-rise when you are getting closer from achieving different parts that lead you to achieve the victory. Breaking those
-down in steps is the advisor's job. Your code needs to give an estimate about how far is the win ». One scale since:
-`closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, days, len }], … }` feeds the rings, the alerts,
-the victory page, the judge above, the advisors and the computer brains (`victoryProgress.frac` reads it through
-`setRoad`, so `victory.js` does not import it).
+`closeness(state, c, kind)` → `{ frac, eta, parts: [{ key, id, frac, pts }], … }` is the only scale: it feeds the medal
+rings, the 75 / 90 % alerts, the victory page, the judge above, the advisors, the war room and the computer brains
+(`victoryProgress.frac` reads it through `setRoad`, so `victory.js` does not import it).
 
-Each victory is cut into **parts**, each a value of the game going from where it is to what the rule asks:
-- its **distance**: what is left, in its own unit;
-- its **pace**: what the company gained on it per day over its last `ROAD.months` (12) months (`company.closeLog`, one
-  reading of every value on the 1st of each month, `CLOSE_LOG` 13; net worth from the weekly `company.history`);
-- its **time** (`days`): distance ÷ pace; never (Infinity) when the value stands still or falls;
-- its **length** (`len`, its weight): the whole part at the best pace any company of the game has shown on it over at
-  least `ROAD.steady` (6) months, kept for the game (`state.roadPace`, never lowered: a finished part stops moving, its
-  length stays); none yet, today's best pace; nobody ever moved on it, the whole game (`settings.duration`, or in a game
-  with no end the time played plus `ROAD.endless` 36 months); finished with no pace known, the middle length of the
-  path's other parts; never more than the whole game. Money parts are read as growth (the office level from the
-  company's starting net worth, its size against a rival): doubling from 5 to 10 M$ takes as long as from 50 to 100 M$.
-  Their reference is the best average growth of a company since its oldest weekly reading (once it is 6 months old;
-  before, the best of the last 12 months): a long average barely moves from month to month.
+**The rule.** Each part of a victory is worth fixed points out of 100 (`ROAD`), and the % is the points done:
+`frac = Σ part.frac × part.pts / 100`.
+- **0 to 75: getting everything ready.** **75: everything is ready, the last stage starts.** **75 to 100: the last stage**
+  (`ROAD.last` 25): the six-month countdown, or, for sole master, the last rival once outgrown.
+- No pace, no estimate, no other company's speed. So the % only falls when the company really loses something: a record
+  taken, reputation lost, a countdown started over, a rival growing back.
+- It says **how much is left, not when**. The last stage lasted from three months to almost five years in the recorded
+  games, because the others defend. A date is shown only while a countdown runs (`eta`, days left; else `null`).
 
-**The %** (`frac`) is a share of time: the road done over the road done plus the time left to the company,
-`p·T / (p·T + eta)`.
-- `p` = the share of the road done, each part at its common length (`len`). Where k parts of n are enough (5 records
-  of 8, 5 deeds of 8), that group counts its k smallest remainders over its k shortest lengths, so it stays continuous
-  when one part overtakes another.
-- `T` = the whole road at the game's best pace, its parts chained as the rule chains them: parts together, the longest;
-  5 of 8, the fifth shortest; the countdown after; for sole master, the level, each rival's size (or debt) and the
-  board's attempts together, every rival's cash one after the other, then each vote or claim.
-- `eta` = the time left at the company's own pace (below), the whole game when there is none.
-So the % rises when a part moves and when the time left falls, and falls when the company stalls. At 75 % the time
-left is a third of the road done; 0 at the start, 100 at the win. `pre` = the same % without the countdown
-(`beforeClock`). A company that can never buy or break (blacklisted, or a computer company that is not a conqueror
-and has no leader who could switch plan) has no sole master road: 0, no estimate (« sur la liste noire », « ne rachète
-personne »).
-**Accuracy test (2026-12-20, 8 leaders' games, 12 years, `tools/analysis/accuracy.mjs` on PR 302):** office level,
-deeds and countdowns were estimated right (real ÷ estimate ≈ 1.0); both winners ranked first on that path's % 12 and 6
-months before winning; 3 months out both estimates were right. It also found what this section fixes: the % was the
-share done alone, so companies two or three years from a win, or stalled on their last part, passed 75 % (21 first
-crossings for one win; Amani at 89 % two years before her legend win), and the owner refused to move the warnings
-instead (« Your solution is to cut the alarms relying on your % estimate rather than fix your shit »); board attempts
-counted a year early; the 5 nearest records or deeds were picked again each month; money lengths followed today's best
-growth, and a rival growing as fast as the best weighed the whole game; three computer leaders off the conqueror plan
-had a sole master road. A second run on the time ratio (0395cc9): 75 % first crossings 21 → 3, 90 % 9 → 1, all sole
-master, inflated by two lengths fixed since: the break route's debt leg measured at the rival's own debt pace (now the
-best debt pace of the game, `roadPace.debt`), and rivals already taken out weighing the average of those still standing
-(now a standard takeover: ×`TAKEOVER.size` at the best growth, plus the vote). Estimates there, real ÷ said: level
-0.93, deed 1.0, record 1.26, order 0.9, stars 1.36, rival size 0.79, cash 1.56, debt 2.13, board 2.0. The computer
-brains read this %, so that run's games differed from the first (0 wins instead of 2). A part with no pace for 12 months was done later in under 10 % of cases for records, deeds,
-rivals and reputation (42 % for office level; none for stars, list and order), so « pas à ce rythme » stays: the best
-pace seen in the game would also have been 2× too fast for rivals and 6-7× for records and reputation.
-**The estimate** (`eta`, days; `null` = not at the company's pace) chains the parts' times the way the rule does: parts
-needed together, the longest; five of eight, the fifth shortest; the countdown after. The victory page shows it beside
-each company's % (« ≈ 8 mois », « ≈ 3 ans », « après la date limite », « pas à ce rythme »; title: at the pace of its
-last twelve months).
+| Path | Getting ready (75) | Last stage (25) |
+|---|---|---|
+| La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 |
+| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again; the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
+| La flotte fantôme | blacklist (infamy): 10; missions towards ✮4 in each of the four countries: 10 each; order of the seas from `ORDER.rest` 60 to 10: 25, counted only for a blacklisted company (it is the world's gauge) | days held out of `shadowHoldDays` 180, times its own pull over the strongest eligible pull (`shadowLead`) |
+| Seul maître à bord | office level 3: 10; 65 shared equally between all rivals (below) | cash to pay the last rival: 15; the offer or claim on him moving towards its vote or deadline: 10 |
 
-- **Seul maître à bord**: `level` (assets towards level 3, `TAKEOVER.minLevel`, as growth); one `rival` part per rival
-  still standing, its shortest way out: **buy** = `size` (log of your net worth over his towards ×`TAKEOVER.size`, at
-  your growth minus his), `cash` (net cash towards the price and fee at the lowest offer giving one chance in two,
-  `TAKEOVER.aiOdds`, else +100 %; its pace the better of net cash and assets: earnings can stay in the till), then
-  `vote` (expected tries 1/p, `TAKEOVER.waitDays` between two refusals, `bidDays` for a player's company; never if his
-  shareholders refuse even at +100 %); **break**, only for his top spender = `debt` (his debt towards his credit limit,
-  at the pace of the gap), `cash` (his price), then `BREAK.graceDays`. A rival part weighs the time to take him out
-  (size and cash together, then the vote or claim), at most the whole game; where both ways exist, its % is the more
-  advanced way (among those with an end at the company's pace, if any), its length the shorter, its date the sooner, so
-  switching from buy to break no longer jumps; `size` and `cash` are read over three months (today and the weekly net
-  worth readings of both companies; today and the last two monthly cash readings), only today saying the rule is met
-  (the accuracy verdict of 2026-12-20: sole master moved over 5 points in 18.5 % of months, drops from cash 127, size
-  116, buy / break switches 114); a rival the company took out itself
-  (bought, broken, dismantled) is road done and weighs the average; one gone without it (bankrupt, bought by another) leaves its road.
-  `board` = the board's buying attempts (`pact.buys`) against those needed (the votes' expected tries, one per claim),
-  weighing the July meetings it takes to grant them (`PACT.buys` 3 at best a year). The estimate takes them one by
-  one, the first ready first, one vote or claim at a time, each one's cash on top of the previous ones', and waits for
-  the meetings when attempts run short: attempts come only at the meeting that judges a kept « rachats » promise, so
-  with none running, a year after the next meeting (the accuracy test of 2026-12-20 found board estimates 2.3× too
-  short before this). Each `rival` part carries its `legs` (size, cash, vote; or debt, cash, claim) for the recorder. With no estimate, `stuck` = `{ why, ids }` says what blocks and which rivals:
-  `grow` (its growth is not above theirs: « doit grandir plus vite que ses rivaux », the owner's ask 2026-12-20, read
-  first), `level` (its net worth did not rise below level 3: « doit grandir »), `cash` (its net cash and assets did not
-  rise: « doit mettre de l'argent de côté »), `vote` (their shareholders refuse even +100 %: « leurs actionnaires
-  refusent »); the hover names each rival, then the rule. `null` when readings are still missing (first month of a game
-  or of a save from before the road): the page then says « pas à ce rythme », as on the other paths.
-- **Compagnie légendaire**: 5 records of 8 (`VICTORY.legendRecords`; the estimate takes the fifth soonest), « Toutes les
-  escales » filling two of the five places (`recordWeight`, in the share done, the whole road and the estimate), each
-  record by the one rule of the honours review (2026-12-20, X2: `checkRecords`): free, its value towards the threshold;
-  held by another, its value towards the holder's kept value + 1, at your pace minus his while his own value is at
-  that kept value (it never falls); values count real voyages and ships kept 90 days only (X1, `RECORDS[id].value`).
-  A complete record held by another (« Toutes les escales », `binary`) can't be taken: 0 and no estimate, its length
-  the whole game; its holder gone (bankrupt, bought), matching it is enough. A record counted first by something else
-  than its value (`RECORDS[id].progress`: « Tout l'avenir à bord », 6 future goods before the tonnage counts, PR 309)
-  reads its own gauge below the threshold (`gateLeg`, logged as `p.<id>`); free, that is enough; held by another, the
-  part chains the gauge and beating the holder's value (its length at the game's best pace), and has no date until the
-  company's own value moves. Every record's weight comes from `recordWeight`, so a new weight-2 record needs nothing
-  here. `hold`. `recordReach` (a record's %) is what the legend and counter brains read to pick a record.
-- **La plus respectée**: `level` (towards `VICTORY.repLevel`), 5 deeds of 8 (the fifth soonest for the estimate; each deed's progress,
-  `DEEDS[id].progress`, so the v0.057 thresholds: Corsaire 7, Partenaires fidèles 10, École de la mer 10), `rep` (50 → 100;
-  at its ceiling it waits for the deeds, `repCap`), `hold` (after the rest). « Sans tache » (`HONOURS.cleanDays` 360
-  days without an incident at office level 3, `cleanLevel`) is a clock, not a pace (`cleanLeg`): an incident restarts it,
-  which on the old pace read « never ». Its time is the days left in the run, knowing the company's incidents over its
-  last 12 months (a monthly reading of `clean` days shorter than the one before plus the time between: at least one
-  incident): at λ incidents a day, a run of L days with m left ends on average in (1 − e^(−λm)) e^(λL) / λ days (m with
-  no incident); the level at the same time. Its length is the whole run, L days.
-- **La flotte fantôme**: `list` (infamy towards `BLACKLIST.infamy`), one `stars` part per embargoed country (missions
-  done for its gang from ✮1 to ✮4, `MISSIONS` 10 on `MAFIA.ladder`), `order` (the world gauge from rest down to
-  `VICTORY.shadowOrder`, at its own pace; its length at the strongest company pull minus the monthly drift back),
-  `hold`. During the countdown, another eligible company pulling harder: no estimate (the win would be hers).
-- **Countdowns that wait (war room, PR 311).** The road reads the fields `sim/victory.js` reads (`c.contests`,
-  `c.doubt`, `c.contactDebt`), without importing `sim/warroom.js`. Legend: an open inquiry on one of its records adds
-  `hold.wait`, the time to redo the proof at the proof's pace since it opened (`proofProgress`, given to the road by
-  `setProof`; no progress after a month, or no hook: no date); it runs alongside the records, and the countdown comes
-  after both. Respect: « Semer le doute » during the hold turns `rep` back into a part, the time back to 100 at the
-  reputation pace since the doubt (`paceAround`: the pace from the first monthly reading after it, else the 12 months
-  before it, so the drop itself is not the pace back). Shadow: a lost gang star keeps the frozen countdown's days, and
-  the time to win the star back is in its `stars` part. Sole master: « Barrer ses rachats » weighs only on the next vote
-  if it comes before the bar ends (`tries` = 1 + (1 − p_barred) / p); the offer is picked on the odds without it. The v0.057
-  honours review left these rules as they were: the shadow bank (40 % of the fleet, 60 % for « Ennemi public numéro un »,
-  `core.SHADOW_BANK`) and « Sans tache »'s +10 % credit only move credit limits, which the road reads through
-  `creditLimit` (a rival's `debt` leg on sole master); « Le fossoyeur » (×1.3 towards disorder) reaches `order` through
-  its pace and the pull.
+**Sole master, rival by rival.** A rival out (bought, broken, bankrupt, whoever did it) is worth its full share.
+A rival still standing is worth 40 % of its share for size (`size`: log of the size ratio towards ×`TAKEOVER.size` 2.5,
+over three months, `steadyRatio`), and the **next** one 20 % more for cash (`cash`: net cash over three months,
+`steadyCash`, towards the price and fee at the lowest offer giving one chance in two, else +100 %). Money counts once: it
+can only pay the next rival. The next one is the one already under offer or claim, then the most outgrown, then the
+cheapest. The **last** rival's whole share is its size, so everything ready = 75 there too. A rival whose shareholders
+would refuse even the highest offer, and who cannot be broken today, counts at most 60 % (`never`), so the company stays
+under 75 %. The last stage opens with one rival left, outgrown, and level 3 reached.
+A company that can never buy or break (blacklisted, or a computer company that is not a conqueror and has no leader who
+could switch plan) has no road: 0.
 
-Measured on one computer-only game (seed 1, 2026-12-20; new % / estimate, then the old ring and old second scale): the
-virtuous company at year 4 (127 M$, no rival bought, two small rivals ready within 3 months, the builder at 89 M$ out of
-reach) sole master 51 % / 5.6 years (ring 0 %, second scale 85 %); at year 6 the builder has outgrown it: 28 % / never
-(80 %). The builder at year 6 (two records held, three near): legend 78 % / 2.4 years (ring 20 %, second scale 44 %).
-The shadow company at year 4, infamy 0: shadow 9 % (23 % / 29 %).
+**Records** (`recordReach`, also read by the legend and counter brains): held 1; free, its value towards the threshold;
+a size record held by another, its value towards the holder's kept value + 1; a collection held by another (`binary`,
+four of them since 2026-12-22) can't be taken any more: 0, unless its holder is gone; a record counted first by
+something else (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar.
 
-`frontRunner` (once per game day) ranks every company by its closest victory. **Who threatens a company** (`threatTo`,
-`LEAD_RULE`): the rival closest to any victory, at `front` (0.5) or more, with `ahead` (0.15) over that company's own
-closest victory. (First built as « 15 points over every other company »: in the first test games, 2026-12-19, two
-companies racing neck and neck never left anyone 15 points ahead, and nobody countered.) The computer brains read it
-without the hold part (`beforeClock`, `threatTo(…, true)`, since v0.054; the parts' weighted share without `hold`): how
-close a rival is to starting his countdown, so counters start before it; the advisors keep the whole scale. The roads
-are computed once per game day (cached).
+**Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
+gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
+under 100, the star, or `ROAD.legend.proof` (5) points for each contested record, given back as its proof is redone
+(`proofProgress`, which `warroom.js` hands over through `setProof`). A contested record always counts among the five,
+even for a company that holds more, since any open inquiry stops the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
+95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.
+
+**The victory page** (`roadBar`, `roadLine`, `missing`, `NEXT_RIVAL` in `ui/victory.js`): one bar per company with a mark
+at 75 %, and one sentence: what is missing (« Il manque : 2 hauts faits, 11 points de réputation »), why a countdown
+waits, the victory date while it runs (« Victoire le … si rien ne l'arrête »), or for sole master the next rival and what
+is needed against him (`stuck` = `{ why, id, ratio, until }`, `stuckOn`: `list`, `pacifist`, `level`, `never`, `size`,
+`board`, `wait`, `cash`, `ready`, `offer`, `claim`). The steps in detail are on hover (`partsTip`).
+
+**Where the points come from.** Respect follows the time its five recorded winners spent on each part. The other paths
+were won too rarely to be measured: their points are a judgement, to revise when more games are won.
+
+**Why the scale before was dropped** (2026-12-20 to v0.061: work done over work done plus the time left at the company's
+own pace). Read on ten test saves and 32 recorded games: 150 estimates of 160 said « never », which counted as the whole
+game; a respect countdown at day 150 read 98 %, then 50 % when a doubt only froze it; in an endless game the % fell
+with the calendar alone (sole master 39 → 22 % in twelve months with nothing changed); sole master moved by more than 5
+points in 19 to 27 % of months. The same months replayed on the points above: 1.3 to 1.6 %, and the eight recorded wins
+all passed 75 % first (about eight other companies passed it without winning). Two scales came before (finished steps
+only; equal weights per part), both refused by the owner.
+
+**Who threatens a company** (`threatTo`, `LEAD_RULE`): the rival closest to any victory, at `front` (0.5) or more, with
+`ahead` (0.15) over that company's own closest victory. (First built as « 15 points over every other company »: in the
+first test games, 2026-12-19, two companies racing neck and neck never left anyone 15 points ahead, and nobody
+countered.) Until 2026-12-22 the brains read the % without its hold part, to counter before the countdown; now that
+everything ready is 75 %, `front` comes before it by itself, and brains and advisors read the same number. The roads are
+computed once per game day (cached). `company.closeLog` only keeps the last two monthly readings of net cash
+(`closenessMonthly`).
+
+**Run on 8 leaders' games** (2026-12-22, `docs/balance/history.md`): steadier, rising every year, and every company that
+passed 90 % won. It showed two things, fixed the same day on the owner's pick and not run since: conquerors dropped their
+plan too early (`steer`, [16](16-ai.md)), and a legend with a contested record stood at 75 % while its countdown waited.
+The other thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`, `COUNTER.full`, `COURSE`'s
+gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`). New values go to the owner first. Adjusted to this scale on
+2026-12-22 (owner's ask, « see if you can adjust to it »; [16](16-ai.md), owner's notes): the leaders' `imminent`, and
+the respect brain's gains, which now read `ROAD.reputation`.
 
 ### The advisor names who leads (`leadLine`, owner's ask 2026-12-18)
 
@@ -857,7 +801,7 @@ above say how the code does it). Keep them up to date with the code like the res
   them counting double;
   numbered records can be broken; owner's pick 2026-12-20 (X1, X2): only real voyages and kept ships count, and one rule
   takes a record: be first over the bar, then do more than the holder; a complete record stays with the first (the
-  paper records of 2026-12-06 are gone); owner's pick 2026-11-29: records you go after,
+  paper records of 2026-12-06 are gone; since 2026-12-22 the four collections stay with the first, last note below); owner's pick 2026-11-29: records you go after,
   not ones that grow with fleet size: city tenders won, best single-voyage profit, laden ice-port voyages replaced the
   30-day tonnage, total tonnage and crew experience records), shadow fleet (owner's pick 2026-12-09, « just waiting
   for 7 years, that's not real fun »: on the international blacklist and « de la famille » (★4) with a gang of every
@@ -905,7 +849,7 @@ above say how the code does it). Keep them up to date with the code like the res
   fleet, above the pact's ceiling), « Corsaire : 7 it is », « yes, build X1 and X2 »: X1, only real voyages and kept
   ships count for a record from the start (the paper / solid split and the honest move are gone); X2, one rule to take
   any record or misdeed, be first over the bar then do more than the holder, a complete record (66 of 66 ports) staying
-  with the first. None of it balance-tested.
+  with the first (three more collections stay with the first since 2026-12-22, last note below). None of it balance-tested.
 - New record « Tout l'avenir à bord » (owner's asks 2026-12-20): « the record is basically the one player that
   transported all the new goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be
   beaten). This record would also count as 2 »; « let's say 6 goods of 8. That will allow players to try it sooner,
@@ -968,3 +912,24 @@ above say how the code does it). Keep them up to date with the code like the res
   needs to give an estimate about how far is the win ». Built as the road above (one scale, parts weighted by their
   length in days at the game's best pace, the estimate at the company's own pace). Not balance-tested; the thresholds
   that read the % (alerts 75 / 90, `LEAD_RULE`, `COUNTER.full`, `COURSE`, the war room's 0.6: `AI_WAR.from` and `aheadOf`) were set on the old scales.
+  Replaced two days later:
+- **The victory % in fixed points** (Clement 2026-12-22): « Victory percentage is something that has been failed to be
+  delivered. i think we need a new thread on this. » His pick on the proposal's card: « New scale + one 8-game check »:
+  each part worth fixed points, 75 % = everything is ready and the last stage starts, no pace and no other company's pace
+  in it, one bar and one sentence on the victory page. Kept from before: the % rises when you get closer, no « steps done
+  + next step », the 75 and 90 % alerts stay where they are, and sole master says whom to outgrow. New players told him
+  « too many informations in front of me, and too little help to understand what matters »: hence the step details on
+  hover only. After the 8 games, his second pick: « Fix both »: computer leaders leave a plan only when far behind on it,
+  or when a rival has everything ready while they are under 50 %; a contested record loses 5 points until proved again.
+- Collections stay with the first (2026-12-22, the option the owner picked on the card « Make the collection records
+  firsts before the replay? », after asking « what woudl you suggest as record rework »): Tout ce qui flotte, La
+  flotte complète and Tout l'avenir à bord join Toutes les escales; the five size records keep « do more ». What the
+  four replayed leaders' games showed (`recs` in `/mnt/project-files/analysis/run-virtue-ledger-5f2bd31`): La flotte
+  complète went 7, 8, 9, 10 families between two companies in three games, a ship bought at each step, and ended
+  with whoever owned all ten; Tout ce qui flotte went 15, 16, 18 the same way; the legend leader set La flotte
+  complète first in all four games and lost it in three. This departs from his note of 2026-12-21 for the
+  collections (« the records are design to be reached by a player aiming to grow and buy big modern ships »): that
+  note still holds for the size records. Known consequences: the holder keeps « La flotte complète » after selling
+  the odd ships, a rival can only contest it; a human who is second to a collection cannot take it back (the
+  Records tab says « pris pour de bon », no warning yet when a rival is close to one). Told to him as an estimate,
+  not measured: the legend could come quicker.
