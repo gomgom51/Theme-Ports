@@ -33,7 +33,7 @@ import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuel
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
 import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine, guardFixes } from './piracy.js';
-import { jobTag, jobReasons } from './seajobs.js';
+import { jobTag, jobWarn, jobReasons } from './seajobs.js';
 import { withJob, stateBill } from '../sim/seajobs.js';
 import { portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION_VIRTUE } from '../sim/shady.js';
@@ -437,7 +437,7 @@ function goldenFirstSight(app, ship, c) {
   const since = t0 == null ? GOLD_BLINK_MS : performance.now() - t0;
   return since < GOLD_BLINK_MS ? { animationDelay: `-${Math.round(since)}ms` } : null;
 }
-let lastRows = null; // { ship, ok, gold } : les contrats que montre l'onglet ouvert, repris par la carte (mapOffers)
+let lastRows = null; // { state, ship, ok, gold } : les contrats que montre l'onglet ouvert, repris par la carte (mapOffers)
 function contractsBase(app, ship) {
   const { state, ctx } = app;
   lastRows = null;
@@ -471,7 +471,7 @@ function contractsBase(app, ship) {
   // « En or » seulement pour ce navire, quand l'affaire bat nettement chacun des autres contrats qu'il peut prendre ici
   // (eco.goldenShown, choix du propriétaire 2026-12-12) ; sinon, une carte ordinaire, sans son.
   const gold = eco.goldenShown(ok);
-  lastRows = { ship, ok, gold };
+  lastRows = { state, ship, ok, gold };
   const advised = adviseContract(app, ok); // première partie : celui que Petruța montre
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id), r.c.id === advised);
   const shown = [...ok.filter((r) => r.c.id === advised), ...ok.filter((r) => r.c.id !== advised), ...slow];
@@ -494,11 +494,11 @@ function contractsBase(app, ship) {
 const MAP_OFFERS = 5;
 export function mapOffers() {
   if (!lastRows) return null;
-  const { ship, ok, gold } = lastRows, by = new Map();
+  const { state, ship, ok, gold } = lastRows, by = new Map();
   for (const r of ok) if (r.profit > 0 && !(by.get(r.c.to)?.perDay >= r.perDay)) by.set(r.c.to, r);
   const list = [...by.values()].map(({ c, est, profit, perDay, late }) => ({
     id: c.id, to: c.to, points: est.route.points, money: money(profit), perDay, days: `${Math.max(1, Math.round(est.totalDays))} j`, icon: GOODS[c.good].icon, gold: gold.has(c.id),
-    warn: late > 0 ? 'en retard' : c.embargo ? 'embargo' : null,
+    warn: late > 0 ? 'en retard' : c.embargo ? 'embargo' : jobWarn(state, ship, c),
   })).sort((a, b) => !!a.warn - !!b.warn || b.perDay - a.perDay).slice(0, MAP_OFFERS);
   if (!list.length) return null;
   list[0].top = !list[0].warn;

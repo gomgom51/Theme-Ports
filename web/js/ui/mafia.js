@@ -173,6 +173,7 @@ export function partnerReason(state, company, port) {
     ? risk('🕴', 'Le gang prendra tout le bénéfice de cette vente', RACKET_TIP(gangName(port)))
     : risk('🕴', `Le gang garde ${GANG_KEEPS(company, port)} du bénéfice de cette vente`, LOAD_TIP(company, port));
 }
+// La part du gang sur cette vente (carte de la cargaison, bilan du négoce), dite avant de vendre.
 export function gangCutLine(state, ship, q) {
   const g = q?.gang;
   if (!g || (g.kind === 'racket' && g.taken <= 0)) return null;

@@ -19,6 +19,11 @@ export const jobTag = (c) => (c.special.kind === 'convoy'
   ? h('span.tag.job-convoy', { title: `Payé ${pctOf(jobBonus(c))} de plus que d'habitude : des pirates guettent sa route.` }, '☠ convoi de danger')
   : h('span.tag.job-state', { title: `Payée ${pctOf(jobBonus(c))} de plus que d'habitude : le navire est inspecté à coup sûr à l'arrivée.` }, '🏛 cargaison d\'État'));
 
+// Sur la carte (ui/panel-ship.js mapOffers) : la mission n'avertit que si elle menace ce navire (les pirates ; une inspection
+// qui le retiendrait).
+export const jobWarn = (state, ship, c) => (!c.special ? null : c.special.kind === 'convoy' ? '☠ convoi de danger'
+  : stateBill(state, ship, c).holding.length ? '🏛 cargaison d\'État' : null);
+
 // Le convoi c à bord de ce navire, sur cette route : le risque de tout le voyage, avec et sans gardes, et ce que coûte un abordage.
 function convoyRisk(state, ship, c, route, speed) {
   const s = withJob(ship, c), P = piracyNow(state, s), company = state.companies[ship.owner], ok = orderK(state, 'pirates');

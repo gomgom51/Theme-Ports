@@ -488,6 +488,8 @@ function routeOf(state, c, id) {
   if (id === 'leo') {
     const n = recordCount(state, c.id), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays), up = ADVISE.growTo;
     const prog = (k) => () => `Records : ${n} / ${k}`, seen = (c.portsServed || []).length;
+    // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.
+    const taken = (rid) => { const o = state.companies[recordHolder(state, rid)?.holder]; return !!o && o.id !== c.id && !o.bankrupt; };
     return [
       B.time, B.loaded,
       stage('ports', 'Un nouveau port', `${ADVISE.ports} ports vus`, 'contracts',
@@ -508,9 +510,9 @@ function routeOf(state, c, id) {
       stage('families', 'Un de chaque', 'Un deuxième record', 'broker',
         () => `« ${RECORDS.familles.name} » : ${HONOURS.families} familles de navires en même temps, chacune gardée ${Math.round(HONOURS.solidDays / 30)} mois. Chaque famille ouvre d'autres marchandises, et donc d'autres records.`,
         () => `Moi, j'ai tout piloté. Prochain navire, prenez une famille que vous n'avez pas : ${HONOURS.families} familles gardées ${Math.round(HONOURS.solidDays / 30)} mois font un record.`,
-        prog(2), () => n >= 2, { wait: ADVISE.wait.grow }),
+        prog(2), () => n >= 2 || taken('familles'), { wait: ADVISE.wait.grow }),
       stage('gap', 'Le plus petit écart', `${need} records en même temps`, 'records',
-        () => `La page de la médaille 🏆 donne la barre de chaque record, qui le tient et où vous en êtes. Pour prendre un record, faites plus que son détenteur. Il en faut ${need} sur ${RECORD_IDS.length}.`,
+        () => `La page de la médaille 🏆 donne la barre de chaque record, qui le tient et où vous en êtes. Pour prendre un record, faites plus que son détenteur ; une collection reste au premier qui la complète. Il en faut ${need} sur ${RECORD_IDS.length}.`,
         () => 'Moi, je connaissais toujours l\'écart. Ouvrez la médaille 🏆, et visez le record où vous êtes le plus près.',
         prog(need), () => n >= need),
       stage('hold', 'Les garder', `Garder ${need} records ${months} mois`, 'records',
