@@ -69,7 +69,7 @@ and 63. The random stream is unchanged (no new draw).
 | surcapacite | 1 | cycle −0.15…−0.3, ship index ×0.93 |
 | reprise | 1 | cycle +0.15…+0.3; order ▲3 |
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight; order ▼3 when the cause is the Red Sea tensions |
-| panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days |
+| panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days; « Pour vous » says so when none of your ships is too deep |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random

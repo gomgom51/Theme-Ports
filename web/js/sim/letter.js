@@ -18,6 +18,7 @@ export const LETTER = {
   costUsual: 1.6,   // … et tant de fois sa moyenne depuis le début
   days: 28,         // le classement comparé à celui d'il y a tant de jours (company.history, relevé chaque semaine)
   stock: 0.25,      // achats de marchandises pas encore revendus : dits dès cette part des recettes ou du résultat
+  unpaid: 0.1,      // livré, pas encore payé (à encaisser, ou facture à venir) : dit dès cette part des recettes
   spanCost: 0.05,   // trimestre et année : la grosse dépense, dès cette part de ce qui est entré et sorti (la moitié du total)
   office: 3,        // le mois en mots, en haut des résultats du Bureau : tant de lignes
   survey: 120,      // jours : l'inspection qui approche, dite avec le navire qui a perdu de l'argent dans l'année
@@ -43,6 +44,13 @@ function bestFact(state, P, since) {
   return x.r > 0 ? { k: 'best', ship: x.id, name: x.name, amount: x.r, runs: x.n, goods: shipGoods(shipById(state, x.id), since) } : null;
 }
 
+// Un chargeur qui paiera plus tard : la facture est à vous, elle n'est pas dans le résultat. Un arbitrage en cours (rep) n'en
+// est pas une : son issue n'est pas connue. earned : ce que la période a rapporté ; une petite facture ne se dit pas.
+function owedFact(state, c, earned) {
+  const list = state.receivables.filter((r) => r.company === c.id && !r.rep), amount = list.reduce((a, r) => a + r.amount, 0);
+  return amount > LETTER.unpaid * Math.max(earned, 1) ? { k: 'owed', amount, due: Math.min(...list.map((r) => r.due)) } : null;
+}
+
 // Les faits du mois écoulé (P : sim/periods.js), du plus lourd au plus léger. runs : livraisons ; tax : l'impôt et son
 // calcul (null s'il est petit).
 function monthFacts(state, c, P, tax) {
@@ -63,17 +71,20 @@ function monthFacts(state, c, P, tax) {
   // Acheté et pas encore revendu (ou l'inverse) : le résultat du mois le compte comme une perte (ou un gain), et c'est faux.
   if (Math.abs(P.stock) >= Math.max(100000, LETTER.stock * Math.max(earned, Math.abs(P.result)))) facts.push({ k: P.stock > 0 ? 'bought' : 'sold', w: 11, amount: Math.abs(P.stock) });
   const due = state.payments.filter((p) => p.company === c.id).reduce((a, p) => a + p.pay * (1 - p.penalty), 0);
-  if (due > 0.1 * Math.max(earned, 1)) facts.push({ k: 'due', w: 6, amount: due }); // livré, pas encore encaissé : le résultat du mois ne le compte pas
+  if (due > LETTER.unpaid * Math.max(earned, 1)) facts.push({ k: 'due', w: 6, amount: due }); // livré, pas encore encaissé : le résultat du mois ne le compte pas
+  const owed = owedFact(state, c, earned);
+  if (owed) facts.push({ ...owed, w: P.result < 0 ? 12 : 6 }); // en tête quand le mois finit en perte
   if (tax) facts.push({ k: 'tax', w: 2, amount: tax.tax, how: tax.how });
   const was = rankThen(state, c), now = rankNow(state, c);
   if (was != null && was !== now) facts.push({ k: 'rank', w: 3 * Math.abs(was - now), now, was });
   return facts.sort((a, b) => b.w - a.w);
 }
 
-// Le trimestre ou l'année : le meilleur navire, la grosse dépense, puis (trimestre) la confiance, la vertu et la victoire
+// Le trimestre ou l'année : une facture à venir si la période finit en perte, le meilleur navire, la grosse dépense, puis (trimestre) la confiance, la vertu et la victoire
 // visée, ou (année) le rang. M : le repère du début ; ask : le navire qui a perdu de l'argent dans l'année.
 function spanFacts(state, c, span, P, M, goal, rank) {
-  const facts = [bestFact(state, P, M.t)];
+  const earned = Math.max(0, P.book.fret || 0) + Math.max(0, P.book.negoce || 0);
+  const facts = [P.result < 0 ? owedFact(state, c, earned) : null, bestFact(state, P, M.t)];
   const [book, spent] = COSTS.map((k) => [k, -(P.book[k] || 0)]).sort((a, b) => b[1] - a[1])[0], flow = Object.values(P.book).reduce((a, v) => a + Math.abs(v), 0) / 2;
   if (spent >= 50000 && spent >= LETTER.spanCost * flow) facts.push({ k: 'big', book, amount: spent, ship: SHIP_COST[book] ? mainShip(P.ships, SHIP_COST[book], spent) : null, was: M.prev ? Math.max(0, -(M.prev.book[book] || 0)) : null });
   if (span === 'year') facts.push({ k: 'place', now: rank, was: M.rank ?? null, of: activeCompanies(state).length });

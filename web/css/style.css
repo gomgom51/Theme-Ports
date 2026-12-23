@@ -1169,6 +1169,7 @@ html.no-motion .sal-reveal { animation: none; }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
 .card.advised { position: relative; border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
+.adv-why { margin: 1px 0 3px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
 .adv-ribbon { position: absolute; top: -12px; left: 14px; background: #f0b429; color: #3a2600; font-weight: 800; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
 .card.contract.door { flex-wrap: wrap; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--paper-2) 0 12px, #ece5d3 12px 24px); }
 .card.door .price { color: var(--muted); }
@@ -2134,6 +2135,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .calm-main { flex: 1; min-width: 0; padding: 12px 34px 13px 18px; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .calm-main h3 { margin: 0 0 5px; font-family: var(--stencil); font-size: 21px; line-height: 1.15; letter-spacing: 0.02em; text-transform: none; color: var(--navy); }
 .calm-main p { margin: 0; }
+.calm-main p + p { margin-top: 7px; }
 .calm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 11px; }
 .calm-link { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--ink-2); text-decoration: underline; cursor: var(--cursor-click); }
 .calm-link:hover { color: var(--navy); }
@@ -2153,11 +2155,12 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
    encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
 body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
 body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
-body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news),
+body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], #hud-news),
+body.first:not(.o-world, .o-victory) .rail [data-panel="advisor"],
 body.no-order #sea-order,
 body.first:not(.o-victory) .rail .vic-rail,
 body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
-body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
+body.first:not(.o-port) #hud-context, body.first:not(.o-rivals) .standings, body.first:not(.o-opps) .opps,
 body.first:not(.o-office) #hud-pact { display: none !important; }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
 body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
@@ -2186,6 +2189,7 @@ body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="sh
 
 /* L'anneau doré sur le vrai bouton. */
 .guide-target { outline: 3px solid #f5a623; outline-offset: 2px; animation: guide-pulse 1.6s ease-out infinite; }
+#opps .guide-target { outline-offset: -3px; } /* la colonne défile : dehors, le cadre serait coupé */
 @keyframes guide-pulse {
   0% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.55); }
   70% { box-shadow: 0 0 0 12px rgba(245, 166, 35, 0); }

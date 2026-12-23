@@ -471,8 +471,8 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 
 - **When:** Petruța, the default advisor since 2026-12-21, presents the guided first game from the first minute
   ([18](18-first-game.md): her portrait on every card, `guideFace`; once a victory is picked its advisor speaks). There, only
-  her current stage and her monthly tip are said before the choice (`early`), and the choice comes after `VICTORY_DAYS`
-  (mid-July of the first year) in plain words (`pathPlain`, « Que voulez-vous devenir ? », owner's pick 2026-12-22). In any
+  her current stage and her monthly tip are said before the choice (`early`), and the choice comes with the first monthly letter
+  (`goalAdvice`, owner's pick 2026-12-22; before, mid-July) in plain words (`pathPlain`, « Que voulez-vous devenir ? », owner's pick 2026-12-22). In any
   other game: after the first contract is cashed in (no payment left waiting, or 3 deliveries),
   the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour

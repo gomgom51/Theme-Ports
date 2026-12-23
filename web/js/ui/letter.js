@@ -5,15 +5,15 @@
 // janvier l'année. Au chargement d'une partie, la même carte dit « Là où vous en étiez » (leftOff).
 // ☰ → Partie → « Lettres et résumés » les coupe.
 import { shipsOf, portName, hasCargo, BOOK_LABELS } from '../sim/core.js';
-import { listingOpen, contractBlock } from '../sim/actions.js';
+import { contractBlock } from '../sim/actions.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { paymentBase } from '../sim/payments.js';
 import { advisorRoute } from '../sim/advisors.js';
 import { h, money, date, setFold, tips } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
-import { guideFace, showMe } from './advisors.js';
+import { guideFace, showMe, pickAdvisor } from './advisors.js';
 import { computeAlerts } from './alerts.js';
-import { firstGame } from './firstgame.js';
+import { firstGame, openGate } from './firstgame.js';
 import { MONTH, factRow, letterRow, deliveries } from './recap.js';
 
 const SHOWN_MS = 14000; // elle se range seule ; la souris dessus la garde (la première d'une première partie attend)
@@ -32,11 +32,11 @@ export function monthNote(app, n, tip) {
   waiting.set(n.company, { ...n.letter, t: app.state.t, tip });
 }
 
-// Première partie, premier mois : ce que l'argent en caisse permet (la seule parole écrite ici ; ensuite le conseiller).
-function firstAdvice(app, c) {
-  const { state } = app, cheap = Math.min(...state.used.filter((l) => listingOpen(state, l, c.id)).map((l) => l.price));
-  return shipsOf(state, c.id).length === 1 && c.cash > cheap * 1.3 ? { text: `Il vous reste ${money(c.cash)}. Un deuxième navire rapporterait à son tour.`, go: 'broker', label: 'Voir les navires' } : null;
-}
+// Première partie, premier mois : le joueur a vu ce qu'est un voyage, il choisit son but (choix du propriétaire, 2026-12-22,
+// après l'essai de la première heure). « Plus tard » : la question revient un mois après (ui/firstgame.js, porte « victory »).
+// Le deuxième navire se conseille ensuite, sur une carte à lui (ui/guide.js).
+const goalAdvice = (app, c) => (!c.advisor || c.advisor.picked || !c.delivered ? null
+  : { text: 'Un mois en mer, et vous savez faire tourner un navire. Il y a plusieurs façons de gagner la partie : que voulez-vous devenir ?', label: 'Choisir mon but', on: () => { openGate(app, 'victory'); pickAdvisor(app); } });
 
 // La première ligne : le résultat, les livraisons, et (trimestre, année) la comparaison avec la période d'avant.
 function resultRow(c, L) {
@@ -52,7 +52,7 @@ const loserTip = (x) => ({ text: [h('span', `Le ${x.name} a perdu ${money(x.lost
 
 function show(app, c, L) {
   const G = firstGame(app), first = !!G && !G.letters, close = () => { if (G) G.letters = (G.letters || 0) + 1; waiting.delete(c.id); open = null; hideCalm('letter'); };
-  const tip = (first && firstAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
+  const tip = (first && goalAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
   const link = first ? { label: 'Plus tard', on: close } : L.span === 'year' ? { label: 'Toute l\'année', kind: 'link', on: () => { close(); app.form.resultsBy = 'an'; app.open('office', null, 'resultats'); } }
     : { label: L.quarter ? 'Le rapport du trimestre' : 'Tous les comptes', kind: 'link', on: () => { close(); if (L.quarter) setFold('rapport-trimestre', true); app.open('office', null, L.quarter ? 'compagnie' : 'resultats'); } };
   showCalm('letter', `letter|${c.id}|${L.t}`, {
@@ -62,7 +62,7 @@ function show(app, c, L) {
       h('div.letter-rows', [resultRow(c, L), ...L.facts.map((f) => factRow(f, L.span))]),
       tip ? h('p.letter-tip', tip.text) : null,
     ],
-    buttons: [tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null, link].filter(Boolean),
+    buttons: [tip?.on ? { label: tip.label, kind: 'primary', on: () => { close(); tip.on(); } } : tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null, link].filter(Boolean),
   });
   if (first) app.speed = 0; // la toute première attend d'être lue
   open = { company: c.id, at: performance.now(), first, ms: L.span === 'month' ? SHOWN_MS : LONG_MS };

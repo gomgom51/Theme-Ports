@@ -292,6 +292,25 @@ function electricLimits(ship, to, res) {
   res.error = `Autonomie insuffisante : ${portName(to)} est à ${Math.round(res.seaDays)} jours de mer, la batterie en tient ${Math.floor(rangeDays(ship))}. Réduisez la vitesse ou faites escale.`;
 }
 
+// Le carburant à acheter au départ (tonnes) pour une étape qui en demande `need` : 12 % de marge, dans la limite des soutes ;
+// et sa facture au port où il est.
+export const fuelToBuy = (ship, need) => (need > ship.fuel ? Math.min(tankOf(ship), need * 1.12) - ship.fuel : 0);
+export const fuelBill = (state, ship, need) => fuelToBuy(ship, need) * eco.fuelPrice(state, ship.port, ship);
+// Le plus lent de la réglette, et l'allure la plus haute (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite,
+// sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse paie le carburant qui manque. La
+// consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
+export const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6));
+export function topSpeed(state, ctx, ship, to, speed, paid = false) {
+  const cash = companyOf(state, ship).cash;
+  let top = null;
+  for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
+    const p = planVoyage(state, ctx, ship, to, v);
+    if (p.error || (paid && fuelBill(state, ship, p.needFuel) > cash)) break;
+    top = v;
+  }
+  return top;
+}
+
 function launch(state, ctx, ship, plan) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
@@ -309,8 +328,7 @@ function launch(state, ctx, ship, plan) {
   }
   if (ship.fuel < p.needFuel) {
     if (!plan.autoRefuel) return fail(isElectric(ship) ? 'Batterie insuffisante pour cette étape : rechargez avant de partir.' : `Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
-    const want = Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel;
-    const r = buyFuel(state, ship.id, want);
+    const r = buyFuel(state, ship.id, fuelToBuy(ship, p.needFuel));
     if (!r.ok || ship.fuel < p.needFuel) return fail(`Carburant insuffisant et pas assez d'argent pour faire le plein (${Math.round(p.needFuel)} t nécessaires).`, r.why === 'carburant-fonds' ? r.why : null);
   }
   for (const c of p.canals) {

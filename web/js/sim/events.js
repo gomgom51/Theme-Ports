@@ -10,6 +10,7 @@ import { iceOpen } from './ice.js';
 import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
 import { num1 } from './format.js';
 import { orderOf, worldPush } from './order.js';
+import { shipDraft } from './tech.js';
 import { LIFTABLE, setLifted } from '../data/sanctions.js';
 
 const D = HOURS_PER_DAY;
@@ -201,7 +202,8 @@ export const EVENTS = [
       const days = rng.int(30, 90);
       const limit = rng.pick([10.5, 11, 11.5, 12]);
       state.canals.panama = { draftLimit: limit, until: state.t + days * D };
-      return { title: 'Sécheresse à Panama', text: `Le lac Gatún est trop bas : le canal de Panama n'accepte plus que les navires de moins de ${String(limit).replace('.', ',')} m de tirant d'eau pendant environ ${days} jours.`, you: `vos navires de plus de ${String(limit).replace('.', ',')} m de tirant d'eau font le détour par le cap Horn ou par Suez.` };
+      const deep = state.ships.some((s) => state.companies[s.owner].human && shipDraft(s) > limit); // l'un des vôtres ne passe plus
+      return { title: 'Sécheresse à Panama', text: `Le lac Gatún est trop bas : le canal de Panama n'accepte plus que les navires de moins de ${String(limit).replace('.', ',')} m de tirant d'eau pendant environ ${days} jours.`, you: deep ? `vos navires de plus de ${String(limit).replace('.', ',')} m de tirant d'eau font le détour par le cap Horn ou par Suez.` : 'rien ne change pour vos navires d\'aujourd\'hui, assez légers pour passer.' };
     },
   },
   {

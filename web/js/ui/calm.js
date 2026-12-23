@@ -37,10 +37,15 @@ export function hideCalm(owner) {
 }
 export const calmHover = () => !!card?.matches(':hover');
 
-// Même place que la boîte du conseiller : à gauche, sous le bouton « Opportunités (n) » quand il est là, jusqu'au panneau.
+// Le bas de la carte de Petruța (px de l'interface), ou null : la colonne des opportunités commence dessous (ui/opps.js),
+// pour que l'anneau de la visite montre une carte et ne soit pas caché par elle.
+export const guideBottom = () => (calmOpen() && cur?.owner === 'guide' ? localRect(card).bottom : null);
+
+// Même place que la boîte du conseiller : à gauche, sous le bouton « Opportunités (n) » quand il est là, jusqu'au panneau. La
+// carte de la visite reste au-dessus de lui (guideBottom).
 export function placeCalm() {
   if (!card || card.hidden) return;
-  const { w: W } = viewport(), col = document.querySelector('.opps');
+  const { w: W } = viewport(), col = cur?.owner === 'guide' ? null : document.querySelector('.opps');
   const toggle = col && !col.hidden && getComputedStyle(col).display !== 'none' ? col.querySelector('.opps-toggle') : null;
   const t = toggle && localRect(toggle), hud = localRect(document.querySelector('#hud'));
   // Panneau ouvert : la carte se serre, pour laisser leur colonne aux messages qui passent (#toasts).

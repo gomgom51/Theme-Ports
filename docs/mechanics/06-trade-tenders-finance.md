@@ -10,10 +10,15 @@ a cargo loan (best of this port's merchants and the best destination's buyers) a
 (Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
 2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
 crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
-world price on hover of the price. All follow the slider; shortcuts Max in cash, Max
-with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
-« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
-at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
+world price on hover of the price, and pirates on the route (`pirateReason`, ☠, owner's pick 2026-12-22: trading only, contract
+cards say nothing). All follow the slider; shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship
+and good is remembered for the session (`app.form.tradeQty`).
+**The voyage is paid first** (owner's pick 2026-12-22): fuel, canals, crew and fixed costs until the sale are taken from the cash
+before the goods (`tripCash`). The slider starts at the most that still leaves them (`paidMax`), and so does « Max, voyage payé »
+(it replaced « Max comptant », which could leave a ship at the quay with no money for fuel). Past that, a ⛽ line says how much is missing
+(`shortCash`) and « Acheter » is no longer the main button: a warning, not a lock.
+« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after « Max, voyage payé »; `refuelChip`): the fuel bought
+at departure is paid in cash too (`actions.launch`).
 One click fills the tank (or battery, 🔋) here in cash at this port's price (`act.buyFuel`, pump sound), then sets that
 good's slider to the most the remaining cash pays (« Plein + cale pleine » when the full hold still fits, « Plein
 d'abord · cost » when nothing is left to buy in cash, the slider then stays). The title gives the tonnes and the cost.
@@ -23,6 +28,10 @@ board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every import
 with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
 expected result. Sort by result (default), duration or name (`DEST_SORTS`, kept for the session); after a sort change the
 chosen row is scrolled into view. The selected row is navy; picking one updates the sale line and the buyers' loan.
+Above the buttons: the cash left after the purchase and what the voyage takes before the sale, in red with a plain « Acheter » when it
+would end overdrawn; the pirates on the way to that port (`piracyLine`). A destination under embargo asks its question
+(`embargoOk`: gain, fine, odds, virtue) before the goods are paid, not at the sale; the answer is kept for that ship and port, so the
+sale does not ask again (`app.form.embargoSaid`, for the session; owner's pick 2026-12-22, rule 1).
 Prices on the player's screens (owner's pick 2026-12-02): the buy dialog, the per-good « Meilleure destination » line,
 the slider and the outlets for cargo on board price the sale at **today's** price there (`quoteSellNow` in
 `sim/trade.js`; a tender reached before its deadline counts at its fixed price), not at the price expected on arrival.

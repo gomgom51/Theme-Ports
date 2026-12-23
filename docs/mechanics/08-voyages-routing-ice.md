@@ -36,6 +36,11 @@ commitments are made at once; `launch` runs when free: with Mécaniciens experts
 when fuel here is a good deal against the destination (`fuelGap` ≥ `FUEL_STEPS[0]`, [07](07-ships-crew-equipment.md)), then auto-refuel (buys up to need × 1.12),
 canal tolls paid, escort-out paid, `voyage` object created, trip record, tender commit.
 
+**No money for the fuel** (owner's pick 2026-12-22): a slower ship burns less, so the way out is often the speed slider. When the cash
+can't pay the fuel that is missing (`fuelBill`), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
+fastest slider step the cash can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready. A queued departure that fails for
+that reason sends the same button in its message (`slow` on the note, `main.js`), one click and the ship sails.
+
 ## Routing
 
 - 0.5° sea/land grid; Dijkstra from the origin + string-pulling; distances in nm.

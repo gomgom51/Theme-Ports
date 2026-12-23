@@ -15,8 +15,8 @@ import { localRect, viewport, crispSide } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
-import { pctOf } from '../sim/format.js';
-import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
+import { pct } from '../sim/format.js';
+import { VICTORY, VICTORY_INFO, roadPct } from '../sim/victory.js';
 import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
@@ -346,7 +346,7 @@ export async function pickAdvisor(app, { change = false } = {}) {
     const id = await dialog({
       title: G ? 'Que voulez-vous devenir ?' : 'Quelle victoire visez-vous ?', wide: true, cls: G ? 'adv-pick plain' : 'adv-pick',
       body: (close) => h('div', [
-        h('p.adv-pick-sub', G ? 'Six mois en mer déjà. Choisissez un but : son conseiller vous y mène, une étape à la fois. Vous pourrez changer d\'avis.' : change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
+        h('p.adv-pick-sub', G ? 'Choisissez un but : son conseiller vous y mène, une étape à la fois. Vous pourrez changer d\'avis.' : change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
           : 'Premier contrat livré. Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
         h('div.adv-pick-row', ADVISOR_IDS.map((id) => pickCard(app, id, change, close))),
         G ? null : h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
@@ -430,12 +430,12 @@ export function advisorPanel(app) {
         h('div.adv-hero-side', [
           h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
             course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
-            goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pctOf(goal.frac))]),
+            goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pct(roadPct(goal.frac)))]),
           h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path))]),
           h('p.adv-quote', `« ${I.line} »`),
         ]),
       ]),
-      !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,
+      A.picked ? null : h('p.adv-note', firstGame(app) ? 'Votre conseiller pour commencer. Vous choisirez votre but, et qui vous y mène, après le premier mois.' : 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.'),
       off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
       // La route (2026-12-08) : toutes les étapes par leur nom ; celle en cours ouverte (objectif, comment ça marche,
       // avancement, « Montrez-moi ») ; les finies cochées ; une étape passée sans être finie (elle attend un
@@ -459,7 +459,7 @@ export function advisorPanel(app) {
         h('div', [h('div', [h('b', { 'data-no-tr': '' }, lead.c.name), ' · ', h('span', VICTORY_INFO[lead.kind].name)]),
           h('div.small', leadWhy(state, lead).flatMap((s, i) => (i ? [' ', h('span', s)] : [h('span', s)])))])]) : null,
       block.length ? h('h4.adv-h', 'À freiner') : null,
-      ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', BLOCK_HOW[b.kind])])),
+      ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pct(roadPct(b.frac)))]), h('div.small', BLOCK_HOW[b.kind])])),
       A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text)])))) : null,
       h('div.adv-change', [
         h('span.small.muted', !A.picked || canChange(state, c) ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
