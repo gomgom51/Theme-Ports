@@ -111,7 +111,7 @@ before `techShow`.
   vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
   of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
   Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
-  the screen) rises slowly like a launched ship, then a curtain (`curtainOf` in `ui/salonrideau.js`) opens inside it and vanishes. Around it, a velvet
+  the screen) rises slowly like a launched ship, then the year's curtain (next bullet but one) opens inside it and vanishes. Around it, a velvet
   valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
   flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
   per curtain: the year's progress, shown by a ship (next bullet; no « Voir les navires neufs » button, owner's ask
@@ -140,6 +140,12 @@ before `techShow`.
   The ship shown each year is `STAR` in `ui/salonscenes.js` (the model's drawing of that year). The words come from
   `stepWords` (`ui/tech.js`: `short` when the full text is too long). The timeline of the years and the small print are
   only in the plain window. « Suivant », or a click on the harbour, shows the act finished; animations off: one still.
+- **The curtains** (painted in `ui/salonrideaux.js`, played by `ui/salonrideau.js`; owner's pick 2026-12-23, below):
+  four of them, one a year (`curtainOfYear`, year modulo 4), the same one all ceremony long, between the acts and, in the
+  east, full screen under the title. 2028 a ship's bow (its load-line disc turns, steam blows, the two halves slide);
+  2029 a wall of containers with the companies' colours and emblems (rows leave left and right); 2030 a square sail with
+  the host country's letters and the year, hauled up by its crew; 2031 theatre velvet with a gold anchor. `RIDEAUX` holds
+  their durations.
 - **The lock sabotage** (« Saboter l'écluse »; built as a fire ship, hence the code names `SHOW.fireship`,
   `sendFireship`, `fireship` in `sim/boatshow.js`; owner's picks 2026-12-19, below; renamed after his pick of the
   scenes thread's « lock gates jammed » picture). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
@@ -910,8 +916,10 @@ above say how the code does it). Keep them up to date with the code like the res
   (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».
 - **The opening** (Clement 2026-12-23): « have a look at the introduction of the salon naval and offer me better options
   for how it looks ». Of the two samples he kept both: « the unveiling should be kept when salon naval happens in western
-  ports. harbour at dawn on eastern ports ». He also asked for « some alternatives » to the curtains (four samples shown
-  the same day: a ship's bow, a container wall, a great sail, velvet redrawn).
+  ports. harbour at dawn on eastern ports ».
+- **The curtains** (Clement 2026-12-23): shown four samples (a ship's bow, a container wall, a great sail, velvet
+  redrawn), « all these animations deserve to be taking turns in the game »: built as one a year. The alternatives he had
+  asked for were for « the curtains on top », the valance.
 - **Trust for the Pavillon d'honneur** (Clement 2026-12-19, 20:54 UTC): « Could the winner of the boat gala actually
   win respect points, meaning virtue and trust? » Picked on his card (20:57 UTC) « +3 trust target for a year », over a
   one-off +2 trust (fades within a few deliveries) and virtue only. Not balance-tested.

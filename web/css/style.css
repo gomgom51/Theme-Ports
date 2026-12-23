@@ -1019,11 +1019,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 16px 16px; }
 .sal-page { flex: 1; min-height: 0; overflow-y: auto; padding: 22px calc(2.4 * var(--vw)) 8px; }
 .sal-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px calc(2.4 * var(--vw)) 20px; }
-/* Le rideau (ui/salonrideau.js) : deux pans de velours qui se froncent sur les côtés, puis s'effacent. */
-.sal-curtains { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.sal-curtains i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.32)), var(--velvet); }
-.sal-curtains .l { left: 0; transform-origin: 0 50%; box-shadow: inset -5px 0 0 #b8902e; }
-.sal-curtains .r { right: 0; transform-origin: 100% 50%; box-shadow: inset 5px 0 0 #b8902e; }
+/* Le rideau de l'année (ui/salonrideau.js), dans le panneau ou sur tout l'écran. */
+.sal-rideau { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none; }
 /* Les projecteurs, au-dessus du panneau pendant l'entrée. */
 .sal-lights { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sal-lights i { position: absolute; bottom: -8%; width: calc(44 * var(--vw)); height: 125%; background: linear-gradient(to top, rgba(255, 238, 190, 0.5), rgba(255, 238, 190, 0.12) 70%, rgba(255, 238, 190, 0)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; mix-blend-mode: screen; opacity: 0; }
@@ -1076,9 +1073,10 @@ html.no-motion .sal-flag i { animation: none; }
 .sal-decor.bare .sal-poles { visibility: hidden; }
 .sal-dawn { position: absolute; inset: 0; overflow: hidden; }
 .sal-dawn .sal-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
-.sal-big { position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; top: 36%; text-align: center; color: #f8ecd0; font-family: var(--stencil); text-shadow: 0 6px 0 rgba(10, 12, 24, 0.75), 0 14px 40px rgba(0, 0, 0, 0.6); }
-.sal-big > b { display: block; font-size: calc(9 * var(--vw)); font-weight: 400; line-height: 0.95; letter-spacing: 0.06em; text-transform: uppercase; }
-.sal-big > span { display: block; margin-top: 22px; font-size: calc(1.9 * var(--vw)); letter-spacing: 0.08em; }
+.sal-big { position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; top: 62%; text-align: center; color: #f8ecd0; font-family: var(--stencil); text-shadow: 0 6px 0 rgba(10, 12, 24, 0.75), 0 14px 40px rgba(0, 0, 0, 0.6); }
+.sal-big > b { display: block; font-size: min(calc(9 * var(--vw)), calc(16 * var(--vh))); font-weight: 400; line-height: 0.95; letter-spacing: 0.06em; text-transform: uppercase; }
+.sal-big > span { display: block; margin-top: 22px; font-size: min(calc(1.9 * var(--vw)), calc(3.4 * var(--vh))); letter-spacing: 0.08em; }
+.sal-big.ink { color: #1a3560; text-shadow: 0 5px 0 rgba(255, 253, 244, 0.85); }
 /* Le panneau de bois, pendu à deux cordes. */
 .sal-board { position: absolute; z-index: 1; right: calc(3.4 * var(--vw)); top: calc(21 * var(--vh)); width: max(560px, calc(27.5 * var(--vw))); border: 10px solid #7a4f28; outline: 3px solid #4a2d14; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 50px rgba(20, 8, 40, 0.5); }
 .sal-board::before, .sal-board::after { content: ''; position: absolute; bottom: 100%; width: 9px; height: calc(24 * var(--vh)); background: repeating-linear-gradient(160deg, #f0dca8 0 7px, #c49a5c 7px 12px, #7c5830 12px 14px); }

@@ -5,8 +5,8 @@
 // des quais sous les confettis ; « à l'an prochain », et le panneau repart comme il est venu. Un brûlot (sim/boatshow.js)
 // qui a brûlé : un seul acte après les progrès, le défilé annulé ; pris : une ligne en tête des notes.
 // Entrée choisie par le propriétaire (2026-12-19, « Projecteurs », retouchée) : le projecteur des scènes l'annonce, la
-// salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis un rideau
-// (ui/salonrideau.js) s'ouvre dedans et s'efface. Le premier acte change avec le port hôte (son choix, 2026-12-23,
+// salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis le rideau de
+// l'année (ui/salonrideau.js) s'ouvre dedans et s'efface. Le premier acte change avec le port hôte (son choix, 2026-12-23,
 // ui/salonopening.js) : à l'ouest le navire de l'année dévoilé dans la nef, à l'est son arrivée à l'aube, plein écran.
 // Décor autour (son choix, 2026-12-19, « Both ») : un lambrequin de velours frangé d'or en haut de l'écran, et de chaque
 // côté des mâts où l'on hisse les couleurs des pays, celles de l'hôte plus grandes.
@@ -155,12 +155,12 @@ export function salonCeremony(app, year) {
     const lights = h('div.sal-lights', { 'aria-hidden': 'true' }, [h('i'), h('i')]);
     const sheen = h('div.sal-sheen', { 'aria-hidden': 'true' });
     // À l'est, tout s'ouvre sur le port, plein écran ; le panneau ne monte qu'à l'acte du jury.
-    const eastern = isEastern(L.port), curtain = curtainOf(true), wide = eastern ? curtainOf(false) : null;
+    const eastern = isEastern(L.port), curtain = motion ? curtainOf(state, L.port, year) : null, wide = motion && eastern ? curtainOf(state, L.port, year, { wide: true }) : null;
     const page = h('div.sal-page');
     const nextBtn = h('button.btn.primary', { onclick: () => next() });
     const foot = h('div.sal-foot', [h('button.btn.ghost', { onclick: () => close() }, 'Passer'), nextBtn]);
     const dawn = eastern ? dawnAct(state, year, L.port, motion, wide, foot) : null;
-    const hall = eastern ? null : hallAct(state, year, L.port, motion, OPEN_AT + 350);
+    const hall = eastern ? null : hallAct(state, year, L.port, motion, OPEN_AT + (curtain?.times.lead ?? 0));
     const stage = h('div.sal-stage', [page, dawn ? null : foot, motion ? curtain.el : null]);
     const panel = h('div.sal-panel', { role: 'dialog', class: hall ? 'hall' : 'below' }, [
       h('div.sal-head', [sheen, h('div.sal-title', `Salon naval ${year}`), h('div.sal-sub', `Le défilé à ${portName(L.port)} · 1er janvier`)]),
@@ -206,13 +206,14 @@ export function salonCeremony(app, year) {
         if (!motion) return 0;
         hoistFlags(decor);
         launch(panel, sheen, 1500, 250);
-        t.at(1850, (instant) => curtain.open(instant ? 300 : 1500));
-        return 2900;
+        t.at(1850, (instant) => curtain.open(instant ? 300 : curtain.times.again));
+        return 1400 + curtain.times.again;
       }
       if (!motion) { show(content); return 0; }
-      curtain.shut(700);
-      t.at(720, (instant) => { show(content); curtain.open(instant ? 300 : 1500, instant ? 0 : 120); });
-      return 1900;
+      const { shut, again } = curtain.times;
+      curtain.shut();
+      t.at(shut + 20, (instant) => { show(content); curtain.open(instant ? 300 : again, instant ? 0 : 120); });
+      return shut + again - 300;
     };
     const total = (c) => c.rows.reduce((a, x) => a + x.shown, 0);
     const bump = (c, instant) => { c.sum.textContent = String(total(c)); pop(c.sum, instant, [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 }); };
@@ -380,6 +381,6 @@ export function salonCeremony(app, year) {
     if (dawn) return;
     hoistFlags(decor);
     launch(panel, sheen, 2000, 600);
-    curtain.open(2100, OPEN_AT);
+    curtain.open(curtain.times.open, OPEN_AT);
   });
 }

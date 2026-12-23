@@ -83,17 +83,17 @@ export function hallAct(state, year, port, motion, from) {
 }
 
 // ---------- À l'est : l'aube au port ----------
-const CURTAIN = 750, TITLE = 2300, OPEN = 2100, BOARD = 3.3; // ms : le rideau se ferme, le titre reste, le rideau s'ouvre ; s : le panneau de bois descend
+const TITLE = 2300, BOARD = 3.3; // ms : le titre reste sur le rideau fermé ; s : le panneau de bois descend
 // Tout l'écran. curtain : le rideau plein écran (ui/salonrideau.js) ; foot : les boutons, sur le panneau de bois.
 export function dawnAct(state, year, port, motion, curtain, foot) {
-  const nat = nationsOf(state, port), at = (i) => nat[i] || nat[0], nations = [at(1), at(2), nat[0], at(3), at(4)], w = words(year), opens = CURTAIN + TITLE;
+  const nat = nationsOf(state, port), at = (i) => nat[i] || nat[0], nations = [at(1), at(2), nat[0], at(3), at(4)], w = words(year), shut = curtain?.times.shut ?? 0, opens = shut + TITLE;
   loadFlags(nations);
   const pic = picture(paintHarbour, BW, BH, { year, port, nations }, motion, { from: opens, still: 6 });
   const board = h('div.sal-board', [
     h('div.sal-board-head', [h('span', `Salon naval ${year}`), h('span', portName(port))]),
     h('div.sal-board-body', [h('div.sal-step', w.name), h('div.sal-tags', w.tags), w.next, foot]),
   ]);
-  const title = h('div.sal-big', [h('b', `Salon naval ${year}`), h('span', `${portName(port)} · 1er janvier`)]);
+  const title = h('div.sal-big', { class: curtain?.times.pale ? 'ink' : '' }, [h('b', `Salon naval ${year}`), h('span', `${portName(port)} · 1er janvier`)]);
   const el = h('div.sal-dawn', [pic, board, ...(motion ? [curtain.el, title] : [])]);
   const drop = [{ transform: 'translateY(calc(-100 * var(--vh)))', easing: 'cubic-bezier(.3,.7,.35,1)' }, { transform: 'translateY(14px)', offset: 0.72, easing: 'ease-in-out' }, { transform: 'translateY(-5px)', offset: 0.88, easing: 'ease-in-out' }, { transform: 'none' }];
   return {
@@ -102,9 +102,9 @@ export function dawnAct(state, year, port, motion, curtain, foot) {
     reveal(t) {
       if (!motion) return;
       pic.style.visibility = 'hidden'; board.style.visibility = 'hidden'; title.style.opacity = 0;
-      curtain.shut(CURTAIN);
-      t.at(CURTAIN, (instant) => { pic.style.visibility = ''; if (!instant) title.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none', offset: 0.16, easing: 'ease-out' }, { opacity: 1, transform: 'none', offset: 0.88 }, { opacity: 0, transform: 'translateY(-60px)' }], { duration: TITLE + 100 }); });
-      t.at(opens, (instant) => { if (instant) pic.jump(BOARD + 3); title.getAnimations().forEach((a) => instant && a.cancel()); curtain.open(instant ? 500 : OPEN); });
+      curtain.shut();
+      t.at(shut, (instant) => { pic.style.visibility = ''; if (!instant) title.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none', offset: 0.16, easing: 'ease-out' }, { opacity: 1, transform: 'none', offset: 0.88 }, { opacity: 0, transform: 'translateY(-60px)' }], { duration: TITLE + 100 }); });
+      t.at(opens, (instant) => { if (instant) pic.jump(BOARD + 3); title.getAnimations().forEach((a) => instant && a.cancel()); curtain.open(instant ? 500 : curtain.times.open); });
       t.at(opens + BOARD * 1000, (instant) => { board.style.visibility = ''; if (!instant) board.animate(drop, { duration: 1200 }); });
       t.at(opens + BOARD * 1000 + 1200, () => {});
     },
