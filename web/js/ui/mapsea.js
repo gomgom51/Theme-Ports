@@ -41,7 +41,7 @@ export function drawSea(map, g, shown) {
   if (pick === 'small') drawWaves(map, g);
   if (pick === 'small' && !surfOn()) return;
   const sea = seaNow(map, g), wet = paintWater(map, sea, pick === 'living', surfOn());
-  // Sans carte graphique, pas d'eau vivante : les rouleaux, dessinés sur la toile, la remplacent.
+  // Sans carte graphique, ou si elle peine, pas d'eau vivante : les rouleaux, dessinés sur la toile, la remplacent.
   if (pick === 'rolling' || (pick === 'living' && !wet)) drawRollers(g, sea);
   else if (pick === 'pen') drawPen(g, sea);
 }
