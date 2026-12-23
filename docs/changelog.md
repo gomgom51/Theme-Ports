@@ -4,6 +4,14 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.102
+
+A small Christmas update.
+
+### Changes
+
+- **Santa answers:** click on him or his reindeer on the map.
+
 ## v0.101
 
 The map comes alive (moving sea, real ship models, dark water for the pirates), every event film is redrawn, the boat show

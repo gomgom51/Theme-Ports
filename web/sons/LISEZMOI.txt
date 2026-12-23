@@ -212,6 +212,12 @@ qg-bouton.mp3  on appuie sur un des cinq boutons-poussoirs des coups, au QG stra
             arunangshubanerjee, Pixabay n° 359987 : utilisation libre), fourni par l'auteur du jeu le 2026-12-21.
             Extrait de 0,095 à 0,59 s (le premier déclic tombe aussitôt), fondus d'entrée (5 ms) et de sortie (80 ms),
             ≈ -21 LUFS (-20,7 mesurés), 0,5 s, joué au gain 0,7.
+pere-noel.mp3  on clique sur le père Noël de la carte, du 23 au 25 décembre (ui/mapsanta.js) : « Ho ho ho, Merry
+            Christmas! » avec ses grelots. La voix : « Ho Ho Ho, Merry Christmas! » (Cloud-10, Freesound n° 536245, CC0 :
+            domaine public, vérifié sur sa page le 2026-12-23), fournie par l'auteur du jeu le 2026-12-23, entière, sans ses
+            silences. Les grelots, que l'enregistrement n'a pas : ElevenLabs (abonnement payant de l'auteur ; effets sonores
+            eleven_text_to_sound_v3, une prise de quatre), un son fixe à 2 600 Hz retiré, 8 LU sous la voix ; ils partent
+            0,25 s avant elle et leur dernière secousse tombe à la fin de « Christmas ». 4,8 s, -21 LUFS, joué au gain 0,7.
 Chaque scène illustrée peut aussi jouer un son à elle, à la place du projecteur : déposer le fichier sous le nom
 indiqué, puis ajouter le nom de la scène à SCENE_SOUNDS dans web/js/ui/audio.js. Hors de cette liste, le projecteur.
 
