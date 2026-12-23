@@ -4,9 +4,9 @@
 // d'une victoire (closeness.js threatTo : LEAD_RULE.front de proximité, LEAD_RULE.ahead d'avance sur celui qui regarde ;
 // le compte à rebours ne part qu'à 75 % : on contre avant),
 // il la contre, avec ce qui arrête vraiment ce chemin :
-// - chaque chemin : le coup du QG stratégique qui le vise (sim/warroom.js, base.js warMove ; un par trimestre) : barrer ses
-//   rachats (« Seul maître à bord »), contester un record (« Compagnie légendaire »), semer le doute (« La plus respectée »),
-//   faire tomber un contact (« La flotte fantôme ») ;
+// - chaque chemin : le coup du QG stratégique qui le vise, dès qu'il arrête quelque chose (sim/warroom.js moveBites, base.js
+//   warMove ; un par trimestre) : barrer ses rachats (« Seul maître à bord »), contester un record (« Compagnie
+//   légendaire »), semer le doute (« La plus respectée »), faire tomber un contact (« La flotte fantôme ») ;
 // - « Compagnie légendaire » : en plus, tout faire pour battre un de ses records, de autant que possible (« la marge la plus
 //   fine ne le gênera pas : s'il l'a fait une fois, il le refera un peu plus »), celui qu'on approche le plus ;
 // - « La flotte fantôme » : en plus, la douane prévenue de ses cargaisons noires, la Chasse aux trafics au conseil.
@@ -149,7 +149,8 @@ export function counterDay(x) {
   if (!k) return;
   const { st } = x, F = st.companies[k.by];
   if (!F || F.bankrupt) { x.mem.counter = null; return; }
-  x.warMove(F, MOVE_OF[k.kind], 1 + Math.round(2 * k.e)); // le coup qui vise son chemin, une à trois sortes selon l'effort
+  // Le coup qui vise son chemin, dès qu'il arrête quelque chose, une à trois sortes selon l'effort.
+  x.warMove(F, MOVE_OF[k.kind], 1 + Math.round(2 * k.e));
   if (k.kind === 'shadow') {
     // La douane prévenue de la cargaison noire d'un de ses navires (une fois par an et par concurrent, tipDarkCheck), payée
     // par la bourse.

@@ -173,11 +173,20 @@ reduced motion.
   of their cash (their risk appetite), from the plan's purse. The conqueror's `pushDebt` plays « Frapper ses
   affaires » at step 3 on the rival it brings closest to a claim (owner's open AI pick 8 folded in). A legend brain
   counts a proof step as a gain (`proofGain`) and steers to an inquiry's named ports (`proofPorts`). Monthly, a
-  defence when a move hit it within the year or when it leads a path at ≥ 60 % (`aiDefence`).
+  defence when a move hit it within the year or when only the end of a victory is left (`nearWins`, `aiDefence`): the
+  press office first for respect or after a doubt, then what covers the last hit, else lawyers.
+- **Only when the move stops something** (`moveBites`, owner's go 2026-12-23): `warMove` waits for it, so the quarter and
+  the one contest per record are not spent early. A doubt from the target's fifth deed (before, its reputation is capped
+  under 100, `trustCap`) or during its hold; a contest from five record places or during the countdown; a bar when its
+  offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in a country. « Frapper
+  ses affaires » always counts.
+- **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
+  all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
-  (conqueror ×3) × the style's `attack`, at most 33 % (`AI_WAR`). Target: the rival closest to a victory at ≥ 60 % (its
-  path's move), else a conqueror's weaker prey or the richest rival (≥ 80 % of its worth) with Frapper. A virtuous company
-  only targets the blacklist (≥ 50 %), officially, never with virtue, infamy, misdeeds, stars, wear or crew; one with gang
+  (conqueror ×3) × the style's `attack`, at most 33 % (`AI_WAR`). Target: the most advanced rival among
+  those with only the end of a victory left (`nearWins`: the tests above, plus a rival already out for sole master, and
+  the blacklist with ✮4 in all four countries for the shadow fleet; its path's move), else a conqueror's weaker prey or the richest rival (≥ 80 % of its worth) with Frapper. A virtuous company
+  only targets the blacklist, officially, never with virtue, infamy, misdeeds, stars, wear or crew; one with gang
   stars plays under the table. Money first, two kinds when its cash is 8 × the price; difficulty misses apply. Monthly
   `aiDefence` with a tenth of its cash.
 
@@ -465,6 +474,13 @@ above say how the code does it). Keep them up to date with the code like the res
   ports. i hope you mean designated ports », « L'armada: it doesn't seem like a big hurdle ». The new record « Tout
   l'avenir à bord » gets a proof. Numbers approved with « Yes, build it » (the page's numbers section, all in the tables
   above). Not measured.
+- Computer players and the War room (owner's go 2026-12-23, on a proposal of 2026-12-20: « yes you can look into it again,
+  and push your adjusted adjustment »). He had doubted the 60 % that drew their moves (« are you confident that the % rating
+  is actually accurate enough? »), so what the target holds decides, not its %. Read on the eight leaders' games of
+  2026-12-22 (`run-bundle-33b972a`): 109 of 415 moves were stopped by a defence, 95 of 144 doubts met no countdown (79 of
+  them before the fifth deed), 12 of 20 contests hit a company with fewer than five records. Bars do not beat lawyers: 16
+  of 20 buyout offers were refused and sole master won none. Dropped from the proposal: sparing a respect leader's
+  shippers' loyalty and crews (respect already takes every first win). Not measured with the rules in.
 - The War room's own room (owner's asks 2026-12-21): « QG strategique should get a bit more graphic love … it should be
   in the office menu, but it should animate the office image towards a specific room, where we can see the options on a
   big table. The POV should change »; the entry animation only « when getting into QG strategic from another office

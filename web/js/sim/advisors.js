@@ -37,7 +37,7 @@ import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad 
 import { threatTo } from './closeness.js';
 import { PACT, buysLeft } from './pact.js';
 import { SHOW, showOf, showOpen, entriesOf } from './boatshow.js';
-import { warMoves } from './warroom.js';
+import { warMoves, moveBites, MOVE_OF } from './warroom.js';
 import { PERKS } from './perks.js';
 
 const D = HOURS_PER_DAY;
@@ -516,7 +516,7 @@ function routeOf(state, c, id) {
         () => 'Moi, je connaissais toujours l\'écart. Ouvrez la médaille 🏆, et visez le record où vous êtes le plus près.',
         prog(need), () => n >= need),
       stage('hold', 'Les garder', `Garder ${need} records ${months} mois`, 'records',
-        () => `Tout le monde est prévenu et vise votre record le plus fragile. Contesté au QG stratégique, un record reste à vous, mais le compte à rebours attend que vous refassiez la preuve.`,
+        () => 'Tout le monde est prévenu et vise votre record le plus fragile. Contesté au QG stratégique, un record reste à vous, mais le compte à rebours attend que vous refassiez la preuve. Les avocats du QG adoucissent les enquêtes officielles.',
         () => `${need} records, ${months} mois. Moi, je surveillais le deuxième. Défendez le record où un concurrent est le plus proche : faites-en plus, il reste à vous.`,
         () => (c.legendHold ? `Records : ${n} / ${need} · ${Math.floor(heldMonths(state, c.legendHold))} / ${months} mois` : prog(need)())),
     ];
@@ -611,12 +611,21 @@ export function advisorGoal(state, c) {
 
 // ---------- Petruța (le plus riche) : un concurrent à 75 % d'une victoire, et comment le freiner ----------
 // Une phrase par victoire, sur la carte (« À freiner »), après « qui mène » et à la mise en garde.
-export const BLOCK_HOW = {
+const BLOCK_HOW = {
   domination: 'Au QG stratégique, barrez ses rachats ou frappez ses affaires : endetté au-delà de sa limite, il se brise.',
   reputation: 'Semez le doute au QG stratégique : son compte à rebours attend que les points perdus soient revenus.',
   legend: 'Contestez un de ses records au QG stratégique : son compte à rebours attend qu\'il refasse la preuve.',
   shadow: 'Faites tomber un de ses contacts au QG stratégique : son compte à rebours attend qu\'il regagne l\'étoile.',
 };
+// Trop tôt pour ce coup (sim/warroom.js moveBites, choix du propriétaire 2026-12-23) : quand il servira, et quoi faire d'ici là.
+const BLOCK_EARLY = {
+  domination: () => 'Frappez ses affaires au QG stratégique : trop endetté, il se brise. Barrez ses rachats quand il peut en faire un.',
+  reputation: () => `Le doute ne l'arrête qu'après ses ${VICTORY.repDeeds} hauts faits. D'ici là, gardez votre coup du QG stratégique.`,
+  legend: () => `Battez un de ses records. L'enquête du QG stratégique attendra ses ${VICTORY.legendRecords} records : chacun ne se conteste qu'une fois.`,
+  shadow: () => 'Prévenez la douane de ses cargaisons noires. Au QG stratégique, visez ses contacts une fois ✮4 dans un pays.',
+};
+// Comment freiner cette compagnie sur ce chemin, aujourd'hui.
+export const blockHow = (state, r, kind) => (moveBites(state, r, MOVE_OF[kind]) ? BLOCK_HOW[kind] : BLOCK_EARLY[kind]());
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
 function rivalMarks(state, c) {
   const out = {};
@@ -727,7 +736,7 @@ const VOICE = {
     leo: (s) => `Réparez le ${s} au prochain chantier : un navire usé casse, et les inspecteurs le retiennent. Les miens brillaient comme ma première coupe.`,
     viktor: (s) => `Réparez le ${s}. Usé, il casse, et les inspecteurs le retiennent. Un vieux cargo, oui. Une épave, non.`,
   },
-  // Qui mène (leadLine) : r, la compagnie ; p, la victoire qu'elle approche. Puis comment la freiner (BLOCK_HOW).
+  // Qui mène (leadLine) : r, la compagnie ; p, la victoire qu'elle approche. Puis comment la freiner (blockHow).
   lead: {
     max: (r, p) => `Ouvrez l'œil, capitaine : ${r} mène, vers « ${p} ».`,
     petruta: (r, p) => `${r}. En tête, vers « ${p} ». …`,
@@ -798,16 +807,18 @@ export function leadWhy(state, F) {
   return out;
 }
 // Le 1er du mois : la concurrente qui approche d'une victoire avec de l'avance sur la compagnie, nommée par le conseiller quand elle change (ou son chemin), au plus
-// tous les ADVISE.leadEvery mois, et comment la freiner (BLOCK_HOW). Vrai si la parole est dite (elle prend la place du
+// tous les ADVISE.leadEvery mois, et comment la freiner (blockHow). Quand le coup du QG stratégique, trop tôt la première
+// fois, se met à servir, il le redit sans attendre ces mois. Vrai si la parole est dite (elle prend la place du
 // conseil du mois : une parole par mois).
 function leadLine(state, notes, c) {
   const A = c.advisor, F = threatTo(state, c);
   if (!F) { A.lead = null; return false; }
-  const key = `${F.c.id}:${F.kind}`;
-  if (A.lead?.key === key || state.t - (A.said.lead ?? -1e9) < (ADVISE.leadEvery - 0.5) * MONTH || spokeLately(state, A)) return false;
+  const who = `${F.c.id}:${F.kind}`, early = `${who}:tot`, key = moveBites(state, F.c, MOVE_OF[F.kind]) ? who : early;
+  const now = key === who && A.lead?.key === early; // le coup sert enfin
+  if (A.lead?.key === key || (!now && state.t - (A.said.lead ?? -1e9) < (ADVISE.leadEvery - 0.5) * MONTH) || spokeLately(state, A)) return false;
   A.lead = { key, t: state.t };
   A.said.lead = state.t;
-  const text = [VOICE.lead[A.id](F.c.name, VICTORY_INFO[F.kind].name), BLOCK_HOW[F.kind]].join(' ');
+  const text = [VOICE.lead[A.id](F.c.name, VICTORY_INFO[F.kind].name), blockHow(state, F.c, F.kind)].join(' ');
   A.tip = { t: state.t, key: 'lead', text, title: 'En tête', go: 'war' };
   speak(state, notes, c, text, 'En tête', { tip: 'lead', go: 'war' });
   return true;
@@ -1110,7 +1121,7 @@ export function advisorsDaily(state, notes) {
     if (ADVISOR_PATH[A.id] === 'riche') for (const k of Object.keys(marks)) {
       if (A.watch[k]) continue;
       const [rid, kind] = k.split(':');
-      speak(state, notes, c, [`${state.companies[+rid].name} approche de la victoire « ${VICTORY_INFO[kind].name} ». …`, BLOCK_HOW[kind]].join(' '), 'À freiner', { go: 'war' });
+      speak(state, notes, c, [`${state.companies[+rid].name} approche de la victoire « ${VICTORY_INFO[kind].name} ». …`, blockHow(state, state.companies[+rid], kind)].join(' '), 'À freiner', { go: 'war' });
     }
     A.watch = marks;
     // Le cap (choix du propriétaire 2026-12-18) : du 18e mois, un relevé tous les trois mois, le 1er (et dès qu'un autre

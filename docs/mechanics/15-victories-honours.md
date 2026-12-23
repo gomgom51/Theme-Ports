@@ -407,7 +407,7 @@ balance-measured.
   rivals and won at once when the last clean one crossed the line, `crownedByBlacklist`, removed).
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
   has no first buyout unless its moves ruined a rival). `aiWar` (`sim/warroom.js`) aims a non-leader computer's war room move
-  at any rival at 60 % of a victory: a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
+  at a rival with only the end of a victory left (`nearWins`): a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
 - Shadow fleet (five parts): « Sur la liste noire », « De la famille (★4) » (countries at ★4 out of 4), « Ordre des mers »
   (the fall from `ORDER.rest` 60 to 10), « Tenue » (days of the hold out of 180) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
   ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
@@ -494,7 +494,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
   « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
   gagner : » and the full rule (`pathFull`), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
-  75 % or more of a victory, with how to block each, `BLOCK_HOW`), past advice (folded), and
+  75 % or more of a victory, with how to block each, `blockHow`), past advice (folded), and
   « Changer de conseiller ».
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
@@ -725,7 +725,8 @@ computed once per game day (cached). `company.closeLog` only keeps the last two 
 passed 90 % won. It showed two things, fixed the same day on the owner's pick and not run since: conquerors dropped their
 plan too early (`steer`, [16](16-ai.md)), and a legend with a contested record stood at 75 % while its countdown waited.
 The other thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`, `COUNTER.full`, `COURSE`'s
-gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`). New values go to the owner first. Adjusted to this scale on
+gaps, the 60 % that makes a computer partner accept in the War room (`aheadOf`). The computer players' own 60 %
+(`AI_WAR.from`) is gone since 2026-12-23: what the target holds decides (`moveBites`, `nearWins`, [14](14-rivalry-takeovers.md)). New values go to the owner first. Adjusted to this scale on
 2026-12-22 (owner's ask, « see if you can adjust to it »; [16](16-ai.md), owner's notes): the leaders' `imminent`, and
 the respect brain's gains, which now read `ROAD.reputation`.
 
@@ -735,9 +736,10 @@ the respect brain's gains, which now read `ROAD.reputation`.
 point the threshold himself ». On the 1st, when a rival threatens the company (`threatTo`) and it is a new leader or a new path
 (`advisor.lead = { key, t }`), at most every `ADVISE.leadEvery` (6) months (`A.said.lead`), the advisor says it, title « En
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): who and towards which
-victory in its own voice (`VOICE.lead`), then how to slow it (`BLOCK_HOW`). The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
+victory in its own voice (`VOICE.lead`), then how to slow it (`blockHow`: the War room move of that path, `BLOCK_HOW`, once it stops something, `moveBites`; before, when it will
+and what to do meanwhile, `BLOCK_EARLY`; when the move starts to count, the advisor says so without waiting the 6 months). The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
 reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
-computer leader, its colour otherwise, the victory, the why) above « À freiner », live.
+computer leader, its colour otherwise, the victory, the why, and once the move counts, what your own path can pay it with, `sparePays`: the kinds you have today minus the ones your victory needs, `AI_PAYS`, and never money for « Le plus riche ») above « À freiner », live.
 
 ## Balance targets (CLAUDE.md)
 
@@ -911,7 +913,7 @@ above say how the code does it). Keep them up to date with the code like the res
   you are getting closer from achieving different parts… Breaking those down in steps is the advisor's job. Your code
   needs to give an estimate about how far is the win ». Built as the road above (one scale, parts weighted by their
   length in days at the game's best pace, the estimate at the company's own pace). Not balance-tested; the thresholds
-  that read the % (alerts 75 / 90, `LEAD_RULE`, `COUNTER.full`, `COURSE`, the war room's 0.6: `AI_WAR.from` and `aheadOf`) were set on the old scales.
+  that read the % (alerts 75 / 90, `LEAD_RULE`, `COUNTER.full`, `COURSE`, the war room's 0.6: `aheadOf`, and `AI_WAR.from` until 2026-12-23) were set on the old scales.
   Replaced two days later:
 - **The victory % in fixed points** (Clement 2026-12-22): « Victory percentage is something that has been failed to be
   delivered. i think we need a new thread on this. » His pick on the proposal's card: « New scale + one 8-game check »:

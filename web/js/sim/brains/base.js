@@ -42,7 +42,7 @@ import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
-import { aiPlan, aiDefence, launchWar, warPrice, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
+import { aiPlan, aiDefence, launchWar, warPrice, moveBites, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
 import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
@@ -445,7 +445,7 @@ export class Expert {
     if (st.t % (30 * D) === 0) this.snapshot();
   }
   // Une fois par mois : oublier les navires partis (la mémoire d'un dirigeant est sauvegardée) ; une défense du QG stratégique
-  // quand un coup l'a touchée dans l'année ou qu'elle mène vers une victoire (sim/warroom.js aiDefence), payée par la bourse.
+  // quand un coup l'a touchée dans l'année ou qu'il ne lui reste que la fin d'une victoire (sim/warroom.js aiDefence), payée par la bourse.
   prune() {
     const own = new Set(this.ships.map((s) => String(s.id)));
     for (const T of [this.wait, this.idleSince, this.cameFrom, this.retire]) for (const k of T.keys()) if (!own.has(k)) T.delete(k);
@@ -678,10 +678,11 @@ export class Expert {
   // au plus (le cran). Au plus un coup par trimestre (WAR.aiEvery), avec ce que son propre chemin ne demande pas (AI_PAYS :
   // la réputation ne paie ni confiance, ni vertu, ni infamie ; la légende aucun record ; le seul maître ni tentative ni place ;
   // l'ombre aucune étoile), par sa voie préférée. L'argent au plus une part de la trésorerie (R.campaign, l'appétit pour le
-  // risque), payé par la bourse du plan ; sans lui, d'autres sortes.
+  // risque), payé par la bourse du plan ; sans lui, d'autres sortes. Seulement quand il arrête quelque chose (sim/warroom.js
+  // moveBites, choix du propriétaire 2026-12-23) : joué trop tôt, il use le trimestre, et un record ne se conteste qu'une fois.
   warMove(target, move, n = 1) {
     const { st, c } = this;
-    if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D) return false;
+    if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D || !moveBites(st, target, move)) return false;
     const pays = AI_PAYS[this.brain.kind] || { route: 'official', never: [] };
     const price = warPrice(st, target.id);
     const cash = price <= c.cash * this.R.campaign && price <= this.spendable();
