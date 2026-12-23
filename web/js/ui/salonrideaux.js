@@ -171,7 +171,7 @@ export function sail(g, t, k, o) {
   for (let i = 0; i < CW / 11; i++) R(g, hash(i, 71) % CW, yy + 5 + hash(i, 72) % 7, 14 + hash(i, 73) % 26, 1, '#5a3819');
   for (let x = -2; x < CW; x += 57) { R(g, x, yy, 7, 16, '#22262e'); R(g, x + 1, yy, 1, 16, '#7c8894'); }
   for (let x = 8; x < CW; x += 19) { R(g, x, yy, 2, 17, '#e8d4a4'); R(g, x + 2, yy, 1, 17, '#8a6c40'); }
-  for (let i = 0; i < 5; i++) {
+  if (!o.wide) for (let i = 0; i < 5; i++) { // plein écran, ce sont ceux de la frise qu'on voit
     const x = Math.round((i + 1) / 6 * CW), y = yy + 51, pull = haul ? Math.sin(t * 13 + i) * 0.35 : Math.sin(t * 1.3 + i * 2) * 0.06, [hat, hatC] = HATS[i];
     wire(g, x - 56, yy + 14, x, y + 1, '#3c2412'); wire(g, x, y + 1, x + 56, yy + 14, '#3c2412');
     human(g, x, y, { s: 1.6, k: i, coat: COATS[i], legs: '#e4dcc8', back: true, hat, hatC, arms: [2.5 + pull, 2.5 - pull] });
