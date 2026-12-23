@@ -107,10 +107,16 @@ Read the bullet for what you are changing before you start; a change to one of t
   2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
   2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
   the victory they aim at instead, reputation white). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
+  medal button on the control panel (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; eight progress lamps around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
   records; shadow → the shadow road and misdeeds.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
+- Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
+  object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize ») and no brass
+  (« the brass is loading the interface »): brushed steel, a line of rivets, lit industrial push buttons. The drawing sits on the coloured
+  glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
+  grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
+  big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.
@@ -120,7 +126,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
-  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
+  object that must stay as by day (brass, cardboard, the control panel) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there. An almost black icon gets a thin light edge outside its

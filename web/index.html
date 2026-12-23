@@ -52,28 +52,28 @@
         <button type="button" data-speed="3" title="Vitesse 3 (touche 3) · double-clic : par défaut" aria-label="Vitesse 3">▶▶▶</button>
       </div>
     </div>
-    <!-- Musique en marche ou coupée (main.js, paintMusicBtn) ; le volume reste celui de ☰ → Son. -->
-    <button id="hud-music" class="icon-btn hud-music" type="button" title="Couper la musique (M)" aria-label="Musique" aria-pressed="true"><span class="hud-music-icon" aria-hidden="true">🎵</span></button>
     <button id="hud-menu" class="icon-btn hud-menu" type="button" title="Menu" aria-label="Menu">☰</button>
   </header>
 
+  <!-- Le panneau de commande (ui/rail.js, dessins dans ui/railart.js). Le journal s'ouvre par le 📰 de la barre du haut. -->
   <nav class="rail" aria-label="Actions">
-    <button type="button" data-panel="alerts" title="Notifications importantes"><span class="rail-icon">🔔</span><span class="rail-label">Alertes</span><span id="badge-alerts" class="badge" hidden></span></button>
-    <button type="button" data-panel="fleet" title="Ma flotte"><span class="rail-icon">🚢</span><span class="rail-label">Flotte</span><span id="badge-fleet" class="badge own" hidden></span></button>
-    <button type="button" data-panel="broker" title="Courtier maritime"><span class="rail-icon">🏗️</span><span class="rail-label">Courtier</span></button>
-    <button type="button" data-panel="office" title="Bureau"><span class="rail-icon">💼</span><span class="rail-label">Bureau</span></button>
-    <button type="button" data-panel="markets" title="Marchés"><span class="rail-icon">📈</span><span class="rail-label">Marchés</span></button>
-    <!-- Recherche de ports (ui/portsearch.js) : l'icône est une petite plaque de port (ui/portplaque.js), posée par main.js. -->
-    <button type="button" data-panel="ports" title="Chercher un port"><span class="rail-icon rail-plaque" aria-hidden="true"></span><span class="rail-label">Ports</span></button>
-    <button type="button" data-panel="news" title="Le Perroquet bourré, le journal"><span class="rail-icon">📰</span><span class="rail-label">Journal</span><i id="rail-news-new" class="rail-new" hidden></i></button>
-    <!-- Conseiller (ui/advisors.js) : son visage, dessiné dans le style des icônes ; le point vert dit qu'il a du nouveau. -->
-    <button type="button" data-panel="advisor" title="Votre conseiller" hidden><span class="rail-icon rail-advisor" aria-hidden="true"></span><span class="rail-label">Conseil</span><i class="rail-dot" hidden></i></button>
-    <!-- Une médaille par victoire, une couleur par chemin : l'anneau autour suit votre progression, le point rouge un concurrent à 75 % ou plus. -->
+    <button type="button" class="rail-key" data-panel="alerts" title="Notifications importantes"><span class="rail-label">Alertes</span><span id="badge-alerts" class="badge" hidden></span></button>
+    <button type="button" class="rail-key" data-panel="fleet" title="Ma flotte"><span class="rail-label">Flotte</span><span id="badge-fleet" class="badge own" hidden></span></button>
+    <button type="button" class="rail-key" data-panel="broker" title="Courtier maritime"><span class="rail-label">Courtier</span></button>
+    <button type="button" class="rail-key" data-panel="office" title="Bureau"><span class="rail-label">Bureau</span></button>
+    <button type="button" class="rail-key" data-panel="markets" title="Marchés"><span class="rail-label">Marchés</span></button>
+    <!-- Recherche de ports (ui/portsearch.js). -->
+    <button type="button" class="rail-key" data-panel="ports" title="Chercher un port"><span class="rail-label">Ports</span></button>
+    <!-- Conseiller (ui/advisors.js) : son visage ; le point vert dit qu'il a du nouveau. -->
+    <button type="button" class="rail-key" data-panel="advisor" title="Votre conseiller" hidden><span class="rail-label">Conseil</span><i class="rail-dot" hidden></i></button>
+    <!-- Musique en marche ou coupée ; le volume reste celui de ☰ → Son. -->
+    <button id="hud-music" class="rail-music" type="button" title="Couper la musique (M)" aria-label="Musique" aria-pressed="true"></button>
+    <!-- Une médaille par victoire, une couleur par chemin : les lampes autour suivent votre progression, le point rouge un concurrent à 75 % ou plus. -->
     <div class="vic-rail" role="group" aria-label="Victoires">
-      <button type="button" class="vic-btn" data-victory="domination"><span class="vic-btn-icon" aria-hidden="true">🚩</span><span class="vic-dot" hidden></span></button>
-      <button type="button" class="vic-btn" data-victory="reputation"><span class="vic-btn-icon" aria-hidden="true">🌟</span><span class="vic-dot" hidden></span></button>
-      <button type="button" class="vic-btn" data-victory="legend"><span class="vic-btn-icon" aria-hidden="true">🏆</span><span class="vic-dot" hidden></span></button>
-      <button type="button" class="vic-btn" data-victory="shadow"><span class="vic-btn-icon" aria-hidden="true">🗡</span><span class="vic-dot" hidden></span></button>
+      <button type="button" class="vic-btn" data-victory="domination"><span class="vic-face"><span class="vic-btn-icon" aria-hidden="true">🚩</span></span><span class="vic-dot" hidden></span></button>
+      <button type="button" class="vic-btn" data-victory="reputation"><span class="vic-face"><span class="vic-btn-icon" aria-hidden="true">🌟</span></span><span class="vic-dot" hidden></span></button>
+      <button type="button" class="vic-btn" data-victory="legend"><span class="vic-face"><span class="vic-btn-icon" aria-hidden="true">🏆</span></span><span class="vic-dot" hidden></span></button>
+      <button type="button" class="vic-btn" data-victory="shadow"><span class="vic-face"><span class="vic-btn-icon" aria-hidden="true">🗡</span></span><span class="vic-dot" hidden></span></button>
     </div>
   </nav>
 

@@ -41,14 +41,14 @@
   --shadow: 0 6px 22px rgba(28, 42, 51, 0.16);
   --radius: 10px;
   --hud-h: 62px;
-  --rail-w: 62px;
+  --rail-w: 99px; /* le panneau de commande (ui/rail.js la réécrit quand la hauteur manque) */
   /* Taille de l'interface (ui/scale.js) : la page est zoomée de --ui ; vw et vh passent par --vw et --vh, qui gardent
      le sens d'une part de l'écran malgré le zoom. */
   --ui: 1;
   --vw: calc(1vw / var(--ui));
   --vh: calc(1vh / var(--ui));
   --panel-w: clamp(560px, calc(40 * var(--vw)), 820px); /* largeur du panneau (réglable à la poignée, ui/panelsize.js) */
-  --panel-cur: min(var(--panel-w), calc(100 * var(--vw) - var(--rail-w) - 24px));
+  --panel-cur: min(var(--panel-w), calc(100 * var(--vw) - var(--rail-w) - 12px));
   --panel-room-w: 1180px; /* le Bureau, plus large : sa pièce s'étale (ui/officepx.js), réglable à part */
   --panel-narrow-w: 540px; /* la recherche de ports, plus étroite : la carte où ses ports s'allument (ui/portsearch.js), réglable à part */
   --star: #c9921f; /* l'étoile de la réputation, partout la même */
@@ -242,38 +242,40 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover { border-color: var(--teal); }
-/* Musique (choix du propriétaire, 2026-12-07) : la note du juke-box ; coupée, un trait rouge cerné d'encre la barre,
-   comme la croix de 🔇, sans griser la note (le gris dit « indisponible »). */
-.hud-music { position: relative; }
-.hud-music-icon { font-size: 19px; line-height: 1; }
-.hud-music.off::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 24px; height: 3px; border-radius: 2px;
-  background: #c23b2a; box-shadow: 0 0 0 1.2px var(--ink); transform: translate(-50%, -50%) rotate(-45deg); pointer-events: none;
-}
-
-/* ---------- Boutons latéraux (à droite, du côté des panneaux qu'ils ouvrent) ---------- */
+/* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js) ----------
+   Un objet peint, le même de jour et de nuit (OBJECTS dans ui/darkmode.js) : ses couleurs sont écrites en toutes lettres. Tout
+   s'y place en points (--dot) ; --x et --y : la place de chacun. */
 .rail {
-  position: fixed; z-index: 13; right: calc(6px + var(--safe-r)); top: calc(var(--hud-h) + var(--safe-t) + 8px);
-  display: none; flex-direction: column; gap: 4px;
+  --dot: 1.5px; position: fixed; z-index: 13; right: var(--safe-r); top: calc(var(--hud-h) + var(--safe-t)); bottom: 0;
+  width: var(--rail-w); display: none; box-shadow: -3px 0 8px rgba(28, 42, 51, 0.35);
 }
-.in-game .rail { display: flex; }
+.in-game .rail { display: block; }
+.rail canvas { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.rail-steel { width: 100%; height: 100%; }
 .rail button {
-  position: relative; width: var(--rail-w); padding: 4px 2px 3px; border-radius: 12px;
-  background: rgba(251, 248, 241, 0.96); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(28, 42, 51, 0.1);
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  position: absolute; left: calc(var(--x) * var(--dot)); top: calc(var(--y) * var(--dot)); width: calc(46 * var(--dot)); height: calc(51 * var(--dot));
+  padding: 0; border: 0; background: none; touch-action: manipulation;
 }
-.rail button:hover { border-color: var(--teal); }
-.rail-icon { font-size: 28px; line-height: 32px; height: 32px; } /* dessin de 32 px */
-.rail-label { font-size: 10.5px; color: var(--ink-2); font-weight: 600; }
-/* Tuile « Ports » : la plaque d'un grand port (ui/portplaque.js) à la place d'une icône, à la hauteur des dessins de 32 px. */
-.rail-plaque { display: flex; align-items: center; justify-content: center; }
-.rail-plaque .port-plaque { margin: 0; cursor: inherit; }
-.rail-plaque .port-plaque svg { width: 44px; height: 28px; }
+.rail button[hidden] { display: none; }
+.rail button:focus-visible { outline: 3px solid #1fa3a0; outline-offset: 1px; border-radius: 4px; }
+.rail .rail-music { height: calc(46 * var(--dot)); }
+.rail-art { width: calc(46 * var(--dot)); height: calc(39 * var(--dot)); transition: filter 0.12s; }
+.rail-music .rail-art { height: calc(46 * var(--dot)); }
+.rail button:hover .rail-art { filter: brightness(1.08); }
+.rail .rail-key.lit .rail-art { filter: drop-shadow(0 0 5px var(--halo)) drop-shadow(0 0 12px color-mix(in srgb, var(--halo) 67%, transparent)); }
+/* Le nom, peint sur la tôle ; au-dessus du halo du bouton voisin. */
+.rail-label {
+  position: absolute; z-index: 1; left: calc(-6 * var(--dot)); right: calc(-6 * var(--dot)); top: calc(40 * var(--dot)); text-align: center;
+  font-size: calc(8.35 * var(--dot)); line-height: calc(10 * var(--dot)); font-weight: 700; color: #1c2a33; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); white-space: nowrap;
+}
+.rail.tight .rail-label { display: none; }
+.rail.tight .rail-key { height: calc(39 * var(--dot)); }
+.rail.tight .vic-btn { transform: scale(0.46); transform-origin: 0 0; }
 /* Couleurs, textures et liserés des victoires (choix du propriétaire, 2026-12-07) : domination = toile de pavillon rouge,
    liseré fer noir ; réputation = marbre blanc, liseré or (le ★ du score reste or) ; légende = vagues bleues, liseré vert-de-gris un peu grisé (2026-12-21, à la place du jaune citron) ;
    flotte fantôme = ombres violettes, liseré argent ; le plus riche (conseillers) = liasses de billets vertes, liseré brun.
    Textures plates du style lisse (aplats, pas de dégradé ni de grain), tuiles dans css/vic/. Posées par data-victory
-   (médailles du rail) ou data-vic (conseillers). --vic = aplat, --vic-bg = fond texturé, --vic-edge = liseré, --vic-line
+   (médailles du panneau de commande) ou data-vic (conseillers). --vic = aplat, --vic-bg = fond texturé, --vic-edge = liseré, --vic-line
    = filet fin à la couleur du chemin, --vic-ink / --vic-glyph-shadow = texte posé sur le fond, --vic-text = texte coloré
    sur le papier. */
 [data-vic="domination"], .vic-btn[data-victory="domination"] {
@@ -292,31 +294,41 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 [data-vic="riche"] { --vic: #2c7a4b; --vic-bg: url('vic/bills.svg') #2c7a4b; --vic-edge: #7a4f2a; --vic-line: #2c7a4b; --vic-text: #2c7a4b; }
 /* Le reste de l'anneau (progression à venir) : un gris opaque, pour cacher la texture. */
 :root { --vic-rest: color-mix(in srgb, #1c2a33 16%, var(--paper)); }
-/* Victoires, sous les boutons : la médaille est le bouton ; un anneau texturé se découvre avec votre progression. */
-.vic-rail { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 7px; margin-top: 6px; }
-.rail .vic-btn {
-  --p: 0; --glow: rgba(29, 122, 120, 0.4);
-  width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(transparent calc(var(--p) * 1%), var(--vic-rest) 0), var(--vic-bg, var(--teal));
-  box-shadow: 0 0 0 2px var(--vic-edge, transparent);
+/* Les quatre victoires : une médaille dans sa couronne de lampes (ui/railart.js), qui suivent votre progression. Éteinte, son
+   émail est sombre ; sa page ouverte, une lumière de sa couleur l'éclaire de l'intérieur (choix du propriétaire, 2026-12-23).
+   --hot : le cœur de la lumière, --halo : son bord, --off : l'ombre de l'émail éteint. */
+.vic-rail { position: absolute; inset: 0; pointer-events: none; }
+.rail .vic-btn { --hot: #ffd9cd; --halo: #ff4b33; --off: 0.22; width: calc(61 * var(--dot)); height: calc(61 * var(--dot)); border-radius: 50%; display: grid; place-items: center; pointer-events: auto; }
+.rail .vic-btn[data-victory="reputation"] { --hot: #ffffff; --halo: #fff0c4; --off: 0.36; }
+.rail .vic-btn[data-victory="legend"] { --hot: #d3e8ff; --halo: #3f92ff; }
+.rail .vic-btn[data-victory="shadow"] { --hot: #e2d2ff; --halo: #8a4dff; }
+.vic-lamps { width: 100%; height: 100%; }
+.vic-face {
+  position: relative; isolation: isolate; width: calc(33 * var(--dot)); height: calc(33 * var(--dot)); border-radius: 50%; display: grid; place-items: center;
+  background: var(--vic-bg); box-shadow: 0 0 0 calc(1.4 * var(--dot)) var(--vic-edge), 0 calc(1.4 * var(--dot)) 0 calc(2 * var(--dot)) rgba(0, 0, 0, 0.3); transition: transform 0.06s;
 }
-.rail .vic-btn:hover { transform: scale(1.06); }
+.vic-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(14, 18, 26, calc(var(--off) * 0.55)) 30%, rgba(14, 18, 26, calc(var(--off) * 1.5)) 100%); }
+.vic-btn-icon { font-size: calc(25.4 * var(--dot)); line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.vic-btn.push .vic-face { transform: translateY(var(--dot)); }
+.vic-btn.lit .vic-face { background: radial-gradient(circle, var(--hot) 0 25%, var(--halo) 78%); box-shadow: 0 0 0 calc(1.4 * var(--dot)) var(--vic-edge), 0 0 calc(4 * var(--dot)) calc(2.4 * var(--dot)) var(--halo); }
+.vic-btn.lit .vic-face::after { background: radial-gradient(circle, var(--hot) 0 12%, var(--halo) 95%); mix-blend-mode: overlay; }
+.vic-btn.lit .vic-btn-icon { filter: brightness(1.18) saturate(1.1); }
+.rail .vic-btn:hover:not(.lit) .vic-face { filter: brightness(1.12); }
 /* À 75 % : un halo doux de sa couleur ; à 90 % : plus fort, et il respire. */
-.rail .vic-btn.warm { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 0 4px var(--glow), 0 0 10px var(--glow); }
-.rail .vic-btn.hot { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 14px var(--vic-line); animation: vic-glow 1.6s ease-in-out infinite; }
-@keyframes vic-glow { 50% { box-shadow: 0 0 0 2px var(--vic-edge), 0 0 4px var(--vic-line); } }
-.rail .vic-btn.off { opacity: 0.45; filter: grayscale(1); }
-.vic-btn-icon { font-size: 38px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.vic-btn.warm .vic-lamps { filter: drop-shadow(0 0 3px var(--halo)); }
+.vic-btn.hot .vic-lamps { filter: drop-shadow(0 0 5px var(--halo)); animation: vic-breathe 1.6s ease-in-out infinite; }
+@keyframes vic-breathe { 50% { filter: drop-shadow(0 0 1px var(--halo)) brightness(0.8); } }
+.vic-btn.off { filter: grayscale(1) brightness(0.75); }
 /* Point rouge : un concurrent à 75 % ; il bat à 90 %. */
-.vic-dot { position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--paper); }
+.vic-dot { position: absolute; z-index: 1; top: calc(8 * var(--dot)); right: calc(8 * var(--dot)); width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--paper); }
 .vic-dot.hot { animation: vic-dot 1s ease-in-out infinite; }
 @keyframes vic-dot { 50% { transform: scale(1.35); } }
 .vic-dot[hidden] { display: none; }
-/* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .rail .vic-btn.hot, html.no-motion .vic-dot.hot { animation: none; }
+/* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .vic-btn.hot .vic-lamps, html.no-motion .vic-dot.hot { animation: none; }
 .vic-panel-icon { font-size: 34px; line-height: 1; width: 44px; text-align: center; flex: none; }
 .vic-shadow-status { margin-top: 12px; }
 .badge {
-  position: absolute; top: -5px; left: -5px; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px;
+  position: absolute; z-index: 1; top: -5px; left: -8px; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px;
   background: var(--red); color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center;
 }
 
@@ -328,7 +340,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
   background: #efe8d7; border: 1px solid var(--line); border-radius: 9px; cursor: var(--cursor-click);
   box-shadow: inset 0 1px 3px rgba(28, 42, 51, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.6); }
 .hud-news[hidden] { display: none; }
-.hud-news-tag { flex: none; display: flex; align-items: center; padding: 0 10px 0 9px; font-size: 19px; line-height: 1;
+.hud-news-tag { position: relative; flex: none; display: flex; align-items: center; padding: 0 10px 0 9px; font-size: 19px; line-height: 1;
   background: var(--navy); border-right: 1px solid #13283c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
 /* Une nouvelle paraît dans le journal : l'étiquette luit un instant, en sarcelle comme le losange « nouveau ». */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
@@ -366,10 +378,10 @@ html.no-motion .now-chip.in { animation: none; }
 /* Trop serré (un navire sélectionné prend la place) : les mots tombent, la bulle garde tout. */
 .hud-news.tight .now-lb, .hud-news.tight .now-sep { display: none; }
 @media (max-width: 600px) { .hud-news { display: none; } }
-/* Du nouveau dans le journal depuis sa dernière ouverture : le losange sarcelle sur le bouton du rail. */
-.rail-new { position: absolute; top: 7px; right: 9px; width: 9px; height: 9px; background: var(--teal); transform: rotate(45deg);
+/* Du nouveau dans le journal depuis sa dernière ouverture : le losange sarcelle sur le 📰. */
+.news-new { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; background: var(--teal); transform: rotate(45deg);
   border-radius: 1px; box-shadow: 0 0 0 2px var(--paper); }
-.rail-new[hidden] { display: none; }
+.news-new[hidden] { display: none; }
 
 /* ---------- Le journal : « Le Perroquet bourré » (ui/newspaper.js) ----------
    Une page de journal sur papier crème : la date, la une (titre au pochoir, l'image de la scène, « Pour vous »), deux
@@ -407,7 +419,7 @@ html.no-motion .now-chip.in { animation: none; }
   position: fixed; z-index: 8; left: calc(12px + var(--safe-l)); bottom: calc(46px + var(--safe-b));
   display: none; flex-direction: column; gap: 2px; padding: 6px 10px; text-align: left; cursor: var(--cursor-click);
   background: rgba(251, 248, 241, 0.95); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
-  font-size: 12.5px; color: var(--ink-2); max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 40px);
+  font-size: 12.5px; color: var(--ink-2); max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 28px);
 }
 /* Une grille : rang, logo, nom complet, valeur, ★, 🤝, 💚, alignés d'une ligne à l'autre. */
 .in-game .standings:not([hidden]) { display: grid; grid-template-columns: repeat(7, auto); column-gap: 8px; row-gap: 3px; align-items: center; }
@@ -521,7 +533,7 @@ html.no-motion .so-float.gone { display: none; }
 
 /* ---------- Panneau latéral ---------- */
 .panel {
-  position: fixed; z-index: 12; top: calc(var(--hud-h) + var(--safe-t)); right: calc(var(--rail-w) + 12px + var(--safe-r)); bottom: 0;
+  position: fixed; z-index: 12; top: calc(var(--hud-h) + var(--safe-t)); right: calc(var(--rail-w) + var(--safe-r)); bottom: 0;
   width: var(--panel-cur); border-right: 1px solid var(--line);
   background: var(--paper); border-left: 1px solid var(--line); box-shadow: -10px 0 30px rgba(28, 42, 51, 0.14);
   display: flex; flex-direction: column; user-select: text; -webkit-user-select: text;
@@ -599,8 +611,8 @@ button.ship-gear-btn:hover { outline: 2px solid var(--teal); outline-offset: 1px
 }
 /* Panneau à décor (le Bureau, officeroom.js) : la pièce en pixel art est le fond du corps du panneau (elle ne
    défile pas), la plaque de laiton et le juke-box restent collés en haut, la feuille des chiffres glisse devant. */
-body.room-open { --panel-cur: min(var(--panel-room-w), calc(100 * var(--vw) - var(--rail-w) - 444px)); } /* la carte garde 420 px */
-body.narrow-open { --panel-cur: min(var(--panel-narrow-w), calc(100 * var(--vw) - var(--rail-w) - 24px)); }
+body.room-open { --panel-cur: min(var(--panel-room-w), calc(100 * var(--vw) - var(--rail-w) - 432px)); } /* la carte garde 420 px */
+body.narrow-open { --panel-cur: min(var(--panel-narrow-w), calc(100 * var(--vw) - var(--rail-w) - 12px)); }
 .panel-room .panel-body { padding: 0; background-color: #2a1d14; image-rendering: pixelated; }
 .panel-room .panel-body.wipe-old { background-color: #2a1d14; }
 .office-room { position: sticky; top: 0; z-index: 0; height: 340px; }
@@ -662,7 +674,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Poignée du tiroir : sur le bord gauche du panneau, une poignée de laiton à saisir pour l'élargir. */
 .panel-grip {
   position: fixed; z-index: 13; display: none; top: calc(var(--hud-h) + var(--safe-t)); bottom: 0; width: 14px;
-  right: calc(var(--rail-w) + 12px + var(--safe-r) + var(--panel-cur) - 7px); cursor: ew-resize; touch-action: none;
+  right: calc(var(--rail-w) + var(--safe-r) + var(--panel-cur) - 7px); cursor: ew-resize; touch-action: none;
 }
 .panel-open .panel-grip { display: block; }
 .panel-grip { transition: opacity 0.12s; }
@@ -1477,14 +1489,14 @@ html.no-motion .verdict-seal { animation: none; }
 /* ---------- Notifications ---------- */
 /* Messages en haut de l'écran, sous la barre et le bandeau de nouvelles ; le plus récent en haut. */
 .toasts {
-  position: fixed; z-index: 30; right: calc(var(--rail-w) + 24px + var(--safe-r)); top: calc(var(--hud-h) + var(--safe-t) + 54px);
-  display: flex; flex-direction: column-reverse; gap: 8px; width: max(260px, min(500px, calc(calc(100 * var(--vw)) - var(--rail-w) - 444px)));
+  position: fixed; z-index: 30; right: calc(var(--rail-w) + 12px + var(--safe-r)); top: calc(var(--hud-h) + var(--safe-t) + 54px);
+  display: flex; flex-direction: column-reverse; gap: 8px; width: max(260px, min(500px, calc(calc(100 * var(--vw)) - var(--rail-w) - 432px)));
   pointer-events: none;
 }
 /* À droite de la carte, contre le panneau ouvert : la colonne des opportunités (à gauche) reste lisible. */
 .panel-open .toasts {
-  right: calc(var(--rail-w) + 24px + var(--panel-cur) + var(--safe-r));
-  width: max(260px, min(500px, calc(calc(100 * var(--vw)) - var(--rail-w) - 456px - var(--panel-cur))));
+  right: calc(var(--rail-w) + 12px + var(--panel-cur) + var(--safe-r));
+  width: max(260px, min(500px, calc(calc(100 * var(--vw)) - var(--rail-w) - 444px - var(--panel-cur))));
 }
 .toast {
   pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 11px 10px 11px 14px;
@@ -1505,7 +1517,7 @@ html.no-motion .verdict-seal { animation: none; }
 @keyframes toast-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
 .toast .btn { font-size: 14px; }
 @media (max-width: 700px) {
-  .toasts, .panel-open .toasts { right: auto; left: calc(12px + var(--safe-l)); width: calc(calc(100 * var(--vw)) - var(--rail-w) - 30px); }
+  .toasts, .panel-open .toasts { right: auto; left: calc(12px + var(--safe-l)); width: calc(calc(100 * var(--vw)) - var(--rail-w) - 18px); }
   .toast { font-size: 15px; }
 }
 
@@ -1861,7 +1873,7 @@ html.no-motion .slot .input.refused { animation: none; }
 /* Nouvelle partie : la barre garde la largeur de ses boutons (durée, difficulté). */
 .setup-card .field > .seg { display: inline-flex; margin: 2px 0 4px; }
 .setup-card .field > .seg button { padding: 7px 14px; font-size: 13px; }
-/* Les victoires, à cocher : en jeu, la couleur de leur médaille (celles du rail) ; hors jeu, une pastille en pointillés,
+/* Les victoires, à cocher : en jeu, la couleur de leur médaille (celles du panneau de commande) ; hors jeu, une pastille en pointillés,
    grisée. Ainsi elles ne se lisent pas comme un choix unique à côté des barres de la durée et de la difficulté. */
 .setup-card .chip.vic-pick:not(.active) { background: transparent; border-style: dashed; color: var(--muted); }
 .setup-card .chip.vic-pick.active { color: #fff; }
@@ -1898,17 +1910,7 @@ html.no-motion .slot .input.refused { animation: none; }
 
 /* ---------- Petits écrans ---------- */
 @media (max-height: 460px) {
-  :root { --hud-h: 46px; --rail-w: 54px; }
-  .rail { gap: 4px; }
-  .rail button { padding: 3px 2px 2px; }
-  .rail-icon { font-size: 21px; line-height: 24px; height: 24px; }
-  .rail-label { font-size: 9.5px; }
-  .rail-plaque .port-plaque svg { width: 34px; height: 22px; }
-  /* Écran bas (téléphone couché) : les quatre victoires en carré de 2 × 2 pour tenir en hauteur. */
-  .vic-rail { grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 2px; }
-  .rail .vic-btn { width: 26px; height: 26px; }
-  .vic-btn-icon { font-size: 19px; }
-  .vic-dot { width: 8px; height: 8px; border-width: 1px; top: -2px; right: -2px; }
+  :root { --hud-h: 46px; }
   .speed button { min-width: 32px; height: 30px; padding: 0 6px; }
   .panel-body { padding: 10px 12px 20px; }
   .ship-stats { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
@@ -1925,7 +1927,7 @@ html.no-motion .slot .input.refused { animation: none; }
   .ctx-btn span { display: none; }
 }
 @media (max-width: 700px) {
-  .panel { width: calc(calc(100 * var(--vw)) - var(--rail-w) - 12px); }
+  .panel { width: calc(calc(100 * var(--vw)) - var(--rail-w)); }
   .panel-open .panel-grip { display: none; }
   .two-cols { grid-template-columns: 1fr; }
   .port-choice { grid-template-columns: 1fr; height: auto; }
@@ -2198,7 +2200,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
    encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
 body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
 body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
-body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], #hud-news),
+body.first:not(.o-world) :is(.rail [data-panel="ports"], #hud-news),
 body.first:not(.o-world, .o-victory) .rail [data-panel="advisor"],
 body.no-order #sea-order,
 body.first:not(.o-victory) .rail .vic-rail,
@@ -2271,7 +2273,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .status-line + .route-chip { margin: 6px 0 0; }
 
 /* ---------- Cartes d'opportunité (en bas à gauche, au-dessus du classement) ---------- */
-.opps { position: fixed; z-index: 9; left: calc(12px + var(--safe-l)); bottom: 46px; display: none; flex-direction: column; gap: 5px; width: 372px; max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 36px); overflow-y: auto; scrollbar-width: thin; }
+.opps { position: fixed; z-index: 9; left: calc(12px + var(--safe-l)); bottom: 46px; display: none; flex-direction: column; gap: 5px; width: 372px; max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 24px); overflow-y: auto; scrollbar-width: thin; }
 .in-game .opps:not([hidden]) { display: flex; }
 .opps-toggle { align-self: flex-start; border: 1px solid var(--line); background: rgba(251, 248, 241, 0.97); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--shadow); }
 /* Trois ou quatre lignes ; boutons dans la colonne de droite ; le détail se déplie au survol. */
@@ -2945,13 +2947,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .card.intel.tip { margin: 8px 0; }
 
 /* ---------- Conseillers (ui/advisors.js) ---------- */
-/* Bouton « Conseil » du rail : le visage du conseiller (icône lisse), point vert quand il a du nouveau. */
-.rail button[hidden] { display: none; }
-.rail-advisor { display: flex; align-items: center; justify-content: center; }
-.rail-advisor svg { width: 32px; height: 32px; }
-.rail-dot { position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--paper); }
+/* Bouton « Conseil » du panneau de commande : point vert quand il a du nouveau, et la petite médaille de sa victoire. */
+.rail-dot { position: absolute; z-index: 1; top: calc(-2 * var(--dot)); right: calc(-3 * var(--dot)); width: 11px; height: 11px; border-radius: 50%; background: #2c7a4b; box-shadow: 0 0 0 2px #fbf8f1; }
 .rail-dot[hidden] { display: none; }
-.rail-goal { position: absolute; left: calc(50% + 10px); top: 22px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 11px; line-height: 1; pointer-events: none; }
+.rail-goal { position: absolute; z-index: 1; right: -4px; top: calc(22 * var(--dot)); width: 18px; height: 18px; border-radius: 50%; background: #fbf8f1; box-shadow: 0 0 0 1.5px var(--vic-edge); display: grid; place-items: center; font-size: 12px; line-height: 1; pointer-events: none; }
 .adv-face { display: block; flex: none; image-rendering: pixelated; }
 /* La boîte qui parle : crème, bord du haut à la couleur du chemin (pas le bleu marine des fenêtres). Sous les
    fenêtres et les scènes (z-index), au-dessus de la colonne des opportunités (z-index 9) : advisors.js la pose à gauche,
@@ -2985,7 +2984,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 @keyframes adv-blink { 50% { opacity: 0; } }
 .no-motion .adv-next { animation: none; }
 /* Fenêtre « Quelle victoire visez-vous ? » : cinq cartes, la victoire en tête (bandeau texturé à sa couleur, liseré,
-   médaille comme sous les boutons du rail, règle en une ligne), le conseiller dessous ; celle du conseiller du moment
+   médaille comme sur le panneau de commande, règle en une ligne), le conseiller dessous ; celle du conseiller du moment
    soulevée. */
 .dialog.adv-pick { width: min(1240px, 100%); }
 .adv-pick-sub { margin: 0 0 14px; color: var(--ink-2); }
@@ -3010,7 +3009,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-card-off { margin: auto 0 0; font-size: 12.5px; color: var(--ink-2); font-style: italic; }
 .adv-pick-foot { text-align: center; font-size: 12.5px; color: var(--ink-2); margin: 14px 0 0; }
 /* Carte du conseiller (panneau « Conseil ») */
-/* La médaille d'une victoire (carte de choix, carte du conseiller) : le disque du rail, anneau texturé = progression. */
+/* La médaille d'une victoire (carte de choix, carte du conseiller) : le disque du panneau de commande, anneau texturé = progression. */
 .adv-medal { --s: 56px; width: var(--s); height: var(--s); flex: none; border-radius: 50%; display: inline-grid; place-items: center;
   background: conic-gradient(transparent calc(var(--p) * 1%), var(--vic-rest) 0), var(--vic-bg); box-shadow: 0 0 0 2px var(--vic-edge); text-shadow: none; }
 .adv-medal-icon { width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); border-radius: 50%; background: var(--paper); display: grid; place-items: center;

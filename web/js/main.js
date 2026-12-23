@@ -39,7 +39,7 @@ import { applyDarkMode } from './ui/darkmode.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
-import { portPlaque } from './ui/portplaque.js';
+import { initRail, paintMusic, paintRail } from './ui/rail.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
@@ -284,11 +284,13 @@ function renderPanel() {
   const p = app.ui.panel;
   if (!p || app.mode !== 'game') {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
+    paintRail(app);
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
     app.map.setOffers(null);
     return;
   }
+  paintRail(app);
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
   const cid = app.ui.activeCompany;
   if (app.ui.openedType !== p.type) {
@@ -395,7 +397,7 @@ function updateStandings(s, me) {
     ]),
   ])), levelLine(assetWorth(s, me), s.companies[me]));
 }
-// Médailles de victoire (sous les boutons latéraux) : l'anneau autour suit votre progression (halo à 75 %,
+// Médailles de victoire (en bas du panneau de commande) : les lampes autour suivent votre progression (halo à 75 %,
 // halo qui respire à 90 %), le point rouge signale un concurrent à 75 % ou plus (il bat à 90 %). Recalculé une fois par jour de jeu.
 function updateVictoryRail(s, c) {
   const key = `${c.id}:${Math.floor(s.t / 24)}:${s.victoryClaimed ? 1 : 0}:${getLang()}`;
@@ -409,7 +411,7 @@ function updateVictoryRail(s, c) {
     let rival = 0;
     if (on) for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
     const f = Math.max(0, Math.min(1, mine));
-    b.style.setProperty('--p', `${roadPct(f)}`);
+    b.dataset.p = roadPct(f); // les lampes (ui/rail.js)
     b.classList.toggle('off', !on);
     b.classList.toggle('warm', on && f >= VICTORY.alerts[0] && f < VICTORY.alerts[1]);
     b.classList.toggle('hot', on && f >= VICTORY.alerts[1]);
@@ -617,7 +619,7 @@ function updateHud() {
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
   paintHudPact(app, c); // la promesse aux actionnaires sous la date (ui/pact.js)
-  paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
+  paintMusic(app); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
     b.classList.toggle('active', +b.dataset.speed === app.speed);
@@ -646,7 +648,7 @@ function updateHud() {
     ab.textContent = u.alerts || '';
     ab.hidden = !u.alerts;
     ab.classList.toggle('urgent', u.urgent);
-    $('#rail-news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle : du nouveau dans le journal
+    $('#news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle sur le 📰 de la barre : du nouveau dans le journal
     checkLevels(s);
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
     app.audio.setMusicTier(musicTier(s, c));
@@ -656,8 +658,9 @@ function updateHud() {
     if (app.unlockDay !== day) { app.unlockDay = day; unlockEarned(s, (x) => netWorth(s, x.id)); }
     updateStandings(s, c.id);
     updateVictoryRail(s, c);
-    updateAdvisorRail(app); // bouton « Conseil » : visage du conseiller, point vert s'il a du nouveau
+    updateAdvisorRail(app); // bouton « Conseil » : point vert s'il a du nouveau
   }
+  paintRail(app); // le panneau de commande : boutons allumés, lampes, interrupteur
   const humans = s.companies.filter((x) => x.human);
   $('#hud-company').classList.toggle('switchable', humans.length > 1);
 }
@@ -737,18 +740,6 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
 $('#hud-rep').addEventListener('click', openStanding);
 $('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
-// Tuile « Ports » du rail : une petite plaque de grand port (ville, portique), le dessin de la fiche d'un port.
-$('[data-panel="ports"] .rail-plaque')?.append(portPlaque({ size: 5, repair: 3 }, ''));
-// Musique en marche ou coupée, sans toucher aux bruitages ni à l'ambiance ; le volume reste celui de ☰ → Son.
-$('#hud-music').addEventListener('click', () => { app.audio.setMusic(!app.audio.settings.music); paintMusicBtn(); });
-function paintMusicBtn() {
-  const b = $('#hud-music'), on = !!app.audio.settings.music;
-  if (b.dataset.on === String(on)) return; // le title, déjà traduit, n'est réécrit qu'au changement
-  b.dataset.on = String(on);
-  b.classList.toggle('off', !on);
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.title = on ? 'Couper la musique (M)' : 'Remettre la musique (M)';
-}
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;
   if (app.ui.panel?.type === type) app.close(); else app.open(type);
@@ -1687,7 +1678,7 @@ document.addEventListener('keydown', (e) => {
     if (menu) { menu.querySelector('.dialog-buttons .btn.primary')?.click(); return; }
     if (document.querySelector('.dialog-wrap')) return;
     if (app.ui.panel) app.close(); else gameMenu(app);
-  } else if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) $('#hud-music').click(); // M : la musique, comme le bouton 🎵
+  } else if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) $('#hud-music').click(); // M : la musique, comme l'interrupteur du panneau
   else if (e.key === 'Backspace' && app.ui.panel && !document.querySelector('.dialog-wrap')) { e.preventDefault(); app.back(); }
   else if (e.key === 'Tab' && !document.querySelector('.dialog-wrap') && !app.sceneQueue.length) { e.preventDefault(); nextWaitingShip(e.shiftKey ? -1 : 1); }
 });
@@ -1748,6 +1739,7 @@ applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-mo
 let refitting = 0;
 const refitRoom = () => { if (!refitting) refitting = requestAnimationFrame(() => { refitting = 0; panelEl._mount?.(); }); };
 initPanelSize(refitRoom);
+initRail(app); // le panneau de commande à droite
 initWorldNow(app); // « En ce moment » dans la barre du haut
 initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);

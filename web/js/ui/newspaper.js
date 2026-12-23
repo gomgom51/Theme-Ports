@@ -1,4 +1,4 @@
-// Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰 du rail et
+// Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰 de la barre du haut et
 // de la barre du haut. La une : la page d'un journal, à lire quand on veut (rien ne s'ouvre tout seul) :
 // en une, le dernier événement du monde avec son image (celle de sa scène) et son « Pour vous » ; puis les concurrents,
 // les marchés (autres événements, leurs fins, le grand gel), et les brèves (vos nouvelles, faits divers…). Les
@@ -127,7 +127,7 @@ export function newspaperPanel(app) {
   };
 }
 
-// Losange sarcelle sur le bouton du rail : une nouvelle digne du journal depuis sa dernière ouverture.
+// Losange sarcelle sur le 📰 de la barre du haut : une nouvelle digne du journal depuis sa dernière ouverture.
 export function hasUnread(state, seenT) {
   for (const n of state.news) { // de la plus récente à la plus ancienne
     if (n.t <= seenT) return false;

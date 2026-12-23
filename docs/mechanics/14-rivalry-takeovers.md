@@ -2,7 +2,7 @@
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 under the side rail: every company
+`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
 ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),

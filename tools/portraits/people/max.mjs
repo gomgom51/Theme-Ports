@@ -1,7 +1,7 @@
 // Max Mako, « le Requin » : costume rayé, vieux téléphone de poche ; de sa montre on ne voit que le bracelet (choix du
 // propriétaire).
 import { Pix, mix } from '../../../web/js/ui/advisorkit.js';
-import { rect, disc, put, stroke, ribbon, bands, ink } from '../../../web/js/ui/flatkit.js';
+import { backdrop, rect, disc, put, stroke, ribbon, bands, ink } from '../../../web/js/ui/flatkit.js';
 import { celPaint } from '../cel.mjs';
 import { headSDF, rotation, place, proj, ell, cap, smin } from '../sculpt.mjs';
 
@@ -17,7 +17,7 @@ export function max(st = {}) {
     rect(p, x0, t, x0 + w, 80, c);
     for (let y = t + 2; y < 78; y += 3) for (let x = x0 + 1; x < x0 + w - 1; x += 2) if ((x * 7 + y * 5) % 11 > 4) p.set(x, y, '#ffcf78', 0);
   }
-  rect(p, 61, 28, 62, 34, '#2a2248'); rect(p, 75, 20, 76, 28, '#2a2248');
+  rect(p, 61, 28, 62, 34, '#2a2248'); rect(p, 75, 20, 76, 28, '#2a2248'); backdrop(p);
   const M = rotation(0.34, 0.1, -0.05), C = [41, 29.5 + dy, 0], s = 1.2, P = proj(C, M, s), D = (q) => q.map(([x, y, r]) => [x, y + dy, r]);
   const h = place(headSDF({ jaw: 1.02, chinW: 1.15, w: 0.98, low: 9.2, cx: 1.6, cr: 2, brow: 1.5, nose: { b: 1.1, t: 1.6, w: 1.7, len: 0.4 }, lips: 0.7, chinY: 0 }), C, M, s);
   const neck = cap([40, 42, -6], [41, 60, -9], 7, 7.4), sh = ell(42, 81, -10, 33, 24, 13), body = (x, y, z) => smin(neck(x, y, z), sh(x, y, z), 5);

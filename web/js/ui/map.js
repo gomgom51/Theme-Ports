@@ -197,10 +197,10 @@ export class MapView {
     const offset = covered < this.w * 0.9 ? covered / 2 : 0;
     this.setView(lon + offset / scale, -lat, scale);
   }
-  // Bord droit de la partie visible de la carte : le panneau ouvert (et les boutons à sa droite) la masquent.
+  // Bord droit de la partie visible de la carte : la page ouverte, sinon le panneau de commande (caché à l'accueil), la masquent.
   visibleRight() {
-    const panel = document.getElementById('panel');
-    return panel && !panel.hidden ? panel.getBoundingClientRect().left : this.w;
+    const page = document.getElementById('panel'), rail = document.querySelector('.rail')?.getBoundingClientRect();
+    return page && !page.hidden ? page.getBoundingClientRect().left : rail?.width ? rail.left : this.w;
   }
   // Cadre une route dans la partie visible (sous la barre, à gauche du panneau), en glissant
   // doucement ; ne bouge pas si elle est déjà entièrement visible, et ne fait que dézoomer.

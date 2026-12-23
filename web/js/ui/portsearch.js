@@ -1,4 +1,4 @@
-// Recherche de ports (choix du propriétaire, 2026-12-05 : la tuile « Ports » du rail, option B) : des filtres sur
+// Recherche de ports (choix du propriétaire, 2026-12-05 : le bouton « Ports » du panneau de commande, option B) : des filtres sur
 // tout ce qu'un port a de connu (marchandises exportées ou importées, chantier, taille, terminaux, navire accueilli,
 // états) ; les ports qui conviennent s'allument en sarcelle sur la carte tant que le panneau
 // est ouvert (map.setMatchPorts, ui/map.js), les autres gardent leur point, leurs traits d'état et leurs étiquettes de

@@ -96,6 +96,10 @@ const SAMPLES = {
   // On appuie sur un des cinq boutons-poussoirs des coups du QG stratégique : le déclic d'une touche stop de magnétophone
   // (« cassette recorder stop button mechanical click sound », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-21).
   press: 'sons/qg-bouton.mp3',
+  // Le panneau de commande à droite (ui/rail.js), trois fichiers fournis par le propriétaire le 2026-12-23 (Pixabay) : ses boutons
+  // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
+  // de la musique (« click button », universfield).
+  railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
@@ -500,6 +504,9 @@ export class AudioManager {
     } else if (name === 'press') {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
+    } else if (name === 'railKey' || name === 'railMedal' || name === 'railSwitch') {
+      // Le panneau de commande (ui/rail.js) ; le déclic des boutons, enregistré plus bas, est joué plus fort.
+      this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });
     } else if (name === 'santa') {
       // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
       if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);

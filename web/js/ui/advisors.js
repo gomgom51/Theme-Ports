@@ -9,7 +9,6 @@
 import { portraitImage, FRAMED } from './portraits.js';
 import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
 import { localRect, viewport, crispSide } from './scale.js';
 import { animationsOn } from './motion.js';
@@ -88,10 +87,8 @@ const pathPlain = (path) => ({
   shadow: 'Travailler avec les gangs et régner dans l\'ombre.',
 }[path]);
 const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
-// La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
+// La médaille de la victoire, comme sur le panneau de commande (ici, un anneau suit la progression).
 const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, style: { '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
-// Icône lisse du rail (style des icônes du jeu, grille de 64).
-export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" overflow="hidden" style="display:block" aria-hidden="true">${ADVISOR_ICONS[id]()}</svg>`;
 
 // ---------- Portrait (ui/portraits.js) ----------
 // Les bouches de chacun : au repos, sur une voyelle (à tour de rôle), sur une consonne puis entre deux mots, sur la ponctuation.
@@ -390,9 +387,8 @@ export function updateAdvisorRail(app) {
   if (!b) return;
   b.hidden = !A;
   if (!A) return;
-  const icon = b.querySelector('.rail-advisor');
-  if (icon.dataset.id !== A.id) {
-    icon.dataset.id = A.id; icon.innerHTML = advisorIcon(A.id, 32);
+  if (b.dataset.id !== A.id) { // son visage : ui/railart.js
+    b.dataset.id = A.id;
     const path = ADVISOR_PATH[A.id];
     b.querySelector('.rail-goal')?.remove();
     b.append(h('span.rail-goal', { 'aria-hidden': 'true', 'data-vic': path }, pathIcon(path)));
