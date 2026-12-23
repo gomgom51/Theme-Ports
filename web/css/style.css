@@ -131,24 +131,71 @@ html.boss #map, html.boss #map * { visibility: visible !important; }
 html.boss, html.boss * { cursor: default !important; }
 
 /* ---------- Barre du haut ---------- */
+/* Un ruban blanc sur le temps qui passe (choix du propriétaire, 2026-12-24) : ce qui change est sur des plaques noires à bascule
+   (ui/flap.js), ce qui ne change pas est imprimé sur le ruban. Ni or ni vert ici ; la réputation garde son dessin. */
+:root { --flap-lip: #fff; --flap-rim: #b8ad95; }
 .hud {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   height: calc(var(--hud-h) + var(--safe-t));
-  padding: var(--safe-t) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
-  display: none; align-items: center; gap: 10px;
-  background: rgba(251, 248, 241, 0.97);
+  padding: var(--safe-t) calc(12px + var(--safe-r)) 0 calc(10px + var(--safe-l));
+  display: none; align-items: center; gap: 11px;
+  background: linear-gradient(#fffefa, #f8f4ea);
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 2px 10px rgba(28, 42, 51, 0.08);
+  box-shadow: 0 2px 6px rgba(28, 42, 51, 0.25);
 }
 .in-game .hud { display: flex; }
-.hud-company {
-  display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 42%; flex: none;
-  background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px;
-  padding: 3px 12px 3px 4px;
-}
+/* Place comptée (un navire sélectionné) : la phrase sous la réputation se coupe d'abord, puis les nouvelles et le papier. */
+.hud-company { display: flex; align-items: center; gap: 9px; min-width: min-content; flex: 0 1000 auto; background: none; border: 0; padding: 0; }
 .hud-company .badge-wrap { display: inline-flex; flex: none; }
-.hud-company-text { display: flex; flex-direction: column; min-width: 0; text-align: left; line-height: 1.15; }
-.hud-company-name { font-family: var(--stencil); font-weight: 700; font-size: 15px; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-company-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: none; text-align: left; line-height: 1.15; }
+.hud-company-name { font-family: var(--stencil); font-weight: 700; font-size: 15px; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
+.hud-money { display: flex; align-items: center; gap: 9px; }
+
+/* Plaques. .flap-row : une plaque par signe (somme, date) ; .flap-tile : une plaque large, une information entière. */
+.flap-row, .flap-tile, .speed { background: #0c0e10; box-shadow: 0 1px var(--flap-lip), 0 0 0 1px var(--flap-rim), inset 0 2px 3px #000; border-radius: 4px; }
+.flap-row { display: inline-flex; gap: 1.5px; padding: 2px; }
+.flap { position: relative; display: block; flex: none; width: 14px; height: 23px; overflow: hidden; perspective: 220px; font-weight: 700; font-size: 16px; line-height: 1; color: #f7efdc; transition: width 0.25s ease-in-out; }
+/* Une icône sur le noir : un fin liseré ivoire, sinon les plus foncées (charbon, pétrole, navire) s'y perdent. */
+.flap-ic { filter: drop-shadow(0 0 0.6px #f7efdc) drop-shadow(0 0 0.6px #f7efdc) drop-shadow(0 0 0.6px #f7efdc); }
+.flap > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 2px; white-space: nowrap; backface-visibility: hidden;
+  background: linear-gradient(#474c54, #353a40 49%, #111315 49%, #111315 51%, #292d32 51%, #30343a); box-shadow: inset 0 1px #60666f; }
+.flap > .iv { color: #14171a; background: linear-gradient(#fffdf4, #f3ead3 49%, #a99f86 49%, #a99f86 51%, #e9dfc6 51%, #f4ecd7); box-shadow: inset 0 1px #fff; }
+.flap .bad, .flap > .bad, .flap .now-ar.bad { color: #ff8b78; }
+/* La bascule : la moitié haute de l'ancienne face tombe (fa), la moitié basse de la nouvelle se pose (fb). */
+.flap > .hi { clip-path: inset(0 0 49.5% 0); }
+.flap > .lo { clip-path: inset(49.5% 0 0 0); }
+.flap > .fa { animation: flap-down 0.15s ease-in forwards; }
+.flap > .fb { animation: flap-up 0.17s 0.14s ease-out backwards; }
+.flap.quick > .fa { animation-duration: 0.045s; }
+.flap.quick > .fb { animation-duration: 0.05s; animation-delay: 0.042s; }
+@keyframes flap-down { to { transform: rotateX(-90deg); } }
+@keyframes flap-up { from { transform: rotateX(90deg); } }
+.flap.thin { width: 7px; }
+.flap.new { animation: flap-open 0.25s ease-in-out; }
+.flap.gone { width: 0; }
+@keyframes flap-open { from { width: 0; } }
+.flap-row.small { padding: 1.5px; border-radius: 3px; }
+.flap-row.small .flap { width: 9.5px; height: 15px; font-size: 12.5px; }
+.flap-row.small .flap.thin { width: 5px; }
+.flap-tile { flex: none; height: 36px; padding: 2px; overflow: hidden; transition: width 0.36s ease-in-out; }
+.flap-tile.low { height: 25px; }
+.flap-tile .flap { width: 100%; height: 100%; font-size: 14.5px; }
+.flap-tile.low .flap { font-size: 13.5px; }
+.flap-tile.gone { box-shadow: none; padding: 0; }
+/* La règle qui mesure un contenu (ui/flap.js widthOf) : mêmes classes, jamais visible. */
+.flap-ruler { position: absolute !important; left: 0; top: 0; width: max-content !important; visibility: hidden; pointer-events: none; transition: none; }
+.flap-ruler .flap { width: auto; }
+.flap-ruler .flap > span { position: static; }
+.flap-tile .flap > span { padding: 0 10px; }
+
+html.no-motion :is(.flap, .flap-tile, .pen-tag, .hp-bar i) { transition: none; animation: none; }
+
+/* Les touches crème en relief : 📰 et ☰. */
+.hud-key { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 3px; padding: 0; border: 0; border-radius: 7px; font: inherit; font-size: 19px; line-height: 1; color: var(--ink); cursor: var(--cursor-click);
+  background: linear-gradient(#fffdf6, #efe7d3); box-shadow: inset 0 1px #fff, 0 0 0 1px #b3a78c, 0 4px 0 1px #b3a78c; }
+.hud-key:hover { background: linear-gradient(#fff, #f7f0de); }
+.hud-key:active { transform: translateY(3px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 0 1px #b3a78c, 0 1px 0 1px #b3a78c; }
+.hud-key:focus-visible, .speed button:focus-visible, .hud-pact:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .nm { font-family: var(--stencil); letter-spacing: 0.03em; }
 /* Noms de navires repérés dans une phrase (shipnames.js) : un rien plus grands, le pochoir paraît plus petit que le texte. */
 .nm-text .nm { font-size: 1.06em; }
@@ -164,11 +211,9 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .co { color: var(--co-ink); font-weight: 650; }
 :is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co { color: var(--co-light); }
 .co.mine, :is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co.mine { color: inherit; font-weight: inherit; }
-.hud-cash { font-weight: 800; font-variant-numeric: tabular-nums; }
-.hud-cash.neg { color: var(--bad); }
-/* Sous la trésorerie : ce qui est emprunté (banque et prêts sur cargaison, le détail au survol). */
-.hud-debt { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hud-debt b { color: var(--ink-2); font-weight: 700; }
+/* À côté de la trésorerie : ce qui est emprunté (banque et prêts sur cargaison, le détail au survol). */
+.hud-debt { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.hud-debt[hidden], .hud-context[hidden], .hud-pact[hidden], .hud-paper[hidden] { display: none; }
 /* Variation de confiance ou de vertu : un chiffre qui s'envole au-dessus de la note. */
 .float-delta { position: fixed; z-index: 60; transform: translate(-50%, 0); font-weight: 800; font-size: 13px; pointer-events: none; white-space: nowrap;
   background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; box-shadow: 0 2px 6px rgba(28, 42, 51, 0.18);
@@ -179,7 +224,7 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 /* Réputation (la plus basse de la confiance 🤝 et de la vertu 💚), à côté de la trésorerie : ★ en grand,
    puis une jauge de dix cases par note, un trait doré à son plafond et la variation du mois ; dessous,
    la phrase du milieu sur une ligne (coupée par « … », entière au survol). */
-.hud-rep { display: flex; flex-direction: column; gap: 2px; flex: none; min-width: 0; max-width: 480px; line-height: 1.15; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
+.hud-rep { display: flex; flex-direction: column; gap: 2px; flex: 0 1 370px; min-width: 222px; line-height: 1.15; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
 .hud-rep-top { display: flex; align-items: center; gap: 9px; }
 .hud-rep-main { display: flex; align-items: baseline; gap: 3px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hud-rep-main > span { color: var(--star); font-size: 20px; }
@@ -202,50 +247,49 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-delta.up { color: var(--good); }
 .hud-delta.down { color: var(--bad); }
 .hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 1.3; color: var(--ink-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  width: 0; min-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-quote:empty { display: none; }
 .hud-switch { display: none; color: var(--teal); font-weight: 800; }
 .hud-company.switchable .hud-switch { display: inline; }
-/* Informations du navire sélectionné (d'abord), puis le fil des nouvelles, qui prend le reste de la barre. */
-.hud-context { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
-.hud-context:empty { display: none; }
-.ctx-ship { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; padding: 0 4px; }
-/* La ligne sous le nom est visée par « > span » : shipnames.js enveloppe le nom dans des <span>,
-   et un simple « .ctx-ship span » le ramenait à 11,5 px (choix du propriétaire 2026-12-08 : 16 px, la taille prévue). */
-.ctx-ship b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctx-ship > span { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ctx-btn {
-  flex: none; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1;
-  border: 1px solid var(--line); background: var(--paper-2); border-radius: 8px; padding: 3px 9px; font-size: 11px; color: var(--ink-2);
-}
-.ctx-btn b { font-size: 12.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.ctx-btn:hover:not(:disabled) { border-color: var(--teal); }
-.ctx-btn:disabled { opacity: 0.55; }
-.hud-time { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.hud-date { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; }
-/* La date et, dessous, la promesse aux actionnaires (ui/pact.js paintHudPact) : une pastille qui se remplit comme la jauge
-   de la promesse, teintée comme sa carte (en bonne voie, à la limite, en retard). */
-.hud-when { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; line-height: 1.1; }
-.hud-pact { --pc: var(--good); --pf: #cfe7d7; display: inline-flex; align-items: stretch; padding: 0; overflow: hidden; font: inherit;
-  font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums;
-  border: 1px solid var(--pc); border-radius: 999px; background: var(--paper); cursor: var(--cursor-click); }
-.hud-pact .hp-what { padding: 1px 8px; }
-.hud-pact .hp-what.t0 { background: #dbe9ef; color: var(--navy); }
-.hud-pact .hp-what.t1 { background: #4f7894; color: #fff; }
-.hud-pact .hp-what.t2 { background: var(--ink); color: #f5c26b; }
-.hud-pact .hp-pace { padding: 1px 9px; background: linear-gradient(90deg, var(--pf) var(--p, 0%), var(--paper) var(--p, 0%)); }
-.hud-pact.short { --pc: var(--warn); --pf: #f6dfb2; }
-.hud-pact.broken { --pc: var(--bad); --pf: #f2cdc8; }
-.hud-pact:hover { box-shadow: 0 0 0 1px var(--pc); }
-.hud-pact[hidden] { display: none; }
-.speed { display: flex; background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
-.speed button {
-  border: 0; background: transparent; color: var(--ink-2); font-size: 11px; letter-spacing: -2px;
-  min-width: 38px; height: 32px; border-radius: 999px; padding: 0 8px;
-}
-.speed button.active { background: var(--navy); color: #fff; font-weight: 800; }
-/* Vitesse par défaut (double-clic) : contour rouge sombre, que cette vitesse tourne ou non. */
-.speed button.default { box-shadow: inset 0 0 0 2px #8e1c1c; }
+/* Le navire sélectionné (ui/ribbon.js) : une plaque à deux lignes, la charnière entre les deux. */
+.hud-context { flex: none; height: 44px; padding: 2px; border-radius: 4px; overflow: hidden; background: #0c0e10; box-shadow: 0 1px var(--flap-lip), 0 0 0 1px var(--flap-rim), inset 0 2px 3px #000; }
+.hud-context .flap { width: 100%; height: 100%; font-size: 11.5px; font-weight: 600; }
+.hud-context .flap > span { padding: 0 10px; gap: 14px; justify-content: flex-start; }
+.ctx-ship { display: flex; flex-direction: column; flex: 1; gap: 3px; line-height: 16px; }
+.ctx-ship > span:first-child { display: flex; justify-content: space-between; gap: 14px; }
+.ctx-ship b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.03em; }
+.ctx-ship .flag { width: 15px; height: 10px; }
+.ctx-fuel { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* La promesse, la date et les touches du temps. */
+.hud-time { flex: none; display: flex; align-items: center; gap: 11px; margin-left: auto; }
+.hud-date { display: flex; gap: 4px; }
+.hud-date .flap { width: 18px; height: 36px; font: 700 22px/1 var(--stencil); }
+/* La promesse aux actionnaires (ui/pact.js paintHudPact) : son cadre à elle. Le trait : vert en bonne voie, orange à la limite, rouge en retard. */
+.hud-pact { --pc: #4fae6a; position: relative; flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; height: 42px; padding: 0 10px 5px; border: 0; border-radius: 4px; font: inherit; font-size: 11.5px; font-weight: 600; line-height: 15px; color: #f7efdc; white-space: nowrap; cursor: var(--cursor-click);
+  background: linear-gradient(#41464e, #33383e 49%, #111315 49%, #111315 51%, #2a2e33 51%, #30343a); box-shadow: 0 1px var(--flap-lip), 0 0 0 1px var(--flap-rim), inset 0 0 0 2px #0c0e10; }
+.hud-pact.short { --pc: #e2a23a; }
+.hud-pact.broken { --pc: #e0584b; }
+.hud-pact:hover { filter: brightness(1.15); }
+.hp-pace { display: flex; align-items: center; gap: 5px; }
+.hp-tier { margin-left: auto; padding-left: 8px; opacity: 0.75; }
+/* Ses chiffres basculent dans le cadre même : pas de fenêtre autour d'eux. */
+.hud-pact .flap-row { padding: 0; gap: 0; background: none; box-shadow: none; }
+.hud-pact .flap-row.small .flap { font-size: 14px; }
+.hud-pact .flap > span { background: none; box-shadow: none; }
+.hp-bar { position: absolute; left: 4px; right: 4px; bottom: 3.5px; height: 3px; background: #101315; }
+.hp-bar i { display: block; height: 100%; background: var(--pc); transition: width 0.3s; }
+/* Les touches du temps (ui/timekeys.js), en haut et sous les films : celle qui tourne montre sa face ivoire. */
+.speed { display: flex; gap: 2px; padding: 2px; }
+.speed button { position: relative; display: block; padding: 0; border: 0; background: none; cursor: var(--cursor-click); }
+.speed .flap { width: 48px; height: 38px; }
+.speed button:hover .flap > span:not(.iv) { filter: brightness(1.25); }
+.speed button:active .flap { top: 1px; }
+/* Vitesse par défaut (double-clic), celle de la barre d'espace : un cadre rouge, que cette vitesse tourne ou non. */
+.speed button.default::after { content: ''; position: absolute; inset: 0; border: 2px solid #b8322a; border-radius: 3px; pointer-events: none; }
+.tk-go, .tk-stop { display: inline-flex; gap: 1px; }
+.tk-go i { width: 0; height: 0; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: currentColor; }
+.tk-stop { gap: 4px; }
+.tk-stop i { width: 5px; height: 15px; background: currentColor; }
 .icon-btn {
   border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
   width: 36px; height: 36px; border-radius: 9px; font-size: 16px; flex: none;
@@ -343,54 +387,44 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 }
 
 /* ---------- « En ce moment », dans la barre du haut (ui/worldnow.js) ----------
-   Un creux de papier après la réputation : l'étiquette 📰 (le journal), puis une pastille immobile par chose en vigueur
-   (canal fermé, grève, crise, glaces, événement du monde). Il épouse son contenu : le quart droit de la barre reste
-   libre (le jeu en ligne). */
-.hud-news { flex: 0 1 auto; min-width: 0; height: 38px; display: flex; align-items: stretch; position: relative; overflow: hidden;
-  background: #efe8d7; border: 1px solid var(--line); border-radius: 9px; cursor: var(--cursor-click);
-  box-shadow: inset 0 1px 3px rgba(28, 42, 51, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.6); }
-.hud-news[hidden] { display: none; }
-.hud-news-tag { position: relative; flex: none; display: flex; align-items: center; padding: 0 10px 0 9px; font-size: 19px; line-height: 1;
-  background: var(--navy); border-right: 1px solid #13283c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
-/* Une nouvelle paraît dans le journal : l'étiquette luit un instant, en sarcelle comme le losange « nouveau ». */
+   La touche 📰 (le journal), une plaque par chose en vigueur (canal fermé, grève, crise, glaces, événement du monde), puis le
+   papier de la plume. Le tout prend la place que les autres laissent. */
+.hud-news { flex: 1 1 560px; min-width: 0; height: 60px; display: flex; align-items: center; gap: 11px; }
+.hud-news-tag { width: 44px; font-size: 21px; }
+/* Une nouvelle paraît dans le journal : la touche luit un instant, en sarcelle comme le losange « nouveau ». */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
-@keyframes news-glint { 0% { background: #1b9aa3; } 100% { background: var(--navy); } }
+@keyframes news-glint { 0% { background-color: #1b9aa3; background-image: none; } 100% { background-color: #efe7d3; background-image: none; } }
 html.no-motion .hud-news-tag.glint { animation: none; }
-.now-row { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; padding: 0 7px 0 6px;
-  border: 0; background: none; font: inherit; color: inherit; cursor: inherit; text-align: left; }
-.now-row:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
-/* Une pastille : une petite plaque de papier, bord gauche rouge quand elle touche vos navires (sinon neutre). */
-.now-chip { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px;
-  white-space: nowrap; background: linear-gradient(#fdfaf3, #f3ecdc); border: 1px solid var(--line-2); border-left: 4px solid var(--line-2);
-  border-radius: 7px; font-size: 14.5px; font-weight: 700; color: var(--ink);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85) inset, 0 1px 2px rgba(28, 42, 51, 0.2); }
-.now-chip.hurts { border-left-color: var(--bad); }
-.now-chip.in { animation: now-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
-@keyframes now-in { 0% { transform: translateY(-120%); opacity: 0; } 100% { transform: none; opacity: 1; } }
-html.no-motion .now-chip.in { animation: none; }
-.now-ic { font-size: 17px; line-height: 1; }
-.now-sep { color: var(--line-2); font-weight: 400; }
-/* Flèches : vert = ça vous rapporte, rouge = ça vous coûte (règle de la maison) ; à l'encre quand ça dépend de vous. */
-.now-ar { font-size: 11px; margin-left: -2px; }
+.now-row { flex: none; max-width: 100%; display: flex; align-items: center; gap: 9px; padding: 1px 1px 2px; cursor: var(--cursor-click); }
+.now-row:empty { display: none; }
+.hud-news.pen .now-row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 25px); gap: 4px 9px; align-content: center; }
+.flap .now-ar { font-size: 0.88em; margin: 0 -1px 0 -2px; }
+/* Flèches (aussi celles de l'ordre des mers) : vert = ça vous rapporte, rouge = ça vous coûte ; à l'encre quand ça dépend de vous. */
 .now-ar.good { color: var(--good); }
 .now-ar.bad { color: var(--bad); }
 .now-ar.ink { color: var(--ink-2); }
-.now-days { font-weight: 800; font-size: 13.5px; color: var(--teal); font-variant-numeric: tabular-nums; }
-/* Vos navires touchés : à l'encre rouge, sans pastille (une pastille rouge se lirait comme des non-lus). */
-.now-ships { display: inline-flex; align-items: center; gap: 3px; padding-left: 7px; margin-left: 1px; border-left: 1px solid var(--line-2);
-  color: var(--bad); font-size: 14px; font-weight: 800; }
-.now-ships .now-ic { font-size: 16px; }
-/* Pastille de moins de trois jours : le losange sarcelle (choix du propriétaire, ni rouge ni l'or de l'étoile). */
-.now-new { position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; background: var(--teal); transform: rotate(45deg);
-  border-radius: 1px; box-shadow: 0 0 0 2px #efe8d7; }
-.now-calm { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px 0 4px; font-size: 14.5px; font-weight: 600; font-style: italic; color: var(--muted); }
-.now-calm .now-ic { font-style: normal; }
-/* Trop serré (un navire sélectionné prend la place) : les mots tombent, la bulle garde tout. */
-.hud-news.tight .now-lb, .hud-news.tight .now-sep { display: none; }
+/* Nouvelle de moins de trois jours : le losange sarcelle (choix du propriétaire, ni rouge ni l'or de l'étoile). */
+.now-new { flex: none; width: 8px; height: 8px; margin-right: 1px; background: #4fb9bf; transform: rotate(45deg); border-radius: 1px; }
+
+/* La plume et son papier (ui/hudpen.js) : une fenêtre sur le rouleau, la fente devant la plume, les plaques qui viennent vers elle. */
+.hud-paper { --rail: 0px; position: relative; flex: 1 1 0; min-width: 0; height: 54px; border-radius: 4px; overflow: hidden; background: #fdf9ec; box-shadow: 0 0 0 1.5px #0c0e10, 0 1px 0 2px var(--flap-lip), 0 0 0 2.5px var(--flap-rim); }
+.pen-sheet, .pen-hand { position: absolute; left: 0; top: 0; pointer-events: none; }
+.pen-hand { left: calc(var(--rail) - 20px); }
+.hud-paper::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 5px 6px -3px rgba(0, 0, 0, 0.45), inset 8px 0 8px -6px rgba(0, 0, 0, 0.4), inset -8px 0 8px -6px rgba(0, 0, 0, 0.4); }
+.pen-slot { position: absolute; left: calc(var(--rail) + 1.6px); top: 12.4px; width: 2.6px; height: 38px; background: #0c0e10; border-left: 0.7px solid #6a7078; pointer-events: none; }
+.pen-ahead { position: absolute; left: calc(var(--rail) + 4.5px); right: 0; top: 0; bottom: 0; overflow: hidden; }
+.pen-tag { position: absolute; left: 0; top: 0; height: 12.2px; padding: 1px; border-radius: 2.5px; overflow: hidden; background: #0c0e10; will-change: transform; transition: width 0.3s ease-in-out, top 0.3s ease-in-out; }
+.pen-tag.pen-news { transition: top 0.3s ease-in-out; }
+.pen-tag.gone { padding: 0; }
+.pen-tag.leaving { z-index: 1; }
+.pen-tag .flap { width: 100%; height: 100%; font-size: 11.2px; }
+.pen-tag .flap > span { justify-content: flex-start; gap: 3px; padding: 0 5px 0 4px; }
+/* Sous la plume : le texte commence après elle. */
+.pen-tag.pen-news .flap > span, .pen-tag.near .flap > .iv { padding-left: 25px; }
 @media (max-width: 600px) { .hud-news { display: none; } }
 /* Du nouveau dans le journal depuis sa dernière ouverture : le losange sarcelle sur le 📰. */
 .news-new { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; background: var(--teal); transform: rotate(45deg);
-  border-radius: 1px; box-shadow: 0 0 0 2px var(--paper); }
+  border-radius: 1px; box-shadow: 0 0 0 2px #fffdf6; }
 .news-new[hidden] { display: none; }
 
 /* ---------- Le journal : « Le Perroquet bourré » (ui/newspaper.js) ----------
@@ -1969,7 +2003,7 @@ html.no-motion .slot .input.refused { animation: none; }
 /* ---------- Petits écrans ---------- */
 @media (max-height: 460px) {
   :root { --hud-h: 46px; }
-  .speed button { min-width: 32px; height: 30px; padding: 0 6px; }
+  .speed .flap { width: 34px; height: 30px; }
   .panel-body { padding: 10px 12px 20px; }
   .ship-stats { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
   .stat { padding: 4px 8px; }
@@ -1980,9 +2014,6 @@ html.no-motion .slot .input.refused { animation: none; }
   .ship-sheet-top .radar { width: min(100%, 330px); height: auto; }
 }
 @media (max-width: 900px) {
-  .hud-date { font-size: 12px; }
-  .ctx-btn { padding: 2px 7px; }
-  .ctx-btn span { display: none; }
 }
 @media (max-width: 700px) {
   .panel { width: calc(calc(100 * var(--vw)) - var(--rail-w)); }
@@ -2007,14 +2038,13 @@ html.no-motion .slot .input.refused { animation: none; }
   .hud-company .badge-wrap { grid-row: 1 / span 2; }
   .hud-company .badge-wrap svg { width: 32px; height: 32px; }
   .hud-company-name { display: none; }
-  .hud-cash { white-space: nowrap; font-size: 13.5px; }
   .hud-rep { grid-column: 2; flex-direction: row; gap: 5px; padding-left: 0; border-left: 0; }
   .hud-rep-main, .hud-rep-sub { font-size: 10.5px; }
   .hud-switch { grid-row: 1 / span 2; grid-column: 3; }
   .hud-time { gap: 5px; }
-  .hud-date { white-space: normal; max-width: 54px; font-size: 10.5px; line-height: 1.1; text-align: right; }
-  .speed button { min-width: 24px; padding: 0 2px; height: 30px; }
-  .hud-menu, .hud-music { width: 32px; height: 32px; }
+  .hud-date { display: none; }
+  .speed .flap { width: 26px; height: 30px; }
+  .hud-menu { width: 32px; height: 32px; }
   .ship-sheet-top { flex-direction: column; }
 }
 @media (max-width: 380px) {
@@ -2264,6 +2294,12 @@ body.first:not(.o-victory) .rail .vic-rail,
 body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
 body.first:not(.o-port) #hud-context, body.first:not(.o-rivals) .standings, body.first:not(.o-opps) .opps,
 body.first:not(.o-office) #hud-pact { display: none !important; }
+/* Une zone de la barre du haut qui s'ouvre se déroule de gauche à droite (choix du propriétaire, 2026-12-24 : rien ne paraît d'un coup). */
+body.first :is(#hud-news, .hud-rep-main, #hud-virtue, #hud-quote) { animation: hud-draw 0.6s ease-in-out; }
+body.first :is(#hud-rep, #hud-pact) { animation: hud-push 0.6s ease-in-out; }
+html.no-motion body.first :is(#hud-news, .hud-rep-main, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
+@keyframes hud-draw { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px); } }
+@keyframes hud-push { from { max-width: 0; min-width: 0; padding-left: 0; overflow: hidden; } to { max-width: 400px; overflow: hidden; } }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
 body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
 body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
@@ -2958,6 +2994,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
   pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.12s;
 }
 .game-tip.show { opacity: 1; visibility: visible; }
+/* La touche du clavier, après le texte (data-tip-key). */
+.game-tip kbd { display: inline-block; margin-left: 4px; padding: 1px 13px; border-radius: 4px; background: #f6efdb; color: #17324a; box-shadow: 0 2px #a99e84; font: inherit; font-weight: 700; font-size: 13px; }
 /* Survol d'un port souligné sur la carte (ui/portmarks.js) : une étiquette par état, empilées, sans fond de bulle. */
 .port-tip {
   background: none; box-shadow: none; padding: 0; white-space: nowrap; max-width: none;

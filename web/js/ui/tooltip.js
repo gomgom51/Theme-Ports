@@ -5,6 +5,7 @@
 // puis remis à la sortie, déjà traduit : la traduction anglaise n'est pas refaite.
 
 import { localRect, viewport } from './scale.js';
+import { tr } from '../i18n.js';
 
 const DELAY = 200; // ms avant d'afficher au survol
 const LONG_PRESS = 450; // ms d'appui pour l'afficher au doigt
@@ -40,6 +41,8 @@ function take(el) {
 function place(el) {
   const b = bubble();
   b.textContent = held;
+  // La touche du clavier qui fait la même chose (data-tip-key), dessinée après le texte ; jamais au doigt, il n'y a pas de clavier.
+  if (el.dataset.tipKey && !press) { const k = document.createElement('kbd'); k.textContent = tr(el.dataset.tipKey); b.append(' ', k); }
   b.classList.add('show');
   const r = localRect(el); // en px de l'interface (zoom de ui/scale.js)
   const { w: W, h: H } = viewport();

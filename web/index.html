@@ -24,8 +24,8 @@
       <span id="hud-company-logo" class="badge-wrap"></span>
       <span class="hud-company-text">
         <span id="hud-company-name" class="hud-company-name"></span>
-        <span id="hud-cash" class="hud-cash"></span>
-        <span id="hud-debt" class="hud-debt" hidden></span>
+        <!-- Ce qui change est sur des plaques noires (ui/flap.js), ce qui ne change pas est imprimé : ui/ribbon.js. -->
+        <span class="hud-money"><span id="hud-cash" class="flap-row" role="img" data-no-tr></span><span id="hud-debt" class="hud-debt" hidden>emprunté <span id="hud-owed" class="flap-row small" role="img" data-no-tr></span></span></span>
       </span>
       <span id="hud-rep" class="hud-rep" role="button" tabindex="0" data-guide="rep">
         <span class="hud-rep-top">
@@ -36,23 +36,23 @@
       </span>
       <span class="hud-switch" aria-hidden="true">⇄</span>
     </button>
-    <div id="hud-context" class="hud-context" aria-live="polite"></div>
-    <!-- « En ce moment » (ui/worldnow.js) : ce qui est en vigueur dans le monde, en pastilles immobiles ; clic : le journal. -->
-    <div id="hud-news" class="hud-news" role="status" hidden></div>
+    <!-- Le navire sélectionné, sur une plaque qui se déroule (ui/ribbon.js). -->
+    <div id="hud-context" class="hud-context" data-no-tr data-no-name hidden></div>
+    <!-- La touche 📰 du journal et ce qui est en vigueur dans le monde (ui/worldnow.js), puis le papier de la plume (ui/hudpen.js). -->
+    <div id="hud-news" class="hud-news"></div>
     <div class="hud-time">
-      <div class="hud-when">
-        <span id="hud-date" class="hud-date"></span>
-        <!-- La promesse aux actionnaires, toute l'année, sous la date (ui/pact.js paintHudPact) ; clic : Bureau → Actionnaires. -->
-        <button id="hud-pact" type="button" class="hud-pact" hidden></button>
-      </div>
+      <!-- La promesse aux actionnaires, toute l'année (ui/pact.js paintHudPact) ; clic : Bureau → Actionnaires. -->
+      <button id="hud-pact" type="button" class="hud-pact" hidden></button>
+      <span id="hud-date" class="hud-date" role="img" data-no-tr></span>
+      <!-- Les touches du temps : ui/timekeys.js. -->
       <div class="speed" role="group" aria-label="Vitesse du temps">
-        <button type="button" data-speed="0" title="Pause (Espace)" aria-label="Pause">❚❚</button>
-        <button type="button" data-speed="1" title="Vitesse 1 (touche 1) · double-clic : par défaut" aria-label="Vitesse 1">▶</button>
-        <button type="button" data-speed="2" title="Vitesse 2 (touche 2) · double-clic : par défaut" aria-label="Vitesse 2">▶▶</button>
-        <button type="button" data-speed="3" title="Vitesse 3 (touche 3) · double-clic : par défaut" aria-label="Vitesse 3">▶▶▶</button>
+        <button type="button" data-speed="0" aria-label="Pause"><span class="flap"></span></button>
+        <button type="button" data-speed="1" title="Vitesse 1 (touche 1) · double-clic : par défaut" aria-label="Vitesse 1"><span class="flap"></span></button>
+        <button type="button" data-speed="2" title="Vitesse 2 (touche 2) · double-clic : par défaut" aria-label="Vitesse 2"><span class="flap"></span></button>
+        <button type="button" data-speed="3" title="Vitesse 3 (touche 3) · double-clic : par défaut" aria-label="Vitesse 3"><span class="flap"></span></button>
       </div>
     </div>
-    <button id="hud-menu" class="icon-btn hud-menu" type="button" title="Menu" aria-label="Menu">☰</button>
+    <button id="hud-menu" class="hud-key hud-menu" type="button" title="Menu" aria-label="Menu">☰</button>
   </header>
 
   <!-- Le panneau de commande (ui/rail.js, dessins dans ui/railart.js). Le journal s'ouvre par le 📰 de la barre du haut. -->

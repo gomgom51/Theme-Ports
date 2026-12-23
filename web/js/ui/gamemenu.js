@@ -21,6 +21,7 @@ import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
+import { penOn, setPenOn } from './hudpen.js';
 import { saleReceiptOn, setSaleReceiptOn } from './salereceipt.js';
 import { parcelPayOn, setParcelPayOn } from './parcelpay.js';
 
@@ -140,6 +141,7 @@ function panes(app, act) {
       // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
+      choice('Plume et papier en haut', YES_NO, penOn, setPenOn), // la trésorerie à l'encre et ce qui vient (ui/hudpen.js)
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
       // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, une étiquette au bout du
       // nom du port (ui/map.js), quelle que soit la vue.

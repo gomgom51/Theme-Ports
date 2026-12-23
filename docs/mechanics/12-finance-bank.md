@@ -31,7 +31,7 @@ netCash  = cash − debt − cargoLoans            (takeovers are paid from this
 
 Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
 and the rate in four tiles (`moneyTab` in `ui/panels.js`), so they
-add up with the top bar, whose « emprunté » line under the cash is bank debt + cargo loans (`updateHud` in `main.js`).
+add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`).
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
@@ -290,12 +290,12 @@ master): the promises are shares of the company's own assets, or reputation poin
   March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
   environ 39 k$ par mois »). The same line stays in the important notifications all year (`ui/alerts.js`: information
   while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
-  set aside from March for a money promise. And a pill under the date in the top bar (`paintHudPact` in `ui/pact.js`,
+  set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
-  date is to know: what did i chose? and how far from it I am »): on the left the kind and tier in the tier's colours
-  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 5,27 M$ »), filled
-  green, amber or red like the card; while a meeting waits, « 💼 Promesse à choisir » in red; a click opens Office →
-  Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
+  date is to know: what did i chose? and how far from it I am »; 2026-12-23: « Profit promise should have his own
+  encapsualtion »): the kind (« Promesse de bénéfice ») and the tier in its colours, where the promise stands on black
+  tiles against its printed goal (« 2,62 M$ sur 5,27 M$ »), over a thin bar green, amber or red like the card; while a
+  meeting waits, the box turns over to « Promesse à choisir » in red; a click opens Office → Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.
   *The ship a broken promise would cost* (rule 1: said before the decision, with the way out). `missText(state, c)`, the
