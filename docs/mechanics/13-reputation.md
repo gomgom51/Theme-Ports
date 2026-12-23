@@ -140,7 +140,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Rewritten papers traced (IMO number) | −10 (`PAPERS.virtue`) | shady.checkPapers |
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |
-| Bribe success / failure | −2 / −5 more | shady.resolveCase |
+| Bribe success / failure | −2 / −5 more | `BRIBE.virtue`, shady.resolveCase |
 | Certificate of convenience bought (fake yard survey, embargoed port) | −3 (`SURVEY.fake.virtue`), also `onDirty` | actions.survey |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |

@@ -21,6 +21,7 @@ import { h, money, pct, pctOf, oddsText, date, dec, numMax1 } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
+import { canBribe } from '../sim/bribe.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
@@ -207,7 +208,8 @@ export function computeAlerts(state, ctx, companyId) {
   for (const c of state.cases || []) {
     if (c.company !== companyId) continue;
     const s = state.ships.find((x) => x.id === c.shipId);
-    add('urgent', '🤫', `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
+    add('urgent', '🤫', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
+      : `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} et n'attend que l'amende. Sans réponse le ${date(c.until, true)}, elle est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
   }
   for (const s of shipsOf(state, companyId)) {
     if (!s.seized) continue;

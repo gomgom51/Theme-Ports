@@ -28,7 +28,7 @@
 import { shadowHome } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
-import { EMBARGOED, SHADY_PORTS, ENFORCING, gangName } from '../data/sanctions.js';
+import { ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
@@ -44,7 +44,8 @@ import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
 import { tipK } from './plots.js';
-import { starAt, onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
+import { darkPort, darkPorts, starAt } from './gangstars.js';
+import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -109,9 +110,7 @@ export const VIP = { detect: 2, detectMin: 0.2, heldDays: 3, vendettaDays: 365, 
 export const DARK_IDS = Object.keys(DARK_KINDS);
 
 // ---------- Gangs et tableau ----------
-export const darkPort = (port) => !!EMBARGOED[PORTS[port]?.flag] && SHADY_PORTS.includes(port); // les gangs restent quand un embargo est levé
-let darkList = null; // les ports noirs : tout port d'un pays sous embargo (réseau de l'ombre, 2026-12-09) ; lus à la demande (modules croisés)
-export const darkPorts = () => (darkList ??= PORT_IDS.filter(darkPort));
+export { darkPort, darkPorts }; // (sim/gangstars.js)
 // Navire capable : cales de marchandises diverses ou conteneurs, vides.
 // Transpondeur scellé (navires de 2030 et après, sim/tech.js) : jamais d'affaires noires.
 export const darkCapable = (ship) => !sealedTransponder(ship) && SHIP_TYPES[ship.type].holds.some((h) => h === 'divers' || h === 'conteneurs');

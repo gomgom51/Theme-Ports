@@ -184,6 +184,7 @@ What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `or
 |---|---|---|---|---|---|
 | Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
 | Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
+| Chance of a customs bribe | +15 points | 0 | −20 points | `BRIBE.order` (`sim/bribe.js`, [11](11-grey-black-trade.md)); above 75 the officers who know you are replaced | the day you answer |
 | Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
 | Pirate attacks | × 2 | × 1 | × 1 | `piracyRisk(…, ok)`, `piracyHour`; under 40 and 25 dormant zones wake (`zoneOn`, [09](09-sea-risks.md)) | departure day |
 | Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
@@ -349,7 +350,7 @@ window and the toast.
 | Measure | Effect | Where |
 |---|---|---|
 | Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere, and immobilised for a serious defect too, not only a 🏛 one (owner's pick 2026-12-19) | `inspectK`, `holdSerious` in `sim/incidents.js` |
-| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
+| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries; a customs bribe loses 15 points of chance (`BRIBE.hunt`) | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
 | Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
 
 AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the

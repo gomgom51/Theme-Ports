@@ -1,6 +1,6 @@
 # 11 · Grey and black trade, gangs, blacklist
 
-Files: `sim/shady.js` (embargo, parcels, customs), `sim/dark.js` (gangs, dark jobs, seizures,
+Files: `sim/shady.js` (embargo, parcels, customs), `sim/bribe.js` (the customs bribe), `sim/gangstars.js` (gang cities, a company's star), `sim/dark.js` (gangs, dark jobs, seizures,
 aftermath, charity), `sim/mafia.js` (stars, contacts, favours, the partnership), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
 `sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
@@ -115,7 +115,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The "Propositions discrètes" heading of the
   Contracts tab (`offersSection`) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
-  `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with
+  `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
   raises it to ≥ 0.8. The player sees `concealFactor` as a 5-step scale (`concealLevel`, steps 0.3 / 0.5 /
   0.7 / 1.0: voyant … insoupçonnable) with its sources (hull, hiding places, crew, smuggling rank) on every
@@ -127,12 +127,32 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   (« Le couteau dans le bureau » until 2026-12-20) is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
   a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
-    (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
-    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more). The answer
+    (`canBribe`: corruption above `BRIBE.from` 0.15, and nobody there refused you within the year) a human chooses: pay, or
+    **bribe** (below). The answer
     is due by the end of the hold (`case.until`, shown in the window and on the alert; « Décider plus tard » closes the
     window); the days already waited count toward the hold. With no answer, `caseDue` (`game.portHour`) takes the fine
     that day and closes the case (until v0.061 the ship left free after 60 days and the fine never came; owner,
     2026-12-22: « there's a need to fix this »).
+  - **The bribe** (`sim/bribe.js`, every number in `BRIBE`; owner's pick 2026-12-23): three envelopes, odds worked out at the
+    moment you answer, always written on the envelope.
+    - Odds = the country (`corruption`, 0 to 85 %) + the order of the seas (+15 points at 0, 0 at 60, −20 at 100) − 15 points
+      during a « Chasse aux trafics » (from its announcement) + 10 points per star with that city's gang (`starAt`, in
+      the leaf module `sim/gangstars.js`), kept between 5 and 90 %.
+    - Envelope: thin 20 % of the fine, −10 points; usual 35 %; fat 65 %, +20 points. An envelope that costs more for
+      no better odds is greyed (« Rien de plus à gagner »).
+    - Accepted: virtue −2, out in 12 h. An officer knows you for `days` 365: at that port customs find your parcels and dark
+      cargo half as often (`officerK` in `detectionChance`), and the price is × 1.25 per arrangement already made. Each new
+      arrangement starts the year again; once the year is over the price starts from the beginning.
+    - Refused: fine × 1.5, days × 1.5, virtue −5 on top of the seizure's −15, and nobody there takes your money for a year:
+      a parcel found in that port is then fined at once, as in a strict port.
+    - Order of the seas above `lostAt` 75: the officers who knew you are replaced (a note says so) and none can be won. A ship
+      already sailing there keeps the halved search until it arrives (`ship.officer`, rule 1).
+    - Saved in `company.customs[port]`: `{until, n}` or `{until, no: true}`; `bribeDaily` clears what is over.
+    - On screen: the window (`openCase`, ui/shady.js) gives the odds, the reasons (exact points on hover) and what a yes and
+      a no change; the port page and the risk lines of a parcel or dark job say when an officer knows you or refused you.
+    - Expert players bribe when the best envelope costs less on average than the fine (`bestBribe`, `brains/base.js`); the
+      reputation expert never does. Rival companies have no choice window: they are fined.
+    - NOT balance-tested: the numbers are first guesses.
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
     a mission for the gang of the origin port if it is a dark port (`onMission(…, 'parcel')`, Mafia stars below), possible
     aftermath news (70 % if not "nothing"). Found, a parcel from a dark port erases one mission there (`loseMission`).
@@ -525,6 +545,8 @@ above say how the code does it). Keep them up to date with the code like the res
   the list, « Ennemi public numéro un », owner's pick 2026-12-20: « make it 40% and this perk will raise it to 60% »; 10 % at ✮1 to 7 % at ✮4 since 2026-12-19, +15 points before), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
+- Customs bribe (2026-12-23): « The bribe is a very one shot option, that doesnt take into account the environement, does
+  it? » → picked « Yes, with an officer who remembers »: place, moment, size of the envelope, and a year of memory either way.
 - Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
   balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
   which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,

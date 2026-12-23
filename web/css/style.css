@@ -3102,6 +3102,19 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .storm-pill { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1.5px solid currentColor; background: rgba(251, 248, 241, 0.92); font-weight: 700; font-size: 13px; }
 .storm-pill.f-hi { color: rgb(214, 58, 50); }
 .storm-pill.f-mid { color: rgb(200, 108, 14); }
+.dialog.bribe { width: min(700px, 92vw); max-width: none; }
+.bribe-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.bribe-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
+.bribe-opt:hover:not(:disabled), .bribe-opt:focus-visible { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 30%, transparent); }
+.bribe-opt:disabled { opacity: .5; cursor: default; }
+.bribe-pic { height: 38px; display: flex; align-items: center; font-size: 22px; }
+.bribe-opt.habituelle .bribe-pic { font-size: 28px; }
+.bribe-opt.epaisse .bribe-pic { font-size: 36px; }
+.bribe-name { font-size: 14px; color: var(--muted); }
+.bribe-cost { font-size: 19px; }
+.bribe-odds { font-weight: 700; font-size: 14.5px; }
+.bribe-after { margin-top: 12px; }
+.bribe-after p { margin: 5px 0; }
 .hur-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .hur-opt { background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .hur-opt h3 { margin: 0 0 6px; }
