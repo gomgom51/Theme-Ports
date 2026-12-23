@@ -23,20 +23,22 @@ const santaDays = (d = new Date()) => d.getMonth() === 11 && d.getDate() >= SANT
 // Son plan de vol : des points à l'intérieur des terres et les étapes de l'un à l'autre, sans traverser de mer (sauf trois
 // détroits : Gibraltar, le Bosphore et Béring).
 const STOPS = {
-  ala: [-153, 64], yuk: [-134, 62], yel: [-114, 61], edm: [-113, 53], win: [-98, 51.5], que: [-73, 50], den: [-106, 40], chi: [-91, 41], atl: [-84, 34.5], dal: [-98, 33], mex: [-102, 22],
+  ala: [-153, 64], yuk: [-134, 62], yel: [-114, 61], edm: [-113, 53], win: [-98, 51.5], lab: [-73, 50], den: [-106, 40], chi: [-91, 41], atl: [-84, 34.5], dal: [-98, 33], mex: [-102, 22],
   bog: [-72, 4.5], man: [-61, -4], lim: [-74, -11], bra: [-48, -13], paz: [-64, -18], sao: [-51, -21.5], bue: [-62, -33], pat: [-69, -45],
   mad: [-4, 40.3], par: [2.5, 47], mun: [11, 49], war: [21, 52], buc: [25.5, 45.5], kie: [32, 50], mos: [39, 56], sib: [60, 57], nov: [82, 56], kra: [97, 60], yak: [126, 63], mag: [150, 65], cho: [172, 67],
   ist: [28, 41.8], ank: [34, 39.3], bag: [43.5, 34], teh: [56, 34], riy: [45, 24], tas: [66, 41], alm: [77, 45], ula: [104, 47.5], har: [125, 47], bei: [113, 40], xia: [106, 34], kun: [102, 26], ban: [102, 17], ben: [85, 25], del: [76, 28], nag: [78, 19],
   fez: [-5, 32.5], tam: [4, 24], bam: [-6, 14], kan: [8, 11.5], tri: [17, 27], cha: [18, 14], cai: [27, 27], kha: [30, 15], add: [39, 8.5], nai: [36, -2], kis: [22, -2], lub: [27, -11], ang: [17, -12], zim: [28, -20], nam: [19, -22], joh: [26, -28],
   per: [120, -29], ali: [133, -24], dar: [132, -16], bri: [147, -25], syd: [146, -33],
 };
-const LEGS = 'ala-yuk yuk-yel yuk-edm yel-edm yel-win edm-win edm-den win-que win-chi que-chi chi-den chi-atl den-dal dal-atl dal-mex den-mex '
-  + 'bog-man bog-lim man-lim man-bra man-paz lim-paz paz-sao paz-bue bra-sao sao-bue bue-pat '
-  + 'mad-par par-mun mun-war mun-buc war-kie war-mos buc-kie kie-mos mos-sib sib-nov nov-kra kra-yak yak-mag mag-cho cho-ala nov-alm sib-tas kra-ula ula-har har-yak ula-alm ula-bei har-bei bei-xia xia-ula xia-kun kun-ban kun-ben ben-del ben-nag nag-del del-tas tas-alm tas-teh teh-bag teh-del bag-ank bag-riy ank-ist ist-buc '
-  + 'mad-fez fez-tam fez-bam tam-kan tam-tri bam-kan kan-cha cha-tri tri-cai cai-kha cha-kha kha-add add-nai nai-kis kis-ang kis-lub nai-lub lub-zim lub-ang ang-nam zim-joh zim-nam nam-joh cha-kis cai-bag '
-  + 'per-ali per-syd ali-dar ali-bri ali-syd dar-bri bri-syd';
+const LEGS = [ // par continent
+  'ala-yuk yuk-yel yuk-edm yel-edm yel-win edm-win edm-den win-lab win-chi lab-chi chi-den chi-atl den-dal dal-atl dal-mex den-mex',
+  'bog-man bog-lim man-lim man-bra man-paz lim-paz paz-sao paz-bue bra-sao sao-bue bue-pat',
+  'mad-par par-mun mun-war mun-buc war-kie war-mos buc-kie kie-mos mos-sib sib-nov nov-kra kra-yak yak-mag mag-cho cho-ala nov-alm sib-tas kra-ula ula-har har-yak ula-alm ula-bei har-bei bei-xia xia-ula xia-kun kun-ban kun-ben ben-del ben-nag nag-del del-tas tas-alm tas-teh teh-bag teh-del bag-ank bag-riy ank-ist ist-buc',
+  'mad-fez fez-tam fez-bam tam-kan tam-tri bam-kan kan-cha cha-tri tri-cai cai-kha cha-kha kha-add add-nai nai-kis kis-ang kis-lub nai-lub lub-zim lub-ang ang-nam zim-joh zim-nam nam-joh cha-kis cai-bag',
+  'per-ali per-syd ali-dar ali-bri ali-syd dar-bri bri-syd',
+].flatMap((l) => l.split(' '));
 const NEXT = {};
-for (const leg of LEGS.split(' ')) { const [a, b] = leg.split('-'); (NEXT[a] ||= []).push(b); (NEXT[b] ||= []).push(a); }
+for (const leg of LEGS) { const [a, b] = leg.split('-'); (NEXT[a] ||= []).push(b); (NEXT[b] ||= []).push(a); }
 
 const nearLon = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360); // la même longitude, au plus près de ref
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
