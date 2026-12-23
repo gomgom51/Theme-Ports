@@ -41,8 +41,8 @@ float swell(vec2 p,float dir,float t){
   vec2 q=turn(p+w*15.,dir), r=turn(p+w.yx*13.,dir+.5);
   return n(vec2(q.x*2.-t*11.,q.y*.8),0)*.6+n(vec2(r.x*2.9+40.-t*17.,r.y*1.35+17.),1)*.4;
 }
-float spiral(vec2 v,float r,float way){ // autour d'une tempête, la houle s'enroule et tourne avec elle
-  vec2 q=turn(v,way*(-T*.09-1.5*log(length(v)/r+.12)));
+float spiral(vec2 v,float r,float way){ // autour d'une tempête, la houle s'enroule et tourne avec elle, pas plus vite que ses nuages
+  vec2 q=turn(v,way*(-T*.03-1.5*log(length(v)/r+.12)));
   return .62*n(q*1.15+60.,0)+.38*n(q*2.5+20.,1)+.06;
 }
 void lay(vec4 ink,float a){ a=min(1.,a*ink.a); C=C*(1.-a)+vec4(ink.rgb,1.)*a; }

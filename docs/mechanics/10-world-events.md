@@ -130,8 +130,8 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   - **Dark sea under it**: `SPACE.dark` in `ui/mapstormspace.js`, softer than the first sample (owner, 2026-12-23: « Are their contrast
     color under it too dark though? »); it fades out just past the danger zone.
   - **Birth and end** (owner's ask 2026-12-23: « any idea on how to make them appear disappear? »): they follow the rules. The wind
-    rises for `STORM_RAMP` (18) hours and falls for the last 18 (`sim/events.js`): loose clouds gather, wind up, the sea darkens, the eye
-    opens last; at the end the eye closes, the clouds tear into streaks, the sea clears. At least 2 seconds each on screen
+    rises for `STORM_RAMP` (18) hours and falls for the last 18 (`sim/events.js`): loose clouds gather, a spiral shows through them, the sea darkens, the
+    eye opens last; at the end the eye closes, the clouds tear into streaks, the sea clears. At least 2 seconds each on screen
     (`LIFE.least`), because 18 hours last 0.75 s at speed 3. Streaks stay while the simulation still keeps the storm (`LIFE.rest`: a weak
     wind blows there until the next daily tick). The tag and the track come at once, before the clouds: they are the warning.
   - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; up to
@@ -140,7 +140,11 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   - **Lightning** at force 11–12 (`flashes`, `bolt`): **white** (owner, 2026-12-23: « We need to put back white lightining »; light yellow
     before), two cells at 11, three at 12, each at its own rhythm: a double flash inside the clouds and a thin forked bolt. With
     ☰ → Animations off, one bolt, still.
-  - Slow turn: about 0.09 radian a second near the eye, less outside (owner's pick 2026-12-17: half the speed of before).
+  - **Slow turn** (owner, 2026-12-23: « are they turning at the right speed? i dont want rasengans every where », after « half the speed
+    of before » on 2026-12-17): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in about 2 minutes near the eye and nearly
+    4 at the edge; a force 9 winter storm in about 5. The water around it turns no faster (`spiral` in `ui/mapwater.js`).
+    Never animate how tightly the spiral is wound: at birth it made the middle spin 8 times faster than a grown storm at speed 1, and
+    25 times at speed 3. Loose clouds fade into the finished spiral instead.
   - Without a graphics card, the clouds from before (`ui/mapstormflat.js`, owner's pick 2026-12-16 after his satellite photo: arms, loose
     patches, dark eye, a halo in the force colour under `HURRICANE.force`, dark sea and rain from it, the weather symbol when small),
     with the same width, life, track and white lightning.

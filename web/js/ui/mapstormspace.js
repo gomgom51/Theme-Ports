@@ -20,19 +20,23 @@ uniform sampler2D N;              // bruit qui se répète (4 champs)
 uniform vec2 R;                   // la feuille, en pixels
 uniform float T, K, G, D, Q, E;   // secondes, force (0 à 1), gris, sens de rotation, tropicale, rayon de l'œil
 uniform float NI, DK;             // nuit, ombre sur la mer
-uniform float A, W, X;            // vie : nuages (0 à 1), enroulement de la spirale, déchirure
+uniform float A, B, X;            // vie : nuages (0 à 1), encore épars avant la spirale (1 à 0), déchirure
 uniform vec4 L[3];                // éclairs : place, lumière, taille
 out vec4 C;
 const float SPAN=${SPACE.span.toFixed(2)};
-const float LAP=48.;              // un tour de l'écoulement, qui recommence en fondu : environ 0,09 radian par seconde près de l'œil
+const float LAP=48.;              // l'écoulement recommence en fondu, toutes les LAP secondes
+// Lent partout (le propriétaire, 2026-12-23 : « i dont want rasengans every where ») : à la force 12, un tour en deux minutes près de
+// l'œil, presque quatre au bord. FLOW : radians par seconde, tempête et cyclone, puis l'avance du dedans sur le dehors.
+const vec3 FLOW=vec3(.015,.02,1.3);
 vec2 rot(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
 float n(vec2 p,int k){ return textureLod(N,p/16.,0.)[k]; }
 float fbm(vec2 p){ return n(p,0)*.5+n(p*2.1+7.,1)*.27+n(p*4.3+3.,2)*.15+n(p*8.7,3)*.08; }
 float wind(float r,float b){ return b*log(r+.1); }
-// Épaisseur des nuages en p, pour une phase de l'écoulement (turn : l'avance prise par le dedans sur le dehors).
-float cloud(vec2 p,float turn){
-  float r=length(p), a=D*(T*mix(.025,.035,Q)+turn/(r*3.2+.42));
-  vec2 q=rot(p,-(a-D*W*wind(r,mix(1.25,1.75,Q)))), f=rot(p,-(a-D*W*wind(r,mix(2.1,3.1,Q))));
+// Épaisseur des nuages en p, pour une phase de l'écoulement (turn : l'avance prise par le dedans sur le dehors) et un
+// enroulement de la spirale (coil : 1, adulte ; il ne change jamais peu à peu, on verrait les nuages tourner à toute vitesse).
+float cloud(vec2 p,float turn,float coil){
+  float r=length(p), a=D*(T*mix(FLOW.x,FLOW.y,Q)+turn/(r*3.2+.42));
+  vec2 q=rot(p,-(a-D*coil*wind(r,mix(1.25,1.75,Q)))), f=rot(p,-(a-D*coil*wind(r,mix(2.1,3.1,Q))));
   float th=atan(q.y,q.x), big=fbm(q*2.6+20.), torn=fbm(q*6.5+50.), thread=fbm(f*9.+9.), d;
   if(Q>.5){ // cyclone : trois bras réguliers autour d'une masse dense
     float arm=.5+.5*cos(th*3.+2.2*(big-.5)*3.), arm2=.5+.5*cos(th*2.+1.3);
@@ -46,12 +50,13 @@ float cloud(vec2 p,float turn){
   }
   // Elle naît : des nuages épars qui se rassemblent ; elle meurt : des traînées qui se déchirent.
   d-=(1.-A)*(.62+.5*(1.-X)*smoothstep(.0,.9,r))+X*(.42*smoothstep(.36,.66,1.-torn)+.32*smoothstep(.4,.7,1.-thread));
-  d+=(1.-W)*(torn-.5)*1.1;
+  d+=(1.-coil)*(torn-.5)*1.1;
   d=max(0.,d*1.35); return d/(1.+d*.42)*(1.+.30*(thread-.5)+.22*(torn-.5));
 }
 float height(vec2 p){
-  float ph=fract(T/LAP), w=abs(2.*ph-1.), r=length(p), run=1.9*K;
-  float d=mix(cloud(p,(ph-.5)*run),cloud(p,(fract(ph+.5)-.5)*run),w);
+  float ph=fract(T/LAP), w=abs(2.*ph-1.), r=length(p), run=FLOW.z*K;
+  float d=mix(cloud(p,(ph-.5)*run,1.),cloud(p,(fract(ph+.5)-.5)*run,1.),w);
+  if(B>0.) d=mix(d,cloud(p,0.,.3),B); // elle naît : des nuages épars, à peine courbés, qui se fondent dans la spirale
   float wall=E>0.?exp(-pow((r-E*2.4)/(E*2.6+.06),2.)):exp(-r*r/.05)*.5;
   float eye=E>0.?smoothstep(E*.62,E*1.35,r+(n(p*14.+T*.05,1)-.5)*E*.5):1.;
   return d*(.55+.75*wall)*eye;
@@ -108,7 +113,7 @@ export function spaceClouds(m, { r, wide, eye, tropical, night, flashes, now, st
   gl.uniform2f(at('R'), w, h);
   for (const [name, v] of Object.entries({
     T: (still ? SPACE.still : now) + (s.id % 9) * 41, K: 0.25 + 0.75 * grey, G: grey, D: s.lat >= 0 ? -1 : 1, Q: tropical ? 1 : 0, E: eye,
-    NI: night, DK: SPACE.dark, A: life.amount, W: life.wound, X: life.torn,
+    NI: night, DK: SPACE.dark, A: life.amount, B: life.loose, X: life.torn,
   })) gl.uniform1f(at(name), v);
   gl.uniform4fv(at('L[0]'), Float32Array.from({ length: 12 }, (_, i) => flashes[i >> 2]?.[i & 3] || 0));
   if (!paintGl(brush)) { brush = null; return null; } // trop lente : les nuages de ui/mapstormflat.js, jusqu'au prochain lancement du jeu

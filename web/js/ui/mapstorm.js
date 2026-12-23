@@ -25,9 +25,9 @@ const TAU = Math.PI * 2, SANS = 'PdaIcons, Saira, system-ui, sans-serif'; // la 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Ce que l'on voit d'une tempête née à born (0 : premiers nuages, 1 : adulte) et mourante à dying (1 : disparue) : quantité de
-// nuages, enroulement de la spirale, déchirure, œil.
+// nuages, part encore éparse (avant la spirale), déchirure, œil.
 const lifeOf = (born, dying) => ({
-  amount: smooth(0, 0.9, born) * (1 - smooth(0.15, 1, dying)), wound: 0.3 + 0.7 * smooth(0.05, 1, born),
+  amount: smooth(0, 0.9, born) * (1 - smooth(0.15, 1, dying)), loose: 1 - smooth(0.05, 0.85, born),
   torn: smooth(0, 0.7, dying), eye: smooth(0.72, 1, born) * (1 - smooth(0, 0.35, dying)),
 });
 // Rayon de la zone de danger, en px de la carte. La carte étire l'est et l'ouest loin de l'équateur (un degré de longitude
@@ -221,8 +221,8 @@ function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
     }
     g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
   }
-  // Les nuages, qu'on fait tourner (un tour en 70 s pour un cyclone, 2 min pour une tempête ; choix du propriétaire,
-  // 2026-12-17), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
-  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.09 : 0.05) + from, off = Math.max(1.5, r * 0.03);
+  // Les nuages, qu'on fait tourner (un tour en 2 min pour un cyclone, 3 min et demie pour une tempête : lent, le
+  // propriétaire, 2026-12-23), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
+  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.05 : 0.03) + from, off = Math.max(1.5, r * 0.03);
   for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) { g.save(); g.translate(dx, dy); g.rotate(spin); g.drawImage(cv, -size / 2, -size / 2, size, size); g.restore(); }
 }
