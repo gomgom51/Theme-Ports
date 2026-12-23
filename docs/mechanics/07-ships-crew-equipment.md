@@ -49,13 +49,29 @@ priced on cargo and heavy-lift ships, so machines pay less than cars, said in it
 
 Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are never built, only sold
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in
-small ports, see [04](04-economy-market.md)). `singleHull` (vieux pétrolier): at every call in one of the 18
+small ports, see [04](04-economy-market.md)): every model drawn with cranes or derricks has it, the refrigerated ship since
+2026-12-23 (it was drawn with three cranes and did not use them, owner: « please correct the mistmatch »). `singleHull` (vieux pétrolier): at every call in one of the 18
 strict-flag ports (`STRICT_FLAGS`) without `double_coque`, 49 % chance of a check: fine `max(250 k, 12 × gt)` (doubled in
 the three cleanest strict ports, on fragile coasts: Valdez, Le Havre, Yokohama) and trust −3, like a detention (`HULL_CHECK`, `hullRisk`, `hullCheck` in `incidents.js`). Shown on the broker card (and Augustin's red warning on its
 Occasion card), the contract card and the departure risks; the AI simply avoids strict ports with such a ship. `stock`: equipment delivered with every new or used ship
 (`createShip`): the small general cargo ships get the transponder (always on since 2026-12-13). `CONCEALMENT` (parcel hiding, lower
 is better): small general cargo ships 0.45–0.6 … gas carriers 1.3–1.35 → general cargo ships are the
 intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `conteneurs` holds.
+
+**Looks** (owner's pick 2026-12-23): the three models met most often have four drawings each, with no effect on the game
+(same price, same figures, same broker card). `SHIP_LOOKS` in `data/ships.js` says in which building years a look exists, `LOOKS`
+in `ui/shipshapes.js` holds what each one changes in `SHIP_ART` (house, hatches, cranes, sheer, stern).
+
+| Model | 0 (the first drawing) | 1 | 2 | 3 |
+|---|---|---|---|---|
+| Caboteur | today's | modern (from 2010) | older, two derricks (until 2012) | bridge forward (from 2000) |
+| Cargo polyvalent | today's | modern tower aft (from 2008) | older, a hold behind the bridge, derricks and a crane (until 2012) | bridge forward (from 2004) |
+| Vieux cargo | bridge amidships | bridge three quarters aft | all aft | tall masts |
+
+The look is a number, `look`, chosen without the game's random draws (`pickLook`, a hash), so a seed gives the same game as before.
+A used listing or an auction ship draws it from its building year and its number; a new ship takes its yard's (`yardLook`: each yard
+builds its own, the Neuf tab and the order window show it before you pay). It follows the ship for life (`ship.look`, and the gone
+ships in `pastShips`) into every drawing, through `artKey`. In an older save the ships and listings already there keep drawing 0.
 
 ## Used market (broker, `state.used`)
 
@@ -311,12 +327,14 @@ renews earlier (`AI_RENEW`: ships replaced from 12 years, new ships ordered from
 with the economy engine.
 
 **Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
-the ship's generation and options through a drawing key, `artKey(type, gen, opts)` → `type` (gen 0 and anything
-before 2028: today's art, unchanged), `type@n` (2028–2030: X-bow, enclosed bridge, pale hull `#eef0ec` with teal
-boot and trim), `type@s` (2031 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
-containerships, the LNG carrier and the heavy-lift ship have none) or `type@e` (Électrique option: no funnel, company
+the ship's generation and options through a drawing key, `artKey(type, gen, opts, look)` → `type` (gen 0 and anything
+before 2028: today's art, unchanged), `type~2` (its look 2, see « Looks » above; it combines: `type~2@n`), `type@n` (2028–2030: X-bow, enclosed
+bridge, teal boot and trim; the hull keeps its model's own colour, owner's pick 2026-12-23, over the pale hull `#eef0ec` every
+model shared until then; the LNG carrier, car carrier and refrigerated ship are white by their own livery), `type@s` (2031 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
+containerships, the LNG carrier and the heavy-lift ship have none; a look has its own in `LOOKS`; a sail never takes the last crane
+of a model with `gear`) or `type@e` (Électrique option: no funnel, company
 colour and emblem on a band across the house, solar panels on hatches and house roof, a teal battery bay, slim hull
-on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans, `HOVER`). `artOf(key)`
+on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans and one crane, `HOVER`). `artOf(key)`
 derives the `SHIP_ART` entry (cached), so every drawing path takes the key in place of the type id: broker cards and
 the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet thumbnails (`artForShip`), the office
 model, map ships (`shipmesh.js`: the same parts in 3D; side view: legs or skirt under the hull, sails as white blocks, one more house row with the band)
@@ -819,3 +837,10 @@ above say how the code does it). Keep them up to date with the code like the res
   (never ends, starts again with every ship bought and feeds « École de la mer »), and no bonus. Estimated from the eight
   recorded v0.061 leaders' games, not measured in new ones: +17 % crew learning in year one, 4 % in year two, 1 % in year
   three. Not balance-tested.
+- Ship variety (owner's pick 2026-12-23, « Both, colours first »; asked « should we introduce more designs to give variations of
+  same ship classes? »): ships built from 2028 keep their model's hull colour, then the coaster, the old cargo ship and the
+  multi-purpose ship get four looks each (they were 387 of the 439 ships in 27 recorded games, and 305 ships had a twin in their
+  own fleet). Rules for a new look: same dimensions, livery, price and figures; cranes or derricks stay on a model with `gear`; it does not
+  borrow what already means something (X-bow, sails, foils, rust); one ship, one look in every view. On the map only a moved bridge shows.
+- The refrigerated ship's cranes work (owner's ask 2026-12-23, « please correct the mistmatch as well »): `gear: true`. It changes four of the
+  41 ports it serves (Abidjan, Mombasa, Tema, Auckland): 40 h instead of 56 h for 12 000 t. Not balance-tested.

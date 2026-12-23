@@ -2,7 +2,7 @@
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
-import { SHIP_TYPES, SURVEY } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY, pickLook, yardLook } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
@@ -200,8 +200,9 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
+  const id = state.nextId++;
   return {
-    id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price, gen,
+    id, type: typeId, age: Math.round(age * 10) / 10, condition, port, price, gen, look: pickLook(typeId, year, id),
     name: pickShipName(state, rng, PORTS[port].flag), until: state.t + rng.int(20, 45) * D, // nom de la langue du port
   };
 }
@@ -980,7 +981,7 @@ function deliverOrder(state, rng, order, notes) {
   state.orders = state.orders.filter((o) => o !== order);
   const company = state.companies[order.owner];
   if (company.bankrupt) return;
-  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined });
+  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined, look: yardLook(order.type, order.gen, order.yard) });
   ship.paid = order.paid;
   ship.yardK = order.yardK ?? act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
   ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans

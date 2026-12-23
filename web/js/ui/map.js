@@ -1008,7 +1008,7 @@ export class MapView {
       let left = facing.get(ship.id);
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
-      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, hasCargo(ship), own), { left, ...opts });
+      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts, ship.look), color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
       half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
@@ -1020,7 +1020,7 @@ export class MapView {
 
   // Le dessin d'un navire tourné vers son cap (ui/mapheading.js).
   turned(ship, theta, color, own) {
-    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
+    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.

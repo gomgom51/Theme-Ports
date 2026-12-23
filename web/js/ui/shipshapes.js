@@ -235,3 +235,75 @@ export const SHIP_ART = {
     lifeboats: 'davit',
   },
 };
+
+// Allures (choix du propriétaire, 2026-12-23 : « les deux », après « variations of same ship classes ») : les autres
+// dessins des modèles que l'on croise le plus, dans l'ordre de SHIP_LOOKS (data/ships.js) ; l'allure 0 est le dessin
+// ci-dessus. Mêmes dimensions et même livrée que le modèle, pour qu'on le reconnaisse ; toujours des grues ou des mâts de
+// charge, puisque ces modèles chargent seuls (SHIP_TYPES.gear). La passerelle change de place d'une allure à l'autre : sur
+// la carte, c'est la seule différence qui se voit. sails : ses voiles de 2031 (futureships.js SAILS), pour les
+// allures qu'un chantier construit encore.
+export const LOOKS = {
+  caboteur: [null,
+    { // moderne : château droit, canot de chute, une grue
+      era: 'modern', bow: 'bulb', stern: 'transom', sheer: 0.5, lifeboats: 'freefall',
+      house: { x: 0.04, w: 0.15, decks: 4, style: 'modern' },
+      hatches: [[0.24, 0.5], [0.58, 0.86]],
+      gear: [{ kind: 'crane', x: 0.54, h: 13 }, { kind: 'mast', x: 0.93, h: 7 }],
+      sails: { at: [0.87], h: 14, chord: 6 },
+    },
+    { // ancien : château bas, deux mâts de charge
+      sheer: 2.2,
+      house: { x: 0.05, w: 0.2, decks: 2, style: 'classic' },
+      hatches: [[0.36, 0.56], [0.62, 0.8]],
+      gear: [{ kind: 'derrick', x: 0.31, h: 13, boom: 0.7 }, { kind: 'derrick', x: 0.84, h: 12, boom: 0.7, aft: true }, { kind: 'mast', x: 0.93, h: 7 }],
+    },
+    { // passerelle à l'avant
+      era: 'eighties', bow: 'bulb', stern: 'transom', sheer: 0, lifeboats: 'none',
+      house: { x: 0.74, w: 0.14, decks: 3, style: 'modern' },
+      hatches: [[0.08, 0.34], [0.42, 0.7]],
+      gear: [{ kind: 'crane', x: 0.38, h: 13 }, { kind: 'mast', x: 0.94, h: 7 }],
+      sails: { at: [0.045], h: 14, chord: 6 },
+    },
+  ],
+  cargo_ancien: [null,
+    { // passerelle aux trois quarts
+      house: { x: 0.6, w: 0.15, decks: 3, style: 'classic' },
+      hatches: [[0.09, 0.2], [0.24, 0.37], [0.42, 0.55], [0.8, 0.9]],
+      gear: [{ kind: 'derrick', x: 0.22, h: 15, boom: 0.8, aft: true }, { kind: 'derrick', x: 0.395, h: 15, boom: 0.8 }, { kind: 'derrick', x: 0.78, h: 14, boom: 0.6 }, { kind: 'mast', x: 0.94, h: 10 }],
+    },
+    { // tout à l'arrière
+      sheer: 1.6,
+      house: { x: 0.05, w: 0.15, decks: 4, style: 'classic' },
+      hatches: [[0.25, 0.38], [0.43, 0.56], [0.61, 0.74], [0.78, 0.89]],
+      gear: [{ kind: 'derrick', x: 0.405, h: 16, boom: 0.8 }, { kind: 'derrick', x: 0.585, h: 16, boom: 0.8 }, { kind: 'derrick', x: 0.76, h: 15, boom: 0.7 }, { kind: 'mast', x: 0.93, h: 10 }],
+    },
+    { // grands mâts
+      sheer: 3,
+      house: { x: 0.42, w: 0.12, decks: 4, style: 'classic' },
+      hatches: [[0.12, 0.24], [0.28, 0.38], [0.59, 0.7], [0.74, 0.86]],
+      gear: [{ kind: 'derrick', x: 0.26, h: 18, boom: 0.9, aft: true }, { kind: 'derrick', x: 0.72, h: 18, boom: 0.9 }, { kind: 'mast', x: 0.92, h: 12 }, { kind: 'mast', x: 0.06, h: 9 }],
+    },
+  ],
+  polyvalent: [null,
+    { // moderne : tour à l'arrière, canot de chute, deux grues
+      era: 'modern', sheer: 0, lifeboats: 'freefall',
+      house: { x: 0.035, w: 0.12, decks: 5, style: 'modern' },
+      hatches: [[0.22, 0.4], [0.46, 0.66], [0.72, 0.9]],
+      gear: [{ kind: 'crane', x: 0.43, h: 20 }, { kind: 'crane', x: 0.69, h: 20 }, { kind: 'mast', x: 0.95, h: 9 }],
+      sails: { at: [0.19], h: 19, chord: 7 },
+    },
+    { // ancien : passerelle aux deux tiers arrière, une cale derrière, mâts de charge et une grue
+      sheer: 1.8, stern: 'cruiser',
+      house: { x: 0.27, w: 0.14, decks: 4, style: 'classic' },
+      hatches: [[0.08, 0.2], [0.45, 0.6], [0.65, 0.76], [0.8, 0.9]],
+      gear: [{ kind: 'derrick', x: 0.235, h: 15, boom: 0.7, aft: true }, { kind: 'crane', x: 0.625, h: 20 }, { kind: 'derrick', x: 0.78, h: 15, boom: 0.7 }, { kind: 'mast', x: 0.94, h: 10 }],
+    },
+    { // passerelle à l'avant, deux grues qui se font face
+      era: 'modern', sheer: 0, lifeboats: 'none',
+      house: { x: 0.78, w: 0.12, decks: 5, style: 'modern' },
+      hatches: [[0.06, 0.2], [0.25, 0.5], [0.55, 0.75]],
+      gear: [{ kind: 'crane', x: 0.225, h: 20 }, { kind: 'crane', x: 0.525, h: 20 }, { kind: 'mast', x: 0.96, h: 8 }],
+      sails: { at: [0.035], h: 19, chord: 7 },
+    },
+  ],
+};

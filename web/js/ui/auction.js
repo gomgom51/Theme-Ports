@@ -63,7 +63,7 @@ export async function auctionDialog(app) {
   let close = () => {};
   const body = h('div.auction-room', [
     h('div.auction-ship', [
-      h('div.card-art', { html: shipMarkup(a.type, { condition: a.condition, age: a.age, name: a.name, color: '#5d6b75', seed: a.id + a.name, slot: 'card' }) }),
+      h('div.card-art', { html: shipMarkup(a.type, { condition: a.condition, age: a.age, name: a.name, look: a.look, color: '#5d6b75', seed: a.id + a.name, slot: 'card' }) }),
       h('div', [
         h('div', [h('b', { 'data-no-tr': '' }, a.name), ' · ', typePick(state, 'span', T.name, a.type, { gen: a.gen || 0, key: `a${a.id}` })]),
         h('div', `${num1(a.age)} ans · état ${pct(a.condition)} · à quai à ${portName(a.port)}`),

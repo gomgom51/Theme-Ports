@@ -2,28 +2,29 @@
 // l'année de sa commande (ship.gen) et ses options (ship.opts). Choix du propriétaire (direction B, « c'est le
 // futur ») : une nouvelle génération qui se voit, et des navires qui touchent de moins en moins l'eau, étape
 // par étape :
-//  coques profilées (2028) : étrave inversée, passerelle fermée, coque claire à liserés sarcelle ;
+//  coques profilées (2028) : étrave inversée, passerelle fermée, liserés sarcelle ; la coque garde la couleur de son
+//                            modèle (choix du propriétaire, 2026-12-23 : toutes blanches, elles se ressemblaient) ;
 //  voiles rigides (2031)   : des ailes sur le pont, le haut aux couleurs de la compagnie (les navires restent à l'eau) ;
 //  électrique (option)     : plus de cheminée (bande et emblème de la compagnie sur le château), panneaux solaires,
 //                            batteries ; portés par des ailes immergées, le caboteur sur un coussin d'air.
 // Les navires d'occasion et ceux d'avant la course (gen 0) gardent le dessin de leur modèle (shipshapes.js).
-// Une clé de dessin (« vraquier_supramax@s ») remplace l'identifiant du modèle partout où l'on dessine :
-// pixelship.js, mapships.js et sceneship.js la lisent avec artOf().
-import { SHIP_ART } from './shipshapes.js';
+// Une clé de dessin (« vraquier_supramax@s », « caboteur~2@n » pour l'allure 2 du caboteur) remplace l'identifiant du
+// modèle partout où l'on dessine : pixelship.js, mapships.js et sceneship.js la lisent avec artOf().
+import { LOOKS, SHIP_ART } from './shipshapes.js';
 import { TECH_STEPS } from '../data/tech.js';
 
 const yearOf = (id) => TECH_STEPS.find((s) => s.id === id)?.year ?? Infinity;
 const HULL_YEAR = yearOf('coques'), SAIL_YEAR = yearOf('voiles');
 
-// Livrée de la nouvelle génération (coque claire, œuvres vives et liserés sarcelle).
-const NEW_LIVERY = { hull: '#eef0ec', boot: '#1d5c66', house: '#f7f7f3', trim: '#22a39a', trim2: null };
+// Livrée de la nouvelle génération : œuvres vives et liserés sarcelle, sur la coque du modèle.
+const NEW_LIVERY = { boot: '#1d5c66', house: '#f7f7f3', trim: '#22a39a', trim2: null };
 const BATTERY = '#22a39a';
 
 // Voiles rigides par modèle : position (part de la longueur), hauteur et corde (m) ; `drop` : apparaux remplacés
 // par les ailes (les autres restent, un navire à grues garde des grues). Pas de voiles sur les porte-conteneurs
-// (pont plein), les méthaniers (sphères) et le colis lourds (cale ouverte).
+// (pont plein), les méthaniers (sphères) et le colis lourds (cale ouverte). Une allure (LOOKS) a les siennes (`sails`).
 const SAILS = {
-  caboteur: { at: [0.535], h: 15, chord: 7, drop: [0.53] },
+  caboteur: { at: [0.87], h: 14, chord: 6 }, // à l'avant : il garde son mât de charge, puisqu'il charge seul (SHIP_TYPES.gear)
   polyvalent: { at: [0.28], h: 19, chord: 7, drop: [0.27] },
   vraquier_handy: { at: [0.317, 0.607], h: 23, chord: 11, drop: [0.317, 0.607] },
   vraquier_supramax: { at: [0.3, 0.46, 0.62], h: 25, chord: 12, drop: [0.3, 0.46, 0.62] },
@@ -45,17 +46,18 @@ const HOVER = {
   caboteur: {
     D: 6, T: 1.5, Tb: 1.5, fc: 0, poop: 0, sheer: 0,
     house: { x: 0.68, w: 0.18, decks: 4, style: 'modern', noFunnel: true, bridge: 'enclosed', band: true },
-    hatches: [[0.24, 0.64]], hatchH: 1.4,
-    gear: [{ kind: 'duct', x: 0.07, r: 3.2, h: 8.2 }, { kind: 'duct', x: 0.165, r: 3.2, h: 8.2 }, { kind: 'mast', x: 0.92, h: 6 }],
+    hatches: [[0.24, 0.4], [0.48, 0.64]], hatchH: 1.4,
+    gear: [{ kind: 'duct', x: 0.07, r: 3.2, h: 8.2 }, { kind: 'duct', x: 0.165, r: 3.2, h: 8.2 }, { kind: 'crane', x: 0.44, h: 11 }, { kind: 'mast', x: 0.92, h: 6 }],
     lifeboats: 'none', lift: { kind: 'hover', h: 4 },
   },
 };
 
-/** Clé de dessin d'un navire : le modèle, ou sa génération future (gen, opts de sim/tech.js). */
-export function artKey(typeId, gen = 0, opts = []) {
-  if (!gen || gen < HULL_YEAR) return typeId;
-  if ((opts || []).includes('electrique')) return `${typeId}@e`;
-  return `${typeId}@${gen >= SAIL_YEAR ? 's' : 'n'}`;
+/** Clé de dessin d'un navire : le modèle, son allure (look, data/ships.js SHIP_LOOKS) et sa génération (gen, opts de sim/tech.js). */
+export function artKey(typeId, gen = 0, opts = [], look = 0) {
+  const id = look && LOOKS[typeId]?.[look] ? `${typeId}~${look}` : typeId;
+  if (!gen || gen < HULL_YEAR) return id;
+  if ((opts || []).includes('electrique')) return `${id}@e`;
+  return `${id}@${gen >= SAIL_YEAR ? 's' : 'n'}`;
 }
 
 const cache = new Map();
@@ -67,11 +69,11 @@ export function artOf(key) {
 }
 
 function derive(key) {
-  const [typeId, look] = String(key).split('@');
-  const base = SHIP_ART[typeId] || SHIP_ART.caboteur;
-  if (!look) return base;
-  const elec = look === 'e', sails = look !== 'n';
-  // Coques profilées : étrave inversée (pont arrêté à 95 % de la longueur), passerelle fermée, livrée claire.
+  const [model, next] = String(key).split('@'), [typeId, look] = model.split('~');
+  const base = { ...(SHIP_ART[typeId] || SHIP_ART.caboteur), ...LOOKS[typeId]?.[look] };
+  if (!next) return base;
+  const elec = next === 'e', sails = next !== 'n';
+  // Coques profilées : étrave inversée (pont arrêté à 95 % de la longueur), passerelle fermée, liserés sarcelle.
   const A = {
     ...base, era: 'modern', stern: 'transom', sheer: 0, bow: base.box ? base.bow : 'xbow',
     livery: { ...base.livery, ...NEW_LIVERY },
@@ -84,7 +86,7 @@ function derive(key) {
     A.containers = c.segments ? { ...c, segments: c.segments.map(([a, b]) => [a, clampX(b)]) } : { ...c, to: clampX(c.to) };
   }
   let gear = (base.gear || []).map((g) => (g.kind === 'mast' ? { ...g, x: clampX(g.x) } : g));
-  const S = SAILS[typeId];
+  const S = base.sails || SAILS[typeId];
   if (sails && S && !(elec && HOVER[typeId])) {
     gear = gear.filter((g) => !(S.drop || []).some((x) => Math.abs(x - g.x) < 0.01));
     gear.push(...S.at.map((x) => ({ kind: 'wing', x, h: S.h, chord: S.chord, band: true })));
