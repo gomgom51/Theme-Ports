@@ -701,6 +701,9 @@ se règle, et les indications entre crochets sont mieux suivies. Case Instrument
 lyrics, spoken word, rap, female lead vocals, children choir, bells, church organ, christmas, gospel, EDM, trap beat, electric guitar, brass fanfare
 ```
 
+Méthode du propriétaire (2026-12-23) : donner à Suno le film muet (mode Simple, un texte court avec les secondes), puis recouper le
+film pour qu'il suive la musique à 100 %.
+
 Quand une prise arrive : la mesurer (temps, entrées, dernier coup), couper le film dessus plutôt que l'inverse, l'ajouter à
 `TRACKS` et `SCENE_SONGS` (« gangLevel:<pays>-4 ») dans `ui/audio.js`, au juke-box, à `en.js` et à `LISEZMOI.txt`.
 
@@ -715,7 +718,12 @@ Prompt proposé :
 short film score cue, dark ceremonial march, 84 bpm, minor key, solo accordion over a cold low drone, slow military snare, deep male choir humming, then strong unison wordless singing with full strings and heavy drums, threatening, then grand and proud, large hall
 ```
 
-### Russie, l'anneau au loup (à faire, 19 s)
+### `etoile-russe.mp3` — Russie, l'anneau au loup (en jeu depuis le 2026-12-24)
+
+« The Brother's Oath », 18,8 s, −17,3 LUFS, gain 0,46. Mesurée, pas écoutée : elle commence à 0,28 s, les basses entrent à 3,97 s,
+elle monte jusqu'au plus gros coup à 11,42 s, puis s'éteint vers 16,5 s. Le film est coupé dessus (`RI`) : il vous relève à 3,97 s,
+deux baisers à 4,82 et 6,04 s, l'anneau au doigt à 8 s, la porte sur votre équipage à 9,78 s, votre bague baisée à 10,58 s, la porte
+qui claque à 11,42 s, l'étoile à 11,92 s. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, very low basso profondo male voices, a cappella at first, wordless, slow 66 bpm, minor key, smoky back room, dangerous and brotherly, then bayan accordion, heavy low drum and dark cellos, winter night

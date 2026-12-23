@@ -53,6 +53,8 @@ const TRACKS = {
   // La quatrième étoile d'un gang en Corée du Nord (le tatouage, bigmade.js, coupé sur ses temps) : « The Solemn Vow »
   // (Suno, faite par l'auteur), 14,7 s, −16,1 LUFS : au niveau de la fête des pirates.
   familyKP: { src: 'musique/etoile-coree.mp3', volume: 0.4, loop: false },
+  // La même en Russie (l'anneau au loup) : « The Brother's Oath » (Suno, faite par l'auteur), 18,8 s, −17,3 LUFS.
+  familyRU: { src: 'musique/etoile-russe.mp3', volume: 0.46, loop: false },
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
   // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
@@ -66,7 +68,7 @@ const TRACKS = {
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
 // « scène:variante » : la chanson d'une seule variante (la quatrième étoile, une par pays, son choix du 2026-12-23) ;
 // sans musique, elle garde le projecteur des autres.
-const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP' };
+const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };

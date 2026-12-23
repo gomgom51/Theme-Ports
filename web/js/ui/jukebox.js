@@ -32,6 +32,7 @@ export const JUKEBOX = [
   { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
   { id: 'familyKP', title: 'The Solemn Vow', role: 'De la famille en Corée du Nord', hint: 'Gagner la quatrième étoile d\'un gang de Corée du Nord' },
+  { id: 'familyRU', title: 'The Brother\'s Oath', role: 'De la famille en Russie', hint: 'Gagner la quatrième étoile d\'un gang de Russie' },
   { id: 'end', title: 'Au soleil couchant', role: 'Fin à la date limite', hint: 'Voir une partie finir à la date limite, sans victoire' },
   { id: 'endLost', title: 'Le quai désert', role: 'Partie perdue', hint: 'Perdre la partie : faillite ou rachat' },
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
@@ -93,7 +94,7 @@ export function earnedTracks(state, c, nw = null) {
   // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
   // illustrations ou événements en « nouvelle »), choix du propriétaire 2026-12-13.
   if ((state.news || []).some((n) => n.ev === 'pirates')) ids.push('pirates');
-  if (familyIn(c).includes('KP')) ids.push('familyKP'); // la quatrième étoile en Corée du Nord, même sans avoir vu son film
+  for (const f of familyIn(c)) if (byId[`family${f}`]) ids.push(`family${f}`); // la quatrième étoile d'un pays, même sans avoir vu son film
   // La chanson d'un nom (data/eggs.js `song`, « Grand Taurus ») : un navire ou un capitaine de la compagnie qui le porte.
   for (const s of state.ships || []) {
     if (s.owner !== c.id) continue;

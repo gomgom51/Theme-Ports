@@ -64,6 +64,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   etoile-coree.mp3 la quatrième étoile d'un gang de Corée du Nord (le tatouage) : « The Solemn Vow » (14,7 s), faite
                    par l'auteur du jeu avec Suno. Pochette et métadonnées retirées sans réencodage, -16,1 LUFS, jouée
                    au gain 0,4 (au niveau de la fête des pirates). Le film est coupé sur ses temps et suit sa position
+  etoile-russe.mp3 la même en Russie (l'anneau au loup) : « The Brother's Oath » (18,8 s), faite par l'auteur du jeu
+                   avec Suno. Pochette et métadonnées retirées sans réencodage, -17,3 LUFS, jouée au gain 0,46
   level-up.mp3     « Level Up » (2 min 12), faite par l'auteur du jeu avec Suno : passe une fois au baptême d'un
                    navire ou d'un capitaine au nom secret (œuf de Pâques, `song` dans web/js/data/eggs.js) et se
                    débloque au juke-box. Son tel quel (pochette et métadonnées retirées, sans réencodage), -15,6 LUFS,
