@@ -96,6 +96,9 @@ const SAMPLES = {
   // On appuie sur un des cinq boutons-poussoirs des coups du QG stratégique : le déclic d'une touche stop de magnétophone
   // (« cassette recorder stop button mechanical click sound », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-21).
   press: 'sons/qg-bouton.mp3',
+  // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
+  // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
+  santa: 'sons/pere-noel.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -497,6 +500,9 @@ export class AudioManager {
     } else if (name === 'press') {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
+    } else if (name === 'santa') {
+      // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
+      if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);
     } else if (name === 'secret') {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {
