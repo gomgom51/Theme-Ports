@@ -193,7 +193,7 @@ export function showMe(app, go) {
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
-const POP_QUIET_MS = 1500, GREET_FRAMES = 11; // les deux notes, puis un temps, avant le premier mot (images)
+const POP_QUIET_MS = 1500, GREET_FRAMES = 10; // les deux notes, puis une demi-seconde, avant le premier mot (images)
 const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
 const leadIn = () => (greets() ? GREET_FRAMES : 4);
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
@@ -286,6 +286,7 @@ function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
+  if (!done && blocked(app)) { timer = setTimeout(() => drawStep(app), FRAME_MS); return; } // une fenêtre passe devant : il se tait
   paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
   const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
@@ -383,7 +384,7 @@ export function advisorTick(app) {
   if (cur) {
     place(app);
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
-  } else if (queue.length) start(app, queue.shift());
+  } else if (queue.length && !app.audio.busy()) start(app, queue.shift()); // un son finit d'abord (ui/audio.js)
   const A = c?.advisor;
   if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }

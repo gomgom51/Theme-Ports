@@ -530,9 +530,12 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   column (left edge on the column's, top just under the « Opportunités (n) » button so the count stays readable, never
   down onto the ranking), slides in from the left (`.pop`) with two round notes going up
   (`play('advisor')` → `greeting` in `ui/sounds.js`; owner 2026-12-24: « i don't need the bell, let's pick another sound for when a
-  character starts speaking », then of three « 1 is good, but you need to leave a bit more spaces between the 2 sounds »), then a
-  pause before the first word (`GREET_FRAMES`, 0.9 s in all); the cards of [18](18-first-game.md) have it too. No notes and no pause
-  when a line follows the previous one within 1.5 s (`POP_QUIET_MS`); full size (portrait 264) up to
+  character starts speaking », then the first of three), then half a second before the first word (`GREET_FRAMES`: « i meant between
+  the notif sound and the text starting »); the cards of [18](18-first-game.md) have it too. No notes and no pause when a line follows
+  the previous one within 1.5 s (`POP_QUIET_MS`). A character never speaks over another sound (« the bell keeps being interrupted by
+  the following sounds »): the box, Petruța's card and the letter wait while a bell, a trust or virtue sound, a film's camera or the
+  alert of an opportunity plays (`audio.busy`), those of the queue wait for the two notes, the words are silent under a sound that
+  comes later, and the line stops while a window or a film is in front; full size (portrait 264) up to
   the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
   slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
 - **The telegraph** (owner's ask 2026-12-24: « the words write themselves, and we need a sound for this […] something video gamey

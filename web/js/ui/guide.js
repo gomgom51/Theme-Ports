@@ -278,7 +278,9 @@ export function guideTick(app) {
   const buttons = [...(view.buttons || [])];
   if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : pick.ok === true ? 'Compris' : pick.ok, kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
   const who = company(app).advisor?.picked ? company(app).advisor.id : 'petruta';
-  const card = showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(who), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  const key = `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`;
+  if (calmKey() !== key && app.audio.busy()) { ring(null); hideCalm('guide'); return; } // une cloche, un projecteur finit d'abord (ui/audio.js)
+  const card = showCalm('guide', key, { face: guideFace(who), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
   // Un chiffre qui change (la caisse, une date) n'est pas une nouvelle parole.
   if (card) cardSays(app, who, card, [...card.querySelectorAll('.calm-main > p')], `${pick.id}|${view.title}|${view.text.replace(/[\d\s.,]+/g, '')}`);
   ring(view.el);

@@ -521,10 +521,10 @@ export function telegraph(ctx, out, t, letter, { gain = 0.12 } = {}) {
   return at - t;
 }
 
-// Un personnage prend la parole : deux notes rondes qui montent (sol, ré), bien séparées, à la place de la cloche (choix du
-// propriétaire, 2026-12-24 : « 1 is good, but you need to leave a bit more spaces between the 2 sounds »). Rend sa durée (s).
-export function greeting(ctx, out, t, { gain = 0.12, gap = 0.19 } = {}) {
-  for (const [dt, freq, peak, hold, fade] of [[0, 392, 0.85, 0.03, 0.09], [gap, 587.3, 1, 0.05, 0.22], [gap, 1174.6, 0.18, 0.02, 0.14]]) {
+// Un personnage prend la parole : deux notes rondes qui montent (sol, ré), l'une contre l'autre, à la place de la cloche (choix
+// du propriétaire, 2026-12-24 ; l'espace qu'il veut est entre elles et le texte : GREET_FRAMES, ui/advisors.js). Rend sa durée (s).
+export function greeting(ctx, out, t, { gain = 0.12, gap = 0.1 } = {}) {
+  for (const [dt, freq, peak, hold, fade] of [[0, 392, 0.85, 0.025, 0.05], [gap, 587.3, 1, 0.025, 0.19], [gap, 1174.6, 0.18, 0.015, 0.12]]) {
     const o = ctx.createOscillator(), g = ctx.createGain(), at = t + dt;
     o.type = 'sine'; o.frequency.value = freq;
     g.gain.setValueAtTime(0, t);
@@ -533,7 +533,7 @@ export function greeting(ctx, out, t, { gain = 0.12, gap = 0.19 } = {}) {
     o.connect(g).connect(out);
     o.start(at); o.stop(at + 0.025 + hold + fade + 0.02);
   }
-  return gap + 0.3;
+  return gap + 0.24;
 }
 
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------

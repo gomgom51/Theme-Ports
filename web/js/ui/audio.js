@@ -177,6 +177,7 @@ export class AudioManager {
     this.stopBed = null;
     this.state = {};
     this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
+    this.tail = 0; // fin des longs sons hors de la file (scène à son propre son, affaire à saisir) : busy()
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
     document.addEventListener('pointerdown', unlock, true);
@@ -347,7 +348,7 @@ export class AudioManager {
         this.buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
       } catch { return; }
     }
-    this.playSample(name, { gain: 0.8, fadeOut: 0.6 });
+    this.tail = c.currentTime + (this.playSample(name, { gain: 0.8, fadeOut: 0.6 }) || 0);
   }
 
   // Le projecteur d'une scène : la caméra 8 mm se met à tourner au moment où la scène paraît, jamais plus tard (choix du
@@ -405,6 +406,13 @@ export class AudioManager {
     src.start(t);
     src.stop(end + 0.05);
     return end - t;
+  }
+
+  // La file, le projecteur ou un de ces longs sons joue encore : un personnage attend pour prendre la parole (choix du
+  // propriétaire, 2026-12-24 : « the bell keeps being interrupted by the following sounds »).
+  busy() {
+    const c = this.ctx;
+    return !!c && this.settings.sfx && c.state === 'running' && (!!this.seq.batch || c.currentTime < Math.max(this.seq.end, this.tail));
   }
 
   // File cloche → confiance → vertu : on attend SEQ_WINDOW ms ceux qui arrivent ensemble, on les range dans
@@ -489,13 +497,15 @@ export class AudioManager {
       if (land) this.playEgg(land, sound ? 3.5 : 0.9, { file: land.arriveFile, voice: land.arriveVoice });
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
-      if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+      this.tail = c.currentTime + (this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 }) || this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 }) || 0);
     } else if (name === 'advisor') {
-      // Un personnage prend la parole (ui/advisors.js) : deux notes qui montent ; ses mots attendent qu'elles finissent.
+      // Un personnage prend la parole (ui/advisors.js) : deux notes qui montent ; ses mots et la file attendent qu'elles finissent.
       this.keyEnd = t + S.greeting(c, out, t);
+      this.seq.end = Math.max(this.seq.end, this.keyEnd + SEQ_GAP);
     } else if (name === 'telegraph') {
-      // Les mots qui s'écrivent (ui/advisors.js) : la première lettre du mot en morse ; si la précédente n'est pas finie, rien.
-      if (t >= (this.keyEnd || 0)) this.keyEnd = t + S.telegraph(c, out, t, arg);
+      // Les mots qui s'écrivent (ui/advisors.js) : la première lettre du mot en morse ; si la précédente n'est pas finie, ou qu'un son de
+      // la file ou un projecteur joue, rien.
+      if (t >= Math.max(this.keyEnd || 0, this.seq.end)) this.keyEnd = t + S.telegraph(c, out, t, arg);
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;
