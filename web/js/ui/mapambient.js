@@ -42,6 +42,8 @@ function sunNow(now = new Date()) {
   const hours = now.getUTCHours() + now.getUTCMinutes() / 60;
   return { sd: Math.sin(decl), cd: Math.cos(decl), lon: (12 - hours) * 15 };
 }
+// Fait-il vraiment nuit en ce point, que la nuit soit affichée ou non ? (Le père Noël, ui/mapsanta.js.)
+export const darkAt = (lon, lat) => elevation(sunNow(), lon, lat) < -0.03;
 // Hauteur du soleil (sinus) en un point : > 0 de jour, < 0 de nuit.
 const elevation = (s, lon, lat) => Math.sin(lat * D2R) * s.sd + Math.cos(lat * D2R) * s.cd * Math.cos((lon - s.lon) * D2R);
 // Ce point est-il côté nuit, avec la nuit affichée (☰ → Affichage) ? Même seuil que le voile de drawNight.
