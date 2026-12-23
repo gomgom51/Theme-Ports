@@ -498,31 +498,31 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
 }
 
 // Le télégraphe des mots qui s'écrivent (ui/advisors.js), choix du propriétaire, 2026-12-24 (« something video gamey from the
-// 90s that is in the style of a telegraph ») : une lettre en morse, au bip d'une puce sonore (onde rectangulaire étroite).
-// Rend sa durée (s).
+// 90s that is in the style of a telegraph », puis la radio, « something a bit softer when starting ») : une lettre en morse,
+// chaque signe monte et descend en douceur, sur un souffle de radio qui arrive avant et repart après. Rend sa durée (s).
 const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..' };
-const DOT = 0.03; // s : le point ; le trait en vaut trois, le silence entre deux signes un
-const chips = new WeakMap();
-function chipWave(ctx, duty = 0.25, n = 24) {
-  if (!chips.has(ctx)) {
-    const re = new Float32Array(n), im = new Float32Array(n);
-    for (let k = 1; k < n; k++) { const a = 2 * Math.PI * k * duty; re[k] = Math.sin(a) / (k * Math.PI); im[k] = (1 - Math.cos(a)) / (k * Math.PI); }
-    chips.set(ctx, ctx.createPeriodicWave(re, im));
+const KEYING = { dot: 0.042, up: 0.022, down: 0.026, freq: 500, hiss: 0.18 }; // s : le point (le trait en vaut trois, le silence un), la montée, la chute ; Hz ; souffle, en part du volume
+const swell = (peak, up) => Float32Array.from({ length: 32 }, (_, i) => { const x = 0.5 - 0.5 * Math.cos((Math.PI * i) / 31); return peak * (up ? x : 1 - x); });
+export function telegraph(ctx, out, t, letter, { gain = 0.11 } = {}) {
+  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()], K = KEYING;
+  if (!code) return 0;
+  const o = ctx.createOscillator(), key = ctx.createGain();
+  o.type = 'sine'; o.frequency.value = K.freq;
+  key.gain.setValueAtTime(0, t);
+  let at = t + 0.02;
+  for (const sign of code) {
+    const len = (sign === '-' ? 3 : 1) * K.dot;
+    key.gain.setValueCurveAtTime(swell(gain, true), at, K.up);
+    key.gain.setValueCurveAtTime(swell(gain, false), at + len - K.down * 0.4, K.down);
+    at += len + K.dot;
   }
-  return chips.get(ctx);
-}
-export function telegraph(ctx, out, t, letter, { gain = 0.13, freq = 740 } = {}) {
-  let at = t;
-  for (const sign of MORSE[letter.normalize('NFD')[0].toLowerCase()] || '') {
-    const len = (sign === '-' ? 3 : 1) * DOT, o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.setPeriodicWave(chipWave(ctx)); o.frequency.value = freq;
-    lp.type = 'lowpass'; lp.frequency.value = 3600;
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + 0.003); // montée et chute de 3 ms : pas de claquement
-    g.gain.setValueAtTime(gain, at + len - 0.003); g.gain.linearRampToValueAtTime(0, at + len);
-    o.connect(lp).connect(g).connect(out);
-    o.start(at); o.stop(at + len + 0.01);
-    at += len + DOT;
-  }
+  o.connect(key).connect(out);
+  o.start(t); o.stop(at + 0.05);
+  const air = noiseSource(ctx, 'white', t, at - t + 0.12), bp = ctx.createBiquadFilter(), g = ctx.createGain(), hiss = gain * K.hiss;
+  bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.7;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(hiss, t + 0.05);
+  g.gain.setValueAtTime(hiss, at); g.gain.linearRampToValueAtTime(0, at + 0.12);
+  air.connect(bp).connect(g).connect(out);
   return at - t;
 }
 
