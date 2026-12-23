@@ -15,7 +15,7 @@ const lights = (g, f) => { R(g, 0, 0, GW, GH, '#120e16'); for (const [x, y, r, c
 const STAR = { from: 3, to: 4 }, starTop = (g, t, at, x = 300, y = 44, r = 34) => starBadge(g, t, x, y, r, t < at ? STAR.from : STAR.to, { new: at });
 
 // ---------- A. L'anneau : on fait la queue pour baiser la bague ; à vous, il en passe une au doigt. La porte se ferme sur votre équipage ----------
-const RI = { lift: 3.5, ring: 7, hall: 10.3, shut: 13.1, star: 14.3, end: 16.9 };
+const RI = { lift: 3.5, ring: 7.6, hall: 10.9, shut: 13.7, star: 14.9, end: 17.5 };
 const offered = (g, f, x, y, w, S) => { R(g, x - w / 2, y - 4, w, w * 1.5, S); for (let i = 1; i < 4; i++) R(g, x - w / 2 + i * w / 4, y + w * 0.5, 1, w * 0.9, dark(S, 0.75)); R(g, x - w / 2, y + 1, w, 3, '#6c7884'); stamp(g, EMBLEM[f], x, y + 2, 13, 'silver', 1); shine(g, x, y + 2, 16, 14, '#a8dcff', 0.5); }; // la main offerte, doigts vers le bas : le loup regarde celui qui s'incline
 function court(g, t, f) { // la salle, tamisée ; le grand patron dans son fauteuil, la main tendue
   parlour(g, t, f); g.drawImage(veil('court', 380, 230, 110, 380, 0.86), 0, 0);
@@ -30,13 +30,28 @@ function court(g, t, f) { // la salle, tamisée ; le grand patron dans son faute
   const w = smooth(span(t, 0.7, 1.3)) * 0.42 + smooth(span(t, 2.3, 3)) * 0.58, x = 118 + w * 220, nod = smooth(span(t, 3.05, 3.4)) * 0.55, on = (t > 0.7 && t < 1.3) || (t > 2.3 && t < 3); bowed(g, x, 310, 5, nod, (q) => { captain(q, x, 310, 5, { arms: [0.2, 0.2], step: step(t, on, 8) }); eyes(q, x, 310, 5, 1, 0.4); });
   frame(g, 0.55);
 }
-function embrace(g, t, f) { // il vous relève, vous embrasse sur les deux joues
-  const d = t - RI.lift, up = smooth(span(d, 0.35, 1.05)), a = 0.5 * (1 - up), k1 = smooth(span(d, 1.35, 1.65)) * (1 - smooth(span(d, 1.95, 2.25))), k2 = smooth(span(d, 2.25, 2.55)), s = 12, cx = 236, y = 452, f0 = 396; g.save(); g.scale(1.7, 1.7); g.translate(-150, -60); parlour(g, t, f); g.restore(); fade(g, 0.62, '#08060e'); shine(g, 300, 150, 300, 200, lampOf(f), 0.28);
-  boss(g, t, 520, 420, 9, { arms: [0.2, 0.2], side: -1 }); lids(g, 520, 420, 9, -1, 0.2); const bx = f0 - up * 40 - k1 * 52 - k2 * 170, lean = k1 * 6 + k2 * 6, shut = k1 > 0.6 || k2 > 0.6;
-  const him = () => { chief(g, t, bx, y + lean, s + 0.6, f, { arms: [null, null], side: -1, look: k2 > 0.4 ? 1 : -1, smile: up > 0.9 }); if (shut) shutEyes(g, bx, y + lean, s + 0.6, skinOf(f)); };
-  const you = () => bowed(g, cx, y, s, a, (q) => { captain(q, cx, y, s, { arms: [0.2, 0.2] }); eyes(q, cx, y, s, k2 > 0.5 ? -0.6 : 1, a > 0.2 ? 0.8 : 0); });
-  if (k2 > 0.02) { him(); you(); arm(g, bx + 40, y - 176, cx + 40, y - 170, 34, coatOf(f), skinOf(f)); } else { you(); him(); arm(g, bx - 40, y - 176, cx + (up < 1 ? 26 : 44), y - 214 + up * 40, 34, coatOf(f), skinOf(f)); }
-  if (d > 1.62 && d < 1.95) pop(g, 282, 126, 3); if (d > 2.52 && d < 2.9) pop(g, 192, 126, 3); frame(g, 0.55);
+// Une tête de profil, tournée vers d (1 : la droite) ; kiss : les lèvres en avant, les yeux clos.
+const profile = (g, x, y, s, d, S, kiss) => {
+  const P = (a, b, w, h, c) => R(g, Math.round(d > 0 ? x + a * s : x - (a + w) * s), Math.round(y + b * s), Math.round(w * s), Math.round(h * s), c), D = dark(S, 0.82);
+  P(-2.5, -23, 5, 6, S); P(-1.9, -24, 3.9, 1.1, S); P(-0.6, -23.8, 1.9, 0.6, '#fff0e0'); P(-2.5, -22.6, 1, 5.2, dark(S, 0.88)); P(-1.9, -17.5, 3.6, 0.5, D);
+  P(-1, -21.5, 1.3, 2.3, D); P(-0.6, -21, 0.6, 1.2, dark(S, 0.6)); P(2.4, -21.2, 0.8, 2, S); P(2.4, -19.5, 0.8, 0.3, D); P(0.5, -23, 2.2, 0.7, '#5a4034');
+  if (kiss) { P(0.7, -21, 1.6, 0.35, dark(S, 0.4)); P(1.2, -19.1, 0.35, 1.3, D); P(2.3, -19, 1, 1.5, '#b8604f'); P(3.1, -18.8, 0.6, 1.1, '#d88672'); } else { P(0.7, -22, 1.6, 1.8, '#ffffff'); P(1.5, -21.5, 0.8, 1, '#14161c'); P(1.1, -18.7, 1.4, 0.5, '#6a2a24'); }
+};
+const track = (d, K) => { const i = K.findIndex(([t]) => t > d); if (i < 0) return K.at(-1)[1]; if (!i) return K[0][1]; const [t0, v0] = K[i - 1], [t1, v1] = K[i]; return v0 + (v1 - v0) * smooth((d - t0) / (t1 - t0)); };
+function embrace(g, t, f) { // il vous relève, vous prend par les épaules ; un baiser sur une joue, il passe derrière vous, un baiser sur l'autre
+  const d = t - RI.lift, S = skinOf(f), cx = 292, y = 462, s = 15, z = 16, up = smooth(span(d, 0.2, 0.9)); g.save(); g.scale(1.7, 1.7); g.translate(-150, -60); parlour(g, t, f); g.restore(); fade(g, 0.62, '#08060e'); shine(g, 300, 150, 320, 210, lampOf(f), 0.3);
+  boss(g, t, 548, 420, 9, { arms: [0.2, 0.2], side: -1, grin: d > 3.1 }); lids(g, 548, 420, 9, -1, 0.2);
+  const k1 = track(d, [[1.34, 0], [1.46, 1], [1.72, 1], [1.86, 0]]), k2 = track(d, [[2.56, 0], [2.68, 1], [2.94, 1], [3.08, 0]]), lean = 0.5 * (1 - up) + (k2 - k1) * 0.05, push = (k2 - k1) * 13;
+  const hx = track(d, [[0.2, 500], [0.9, 420], [1.1, 420], [1.22, 432], [1.4, 394], [1.74, 394], [2.08, 300], [2.34, 164], [2.42, 158], [2.6, 204], [2.96, 204], [3.24, 300], [3.5, 402]]) + push, front = d > 3.24, bx = front ? hx : 300 + (hx - 300) * 0.74, side = d < 2.08 ? -1 : 1, grip = smooth(span(d, 0.7, 0.95)), sway = front ? Math.sin((d - 3.24) * 16) * 3 * (1 - span(d, 3.4, 3.8)) : 0;
+  // lui, derrière vous : le corps, puis la tête de profil
+  if (grip > 0.5) for (const e of [-1, 1]) beam(g, bx + e * 58, y - 15 * z, cx + e * 66 + push, y - 15.4 * s, 44, coatOf(f)); if (!front) beam(g, bx, y - 16.6 * z, hx, y - 18 * z, 42, dark(S, 0.8));
+  if (front) chief(g, t, hx - z * 0.5, y, z, f, { arms: [null, null], side: -1, look: -1, smile: true });
+  else { g.save(); g.beginPath(); g.rect(0, y - 18 * z, GW, GH); g.clip(); chief(g, t, bx - z * 0.5, y, z, f, { arms: [null, null], side: -1 }); g.restore(); profile(g, hx, y, z, side, S, k1 > 0.02 || k2 > 0.02 || (d > 1.2 && d < 1.8) || (d > 2.4 && d < 3)); }
+  // vous : la joue s'écrase, l'œil se ferme
+  tilted(g, lean, cx, y - 8 * s, (q) => { const X = cx + sway; captain(q, X, y, s, { arms: [0.2, 0.2] }); for (const e of [-2, 3]) R(q, X + e * s - (e < 0 ? 2 : 0), y - 22 * s, 2, 5 * s, dark(ME, 0.45)); eyes(q, X, y, s, up < 1 ? 1 : k1 > 0.3 ? 0.8 : k2 > 0.3 ? -0.8 : d < 1.9 || front ? 1 : -1, up < 0.5 ? 0.8 : 0);
+    for (const [k, e, at] of [[k1, 0.8, 1.46], [k2, -1.7, 2.68]]) { if (k > 0.4) { R(q, X + e * s, y - 22.2 * s, 2 * s, 2.2 * s, ME); R(q, X + e * s, y - 21 * s, 2 * s, 3, dark(ME, 0.4)); } if (d > at) { q.globalAlpha = 0.45; R(q, X + (e > 0 ? 1.7 : -2) * s, y - 19.9 * s, 1.3 * s, 0.9 * s, '#e0604c'); q.globalAlpha = 1; } }
+    if (grip > 0) for (const e of [-1, 1]) for (let i = 0; i < 4; i++) { const u = X + 7 + e * (66 - i * 11) + (1 - grip) * e * 10, v = y - 17 * s - 5; R(q, u - 5, v, 10, 27 - (i === 3 ? 6 : 0), S); R(q, u + 4, v + 3, 2, 22 - (i === 3 ? 6 : 0), dark(S, 0.7)); R(q, u - 4, v + 20 - (i === 3 ? 6 : 0), 7, 5, '#fbe6d2'); } });
+  for (const [k, X] of [[k1, 356], [k2, 236]]) if (k > 0.9) for (let i = -1; i < 2; i++) R(g, X + push + i * 13, 50 - (i ? 0 : 8), 4, 13, '#ffffff'); frame(g, 0.55);
 }
 function ringShot(g, t, f) { // votre main ; il y passe l'anneau, puis elle se tourne, doigts vers le bas : le loup se dresse, face à celui qui viendra l'embrasser
   const d = t - RI.ring, on = smooth(span(d, 0.35, 1.25)), away = smooth(span(d, 1.45, 1.9)), turn = smooth(span(d, 1.75, 2.35)), S = ME, D = dark(S, 0.8), x = 470 - on * 112, H = skinOf(f), hd = dark(H, 0.8); lights(g, f); shine(g, 330, 180, 260, 170, '#ffd890', 0.3);
