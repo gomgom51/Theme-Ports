@@ -1,9 +1,9 @@
-// Les contacts trouvent du travail, en grand écran : un bar, un coin sombre, le passeur (sous sa capuche, la pipe, un œil blanc, une
+// Le passeur, en grand écran : les contacts trouvent du travail, et la proposition discrète sur le quai. Les contacts : un bar, un coin sombre, le passeur (sous sa capuche, la pipe, un œil blanc, une
 // cicatrice : toujours le même, il fait le lien avec le gang), puis le hangar où l'homme au feutre attend. Ici, le gang fait peur.
 import { R, hash, clamp01 } from './pixel.js';
-import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame } from './bigfilm.js';
-import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut } from './bigcast.js';
-import { AMBER, boss, BOSS, BOSS_COAT, lids } from './bigmob.js';
+import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror } from './bigfilm.js';
+import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched } from './bigcast.js';
+import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, parcel } from './bigmob.js';
 import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
 
@@ -38,9 +38,10 @@ function cornered(g, t, glow) {
   R(g, 156, 262, 122, 8, '#4a2e1e'); R(g, 156, 262, 122, 2, '#7a4c30'); R(g, 162, 270, 8, 46, '#2a1a12'); R(g, 264, 270, 8, 46, '#2a1a12'); cup(g, 182, 262, 2.6);
 }
 // ---------- Son visage, de tout près ----------
-function hoodShot(g, t, f) {
-  const d = t - ME.close, F = ME.flare - ME.close, L = Math.max(smooth(span(d, F, F + 0.5)) * (1 - 0.55 * smooth(span(d, F + 1.5, F + 2.1))), 0.05), eyeUp = smooth(span(d, F + 0.35, F + 0.6)), x = 300, lean = smooth(span(d, 0, 4)) * 6;
-  R(g, 0, 0, GW, GH, '#08060a'); for (const [a, b, r, c] of [[70, 74, 40, '#ff6fae'], [532, 66, 46, lampOf(f)], [566, 196, 30, '#8ac0ff'], [30, 210, 24, lampOf(f)]]) { shine(g, a, b, r * 1.6, r * 1.6, c, 0.22); oval(g, a, b, r * 0.5, r * 0.5, dark(c, 0.26)); }
+// d : depuis le début du plan ; F : quand la braise monte ; lights : ce qui brille derrière lui ; show : ce qu'il pose devant vous.
+function hoodShot(g, t, d, F, lights, show, dim = 0.55) {
+  const L = Math.max(smooth(span(d, F, F + 0.5)) * (1 - dim * smooth(span(d, F + 1.5, F + 2.1))), 0.05), eyeUp = smooth(span(d, F + 0.35, F + 0.6)), x = 300, lean = smooth(span(d, 0, 4)) * 6;
+  R(g, 0, 0, GW, GH, '#08060a'); for (const [a, b, r, c] of lights) { shine(g, a, b, r * 1.6, r * 1.6, c, 0.22); oval(g, a, b, r * 0.5, r * 0.5, dark(c, 0.26)); }
   g.save(); g.translate(0, lean); const W = (y) => 30 + 88 * Math.sin(Math.min(1, 0.06 + (y - 14) / 190) * Math.PI / 2); // le manteau, puis la capuche
   for (let j = 0; j < 140; j++) R(g, x - 112 - j * 1.5, 206 + j, 224 + j * 3, 1, HOOD[1]); for (let i = 0; i < 9; i++) for (let j = 0; j < 130; j += 2) R(g, x - 170 + i * 42 + (i - 4) * j * 0.34, 214 + j, 3, 2, i % 2 ? HOOD[0] : HOOD[2]);
   for (let y = 14; y < 246; y++) { const w = W(y); R(g, x - w, y, w * 2, 1, HOOD[1]); R(g, x - w, y, 5, 1, HOOD[0]); R(g, x + w - 16, y, 16, 1, HOOD[2]); if (y > 44) { const v = Math.max(8, w - 30 - Math.max(0, 74 - y) * 0.7); R(g, x - v - 6, y, 6, 1, '#3c4a44'); R(g, x + v, y, 6, 1, '#24302b'); R(g, x - v, y, v * 2, 1, '#050406'); } }
@@ -54,9 +55,12 @@ function hoodShot(g, t, f) {
   // la pipe
   const bx = x + 78, by = 226; beam(g, x + 12, 201, bx - 6, by + 8, 7, '#1c100a'); R(g, bx - 14, by - 16, 32, 36, '#2c1a10'); R(g, bx - 14, by - 16, 7, 36, '#4c2e1c'); R(g, bx - 17, by - 19, 38, 6, '#1c100a'); R(g, bx - 11, by - 21, 26, 4, L > 0.5 ? '#ffd880' : '#d8521e'); for (let i = 0; i < 6; i++) if (hash(i, Math.floor(t * 9)) % 3) R(g, bx - 10 + i * 4, by - 22 - hash(i, 3) % 4, 3, 3, '#fff0c0'); shine(g, bx, by - 20, 40 + L * 110, 34 + L * 100, EMBER, 0.3 + L * 0.6); steam(g, t, bx + 2, by - 24, { n: 9, life: 3, rise: 150, drift: 16, r0: 3, r1: 18, c: '#6c6470', k: 0.6 });
   beam(g, 470, 350, bx + 26, by + 24, 46, HOOD[0]); R(g, bx - 20, by + 8, 44, 24, '#4a3a2c'); for (let i = 0; i < 4; i++) { R(g, bx - 22 + i * 11, by - 2, 9, 16, i ? '#4a3a2c' : '#3a2c20'); R(g, bx - 22 + i * 11, by - 6, 9, 6, S); } g.restore(); // la mitaine
-  // sa carte : le feutre à ruban ambre. Il travaille pour eux.
-  const q = smooth(span(t, ME.card - 0.5, ME.card)); R(g, 0, 292, GW, 44, '#24140e'); R(g, 0, 292, GW, 3, '#5a3624'); if (q > 0) { const X = 206, Y = 350 - q * 112; R(g, X - 54, Y + 5, 112, 74, '#040304'); R(g, X - 56, Y, 112, 74, '#f0e8d4'); R(g, X - 56, Y, 112, 3, '#ffffff'); R(g, X - 17, Y + 14, 34, 20, '#1c1c24'); R(g, X - 10, Y + 11, 8, 4, '#1c1c24'); R(g, X + 3, Y + 11, 8, 4, '#1c1c24'); R(g, X - 18, Y + 29, 36, 8, AMBER); R(g, X - 32, Y + 37, 64, 5, '#14141b'); beam(g, X - 120, 360, X - 60, Y + 52, 36, HOOD[0]); R(g, X - 64, Y + 34, 24, 22, '#4a3a2c'); R(g, X - 46, Y + 38, 16, 9, S); }
+  show(L);
 }
+const sleeve = (g, x, y, X, Y) => { beam(g, x, y, X, Y, 36, HOOD[0]); R(g, X - 4, Y - 18, 24, 22, '#4a3a2c'); R(g, X + 14, Y - 14, 16, 9, SKINS[4]); }; // sa manche, la mitaine, le pouce
+const cardOf = (g, t) => { // sa carte : le feutre à ruban ambre. Il travaille pour eux.
+  const q = smooth(span(t, ME.card - 0.5, ME.card)); R(g, 0, 292, GW, 44, '#24140e'); R(g, 0, 292, GW, 3, '#5a3624'); if (q > 0) { const X = 206, Y = 350 - q * 112; R(g, X - 54, Y + 5, 112, 74, '#040304'); R(g, X - 56, Y, 112, 74, '#f0e8d4'); R(g, X - 56, Y, 112, 3, '#ffffff'); R(g, X - 17, Y + 14, 34, 20, '#1c1c24'); R(g, X - 10, Y + 11, 8, 4, '#1c1c24'); R(g, X + 3, Y + 11, 8, 4, '#1c1c24'); R(g, X - 18, Y + 29, 36, 8, AMBER); R(g, X - 32, Y + 37, 64, 5, '#14141b'); sleeve(g, X - 120, 360, X - 60, Y + 52); }
+};
 // ---------- Le hangar : les phares s'allument, ils étaient là ----------
 const carFront = (g, x, y, k) => { // une berline de face ; k : ses phares
   R(g, x - 58, y - 46, 116, 40, '#0c0c12'); for (let j = 0; j < 30; j++) R(g, x - 48 + (30 - j) * 0.6, y - 76 + j, 96 - (30 - j) * 1.2, 1, '#0a0a10'); R(g, x - 34, y - 70, 68, 20, '#1a2030'); R(g, x - 20, y - 38, 40, 14, '#24242e'); for (let i = 0; i < 6; i++) R(g, x - 18 + i * 6, y - 36, 3, 10, '#3c3c48'); R(g, x - 60, y - 14, 120, 6, '#4c505c'); for (const e of [-1, 1]) R(g, x + e * 46 - 10, y - 8, 20, 10, '#050507');
@@ -78,9 +82,34 @@ export const paintBigContacts = bigFilm((g, t, o) => { // o.variant.flag : le pa
   const f = landOf(o.variant?.flag || o.flag);
   if (t < ME.bar) { const w = smooth(span(t, 0, 2.3)), x = 250 + w * 262; mooredAbroad(g, t, o, f); tavern(g, t, f, smooth(span(t, 0.9, 1.3))); inDoor(g, x, (y, q, X) => captain(g, X, y, 4.4 * q, { step: step(t, true, 7) })); snowing(g, t, f); cut(g, t, ME.bar); return void frame(g, 0.5); }
   if (t >= ME.hall) { hangar(g, t, f); cut(g, t, ME.hall); return void frame(g, 0.6); }
-  if (t >= ME.close) { hoodShot(g, t, f); cut(g, t, ME.close, ME.hall); return void frame(g, 0.6); }
+  if (t >= ME.close) { hoodShot(g, t, t - ME.close, ME.flare - ME.close, [[70, 74, 40, '#ff6fae'], [532, 66, 46, lampOf(f)], [566, 196, 30, '#8ac0ff'], [30, 210, 24, lampOf(f)]], () => cardOf(g, t)); cut(g, t, ME.close, ME.hall); return void frame(g, 0.6); }
   const hush = t > ME.nod, z = smooth(span(t, ME.zoom, ME.close + 0.1)), Z = 1 + z * 2.1, glow = 0.5 * Math.max(0, Math.sin((t - 5) * 2.4)) * (t > 5 ? 1 : 0), a = smooth(span(t, 2, 3)), x = 74 + a * 304;
   g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-300 + z * 82, -168 - z * 12); barRoom(g, t, f, clamp01(Math.max(0, 1 - Math.abs(t - 2.1) / 0.6) * 1.8), hush); cornered(g, t, glow);
   if (z < 0.9) { captain(g, x, 316, 5, { step: step(t, a < 1, 7), arms: [0.3, 0.3] }); eyes(g, x, 316, 5, t > ME.turn ? -1 : 1, 0); } g.restore();
   if (z > 0) { g.save(); g.globalAlpha = 0.4 * z; R(g, 0, 0, GW, GH, '#020104'); g.restore(); } cut(g, t, ME.bar, ME.close); frame(g, 0.55 + z * 0.1);
+});
+
+// ---------- La proposition discrète : le réverbère clignote, et il est là. Un colis à passer, l'argent à l'arrivée ----------
+const OF = { stop: 1.6, off: 1.75, on: 2.5, turn: 2.85, zoom: 3.3, close: 4.1, flare: 4.7, box: 5.8, cash: 7.1, keep: 8.4, end: 9.6 };
+const stood = (g, t, x, y, s, lit) => { // debout, la capuche sur les yeux, la pipe
+  const P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c); oval(g, x + 2, y + 2, 8 * s, 1.4 * s, '#14141c');
+  for (let j = 0; j < 16 * s; j++) { const w = (5.2 + j / s * 0.14) * s; R(g, x - w, y - 17 * s + j, w * 2, 1, HOOD[1]); R(g, x - w, y - 17 * s + j, 2.4 * s, 1, HOOD[2]); if (lit) R(g, x + w - 1.6 * s, y - 17 * s + j, 1.6 * s, 1, HOOD[0]); } for (let i = 0; i < 5; i++) P(-4.4 + i * 2.1, -12 + (i % 2) * 2, 0.4, 10.6 - (i % 2) * 2, HOOD[2]); P(-2.6, -1.2, 2.4, 1.2, '#0c0a0a'); P(0.6, -1.2, 2.4, 1.2, '#0c0a0a');
+  P(-4, -25, 9, 9, HOOD[1]); P(-3, -26.4, 7, 2, HOOD[1]); P(-1.4, -27.6, 4, 1.6, HOOD[1]); if (lit) { P(3.8, -25, 1.2, 9, HOOD[0]); P(2.8, -26.4, 1.2, 1.4, HOOD[0]); } P(-2.8, -24, 6, 7.4, '#040305'); P(-2.2, -19.4, 4, 2.6, '#3a2a20'); P(-1.8, -21.6, 1.4, 0.7, '#c8b48c'); P(0.8, -21.6, 1.4, 0.7, '#e8eef0');
+  arm(g, x + 4 * s, y - 14.6 * s, x + 5.8 * s, y - 17.4 * s, 2.8 * s, HOOD[0], SKINS[4]); P(1, -18.6, 4.4, 0.6, '#2a1a12'); P(5, -19.8, 1.9, 2.2, '#2a1a12'); P(5.2, -20, 1.5, 0.7, Math.sin(t * 4) > -0.2 ? '#ff8a3a' : '#c84c1c'); shine(g, x + 6 * s, y - 19.6 * s, 26, 20, EMBER, 0.55); steam(g, t, x + 6 * s, y - 21 * s, { n: 6, rise: 54, drift: 6, r0: 1, r1: 7, c: '#6c6874', k: 0.6 });
+};
+export const paintBigOffer = bigFilm((g, t, o) => {
+  if (t < OF.close) {
+    const z = smooth(span(t, OF.zoom, OF.close + 0.1)), Z = 1 + z * 1.5, dark1 = (t > OF.off && t < OF.off + 0.12) || (t > OF.off + 0.24 && t < OF.on), here = t > OF.on, w = smooth(span(t, 0, OF.stop)), x = 40 + w * 226, jump = t > OF.turn ? Math.sin(clamp01((t - OF.turn) / 0.32) * Math.PI) * 13 : 0, X = 386, Y = 312;
+    g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-300 - z * 78, -168 - z * 46);
+    darkQuay(g, t, 256, { hz: 164, moon: [92, 46] }); const v = vessel(o, 0, 420), wl = 246; sail(g, v, 236, wl, { img: nightShip(v) }); mirror(g, t, wl, 257, { a: 0.3 }); if (v.bridge) shine(g, 236 + v.bridge.x, wl + v.bridge.y + 20, 44, 34, '#ffc870', 0.7); streetLamp(g, 470, 276, 226, dark1 ? 0 : 1); if (t < OF.on) perched(g, 540, 288, 2.6, { d: -1 });
+    if (here) stood(g, t, X, Y, 5.4, true);
+    captain(g, x, 314 - jump, 5, { step: step(t, w < 1, 7), arms: t > OF.turn && t < OF.turn + 0.5 ? [0.9, 0.9] : [0.2, 0.2] }); eyes(g, x, 314 - jump, 5, t < OF.off ? 1 : t < OF.turn ? 0 : 1, t < OF.off ? 0 : t < OF.turn ? -1 : 0); if (t > OF.turn) { wet(g, t, x + 20, 214 - jump, 0.6, 3); if (t < OF.turn + 0.7) pop(g, x, 158 - jump, 3); }
+    if (dark1) { g.globalAlpha = 0.72; R(g, 0, 0, GW, GH, '#04060e'); g.globalAlpha = 1; } g.restore(); cut(g, t, OF.close); return void frame(g, 0.5 + z * 0.1);
+  }
+  hoodShot(g, t, t - OF.close, OF.flare - OF.close, [[62, 60, 44, '#ffc868'], [536, 88, 30, '#8ac0ff'], [570, 40, 22, '#ffc868'], [26, 178, 22, '#a8b8e8']], () => {
+    for (let i = 0; i < 3; i++) { R(g, 0, 286 + i * 18, GW, 17, ['#5c4028', '#4c3420', '#3c2818'][i]); R(g, 0, 286 + i * 18, GW, 2, '#7c5a38'); } for (const x of [40, 556]) for (let i = 0; i < 3; i++) R(g, x, 293 + i * 18, 4, 4, '#1c120a'); // le dessus d'une caisse
+    const q = smooth(span(t, OF.box - 0.6, OF.box)), back = smooth(span(t, OF.box + 0.35, OF.box + 0.8)), c = smooth(span(t, OF.cash - 0.4, OF.cash)), k = smooth(span(t, OF.keep - 0.4, OF.keep)), X = 214 - (1 - q) * 330; // il pousse le colis vers vous ; puis l'argent, qu'il garde
+    if (q > 0) { R(g, X - 58, 318, 124, 6, '#1c120a'); parcel(g, X, 322, 11.4); shine(g, X + 40, 276, 90, 60, '#ff9a50', 0.16 * q); } if (q > 0 && back < 1) sleeve(g, X - 190 - back * 150, 352, X - 82 - back * 170, 304);
+    if (c > 0 && k < 1) { const H = 252 + (1 - c) * 120 + k * 120, A = 74, fan = smooth(span(t, OF.cash, OF.cash + 0.3)); for (let i = 0; i < 5; i++) { const a = -1.25 - (2 - i) * 0.17 * fan; const at = (r, w, c, r0 = 0) => beam(g, A + Math.cos(a) * r0, H + 30 + Math.sin(a) * r0, A + Math.cos(a) * r, H + 30 + Math.sin(a) * r, w, c); at(86, 36, '#2c4a30'); at(84, 32, '#8cb87a'); at(80, 25, '#5c8c54'); at(78, 22, '#a4cc92'); at(60, 13, '#5c8c54', 36); } sleeve(g, -40, 380, A - 22, H + 38); shine(g, A + 24, H - 10, 70, 60, '#ffe0a0', 0.25); }
+  }, 0.35); cut(g, t, OF.close); frame(g, 0.55);
 });

@@ -1,6 +1,6 @@
 // La confiance du gang en grand écran : le partenariat (le bar, le partage, le sourire), les étoiles gagnées et perdues (gangLevel), les
 // contacts qui reviennent. Le patron est celui de bigmob.js, la ville est celle du port (bigabroad.js).
-import { R, clamp01, hash } from './pixel.js';
+import { R, clamp01, hash, puff } from './pixel.js';
 import { shine, vessel, sail, mirror, smooth, keep, sheet, GW, GH, grad, lite, wire, SKINS, span, oval, dark, frame, bigFilm, steam } from './bigfilm.js';
 import { notes, captain, arm, eyes, shutEyes, beam, COAT, pop, wet, cut, step, glints, onto } from './bigcast.js';
 import { AMBER, nightShip, goon, boss, lids, BOSS_COAT, BOSS, streetLamp, sedan } from './bigmob.js';
@@ -96,9 +96,10 @@ function trusted(g, t, o, f, v) {
   if (t < PH.ask) { // il sort son téléphone, tout sourire : votre numéro ?
     const q = smooth(span(t, 0.45, 0.85)); captain(g, C, 312, s, { arms: [0.3, null] }); eyes(g, C, 312, s, 1, 0); boss(g, t, B, 314, K, { arms: [0.3, 0.3], side: -1 }); lids(g, B, 314, K, -1, q > 0.5 ? 0.8 : 0); arm(g, C + 18, 238, C + 22 + q * 30, 262 - q * 34, 16, COAT, S); if (q > 0.3) slab(g, C + 56, 228, 3.2);
   } else { // la cigarette à la main, un soupir, les yeux fermés ; déjà l'autre main fouille ses poches
-    const q = t - PH.sigh, d = t - PH.give, low = smooth(span(d, 0.1, 0.6)), give = smooth(span(d, 0.25, 0.7)), take = smooth(span(d, 0.9, 1.3)), up = smooth(span(q, 0, 0.22)), dn = smooth(span(q, 0.32, 0.7)), sigh = smooth(span(q, 0.35, 0.8)) * (1 - smooth(span(q, 1.4, 1.65))), shut = q > 0.32 && q < 1.5, dig = smooth(span(q, 1, 1.2));
+    const q = t - PH.sigh, d = t - PH.give, low = smooth(span(d, 0.1, 0.6)), give = smooth(span(d, 0.25, 0.7)), take = smooth(span(d, 0.9, 1.3)), up = smooth(span(q, 0, 0.22)), dn = smooth(span(q, 0.32, 0.7)), sigh = smooth(span(q, 0.35, 0.8)) * (1 - smooth(span(q, 1.4, 1.65))), shut = q > 0.32 && q < 1.5, blow = q > 0.6 && q < 1.4 ? 1 : 0, dig = smooth(span(q, 1, 1.2));
     captain(g, C, 312, s, { arms: [take > 0 ? null : 0.3, low >= 1 && take <= 0 ? 0.3 : low >= 1 ? 0.3 : null] }); eyes(g, C, 312, s, 1, d > 0 ? 0.6 : 0); if (low < 1) { arm(g, C + 18, 238, C + 52 - low * 26, 228 + low * 36, 16, COAT, S); slab(g, C + 56 - low * 26, 228 + low * 36, 3.2); }
-    nodding(g, 314 - 8 * K, sigh * 4, (h) => nodding(h, 314 - 16.6 * K, sigh * 4, (m) => { boss(m, t, B, 314, K, { arms: [null, null], side: -1, smoke: up < 1 }); lids(m, B, 314, K, -1, 0.4); if (shut) shutEyes(m, B, 314, K, '#c8966e'); }));
+    nodding(g, 314 - 8 * K, sigh * 4, (h) => nodding(h, 314 - 16.6 * K, sigh * 4, (m) => { boss(m, t, B, 314, K, { arms: [null, null], side: -1, smoke: up < 1 }); lids(m, B, 314, K, -1, 0.4); if (shut) shutEyes(m, B, 314, K, '#c8966e'); if (blow > 0) { const P = (a, b, w, h, c) => R(m, B + a * K, 314 + b * K, w * K, h * K, c); P(-1, -19.2, 3.4, 1.2, '#b88a66'); P(-0.5, -19.5, 2.2, 1.9, '#9c6a4c'); P(-0.1, -19.2, 1.4, 1.3, '#2a1010'); } }));
+    if (blow > 0) for (let i = 0; i < 7; i++) { const u = (q * 1.5 + i / 7) % 1; if (u < (q - 0.62) * 2.4) puff(g, B - 2 - u * 34, 314 - 18.4 * K + sigh * 6 + u * 10, 1.5 + u * 5, '#c4ccd8', null, 0.35 + u * 0.6); } // la bouche en rond, l'air qui s'en va
     const cx = B + 46 - up * 22 + dn * 22, cy = 268 - up * 52 + dn * 44 + sigh * 3; if (up >= 1) { R(g, cx + 5, cy - 3, 14, 4, '#f4f0e4'); R(g, cx + 19, cy - 3, 4, 4, '#ff8a3a'); steam(g, t, cx + 21, cy - 5, { n: 5, rise: 22, drift: 5, r0: 1, r1: 5, c: '#8c94a4' }); } arm(g, B + 20, 240 + sigh * 4, cx, cy, 16, BOSS_COAT, BOSS);
     if (give <= 0) { const rum = q > 1.1 ? Math.sin(q * 22) * 4 : 0; arm(g, B - 18, 240 + sigh * 4, B - 34 + dig * 30 + rum, 272 - dig * 14 + Math.abs(rum), 17, BOSS_COAT, BOSS); if (dig > 0.8) R(g, B - 14, 250, 20, 18, dark(BOSS_COAT, 0.8)); } else { const hx = B - 14 - give * 58, hy = 258 - give * 24; if (take < 1) handset(g, hx - 4 - take * 20, hy - 4, 3.2, t); arm(g, B - 18, 240, hx + take * 40, hy, 17, BOSS_COAT, BOSS); }
     if (take > 0) { const hx = C + 40 + 30 * (1 - Math.abs(take * 2 - 1)); arm(g, C - 8, 242, hx, 236, 16, COAT, S); if (take >= 1) handset(g, C + 44, 232, 3.2, t); }
