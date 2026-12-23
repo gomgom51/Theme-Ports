@@ -68,7 +68,7 @@ import { councilDaily } from './council.js';
 import { seaJobsDaily } from './seajobs.js';
 import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
-import { newPact, pactDaily } from './pact.js';
+import { newPact, pactDaily, boardSales } from './pact.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15']; // ui/logos.js COLORS
@@ -359,6 +359,7 @@ function stepHour(state, ctx, rng, notes) {
     else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
   }
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
+  boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) {
     const c = companyOf(state, ship);

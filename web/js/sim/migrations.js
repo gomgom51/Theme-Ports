@@ -314,6 +314,9 @@ function fillDefaults(state) {
   // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
   // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
   for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Le navire que le conseil vend après une promesse rompue (sim/pact.js boardSales, 2026-12-23) : aucun dans une partie
+  // d'avant ; une réunion déjà ouverte compte la flotte du jour du choix (meetingShips).
+  for (const c of state.companies) c.pact.sale ??= null;
   // Promesses signées avant les objectifs relevés (2026-12-22, sim/pact.js PACT.goal) : jugées sur les termes d'alors,
   // bénéfice 10 / 25 / 45 % et dividende 3 / 6 / 10 % des actifs, un navire de moins si elles sont rompues.
   const before = { profit: [0.1, 0.25, 0.45], dividend: [0.03, 0.06, 0.1] };

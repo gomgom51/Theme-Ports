@@ -1051,7 +1051,7 @@ function handleNotes(notes) {
         async (r) => { if (r && scenes) for (const f of pickFilms(co, r, V?.sheet)) playScene('pact', f); return false; });
       continue;
     }
-    if (n.kind === 'pactLetter' || n.kind === 'pactAuto') {
+    if (n.kind === 'pactLetter' || n.kind === 'pactAuto' || n.kind === 'pactSale') { // pactSale : le navire vendu par le conseil vient de partir (sim/pact.js boardSales)
       const cid = n.company, co = app.state.companies[cid], open = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'actionnaires'); };
       if (n.kind === 'pactLetter' && scenes) playScene('pact', { ...pactFilm(co, 'letter', { text: prefixOf(n) + n.text }), buttons: [{ label: 'Actionnaires', value: 'office', kind: 'ghost' }] }, async (v) => { if (v === 'office') open(); return false; });
       else {

@@ -475,7 +475,7 @@ class Recorder {
       this.pactLast.set(c.id, P.last);
       this.data.pacts.push({
         cid: c.id, y: this.y(), year: dateOf(st.t).getUTCFullYear(),
-        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, reward: last.reward, have: last.money ? M(last.have) : r1(last.have), need: last.money ? M(last.need) : r1(last.need), money: !!last.money, paid: M(last.paid) } : null,
+        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, reward: last.reward, have: last.money ? M(last.have) : r1(last.have), need: last.money ? M(last.need) : r1(last.need), money: !!last.money, paid: M(last.paid), sold: last.sold || null } : null, // sold : le navire vendu par le conseil (promesse rompue, flotte au-delà de la limite)
         promise: P.kind ? { kind: P.kind, tier: P.tier, reward: P.reward } : null, limit: P.limit, buys: P.buys || 0, bank: pc(P.bank), watch: !!P.watch,
       });
     }
