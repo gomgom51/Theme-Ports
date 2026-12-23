@@ -24,16 +24,17 @@ export function nationsOf(state, port) {
 }
 
 // Un tableau animé tant qu'il est à l'écran ; animations coupées : une seule image, à `still` secondes. from : attente
-// avant qu'il ne commence (ms). canvas.jump(s) : le voilà déjà à s secondes.
-export function picture(paint, w, hh, o, motion, { from = 0, still = 3 } = {}) {
+// avant qu'il ne commence (ms). half : une image sur deux. canvas.jump(s) : le voilà déjà à s secondes.
+export function picture(paint, w, hh, o, motion, { from = 0, still = 3, half = false } = {}) {
   const canvas = h('canvas.sal-pic', { width: w, height: hh, 'aria-hidden': 'true' });
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   const born = performance.now();
-  let t0 = born + from;
+  let t0 = born + from, odd = false;
   const frame = () => {
     if (motion && !canvas.isConnected && performance.now() - born > 1000) return;
-    paint(g, motion ? Math.max(0, (performance.now() - t0) / 1000) : still, o);
+    odd = !odd;
+    if (odd || !half || !motion) paint(g, motion ? Math.max(0, (performance.now() - t0) / 1000) : still, o);
     if (motion) requestAnimationFrame(frame);
   };
   canvas.jump = (s) => { t0 = Math.min(t0, performance.now() - s * 1000); };
@@ -59,7 +60,7 @@ const SHOWN = 3.0; // s : le drap est tombé, le navire est là
 // L'acte dans le panneau. from : quand les rideaux s'ouvrent (ms). reveal(t) inscrit la suite sur la frise de l'acte.
 export function hallAct(state, year, port, motion, from) {
   const w = words(year);
-  const pic = picture(paintHall, AW, AH, { year, port, companies: state.companies }, motion, { from, still: 9 });
+  const pic = picture(paintHall, AW, AH, { year, port, companies: state.companies.filter((c) => !c.bankrupt) }, motion, { from, still: 9 });
   const tease = motion ? h('div.sal-tease', `Le navire de l'année ${year}`) : null;
   const said = h('div.sal-said', [h('span.sal-icon', w.icon), h('div', [h('div.sal-step', w.name), h('div.sal-tags', w.tags)]), w.next]);
   if (motion) said.style.visibility = 'hidden';

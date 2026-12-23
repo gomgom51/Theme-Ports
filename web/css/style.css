@@ -1006,10 +1006,10 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
 /* Cérémonie du salon naval, le 1er janvier (ui/salon.js) : un grand panneau presque plein écran, au-dessus de la carte.
    Entrée « Projecteurs » (choix du propriétaire, 2026-12-19) : salle sombre, deux faisceaux, le panneau monte comme un
-   navire qu'on lance, un rideau s'ouvre dedans puis s'efface. Décor (son choix) : lambrequin en haut, mâts de pavillons
+   navire qu'on lance, un rideau s'ouvre dedans puis s'efface. Décor (son choix) : frise en haut, mâts de pavillons
    sur les côtés. À l'est, le port plein écran est au fond (.sal-dawn). Plans : port, mâts, panneau (1), faisceaux (2),
-   lambrequin (3). */
-.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; --velvet: repeating-linear-gradient(90deg, #5e0d12 0, #8f1a21 calc(1.1 * var(--vw)), #c2343b calc(1.9 * var(--vw)), #a3232a calc(2.5 * var(--vw)), #6c1016 calc(3.4 * var(--vw))); }
+   frise (3). */
+.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; }
 .sal-dim { position: absolute; inset: 0; background: rgba(8, 14, 22, 0.7); }
 .sal-panel { position: relative; z-index: 1; width: calc(80 * var(--vw)); height: calc(85 * var(--vh)); display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform-origin: 50% 0; }
 .sal-head { position: relative; overflow: hidden; flex: none; padding: calc(2.6 * var(--vh)) 24px 14px; text-align: center; background: var(--navy); color: #f7f3ea; border-radius: 16px 16px 0 0; border-bottom: 4px solid #c9a24a; }
@@ -1026,13 +1026,10 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-lights i { position: absolute; bottom: -8%; width: calc(44 * var(--vw)); height: 125%; background: linear-gradient(to top, rgba(255, 238, 190, 0.5), rgba(255, 238, 190, 0.12) 70%, rgba(255, 238, 190, 0)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; mix-blend-mode: screen; opacity: 0; }
 .sal-lights i:first-child { left: calc(2 * var(--vw)); }
 .sal-lights i:last-child { right: calc(2 * var(--vw)); }
-/* Le décor : lambrequin de festons frangés d'or en haut, mâts de pavillons de chaque côté. */
+/* Le décor : la frise de l'année en haut (ui/salonfrises.js), mâts de pavillons de chaque côté. */
 .sal-decor { position: absolute; inset: 0; pointer-events: none; }
-.sal-valance { position: absolute; z-index: 3; top: 0; left: -2%; right: -2%; height: calc(13.4 * var(--vh)); display: flex; }
-.sal-valance::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(3.4 * var(--vh)); background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)), var(--velvet); border-bottom: 5px solid #c9a24a; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); }
-.sal-valance i { position: relative; flex: 1; margin: 0 -1.4%; height: 100%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: repeating-radial-gradient(ellipse 120% 100% at 50% -35%, #6c1016 0, #a3232a calc(2 * var(--vh)), #cf3b42 calc(2.9 * var(--vh)), #8f1a21 calc(4.2 * var(--vh))); border-bottom: calc(0.7 * var(--vh)) solid #c9a24a; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.45); }
-.sal-valance i::after { content: ''; position: absolute; right: -7px; bottom: calc(3.2 * var(--vh)); width: 14px; height: calc(4.8 * var(--vh)); border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%; background: linear-gradient(90deg, #8a6418, #e8c66e 45%, #a87e26); z-index: 2; }
-.sal-valance i:last-child::after { display: none; }
+.sal-valance { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: calc(20.84 * var(--vh)); }
+.sal-valance .sal-pic { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
 .sal-poles { position: absolute; top: 0; bottom: 0; width: calc(10 * var(--vw)); }
 .sal-poles.l { left: 0; }
 .sal-poles.r { right: 0; }

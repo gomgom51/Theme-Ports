@@ -8,7 +8,7 @@
 // salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis le rideau de
 // l'année (ui/salonrideau.js) s'ouvre dedans et s'efface. Le premier acte change avec le port hôte (son choix, 2026-12-23,
 // ui/salonopening.js) : à l'ouest le navire de l'année dévoilé dans la nef, à l'est son arrivée à l'aube, plein écran.
-// Décor autour (son choix, 2026-12-19, « Both ») : un lambrequin de velours frangé d'or en haut de l'écran, et de chaque
+// Décor autour (son choix, 2026-12-19, « Both ») : une frise en haut de l'écran, assortie au rideau, et de chaque
 // côté des mâts où l'on hisse les couleurs des pays, celles de l'hôte plus grandes.
 // Musique : « Le Grand Pavois », sa valse de gala (TRACKS.salon, musique/salon.mp3, faite par l'auteur avec Suno) :
 // l'ouverture une fois, la valse en boucle tant que le panneau est là, puis la musique de la partie revient.
@@ -26,7 +26,7 @@ import { sceneShipOf } from './sceneship.js';
 import { W, H } from './pixel.js';
 import { paintJury, paintParade, paintStuck, JURY_H } from './salonart.js';
 import { ORDER } from '../sim/order.js';
-import { curtainOf } from './salonrideau.js';
+import { curtainOf, friezeOf } from './salonrideau.js';
 import { dawnAct, hallAct, isEastern, nationsOf, picture } from './salonopening.js';
 
 const run = (node, frames, o) => node.animate(frames, { fill: 'both', ...o }).finished.catch(() => {});
@@ -35,8 +35,11 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const img = (k, cls = '') => h('img', { src: `img/salon/${k}.svg`, alt: '', class: cls, draggable: 'false' });
 
 // ---------- Le décor autour du panneau ----------
-// Le lambrequin : des festons de velours en haut de l'écran, frangés d'or, un gland à chaque raccord.
-const valance = () => h('div.sal-valance', Array.from({ length: 7 }, () => h('i')));
+// La frise en haut de l'écran, assortie au rideau de l'année.
+function valance(state, year, me, motion) {
+  const f = friezeOf(state, year, me);
+  return h('div.sal-valance', [picture(f.paint, f.w, f.h, f.o, motion, { still: 6, half: true })]);
+}
 // Un pavillon qui flotte : tranches verticales du même drapeau, chacune ondule un peu après sa voisine.
 const SLICES = 12;
 function waving(code, k) {
@@ -45,10 +48,10 @@ function waving(code, k) {
 }
 // Trois mâts de chaque côté ; le pays hôte au mât le plus haut, près du panneau, son pavillon plus grand ; puis les pays
 // des compagnies en lice (ports d'attache) et ceux des autres salons.
-function decorOf(state, port) {
+function decorOf(state, port, top) {
   const [host, ...pool] = nationsOf(state, port);
   const side = (cls, codes, hostAt) => h('div.sal-poles', { class: cls }, codes.map((code, i) => h('div.sal-pole', { class: i === hostAt ? 'host' : '', style: `--n: ${i}` }, [h('span.sal-mast'), waving(code, i)])));
-  return h('div.sal-decor', { 'aria-hidden': 'true' }, [side('l', [pool[2] || host, pool[0] || host, host], 2), side('r', [host, pool[1] || host, pool[3] || host], 0), valance()]);
+  return h('div.sal-decor', { 'aria-hidden': 'true' }, [side('l', [pool[2] || host, pool[0] || host, host], 2), side('r', [host, pool[1] || host, pool[3] || host], 0), top]);
 }
 
 // ---------- Entrée et sortie ----------
@@ -151,7 +154,7 @@ export function salonCeremony(app, year) {
   return new Promise((resolve) => {
     const motion = animationsOn();
     const dim = h('div.sal-dim');
-    const decor = decorOf(state, L.port);
+    const decor = decorOf(state, L.port, valance(state, year, me, motion));
     const lights = h('div.sal-lights', { 'aria-hidden': 'true' }, [h('i'), h('i')]);
     const sheen = h('div.sal-sheen', { 'aria-hidden': 'true' });
     // À l'est, tout s'ouvre sur le port, plein écran ; le panneau ne monte qu'à l'acte du jury.
