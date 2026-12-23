@@ -50,6 +50,7 @@ import { isStrict, listingRisk } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
+import { portSequels } from './sequels.js';
 import { livingHarbour } from './living.js';
 import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
@@ -216,6 +217,7 @@ export function portPanel(app, id) {
     stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
+  body.append(...portSequels(app, id)); // activité fermée, pirates autour du port, ville qui a grandi (ui/sequels.js)
   body.append(...portShadyInfo(id, state, state.companies[app.ui.activeCompany]));
   const intel = informantSection(app, id);
   if (intel) body.append(intel);

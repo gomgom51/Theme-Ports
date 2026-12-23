@@ -17,6 +17,12 @@ refinery breakdown → restart (14–30 d), drought → rains (60–120 d), stee
 closure keeps its cause (`canals.suez.why`) and reopens with the matching story (`SUEZ_CAUSES`). After an event freight is clamped
 to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for news and a scene id.
 
+**A closed activity felt everywhere** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): when a port that exported
+steel, refined products or grain stops, `state.sequels.world` owes the world an event, which takes the place of the next random
+one: « Flambée de l'acier » (`acier`), « Le fuel se fait rare » (`raffinerie`) or « Le grain se fait rare » (`secheresse`), same effects
+as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`). It waits
+while that event is blocked by `EVENT_MEMORY`, and is dropped if the activity reopens first.
+
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
 player (good or bad to carry, buy or sell: "les céréales à bord se revendent plus cher, mais en acheter coûte plus ;
 le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the newspaper's front page, `ui/newspaper.js`), the hover bubble of its chip in the top
@@ -405,6 +411,11 @@ screens count it from its announcement.
   (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
   show the value for the next delivery.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
+
+- **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an
+  offer for that company; no ship at all and the call comes back once (`openAid` with `fits`, `charity.step`), then pirates settle around the
+  port ([09](09-sea-risks.md)). The aid that drives them away (`openRelief`, `charity.relief`) has no card, takes no opportunity slot, gives
+  its full virtue and counts once for « Main tendue ».
 
 ## Aftermath news
 

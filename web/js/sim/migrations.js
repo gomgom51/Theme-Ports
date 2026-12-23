@@ -26,6 +26,7 @@ import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
 import { mafiaFromTrust, starAt } from './mafia.js';
 import { drawWorks, syncWorks } from './works.js';
+import { emptySequels } from './sequels.js';
 import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
@@ -206,6 +207,7 @@ function fillDefaults(state) {
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const a of state.aidCalls) a.n ??= 0; // contrats de l'appel (servi en entier : « Main tendue » compte double) ; 0 : appel d'avant la 0.051, sans ce compte
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
+  state.sequels = { ...emptySequels(), ...state.sequels }; // les suites des opportunités (sim/sequels.js)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)

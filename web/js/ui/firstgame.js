@@ -90,7 +90,7 @@ function openAt(g, key, t, c) { g.open[key] = true; g.at[key] = { t, n: c.delive
 
 // Les annonces d'affaires à saisir ne surgissent pas tant que leur coin de l'écran est fermé (elles y seront le jour où il
 // s'ouvre). Jamais un risque, une perte ou une offre douteuse : ceux-là se disent dès le premier jour.
-const QUIET = { trade: ['broker', 'goldenTaken', 'order'], opps: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'aid', 'seajob', 'jobTaken'], world: ['newgood', 'techshow'] };
+const QUIET = { trade: ['broker', 'goldenTaken', 'order'], opps: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'aid', 'sequel', 'seajob', 'jobTaken'], world: ['newgood', 'techshow'] };
 export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).some(([gate, kinds]) => kinds.includes(n.kind) && !isOpen(app, gate));
 
 // ---------- Le conseil de Petruța ----------

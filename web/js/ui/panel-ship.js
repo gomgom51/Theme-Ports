@@ -13,7 +13,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, shipsOf, contractById, portName, creditLimit, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
@@ -779,13 +779,13 @@ function tradeTab(app, ship) {
     const hold = eco.holdFor(ship.type, g);
     const fd = familyDiscount(state.companies[ship.owner], here); // famille d'abord : 5 % moins cher chez soi
     const unit = eco.buyPrice(state, here, g) * (1 - fd);
-    const stock = buyableStock(state, here, g); // lot soldé compris (acheté en premier, à son prix)
-    const lot = lotAt(state, here, g);
+    const stock = buyableStock(state, here, g, company); // lot soldé compris (acheté en premier, à son prix)
+    const lot = lotAt(state, here, g, company);
     const full = Math.floor(Math.min(shipDwt(ship), stock) / 100) * 100;
     // Meilleures destinations pour une cale pleine (appels d'offres compris).
     const dests = [];
     for (const p of PORT_IDS) {
-      if (p === here || !(PORTS[p].imp[g] > 0) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
+      if (p === here || !buysHere(state, p, g) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
       if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const qty = Math.max(100, full);
       const est = tripEstimate(app, ship, p, T.speed, qty, hold);
@@ -1801,7 +1801,7 @@ function departTab(app, ship) {
   keep(rows.filter((r) => r.p === dest || r.p === ship.dark?.to || lead(r.p)));
   keep(open.filter((r) => r.fit), DEST_SHORT.fit);
   if (!open.some((r) => r.fit)) keep(open.filter((r) => r.contracts), 1);
-  if (ship.cargo && !contract) keep(open.filter((r) => PORTS[r.p].imp[ship.cargo.good]), DEST_SHORT.buys);
+  if (ship.cargo && !contract) keep(open.filter((r) => buysHere(state, r.p, ship.cargo.good)), DEST_SHORT.buys);
   keep(open, DEST_SHORT.near);
   // Survol : la route vers ce port se dessine sur la carte, comme pour les contrats (tracé calculé
   // au premier survol seulement).
@@ -1915,7 +1915,7 @@ export function sailFromMap(app, port) {
 // Lot soldé au port de destination, que ce navire peut charger (cales vides) et atteindre avant la fin.
 function lotFor(state, ship, dest, eta) {
   if (ship.cargo || ship.dark) return null;
-  return (state.lots || []).find((l) => l.port === dest && l.left > 0 && l.until >= eta && eco.holdFor(ship.type, l.good) && eco.portHandles(dest, eco.holdFor(ship.type, l.good))) || null;
+  return (state.lots || []).find((l) => l.port === dest && l.left > 0 && l.until >= eta && lotSeen(state, l, state.companies[ship.owner]) && eco.holdFor(ship.type, l.good) && eco.portHandles(dest, eco.holdFor(ship.type, l.good))) || null;
 }
 // Le lot coché (la carte d'opportunité « Y aller » le coche d'avance) : son id, ou null.
 function wantedLot(app, ship, dest, eta) {

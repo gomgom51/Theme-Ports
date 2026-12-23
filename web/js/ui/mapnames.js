@@ -4,7 +4,7 @@
 // nom de port ne la prend, pour que rien ne saute quand la carte glisse.
 import { tr } from '../i18n.js';
 import { mapSize } from './mapships.js';
-import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
+import { piracyNow, zonesNow } from '../sim/piracy.js';
 
 // Noms des océans et des mers, en italique comme sur une carte marine : nom, longitude, latitude, zoom à partir duquel il
 // s'affiche.
@@ -75,8 +75,7 @@ export function placeZoneFlags(map, boxes, size) {
     }
     return d;
   };
-  for (const z of PIRACY_ZONES) {
-    if (!zoneOn(z, pir)) continue;
+  for (const z of zonesNow(pir)) {
     const take = (lon, lat) => { const [x, y] = map.toScreen(lon, lat); out.push({ x1: x - R, x2: x + R, y1: y - R, y2: y + R }); };
     const old = spots.get(z.id);
     if (old && old.scale === map.view.scale && old.room <= room(old.lon, old.lat) + 1) { take(old.lon, old.lat); continue; }

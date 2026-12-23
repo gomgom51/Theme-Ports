@@ -21,7 +21,7 @@ import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, carg
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
-import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom } from './trade.js';
+import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom, lotSeen, buysHere } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
@@ -274,7 +274,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (!company.ai?.noTrade && (company.cash - reserve) * S.trade > 300000) {
     for (const l of state.lots || []) {
       const hold = eco.holdFor(ship.type, l.good);
-      if (l.left <= 0 || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || strictRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
+      if (l.left <= 0 || !lotSeen(state, l, company) || l.port === here || !hold || !eco.portHandles(l.port, hold) || !eco.fitsPort(l.port, ship) || strictRisk(ship, l.port) || grudgeAt(state, company, l.port)) continue;
       const d = ctx.distanceInfo(here, l.port)?.nm;
       if (!d || lotRoom(l, ship.id) < shipDwt(ship) * 0.4 || state.t + d / (T.speed * 0.9) + 12 > l.until) continue;
       lotFor[l.port] = l.id;
@@ -402,7 +402,7 @@ export function jobOptions(state, ctx, ship, o) {
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
       if (!hold || !eco.portHandles(here, hold) || shuns(g) || (o.goods && !o.goods.includes(g))) continue;
-      const stock = buyableStock(state, here, g); // lot soldé compris (quoteBuy le compte à son prix)
+      const stock = buyableStock(state, here, g, company); // lot soldé compris (quoteBuy le compte à son prix)
       const unit = eco.buyPrice(state, here, g);
       // Financement par les négociants du port : une cale plus pleine, contre des intérêts.
       const terms = lenderTerms(company, here);
@@ -421,7 +421,7 @@ export function jobOptions(state, ctx, ship, o) {
         for (const p of PORT_IDS) {
           if (eco.isEmbargoedPort(p) && o.avoidEmbargo) continue;
           if (grudgeAt(state, company, p) || vendettaOf(state, company, p)) continue; // un gang nous y attend
-          if (p === here || !(PORTS[p].imp[g] > 0) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
+          if (p === here || !buysHere(state, p, g) || !eco.portHandles(p, hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
           const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(p, hold, qty, ship.type);
           const trip = tripCost(state, ctx, ship, p, loadH);
           if (!trip || trip.plan.error) continue;

@@ -10,9 +10,10 @@ import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { emblemInk } from './logos.js';
 import { embargoOn } from '../data/sanctions.js';
+import { stoppedAt } from './sequels.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
-import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
+import { piracyNow, zonesNow } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
@@ -93,6 +94,17 @@ function buildPath(str) {
     path.closePath();
   }
   return path;
+}
+
+// Un contour fermé et lissé (spline de Catmull-Rom : la courbe passe par chaque point), ajouté au chemin courant.
+function smoothRing(g, pts) {
+  const n = pts.length, P = (i) => pts[(i + n) % n];
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+  }
+  g.closePath();
 }
 
 export class MapView {
@@ -457,16 +469,33 @@ export class MapView {
       const pts = poly.map(([lo, la]) => [this.w / 2 + (lo + off - cx) * scale, this.h / 2 + (-la - cy) * scale]);
       const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
       if (Math.max(...xs) < 0 || Math.min(...xs) > this.w || Math.max(...ys) < 0 || Math.min(...ys) > this.h) return;
-      const n = pts.length, P = (i) => pts[(i + n) % n];
-      g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 0; i < n; i++) {
-        const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-        g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
-      }
-      g.closePath();
+      smoothRing(g, pts);
       drawn++;
     });
     return drawn;
+  }
+  // Pirates autour d'un port (sim/piracy.js portZone) : son contour sans la terre, la côte le coupe. Peint à part une fois par
+  // échelle et par couleur (key), puis posé : la terre entière ne se redessine pas à chaque image. paint(g) remplit et borde.
+  coastRing(g, z, key, paint) {
+    const { scale } = this.view, dpr = this.dpr, pad = 6, rings = (this.rings ||= new Map());
+    const x0 = Math.min(...z.poly.map((q) => q[0])), y0 = -Math.max(...z.poly.map((q) => q[1]));
+    const w = (Math.max(...z.poly.map((q) => q[0])) - x0) * scale + 2 * pad, h = (-Math.min(...z.poly.map((q) => q[1])) - y0) * scale + 2 * pad;
+    let ring = rings.get(z.id);
+    if (ring?.key !== key || ring.scale !== scale || ring.dpr !== dpr) {
+      const c = ring?.c || document.createElement('canvas'), k = c.getContext('2d');
+      c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+      k.setTransform(dpr, 0, 0, dpr, 0, 0);
+      k.beginPath();
+      smoothRing(k, z.poly.map(([lo, la]) => [pad + (lo - x0) * scale, pad + (-la - y0) * scale]));
+      paint(k);
+      k.globalCompositeOperation = 'destination-out';
+      k.fillStyle = '#000'; // opaque : la terre s'efface en entier
+      k.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (pad - x0 * scale), dpr * (pad - y0 * scale));
+      k.fill(this.landPath || this.paths.coarse);
+      rings.set(z.id, (ring = { c, key, scale, dpr }));
+    }
+    const { cx, cy } = this.view;
+    this.copies((off) => g.drawImage(ring.c, this.w / 2 + (x0 + off - cx) * scale - pad, this.h / 2 + (y0 - cy) * scale - pad, ring.c.width / dpr, ring.c.height / dpr));
   }
   copies(fn, pad = 0) { // pad : px d'écran à couvrir en plus de chaque côté
     const { cx, scale } = this.view;
@@ -746,19 +775,24 @@ export class MapView {
     // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
     // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour
     // qu'elles restent aussi visibles que sur la carte classique.
-    const styled = mapStyle() !== 'classic', halo = () => { if (styled && C.zoneHalo) { g.lineWidth = 4.5; g.strokeStyle = C.zoneHalo; g.stroke(); } };
+    const styled = mapStyle() !== 'classic', edge = (g) => {
+      if (styled && C.zoneHalo) { g.lineWidth = 4.5; g.strokeStyle = C.zoneHalo; g.stroke(); }
+      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? C.zoneEdge : 'rgba(170,40,32,0.8)'; g.stroke();
+    };
     g.save();
     const flagT = reducedMotion() ? 0 : performance.now() / 1000;
     // Seulement les zones actives aujourd'hui (zones endormies réveillées par l'ordre des mers ou une vague), plus
-    // foncées pendant une vague de piraterie (sim/piracy.js).
+    // foncées pendant une vague de piraterie (sim/piracy.js), et les pirates autour d'un port que personne n'a aidé.
     const pir = this.state ? piracyNow(this.state) : null;
-    for (const [zi, z] of PIRACY_ZONES.entries()) {
-      if (!zoneOn(z, pir)) continue;
-      g.beginPath();
-      if (!this.zonePath(g, z.poly)) continue;
-      g.fillStyle = `rgba(${C.zone},${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
-      halo();
-      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? C.zoneEdge : 'rgba(170,40,32,0.8)'; g.stroke();
+    for (const [zi, z] of zonesNow(pir).entries()) {
+      const fill = `rgba(${C.zone},${Math.min(0.6, (z.port ? 0.2 : 0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`;
+      const paint = (g) => { g.fillStyle = fill; g.fill(); edge(g); };
+      if (z.port) this.coastRing(g, z, `${fill}${styled ? C.zoneEdge : ''}`, paint);
+      else {
+        g.beginPath();
+        if (!this.zonePath(g, z.poly)) continue;
+        paint(g);
+      }
       const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
       this.eachCopy(() => {
         const at = this.zoneSpots?.get(z.id) || z, [x, y] = this.toScreen(at.lon, at.lat);
@@ -1423,7 +1457,7 @@ export class MapView {
     const b = this.bare ? null : this.nameAt(x, y);
     this.over.style.cursor = b || offerAt(this.offers, x, y) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY);
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
@@ -1432,7 +1466,7 @@ export class MapView {
     const r = this.over.getBoundingClientRect(), b = this.nameAt(e.clientX - r.left, e.clientY - r.top);
     const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [];
     if (!kinds.length) return false;
-    showPortTip(kinds, e.clientX, e.clientY, true);
+    showPortTip(kinds, e.clientX, e.clientY, true, b && stoppedAt(this.state, b.id));
     this.pressed = true;
   }
 

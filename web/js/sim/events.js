@@ -63,8 +63,10 @@ export const EVENTS = [
   },
   {
     id: 'raffinerie', weight: 2,
-    run(state, rng) {
+    run(state, rng, cause = null) {
       state.market.fuelPremium *= rng.range(1.12, 1.25);
+      if (cause) return { title: 'Le fuel se fait rare', text: `La raffinerie de ${portName(cause)} est fermée : le fuel marine se raréfie et son prix grimpe.`, you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.',
+        after: 'Les autres raffineries tournent davantage : le prix du fuel marine se détend peu à peu.', why: 'la raffinerie fermée a laissé les cuves vides' };
       return { title: 'Panne de raffineries', text: 'Plusieurs raffineries à l\'arrêt : le fuel marine se raréfie et son prix grimpe.', you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.' };
     },
     after: { days: [14, 30], text: 'Les raffineries en panne redémarrent : le prix du fuel marine se détend peu à peu.' },
@@ -98,9 +100,11 @@ export const EVENTS = [
   },
   {
     id: 'secheresse', weight: 2,
-    run(state, rng) {
+    run(state, rng, cause = null) {
       state.market.world.cereales *= rng.range(1.15, 1.35);
       state.market.freight.vrac *= rng.range(0.88, 0.95);
+      if (cause) return { title: 'Le grain se fait rare', text: `Sans engrais, les champs autour de ${portName(cause)} n'ont rien donné : le prix des céréales grimpe.`, you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins.',
+        after: 'D\'autres pays ont semé davantage : le prix des céréales se détend.', why: 'les champs sans engrais ont laissé les silos vides' };
       boostPiracy(state, PIRACY.drought.zones, PIRACY.drought.k, PIRACY.drought.days); // la faim pousse à la piraterie (choix du propriétaire 2026-12-09)
       return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins. Plus de pirates dans le golfe d\'Aden et le golfe de Guinée pendant deux mois.' };
     },
@@ -126,9 +130,9 @@ export const EVENTS = [
   },
   {
     id: 'acier', weight: 2,
-    run(state, rng) {
+    run(state, rng, cause = null) {
       state.market.world.acier *= rng.range(1.15, 1.3);
-      return { title: 'Flambée de l\'acier', text: 'L\'acier coûte plus cher : les réparations navales aussi.', you: 'réparer coûte plus cher ; l\'acier à bord se revend mieux.' };
+      return { title: 'Flambée de l\'acier', text: cause ? `L'aciérie de ${portName(cause)} est fermée et l'acier manque : il coûte plus cher, les réparations navales aussi.` : 'L\'acier coûte plus cher : les réparations navales aussi.', you: 'réparer coûte plus cher ; l\'acier à bord se revend mieux.' };
     },
     after: { days: [45, 90], text: 'Le prix de l\'acier se stabilise : les chantiers retrouvent leurs tarifs habituels.' },
     asks: [{ kind: 'tender', good: 'acier', n: 1, why: 'l\'acier manque sur les chantiers', thanks: 'les chantiers ont de nouveau leur acier' }],
@@ -286,22 +290,26 @@ export function dailyEvents(state, rng, spawn = null) {
     news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event', topic: 'end' });
   }
   // Un nouvel événement environ toutes les cinq semaines, et la marée noire d'un pétrolier étranger à part.
-  let ev = null;
+  let ev = null, cause = null, drawn = false;
   if (!recentlyBlocked(state, OUTSIDE_SPILL_EVENT) && OUTSIDE_SPILL_EVENT.possible(state) && rng.chance(OUTSIDE_SPILL.perDay)) ev = OUTSIDE_SPILL_EVENT;
-  else if (rng.chance(1 / 35)) {
-    const list = EVENTS.filter((e) => (!e.possible || e.possible(state)) && !recentlyBlocked(state, e));
+  else drawn = rng.chance(1 / 35);
+  if (drawn) {
+    // Une activité fermée (sim/sequels.js) : le manque se sent dans le monde entier, à la place du prochain événement tiré.
+    const owed = state.sequels.world.find((w) => !recentlyBlocked(state, { id: w.ev }));
+    if (owed) { state.sequels.world = state.sequels.world.filter((w) => w !== owed); ev = EVENTS.find((e) => e.id === owed.ev); cause = owed.port; }
+    const list = ev ? [] : EVENTS.filter((e) => (!e.possible || e.possible(state)) && !recentlyBlocked(state, e));
     if (list.length) ev = rng.weighted(list.map((e) => [e, e.weight]));
   }
   if (ev) {
-    const r = ev.run(state, rng);
+    const r = ev.run(state, rng, cause);
     (state.lastEvents ??= {})[ev.id] = state.t;
     // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
-    const ports = ev.asks && spawn ? spawn(ev.asks) : [];
+    const ports = ev.asks && spawn ? spawn(r.why ? ev.asks.map((a) => ({ ...a, why: r.why })) : ev.asks) : [];
     // Un coup dur ou une embellie bouscule l'ordre des mers, en Équilibre seulement (sim/order.js ORDER.world).
     const pushed = worldPush(state, ev.id, r.variant);
     if (pushed) r.you = `${r.you} ${pushed < 0 ? 'L\'ordre des mers recule un peu.' : 'L\'ordre des mers se raffermit un peu.'}`;
     if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
-    if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: ev.after.text, ev: ev.id });
+    if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: r.after || ev.after.text, ev: ev.id });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
     state.market.cycle = clamp(state.market.cycle, -0.45, 0.45);
     news(state, r.you ? `${r.title} — ${r.text} Pour vous : ${r.you}` : `${r.title} — ${r.text}`, { kind: 'event', ev: ev.id });

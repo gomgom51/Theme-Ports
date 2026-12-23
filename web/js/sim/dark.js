@@ -30,6 +30,7 @@ import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
+import { sequelWarn } from '../data/sequels.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import * as eco from './economy.js';
@@ -37,7 +38,7 @@ import { isEmbargoed, detectionChance, cargoSteps, cargoCustomsK, gangPay } from
 import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
-import { oppsFull } from './trade.js';
+import { oppsFull, yieldTurn } from './trade.js';
 import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpenTill } from './ice.js';
@@ -745,21 +746,45 @@ export function disaster(state, ctx, rng, port, cause) {
   if (state.t - (state.disasters[port] ?? -1e9) < CHARITY.cooldown * D) return;
   if (oppsFull(state)) return; // déjà assez d'opportunités ouvertes dans le monde (trade.js)
   state.disasters[port] = state.t;
-  const charity = rng.pick(CHARITIES);
-  const until = Math.round(state.t + rng.int(CHARITY.days[0], CHARITY.days[1]) * D); // un seul appel : même échéance pour tous
+  openAid(state, ctx, rng, port, rng.pick(CHARITIES), cause);
+}
+// L'appel lui-même : deux ou trois contrats d'aide vers ce port, et l'annonce. fits : le second appel d'une ville que personne
+// n'a aidée (sim/sequels.js), qui dit ce qui arrive si personne ne vient ; l'un des contrats au moins doit alors passer ce test
+// (un joueur a un navire pour lui). Rend l'appel, ou null (aucun contrat possible).
+export function openAid(state, ctx, rng, port, charity, cause, fits = null) {
+  const again = !!fits, until = Math.round(state.t + rng.int(CHARITY.days[0], CHARITY.days[1]) * D); // un seul appel : même échéance pour tous
   let n = 0;
-  for (let i = 0; i < rng.int(2, 3); i++) { const c = charityContract(state, ctx, rng, port, charity, until); if (c) { state.contracts.push(c); n++; } }
-  if (!n) return;
+  for (let i = 0; i < rng.int(2, 3); i++) {
+    let c = charityContract(state, ctx, rng, port, charity, until);
+    if (again && !n) { for (let k = 0; c && !fits(c) && k < 20; k++) c = charityContract(state, ctx, rng, port, charity, until); if (!c || !fits(c)) return null; }
+    if (c) { if (again) c.charity.step = 'again'; state.contracts.push(c); n++; }
+  }
+  if (!n) return null;
   // L'appel garde le compte des livraisons à l'heure, par compagnie et par marchandise (aidVirtue).
   state.aidCalls = state.aidCalls.filter((a) => state.t - a.t < CHARITY.memory * D);
-  state.aidCalls.push({ port, t: state.t, served: {}, n }); // n : contrats de l'appel (servi en entier, sim/honours.js aidFull)
+  const call = { port, t: state.t, served: {}, n, until, charity, step: again ? 'again' : null }; // n : contrats de l'appel (servi en entier, sim/honours.js aidFull) ; until, step : sa suite (sim/sequels.js)
+  state.aidCalls.push(call);
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
   const froms = [...new Set(aid.map((c) => c.from))];
-  news(state, `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event', topic: 'opp' });
+  const text = again
+    ? `Second appel à l'aide pour ${portName(port)} : ${charity} cherche toujours des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}. ${sequelWarn(null)}`
+    : `${cause} à ${portName(port)} : ${charity} cherche des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}.`;
+  news(state, again ? text : `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) {
-    if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text: `${cause} à ${portName(port)} : ${charity} cherche des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}.` });
+    if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text });
   }
+  return call;
+}
+// Le secours qui chasse les pirates d'un port (sim/sequels.js) : un contrat d'aide à la fois, sans carte ni annonce, sur la page
+// du port et au port de départ. Son appel à lui (n : 0) : la vertu y est entière, « Main tendue » ne le compte pas double.
+export function openRelief(state, ctx, rng, port, until) {
+  const c = charityContract(state, ctx, rng, port, rng.pick(CHARITIES), until);
+  if (!c) return null;
+  c.charity.relief = true;
+  state.contracts.push(c);
+  state.aidCalls.push({ port, t: state.t, served: {}, n: 0, relief: true });
+  return c;
 }
 // Une fois par jour : conséquences dans les nouvelles, catastrophes et contrats d'aide.
 export function darkDaily(state, ctx, rng, notes, note) {
@@ -777,7 +802,7 @@ export function darkDaily(state, ctx, rng, notes, note) {
       if (haversine(PORTS[p].lon, PORTS[p].lat, s.lon, s.lat) < s.radius * CHARITY.stormNm) disaster(state, ctx, rng, p, `${s.name} sur la côte`);
     }
   }
-  if (rng.chance(CHARITY.randomRate)) {
+  if (rng.chance(CHARITY.randomRate) && !yieldTurn(state)) {
     const port = rng.pick(Object.keys(DISASTER_PORTS).filter((p) => PORTS[p]));
     disaster(state, ctx, rng, port, rng.pick(DISASTER_PORTS[port]));
   }
@@ -793,10 +818,11 @@ export const aidVirtue = (state, company, c) => c.charity.rep * repeatShare(aidC
 // l'appel quand cette livraison le finit en entier (« Main tendue » compte double), sinon 0.
 export function charityDelivered(state, company, ship, c, late) {
   if (!c.charity) return 0;
-  let full = 0;
+  let full = 0, call = aidCall(state, c);
+  if (call) { if (late) call.late = true; else call.by ??= company.id; } // la suite de l'appel (sim/sequels.js) : aidé à temps, en retard, ou par personne
+  for (const x of state.sequels.pirates) if (x.port === c.to) x.by ??= company.id; // n'importe quelle aide, même en retard, chasse les pirates du port
   if (!late) {
     changeVirtue(company, aidVirtue(state, company, c), 'aide d\'urgence');
-    let call = aidCall(state, c);
     if (!call) state.aidCalls.push(call = { port: c.to, t: c.charity.t, served: {} }); // appel d'avant cette version
     const mine = call.served[company.id] || (call.served[company.id] = {});
     mine[c.good] = (mine[c.good] || 0) + 1;
