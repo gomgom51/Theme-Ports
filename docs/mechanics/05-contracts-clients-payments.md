@@ -51,6 +51,13 @@ shaky finances), virtue, the embargo. A risk is never dropped to keep the list a
 (`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
 single hull, false certificate, fragile coast and ice keep their own line. Tags kept in
 the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the perks already in the price.
+**The virtue line** (`virtueLine`) is on every contract whose cargo changes virtue, with the heart beside the word as on the
+opportunity cards (owner, 2026-12-23: « on the virtue line, where the word is »): « Marchandise utile : votre vertu 💚 monte un
+peu » when it raises virtue delivered on time (useful goods, a clean golden deal), « Pétrole : votre vertu 💔 baisse un peu »
+for oil (owner, same day: « a green broken heart »; 💔 is drawn in green in the icon font). The card then has room
+for one reason more, so the line never drops out, and the trust door's card and the one out of range at this speed carry it
+too. The trade tile of an oil cargo carries the same line, in place of its old title tag « 💚 vertu − ».
+Emergency aid says « Vertu 💚 +6 » on its own line.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
 (`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,
@@ -80,7 +87,7 @@ plain contract sized for it often paid more per day. Now:
   ship only if the deal beats every ordinary contract that ship can take in that port by at least `GOLDEN_LEAD.shown`
   (25 %) in profit per day, as the Contracts tab computes it (speed slider, the company's pay factors, its own costs).
   Two golden deals can both be gold. Elsewhere (a ship much bigger than the cargo, one with a better reserved offer,
-  out of reach) it is an ordinary card with no sound; its clean-goods virtue tag still says it earns virtue, without
+  out of reach) it is an ordinary card with no sound; its virtue line still says it earns virtue, without
   « en or ». Rough share in three AI games over 200 days (seeds 7, 11, 23; every golden deal × every 8-year-old model
   that can carry it, not a balance run): gold for almost every ship the cargo fills to 60 % or more, about 4 in 5 at
   35–60 %, about 2 in 5 for a ship more than three times the cargo.

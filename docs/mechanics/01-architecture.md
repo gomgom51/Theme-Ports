@@ -334,7 +334,8 @@ act on (owner's call: city tenders, bargain lots, dubious lots, a ship auction, 
 cards one of the player's ships can use, soonest deadline on top, × closes one. A card that stays on screen while no
 ship of the player can serve it says why in one 🔒 line instead of its reasons (each card builder returns `shut`; `noShip`
 finds the true cause, most lasting first: no hold for it, too small, cannot enter the port, too slow, busy, too late; an auction
-or a cancelled order says the money missing) and it sorts after the servable ones, before finished cards (`gone`, `.opp.gone`).
+or a cancelled order says the money missing); it is greyed, edge included (`.opp.unreach`; owner, 2026-12-22: « Grey out the
+unreachable opportunities too »), the 🔒 line staying sharp, and sorts after the servable ones, before finished cards (`gone`, `.opp.gone`).
 A lot or tender wholly promised to rivals always says so; the player's own ships on their way are told apart (`promised`). No "+N" and no muting (owner's call: it
 is the news of the world): instead the world never has more than `OPPS.max` (5) open at once (`openOpps` /
 `oppsFull` in `sim/trade.js`, read before any tender, lot, dubious lot, auction or disaster appears). Golden deals are

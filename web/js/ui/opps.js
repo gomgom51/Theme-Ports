@@ -325,7 +325,7 @@ function tenderCard(app, o) {
       // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
       t.pub > state.t ? pro('Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
       mine ? pro(`Vos navires en livreront ${tonnes(mine)}`) : shipPro(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
-      both ? pro(share < 1 ? 'Relève encore un peu votre confiance et votre vertu' : 'Relève votre confiance et votre vertu') : pro(share < 1 ? 'Relève encore un peu votre confiance' : 'Relève votre confiance'),
+      both ? pro(share < 1 ? 'Relève encore un peu votre confiance 🤝 et votre vertu 💚' : 'Relève votre confiance 🤝 et votre vertu 💚') : pro(share < 1 ? 'Relève encore un peu votre confiance 🤝' : 'Relève votre confiance 🤝'),
       others >= t.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises par d'autres`) : null,
     ],
     facts: factsLine(state, t.until, `${tonnes(t.left)} demandées`),
@@ -376,7 +376,7 @@ function lotCard(app, o) {
     sum: `${money(l.unit)}/t`, sub: h('span.pos', `${under(l.unit, market)} % sous le cours`),
     gone: o.open ? null : l.left <= 0 ? 'Épuisé.' : 'Terminé.',
     shut: first || mine ? null : lotShut(state, ctx, cid, l),
-    reasons: [mine ? pro(`Vos navires viennent en prendre ${tonnes(mine)}`) : shipPro(able[0]), pro('Relève un peu votre confiance'), others >= l.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`) : null],
+    reasons: [mine ? pro(`Vos navires viennent en prendre ${tonnes(mine)}`) : shipPro(able[0]), pro('Relève un peu votre confiance 🤝'), others >= l.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`) : null],
     facts: factsLine(state, l.until, `${tonnes(l.left)} à vendre`),
     actions: o.open ? [lotGo(app, l, first, true)] : [],
     more: o.open ? [
@@ -552,7 +552,7 @@ export function renderOpps(app) {
   const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
-    // À votre portée, puis hors de portée (🔒 et la raison), puis terminées.
+    // À votre portée, puis hors de portée (grisées, 🔒 et la raison), puis terminées.
     ...(collapsed ? [] : list.map((o) => ({ o, k: CARDS[o.kind](app, o) }))
       .map((x) => ({ ...x, rank: x.k.gone ? 2 : x.k.shut ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
       const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}`, 'data-key': o.key }, [
