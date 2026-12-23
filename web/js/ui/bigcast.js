@@ -1,6 +1,6 @@
 // La troupe et les plans des films en grand écran (bigfleet.js, bigstore.js…) : le port et le quai, le capitaine, Augustin, le
 // banquier, les marins, la mouette ; le cordage ; le recul d'un plan serré à un plan large. Boîte à outils de base : bigfilm.js.
-import { R, hash } from './pixel.js';
+import { R, hash, puff } from './pixel.js';
 import { keep, sheet, GW, lite, dark, DAYCLOUD, GOLDCLOUD, grad, bank, calm, GH, human, SKINS, smooth, span, oval, shine } from './bigfilm.js';
 
 export const step = (t, on = true, v = 8) => (on ? 1 + Math.floor(t * v) % 2 : 0);
@@ -70,6 +70,9 @@ export const loop = (g, x, y, rx, ry, front = 2) => { const a = Array.from({ len
 export const roped = (g, t, x, y, s, p = {}) => { captain(g, x, y, s, { arms: [0, 0], ...p }); for (let i = 0; i < 3; i++) loop(g, x + s * 0.5, y - (13.5 - i * 2.2) * s, 7 * s, 1.1 * s, 1); };
 export const SUIT = '#1e2a3a', TIE = '#b8322a';
 export function bankman(g, x, y, s, p = {}) { human(g, x, y, { s, k: 0, coat: SUIT, legs: '#18202c', hat: 'bare', hair: '#a8a8a4', ...p }); const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); P(-1, -17, 3, 2, '#f4f4f4'); P(0, -17, 1, 6, TIE); for (const e of [-2, 1]) { P(e, -21.6, 2, 2, '#f4f8fa'); P(e + (e < 0 ? 1 : 0), -21, 1, 1, '#14161c'); P(e, -22, 2, 0.5, '#20242c'); } P(-0.2, -21.4, 1.4, 0.5, '#20242c'); P(-1, -19.4, 3, 1, '#a8a8a4'); }
+// Le banquier hors de lui : la bouche ouverte, les sourcils froncés, la vapeur aux oreilles. Après bankman, avec skin: FURY.
+export const FURY = '#d84438';
+export const fuming = (g, t, x, y, s) => { const k = s / 6.6; for (const e of [-1, 1]) for (let j = 0; j < 12 * k; j++) R(g, x + (e < 0 ? -13 * k + j : 14 * k - j) - 1, y - 23.4 * s + j * 0.6, 3 * k, 4 * k, '#6c6c68'); R(g, x - 7 * k, y - 19.2 * s, 20 * k, 9 * k, '#5a1010'); R(g, x - 7 * k, y - 19.2 * s, 20 * k, 3 * k, '#f4f4f4'); for (const e of [-1, 1]) for (let i = 0; i < 7; i++) { const u = (t * 1.9 + i / 7) % 1; puff(g, x + e * (22 + u * 62) * k, y - 21 * s - (u * 26 + i % 2 * 4) * k, (5 + u * 12) * k, '#f4f8fa', '#ffffff', 0.15 + u * 0.75); } };
 export const folder = (g, x, y, s) => { R(g, x - 5 * s, y - 5 * s, 10 * s, 7 * s, '#f4f1e6'); R(g, x - 5 * s, y - 3 * s, 10 * s, 2 * s, '#2c4a6b'); R(g, x - 5 * s, y + 1.4 * s, 10 * s, 0.6 * s, '#b8b4a4'); };
 export const seated = (g, x, y, s, p, bag = '#c8b98a') => { oval(g, x, y - 3 * s, 8 * s, 4 * s, bag, dark(bag, 0.75)); R(g, x - 8 * s, y - 4 * s, 2 * s, 3 * s, dark(bag, 0.6)); const sy = 3 * s; g.save(); g.beginPath(); g.rect(x - 14 * s, 0, 28 * s, y - 4 * s); g.clip(); p.who ? p.who(g, x, y + sy, s, p) : human(g, x, y + sy, { s, ...p }); g.restore(); const c = p.legs || '#141c30'; R(g, x - 4 * s, y - 6 * s, 4 * s, 3 * s, c); R(g, x + s, y - 6 * s, 4 * s, 3 * s, c); R(g, x - 4 * s, y - 3 * s, 3 * s, 3 * s, dark(c, 0.8)); R(g, x + s, y - 3 * s, 3 * s, 3 * s, dark(c, 0.8)); R(g, x - 5 * s, y - s, 4 * s, s, '#14161c'); R(g, x + s, y - s, 4 * s, s, '#14161c'); };
 export const cup = (g, x, y, s) => { R(g, x - 2 * s, y - 4 * s, 4 * s, 4 * s, '#ffffff'); R(g, x - 2 * s, y - 4 * s, 4 * s, s, '#6a4020'); R(g, x + 2 * s, y - 3 * s, s, 2 * s, '#d8d8d4'); };
