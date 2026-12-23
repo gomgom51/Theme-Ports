@@ -2,7 +2,7 @@
 // contacts qui reviennent. Le patron est celui de bigmob.js, la ville est celle du port (bigabroad.js).
 import { R, clamp01, hash } from './pixel.js';
 import { shine, vessel, sail, mirror, smooth, keep, sheet, GW, GH, grad, lite, wire, SKINS, span, oval, dark, frame, bigFilm, steam } from './bigfilm.js';
-import { notes, captain, arm, eyes, shutEyes, beam, COAT, pop, wet, cut, step, glints, onto } from './bigcast.js';
+import { notes, captain, arm, eyes, beam, COAT, pop, wet, cut, step, glints, onto } from './bigcast.js';
 import { AMBER, nightShip, goon, boss, lids, BOSS_COAT, BOSS, streetLamp, sedan } from './bigmob.js';
 import { lampOf, abroad, landOf, snowing, tea, starBadge, parlour, chief, pot, brew } from './bigabroad.js';
 
@@ -88,6 +88,13 @@ function askShot(g, t, f) { // l'écran de votre téléphone : une fiche vide, l
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { R(g, x - 54 + i * 38, 200 + j * 26, 32, 20, '#c8d8e6'); R(g, x - 54 + i * 38, 200 + j * 26, 32, 3, '#ffffff'); }
   const tap = Math.max(0, Math.sin(d * 7)) * 8; beam(g, x + 118, 250, x + 62, 226 + tap, 28, S); beam(g, x + 62, 226 + tap, x + 34, 214 + tap, 24, S); R(g, x + 24, 206 + tap, 12, 14, lite(S, 0.4)); for (let i = 0; i < 4; i++) { R(g, x - 98, 150 + i * 26, 30, 22, S); R(g, x - 98, 170 + i * 26, 30, 2, D); }
 }
+// le soupir : les yeux en deux traits plats, les sourcils las qui tombent vers le nez, la bouche en cloche, plus large en bas (aucun souffle)
+function sighing(g, x, y, s, open) {
+  const X = Math.round(x + 0.6 * s), E = Math.round(y - 20.6 * s), M = Math.round(y - 19 * s), INK = '#1c100e', LIP = '#4a1e18';
+  for (const d of [-1, 1]) { R(g, X + d * 7 - 6, E - 9, 12, 12, BOSS); R(g, X + d * 7 - 5, E, 10, 3, INK); for (let i = 0; i < 4; i++) R(g, X + d * (5 + i * 2) - 1, E - 4 - i, 2, 1, '#6a4430'); }
+  if (!open) return;
+  R(g, X - 9, M - 1, 18, 6, '#b88a66'); R(g, X - 3, M - 2, 6, 1, LIP); R(g, X - 4, M - 1, 8, 1, LIP); R(g, X - 5, M, 10, 1, LIP); R(g, X - 6, M + 1, 12, 3, LIP); R(g, X - 3, M - 1, 6, 1, '#b8645c'); R(g, X - 4, M, 8, 1, '#c8746a'); R(g, X - 5, M + 1, 10, 2, '#c8746a');
+}
 function trusted(g, t, o, f, v) {
   const cuts = () => cut(g, t, PH.ask, PH.sigh, PH.close);
   if (t >= PH.ask && t < PH.sigh) { askShot(g, t, f); cuts(); return void frame(g, 0.55); }
@@ -96,9 +103,9 @@ function trusted(g, t, o, f, v) {
   if (t < PH.ask) { // il sort son téléphone, tout sourire : votre numéro ?
     const q = smooth(span(t, 0.45, 0.85)); captain(g, C, 312, s, { arms: [0.3, null] }); eyes(g, C, 312, s, 1, 0); boss(g, t, B, 314, K, { arms: [0.3, 0.3], side: -1 }); lids(g, B, 314, K, -1, q > 0.5 ? 0.8 : 0); arm(g, C + 18, 238, C + 22 + q * 30, 262 - q * 34, 16, COAT, S); if (q > 0.3) slab(g, C + 56, 228, 3.2);
   } else { // la cigarette à la main, un soupir, les yeux fermés ; déjà l'autre main fouille ses poches
-    const q = t - PH.sigh, d = t - PH.give, low = smooth(span(d, 0.1, 0.6)), give = smooth(span(d, 0.25, 0.7)), take = smooth(span(d, 0.9, 1.3)), up = smooth(span(q, 0, 0.22)), dn = smooth(span(q, 0.32, 0.7)), sigh = smooth(span(q, 0.35, 0.8)) * (1 - smooth(span(q, 1.4, 1.65))), shut = q > 0.32 && q < 1.5, blow = q > 0.6 && q < 1.4 ? 1 : 0, dig = smooth(span(q, 1, 1.2));
+    const q = t - PH.sigh, d = t - PH.give, low = smooth(span(d, 0.1, 0.6)), give = smooth(span(d, 0.25, 0.7)), take = smooth(span(d, 0.9, 1.3)), up = smooth(span(q, 0, 0.22)), dn = smooth(span(q, 0.32, 0.7)), sigh = smooth(span(q, 0.35, 0.8)) * (1 - smooth(span(q, 1.4, 1.65))), shut = q > 0.32 && q < 1.5, blow = q > 0.45 && q < 1.42, dig = smooth(span(q, 1, 1.2));
     captain(g, C, 312, s, { arms: [take > 0 ? null : 0.3, low >= 1 && take <= 0 ? 0.3 : low >= 1 ? 0.3 : null] }); eyes(g, C, 312, s, 1, d > 0 ? 0.6 : 0); if (low < 1) { arm(g, C + 18, 238, C + 52 - low * 26, 228 + low * 36, 16, COAT, S); slab(g, C + 56 - low * 26, 228 + low * 36, 3.2); }
-    nodding(g, 314 - 8 * K, sigh * 4, (h) => nodding(h, 314 - 16.6 * K, sigh * 4, (m) => { boss(m, t, B, 314, K, { arms: [null, null], side: -1, smoke: up < 1 }); lids(m, B, 314, K, -1, 0.4); if (shut) shutEyes(m, B, 314, K, '#c8966e'); if (blow > 0) { const X = Math.round(B + 0.6 * K), Y = Math.round(314 - 19 * K); R(m, X - 8, Y - 1, 17, 6, '#b88a66'); R(m, X - 2, Y - 1, 5, 2, '#3a1614'); R(m, X - 3, Y + 1, 7, 3, '#3a1614'); R(m, X - 2, Y + 4, 5, 1, '#9c6a4c'); } }));
+    nodding(g, 314 - 8 * K, sigh * 4, (h) => nodding(h, 314 - 16.6 * K, sigh * 4, (m) => { boss(m, t, B, 314, K, { arms: [null, null], side: -1, smoke: up < 1 }); lids(m, B, 314, K, -1, 0.4); if (shut) sighing(m, B, 314, K, blow); }));
     const cx = B + 46 - up * 22 + dn * 22, cy = 268 - up * 52 + dn * 44 + sigh * 3; if (up >= 1) { R(g, cx + 5, cy - 3, 14, 4, '#f4f0e4'); R(g, cx + 19, cy - 3, 4, 4, '#ff8a3a'); steam(g, t, cx + 21, cy - 5, { n: 5, rise: 22, drift: 5, r0: 1, r1: 5, c: '#8c94a4' }); } arm(g, B + 20, 240 + sigh * 4, cx, cy, 16, BOSS_COAT, BOSS);
     if (give <= 0) { const rum = q > 1.1 ? Math.sin(q * 22) * 4 : 0; arm(g, B - 18, 240 + sigh * 4, B - 34 + dig * 30 + rum, 272 - dig * 14 + Math.abs(rum), 17, BOSS_COAT, BOSS); if (dig > 0.8) R(g, B - 14, 250, 20, 18, dark(BOSS_COAT, 0.8)); } else { const hx = B - 14 - give * 58, hy = 258 - give * 24; if (take < 1) handset(g, hx - 4 - take * 20, hy - 4, 3.2, t); arm(g, B - 18, 240, hx + take * 40, hy, 17, BOSS_COAT, BOSS); }
     if (take > 0) { const hx = C + 40 + 30 * (1 - Math.abs(take * 2 - 1)); arm(g, C - 8, 242, hx, 236, 16, COAT, S); if (take >= 1) handset(g, C + 44, 232, 3.2, t); }
