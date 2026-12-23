@@ -129,12 +129,13 @@ Read the bullet for what you are changing before you start; a change to one of t
   `EDGED` in `tools/icons/build_colr.py` and rebuild the font.
 - Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names unless the player turns them on (☰ → Affichage), nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
-  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
-  (Classique, Carte marine, Pixel, Pixel fin, Papier découpé, Politique, dark), with the seasons on and off.
+  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the eight grounds
+  (Classique, Carte marine, Pixel, Pixel fin, Pixel HD, Papier découpé, Politique, dark), with the seasons on and off.
 - Pirate zones (owner's picks 2026-12-23, `ui/mapzones.js`): dark water and a black cloth flag, never a tint with an outline; the
-  limit is a fade, and the colour must start before the real limit, never after it (rule 1). Red over the sea belongs to the
+  limit is a fade, and the colour must start before the real limit, never after it (rule 1). On the pixel maps it is
+  see-through steps, never opaque dark dots on a bright sea (they read as a mesh). Red over the sea belongs to the
   pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
-- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
+- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the eight grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the seven grounds; white lightning; no

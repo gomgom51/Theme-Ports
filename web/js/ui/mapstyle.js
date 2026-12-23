@@ -1,5 +1,5 @@
 // Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte marine, celle par défaut,
-// puis pixel, pixel fin, papier découpé (ces quatre-là suivent le mois de la partie, la neige avance et recule, tant que
+// puis pixel, pixel fin, pixel HD, papier découpé (ces cinq-là suivent le mois de la partie, la neige avance et recule, tant que
 // ☰ → Affichage → Saisons est allumé),
 // politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
@@ -15,9 +15,9 @@ import { mapSize } from './mapships.js';
 import { monthOf } from '../sim/util.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Carte marine'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Carte marine'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['hd', 'Pixel HD'], ['paper', 'Papier découpé'], ['political', 'Politique']];
 const RENAMED = { painted: 'seasons' }; // la carte marine a remplacé la carte peinte (2026-12-22)
-const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'paper']); // la neige y suit le mois de la partie
+const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'hd', 'paper']); // la neige y suit le mois de la partie
 // Les saisons (choix du propriétaire, 2026-12-22 : « can we have a separated button for seasons? ») : un réglage à part du
 // style, allumé au départ ; éteint, l'été partout, toute l'année. Sans effet sur les styles sans neige (classique,
 // politique, carte de nuit) : canShowSeasons.
@@ -25,8 +25,8 @@ let seasons = null;
 export const seasonsOn = () => (seasons ??= readFlag(KEYS.mapSeasons, true));
 export function setSeasonsOn(v) { seasons = !!v; writeFlag(KEYS.mapSeasons, seasons); }
 export const canShowSeasons = () => SEASONAL.has(mapStyle());
-// Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
-export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
+// Les cartes en pixels (gros, fins ou HD) : posées sans lissage, calées sur leur grille.
+export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine' || st === 'hd';
 const DEFAULT = 'seasons'; // la carte d'un nouveau joueur (choix du propriétaire, 2026-12-22) ; un style déjà choisi est gardé
 let style = null;
 const known = (v) => { const id = RENAMED[v] || v; return MAP_STYLES.some(([k]) => k === id) ? id : DEFAULT; };
@@ -47,14 +47,14 @@ export function styleChanged() {
 
 // Encre des noms des mers, par style (la mer pixel est plus sombre : noms clairs).
 export const SEA_INK = {
-  seasons: 'rgba(30,58,85,0.55)', dark: 'rgba(150,200,218,0.62)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)',
+  seasons: 'rgba(30,58,85,0.55)', dark: 'rgba(150,200,218,0.62)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)', hd: 'rgba(28,64,82,0.6)',
   paper: 'rgba(30,62,84,0.55)', political: 'rgba(36,70,92,0.6)',
 };
 // Encre des noms des pays (une option, ui/mapnames.js) et leur liseré, par style : plus discrets que les noms des ports, et
 // lisibles sur le relief. classic : aussi sous les tuiles pas encore peintes.
 export const LAND_INK = {
   classic: ['rgba(98,80,50,0.76)', 'rgba(251,248,241,0.35)'], seasons: ['rgba(74,58,34,0.7)', 'rgba(251,246,230,0.42)'], dark: ['rgba(200,215,228,0.8)', 'rgba(8,18,32,0.75)'],
-  pixel: ['rgba(52,44,28,0.78)', 'rgba(255,250,232,0.45)'], fine: ['rgba(66,54,34,0.72)', 'rgba(255,250,234,0.42)'],
+  pixel: ['rgba(52,44,28,0.78)', 'rgba(255,250,232,0.45)'], fine: ['rgba(66,54,34,0.72)', 'rgba(255,250,234,0.42)'], hd: ['rgba(66,54,34,0.72)', 'rgba(255,250,234,0.42)'],
   paper: ['rgba(82,62,38,0.7)', 'rgba(255,250,238,0.42)'], political: ['rgba(48,46,52,0.7)', 'rgba(255,255,255,0.42)'],
   night: ['rgba(38,34,28,0.88)', 'rgba(251,248,241,0.62)'], // la nuit à l'heure réelle, sur tous les styles : le liseré porte le nom dans l'ombre
 };
@@ -62,10 +62,11 @@ export const LAND_INK = {
 const VIGNETTE = { seasons: ['90,70,40', 0.17], dark: ['4,8,18', 0.42] };
 export const CREST = '191,227,226'; // crête des vagues pixel (mapambient.js)
 
-// Taille d'un pixel de la carte pixel, en pixels de l'écran.
+// Taille d'un pixel de la carte pixel, en pixels de l'écran : au moins `least`, et `px` × la taille de l'interface.
+const DOT = { pixel: { least: 3, px: 3 }, fine: { least: 2, px: 1.5 }, hd: { least: 1, px: 0.75 } };
 export function pixelSize(map) {
-  const ui = mapSize().ui;
-  return mapStyle() === 'fine' ? Math.max(2, Math.round(1.5 * ui * map.dpr)) : Math.max(3, Math.round(3 * ui * map.dpr));
+  const { least, px } = DOT[mapStyle()];
+  return Math.max(least, Math.round(px * mapSize().ui * map.dpr));
 }
 
 const TILES = {

@@ -1596,6 +1596,7 @@ export default {
   "Saisons": "Seasons",
   "Carte marine": "Sea chart",
   "Pixel fin": "Fine pixel",
+  "Pixel HD": "HD pixel",
   "pas sur cette carte": "not on this map",
   "Papier découpé": "Cut paper",
   "Politique": "Political",

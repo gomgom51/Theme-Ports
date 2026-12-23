@@ -22,7 +22,7 @@ const ROLL = {
 const DAY = { foam: [255, 255, 255, 0.95], back: [232, 246, 250, 0.5], dark: [52, 112, 148, 0.42] };
 const PIXEL = { foam: [240, 252, 250, 1], back: [140, 208, 218, 0.55], dark: [20, 74, 112, 0.55] };
 const INK = {
-  classic: DAY, seasons: DAY, political: DAY, pixel: PIXEL, fine: PIXEL,
+  classic: DAY, seasons: DAY, political: DAY, pixel: PIXEL, fine: PIXEL, hd: PIXEL,
   paper: { foam: [255, 255, 255, 1], back: [190, 232, 240, 0.5], dark: [10, 58, 100, 0.42] },
   dark: { foam: [178, 226, 240, 0.78], back: [70, 140, 172, 0.34], dark: [1, 6, 14, 0.6] },
 };
