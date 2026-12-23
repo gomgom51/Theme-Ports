@@ -1,6 +1,8 @@
 // Fin « On chantera votre nom » (légende), en grand écran.
-import { hash, ease, R, puff, BAYER } from './pixel.js';
-import { GW, smooth, keep, sheet, grad, shine, orb, bank, swell, vessel, tint, sail, foam, human, mug, flock, wire, frame, mine, GH, span, calm, hanging, GOLD, logoOf, beat } from './bigfilm.js';
+import { hash, ease, R, puff } from './pixel.js';
+import { GW, smooth, keep, sheet, grad, shine, orb, vessel, tint, sail, human, mug, wire, frame, mine, GH, span, calm, hanging, GOLD, logoOf, SKINS, dark, lite } from './bigfilm.js';
+import { beam, eyes } from './bigcast.js';
+import { smokeTale, BEAT, TOP } from './sagasmoke.js';
 
 // ---------- 3. Compagnie légendaire : « On chantera votre nom » ----------
 const tavernWall = () => keep('leg-wall', () => sheet(GW, GH, (q) => {
@@ -25,17 +27,40 @@ function hearth(g, t, fire, x0 = 0, k = 1) { // le feu dans l'âtre, ses bûches
   shine(g, x0 + 96, 230, 260, 170, '#ff8a30', 0.62 * fire); shine(g, x0 + 96, 268, 330, 40, '#ff9a40', 0.4 * fire);
 }
 const note = (g, x, y, c, two = false) => { R(g, x, y, 5, 4, c); R(g, x + 4, y - 11, 1, 12, c); if (two) { R(g, x + 11, y, 5, 4, c); R(g, x + 15, y - 11, 1, 12, c); R(g, x + 4, y - 12, 12, 3, c); } else R(g, x + 5, y - 11, 3, 2, c); };
-function squeeze(g, x, y, s, k) { // l'accordéon, entre les deux mains ; k : l'ouverture du soufflet
-  const w = Math.round((8 + 7 * k) * s); R(g, x - w / 2 - 4 * s, y - 5 * s, 4 * s, 10 * s, '#a8262a'); R(g, x + w / 2, y - 5 * s, 4 * s, 10 * s, '#a8262a'); R(g, x - w / 2 - 4 * s, y - 5 * s, 4 * s, s, '#e8605a'); R(g, x + w / 2, y - 5 * s, 4 * s, s, '#e8605a'); for (let i = 0; i < w; i += 2) R(g, x - w / 2 + i, y - 5 * s + (i % 4 ? 1 : 0), 2, 10 * s - (i % 4 ? 2 : 0), i % 4 ? '#e8dcc0' : '#6a5a4a'); for (let i = 0; i < 4; i++) { R(g, x + w / 2 + s, y - 3 * s + i * 2 * s, s, s, '#f4ecd8'); R(g, x - w / 2 - 3 * s, y - 3 * s + i * 2 * s, s, s, '#1a1410'); }
+// Le violon, vu de face : le bas de la caisse en (0, 0), la volute à 10,4 s de là, penché de a ; s : l'unité du personnage.
+const LOBES = [[1.7, 1.7, 2.1], [4.7, 1.45, 1.65]], waist = (u) => LOBES.reduce((m, [c, r, w]) => (Math.abs(u - c) < r ? Math.max(m, w * Math.sqrt(1 - ((u - c) / r) ** 2)) : m), u > 1.7 && u < 4.7 ? 1.15 : 0);
+function woodAt(u, v) { // la couleur du bois au point (u le long du manche, v en travers), ou null
+  const a = Math.abs(v), w = waist(u); if (u > 4 && u < 9.2 && a < 0.42) return a < 0.12 ? '#d8d0c0' : '#1e1410'; if (u >= 9.2 && u < 10.4) return a < 0.62 ? (u > 9.9 ? '#8a4a20' : '#5a2c12') : null; if (u > 9.3 && u < 10 && a < 1.1) return '#1e1410'; if (a > w) return null; if (a > w - 0.34) return '#5a2410';
+  if (u > 0.4 && u < 2 && a < 0.4) return '#1e1410'; if (u > 2.6 && u < 2.95 && a < 0.85) return '#f0dcb0'; if (u > 2 && a < 0.14) return '#e8dcc0'; if (Math.abs(a - 1.05) < 0.17 && u > 2.2 && u < 3.7) return '#32140a'; return v < -0.5 ? '#e08c40' : v < 0.7 ? '#c46a26' : '#9a4a1a';
 }
+const violin = (g, x, y, s, a) => { const L = Math.ceil(11 * s), H = Math.round(3 * s); g.drawImage(keep(`violon${s}|${a}`, () => sheet(L * 2, L * 2, (q) => { const c = Math.cos(a), n = Math.sin(a); for (let j = -L; j < L; j++) for (let i = -L; i < L; i++) { const k = woodAt((i * c + j * n) / s, (-i * n + j * c) / s); if (k) R(q, L + i, L + j, 1, 1, k); } })), Math.round(x) - L, Math.round(y) - L); return H; };
+// Le violoneux : bras et violon, posés sur un personnage sans bras (human, arms : [null, null]) ; bow : l'archet, de 0 (poussé) à 1 (tiré).
+const NECK = -0.2, BOW = -0.72; // le manche monte un peu ; l'archet croise les cordes
+export function fiddling(g, x, y, s, coat, { bow = 0.5, up = 0, skin = SKINS[0] } = {}) { // up : l'archet brandi, violon en main
+  const X = (a) => x + a * s, Y = (b) => y + b * s, D = dark(coat, 0.78), L = lite(coat, 0.18), cx = 5.4, cy = -18.2, d = 3 + bow * 7.5, hx = cx - Math.cos(BOW) * d + ((-7 - cx + Math.cos(BOW) * d) * up), hy = cy - Math.sin(BOW) * d + ((-27 - cy + Math.sin(BOW) * d) * up), A = BOW - up * 0.75;
+  beam(g, X(4), Y(-15), X(8), Y(-11.5), 3 * s, L); violin(g, X(1.7), Y(-17.3), s * 1.16, NECK); beam(g, X(8), Y(-11.5), X(10.4), Y(-17.6), 2.4 * s, L); R(g, X(9.6), Y(-20.2), 2.2 * s, 2.6 * s, skin); // la main au manche
+  const ex = -6.4 + bow * 0.8 - up * 2, ey = -11.6 - (1 - bow) * 1.4 - up * 4; beam(g, X(-2.6), Y(-15.2), X(ex), Y(ey), 3 * s, D); beam(g, X(ex), Y(ey), X(hx), Y(hy), 2.4 * s, D); // le bras de l'archet
+  const tip = 13.5, bx = X(hx), by = Y(hy), tx = X(hx + Math.cos(A) * tip), ty = Y(hy + Math.sin(A) * tip), n = Math.round(tip * s); for (let i = 0; i <= n; i++) { const q = i / n, px = bx + (tx - bx) * q, py = by + (ty - by) * q; R(g, px + 1, py + 2, 1, 1, '#fff8e4'); R(g, px, py - Math.round(Math.sin(q * Math.PI) * s * 0.4), 1, Math.max(1, Math.round(s * 0.35)), '#7a3c18'); } R(g, bx - 1.1 * s, by - 1.1 * s, 2.3 * s, 2.3 * s, skin);
+}
+// La chanson bat 132 temps par minute (mesuré sur le fichier) : saut à deux temps ; elle se tait deux fois.
+const hop = (T) => Math.abs(Math.sin((T - TOP) / BEAT * Math.PI / 2)), reach = (i) => 0.5 + (i % 2 ? 1 : -1) * (0.2 + (hash(i, 71) % 100) / 100 * 0.16 + (i % 11 > 8 ? 0.14 : 0));
+// L'archet va à la vitesse des notes : le violon joue par trois sur chaque temps (6,6 notes par seconde) ; un temps sur quatre, une longue et une brève.
+function stroke(T) { const b = Math.max(0, (T - TOP) / BEAT), n = Math.floor(b), q = b - n, long = n % 4 === 3, i = long ? (q < 2 / 3 ? 0 : 1) : Math.min(2, Math.floor(q * 3)), k = long ? (i ? (q - 2 / 3) * 3 : q * 1.5) : q * 3 - i, at = Math.floor(n / 4) * 11 + (n % 4) * 3 + i + 1; return reach(at - 1) + (reach(at) - reach(at - 1)) * smooth(k); }
+const CUT = { fumee: 14.67, eclair: 23.76, choeur: 31.03, souffle: 37, final: 38.3, end: 48 };
+// Le vieux marin sur son tonneau, les pieds en (x, y).
+function onKeg(g, x, y, s, T, p = {}) {
+  const u = s / 5, tap = T < CUT.choeur && hop(T) < 0.45 ? 0 : 3 * u; for (let j = 0; j < 44 * u; j++) { const w = (26 + Math.sin(j / 44 / u * Math.PI) * 6) * u; R(g, x - w, y - 44 * u + j, w * 2, 1, j % Math.round(14 * u) < 3 * u ? '#4a4a50' : j % 2 ? '#7a4e2a' : '#6e4626'); }
+  human(g, x, y - 14 * u, { s, k: 0, coat: OLD, legs: '#2a2f38', hat: 'cap', hatC: '#1c2438', beard: '#ece6da', arms: [null, null], rimC: '#ffb050', side: -1, scarf: '#a83a2c', ...p });
+  R(g, x - 24 * u, y - 52 * u, 22 * u, 14 * u, '#2a2f38'); R(g, x + 4 * u, y - 52 * u, 22 * u, 14 * u, '#22262e'); R(g, x - 24 * u, y - 38 * u, 12 * u, 36 * u, '#2a2f38'); R(g, x + 14 * u, y - 38 * u, 12 * u, 36 * u - tap, '#22262e'); R(g, x - 28 * u, y - 4 * u, 17 * u, 6 * u, '#14161c'); R(g, x + 13 * u, y - 4 * u - tap, 17 * u, 6 * u, '#14161c');
+}
+const OLD = '#2c4466';
 function legSinger(g, t, o) { // le vieux marin chante seul au coin du feu ; la salle se tait pour l'écouter
   const wake = smooth(t / 5), fire = (0.5 + 0.35 * wake) + 0.13 * Math.sin(t * 9) * Math.sin(t * 3.1); g.drawImage(tavernWall(), 0, 0);
   // la fenêtre : la nuit, la lune, votre navire à quai
   { const x = 404, y = 76, w = 132, h = 100; R(g, x - 8, y - 8, w + 16, h + 18, '#6a4426'); R(g, x - 8, y - 8, w + 16, 2, '#a87440'); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(grad(['#0e1a38', '#1c3058', '#3a5480'], w, h), x, y); orb(g, x + 98, y + 24, 10, '#fff8e0', '#d8dcec'); shine(g, x + 98, y + 24, 60, 50, '#a8c0f0', 0.6); for (let i = 0; i < 16; i++) R(g, x + hash(i, 2) % w, y + hash(i, 3) % 50, 1, 1, '#dce8ff'); calm(g, t, y + 74, y + h, ['#24406c', '#142a4e'], ['#a8c0e8', '#4a6a9c'], 30); const v = vessel(o, 0, 150, { name: false }); sail(g, v, x + 124, y + 80, { img: tint(v.img, v.key, '#2c4070', 0.75) }); for (let i = 0; i < 7; i++) R(g, x + 2 + i * 17, y + 66 + (i % 2) * 3, 2, 2, '#ffdc90'); g.restore(); R(g, x + w / 2 - 2, y, 4, h, '#6a4426'); R(g, x, y + h / 2 - 2, w, 4, '#6a4426'); R(g, x - 12, y + h + 8, w + 24, 6, '#8a5a32'); }
   bottled(g, 22, 63, o, t); trophy(g, 104, 84, 0, t); trophy(g, 132, 84, 1, t); trophy(g, 160, 84, 2, t); hearth(g, t, fire);
-  // lui, sur son tonneau, l'accordéon sur les genoux
-  const br = Math.sin(t * 2.2), sing = 0.5 + 0.5 * Math.sin(t * 3.4) * Math.sin(t * 1.3 + 1), ox = 248, oy = 304; for (let j = 0; j < 44; j++) { const w = 26 + Math.sin(j / 44 * Math.PI) * 6; R(g, ox - w, oy - 44 + j, w * 2, 1, j % 14 < 3 ? '#4a4a50' : j % 2 ? '#7a4e2a' : '#6e4626'); }
-  human(g, ox, oy - 14, { s: 5, k: 0, coat: '#2c4466', legs: '#2a2f38', hat: 'cap', hatC: '#1c2438', beard: '#ece6da', arms: [0.72 + br * 0.12, 0.72 + br * 0.12], rimC: '#ffb050', side: -1, scarf: '#a83a2c', sing }); R(g, ox - 24, oy - 52, 22, 14, '#2a2f38'); R(g, ox + 4, oy - 52, 22, 14, '#22262e'); R(g, ox - 24, oy - 38, 12, 36, '#2a2f38'); R(g, ox + 14, oy - 38, 12, 36, '#22262e'); R(g, ox - 28, oy - 4, 17, 6, '#14161c'); R(g, ox + 13, oy - 4, 17, 6, '#14161c'); squeeze(g, ox, oy - 62, 3, 0.5 + 0.5 * br);
+  // lui, sur son tonneau, le violon au menton, le pied qui bat la mesure
+  const sing = 0.5 + 0.5 * Math.sin(t * 3.4) * Math.sin(t * 1.3 + 1); onKeg(g, 248, 304, 5, t, { sing }); fiddling(g, 248, 290, 5, OLD, { bow: stroke(t) });
   for (let i = 0; i < 7; i++) { const q = (t * 0.16 + i / 7) % 1; if (q < 0.04) continue; g.globalAlpha = Math.min(1, (1 - q) * 1.6) * wake; note(g, 286 + q * 190 + Math.sin(q * 7 + i) * 12, 206 - q * 150 + Math.sin(q * 11 + i * 2) * 8, i % 2 ? '#ffe0a0' : '#ffc870', i % 3 === 0); } g.globalAlpha = 1;
   // la salle : une bougie par table, les têtes tournées vers lui, le chat devant l'âtre
   R(g, 176, 290, 26, 12, '#1c1614'); R(g, 196, 282, 11, 11, '#1c1614'); R(g, 197, 279, 3, 4, '#1c1614'); R(g, 203, 279, 3, 4, '#1c1614'); R(g, 176, 289, 24, 1, '#ff9a48'); wire(g, 176, 298, 164, 292 - Math.sin(t * 1.6) * 4, '#1c1614'); wire(g, 176, 299, 164, 293 - Math.sin(t * 1.6) * 4, '#1c1614');
@@ -44,48 +69,36 @@ function legSinger(g, t, o) { // le vieux marin chante seul au coin du feu ; la 
   for (let i = 0; i < 4; i++) { const x = [24, 132, 396, 566][i], sw = Math.sin(t * 1.1 + i) * 3; human(g, x + sw, 394, { s: 5, k: i, back: true, flat: '#120a0a', hat: ['cap', 'beanie', 'bare', 'cap'][i], arms: [0.2, 0.2], rimC: '#ffb060', side: i < 2 ? 1 : -1 }); }
   g.save(); g.globalAlpha = 0.5 * (1 - wake); R(g, 0, 0, GW, GH, '#0a0608'); g.restore(); frame(g, 0.65);
 }
-function legCrest(g, t, o) { // changement de ton : votre pavillon se déroule au-dessus du feu, toute la salle reprend le refrain
-  const b = beat(t, 126), roll = ease(span(t, 0.3, 2)), fire = 1.05 + 0.15 * Math.sin(t * 9); g.save(); g.translate(0, Math.round(-b * 1.5)); g.drawImage(tavernWall(), 204, 0); g.drawImage(tavernWall(), 0, 0, 14, GH, 190, 0, 14, GH); g.save(); g.translate(204, 0); g.scale(-1, 1); g.drawImage(tavernWall(), 190, 0, 204, GH, 0, 0, 204, GH); g.restore();
-  hearth(g, t, fire, 204, 1.35); bottled(g, 226, 63, o, t); shine(g, 250, 72, 46, 34, '#c8fff0', 0.5 + 0.3 * Math.sin(t * 4)); trophy(g, 342, 84, 0, t); trophy(g, 366, 84, 1, t); trophy(g, 386, 84, 2, t);
+const hall = (g, t, o) => { g.drawImage(tavernWall(), 204, 0); g.drawImage(tavernWall(), 0, 0, 14, GH, 190, 0, 14, GH); g.save(); g.translate(204, 0); g.scale(-1, 1); g.drawImage(tavernWall(), 190, 0, 204, GH, 0, 0, 204, GH); g.restore(); bottled(g, 226, 63, o, t); trophy(g, 342, 84, 0, t); trophy(g, 366, 84, 1, t); trophy(g, 386, 84, 2, t); }; // la même salle, la cheminée au milieu
+const TALE = [[104, 91, CUT.fumee + 0.4], [300, 82, CUT.fumee + 8 * BEAT], [496, 91, CUT.eclair - 0.25]]; // les trois bulles : leur place, leur seconde
+function legSaga(g, t, o) { // la fumée de sa pipe raconte : la bagarre, les pirates repoussés, puis, quand la chanson repart, la tempête
+  const T = t + CUT.fumee, fire = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 3.1), draw = smooth(span(T, 22.4, 22.9)) * (1 - smooth(span(T, 23.4, 23.6))); hall(g, t, o); hearth(g, t, fire * (1 - 0.35 * draw), 204, 0.9);
+  // le vieux marin sur son tonneau, la pipe aux lèvres, le violon posé contre lui ; il montre l'histoire du moment
+  const ox = 300, oy = 326, s = 4, now = TALE.filter((b) => T > b[2] - 0.3).length - 1, HY = oy - 11.2, wag = Math.sin(t * 2.4) * 0.12, [px, py] = now < 2 ? [ox + 32, oy - 81] : [ox + 58, HY - 80 + wag * 20], puffed = TALE.reduce((m, b) => Math.max(m, 1 - Math.abs(T - b[2]) / 0.35), 0);
+  TALE.forEach(([x, y, at], i) => smokeTale(g, i, x, y, ease(span(T, at, at + 0.7)), T - TOP, o, [px, py])); // T - TOP : tout y tombe sur les temps
+  shine(g, ox, oy - 40, 110, 90, '#ff9a40', 0.3); violin(g, ox - 52, oy + 2, 4, -1.36); { const [ax, ay] = [ox - 62, oy + 2]; for (let i = 0; i < 52; i++) { R(g, ax - i * 0.16, ay - i, 2, 1, '#7a3c18'); R(g, ax + 3 - i * 0.1, ay - i, 1, 1, '#fff8e4'); } }
+  onKeg(g, ox, oy, s, 99, {}); const point = (e, a) => { const X0 = ox + e * 3.6 * s, Y0 = HY - 15 * s, X1 = X0 + e * Math.sin(a) * 5.4 * s, Y1 = Y0 + Math.cos(a) * 5.4 * s, b = a + 0.25, X2 = X1 + e * Math.sin(b) * 5 * s, Y2 = Y1 + Math.cos(b) * 5 * s; beam(g, X0, Y0, X1, Y1, 3 * s, e < 0 ? dark(OLD, 0.8) : lite(OLD, 0.18)); beam(g, X1, Y1, X2, Y2, 2.4 * s, e < 0 ? dark(OLD, 0.8) : lite(OLD, 0.18)); R(g, X2 - 1.1 * s, Y2 - 1.1 * s, 2.3 * s, 2.3 * s, SKINS[0]); };
+  point(-1, now === 0 ? 2.2 + wag : now === 1 ? 2.8 + wag : 0.6); eyes(g, ox, HY, s, [-1, 0, 1][now] ?? 0, draw > 0.3 ? 0 : -0.8); const [mx, my] = now < 2 ? [ox + 8, HY - 75] : [px - 22, py + 6]; // la pipe aux lèvres, tenue par le fourneau ; pour la tempête, il la montre du tuyau
+  if (now < 2) { beam(g, ox + 15, HY - 58, ox + 33, HY - 48, 12, lite(OLD, 0.18)); beam(g, ox + 33, HY - 48, px + 1, py + 14, 10, lite(OLD, 0.18)); } else point(1, 2 + wag * 0.4); R(g, mx, my, px - mx, 2, '#5a3418'); R(g, mx, my, px - mx, 1, '#9a6434'); R(g, px - 5, py - 3, 10, 12, '#7a4620'); R(g, px - 5, py - 3, 2, 12, '#b0703a'); if (now < 2) R(g, px - 5, py + 7, 10, 9, SKINS[0]); const glow = Math.max(draw, 0.4 + 0.3 * Math.sin(t * 2.4)); R(g, px - 5, py - 4, 10, 3, glow > 0.6 ? '#ffd070' : '#e8702c'); shine(g, px, py - 4, 16 + draw * 20, 14 + draw * 18, '#ff9040', 0.4 + 0.6 * glow);
+  if (puffed > 0) for (let i = 0; i < 10; i++) puff(g, px + (hash(i, 3) % 25) - 12, py - 8 - (hash(i, 4) % 20) * puffed, 5 + i % 6, '#a89074', '#dcc6a0', 1 - puffed * 0.8);
+  // la salle, des deux côtés, suspendue à ses lèvres ; à chaque bulle, les bras se lèvent
+  for (const [x, w] of [[36, 150], [414, 150]]) { R(g, x, 276, w, 7, '#7a4e2a'); R(g, x, 276, w, 2, '#c08a50'); R(g, x + 14, 283, 6, 50, '#4a2c18'); R(g, x + w - 20, 283, 6, 50, '#4a2c18'); const cx = x + w / 2; R(g, cx - 2, 264, 5, 12, '#f4ecd8'); R(g, cx - 1, 257 + Math.sin(t * 11 + x), 3, 6, '#ffe080'); shine(g, cx, 260, 70, 50, '#ffb050', 0.6); mug(g, x + 30, 276, 2); mug(g, x + w - 34, 276, 2); }
+  [[66, 0, 1], [150, 2, 1], [450, 3, -1], [536, 4, -1]].forEach(([x, k, d], i) => { human(g, x, 332, { s: 3, k, coat: ['#6a3a2a', '#2a5a4a', '#7a6a3a', '#5a3a5a'][i], hat: ['beanie', 'bare', 'cap', 'beanie'][i], hatC: '#8a3a2c', beard: i === 2 ? '#8a5a34' : null, arms: puffed > 0.2 ? [2.5, 2.5] : [0.4, 0.4], sing: puffed > 0.2 ? 1 : 0, rimC: '#ffb060', side: d }); eyes(g, x, 332, 3, now === 1 ? d : now === 0 ? (x < 200 ? 0 : -1) : (x > 400 ? 0 : 1), -1); });
+  for (let i = 0; i < 6; i++) { const x = [16, 98, 180, 420, 502, 584][i], cheer = puffed > 0.2 && i % 2; human(g, x + Math.sin(t * 1.1 + i) * 2, 400 + (i % 2) * 6 - (cheer ? 5 : 0), { s: 4, k: i, back: true, flat: '#160c0c', hat: ['cap', 'bare', 'beanie', 'cap', 'bare', 'cap'][i], arms: [0.2, i === 1 || i === 4 ? 2.4 : cheer ? 2.6 : 0.2], hold: [null, i === 1 || i === 4 ? mug : null], rimC: '#ffb060', side: x < 300 ? 1 : -1 }); }
+  frame(g, 0.55);
+}
+function legCrest(g, t, o) { // votre pavillon se déroule au-dessus du feu, toute la salle reprend le refrain ; un silence, puis tout repart
+  const T = t + CUT.choeur, still = smooth(span(T, CUT.souffle, CUT.souffle + 0.25)) * (1 - smooth(span(T, CUT.final - 0.12, CUT.final))), b = hop(T) * (1 - still) + still * 0.15, roll = ease(span(t, 0.1, 1.6)), burst = T > CUT.final ? Math.max(0, 1 - (T - CUT.final) / 1.6) : 0, fire = (1.05 + 0.15 * Math.sin(t * 9)) * (1 - still * 0.3) + burst * 0.3; g.save(); g.translate(0, Math.round(-b * 1.5)); hall(g, t, o);
+  hearth(g, t, fire, 204, 1.35); shine(g, 250, 72, 46, 34, '#c8fff0', 0.5 + 0.3 * Math.sin(t * 4));
   // l'écusson : la grande tenture à vos couleurs, deux petites de chaque côté, les guirlandes
   hanging(g, 272, 4, 62, 122, mine(o), t, { logo: logoOf(o), k: roll, trim: GOLD }); R(g, 266, 0, 74, 5, '#c89a3a'); R(g, 266, 0, 74, 1, '#ffe9a0'); for (const x of [62, 142, 432, 512]) { const k = ease(span(t, 1 + Math.abs(x - 280) / 400, 2.4 + Math.abs(x - 280) / 400)); hanging(g, x, 34, 30, 74, x % 4 ? '#24508c' : mine(o), t + x, { k, trim: GOLD }); } for (let i = 0; i < 34; i++) { const x = i * 18, y = 24 + Math.sin((i % 9) / 9 * Math.PI) * 12, on = Math.sin(t * 4 + i * 2) > -0.5; R(g, x, y, 4, 5, on ? '#ffe08a' : '#a87434'); if (on) shine(g, x + 2, y + 2, 12, 12, '#ffc050', 0.6); }
   shine(g, 304, 60, 170, 110, '#ffd070', 0.35 + 0.2 * b); g.restore();
   // le vieux, debout sur la table, mène le chœur ; de part et d'autre, on danse
-  R(g, 214, 262, 176, 9, '#8a5a32'); R(g, 214, 262, 176, 2, '#d8a060'); R(g, 226, 271, 8, 60, '#5a3820'); R(g, 370, 271, 8, 60, '#5a3820'); const br = Math.sin(t * Math.PI * 126 / 60); for (const [x, k, c] of [[238, 1, '#2a5a4a'], [370, 2, '#7a6a3a']]) human(g, x, 264 - (x > 300 ? 1 - b : b) * 5, { s: 3, k, coat: c, hat: x > 300 ? 'bare' : 'beanie', hatC: '#c8402e', arms: [2.5 + br * 0.3, 2.6 - br * 0.3], hold: [null, mug], sing: b, rimC: '#ffc070', side: x > 300 ? -1 : 1 });
-  human(g, 304, 262 - b * 4, { s: 4, k: 0, coat: '#2c4466', hat: 'cap', hatC: '#1c2438', beard: '#ece6da', arms: [0.75 + br * 0.15, 0.75 + br * 0.15], scarf: '#a83a2c', sing: 0.4 + b * 0.6, step: b > 0.6 ? 1 : 0, rimC: '#ffc070', side: 1 }); squeeze(g, 304, 214 - b * 4, 2.4, 0.5 + br * 0.5);
+  R(g, 214, 262, 176, 9, '#8a5a32'); R(g, 214, 262, 176, 2, '#d8a060'); R(g, 226, 271, 8, 60, '#5a3820'); R(g, 370, 271, 8, 60, '#5a3820'); const br = Math.sin((T - TOP) / BEAT * Math.PI) * (1 - still); for (const [x, k, c] of [[238, 1, '#2a5a4a'], [370, 2, '#7a6a3a']]) human(g, x, 264 - (x > 300 ? 1 - b : b) * 5, { s: 3, k, coat: c, hat: x > 300 ? 'bare' : 'beanie', hatC: '#c8402e', arms: [2.5 + br * 0.3, 2.6 - br * 0.3], hold: [null, mug], sing: b, rimC: '#ffc070', side: x > 300 ? -1 : 1 });
+  human(g, 304, 262 - b * 4, { s: 4, k: 0, coat: OLD, hat: 'cap', hatC: '#1c2438', beard: '#ece6da', arms: [null, null], scarf: '#a83a2c', sing: still ? 0 : 0.4 + (1 - b) * 0.6, step: b > 0.6 ? 1 : 0, rimC: '#ffc070', side: 1 }); fiddling(g, 304, 262 - b * 4, 4, OLD, { bow: stroke(T), up: still }); // au silence, l'archet en l'air
   // la salle entière : trois rangs, les chopes en l'air, la mousse qui vole
   for (let r = 0; r < 3; r++) { const s = [2, 3, 5][r], n = [15, 10, 7][r], y = [306, 344, 420][r]; for (let i = 0; i < n; i++) { const x = (i + 0.5) * GW / n + (hash(i, r) % 11) - 5; if (r === 0 && x > 208 && x < 396) continue; const up = (i + r) % 2 ? b : 1 - b; human(g, x, y - up * (3 + r * 3), { s, k: i + r, back: r > 0, flat: r === 2 ? '#1a0e0c' : null, coat: ['#3b4b63', '#6a3a2a', '#2a5a4a', mine(o), '#7a6a3a', '#5a3a5a'][(i + r) % 6], hat: ['cap', 'bare', 'beanie', 'bare'][(i * 3 + r) % 4], hatC: ['#2a2f38', '#8a3a2c', '#e8e0d0'][i % 3], sing: r ? 0 : b, arms: [i % 3 ? 0.4 : 2.5, 2.55 + up * 0.35], hold: [null, (i + r) % 5 === 4 ? null : mug], rimC: '#ffc070', side: x < 300 ? 1 : -1 }); } }
-  for (let i = 0; i < 60; i++) { const q = (t * 1.05 + i / 60) % 1, x = hash(i, 5) % GW + (hash(i, 6) % 40 - 20) * q, y = 268 - Math.sin(q * Math.PI) * (20 + hash(i, 7) % 50); R(g, x, y, 2 + i % 2, 2 + i % 2, i % 3 ? '#fff8e0' : '#ffd890'); }
-  for (let i = 0; i < 6; i++) { const q = (t * 0.3 + i / 6) % 1; g.globalAlpha = 1 - q; note(g, 40 + i * 98 + Math.sin(q * 8 + i) * 12, 210 - q * 150, '#ffe0a0', i % 2 === 0); } g.globalAlpha = 1; frame(g, 0.55);
+  if (still < 0.5) for (let i = 0; i < 60 + burst * 90; i++) { const q = (t * 1.05 + i / 60) % 1, x = hash(i, 5) % GW + (hash(i, 6) % 40 - 20) * q, y = 268 - Math.sin(q * Math.PI) * (20 + hash(i, 7) % 50); R(g, x, y, 2 + i % 2, 2 + i % 2, i % 3 ? '#fff8e0' : '#ffd890'); }
+  for (let i = 0; i < 6; i++) { const q = (t * 0.3 + i / 6) % 1; g.globalAlpha = (1 - q) * (1 - still); note(g, 40 + i * 98 + Math.sin(q * 8 + i) * 12, 210 - q * 150, '#ffe0a0', i % 2 === 0); } g.globalAlpha = 1; frame(g, 0.55);
 }
-function legSaga(g, t, o) { // la fumée de sa pipe raconte : votre navire dans la tempête, plus grand que la salle
-  const fire = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 3.1), k = smooth(t / 4.5);
-  g.drawImage(tavernWall(), 0, 0);
-  bottled(g, 22, 63, o, t); trophy(g, 104, 84, 0, t); trophy(g, 132, 84, 1, t); trophy(g, 160, 84, 2, t);
-  hearth(g, t, fire);
-  // le nuage de fumée : il sort de la pipe, monte, et s'ouvre sur la mer
-  const cx = 392, cy = 118, rx = 196 * k, ry = 104 * k, px = 250, py = 228;
-  for (let i = 0; i < 34; i++) { const q = i / 34, ex = px + (cx - rx * 0.62 - px) * k + (1 - k) * 40, ey = py + (cy + ry * 0.72 - py) * k - (1 - k) * 70, x = px + (ex - px) * q + Math.sin(q * 7 - t * 1.6) * 9 * q, y = py + (ey - py) * q ** 0.8 + Math.sin(q * 9 - t * 2) * 3; puff(g, x, y, 2 + q * 15 * (0.4 + 0.6 * k), '#a89074', '#dcc6a0', 0.3 + (1 - k) * q * 0.5); }
-  if (k > 0.05) {
-    const cl = keep('leg-stage', () => sheet(GW, GH, () => {})), q = cl.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, GW, GH);
-    q.drawImage(grad(['#6e5a48', '#927a5e', '#c0a47c', '#e8d0a0', '#fff0c8'], GW, 170), 0, 0); orb(q, 470, 70, 20, '#fff8e0', '#f8e4b4');
-    q.drawImage(bank(61, 260, 60, ['#e8d2a8', '#b89c78', '#8c7258', '#6c5644']), Math.round(200 - t * 6), 6); q.drawImage(bank(63, 220, 50, ['#e8d2a8', '#b89c78', '#8c7258', '#6c5644']), Math.round(430 - t * 4), 20);
-    for (let i = 0; i < 26; i++) { const a = 0.2 + i * 0.11; wire(q, 470 + Math.cos(a) * 28, 70 + Math.sin(a) * 28, 470 + Math.cos(a) * (44 + i % 3 * 12), 70 + Math.sin(a) * (44 + i % 3 * 12), '#ffeec0'); }
-    const v = vessel(o, 0, 250, { name: false }), pit = Math.sin(t * 0.9) * 0.16, im = tint(tint(v.img, v.key, '#d8b484', 0.55), `${v.key}s`, '#8a6a48', 0.34, 'source-atop'), hx = cx + v.len / 2, wl = 146 + Math.sin(t * 0.9 + 1.4) * 7;
-    const w = { body: '#7c644c', top: '#b4966e', crest: '#fff2d0', foam: 0.5, light: { x: 470, reach: 120, k: 0.5, c: '#ffe4ac', hot: '#fffbe8' } }; swell(q, t, 140, { ...w, amp: 14, len: 54, seed: 2, deep: 60, body: '#927858' }); sail(q, v, hx, wl, { img: im, pitch: pit });
-    for (let i = 0; i < 70; i++) { const u = (t * 0.9 + i / 70) % 1, h = hash(i, 91) % 100 / 100; R(q, hx + 2 - u * (20 + h * 40) + (i % 4 ? 0 : u * 40), wl + Math.tan(pit) * v.len / 2 - Math.sin(u * Math.PI) * (6 + h * 16) * (1 + Math.max(0, pit) * 4), 2, 1 + i % 2, i % 3 ? '#fff4d8' : '#ffffff'); }
-    swell(q, t, 170, { ...w, amp: 18, len: 70, seed: 3, deep: 70, sp: 1.1 }); swell(q, t, 204, { ...w, amp: 18, len: 96, seed: 5, deep: 90, sp: 1.2, body: '#5e4a3a', top: '#967a5a' }); flock(q, t, 5, 330, 60, 8, -1, '#fff6e0');
-    // le bord du nuage : des volutes qui tournent, l'image se perd dedans
-    q.globalCompositeOperation = 'destination-in'; q.drawImage(keep(`leg-mask${Math.round(k * 24)}|${Math.floor(t * 8) % 24}`, () => sheet(GW, GH, (m) => { const tt = (Math.floor(t * 8) % 24) / 24 * Math.PI * 2; for (let y = 0; y < GH; y += 1) for (let x = 180; x < GW; x += 2) { const a = Math.atan2((y - cy) / ry, (x - cx) / rx), d = Math.hypot((x - cx) / rx, (y - cy) / ry), e = 0.88 + 0.07 * Math.sin(a * 7 + tt) + 0.05 * Math.sin(a * 13 - tt) + 0.03 * Math.sin(a * 23 + tt * 2); if (d < e - 0.12 || d < e - 0.12 * BAYER[((y & 3) << 2) + ((x >> 1) & 3)] / 16) R(m, x, y, 2, 1, '#ffffff'); } })), 0, 0); q.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2 + Math.sin(t * 0.4 + i) * 0.05, r = 0.93 + 0.05 * Math.sin(t * 0.8 + i * 1.7); puff(g, cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, (8 + hash(i, 3) % 11) * k, '#a89074', '#dcc6a0', 0.32 + 0.14 * Math.sin(t + i * 2)); }
-    shine(g, cx, cy, rx * 1.35, ry * 1.4, '#ffd890', 0.2 * k); g.drawImage(cl, 0, 0);
-  }
-  // le vieux marin au coin du feu, la pipe aux lèvres ; de l'autre main, il montre la vague
-  const ox = 222, oy = 292; human(g, ox, oy, { s: 3, k: 0, coat: '#2c4466', hat: 'cap', hatC: '#1c2438', beard: '#ece6da', arms: [1.5 + Math.sin(t * 0.9) * 0.35, 1.62], rimC: '#ffb050', side: -1, scarf: '#a83a2c' });
-  R(g, ox + 5, oy - 56, 20, 2, '#5a3418'); R(g, ox + 5, oy - 56, 20, 1, '#9a6434'); R(g, ox + 23, oy - 63, 8, 10, '#7a4620'); R(g, ox + 23, oy - 63, 2, 10, '#b0703a'); R(g, ox + 23, oy - 63, 8, 2, Math.sin(t * 2.4) > 0 ? '#ffb050' : '#e8702c'); shine(g, ox + 27, oy - 64, 16, 14, '#ff9040', 0.5 + 0.3 * Math.sin(t * 2.4));
-  // ceux qui l'écoutent, de dos, à la table
-  R(g, 316, 304, 284, 8, '#6e4626'); R(g, 316, 304, 284, 2, '#b88048'); for (const x of [340, 430, 520, 580]) { mug(g, x, 304, 2); }
-  for (let i = 0; i < 5; i++) { const x = 320 + i * 62; human(g, x, 392 + (i % 2) * 8, { s: 4, k: i, back: true, flat: '#160c0c', hat: ['cap', 'bare', 'beanie', 'cap', 'bare'][i], arms: [0.2, i === 2 ? 2.4 : 0.2], hold: [null, i === 2 ? mug : null], rimC: '#ffb060', side: -1 }); }
-  frame(g, 0.6);
-}
-export const LEG = [[0, 14, legSinger], [14, 30, legSaga], [30, 48, legCrest]];
+export const LEG = [[0, CUT.fumee, legSinger], [CUT.fumee, CUT.choeur, legSaga], [CUT.choeur, CUT.end, legCrest]];

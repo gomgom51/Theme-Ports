@@ -137,11 +137,27 @@ export const rim = (img, key, c, side = 1) => keep(`r${key}|${c}|${side}`, () =>
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a(x, y) && (!a(x, y - 1) || !a(x + side, y))) out.push((y * w + x) * 4);
   for (const o of out) { d.data[o] = r; d.data[o + 1] = v; d.data[o + 2] = b; } g.putImageData(d, 0, 0);
 }));
-// Pose le navire (étrave à la flottaison en bx, wl) ; pitch : pente (décale les colonnes, jamais de rotation) ; flip : cap à gauche.
-export function sail(g, v, bx, wl, { img = v.img, pitch = 0, flip = false } = {}) {
+// Tourne un dessin d'un angle a autour de son point (px, py), posé en (x, y) : trois glissements (rangées, colonnes, rangées) au
+// pixel entier, donc un dessin qui bascule d'un bloc, sans trou, sans pixel doublé et sans déformation.
+let turnA = null, turnB = null;
+function turned(g, img, px, py, a, x, y) {
+  const w = img.width, h = img.height, k = Math.tan(a / 2), s = Math.sin(a), m = Math.ceil(Math.abs(k) * Math.max(py, h - py)) + 1, W = w + 2 * m, d = Math.ceil(Math.abs(s) * (Math.max(px, w - px) + m)) + 1, H = h + 2 * d;
+  const blank = (c) => { c ||= sheet(1, 1, () => {}); if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); } const q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.clearRect(0, 0, W, H); return [c, q]; };
+  const runs = (n, off, put) => { let i0 = 0, d0 = off(0); for (let i = 1; i <= n; i++) { const e = i < n ? off(i) : null; if (e !== d0) { put(i0, i - i0, d0); i0 = i; d0 = e; } } };
+  const [A, qa] = blank(turnA), [B, qb] = blank(turnB); turnA = A; turnB = B;
+  runs(h, (i) => Math.round(-k * (i - py)), (i, n, e) => qa.drawImage(img, 0, i, w, n, m + e, i, w, n));
+  runs(W, (i) => Math.round(s * (i - px - m)), (i, n, e) => qb.drawImage(A, i, 0, n, h, i, d + e, n, h));
+  runs(H, (i) => Math.round(-k * (i - py - d)), (i, n, e) => g.drawImage(B, 0, i, W, n, x - px - m + e, y - py - d + i, W, n));
+}
+// Où tombe un point du navire (x depuis l'étrave, y depuis la flottaison) quand sail le fait basculer (turn).
+export const onHull = (v, bx, wl, pitch) => { const c = Math.cos(pitch), s = Math.sin(pitch), m = v.len / 2; return (x, y) => [bx - m + (x + m) * c - y * s, wl + (x + m) * s + y * c]; };
+// Pose le navire (étrave à la flottaison en bx, wl) ; pitch : pente, qui décale les colonnes (bon pour un léger tangage) ; turn : le
+// navire bascule vraiment, d'un bloc, autour de son milieu (forte pente ; ses points : onHull) ; flip : cap à gauche.
+export function sail(g, v, bx, wl, { img = v.img, pitch = 0, turn = false, flip = false } = {}) {
   bx = Math.round(bx); wl = Math.round(wl); const tn = Math.tan(pitch);
   if (flip) { g.save(); g.translate(bx, 0); g.scale(-1, 1); g.translate(-bx, 0); }
   if (!tn) g.drawImage(img, bx + v.ox, wl + v.oy);
+  else if (turn) { const m = Math.round(v.len / 2); turned(g, img, -v.ox - m, -v.oy, pitch, bx - m, wl); }
   else { let c0 = 0, d0 = null; for (let c = 0; c <= img.width; c++) { const d = c < img.width ? Math.round(tn * (c + v.ox + v.len / 2)) : null; if (d !== d0) { if (d0 !== null) g.drawImage(img, c0, 0, c - c0, img.height, bx + v.ox + c0, wl + v.oy + d0, c - c0, img.height); c0 = c; d0 = d; } } }
   if (flip) g.restore();
 }
@@ -160,10 +176,12 @@ function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), M
 // Une personne de face ou de dos, debout en (x, pieds y), haute de 22 px × s. arms : [gauche, droite], angles depuis le bas
 // (0 le long du corps, 3.1 vers le ciel, > 0 : vers l'extérieur) ; hold : [gauche, droite], ce que tient la main (fonction
 // (g, x, y, s) ou null) ; flat : une seule teinte (ombre chinoise) avec son liseré rim ; sing : 0 à 1, la bouche.
-export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, scarf = null } = {}) {
+export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, kick = null, scarf = null } = {}) {
   x = Math.round(x); y = Math.round(y);
   const P = (px, py, w, h, c) => R(g, x + px * s, y + py * s, w * s, h * s, flat || c), D = dark(coat), Lt = lite(coat, 0.18);
-  P(-3, -8, 3, 8 - (step === 1 ? 1 : 0), legs); P(1, -8, 3, 8 - (step === 2 ? 1 : 0), legs); P(-4, -1, 4, 1, '#14161c'); P(1, -1, 4, 1, '#14161c');
+  const leg = (d) => { const a = kick?.[d]; if (!a) { P(d ? 1 : -3, -8, 3, 8 - (step === d + 1 ? 1 : 0), legs); P(d ? 1 : -4, -1, 4, 1, '#14161c'); return; } // kick : [gauche, droite], la jambe lancée de côté, en radians
+    const e = d ? 1 : -1, hx = x + (d ? 2.5 : -1.5) * s, hy = y - 7.5 * s, fx = hx + e * Math.sin(a) * 6.5 * s, fy = hy + Math.cos(a) * 6.5 * s; limb(g, hx, hy, fx, fy, Math.round(3 * s), flat || legs); R(g, fx - 1.8 * s, fy - 1.8 * s, 3.6 * s, 3.6 * s, flat || '#14161c'); };
+  leg(0); leg(1);
   if (skirt) { P(-4, -10, 8, 5, D); P(-5, -6, 10, 2, D); }
   P(-4, -17, 9, 10, coat); P(-4, -17, 2, 10, side < 0 ? Lt : D); P(3, -17, 2, 10, side < 0 ? D : Lt); P(-4, -8, 9, 1, D);
   if (!back && !scarf) P(0, -17, 1, 9, D); if (scarf) P(-3, -18, 7, 2, scarf);

@@ -3760,7 +3760,8 @@ export default {
   "Les pluies ont remonté le lac Gatún : le canal de Panama retrouve son tirant d'eau normal.": "The rains have refilled Gatún Lake: the Panama Canal is back to its normal draft.",
   "la Hermandad de las Esclusas": "the Hermandad de las Esclusas",
   "la Cofradía de Bocachica": "the Cofradía de Bocachica",
-  "la Cofradía del Faro Rojo": "the Cofradía del Faro Rojo",
+  "la Cofradía del Jaguar": "the Cofradía del Jaguar",
+  "la Cofradía del Faro Rojo": "the Cofradía del Faro Rojo", // son nom jusqu'à la v0.101 : les nouvelles des parties d'avant
   "la Confrérie de la Lagune": "the Lagoon Brotherhood",
   "la Bande du Brise-lames": "the Breakwater Gang",
   "la Clique de Treichville": "the Treichville Clique",

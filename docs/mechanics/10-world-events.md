@@ -35,11 +35,17 @@ the news note of an event plays its scene. The pirate wave (id `pirates`, « Vag
 plays the `pirates` scene (`ui/piratescene.js`, redrawn 2026-12-23, three shots): the lookout of a merchant ship (nobody's in the
 game) hears a rumble, his coffee shakes, he takes his spyglass; a real wave rolls in, boats full of pirates surfing down it, and
 lifts the ship; the foam draws back over the party: the band seen from behind as pure shadows, singing in front of the sunset, the
-stolen ship at anchor under a black flag. The owner's hints say pirates without a named character: a thin one spins a round hat, one
-with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
-shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
-accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and
-an open chest, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
+stolen ship at anchor under a black flag. Two musicians on the left (a fiddler
+with a parrot on his shoulder, an accordion player) and, since 2026-12-23, four pirates on the right (`ui/pirateshades.js`)
+who bring to mind the pirates everybody knows without copying one (owner: « look like famous pirates without taking any legal
+risks »): a barefoot youth tosses a straw hat and spins it on his finger; a captain with a hook, a plumed hat, long black curls and
+two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a battered cocked hat over his headscarf, long
+hair, a sabre, limp wrists and a bottle, who loses his balance every six seconds and catches himself (owner, 2026-12-23: « a bit
+sparrowy safely »: the gait and the hands do it; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
+bird tattoo); a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
+things every pirate story shares, never a known costume, scar, emblem or weapon.
+Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and an open chest,
+or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
 force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
@@ -357,7 +363,11 @@ delegates find something to do (`WAIT`: one checks his watch, one builds a house
 falls asleep, a yawn goes round, a beard grows). They vote (`vote`: the cards' colour): two knocks of the gavel, the cards rise in a
 wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the captain turns round. Another company's measure (view
 `table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
-captain's hands while its banner unrolls. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
+captain's hands while its banner unrolls. Its room (`ui/councilwalls.js`; owner, 2026-12-23: « multiple world maps about different
+subjects, or portraits of important people that were key to make the sea safe »): on the left wall three maps (winds and cyclones, the
+polar ice, the lighthouses at night), on the right four portraits: Samuel Plimsoll (the load line), Grace Darling (the rescue of 1838),
+John Harrison (the marine watch), Augustin Fresnel (the lighthouse lens). Walls, floor and frames share one vanishing point (300, 130):
+hang a new picture with `hang`, never flat. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
 and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
 | Measure | Effect | Where |

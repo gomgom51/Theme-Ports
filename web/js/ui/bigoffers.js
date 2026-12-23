@@ -3,14 +3,13 @@
 // le colis, puis vous regarde.
 import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror, calm, tint, starry, orb } from './bigfilm.js';
-import { step, eyes, shutEyes, beam, arm, cup, onto, pop, glints, captain, cut, perched, harbour, quay, far } from './bigcast.js';
+import { step, eyes, shutEyes, beam, arm, cup, pop, glints, captain, cut, perched, harbour, quay, far, zoom } from './bigcast.js';
 import { streetLamp, trench, parcel } from './bigmob.js';
 
 const SK = SKINS[2], SLEEVE = '#2c4270';
 // Le regard de fin : le colis, un battement de paupières, puis vous.
 const gaze = (g, t, x, y, s, dx, dy, us) => { if (t > us - 0.14 && t < us || t > us + 1 && t % 3.1 > 2.98) shutEyes(g, x, y, s, SK); else if (t >= us) eyes(g, x, y, s, 0, 0); else eyes(g, x, y, s, dx, dy); };
 // La caméra : la scène, peinte à plat, puis agrandie d'un bloc autour de (fx, fy) (peinte agrandie, ses lignes se décolleraient).
-const zoom = (g, Z, fx, fy, paint) => { if (Z <= 1.001) return void paint(g); const [c] = onto(0, paint); g.drawImage(c, Math.round(300 - fx * Z), Math.round(168 - fy * Z), Math.round(GW * Z), Math.round(GH * Z)); };
 const blink = (t, p = 2.7) => t % p > p - 0.13;
 
 // ---------- 1 : le journal à trous. Il lit sous le réverbère ; les trous vous suivent des yeux, puis le colis crève la une ----------
