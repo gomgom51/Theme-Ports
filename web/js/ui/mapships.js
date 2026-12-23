@@ -7,7 +7,7 @@
 // toujours la couleur de la compagnie. Les navires du joueur ont un liseré clair.
 // En mer, le sillage dit l'allure (économique, de service, à plein régime : paceOf). À quai, plus de dessin : une
 // étiquette au bout du nom du port (map.js, drawTag). Vues trois quarts et du dessus, au choix du joueur :
-// mapheading.js, qui reprend ces repères.
+// mapheading.js.
 import { artOf } from './futureships.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { slowShare } from '../sim/core.js';
@@ -18,12 +18,13 @@ import { shipStyle, ramp, mix, rng } from './pixelship.js';
 import { uiScale } from './scale.js';
 import { reducedMotion } from './motion.js';
 
-// Palette des navires de la carte (partagée avec les vues orientées, mapheading.js).
-export const INK = '#1c2a33', PAPER = 'rgba(251,248,241,0.95)';
-export const WHITE = '#f3efe4', GLASS = '#26343c', STEEL = '#9aa3a8', RED = '#c4362c', SOOT = '#1a1f23';
-export const PALE = '#ece8dc', PALE_HI = '#f8f5ec';
+// Palette des navires de profil.
+export const INK = '#1c2a33';
+const PAPER = 'rgba(251,248,241,0.95)';
+const WHITE = '#f3efe4', GLASS = '#26343c', STEEL = '#9aa3a8', RED = '#c4362c', SOOT = '#1a1f23';
+const PALE = '#ece8dc', PALE_HI = '#f8f5ec';
 // Conteneurs sur la carte : tons sourds, pour que la couleur de la compagnie se lise d'abord.
-export const BOXES = ['#8a4a2a', '#7d8a90', '#e4dccb', '#2f5f63', '#a39274', '#5c6b70', '#c9b48a'];
+const BOXES = ['#8a4a2a', '#7d8a90', '#e4dccb', '#2f5f63', '#a39274', '#5c6b70', '#c9b48a'];
 
 const cache = new Map();
 
@@ -80,8 +81,9 @@ export function smokePlan(pace, soot, near) {
 // Gros pixels : moitié moins de pixels, affichés deux fois plus gros, pour le même encombrement à l'écran. Plus grand
 // (size) : plus de pixels (même dessin, plus détaillé) ; les gros pixels passent aussi de 2 à 3 pixels d'écran, pas
 // au-delà (cpx).
-export function shipDims(A, fine, size = 1) {
-  const cpx = size >= 1.25 ? 3 : 2;
+export const chunkPx = (size) => (size >= 1.25 ? 3 : 2);
+function shipDims(A, fine, size = 1) {
+  const cpx = chunkPx(size);
   const s = fine ? size : (size * 2) / cpx;
   const L1 = fine
     ? Math.round(19 + A.L * 0.066)
@@ -383,7 +385,7 @@ export function drawMapShip(g, dpr, x, y, spr, { left = false, moving = false, s
 
 // Boîte des pixels pleins d'un dessin, en parts de sa taille [x0, y0, x1, y1] : un dessin tourné garde des marges vides,
 // le fanion du navire choisi se pose au ras de la coque. Lue une fois par dessin (gardée sur le sprite).
-export function inkBox(spr) {
+function inkBox(spr) {
   if (spr.inkBox) return spr.inkBox;
   const c = spr.canvas, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let x0 = c.width, y0 = c.height, x1 = 0, y1 = 0;

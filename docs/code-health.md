@@ -38,7 +38,8 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
-| A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |
+| A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
+| A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
 | A ship in an event scene (real model, to scale, chunky); someone else's ship in a film (neutral hull, no name) | `sceneShip`, `sceneShipOf`; `worldShip`, `WORLD_HULL` | `ui/sceneship.js` |
 | Light in an event film: a lamp, a hull on the water, a sea of its own | `lamp(g, x, y, r, c, k)`, `floats(g, x0, x1, wl, h)`, `trace.seas` (the shared `sea`, `cone`, `flame`, `disc`, `skiff`, `patrolBoat` and `sceneShip().draw` already note themselves); exceptions in `FILM_LOOK`; never a glow or a reflection painted by hand | `ui/pixel.js`; `ui/filmlight.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |

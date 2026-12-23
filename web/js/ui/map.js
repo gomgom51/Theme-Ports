@@ -14,7 +14,7 @@ import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelo
 import { longPress } from './tooltip.js';
 import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
-import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
+import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes, portGlow } from './mapambient.js';
@@ -865,7 +865,8 @@ export class MapView {
         for (const leg of sailing) drawRoute(this, lg, ...leg, true);
       });
 
-      // Navires.
+      // Navires : d'abord ceux qui sont à l'écran, puis tous les sillages, puis les navires (un sillage ne passe sur aucun).
+      const seen = [], zs = mapSize().ship * this.shipZ;
       for (const ship of state.ships) {
         if (ship.status !== 'sea') continue;
         const company = state.companies[ship.owner];
@@ -875,9 +876,18 @@ export class MapView {
         const moving = !v.waitCanal && !(v.stalledUntil > state.t);
         const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? realKnots(ship, v.speed) * frac : 0)));
         const [x, y] = this.toScreen(pos.lon, pos.lat);
-        if (x < -60 || x > this.w + 60 || y < -40 || y > this.h + 40) continue;
+        // Hors de l'écran, le navire et son sillage (le plus long : 190 pixels à la plus petite taille) : rien à dessiner.
+        const heading = screenHeading(pos.heading, pos.lat), [dx, dy] = headingDir(heading), back = moving ? 190 * zs : 0, edge = 40 * zs;
+        const bx = x - dx * back, by = y - dy * back;
+        if (Math.max(x, bx) < -edge || Math.min(x, bx) > this.w + edge || Math.max(y, by) < -edge || Math.min(y, by) > this.h + edge) continue;
         const own = ship.owner === active;
-        const heading = screenHeading(pos.heading, pos.lat);
+        seen.push({ ship, company, moving, pos, x, y, own, heading, sailed: (v.progress / 60) * scale });
+      }
+      g.globalAlpha = offers ? FADE.ships : 1;
+      for (const s of seen) if (s.moving) this.shipWake(g, s.x, s.y, s.ship, s.heading, s.company.color, s.own, s.ship.voyage.speed, s.sailed);
+      g.globalAlpha = 1;
+      for (const { ship, company, moving, pos, x, y, own, heading } of seen) {
+        const v = ship.voyage;
         // Œufs de Pâques des noms (ui/mapeggs.js) : le Bateau ivre tangue (le clic garde la vraie position), les autres
         // ont leur touche autour d'eux, redessinée avec le navire choisi.
         const fx = eggFx(state, ship), t = this.animT || 0;
@@ -886,10 +896,14 @@ export class MapView {
           if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving, pos); // halos, traits de vitesse, sous la coque
           // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
           const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
-          if (twin) this.drawShip(g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own, moving ? v.speed : 0);
+          if (twin) {
+            const at = [g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own];
+            if (moving) this.shipWake(...at, v.speed);
+            this.drawShip(...at, moving ? v.speed : 0);
+          }
           if (offers) g.globalAlpha = FADE.ships;
-          else if (C.shipGlow) this.shipGlow(g, x + ox, y + oy, own);
-          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0);
+          else if (C.shipGlow && mapShipView() === 'side') this.shipGlow(g, x + ox, y + oy, own); // vues tournées : leurs néons
+          const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0, sel);
           g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
@@ -1012,9 +1026,9 @@ export class MapView {
 
   // Navire en mer, au choix du joueur (☰ → Affichage) : de profil (mapships.js), tourné vers l'est ou l'ouest, ou
   // tourné vers son cap à l'écran (mapheading.js : trois quarts ou du dessus). Le sillage dit l'allure (vitesse en
-  // nœuds, 0 à l'arrêt).
-  drawShip(g, x, y, ship, heading, color, own, speed) {
-    const key = artKey(ship.type, ship.gen, ship.opts), view = mapShipView();
+  // nœuds, 0 à l'arrêt) ; celui des vues tournées se dessine à part (shipWake). bare : le navire seul, sans sa lumière.
+  drawShip(g, x, y, ship, heading, color, own, speed, bare = false) {
+    const view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
     let half;
     if (view === 'side') {
@@ -1023,14 +1037,28 @@ export class MapView {
       let left = facing.get(ship.id);
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
-      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(key, color, hasCargo(ship), own), { left, ...opts });
+      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
-      half = drawHeadingShip(g, this.dpr, x, y, headingSprite(key, color, hasCargo(ship), own, heading, view), opts);
+      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     return half;
+  }
+
+  // Le dessin d'un navire tourné vers son cap (ui/mapheading.js).
+  turned(ship, theta, color, own) {
+    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
+  }
+  // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
+  // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
+  shipWake(g, x, y, ship, heading, color, own, speed, sailed = Infinity) {
+    if (mapShipView() === 'side') return;
+    const spr = this.turned(ship, heading, color, own), pace = paceOf(ship.type, speed), [dx, dy] = headingDir(heading), L = (spr.len * spr.k) / this.dpr;
+    let run = L / 2;
+    for (const end = Math.min(L * 3.3, L / 2 + sailed); run < end && this.atSea(x - dx * run, y - dy * run); run += 5);
+    drawHeadingWake(g, this.dpr, x, y, spr, { pace, run, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28 });
   }
 
   // Insigne de piraterie : crâne et tibias blancs sur disque sombre cerclé de rouge.
