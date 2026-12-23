@@ -1,6 +1,6 @@
 // Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Affichage → Nuit à l'heure réelle), avec
-// les vraies lumières des villes (NASA Black Marble, choix du propriétaire, 2026-12-22), et des
-// vagues qui naissent et s'effacent sur la mer ouverte (avec ☰ → Animations).
+// les vraies lumières des villes (NASA Black Marble, choix du propriétaire, 2026-12-22), et les petites
+// vagues, une des mers au choix (ui/mapsea.js), qui naissent et s'effacent sur la mer ouverte (avec ☰ → Animations).
 // La nuit suit l'horloge de l'ordinateur, pas le temps du jeu : une journée de jeu passe en 8 s (1 s au plus vite),
 // la nuit clignoterait. Elle est un décor : la simulation ne la lit jamais.
 import { KEYS, readFlag, writeFlag } from './storage.js';
@@ -46,6 +46,9 @@ function sunNow(now = new Date()) {
 const elevation = (s, lon, lat) => Math.sin(lat * D2R) * s.sd + Math.cos(lat * D2R) * s.cd * Math.cos((lon - s.lon) * D2R);
 // Ce point est-il côté nuit, avec la nuit affichée (☰ → Affichage) ? Même seuil que le voile de drawNight.
 export const isNight = (lon, lat) => nightShown() && elevation(sunNow(), lon, lat) < 0.05;
+
+// Le soleil du moment pour qui peint la nuit lui-même (l'eau, ui/mapwater.js), ou null sans nuit affichée.
+export const nightSun = () => (nightShown() ? { ...sunNow(), dusk: NIGHT.dusk } : null);
 
 // Le voile de la nuit et les lumières des ports, sur le fond de la carte (sous les noms des pays, les points des
 // ports, les navires et les routes, qui restent nets).
@@ -160,8 +163,8 @@ export function nightStale(map) {
   return nightShown() && performance.now() / 1000 - (map.nightAt || 0) > NIGHT.refresh;
 }
 
-// ---------- Vagues ----------
-// Un tilde à l'encre et sa crête claire, posés sur une grille du monde (ils glissent avec la carte), chacun avec sa
+// ---------- Petites vagues ----------
+// Une des mers au choix (ui/mapsea.js). Un tilde à l'encre et sa crête claire, posés sur une grille du monde (ils glissent avec la carte), chacun avec sa
 // phase : il naît, dérive un peu vers l'est et s'efface. Des trous dans la grille, jamais près des côtes. Sur la carte
 // pixel, une petite crête en pixels de la carte, calée sur leur grille.
 const WAVES = {

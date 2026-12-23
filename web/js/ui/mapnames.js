@@ -111,6 +111,7 @@ export function drawCountryNames(map, g, [ink, halo], font, boxes) {
   });
   if ('letterSpacing' in g) g.letterSpacing = '0px';
   g.textAlign = 'left';
+  map.seaBoxes = taken.slice(boxes.length); // les vagues dessinées passent à côté (ui/mapsea.js)
 }
 
 // Un pavillon par zone de piraterie active, planté dans la zone, en mer, là où ni lui ni le nom de la zone ne touchent un

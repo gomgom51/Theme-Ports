@@ -136,6 +136,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Pirate zones (owner's picks 2026-12-23, `ui/mapzones.js`): dark water and a black cloth flag, never a tint with an outline; the
   limit is a fade, and the colour must start before the real limit, never after it (rule 1). Red over the sea belongs to the
   pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
+- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
+  own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
+  names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands

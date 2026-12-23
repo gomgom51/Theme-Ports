@@ -29,6 +29,8 @@ export const KEYS = {
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
   mapSeasons: 'pda-map-seasons', // ui/mapstyle.js (la neige suit le mois de la partie : allumé au départ)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : carte marine par défaut, classique, pixel, pixel fin, papier découpé, politique)
+  mapSea: 'pda-map-sea', // ui/mapsea.js (la mer : eau vivante par défaut, rouleaux, à la plume, petites vagues)
+  mapSurf: 'pda-map-surf', // ui/mapsea.js (écume sur les côtes : allumée au départ)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   panelNarrowWidth: 'pda-panel-narrow-w', // ui/panelsize.js (largeur des panneaux étroits : la recherche de ports)

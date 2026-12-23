@@ -18,7 +18,8 @@ import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } fr
 import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
-import { nightShown, drawNight, nightStale, drawWaves, nightRoutes, portGlow } from './mapambient.js';
+import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapambient.js';
+import { drawSea } from './mapsea.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
@@ -577,7 +578,7 @@ export class MapView {
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
-        dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0) + (hit ? 8 * u : 0), hl, hit });
+        dots.push({ id, P, x, y, r: this.dotReach(id), hl, hit });
         this.portR.set(id, dots.at(-1).r);
       }
     });
@@ -682,6 +683,12 @@ export class MapView {
     return { R, w, r: R + w / 2 + (P.size >= 5 ? 3 : 0.8) * u };
   }
 
+  // La place d'un port sur la mer (px d'écran) : sa pastille et ses anneaux, embargo et recherche compris.
+  dotReach(id) {
+    const P = PORTS[id], u = mapSize().ui;
+    return this.portDot(P, this.highlightPorts?.has(id)).r + (embargoOn(P.flag) ? 5 * u : 0) + (this.matchPorts?.has(id) ? 8 * u : 0);
+  }
+
   // Un point de l'écran est-il en mer ? La terre telle qu'elle est dessinée à cette échelle, lue sur
   // un masque au quart de la résolution, refait au besoin après chaque changement de vue (les vagues
   // d'ambiance, ui/mapambient.js). Les cases du masque sont calées sur le monde, pas sur l'écran, et le masque
@@ -713,11 +720,12 @@ export class MapView {
     const g = this.octx, dpr = this.dpr, state = this.state, ctx = this.ctx;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
-    if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
     const offers = this.offers; // les contrats d'un navire à quai : le reste de la carte pâlit
+    drawSea(this, g, !this.bare && !!state && !offers); // la mer bouge, sous tout le reste (ui/mapsea.js)
+    if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
     const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (offers) g.globalAlpha = FADE.names; g.drawImage(this.names, 0, 0); g.restore(); };
     if (!state) { names(); return; }
-    if (offers) fadeMap(this, g); else drawWaves(this, g); // vagues d'ambiance, sous tout le reste
+    if (offers) fadeMap(this, g);
     const { scale } = this.view;
     const ui = this.ui || {};
     const late = []; // dessiné après les noms des ports : navire choisi, pastilles
