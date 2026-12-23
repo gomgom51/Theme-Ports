@@ -1808,6 +1808,12 @@ html.no-motion .slot .input.refused { animation: none; }
 .logo-option.active, .color-option.active { border-color: var(--ink); }
 .color-option span { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
 .color-option:disabled { opacity: 0.25; }
+/* Votre capitaine : huit humeurs, par quatre. */
+.mood-grid { flex: 1 0 100%; }
+.mood-grid, .mood-four { display: flex; flex-wrap: wrap; gap: 2px; }
+.mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
+.mood-option.active { border-color: var(--ink); }
+@media (hover: hover) { .mood-option:hover:not(.active) { border-color: var(--line-2); } }
 .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; vertical-align: middle; box-shadow: 0 0 0 2px rgba(28, 42, 51, 0.15); }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }

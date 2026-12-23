@@ -138,6 +138,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   knife at the edge of the frame (blade up, only the blade and the top of the guard show; tilted and curved, or it reads as a
   candle; it moves a little while she talks, like Zafir's falcon); Petruța keeps a poker face, eyes open and on the player (wide pupils, set toward us although her head is turned), a long straight nose only slightly bigger than the others', an oval face turned almost to the front with a small round chin, a plain closed mouth with pale lips, a rounded hairline under smooth chestnut hair (never a pointed one, which made her forehead a triangle) that covers the side of her forehead and hugs her cheek, thin brows darker than the hair, and a scarf in two crossed turns, never symmetrical; Prince Zafir a full beard, stern brows, no smile; Max shows the bracelet of his watch, not its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
   they are made: `docs/mechanics/01-architecture.md`.
+- The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». His
+  portrait is a flat caricature in the same frame: simple exaggerated shapes placed by hand, one clear mood per picture, charisma (a hero, never
+  an extra), a ship, cargo or port work in sight, the emblem on his cap (it can be small), the company colour on something he wears or holds.
+  Realistic faces were refused (« stuck in an uncanny valley »), and so was a cast of different people. Eight moods: `ui/captains.js`.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
