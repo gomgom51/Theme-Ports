@@ -9,7 +9,15 @@ const WATER = {
   fps: 30, // images par seconde, quand la carte ne bouge pas
   area: 4.2e6, // pixels peints, au plus (au-delà, l'eau est peinte un peu plus petit, puis étirée)
   lost: 3, // la carte graphique lâche le calque plus souvent que cela : on n'insiste pas
+  slow: 25, tests: 6, trial: 2.5, // à l'essai : aucune image peinte en moins de slow ms, sur tests images et trial secondes : l'eau renonce
 };
+// Des navigateurs (Chromium) donnent WebGL sans carte graphique, calculé par le processeur, même quand on le refuse
+// (failIfMajorPerformanceCaveat) : 100 ms et plus par image. Le nom de la carte le dit.
+const SOFT = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+function cardName(gl) {
+  const name = gl.getParameter(gl.RENDERER), more = /webkit/i.test(name) && gl.getExtension('WEBGL_debug_renderer_info'); // Chromium cache le vrai nom
+  return String(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : name);
+}
 // Couleurs de l'eau par style : la lumière sur les crêtes, les creux, l'écume (r, v, b, force) ; flat : tons à plat (1 : du
 // papier découpé) ; big : taille des vagues. La nuit (à l'heure réelle), chaque carte prend celles du mode sombre.
 const INK = {
@@ -108,13 +116,13 @@ export function seaNoise() {
   return out;
 }
 
-// Le calque et son programme ; null sans carte graphique (le calcul par le processeur prendrait 50 à 100 ms par image).
+// Le calque et son programme ; null sans carte graphique.
 let losses = 0;
 function start(map) {
   const cv = document.createElement('canvas');
   cv.className = 'map-layer';
   const gl = losses > WATER.lost ? null : cv.getContext('webgl2', { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
-  if (!gl) return null;
+  if (!gl || SOFT.test(cardName(gl))) return null;
   const prog = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
     const s = gl.createShader(type);
@@ -137,14 +145,28 @@ function start(map) {
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   const names = new Map(), at = (name) => { if (!names.has(name)) names.set(name, gl.getUniformLocation(prog, name)); return names.get(name); };
   gl.uniform1i(at('N'), 0); gl.uniform1i(at('M'), 1);
-  cv.addEventListener('webglcontextlost', () => { losses++; cv.remove(); map.water = undefined; }, { once: true });
+  cv.addEventListener('webglcontextlost', () => { losses++; cv.remove(); if (map.water?.cv === cv) map.water = undefined; }, { once: true });
   map.base.after(cv);
-  return { cv, gl, at, field: 0, key: '', when: 0 };
+  return { cv, gl, at, field: 0, key: '', when: 0, trial: null, waves: false, area: 0 };
+}
+
+// Peint l'image. À l'essai, elle est chronométrée, en attendant la carte graphique : une seule image assez rapide suffit à
+// garder l'eau (la carte peut être occupée ailleurs, ou à peine réveillée). Rend faux quand la machine est trop lente.
+const wait = (gl) => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+function draw(o) {
+  const { gl, trial } = o, paint = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (!trial) { paint(); return true; }
+  wait(gl);
+  const from = performance.now();
+  paint(); wait(gl);
+  const now = performance.now();
+  if (now - from <= WATER.slow) o.trial = null;
+  return !o.trial || ++trial.n < WATER.tests || now - trial.from < WATER.trial * 1000;
 }
 
 export function hideWater(map) { if (map.water) { map.water.cv.style.display = 'none'; map.water.key = ''; } }
 
-// Peint l'eau (sea : ui/mapsea.js). waves : la houle ; surf : l'écume. Rend faux si la carte graphique manque.
+// Peint l'eau (sea : ui/mapsea.js). waves : la houle ; surf : l'écume. Rend faux si la carte graphique manque ou peine.
 export function paintWater(map, sea, waves, surf) {
   if (map.water === undefined) map.water = start(map);
   const o = map.water;
@@ -157,6 +179,9 @@ export function paintWater(map, sea, waves, surf) {
   o.key = key; o.when = t;
   const res = pix ? 1 : Math.min(1, Math.sqrt(WATER.area / (W * H))), w = Math.round(W * res), h = Math.round(H * res);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  // À l'essai au départ, puis quand la houle s'ajoute à l'écume ou que la fenêtre grandit.
+  if ((waves && !o.waves) || w * h > 1.5 * o.area) { o.trial = { n: 0, from: performance.now() }; o.area = w * h; }
+  o.waves = waves;
   Object.assign(cv.style, { display: '', width: `${map.w}px`, height: `${map.h}px` });
   gl.viewport(0, 0, w, h);
   if (o.field !== field.version) { o.field = field.version; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, field.w, field.h, 0, gl.RG, gl.UNSIGNED_BYTE, field.data); }
@@ -169,6 +194,7 @@ export function paintWater(map, sea, waves, surf) {
   gl.uniform3f(at('SUN'), sun?.sd || 0, sun?.cd || 0, sun?.dusk || 0);
   gl.uniform3f(at('LON'), cx * rad - (W / 2) * px, px, (sun?.lon || 0) * rad); gl.uniform2f(at('LAT'), -cy * rad + (H / 2) * px, -px);
   color('HI', ink.hi); color('LO', ink.lo); color('FO', ink.foam); color('HN', INK.dark.hi); color('LN', INK.dark.lo); color('FN', INK.dark.foam);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  return true;
+  if (draw(o)) return true;
+  cv.remove(); map.water = null; // trop lente : ni houle ni écume, jusqu'au prochain lancement du jeu
+  return false;
 }

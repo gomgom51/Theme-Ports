@@ -39,7 +39,8 @@ redrawn films still wait for the owner's last look.
   ship opens one thing at a time; repairs are advised only where the yard can do them, elsewhere the nearest yard is named; a
   ship short of fuel money gets « Ralentir à N nœuds ».
 - **The sea moves on the map.** ☰ → Affichage → Mer: Eau vivante (default), Rouleaux, À la plume, or Petites vagues (the old
-  one), and surf on the coasts, on or off. It is rough only around real storms.
+  one), and surf on the coasts, on or off. It is rough only around real storms. On a computer without a graphics card, or
+  with one that is too slow, Eau vivante gives way to Rouleaux and there is no surf.
 - **Ships on the map are real models:** the 22 types and their future generations, in their livery, high and red-bellied when
   empty, a soft light in the company's colour under the hull, a wake that grows with speed. They gain detail as you zoom in.
 - **Pirate zones:** dark, rough water that fades into the sea, under a waving black flag; blood red during a wave of piracy.
