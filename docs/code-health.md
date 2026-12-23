@@ -153,6 +153,9 @@ for this file". If the helper is not in the table yet, add a row.
     phone-only or touch-only paths.
 14. **Docs in the same PR.** This is the owner's rule (PR template). A new shared helper gets a row in the table
     above.
+15. ✓ **Dark mode changes colours, nothing else.** `darken()` (`ui/darkmode.js`) rewrites `css/style.css` for the night; each
+    rule must come out with every one of its properties, whole. A formula cut in two (`min(…, calc(… var(…)))`) shrank the
+    panels in dark mode and sent their resize handle to the far left of the screen (v0.100). The check compares both sheets.
 
 ## Before opening a PR
 
