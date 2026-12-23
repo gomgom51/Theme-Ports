@@ -141,7 +141,7 @@ The short history of the rules that moved the most. If you remember an old versi
 | Tabs of the office | Start: nine<br>v0.001: four<br>v0.037, v0.053, v0.058: Concurrents, Actionnaires, War room added | Four: Money, Shareholders, Reputation, War room (v0.100) |
 | News in the top bar | Start: a pill on the map<br>v0.016: a scrolling line | « En ce moment » chips and « Le Perroquet bourré » (v0.027) |
 | Ships on the map | v0.006: larger<br>v0.026: three-quarter view by default<br>v0.027: side view by default | Seen from above by default since v0.031, the two others in the menu |
-| Customs bribe | Start: an envelope for the officer of a corrupt port | Three envelopes, a chance that follows the world, and an officer who remembers for a year (v0.101) |
+| Customs bribe | Start: one price, 35 % of the fine, where officers can be bought | Three envelopes, a chance that follows the world, and an officer who remembers for a year (v0.101) |
 | Look of the map | Start: Classic<br>v0.018: Painted and Pixel<br>v0.025: Fine pixel, Cut paper, Political<br>v0.100: Seasons replaces Painted and becomes the default; dark mode | The same style, named « Carte marine » since v0.101, and five others. Seasons and country names are switches of their own |
 | Waves on the map | v0.016: small waves | Four looks to pick, « Eau vivante » by default (v0.101) |
 | Sound that opens a scene | Start: the pause bells<br>v0.037: a projector's click | An 8 mm film camera (v0.041) |
@@ -405,7 +405,7 @@ How it works today: [05-contracts-clients-payments.md](mechanics/05-contracts-cl
 | v0.041 | *Fix:* golden deals often paid less than a plain contract | |
 | v0.044 | A contract only a slower speed can reach stays listed, with that speed | |
 | v0.100 | Clear cards: what it is, the sum, two or three reasons, one button, and one line that says why you can't take it | |
-| v0.101 | 💚 and 🤝 sit on every contract that gives some; oil shows a broken green heart; the reason you can't take a contract stays sharp on a greyed card | |
+| v0.101 | 💚 and 🤝 sit on every contract and opportunity that gives some; oil shows a broken green heart | |
 | v0.101 | *Fix:* contracts that raise virtue often didn't say so | |
 | v0.101 | *Fix:* a postponed payment said « encaissé » although no money had come in | |
 
@@ -442,8 +442,9 @@ How it works today: [06-trade-tenders-finance.md](mechanics/06-trade-tenders-fin
 | v0.036 | New opportunities slide in under a « FLASH » band | |
 | v0.061 | « Plein + max comptant »: fill the tank first, then buy what the rest of the cash pays | |
 | v0.061 | *Fix:* after a purchase, Set sail opened at the top and hid the city's card | |
-| v0.101 | Opportunities have consequences: an unanswered call comes back once, then a mill, refinery or warehouse closes for 2 years, or pirates gather around the port nobody helped. The port's page keeps the one order that puts things right | |
+| v0.101 | Opportunities have consequences: an unanswered call comes back once, then a mill, refinery or warehouse closes for 2 years, or pirates gather around the port nobody helped. The port's page keeps the one order or aid cargo that puts things right. No trust or virtue is lost | |
 | v0.101 | Answer a call and the story goes on, with an offer kept for you for 14 days | |
+| v0.101 | Opportunities out of reach are greyed, and the reason stays sharp | |
 | v0.101 | « Max, voyage payé »: buy the most that still leaves the money for the trip | |
 | v0.101 | The embargo question and the pirates come before you pay for the goods | |
 
@@ -832,7 +833,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.100 | City lights by night in dark mode | |
 | v0.101 | The sea moves: Eau vivante, Rouleaux, À la plume or Petites vagues, with surf on the coasts as an option | |
 | v0.101 | Ships are real models: 22 types and their future generations, light under the hull, a wake that grows with speed | |
-| v0.101 | Pirate zones: dark, rough water that fades into the sea, under a waving black flag. Same zones, same risks | |
+| v0.101 | Pirate zones: dark, rough water that fades into the sea, under a waving black flag, blood red during a wave of piracy. Same zones, same risks | |
 | v0.101 | Country names (off at the start) and seasons (on) are options | |
 | v0.101 | Santa's sled over the night side, from 23 to 25 December | |
 | v0.101 | *Fix:* the map stopped for a moment when many ships were first drawn | |
@@ -879,7 +880,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.100 | Trust is a handshake; buyout alerts show the domination medal | |
 | v0.100 | *Fix:* the sky was missing in two news films | |
 | v0.101 | About 45 more events redrawn as big pictures: five ways to be offered a parcel and five handovers, one boss and one emblem per gang, a fourth-star rite per country, three council films | |
-| v0.101 | A ship keeps its size and its picture in port, at the quay of the port it is in | |
+| v0.101 | A ship keeps its size and its picture in port, at the quay of the port it is in. The cranes work only while it loads or unloads | |
 | v0.101 | Petruța's portrait redrawn | |
 | v0.101 | *Fix:* a film could freeze on its first picture; the first misdeed landed in mid-air; the heavy-lift ship's cranes were cut off | |
 
