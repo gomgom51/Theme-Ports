@@ -135,7 +135,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
 - Coral reefs (owner's picks 2026-12-23, `ui/mapreefs.js`): a coral lagoon, never a sea animal as its sign (« I fear the turtle
   would lose the sense from it »). The sign must look « less fun, more "to preserve" »: a reserve flag, one
-  pale coral on dark green (his pick), no bright bouquet. A bleached reef is grey, lagoon and flag (« should be greyer »). Corals thin out under a route; turquoise at sea belongs to the reefs.
+  pale coral on dark green (his pick), no bright bouquet. A bleached reef is grey, lagoon and flag (« should be greyer »). Open water between the corals, with a few atolls (« a bit less reefs »): sand must show
+  between the palms, a plain green ring reads as a pea pod. Corals thin out under a route; turquoise at sea belongs to the reefs.
 - Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).

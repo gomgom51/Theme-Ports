@@ -20,8 +20,17 @@ const LAGOON = {
   most: 3, area: 2.4e6, // tout grandit moins vite que la carte, × most au plus ; pixels d'une toile, au plus
   net: 118, net2: 0.73, speed: [[2.6, 1.3], [-1.9, 1.8]], // les deux filets de lumière : côté du motif, px par seconde
   steps: { pixel: 6, fine: 9 }, // cartes en pixels : marches du fondu (16 sur une grille plus fine)
-  step: 7.4, head: [2.4, 6.3], // l'écart entre deux massifs, leur rayon
+  step: 7.4, head: [2.4, 6.3], keep: 0.8, beds: [0.43, 0.592], // l'écart entre deux massifs, leur rayon, la part gardée, et sur quels fonds
   path: [[17, 0.3], [14, 0.4], [11, 0.6], [8.5, 1]], // sous une route : largeur effacée, et de combien
+};
+// Quelques atolls (demande du propriétaire, 2026-12-23) : lon, lat, rayon en px. Hors des routes entre ports, et loin du pavillon.
+const ATOLLS = {
+  mer_rouge: [[39.9, 16.6, 6]],
+  barriere: [[151.5, -19.3, 9.5], [152.5, -22.6, 7.5]],
+  bahamas: [[-77, 23.9, 8.5], [-74.3, 22.2, 6.5]],
+  belize: [[-87.4, 18, 7], [-86.7, 20.1, 5.5]],
+  maldives: [[72.7, 10.4, 6], [72.8, 6.4, 7.5], [73.2, -0.8, 6]],
+  triangle: [[124.2, -6.3, 8.5], [129.4, -5.7, 8], [121.7, -6.9, 6]],
 };
 const FLAG = { w: 28, step: 0.25, most: 1.75, from: 1.4, name: 12, nameFrom: 1.7 }; // largeur ; à partir de ce zoom (× la vue du monde), puis son nom
 
@@ -96,6 +105,30 @@ function coralHead(g, { x, y, r, color, kind }, rng, P, grey) {
   g.shadowBlur = 0;
 }
 
+// ---------- Un atoll vu d'en haut, de rayon r : un anneau de sable ouvert par des passes, des cocotiers dessus, un lagon dedans ----------
+function atoll(g, { x, y, r }, rng, P, grey) {
+  const dull = (c, k) => (grey ? mix3(c, P.dead, k) : c), N = 48, turn = rng.next() * 6.28, wob = [rng.next() * 6.28, rng.next() * 6.28];
+  const at = (i, k) => { const a = (i / N) * Math.PI * 2, R = r * k * (1 + 0.1 * Math.sin(2 * a + wob[0]) + 0.05 * Math.sin(3 * a + wob[1])); return [x + Math.cos(a + turn) * R, y + Math.sin(a + turn) * R * 0.8]; };
+  const line = (k, from = 0, to = N) => { g.beginPath(); for (let i = from; i <= to; i++) g[i > from ? 'lineTo' : 'moveTo'](...at(i, k)); };
+  const stroke = (c, w, a = 1) => { g.strokeStyle = css(c, a); g.lineWidth = r * w; g.stroke(); };
+  g.lineCap = g.lineJoin = 'round';
+  line(1.02); stroke(dull(P.sand, 0.8), 0.95, grey ? 0.3 : 0.6); // le platier, sous l'eau claire
+  line(0.8); const G = g.createRadialGradient(x, y, 0, x, y, r * 0.85); // le lagon, plus profond au milieu
+  G.addColorStop(0, css(dull(P.deep, 0.6))); G.addColorStop(0.55, css(dull(P.mid, 0.7))); G.addColorStop(1, css(dull(P.sand, 0.6)));
+  g.fillStyle = G; g.fill();
+  line(1.33); stroke(dull(P.surf, 0.8), 0.07, grey ? 0.4 : 0.85); // les brisants
+  // Trois îles inégales et trois passes ; chacune s'effile à ses deux bouts.
+  const isles = [[1, 17, 0.42], [20, 26, 0.3], [30, 45, 0.36]], taper = (i, a, b) => Math.sin(((i - a + 0.8) / (b - a + 1.6)) * Math.PI) ** 0.6;
+  const dots = (c, a, b, w, dx = 0, dy = 0, al = 1) => { g.fillStyle = css(c, al); g.beginPath(); for (let i = a; i <= b; i += 0.5) { const [X, Y] = at(i, 1), R = r * w * taper(i, a, b) / 2; g.moveTo(X + dx * r + R, Y + dy * r); g.arc(X + dx * r, Y + dy * r, R, 0, Math.PI * 2); } g.fill(); };
+  for (const [a, b, w] of isles) dots(P.shade, a, b, w * 1.1, 0.05, 0.08, 0.4);
+  for (const [a, b, w] of isles) dots(dull(P.beach, 0.6), a, b, w);
+  for (const [a, b, w] of isles) { // des bosquets de cocotiers, inégaux, qui laissent voir la plage
+    const trees = [];
+    for (let i = a + 1; i < b; i += 0.9) { const R = r * w * (0.14 + 0.16 * rng.next()) * (0.55 + 0.45 * taper(i, a, b)), p = at(i + rng.next() - 0.5, 0.95 + 0.09 * rng.next()); if (rng.next() < 0.74) trees.push([...p, R]); }
+    for (const [tone, dx, k] of [[P.palm[0], 0, 1], [P.palm[1], -0.28, 0.55]]) { g.fillStyle = css(dull(tone, 0.7)); g.beginPath(); for (const [X, Y, R] of trees) { g.moveTo(X + dx * R + R * k, Y + dx * R); g.arc(X + dx * R, Y + dx * R, R * k, 0, Math.PI * 2); } g.fill(); }
+  }
+}
+
 // Un fondu en marches, tramé entre deux marches voisines seulement : tout l'un ou tout l'autre, il se lisait comme un grillage
 // (remarque du propriétaire sur l'eau des pirates, 2026-12-23).
 const stair = (v, steps, B) => Math.min(1, Math.floor(v * steps + B) / steps);
@@ -127,11 +160,14 @@ function paint(map, z, Z, { k, look, dots, grey }) {
   bg.imageSmoothingEnabled = !pix; bg.imageSmoothingQuality = 'high'; bg.drawImage(small, 0, 0, cw * c, ch * c);
   // Les massifs, dans le lagon seulement, chacun sur sa tache de sable.
   const rng = new Rng(seed + 20), step = LAGOON.step * u, heads = [], halo = grey ? P.grey : P.sand;
+  const isles = ATOLLS[z.id].map(([lon, lat, r]) => ({ x: (lon * k - x) / q, y: (-lat * k - y) / q, r: r * u }))
+    .filter((I, i, all) => !all.slice(0, i).some((o) => Math.hypot(I.x - o.x, I.y - o.y) < 1.4 * (I.r + o.r))); // de loin, deux atolls voisins se toucheraient
   const depth = (px, py) => D[Math.max(0, Math.min(ch - 1, Math.round(py / c))) * cw + Math.max(0, Math.min(cw - 1, Math.round(px / c)))] * e;
   for (let j = 0; j * step < h; j++) for (let i = 0; i * step < w; i++) {
     const px = (i + 0.5 * (j % 2) + 0.75 * rng.next()) * step, py = (j + 0.75 * rng.next()) * step * 0.92, b = bed(px / u, py / u), keep = rng.next(), size = rng.next(), hue = rng.next();
-    if (depth(px, py) < 3 || b < 0.42 || b > 0.6 || keep > 0.86) continue;
-    heads.push({ x: px, y: py, r: mix(...LAGOON.head, size ** 1.6) * u, color: P.corals[Math.floor(hue * P.corals.length)], kind: Math.floor(keep * 50) % 3 });
+    const r = mix(...LAGOON.head, size ** 1.6) * u;
+    if (depth(px, py) < 3 || b < LAGOON.beds[0] || b > LAGOON.beds[1] || keep > LAGOON.keep || isles.some((I) => Math.hypot(px - I.x, py - I.y) < I.r * 1.4 + r)) continue;
+    heads.push({ x: px, y: py, r, color: P.corals[Math.floor(hue * P.corals.length)], kind: Math.floor(keep * 50) % 3 });
   }
   bg.globalCompositeOperation = 'source-atop';
   for (const { x: px, y: py, r } of heads) {
@@ -140,6 +176,7 @@ function paint(map, z, Z, { k, look, dots, grey }) {
     bg.fillStyle = G; bg.beginPath(); bg.arc(px, py, r * 2.1, 0, Math.PI * 2); bg.fill();
   }
   for (const m of heads) coralHead(cg, m, rng, P, grey);
+  for (const I of isles) atoll(cg, I, rng, P, grey);
   if (pix) crisp(cg, w, h, 120);
   const cut = clearings(map, w, h, { x, y, k, q, pix }, pix ? 0 : (LAGOON.coast * mapSize().ui * dpr) / q, dots);
   if (pix) crisp(cut[1], w, h, 127);
