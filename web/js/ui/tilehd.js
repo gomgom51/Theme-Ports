@@ -201,11 +201,15 @@ function spread(d, W) {
 export function hdTile({ kL, P, S, tx, ty, detailed, mo }, tex) {
   const M = HD.margin, n = S / P, F = frame(kL / P, n, tx, ty, M), { W, k, ox, oy } = F, size = W * W, sh = shapes(detailed), near = (M + 1) / k;
   const [t, tg] = off(n, n), img = tg.createImageData(n, n), q = new Int32Array(img.data.buffer);
-  const depth = F.grab(tex.depth), waters = F.grab(tex.waters), wide = noise(F, 0.5, 16, 0.62, 11), trame = (x, y) => TRAME[(((oy + y) & 7) << 3) | ((ox + x) & 7)];
-  const mask = F.read((g) => { // la terre en rouge, les frontières en vert : une seule lecture
+  const depth = F.grab(tex.depth), wide = noise(F, 0.5, 16, 0.62, 11), trame = (x, y) => TRAME[(((oy + y) & 7) << 3) | ((ox + x) & 7)];
+  // Relire une toile coûte cher (surtout dans Firefox) : une seule fois pour les eaux nationales (blanches, leur limite en bleu
+  // sombre, toujours très transparentes), la terre par-dessus en rouge, et ses frontières ajoutées en bleu.
+  const mask = F.read((g) => {
+    F.put(g, tex.waters);
     g.fillStyle = '#f00'; g.fill(F.path(sh.rings, near, true));
-    g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.3; g.strokeStyle = '#0f0'; g.stroke(F.path(sh.borders, near, false));
-  }).data, isLand = (o) => mask[o] > 127 && mask[o + 3] > 127;
+    g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.3; g.strokeStyle = '#00f'; g.stroke(F.path(sh.borders, near, false));
+  }).data;
+  const isLand = (o) => mask[o + 3] > 127 && mask[o] > 127 && mask[o + 1] < 60, isLimit = (o) => mask[o + 3] > 30 && mask[o] < 128 && mask[o + 1] > 20;
   let some = false;
   for (let o = 0; o < mask.length && !some; o += 4) some = isLand(o);
   const land = new Uint8Array(size), toLand = new Uint8Array(size).fill(60), fine = some ? noise(F, 1, 16, 0.6, 47) : wide;
@@ -224,7 +228,7 @@ export function hdTile({ kL, P, S, tx, ty, detailed, mo }, tex) {
     const o = i * 4, e = toLand[i], th = trame(x + M, y + M);
     if (e <= 3) { q[p] = FOAM; continue; }
     let c = SEAS[clamp(Math.round(seaRank(clamp01((depth[o + 3] ? depth[o] / 255 : 0) + wide[i] * 0.05)) + (th - 0.5) * 1.1), 0, 12)];
-    if (e > 10 && waters[o + 3] > 30 && waters[o] < 128 && ((ox + x + oy + y) >> 1) % 3 === 0) c = NATIONAL; // limite des eaux nationales, en pointillé
+    if (e > 10 && isLimit(o) && ((ox + x + oy + y) >> 1) % 3 === 0) c = NATIONAL; // limite des eaux nationales, en pointillé
     const reach = 22 + fine[i] * 10;
     if (e < reach) { const v = ((reach - e) / 18) * 0.9 + (th - 0.5) * 0.12; c = blend(c, SHALLOW, v > 0.5 ? 0.85 : v > 0.2 ? 0.45 : 0.12); } // le haut-fond
     q[p] = c;
@@ -252,7 +256,7 @@ export function hdTile({ kL, P, S, tx, ty, detailed, mo }, tex) {
         let c = TONES[white ? SNOW : kind][clamp(Math.round((1 - clamp(light, 0.02, 0.98)) * 6 + (th - 0.5) * 0.7), 0, 6)];
         if (warm && !white && e > 2 && e < 9 && fine[i] > -0.28 && th > (e - 3) / 7) c = blend(c, SAND, 0.72); // la plage
         if (e <= 2) c = lit(c, white ? 0.66 : 0.6); // trait de côte
-        else if (mask[o + 1] > 110 && ((ox + x + oy + y) & 7) < 5) c = lit(c, white ? 0.76 : 0.7);
+        else if (mask[o + 2] > 110 && ((ox + x + oy + y) & 7) < 5) c = lit(c, white ? 0.76 : 0.7);
         q[p] = c;
       }
     }
