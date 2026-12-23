@@ -218,7 +218,7 @@ Houston about every 2–3 years; the Atlantic ones recurve north before it), typ
 cyclones, Roaring Forties, North Pacific, Mistral, Cape storms). Storms drift hourly (tropical ones recurve):
 `stepStorm` is the hour's move, without randomness, so `sim/hurricanes.js` forecasts a storm exactly by stepping a copy.
 `stormForceAt(s, lon, lat, t)` gives one storm's Beaufort force at a point, `weatherAt(state, lon, lat, skip)` the
-strongest (4 by default; ramps up/down at the start and end of a storm's life; `skip` = storms a ship goes around).
+strongest (4 by default; ramps up/down over the first and last `STORM_RAMP` (18) hours of a storm's life, and the map shows it, [10](10-world-events.md); `skip` = storms a ship goes around).
 Force affects speed, fuel, wear, cargo damage, incident rate, sinking. Hurricanes/typhoons/cyclones
 of force ≥ 11 reaching a port trigger aid contracts ([10](10-world-events.md)).
 

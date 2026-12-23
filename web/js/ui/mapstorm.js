@@ -1,143 +1,228 @@
-// Les nuages d'une tempête sur la carte, vus du ciel comme une image satellite (choix du propriétaire 2026-12-16, d'après
-// sa photo de référence) : des bras en spirale, épais au centre et rompus au bord, striés par le vent, des paquets de
-// nuages détachés entre les bras, une masse dense autour d'un œil sombre et net. Peints une fois sur un calque (par
-// tempête, rayon arrondi à ~5 %, force), que map.js fait tourner à chaque image, sur toutes les cartes.
-const TAU = Math.PI * 2;
-const cache = new Map();
+// Une tempête sur la carte : ses nuages vus de l'espace (ui/mapstormspace.js, choix du propriétaire 2026-12-23), ses éclairs, sa
+// trajectoire prévue et son étiquette. Elle naît et meurt comme dans les règles (stormForceAt, sim/events.js) : des nuages
+// épars se rassemblent, s'enroulent, la mer s'assombrit et l'œil s'ouvre en dernier ; à la fin il se referme, les nuages se
+// déchirent et la mer s'éclaircit. Elle est dessinée aussi large que la zone où son vent souffle vraiment (règle n° 1).
+// Sans carte graphique : les nuages d'avant (ui/mapstormflat.js). C'est un décor : la simulation ne le lit jamais.
+import { tr } from '../i18n.js';
+import { PORTS } from '../data/ports.js';
+import { STORM_RAMP, stepStorm, isTropical } from '../sim/events.js';
+import { HURRICANE } from '../sim/hurricanes.js';
+import { reducedMotion } from './motion.js';
+import { darkMode } from './darkmode.js';
+import { mapSize } from './mapships.js';
+import { mapInk } from './mapink.js';
+import { freeSpot } from './mapnames.js';
+import { nightAt } from './mapambient.js';
+import { stormCloud } from './mapstormflat.js';
+import { spaceClouds, SPAN } from './mapstormspace.js';
 
-// Nuages blancs à la force 7, gris d'orage à 12 (choix du propriétaire 2026-12-14 : plus gris avec la force).
-const WHITE = [255, 255, 255], STORM = [152, 157, 170];
-const shade = (grey, d = 0) => WHITE.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (STORM[i] - v) * grey + d)))).join(',');
+const LIFE = {
+  least: 2, // secondes pour naître, et pour mourir, au moins : à la vitesse 3, les 18 heures de la simulation passent en 0,75 s
+  rest: 0.6, // tant que la simulation garde la tempête, il en reste des traînées (un vent faible y souffle encore)
+  tag: 0.4, // secondes pour que l'étiquette et la trajectoire apparaissent : elles préviennent dès le premier jour
+};
+const TAU = Math.PI * 2, SANS = 'PdaIcons, Saira, system-ui, sans-serif'; // la police de la carte (ui/map.js)
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+// Ce que l'on voit d'une tempête née à born (0 : premiers nuages, 1 : adulte) et mourante à dying (1 : disparue) : quantité de
+// nuages, enroulement de la spirale, déchirure, œil.
+const lifeOf = (born, dying) => ({
+  amount: smooth(0, 0.9, born) * (1 - smooth(0.15, 1, dying)), wound: 0.3 + 0.7 * smooth(0.05, 1, born),
+  torn: smooth(0, 0.7, dying), eye: smooth(0.72, 1, born) * (1 - smooth(0, 0.35, dying)),
+});
+// Rayon de la zone de danger, en px de la carte. La carte étire l'est et l'ouest loin de l'équateur (un degré de longitude
+// y garde sa largeur) : la zone, ronde sur le globe, y est plus large que haute, comme les terres.
+const radius = (map, s) => Math.max(10, (s.radius * map.view.scale) / 60);
+const stretch = (s) => 1 / Math.max(0.2, Math.cos((s.lat * Math.PI) / 180));
 
-// Le calque des nuages : { canvas, shadow, size, R } en pixels de l'appareil, centré ; R = rayon des nuages, dir = sens de
-// rotation (-1 au nord, 1 au sud), tropical = quatre bras réguliers et un œil, sinon une virgule sans œil.
-export function stormCloud(s, R, dir, tropical) {
-  const grey = Math.max(0, Math.min(1, (s.force - 7) / 5));
-  // Rayon peint arrondi par pas de ~13 % et plafonné : le calque se repeint rarement pendant un zoom (40 ms au plafond),
-  // map.js l'étire au rayon exact (des nuages flous le supportent).
-  const Rq = Math.min(420, Math.max(16, Math.round(Math.exp(Math.round(Math.log(R) * 8) / 8))));
-  const key = `${Rq}|${Math.round(grey * 10)}|${dir}|${tropical ? 1 : 0}`;
-  const hit = cache.get(s.id);
-  if (hit?.key === key) return hit;
-  const size = Math.ceil(Rq * 2.3), C = size / 2;
-  const layer = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
-  const canvas = layer(), g = canvas.getContext('2d');
-  let seed = (Math.abs(Math.round((s.id || 1) * 7919 + s.lon * 13)) % 2147483646) + 1;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// Suit les tempêtes de la partie, une fois par image, avant la mer (ui/mapsea.js) : leur vie avance avec les heures du jeu,
+// jamais plus vite que LIFE.least ; une tempête disparue de la simulation finit de se défaire. frac : l'heure entamée.
+export function followStorms(map, frac) {
+  const { state } = map, now = performance.now() / 1000, still = reducedMotion(), known = map.stormLives, first = known?.state !== state;
+  const K = first ? (map.stormLives = { state, at: now, all: new Map() }) : known, dt = now - K.at, t = state.t + frac;
+  const go = (v, to, secs) => (still || first ? Math.max(v, to) : Math.min(Math.max(v, to), v + dt / secs));
+  K.at = now;
+  for (const m of K.all.values()) m.live = false;
+  for (const s of state.storms) {
+    const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0 };
+    Object.assign(m, { s, live: true, born: go(m.born, clamp((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
+    K.all.set(s.id, m);
+  }
+  for (const [id, m] of K.all) {
+    if (!m.live) { m.dying = go(m.dying, 1, LIFE.least); m.said -= dt / LIFE.tag; if (m.dying >= 1) { K.all.delete(id); continue; } }
+    m.life = lifeOf(m.born, m.dying);
+  }
+}
+// Les tempêtes en vue : centre et rayon à l'écran, étirement, sens de rotation (inverse au sud). reach : ce qui compte autour, en rayons.
+export function stormsInView(map, reach) {
+  const out = [];
+  for (const m of map.stormLives?.all.values() || []) {
+    const { s } = m, [x, y] = map.toScreen(s.lon, s.lat), r = radius(map, s), wide = stretch(s), R = r * reach;
+    if (x > -R * wide && y > -R && x < map.w + R * wide && y < map.h + R) out.push({ m, s, x, y, r, wide, dir: s.lat >= 0 ? -1 : 1 });
+  }
+  return out;
+}
 
-  const arms = tropical ? 3 : 2, sweep = tropical ? 3.6 : 3.8, inner = tropical ? 0.12 : 0.06;
-  const armLen = (k) => (tropical ? 1 : k ? 0.5 : 1); // dépression : une longue virgule et un bras court
-  const at = (k, v, jit = 0) => {
-    const rho = Rq * (inner + (1 - inner) * v), th = (k * TAU) / arms - dir * v * sweep + jit;
-    return [C + rho * Math.cos(th), C + rho * Math.sin(th)];
-  };
-  // Une traînée : un bout de bras de v à v + dv (vers le dehors), décalée d'un angle jit.
-  const streak = (ctx, k, v, dv, jit, w, color) => {
-    ctx.beginPath();
-    for (let j = 0; j <= 8; j++) { const [px, py] = at(k, Math.min(1.04, v + (dv * j) / 8), jit); if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke();
-  };
-
-  // 1. Le corps des bras : larges, épais au centre, flous, sur un voile de nuages fins près du centre. Dehors, les bras se
-  // rompent en tronçons, et des paquets de nuages détachés flottent entre eux (comme sur la photo de référence).
-  const body = layer(), bg = body.getContext('2d');
-  bg.lineCap = 'round';
-  const veil = bg.createRadialGradient(C, C, 0, C, C, Rq * 0.6);
-  veil.addColorStop(0, `rgba(${shade(grey)},0.5)`); veil.addColorStop(0.55, `rgba(${shade(grey)},0.16)`); veil.addColorStop(1, `rgba(${shade(grey)},0)`);
-  bg.fillStyle = veil; bg.beginPath(); bg.arc(C, C, Rq * 0.6, 0, TAU); bg.fill();
-  for (let k = 0; k < arms; k++) {
-    let on = true, next = 0.45 + rnd() * 0.1;
-    for (let v = 0; v < armLen(k); v += 0.02) {
-      if (v >= next) { on = !on; next = v + (on ? 0.06 + rnd() * 0.14 : 0.03 + rnd() * 0.06); }
-      if (!on) continue;
-      const w = Rq * (0.05 + 0.27 * Math.pow(1 - v, 1.8)), a = 0.82 * (1 - 0.5 * v);
-      streak(bg, k, v, 0.03, (rnd() - 0.5) * 0.08 * v, w, `rgba(${shade(grey)},${a.toFixed(3)})`);
+export function drawStorms(map, g) {
+  const now = performance.now() / 1000, still = reducedMotion(), u = mapSize().ui;
+  const views = stormsInView(map, SPAN).map((v) => ({ ...v, tropical: isTropical(v.s), cells: v.m.life.amount < 0.95 ? [] : flashes(v.s, now, still), sheet: null }));
+  // Les feuilles d'abord, la plus ancienne en tête : chacune est repeinte à son tour, même quand la machine peine.
+  for (const v of [...views].sort((p, q) => (p.m.sheet?.when || 0) - (q.m.sheet?.when || 0))) {
+    const { m, s, r, wide, tropical, cells } = v;
+    if (m.life.amount <= 0.01) continue;
+    const eye = tropical && s.force >= HURRICANE.force ? Math.max(0.05, (2.4 * u) / r) * m.life.eye : 0;
+    const night = darkMode() ? 1 : Math.round(nightAt(s.lon, s.lat) * 20) / 20;
+    v.sheet = spaceClouds(m, { r: r * map.dpr, wide, eye, tropical, night, flashes: cells.map((f) => [f.x, f.y, f.light, f.size]), now, still });
+  }
+  for (const { m, s, x, y, r, wide, dir, tropical, cells, sheet } of views) {
+    const { life } = m, force = Math.round(s.force); // la force décroît par fractions hors des tropiques (events.js)
+    const hue = s.force >= 11 ? '214,58,50' : s.force >= 9 ? '230,126,20' : '214,170,30';
+    let flat = false;
+    if (life.amount > 0.01) {
+      if (sheet) g.drawImage(sheet, x - r * SPAN * wide, y - r * SPAN, 2 * r * SPAN * wide, 2 * r * SPAN);
+      else {
+        flat = true;
+        g.save(); g.globalAlpha = life.amount; g.translate(x, y); g.scale(wide, 1);
+        drawFlat(g, r, s, { now: still ? 0 : now, u, dpr: map.dpr, dir, tropical, hue });
+        g.restore();
+      }
+      for (const f of cells) {
+        const X = x + f.x * r * wide, Y = y + f.y * r;
+        if (flat) glow(g, X, Y, f.size * r, f.light);
+        if (f.bolt) bolt(g, X, Y, f, Math.max(10.5 * u, r * 0.28), Math.max(0.75 * u, r * 0.0076));
+      }
     }
-  }
-  // des traînées larges le long des bras
-  for (let i = 0; i < (tropical ? 200 : 110); i++) {
-    const k = i % arms, v = Math.pow(rnd(), 0.85) * armLen(k);
-    streak(bg, k, v, 0.04 + rnd() * 0.12, (rnd() - 0.5) * 0.24, Rq * (0.03 + 0.07 * rnd()) * (1 - 0.4 * v), `rgba(${shade(grey, (rnd() - 0.5) * 20)},${(0.25 + 0.4 * rnd()).toFixed(3)})`);
-  }
-  // les paquets détachés : des amas bien blancs, posés dans les trouées entre les bras et au-delà de leur bout, chacun une
-  // grappe de bouffées étirée par le vent ; la mer se voit autour.
-  const clumps = [];
-  for (let i = 0; i < (tropical ? 26 : 10); i++) {
-    const k = Math.floor(rnd() * arms), far = rnd() < 0.3;
-    const v = far ? 0.85 + rnd() * 0.2 : (tropical ? 0.4 : 0.3) + rnd() * 0.5 * armLen(k);
-    const gap = far ? (rnd() - 0.5) * 0.8 : (0.35 + rnd() * 0.35) * (rnd() < 0.5 ? -1 : 1);
-    clumps.push({ k, v, jit: gap * (TAU / arms) * 0.5, cs: Rq * (0.045 + 0.075 * rnd()) * (far ? 0.75 : 1) });
-  }
-  for (const c of clumps) {
-    const vv = Math.max(0.3, c.v), wide = c.cs / (Rq * vv);
-    for (let j = 0; j < 4; j++) { // le corps : quelques traînées épaisses, étirées dans le sens du vent
-      const v = c.v + (rnd() - 0.5) * (c.cs / Rq) * 0.8;
-      streak(bg, c.k, Math.min(1.04, v), 0.03 + rnd() * 0.05, c.jit + (rnd() - 0.5) * wide * 0.7, c.cs * (0.55 + 0.45 * rnd()), `rgba(${shade(grey * 0.6, (rnd() - 0.5) * 16)},${(0.75 + 0.2 * rnd()).toFixed(3)})`);
-    }
-    for (let j = 0; j < 4; j++) { // la tête, bouffie
-      const [px, py] = at(c.k, Math.min(1.04, c.v + (rnd() - 0.3) * (c.cs / Rq) * 0.8), c.jit + (rnd() - 0.5) * wide * 0.8);
-      bg.fillStyle = `rgba(${shade(grey * 0.6)},${(0.6 + 0.3 * rnd()).toFixed(3)})`;
-      bg.beginPath(); bg.arc(px, py, c.cs * (0.3 + 0.3 * rnd()), 0, TAU); bg.fill();
-    }
-  }
-  g.filter = `blur(${Math.max(1, Rq * 0.025).toFixed(1)}px)`;
-  g.drawImage(body, 0, 0);
-  g.filter = 'none';
-
-  // 2. La masse dense du centre, presque opaque.
-  const core = Rq * (tropical ? 0.46 : 0.24);
-  const cg = g.createRadialGradient(C, C, 0, C, C, core);
-  cg.addColorStop(0, `rgba(${shade(grey * 0.7)},1)`);
-  cg.addColorStop(0.5, `rgba(${shade(grey * 0.85)},0.92)`);
-  cg.addColorStop(1, `rgba(${shade(grey)},0)`);
-  g.fillStyle = cg; g.beginPath(); g.arc(C, C, core, 0, TAU); g.fill();
-
-  // 3. Les stries du vent, nettes : des sillons d'ombre et des crêtes de lumière.
-  g.lineCap = 'round';
-  for (let i = 0; i < (tropical ? 420 : 220); i++) {
-    const k = i % arms, v = Math.pow(rnd(), 0.8) * armLen(k), dark = rnd() < 0.45;
-    const fade = 1 - 0.6 * v;
-    const color = dark ? `rgba(${shade(grey, -70)},${((0.08 + 0.14 * rnd()) * fade).toFixed(3)})` : `rgba(${shade(grey * 0.5, 10)},${((0.2 + 0.4 * rnd()) * fade).toFixed(3)})`;
-    streak(g, k, v, 0.05 + rnd() * 0.12, (rnd() - 0.5) * 0.3, Rq * (0.003 + 0.008 * rnd()) * (1 - 0.4 * v), color);
-  }
-  for (const c of clumps) { // un peu de relief sur chaque paquet
-    for (let j = 0; j < 4; j++) {
-      const v = c.v + (rnd() - 0.5) * (c.cs / Rq), jit = c.jit + (rnd() - 0.5) * (c.cs / (Rq * Math.max(0.3, c.v))) * 0.8;
-      streak(g, c.k, v, 0.01 + rnd() * 0.03, jit, Rq * (0.004 + 0.01 * rnd()), rnd() < 0.5 ? `rgba(${shade(grey, -70)},0.14)` : `rgba(${shade(grey * 0.5, 10)},0.4)`);
-    }
-  }
-
-  if (tropical && Rq >= 70) {
-    // 4. L'œil (assez grand pour se lire comme tel, sinon un point au bout de la trajectoire) : la mer à nu, sombre, bord
-    // net ; le mur de l'œil à peine plus clair que les nuages, pour ne pas faire un anneau de port.
-    const e = Math.max(2, Rq * 0.06);
-    const wall = g.createRadialGradient(C, C, e, C, C, e * 2.4);
-    wall.addColorStop(0, `rgba(${shade(grey * 0.5)},0.7)`); wall.addColorStop(1, `rgba(${shade(grey)},0)`);
-    g.fillStyle = wall; g.beginPath(); g.arc(C, C, e * 2.4, 0, TAU); g.fill();
-    g.globalCompositeOperation = 'destination-out';
-    const hole = g.createRadialGradient(C, C, e * 0.7, C, C, e * 1.1);
-    hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = hole; g.beginPath(); g.arc(C, C, e * 1.1, 0, TAU); g.fill();
-    g.globalCompositeOperation = 'source-over';
-    const dark = g.createRadialGradient(C, C, 0, C, C, e * 1.1);
-    dark.addColorStop(0, 'rgba(10,22,40,0.88)'); dark.addColorStop(0.75, 'rgba(10,22,40,0.7)'); dark.addColorStop(1, 'rgba(10,22,40,0)');
-    g.fillStyle = dark; g.beginPath(); g.arc(C, C, e * 1.1, 0, TAU); g.fill();
-    // ombre du mur sur la mer de l'œil, du côté opposé à la lumière (en haut à gauche)
-    g.save(); g.beginPath(); g.arc(C, C, e, 0, TAU); g.clip();
-    g.fillStyle = 'rgba(4,10,22,0.45)'; g.beginPath(); g.arc(C - e * 0.35, C - e * 0.4, e, 0, TAU); g.arc(C, C, e * 1.2, 0, TAU, true); g.fill('evenodd');
+    if (m.said <= 0) continue;
+    g.save(); g.globalAlpha = m.said;
+    if (s.force >= HURRICANE.force) drawTrack(map, g, s, u);
+    if (flat && r < 22) map.badge(g, x, y, String(force), `rgb(${hue})`); // dans le symbole météo
+    else drawTag(map, g, s, { x, y, r, u, force, hue, side: r * wide, core: r * (tropical ? 0.32 : 0.2) });
     g.restore();
   }
+}
 
-  // Ombre portée : la silhouette, sombre et floue, que map.js pose décalée sous les nuages.
-  const shadow = layer(), hg = shadow.getContext('2d');
-  hg.filter = `blur(${Math.max(1, Rq * 0.02).toFixed(1)}px)`;
-  hg.drawImage(canvas, 0, 0);
-  hg.filter = 'none';
-  hg.globalCompositeOperation = 'source-in';
-  hg.fillStyle = 'rgba(14,28,46,0.3)'; hg.fillRect(0, 0, size, size);
+// Force, et nom quand la place le permet : sous le centre pour laisser voir l'œil, ou là où aucun nom de port ne passe
+// (au-dessus, sur les côtés, puis hors des nuages).
+function drawTag(map, g, s, { x, y, r, u, force, hue, side, core }) {
+  const text = r >= 46 ? `${tr(s.name)} · ${force}` : String(force);
+  g.font = `700 ${Math.round(11 * u * 2) / 2}px ${SANS}`;
+  const low = Math.min(r * 0.6, core + 16), w = g.measureText(tr(text)).width / 2 + 7;
+  const at = freeSpot(x, y, w, 10 * u, [[0, low], [0, -Math.min(r * 0.75, core + 26)], [-side * 0.8, 0], [side * 0.8, 0], [0, r], [0, -r], [0, r + 14 * u], [0, r + 30 * u], [-side - w, 8 * u], [side + w, 8 * u]], map.labelBoxes || []);
+  map.badge(g, ...at, text, `rgb(${hue})`);
+}
 
-  const out = { key, canvas, shadow, size, R: Rq };
-  cache.set(s.id, out);
-  if (cache.size > 24) cache.delete(cache.keys().next().value);
+// ---------- Éclairs ----------
+// À la force 11 et plus (choix du propriétaire, 2026-12-14 ; blancs depuis le 2026-12-23) : deux foyers, trois à 12, chacun à
+// son rythme, un double éclat dans les nuages et un trait qui se ramifie. Un seul, immobile, sans animations (motion.js).
+// Rend { x, y, size } en rayons, light (0 à 1), bolt : le trait se voit, a : sa direction, rnd : son hasard.
+function flashes(s, now, still) {
+  const out = [];
+  if (s.force < 11) return out;
+  for (let c = 0; c < (still ? 1 : s.force >= 12 ? 3 : 2); c++) {
+    const t = now * 0.42 + s.id * 0.37 + c * 0.391, beat = still ? 0 : Math.floor(t), ph = (t - beat) / 0.42; // ph : secondes depuis l'éclair
+    const light = still ? 0.9 : ph < 0.07 ? 1 : ph < 0.13 ? 0.35 : ph < 0.2 ? 0.95 : ph < 0.62 ? 0.95 * (1 - (ph - 0.2) / 0.42) ** 1.6 : 0;
+    if (light < 0.02) continue;
+    let seed = (((beat * 5 + c) * 613 + s.id * 17 + 3) % 2147483646) + 1;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), a = rnd() * TAU, d = 0.24 + rnd() * 0.34;
+    out.push({ light, bolt: still || ph < 0.3, x: Math.cos(a) * d, y: Math.sin(a) * d, a: a + 1.2 + rnd() * 0.8, size: 0.22 + rnd() * 0.1, rnd });
+  }
   return out;
+}
+// Le trait, centré en (x, y), de longueur len et d'épaisseur w : blanc, liseré d'un blanc à peine bleu, deux branches.
+function bolt(g, x, y, { a, light, rnd }, len, w) {
+  const dx = Math.cos(a) * len, dy = Math.sin(a) * len, px = -Math.sin(a), py = Math.cos(a), n = 7, x0 = x - dx / 2, y0 = y - dy / 2;
+  const main = Array.from({ length: n + 1 }, (_, i) => { const j = i % n ? (rnd() - 0.5) * len * 0.26 : 0; return [x0 + (dx * i) / n + px * j, y0 + (dy * i) / n + py * j]; });
+  const branch = (i, side) => {
+    const out = [main[i]];
+    for (let k = 0; k < 3; k++) { const [u, v] = out[k]; out.push([u + (dx / n) * 0.8 + px * side * len * (0.09 + 0.06 * rnd()), v + (dy / n) * 0.8 + py * side * len * (0.09 + 0.06 * rnd())]); }
+    return out;
+  };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'miter'; g.globalAlpha = Math.min(1, light + 0.15); g.shadowColor = 'rgb(206,224,255)';
+  for (const [k, line] of [[1, main], [0.55, branch(2, 1)], [0.55, branch(4, -1)]]) {
+    g.beginPath(); line.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)));
+    g.shadowBlur = 9 * k; g.strokeStyle = 'rgba(232,240,255,0.9)'; g.lineWidth = w * 2.3 * k; g.stroke();
+    g.shadowBlur = 0; g.strokeStyle = '#fff'; g.lineWidth = w * k; g.stroke();
+  }
+  g.restore();
+}
+function glow(g, x, y, R, light) { // le nuage blanchit autour du trait (vus de l'espace, les nuages le font eux-mêmes)
+  const w = g.createRadialGradient(x, y, 0, x, y, R);
+  w.addColorStop(0, `rgba(250,250,255,${(0.6 * light).toFixed(3)})`); w.addColorStop(0.5, `rgba(240,243,255,${(0.24 * light).toFixed(3)})`); w.addColorStop(1, 'rgba(240,243,255,0)');
+  g.fillStyle = w; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
+}
+
+// ---------- Trajectoire prévue ----------
+// La marche exacte de l'œil dans la simulation (stepStorm), heure par heure, jusqu'à trois jours ou la fin de la tempête ; un
+// losange par jour, une flèche au bout. Elle s'interrompt autour des ports, pour ne barrer ni leur anneau ni celui d'un siège.
+function drawTrack(map, g, s0, u) {
+  const { t } = map.state, hours = Math.min(72, Math.max(0, s0.until - t)), ink = mapInk();
+  if (hours < 6) return;
+  const memo = (map.stormPaths ||= new WeakMap());
+  let k = memo.get(s0);
+  if (!k || k.t !== t) {
+    const c = { ...s0 }, pts = [[c.lon, c.lat]];
+    for (let h = 1; h <= hours; h++) { stepStorm(c); if (h % 3 === 0 || h === hours) pts.push([c.lon, c.lat]); }
+    memo.set(s0, (k = { t, pts }));
+  }
+  const xy = k.pts.map(([lo, la]) => map.toScreen(lo, la));
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.rect(-50, -50, map.w + 100, map.h + 100);
+  for (const p of Object.values(PORTS)) {
+    const [px, py] = map.toScreen(p.lon, p.lat);
+    if (px < -40 || py < -40 || px > map.w + 40 || py > map.h + 40) continue;
+    g.moveTo(px + 17 * u, py); g.arc(px, py, 17 * u, 0, TAU, true);
+  }
+  g.clip('evenodd');
+  const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
+  path(); g.lineWidth = 4.2 * u; g.strokeStyle = `rgba(${ink.trackHalo},0.8)`; g.stroke();
+  path(); g.lineWidth = 2 * u; g.strokeStyle = `rgba(${ink.track},0.78)`; g.stroke();
+  // Flèche au bout.
+  const [ax, ay] = xy[xy.length - 1], [bx, by] = xy[xy.length - 2], an = Math.atan2(ay - by, ax - bx), L = 9 * u;
+  g.beginPath(); g.moveTo(ax + Math.cos(an) * 3 * u, ay + Math.sin(an) * 3 * u);
+  g.lineTo(ax - Math.cos(an - 0.5) * L, ay - Math.sin(an - 0.5) * L); g.lineTo(ax - Math.cos(an + 0.5) * L, ay - Math.sin(an + 0.5) * L); g.closePath();
+  g.fillStyle = `rgba(${ink.track},0.85)`; g.fill();
+  // Un losange par jour (24 h, 48 h), le numéro du jour dedans.
+  g.font = `800 ${Math.round(8.5 * u)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let d = 1; d * 8 < xy.length - 1; d++) {
+    const [px, py] = xy[d * 8], q = 6.4 * u;
+    g.beginPath(); g.moveTo(px, py - q); g.lineTo(px + q, py); g.lineTo(px, py + q); g.lineTo(px - q, py); g.closePath();
+    g.fillStyle = 'rgba(28,42,51,0.95)'; g.fill(); g.lineWidth = 1.4 * u; g.strokeStyle = 'rgba(251,248,241,0.95)'; g.stroke();
+    g.fillStyle = '#fbf8f1'; g.fillText(String(d), px, py + 0.5 * u);
+  }
+  g.restore();
+}
+
+// ---------- Sans carte graphique ----------
+// Les nuages d'avant (ui/mapstormflat.js, choix du propriétaire 2026-12-16), autour de (0, 0). Sous la force d'un ouragan : un
+// halo teinté selon la force ; à partir d'elle, la mer assombrie et la pluie sur la zone de danger, sans trait de bord.
+// Petite à l'écran : le symbole météo du cyclone (deux crochets) ou de la tempête (deux arcs).
+function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
+  const wild = s.force >= HURRICANE.force, from = s.lon * 7.3 % TAU;
+  const halo = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.1), [ink, a, b, mid] = wild ? ['38,62,104', 0.3, 0.15, 0.6] : [hue, 0.36, 0.16, 0.55];
+  halo.addColorStop(0, `rgba(${ink},${a})`); halo.addColorStop(mid, `rgba(${ink},${b})`); halo.addColorStop(1, `rgba(${ink},0)`);
+  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, r * 1.1, 0, TAU); g.fill();
+  if (r < 22) {
+    const rot = dir * now * (tropical ? 0.45 : 0.25) + from;
+    g.strokeStyle = `rgb(${hue})`; g.lineCap = 'round'; g.lineWidth = tropical ? 2.6 : 1.8;
+    for (let k = 0; k < 2; k++) {
+      g.beginPath();
+      for (let i = 0; i <= 10; i++) { const v = i / 10, rho = 7 + v * (tropical ? 8 : 6), th = rot + k * Math.PI - dir * v * 1.7; g.lineTo(rho * Math.cos(th), rho * Math.sin(th)); }
+      g.stroke();
+    }
+    return;
+  }
+  if (wild) { // la pluie : de fines hachures obliques sous les bandes
+    let seed = Math.abs(Math.round(s.lon * 1000)) + 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    g.beginPath();
+    for (let i = 0; i < Math.round(r * 1.6); i++) {
+      const th = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.9, px = Math.cos(th) * d, py = Math.sin(th) * d, l = (3 + rnd() * 4) * u;
+      g.moveTo(px, py); g.lineTo(px - l * 0.45, py + l);
+    }
+    g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
+  }
+  // Les nuages, qu'on fait tourner (un tour en 70 s pour un cyclone, 2 min pour une tempête ; choix du propriétaire,
+  // 2026-12-17), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
+  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.09 : 0.05) + from, off = Math.max(1.5, r * 0.03);
+  for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) { g.save(); g.translate(dx, dy); g.rotate(spin); g.drawImage(cv, -size / 2, -size / 2, size, size); g.restore(); }
 }

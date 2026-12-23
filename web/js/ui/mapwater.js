@@ -4,20 +4,12 @@
 // plaques, s'apaise près des côtes, où l'écume va et vient, et s'enroule autour des tempêtes. Sur les cartes en pixels, elle
 // suit leur grille ; sur le papier découpé, ce sont des bandes à plat.
 import { nightSun } from './mapambient.js';
+import { NOISE, openGl, openTexture, paintGl, softNoise, tryAgain } from './mapgl.js';
 
 const WATER = {
   fps: 30, // images par seconde, quand la carte ne bouge pas
   area: 4.2e6, // pixels peints, au plus (au-delà, l'eau est peinte un peu plus petit, puis étirée)
-  lost: 3, // la carte graphique lâche le calque plus souvent que cela : on n'insiste pas
-  slow: 25, tests: 6, trial: 2.5, // à l'essai : aucune image peinte en moins de slow ms, sur tests images et trial secondes : l'eau renonce
 };
-// Des navigateurs (Chromium) donnent WebGL sans carte graphique, calculé par le processeur, même quand on le refuse
-// (failIfMajorPerformanceCaveat) : 100 ms et plus par image. Le nom de la carte le dit.
-const SOFT = /swiftshader|llvmpipe|softpipe|basic render|software/i;
-function cardName(gl) {
-  const name = gl.getParameter(gl.RENDERER), more = /webkit/i.test(name) && gl.getExtension('WEBGL_debug_renderer_info'); // Chromium cache le vrai nom
-  return String(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : name);
-}
 // Couleurs de l'eau par style : la lumière sur les crêtes, les creux, l'écume (r, v, b, force) ; flat : tons à plat (1 : du
 // papier découpé) ; big : taille des vagues. La nuit (à l'heure réelle), chaque carte prend celles du mode sombre.
 const INK = {
@@ -30,8 +22,6 @@ const INK = {
   dark: { hi: [120, 200, 226, 0.28], lo: [2, 8, 18, 0.36], foam: [176, 226, 240, 0.62] },
 };
 
-const VERT = `#version 300 es
-in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D N, M;            // N : bruit qui se répète (4 champs) ; M : distance à la côte, mer libre
@@ -39,7 +29,7 @@ uniform vec2 R, O; uniform vec3 G; // écran ; dérive de la houle ; grille des 
 uniform vec4 F; uniform float D;   // place du calque des côtes ; sa plus grande distance
 uniform float K, T, U, S, B, FL;   // étirement du calque, secondes, un px d'interface, écume, taille des vagues, tons à plat
 uniform bool A;                    // houle
-uniform vec4 W[6];                 // tempêtes : centre, rayon, sens
+uniform vec4 W[6]; uniform float V[6]; // tempêtes : centre, rayon, étirement en largeur ; force (0 à 1) × sens
 uniform vec3 SUN, LON; uniform vec2 LAT; // nuit : sinus et cosinus de la déclinaison, crépuscule ; longitudes ; latitudes
 uniform vec4 HI, LO, FO, HN, LN, FN;     // lumière, creux, écume : de jour, de nuit
 out vec4 C;
@@ -69,9 +59,9 @@ void main(){
     float dir=.38+.5*(n(p*.05,2)-.5); vec2 e=FL==1.?vec2(1.6,2.4):vec2(1.15,.63);
     float h=swell(p/B,dir,T), h1=swell((p-e)/B,dir,T);
     for(int i=0;i<6;i++) if(W[i].z>0.){
-      float r=W[i].z/U; vec2 v=(f-W[i].xy)/U; float l=length(v)/(r*1.35); if(l>=1.) continue;
-      st=max(st,1.-l*l); float k=smoothstep(1.,.62,l);
-      h=mix(h,spiral(v,r,W[i].w),k); h1=mix(h1,spiral(v-e,r,W[i].w),k);
+      float r=W[i].z/U, way=sign(V[i]); vec2 v=(f-W[i].xy)/U; v.x/=W[i].w; float l=length(v)/(r*1.35); if(l>=1.) continue;
+      st=max(st,(1.-l*l)*abs(V[i])); float k=smoothstep(1.,.62,l)*abs(V[i]);
+      h=mix(h,spiral(v,r,way),k); h1=mix(h1,spiral(v-e,r,way),k);
     }
     float k=mix(mix(.1,1.,smoothstep(.36,.68,gust)),1.9,st), s=(h-h1)*9.; // s : la pente vers la lumière, au nord-ouest
     float near=smoothstep(3.,20.,d), li=smoothstep(.16,.62,s)*smoothstep(.4,.66,h)*k, sh=smoothstep(.05,.7,-s)*k;
@@ -94,74 +84,22 @@ void main(){
   C*=sea;
 }`;
 
-// Quatre champs de bruit lissé qui se répètent tous les 256 points : une grosse maille, puis deux plus fines.
-const NOISE = 256;
-export function seaNoise() {
-  let seed = 5;
-  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let v = Math.imul(seed ^ (seed >>> 15), 1 | seed); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return ((v ^ (v >>> 14)) >>> 0) / 4294967296; };
-  const cubic = (t, a, b, c, d) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-  const out = new Float32Array(NOISE * NOISE * 4), one = new Float32Array(NOISE * NOISE);
-  for (let k = 0; k < 4; k++) {
-    one.fill(0);
-    for (const [n, weight] of [[16, 0.68], [32, 0.24], [64, 0.08]]) {
-      const v = Float32Array.from({ length: n * n }, rnd), row = (i, j, t) => { const o = ((j + n) % n) * n; return cubic(t, v[o + ((i - 1 + n) % n)], v[o + (i % n)], v[o + ((i + 1) % n)], v[o + ((i + 2) % n)]); };
-      for (let y = 0; y < NOISE; y++) for (let x = 0; x < NOISE; x++) {
-        const fx = (x / NOISE) * n, fy = (y / NOISE) * n, i = Math.floor(fx), j = Math.floor(fy), t = fx - i;
-        one[y * NOISE + x] += weight * cubic(fy - j, row(i, j - 1, t), row(i, j, t), row(i, j + 1, t), row(i, j + 2, t));
-      }
-    }
-    const lo = one.reduce((a, b) => Math.min(a, b)), hi = one.reduce((a, b) => Math.max(a, b));
-    for (let i = 0; i < one.length; i++) out[i * 4 + k] = (one[i] - lo) / (hi - lo);
-  }
-  return out;
-}
+export const seaNoise = () => softNoise(5, [[16, 0.68], [32, 0.24], [64, 0.08]]); // une grosse maille, puis deux plus fines
 
 // Le calque et son programme ; null sans carte graphique.
-let losses = 0;
 function start(map) {
   const cv = document.createElement('canvas');
   cv.className = 'map-layer';
-  const gl = losses > WATER.lost ? null : cv.getContext('webgl2', { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
-  if (!gl || SOFT.test(cardName(gl))) return null;
-  const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('mapwater', gl.getProgramInfoLog(prog)); return null; }
-  gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p');
-  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const texture = (unit, wrap) => {
-    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-  };
-  texture(0, gl.REPEAT);
+  const o = openGl(cv, 'mapwater', FRAG, () => { cv.remove(); if (map.water?.cv === cv) map.water = undefined; });
+  if (!o) return null;
+  const { gl, at } = o;
+  openTexture(gl, 0, gl.REPEAT);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, NOISE, NOISE, 0, gl.RGBA, gl.FLOAT, seaNoise());
-  texture(1, gl.CLAMP_TO_EDGE);
+  openTexture(gl, 1, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  const names = new Map(), at = (name) => { if (!names.has(name)) names.set(name, gl.getUniformLocation(prog, name)); return names.get(name); };
   gl.uniform1i(at('N'), 0); gl.uniform1i(at('M'), 1);
-  cv.addEventListener('webglcontextlost', () => { losses++; cv.remove(); if (map.water?.cv === cv) map.water = undefined; }, { once: true });
   map.base.after(cv);
-  return { cv, gl, at, field: 0, key: '', when: 0, trial: null, waves: false, area: 0 };
-}
-
-// Peint l'image. À l'essai, elle est chronométrée, en attendant la carte graphique : une seule image assez rapide suffit à
-// garder l'eau (la carte peut être occupée ailleurs, ou à peine réveillée). Rend faux quand la machine est trop lente.
-const wait = (gl) => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-function draw(o) {
-  const { gl, trial } = o, paint = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
-  if (!trial) { paint(); return true; }
-  wait(gl);
-  const from = performance.now();
-  paint(); wait(gl);
-  const now = performance.now();
-  if (now - from <= WATER.slow) o.trial = null;
-  return !o.trial || ++trial.n < WATER.tests || now - trial.from < WATER.trial * 1000;
+  return Object.assign(o, { field: 0, key: '', when: 0, waves: false });
 }
 
 export function hideWater(map) { if (map.water) { map.water.cv.style.display = 'none'; map.water.key = ''; } }
@@ -174,13 +112,13 @@ export function paintWater(map, sea, waves, surf) {
   if (!waves && !surf) { hideWater(map); return true; }
   const { gl, cv, at } = o, { W, H, u, field, style, pix, gx, gy, still, t } = sea, { cx, cy, scale } = map.view, sun = nightSun();
   // Tant que rien ne bouge, l'eau se contente de WATER.fps images par seconde (une seule, animations coupées).
-  const key = [W, H, cx, cy, scale, style, waves, surf, field.version, still && sea.storms.map((s) => [s.x, s.y, s.r]), still && sun?.lon].join();
+  const key = [W, H, cx, cy, scale, style, waves, surf, field.version, still && sea.storms.map((s) => [s.x, s.y, s.r, s.k]), still && sun?.lon].join();
   if (key === o.key && (still || t - o.when < 1 / (WATER.fps + 1))) return true;
   o.key = key; o.when = t;
   const res = pix ? 1 : Math.min(1, Math.sqrt(WATER.area / (W * H))), w = Math.round(W * res), h = Math.round(H * res);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   // À l'essai au départ, puis quand la houle s'ajoute à l'écume ou que la fenêtre grandit.
-  if ((waves && !o.waves) || w * h > 1.5 * o.area) { o.trial = { n: 0, from: performance.now() }; o.area = w * h; }
+  tryAgain(o, w * h, waves && !o.waves);
   o.waves = waves;
   Object.assign(cv.style, { display: '', width: `${map.w}px`, height: `${map.h}px` });
   gl.viewport(0, 0, w, h);
@@ -190,11 +128,12 @@ export function paintWater(map, sea, waves, surf) {
   gl.uniform4f(at('F'), field.x, field.y, field.sw, field.sh); gl.uniform1f(at('D'), field.reach);
   gl.uniform1f(at('T'), t % 7200); gl.uniform1f(at('U'), u); gl.uniform1i(at('A'), waves ? 1 : 0); gl.uniform1f(at('S'), surf ? 0.95 : 0);
   gl.uniform1f(at('B'), ink.big || 1); gl.uniform1f(at('FL'), ink.flat || 0);
-  gl.uniform4fv(at('W[0]'), Float32Array.from({ length: 24 }, (_, i) => { const s = sea.storms[i >> 2]; return s ? [s.x, s.y, s.r, s.dir][i & 3] : 0; }));
+  gl.uniform4fv(at('W[0]'), Float32Array.from({ length: 24 }, (_, i) => { const s = sea.storms[i >> 2]; return s ? [s.x, s.y, s.r, s.wide][i & 3] : 0; }));
+  gl.uniform1fv(at('V[0]'), Float32Array.from({ length: 6 }, (_, i) => (sea.storms[i] ? sea.storms[i].k * sea.storms[i].dir : 0)));
   gl.uniform3f(at('SUN'), sun?.sd || 0, sun?.cd || 0, sun?.dusk || 0);
   gl.uniform3f(at('LON'), cx * rad - (W / 2) * px, px, (sun?.lon || 0) * rad); gl.uniform2f(at('LAT'), -cy * rad + (H / 2) * px, -px);
   color('HI', ink.hi); color('LO', ink.lo); color('FO', ink.foam); color('HN', INK.dark.hi); color('LN', INK.dark.lo); color('FN', INK.dark.foam);
-  if (draw(o)) return true;
+  if (paintGl(o)) return true;
   cv.remove(); map.water = null; // trop lente : ni houle ni écume, jusqu'au prochain lancement du jeu
   return false;
 }
