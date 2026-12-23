@@ -2879,6 +2879,7 @@ export default {
   "Interrupteur de la musique": "Music switch",
   "Sas du QG stratégique": "War room airlock",
   "« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait": "« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), CC BY 4.0 licence, excerpt",
+  "Voile": "Sail",
   "Père Noël": "Santa Claus",
   "« Ho Ho Ho, Merry Christmas! », Cloud-10 (Freesound) ; grelots : ElevenLabs": "« Ho Ho Ho, Merry Christmas! », Cloud-10 (Freesound); sleigh bells: ElevenLabs",
   "Tous sur Pixabay": "All from Pixabay",

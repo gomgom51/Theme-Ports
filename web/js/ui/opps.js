@@ -267,7 +267,7 @@ function contractGo(app, c, ship) {
   const here = ship && ship.status === 'port' && ship.port === c.from;
   const go = () => {
     if (here) app.open('ship', ship.id, 'contrats');
-    else if (ship && ship.status === 'port') { app.form.dest[ship.id] = c.from; app.open('ship', ship.id, 'depart'); }
+    else if (ship && ship.status === 'port') app.sailTo(ship, c.from);
     else app.open('port', c.from);
     if (ship) app.focusShip(ship.id); else app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4));
   };
@@ -346,7 +346,7 @@ function tenderCard(app, o) {
     const { ship, src } = prep;
     prepFocus(app, ship, t, src);
     if (src.port === ship.port) app.open('ship', ship.id, 'negoce');
-    else { app.form.dest[ship.id] = src.port; app.open('ship', ship.id, 'depart'); }
+    else app.sailTo(ship, src.port);
     app.focusShip(ship.id);
   };
   const up = Math.round((t.unit / market - 1) * 100), first = able[0], late = first && state.t + first.days * D > t.until;
@@ -390,7 +390,7 @@ function lotGo(app, l, first, tickLot) {
   const here = first && first.status === 'port' && first.port === l.port;
   const go = () => {
     if (here) app.open('ship', first.id, 'negoce');
-    else if (first && first.status === 'port') { app.form.dest[first.id] = l.port; if (tickLot) app.form.lotBuy[first.id] = l.id; app.open('ship', first.id, 'depart'); }
+    else if (first && first.status === 'port') { if (tickLot) app.form.lotBuy[first.id] = l.id; app.sailTo(first, l.port); }
     else app.open('port', l.port);
     if (first) app.focusShip(first.id); else app.map.centerOn(PORTS[l.port].lon, PORTS[l.port].lat, Math.max(app.map.view.scale, 4));
   };

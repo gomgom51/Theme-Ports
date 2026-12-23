@@ -758,7 +758,7 @@ function tradeTab(app, ship) {
       o.floorOk ? h('span.tag.good', 'garanti') : null,
       dub?.kind === 'papers' && dubiousRisk(o.p) > 0 ? h('span.tag.warn', { title: 'Papiers réécrits : la douane peut découvrir la fraude à la vente.' }, `douane : ${riskWords(dubiousRisk(o.p), ship.crew || 0)}`) : null,
       h('b', { class: o.net >= 0 ? 'pos' : 'neg' }, money(o.net, true)),
-      h('button.btn.small.ghost', { onclick: () => { app.form.dest[ship.id] = o.p; app.openTab('depart'); } }, 'Y aller'),
+      h('button.btn.small.ghost', { onclick: () => app.sailTo(ship, o.p) }, 'Y aller'),
     ]), () => o.est.route || null))));
     return box;
   }
@@ -1145,10 +1145,8 @@ async function buyDialog(app, ship, g, q, dests) {
   if (!r?.ok) { app.refresh(); return; }
   // Achat fait pour une destination : on passe droit à l'appareillage, cap déjà réglé dessus.
   // Le temps reste arrêté tant que ce départ n'est pas donné (voir app.tradeHold dans main.js).
-  app.form.dest[ship.id] = dest;
   app.tradeHold = ship.id;
-  if (app.ui.panel) app.ui.panel.tab = 'depart';
-  app.refresh();
+  app.sailTo(ship, dest);
 }
 
 // ---------- Équipage : expérience et spécialités ----------
@@ -1907,13 +1905,12 @@ export function sailFromMap(app, port) {
             : null;
   const cant = why || contract ? null : destWhy(state, ship, port, speed, ctx.distanceInfo(ship.port, port, ctx.closedCanals(state, ship)));
   if (why || cant) { app.toast(why || `Le ${ship.name} ne peut pas appareiller pour ${portName(port)} : ${cant}.`); return true; }
-  if (!contract) app.form.dest[ship.id] = port;
   // La page de la ville que le premier clic a ouverte (un éclair, choix de Clement) ne reste pas dans l'historique :
   // ← revient là où l'on était avant le double clic.
   const blink = app.ui.panel?.type === 'port' && app.ui.panel.id === port;
   const hist = app.ui.history || [];
   if (blink && hist.at(-1)?.type === 'ship' && hist.at(-1).id === ship.id) hist.pop();
-  app.open('ship', ship.id, 'depart', { back: blink });
+  app.sailTo(ship, port, { back: blink });
   return true;
 }
 

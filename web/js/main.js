@@ -235,6 +235,14 @@ app.close = () => {
   renderPanel();
 };
 app.openTab = (tab) => { if (app.ui.panel) { app.ui.panel.tab = tab; renderPanel(); } };
+// Un autre écran (achat, « Y aller », opportunité, affaire noire, double clic sur la carte…) a choisi la ville : l'onglet
+// Appareiller du navire s'ouvre dessus (departTab), au bruit de la voile (demande de Clement, 2026-12-23). La ville déjà
+// montrée est oubliée : redemandée, elle revient en haut de la liste. Contrat à bord : le cap est déjà fixé.
+app.sailTo = (ship, port, { back = false } = {}) => {
+  if (!ship.cargo?.contractId) { app.form.dest[ship.id] = port; delete app.form.destSeen?.[ship.id]; }
+  app.open('ship', ship.id, 'depart', { back });
+  if (app.ui.panel?.shownTab === 'depart') app.audio.play('sail');
+};
 app.refresh = () => { app.alertsAt = 0; renderPanel(); updateHud(); };
 app.company = () => app.state.companies[app.ui.activeCompany];
 app.toast = (text, opts) => toast(text, opts);

@@ -58,6 +58,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | The fuel pump (a window, from the fuel tile of the ship header) | `openPump` | `ui/pump.js` |
 | Selling a ship to the broker (sum, confirmation, last-ship warning, why not) | `sellButton(app, ship)`, `canSell(ship)` | `ui/sellship.js` |
 | A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
+| Open a ship's Set sail tab on a city picked by another screen (sets the city, opens, plays the sail); never `form.dest` + `open` by hand | `app.sailTo(ship, port)` | `main.js` |
 | Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |
 | Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
 

@@ -89,9 +89,7 @@ export async function bigOfferDialog(app, note) {
   const r = app.act(() => acceptBig(state, ship.id, o, v.kind, v.target ?? null), { sound: 'crates' });
   if (r?.ok) {
     toast(`Cargaison embarquée. Cap sur ${portName(r.job.to)} avant le ${date(r.job.date, true)} : la rumeur court déjà.`, { kind: 'warn', timeout: 7000 });
-    app.open('ship', ship.id, 'depart');
-    app.form.dest[ship.id] = r.job.to;
-    app.refresh();
+    app.sailTo(ship, r.job.to);
   }
 }
 
