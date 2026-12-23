@@ -12,6 +12,7 @@ import { mapSize } from './mapships.js';
 import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
 import { keptLayer } from './maplayer.js';
 import { onIce } from './mapice.js';
+import { stormsInView } from './mapstorm.js';
 import { drawWaves, isNight } from './mapambient.js';
 import { paintWater, hideWater } from './mapwater.js';
 import { drawRollers } from './maprollers.js';
@@ -78,23 +79,20 @@ function drift(map) {
   return [at.ox, at.oy];
 }
 
-// Les tempêtes à l'écran : centre, rayon de la zone de danger, sens de rotation (inverse au sud).
+// Les tempêtes à l'écran (ui/mapstorm.js) : centre, rayon de la zone de danger, étirement en largeur, sens de rotation, et
+// la part de leur force déjà là (0 à 1) : la mer se creuse quand elles naissent et s'apaise quand elles meurent.
+const ROUGH = 1.35; // la mer est creusée jusque-là, en rayons
 function stormsNow(map, dpr) {
   const out = [];
-  map.eachCopy(() => {
-    for (const s of map.state.storms) {
-      const [x, y] = map.toScreen(s.lon, s.lat), r = Math.max(10, (s.radius * map.view.scale) / 60);
-      if (x > -1.4 * r && y > -1.4 * r && x < map.w + 1.4 * r && y < map.h + 1.4 * r) out.push({ x: x * dpr, y: y * dpr, r: r * dpr, dir: s.lat >= 0 ? -1 : 1 });
-    }
-  });
+  map.eachCopy(() => { for (const { m, x, y, r, wide, dir } of stormsInView(map, ROUGH)) if (m.life.amount > 0.01) out.push({ x: x * dpr, y: y * dpr, r: r * dpr, wide, dir, k: m.life.amount }); });
   return out.sort((a, b) => b.r - a.r).slice(0, SHORE.storms);
 }
 // Force de la tempête en un point (0 : mer du large, 1 : au centre) et cap de ses vagues, qui tournent autour d'elle.
 function stormAt(storms, x, y) {
   let k = 0, heading = 0;
   for (const s of storms) {
-    const v = 1 - (Math.hypot(x - s.x, y - s.y) / (s.r * 1.35)) ** 2;
-    if (v > k) { k = v; heading = Math.atan2(y - s.y, x - s.x) + (Math.PI / 2) * s.dir; }
+    const dx = (x - s.x) / s.wide, dy = y - s.y, v = s.k * (1 - (Math.hypot(dx, dy) / (s.r * ROUGH)) ** 2);
+    if (v > k) { k = v; heading = Math.atan2(dy, dx) + (Math.PI / 2) * s.dir; }
   }
   return { k, heading };
 }

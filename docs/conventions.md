@@ -137,6 +137,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
+- Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the seven grounds; white lightning; no
+  ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
+  comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands

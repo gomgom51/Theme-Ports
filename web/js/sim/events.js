@@ -376,12 +376,13 @@ export function moveStorms(state) {
   for (const s of state.storms) stepStorm(s);
 }
 
-// Force du vent (Beaufort) d'une tempête en un point, à l'heure t : montée en puissance les premières heures, déclin à
-// la fin ; 4 hors de son rayon.
+// Force du vent (Beaufort) d'une tempête en un point, à l'heure t : montée en puissance les STORM_RAMP premières heures,
+// déclin les STORM_RAMP dernières ; 4 hors de son rayon. La carte la montre naître et mourir au même pas (ui/mapstorm.js).
+export const STORM_RAMP = 18;
 export function stormForceAt(s, lon, lat, t) {
   const d = haversineNm(lon, lat, s.lon, s.lat);
   if (d > s.radius) return 4;
-  const life = Math.min(1, (t - s.born) / 18, (s.until - t) / 18);
+  const life = Math.min(1, (t - s.born) / STORM_RAMP, (s.until - t) / STORM_RAMP);
   return Math.round(4 + (s.force - 4) * (1 - 0.45 * (d / s.radius)) * Math.max(0.3, life));
 }
 // Force du vent (Beaufort) en un point : 4 par défaut, plus sous une tempête. skip : tempêtes qu'un navire contourne

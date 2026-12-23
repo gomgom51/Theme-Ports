@@ -49,6 +49,9 @@ const elevation = (s, lon, lat) => Math.sin(lat * D2R) * s.sd + Math.cos(lat * D
 // Ce point est-il côté nuit, avec la nuit affichée (☰ → Affichage) ? Même seuil que le voile de drawNight.
 export const isNight = (lon, lat) => nightShown() && elevation(sunNow(), lon, lat) < 0.05;
 
+// À quel point il y fait nuit (0 à 1), crépuscule compris : pour teinter d'un ton ce qui se pose là (les tempêtes, ui/mapstorm.js).
+export const nightAt = (lon, lat) => (nightShown() ? Math.max(0, Math.min(1, (0.05 - elevation(sunNow(), lon, lat)) / NIGHT.dusk)) : 0);
+
 // Le soleil du moment pour qui peint la nuit lui-même (l'eau, ui/mapwater.js), ou null sans nuit affichée.
 export const nightSun = () => (nightShown() ? { ...sunNow(), dusk: NIGHT.dusk } : null);
 
