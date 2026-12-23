@@ -796,7 +796,8 @@ above say how the code does it). Keep them up to date with the code like the res
   view and the mist on that tab. Same day, « let's rework the images of the ships options »: picked « Small painted scenes »,
   then « Cards with large pictures » in the order window. After seeing them: whoever is at work in a scene must be seen doing it,
   close to the part (« we cannot see the guy actually painting. and the other one is quite far from the propeller »), and the
-  onboard AI looks like its film (`ui/biggear.js`: the smiling screen, its arm on the wheel, the old captain asleep), « less skynetty ».
+  onboard AI looks like its film (`ui/biggear.js`: the screen with a face, its arm on the wheel, the old captain asleep), « less skynetty », but deadpan: « Onboard AI is
+  not chat gpt, it doesnt need to be that happy about everything » (owner, same day).
 - Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
   (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
   its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6
