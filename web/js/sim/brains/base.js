@@ -30,7 +30,7 @@ import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
-import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, PACT } from '../pact.js';
+import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
@@ -711,10 +711,20 @@ export class Expert {
     // le plus haut que l'exercice clos aurait tenu ; sinon, ou s'il n'en tiendrait aucun, la promesse à navires.
     const o = pactOutcome(c, v, pay), buys = this.brain.reward?.(this) === 'buys' ? this.buysPromise(stats, o) : null;
     const pick = buys || { ...this.promise(stats, o, P.open.start.worth), reward: 'ships' };
-    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward }).ok) {
+    // Promesse rompue avec une flotte au-delà de la limite où elle retombe (sim/pact.js saleDue, choix du propriétaire
+    // 2026-12-23) : le conseil vend un navire et garde le prix ; il lui désigne celui qui lui rapporte le moins (cede).
+    const gone = saleDue(o, meetingShips(st, c)) ? this.cede() : null;
+    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward, ship: gone?.id ?? null }).ok) {
       const was = v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : '';
-      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat`);
+      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
     }
+  }
+  // Le navire désigné au conseil quand il en vend un : celui qui a le moins rapporté depuis son achat (shipAverage, comme
+  // overLimit, sans durée de possession : ici le conseil en prend un de toute façon), hors ceux que le plan garde s'il en
+  // reste d'autres.
+  cede() {
+    const free = this.ships.filter((s) => !this.brain.keepShip?.(this, s));
+    return (free.length ? free : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
   }
   // La promesse part du besoin (choix du propriétaire 2026-12-19 : « why promising things that don't help her? ») : le
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
@@ -789,11 +799,14 @@ export class Expert {
   }
   // Dédommager (sim/pact.js makeGoodPrice) : quand le prix tient dans la trésorerie au-dessus de la sécurité et coûte moins
   // que ce que rapportent en un an les navires que la limite garde (ceux du dernier palier, au rendement moyen de la flotte).
+  // Rompue avec une flotte au-delà de la limite où elle retombe, le conseil vendrait aussi un navire et garderait le prix
+  // (sim/pact.js saleDue) : le prix de celui qu'il lui désignerait (cede) s'ajoute à ce que le dédommagement épargne.
   makeGood(v) {
     if (v?.makeGood == null) return false;
     const P = this.c.pact, ships = this.ships, kept = Math.max(0, P.limit - P.prevLimit);
     const avg = ships.length ? ships.reduce((a, sh) => a + Math.max(0, this.shipYearly(sh)), 0) / ships.length : 0;
-    return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg;
+    const gone = meetingShips(this.st, this.c) > P.prevLimit ? this.cede() : null;
+    return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg + (gone ? eco.salePrice(this.st, gone) : 0);
   }
   // Au-delà de la limite (une promesse rompue, un rachat, un navire du plan) : le navire qui rapporte le moins
   // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires. Comme un remplacement

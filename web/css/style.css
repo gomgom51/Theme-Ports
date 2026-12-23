@@ -1260,6 +1260,8 @@ button.row { border-color: transparent; }
 .chip.danger { color: var(--bad); }
 /* Réunion des actionnaires : ce que rapporte la promesse, des navires ou des rachats (ui/pact.js). */
 .pact-reward { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+/* Le navire que vend le conseil après une promesse rompue (ui/pact.js saleBlock) : un bouton par navire. */
+.pact-sale-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip:disabled { opacity: 0.45; }
 /* Ordres permanents (ui/orders.js) */
 .chip.locked { opacity: 0.45; }

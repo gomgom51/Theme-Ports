@@ -13,9 +13,16 @@
 //   palier), accordées seulement à la réunion suivante, si elle est tenue (une de moins si elle est à la limite, aucune si elle
 //   est rompue), et valables jusqu'à la réunion d'après. Un rachat ne se défait pas : il ne s'accorde qu'après les
 //   résultats. Une tentative : une offre aux actionnaires d'un concurrent, acceptée ou non, ou une créance (sim/takeover.js).
+// - Le navire vendu par le conseil (choix du propriétaire 2026-12-23 : « the money is kept by shareholders, and does not
+//   deduct from any future payments; This happens because you failed to deliver. it's a shareholder compensation ») :
+//   une promesse rompue, pas dédommagée, avec une flotte au-delà de la limite où elle retombe, comptée le jour de la
+//   réunion : le conseil vend un navire et garde le prix, pour de bon (saleDue, settle, boardSales). Un seul navire, au
+//   choix du joueur (option retenue par le propriétaire sur la carte du 2026-12-23, face à « tous les navires au-delà de
+//   la limite ») ; sans choix, le dernier acheté. Les navires encore au-delà paient la part des actionnaires, comme avant.
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, dateOf } from './util.js';
-import { assetWorth, shipsOf, book, bookTotal, changeTrust, news, cargoLoans, tradeStock } from './core.js';
+import { assetWorth, shipsOf, shipById, removeShip, hasCargo, book, bookTotal, changeTrust, news, cargoLoans, tradeStock } from './core.js';
+import { salePrice } from './economy.js';
 import { money, pctOf, numMax1 } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -74,6 +81,7 @@ export function newPact(state, c) {
     start, last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
     stock: start.stock, // la marchandise de négoce pas encore vendue à la fin du dernier mois compté (promiseProfit)
     over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
+    sale: null, // le navire que le conseil vend dès qu'il est libre ({ id, name, t }), après une promesse rompue (boardSales)
     ceilings: 2, // la table des plafonds bancaires du pacte (2 : 30 / 40 / 50 / 60 %, 2026-12-20 ; sim/migrations.js relève les anciens)
   };
 }
@@ -141,6 +149,42 @@ export function tierGives(c, tier, o, reward = 'ships') {
   const ships = reward === 'buys' || o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
   return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank), buys: reward === 'buys' ? PACT.buys[tier] : 0 };
 }
+
+// ---------- Le navire vendu par le conseil ----------
+// Une promesse rompue (o : le verdict appliqué, outcome, donc pas dédommagée) avec plus de navires que la limite où elle
+// retombe (o.base), comptés le jour de la réunion (P.open.ships) : vendre un navire pendant les PACT.pickDays jours du
+// choix n'y change rien ; revenir à cette limite avant la réunion l'évite, et le prix de ce navire-là reste au joueur.
+export const saleDue = (o, ships) => o?.grade === 'broken' && ships > o.base;
+// Les navires de la compagnie comptés à la réunion (une réunion ouverte avant cette règle : ceux d'aujourd'hui).
+export const meetingShips = (state, c) => c.pact?.open?.ships ?? shipsOf(state, c.id).length;
+// Le navire que prend le conseil faute de choix : le dernier acheté.
+export const boardPick = (state, c) => shipsOf(state, c.id).sort((a, b) => (b.boughtT ?? 0) - (a.boughtT ?? 0) || b.id - a.id)[0] || null;
+// Le navire que le conseil a mis en vente et pas encore vendu (il finit ce qu'il transporte, sans rien prendre de plus).
+export const boardHeld = (state, ship) => !!ship && state.companies[ship.owner]?.pact?.sale?.id === ship.id;
+export const HELD_WHY = 'Le conseil a mis ce navire en vente : il ne prend plus rien et part dès que ses cales sont vides.';
+// Libre d'être vendu : au port ou désarmé, sans travail en cours, cales vides (comme une vente, actions.sellShip).
+const saleFree = (ship) => (ship.status === 'port' || ship.status === 'laidup') && !ship.busyWhat && !hasCargo(ship) && !ship.seized && !ship.hijacked;
+// La vente : le navire quitte la flotte, le prix va aux actionnaires (rien aux comptes de la compagnie, rien de rendu).
+function boardSell(state, ctx, c, ship, notes = null) {
+  const price = salePrice(state, ship);
+  c.pact.sale = null;
+  removeShip(state, ctx, ship, 'vendu par le conseil', 0);
+  news(state, `Les actionnaires de ${c.name} vendent le ${ship.name} pour ${money(price)} et gardent le prix : promesse rompue.`, { company: c.id, kind: 'fleet' });
+  if (c.human && notes) notes.push({ kind: 'pactSale', company: c.id, text: `Promesse rompue : le conseil a vendu le ${ship.name} pour ${money(price)} et garde le prix.` });
+  return price;
+}
+// Chaque heure (game.stepHour, entre les navires et leurs ordres) : le navire mis en vente part dès qu'il est libre.
+// Disparu entre-temps (naufrage, saisie, rachat de la compagnie) : le conseil n'en prend pas d'autre.
+export function boardSales(state, ctx, notes) {
+  for (const c of state.companies) {
+    const S = c.pact?.sale;
+    if (!S) continue;
+    const ship = shipById(state, S.id);
+    if (c.bankrupt || !ship || ship.owner !== c.id) { c.pact.sale = null; continue; }
+    if (saleFree(ship)) boardSell(state, ctx, c, ship, notes);
+  }
+}
+
 // La promesse d'un genre et d'un palier, chiffrée pour cette compagnie (worth : valeur des actifs au départ ; ask : ce
 // qu'elle demande, celui des réglages, ou celui qui a été signé, goalNow).
 const askOf = (kind, tier, hold) => (kind === 'respect' && hold ? PACT.hold : PACT.goal[kind])[tier];
@@ -254,6 +298,14 @@ function provisionLetter(v, left) {
     : `à ce rythme, votre bénéfice finira l'exercice vers ${money(v.have)} sur les ${money(v.need)} promis. ${provisionSay(v)}`;
   return `Lettre du conseil, ${left} mois avant la réunion : ${body}`;
 }
+// Ce que risque la flotte d'aujourd'hui si la promesse en cours finit rompue (saleDue) : rien, ou la phrase qui le dit
+// (lettre de mars, notifications importantes), avec la façon de l'éviter (règle n° 1).
+export function saleWarn(state, c) {
+  const P = c.pact, n = shipsOf(state, c.id).length;
+  return P?.kind && !P.sale && n > P.prevLimit
+    ? `Rompue, elle coûterait aussi un navire : avec ${n} navires pour une limite revenue à ${P.prevLimit}, le conseil en vendrait un, celui que vous désignerez, et garderait le prix. Revenir à ${P.prevLimit} navires avant la réunion l'évite.`
+    : '';
+}
 
 // Jugement de fin d'exercice : le dividende promis est versé (ce que la trésorerie permet), puis le verdict.
 function judge(state, c) {
@@ -315,7 +367,7 @@ function meeting(state, c, notes) {
   // Un joueur, et un dirigeant de l'ordinateur (son cerveau choisit comme un joueur, sim/brains/base.js pact) : la réunion
   // reste ouverte PACT.pickDays jours.
   if (c.human || c.ai?.leader) {
-    P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start };
+    P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start, ships: shipsOf(state, c.id).length }; // ships : la flotte comptée ce jour (saleDue)
     if (c.human) {
       notes.push({ kind: 'pactMeeting', company: c.id, first, text: first ? 'Réunion des actionnaires : le conseil se présente et vous demande votre première promesse.'
         : verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
@@ -323,8 +375,10 @@ function meeting(state, c, notes) {
     return;
   }
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
+  // Si le conseil vend un navire (saleDue), il lui désigne le moins cher, comme le ferait un joueur qui limite sa perte.
   const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
-  settle(state, c, { verdict, start, makeGood: pay, ...aiPick(state, c, stats) });
+  const cheap = shipsOf(state, c.id).map((s) => ({ s, p: salePrice(state, s) })).sort((a, b) => a.p - b.p)[0]?.s;
+  settle(state, c, { verdict, start, makeGood: pay, ship: cheap?.id ?? null, ...aiPick(state, c, stats) });
 }
 // Choix de l'ordinateur sans dirigeant (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut
 // qu'il aurait tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Une
@@ -343,9 +397,12 @@ function aiPick(state, c, stats) {
   return { kind: null, tier: null };
 }
 // La réunion se clôt : dédommagement éventuel, verdict appliqué, nouveau pacte signé (ou aucune promesse).
-function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, reward = 'ships' }) {
+// ship : le navire cédé au conseil si la promesse est rompue avec une flotte au-delà de la limite (saleDue) ; sans lui,
+// ou s'il n'est pas à la compagnie, le dernier acheté (boardPick). Une vente d'avant qui attend encore : pas de seconde.
+function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, reward = 'ships', ship = null }) {
   const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
   const o = outcome(c, verdict, pay);
+  const sold = !P.sale && saleDue(o, meetingShips(state, c)) ? shipsOf(state, c.id).find((s) => s.id === ship) || boardPick(state, c) : null;
   // Les tentatives de rachat : celles de l'an passé expirent ; une promesse « rachats » jugée en accorde selon son verdict.
   P.buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;
   if (pay) book(state, c, -verdict.makeGood, 'actionnaires');
@@ -354,7 +411,7 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
     news(state, `${c.name} manque la promesse faite à ses actionnaires : ses limites baissent.`, { company: c.id, kind: 'event' });
   }
   P.chain = o.grade;
-  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys: P.buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, year: dateOf(state.t).getUTCFullYear() };
+  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys: P.buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, sold: sold?.name ?? null, year: dateOf(state.t).getUTCFullYear() };
   P.pen = o.pen; P.watch = o.watch;
   if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
   P.stage = 'pact';
@@ -369,17 +426,18 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   Object.assign(P, empty(), { start: start || snap(state, c) });
   P.hold = kind === 'respect' && P.start.rep >= PACT.holdFrom;
   if (kind != null) P.deal = termsOf(kind, tier, P.hold);
+  if (sold) P.sale = { id: sold.id, name: sold.name, t: state.t }; // vendu dès qu'il est libre (boardSales, à l'heure qui suit au plus tôt)
   return o.grade;
 }
 // Le choix du joueur, à la réunion (ui/pact.js) : verdict appliqué, promesse signée pour l'exercice.
-export function pickPact(state, cid, { kind = null, tier = null, makeGood = false, reward = 'ships' } = {}) {
+export function pickPact(state, cid, { kind = null, tier = null, makeGood = false, reward = 'ships', ship = null } = {}) {
   const c = state.companies[cid], P = c?.pact;
   if (!P?.open) return { ok: false, msg: 'Pas de réunion en cours.' };
   if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier] || !REWARDS.includes(reward))) return { ok: false, msg: 'Promesse inconnue.' };
   if (makeGood && P.open.verdict?.makeGood != null && c.cash < P.open.verdict.makeGood) return { ok: false, msg: 'Pas assez de trésorerie pour dédommager.' };
   const { verdict, start } = P.open;
-  settle(state, c, { verdict, start, makeGood, kind, tier, reward });
-  return { ok: true, buys: P.buys };
+  settle(state, c, { verdict, start, makeGood, kind, tier, reward, ship });
+  return { ok: true, buys: P.buys, sold: P.sale?.t === state.t ? P.sale : null };
 }
 
 // ---------- Chaque jour ----------
@@ -403,28 +461,37 @@ export function pactDaily(state, notes) {
       if (m === PACT.month) meeting(state, c, notes);
       else if (m === PACT.provide && c.human && !P.wrote[m]) { // mars : ce que coûtera la réunion, quel que soit le rythme
         const v = provision(state, c);
-        if (v) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: provisionLetter(v, (PACT.month - m + 12) % 12) }); }
+        const sale = v?.grade === 'broken' ? saleWarn(state, c) : '';
+        if (v) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: sale ? `${provisionLetter(v, (PACT.month - m + 12) % 12)} ${sale}` : provisionLetter(v, (PACT.month - m + 12) % 12) }); }
       } else if (PACT.letters[m] && c.human && P.kind && !P.wrote[m]) {
         const p = progress(state, c);
-        if (p.behind) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: letterText(c, p, PACT.letters[m]) }); }
+        if (p.behind) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: letterText(state, c, p, PACT.letters[m]) }); }
       }
     }
     P.over += Math.max(0, shipsOf(state, c.id).length - P.limit);
     P.days += 1;
     if (P.open && state.t >= P.open.until) { // faute de choix : aucune promesse cette année
       const grade = settle(state, c, { verdict: P.open.verdict, start: P.open.start });
-      if (c.human) notes.push({ kind: 'pactAuto', company: c.id, text: grade === 'broken'
-        ? `Faute de réponse au conseil, aucune promesse cette année. Promesse de l'an dernier rompue : votre limite revient à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.`
-        : `Faute de réponse au conseil, aucune promesse cette année : votre limite reste à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.` });
+      const sold = P.sale?.t === state.t ? P.sale.name : null; // sans choix : le dernier navire acheté (boardPick)
+      if (c.human) notes.push({ kind: 'pactAuto', company: c.id, text: sold
+        ? `Faute de réponse au conseil, aucune promesse cette année. Promesse de l'an dernier rompue : votre limite revient à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte. Le conseil vend le ${sold}, votre dernier navire acheté, dès qu'il est libre, et garde le prix.`
+        : grade === 'broken'
+          ? `Faute de réponse au conseil, aucune promesse cette année. Promesse de l'an dernier rompue : votre limite revient à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.`
+          : `Faute de réponse au conseil, aucune promesse cette année : votre limite reste à ${P.limit} navires, la banque prête ${pctOf(P.bank)} de la flotte.` });
     }
   }
 }
 
 // Ce que coûterait de manquer la promesse (lettres, écran).
-export function missText(c) {
-  const P = c.pact;
+// Avec le navire que vendrait le conseil (saleDue) : chiffré sur la flotte d'aujourd'hui quand elle dépasse la limite où
+// la promesse retomberait, sinon la règle en une phrase.
+export function missText(state, c) {
+  const P = c.pact, n = shipsOf(state, c.id).length;
   const fall = P.prevLimit < P.limit ? `votre limite reviendrait à ${P.prevLimit} navires` : `votre limite resterait à ${P.limit} navires`;
-  return `Promesse rompue : ${fall}, le pacte suivant donnerait ${fewer(P.deal?.miss ?? PACT.missShips)} à chaque palier et ${Math.round(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}.`;
+  const sale = n > P.prevLimit
+    ? `Avec ${n} navires le jour de la réunion, le conseil en vendrait un, celui que vous désignerez, et garderait le prix.`
+    : `Avec plus de ${P.prevLimit} navires le jour de la réunion, le conseil en vendrait un et garderait le prix.`;
+  return `Promesse rompue : ${fall}, le pacte suivant donnerait ${fewer(P.deal?.miss ?? PACT.missShips)} à chaque palier et ${Math.round(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}. ${sale}`;
 }
 // Ce qui manque, en mots (lettres, écran).
 export function gapText(p) {
@@ -434,8 +501,8 @@ export function gapText(p) {
   const n = Math.max(0, p.have);
   return n > 1 ? `${n} distinctions gagnées sur ${p.need}` : `${n} distinction gagnée sur ${p.need}`;
 }
-function letterText(c, p, left) {
-  return `Lettre du conseil, ${left} mois avant la réunion : votre promesse (${KIND_NAMES[p.kind]}, ${PACT.tiers[p.tier].id}) prend du retard : ${gapText(p)}. ${missText(c)} Le conseil n'entend pas d'excuses.`;
+function letterText(state, c, p, left) {
+  return `Lettre du conseil, ${left} mois avant la réunion : votre promesse (${KIND_NAMES[p.kind]}, ${PACT.tiers[p.tier].id}) prend du retard : ${gapText(p)}. ${missText(state, c)} Le conseil n'entend pas d'excuses.`;
 }
 // La part des actionnaires d'un navire de plus (rang : la place qu'il aurait dans la flotte), pour l'écran.
 export function cutAt(c, rank) {
