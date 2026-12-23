@@ -161,17 +161,17 @@ export const SCENES = {
     for (const [i, y] of [[0, 34], [1, 40], [2, 46]]) { const x = 78 + ((i * 9 + Math.sin(turn(t) + i) * 3) % 22); F(d, x, y, 5, 2, '#d8a12a'); F(d, x - 2, y - 1, 2, 1, '#d8a12a'); F(d, x - 2, y + 2, 2, 1, '#d8a12a'); F(d, x + 4, y, 1, 1, '#1b2329'); }
     st.light(34, 38, 26, [0.9, 0.55, 0.35], 1); st.light(24, 10, 34, [0.35, 0.22, 0.05], 1); return INSIDE;
   },
-  ia(st, d, t, co) { // comme dans son film (biggear.js) : elle tient la barre, imperturbable, et le vieux capitaine dort dans son fauteuil
+  ia(st, d, t, co) { // comme dans son film (biggear.js) : elle tient la barre, calme, et le vieux capitaine dort dans son fauteuil
     st.env = env({ hour: 6.7, cover: 0.25, wave: 0.6, glow: 0.8 });
     const roll = Math.round(Math.sin(turn(t)) * 0.8), C = '#8af6ff', CE = '#5cf0ff';
     F(d, 36, 32 + roll, 34, 9, '#7a3b2c'); F(d, 36, 32 + roll, 34, 1, '#f2efe6'); F(d, 52, 21 + roll, 2, 12, '#e8e2d2'); F(d, 49, 25 + roll, 8, 1, '#e8e2d2'); // le pont devant, son mât
     F(d, 0, 0, W, 6, '#4a5a66'); F(d, 0, 5, W, 1, '#8b9aa4'); for (const x of [0, 33, 68, 101]) { F(d, x, 6, 3, 36, '#4a5a66'); F(d, x, 6, 1, 36, '#8b9aa4'); }
     F(d, 0, 41, W, 25, '#55646e'); F(d, 0, 41, W, 1, '#9fb0ba'); F(d, 0, 50, W, 16, '#3f4b54'); for (let i = 0; i < 6; i++) F(d, 74 + i * 5, 45, 3, 2, '#ffb347', 1, (i + Math.floor(t * 3)) % 3 ? '#ffa030' : '#5a3a10');
-    // L'écran, impassible (le propriétaire : « it doesnt need to be that happy about everything ») : paupières à mi-hauteur, bouche
-    // droite. Elle surveille la route, jette un œil au dormeur, bat une fois des paupières et revient à son travail.
+    // L'écran et son visage, calme et bienveillant (le propriétaire : « nice, not disney level nice ») : un petit sourire en coin, un
+    // regard au dormeur, un battement de paupières, et retour à la route.
     F(d, 78, 40, 10, 3, '#33404a'); F(d, 64, 11, 38, 29, '#2b363f'); F(d, 65, 12, 36, 27, '#b8c6ce'); F(d, 65, 12, 36, 1, '#eef4f6'); F(d, 67, 14, 32, 23, '#0e3a4c', 1, '#0c3444'); for (let y = 15; y < 37; y += 3) F(d, 67, y, 32, 1, '#134658', 1, '#104050');
-    const aside = t > 0.6 && t < 1.5, shut = t > 1.5 && t < 1.66; for (const x of [73, 87]) { F(d, x - 1, 20, 8, 1, C, 1, CE); if (shut) { F(d, x, 24, 6, 1, C, 1, CE); continue; } F(d, x, 21, 6, 5, C, 1, CE); F(d, x + (aside ? 0 : 2), aside ? 23 : 22, 3, 3, '#0c2838', 1, '#0c2838'); }
-    F(d, 77, 32, 12, 1, C, 1, CE); F(d, 77, 33, 12, 1, '#2f8ea4', 1, '#1f7286');
+    const aside = t > 0.6 && t < 1.45, shut = t > 1.45 && t < 1.62; for (const x of [74, 87]) { if (shut) { F(d, x, 24, 6, 1, C, 1, CE); continue; } F(d, x, 21, 6, 5, C, 1, CE); F(d, x + 1, 26, 4, 1, C, 1, CE); F(d, x + (aside ? 0 : 2), 22, 3, 3, '#0c2838', 1, '#0c2838'); }
+    F(d, 79, 32, 8, 1, C, 1, CE); F(d, 87, 31, 2, 1, C, 1, CE); F(d, 89, 30, 1, 1, C, 1, CE); F(d, 78, 32, 1, 1, '#2f8ea4', 1, '#1f7286');
     // La barre à roue, menée par son bras articulé.
     const a0 = Math.sin(turn(t)) * 0.45, wx = 50, wy = 48; for (let i = 0; i < 8; i++) { const a = a0 + i / 8 * TAU; for (let q = 0; q < 14; q += 0.5) F(d, wx + Math.cos(a) * q, wy + Math.sin(a) * q, q > 11 ? 2 : 1, q > 11 ? 2 : 1, i % 2 ? '#a86c3c' : '#d8945a'); } for (let a = 0; a < TAU; a += 0.05) { F(d, wx + Math.cos(a) * 10, wy + Math.sin(a) * 10, 2, 2, Math.sin(a) < 0 ? '#c47c48' : '#7c4a28'); } disc(d, wx, wy, 2, 2, '#f0c860'); F(d, wx - 2, 61, 5, 5, '#5c3422');
     const ga = a0 - 0.75, gx = wx + Math.cos(ga) * 11, gy = wy + Math.sin(ga) * 11, thick = (x0, y0, x1, y1, w, c, hi) => { for (let q = 0; q < w; q++) L(d, x0, y0 + q, x1, y1 + q, q ? c : hi); };
