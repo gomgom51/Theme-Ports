@@ -47,6 +47,7 @@ export const film = (n) => (n ? (shotB ||= sheet(GW, GH, () => {})) : (shotA ||=
 export const onto = (n, paint) => { const c = film(n), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, GW, GH); const r = paint(g); return [c, r]; };
 // Un dessin tourné de a autour de (px, py) sans couture entre les pixels : peint à plat sur la toile d'appoint, puis tourné d'un bloc.
 export const tilted = (g, a, px, py, paint) => { const [c] = onto(1, paint); g.save(); g.translate(Math.round(px), Math.round(py)); g.rotate(a); g.drawImage(c, -Math.round(px), -Math.round(py)); g.restore(); };
+export const zoom = (g, Z, fx, fy, paint) => { if (Z <= 1.001) return void paint(g); const [c] = onto(0, paint); g.drawImage(c, Math.round(300 - fx * Z), Math.round(168 - fy * Z), Math.round(GW * Z), Math.round(GH * Z)); };
 // D'un plan serré à un plan large (k de 0 à 1) : le serré est un détail du large, au point [px, py], S fois plus petit.
 export function pullBack(g, k, S, closeUp, wideShot) {
   if (k <= 0) { closeUp(g); return; } if (k >= 1) { wideShot(g); return; }

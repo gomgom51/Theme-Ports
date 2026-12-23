@@ -176,10 +176,12 @@ function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), M
 // Une personne de face ou de dos, debout en (x, pieds y), haute de 22 px × s. arms : [gauche, droite], angles depuis le bas
 // (0 le long du corps, 3.1 vers le ciel, > 0 : vers l'extérieur) ; hold : [gauche, droite], ce que tient la main (fonction
 // (g, x, y, s) ou null) ; flat : une seule teinte (ombre chinoise) avec son liseré rim ; sing : 0 à 1, la bouche.
-export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, scarf = null } = {}) {
+export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, kick = null, scarf = null } = {}) {
   x = Math.round(x); y = Math.round(y);
   const P = (px, py, w, h, c) => R(g, x + px * s, y + py * s, w * s, h * s, flat || c), D = dark(coat), Lt = lite(coat, 0.18);
-  P(-3, -8, 3, 8 - (step === 1 ? 1 : 0), legs); P(1, -8, 3, 8 - (step === 2 ? 1 : 0), legs); P(-4, -1, 4, 1, '#14161c'); P(1, -1, 4, 1, '#14161c');
+  const leg = (d) => { const a = kick?.[d]; if (!a) { P(d ? 1 : -3, -8, 3, 8 - (step === d + 1 ? 1 : 0), legs); P(d ? 1 : -4, -1, 4, 1, '#14161c'); return; } // kick : [gauche, droite], la jambe lancée de côté, en radians
+    const e = d ? 1 : -1, hx = x + (d ? 2.5 : -1.5) * s, hy = y - 7.5 * s, fx = hx + e * Math.sin(a) * 6.5 * s, fy = hy + Math.cos(a) * 6.5 * s; limb(g, hx, hy, fx, fy, Math.round(3 * s), flat || legs); R(g, fx - 1.8 * s, fy - 1.8 * s, 3.6 * s, 3.6 * s, flat || '#14161c'); };
+  leg(0); leg(1);
   if (skirt) { P(-4, -10, 8, 5, D); P(-5, -6, 10, 2, D); }
   P(-4, -17, 9, 10, coat); P(-4, -17, 2, 10, side < 0 ? Lt : D); P(3, -17, 2, 10, side < 0 ? D : Lt); P(-4, -8, 9, 1, D);
   if (!back && !scarf) P(0, -17, 1, 9, D); if (scarf) P(-3, -18, 7, 2, scarf);

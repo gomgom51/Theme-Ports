@@ -36,7 +36,7 @@ function woodAt(u, v) { // la couleur du bois au point (u le long du manche, v e
 const violin = (g, x, y, s, a) => { const L = Math.ceil(11 * s), H = Math.round(3 * s); g.drawImage(keep(`violon${s}|${a}`, () => sheet(L * 2, L * 2, (q) => { const c = Math.cos(a), n = Math.sin(a); for (let j = -L; j < L; j++) for (let i = -L; i < L; i++) { const k = woodAt((i * c + j * n) / s, (-i * n + j * c) / s); if (k) R(q, L + i, L + j, 1, 1, k); } })), Math.round(x) - L, Math.round(y) - L); return H; };
 // Le violoneux : bras et violon, posés sur un personnage sans bras (human, arms : [null, null]) ; bow : l'archet, de 0 (poussé) à 1 (tiré).
 const NECK = -0.2, BOW = -0.72; // le manche monte un peu ; l'archet croise les cordes
-function fiddling(g, x, y, s, coat, { bow = 0.5, up = 0, skin = SKINS[0] } = {}) { // up : l'archet brandi, violon en main
+export function fiddling(g, x, y, s, coat, { bow = 0.5, up = 0, skin = SKINS[0] } = {}) { // up : l'archet brandi, violon en main
   const X = (a) => x + a * s, Y = (b) => y + b * s, D = dark(coat, 0.78), L = lite(coat, 0.18), cx = 5.4, cy = -18.2, d = 3 + bow * 7.5, hx = cx - Math.cos(BOW) * d + ((-7 - cx + Math.cos(BOW) * d) * up), hy = cy - Math.sin(BOW) * d + ((-27 - cy + Math.sin(BOW) * d) * up), A = BOW - up * 0.75;
   beam(g, X(4), Y(-15), X(8), Y(-11.5), 3 * s, L); violin(g, X(1.7), Y(-17.3), s * 1.16, NECK); beam(g, X(8), Y(-11.5), X(10.4), Y(-17.6), 2.4 * s, L); R(g, X(9.6), Y(-20.2), 2.2 * s, 2.6 * s, skin); // la main au manche
   const ex = -6.4 + bow * 0.8 - up * 2, ey = -11.6 - (1 - bow) * 1.4 - up * 4; beam(g, X(-2.6), Y(-15.2), X(ex), Y(ey), 3 * s, D); beam(g, X(ex), Y(ey), X(hx), Y(hy), 2.4 * s, D); // le bras de l'archet
