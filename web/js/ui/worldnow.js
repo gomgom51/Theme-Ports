@@ -178,11 +178,11 @@ const known = new Set(); // pastilles déjà montrées (une nouvelle entre avec 
 export function initWorldNow(app) {
   root = document.getElementById('hud-news');
   if (!root) return;
-  tag = h('span.hud-news-tag', { 'aria-hidden': 'true' }, '📰');
+  tag = h('span.hud-news-tag', { 'aria-hidden': 'true' }, ['📰', h('i.news-new', { id: 'news-new', hidden: true })]); // le losange : une nouvelle pas encore lue
   row = h('button.now-row', { type: 'button' }); // un vrai bouton : le clavier (Tab, Entrée) ouvre aussi le journal
   root.replaceChildren(tag, row);
   root.title = 'En ce moment · clic : Le Perroquet bourré';
-  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news'); });
+  root.addEventListener('click', () => { if (app.mode !== 'game') return; if (app.ui.panel?.type === 'news') app.close(); else app.open('news'); });
 }
 
 function chipEl(state, c, enter) {

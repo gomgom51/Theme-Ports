@@ -50,7 +50,7 @@ banners, pirates on the map. Only announcements of deals wait for their corner t
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
 The order of the seas card (owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
 first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it).
-After the choice only its medal (and a rival's that gets close) stays on the rail until the end of the first year.
+After the choice only its medal (and a rival's that gets close) stays on the control panel until the end of the first year. A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
 
 ## The moments (`STEPS` in `ui/guide.js`)
 

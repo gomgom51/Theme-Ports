@@ -135,8 +135,8 @@ export function bands(p, cols, ys, f = (x, y) => y - 0.5) {
     p.set(x, y, cols[k], 0);
   }
 }
-// Tout ce qui est peint jusqu'ici devient du fond : le cerne n'entoure que la suite.
-export const backdrop = (p) => p.m.fill(0);
+// Tout ce qui est peint jusqu'ici devient du fond : le cerne n'entoure que la suite (p.back : ce fond, pour détourer la personne).
+export const backdrop = (p) => { p.m.fill(0); p.back = [...p.c]; };
 // Cerne : chaque pixel du sujet qui touche le fond.
 export function ink(p, col) {
   const out = [];

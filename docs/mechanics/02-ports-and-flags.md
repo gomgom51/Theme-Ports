@@ -20,7 +20,7 @@ Files: `web/js/data/ports.js` (`FLAGS`, `PORTS`, `PORT_IDS`), `web/js/data/sanct
 | `blurb` | text on the home-port picker | UI |
 | `lat`, `lon` | map, storms, piracy/patrol/pollution zones, disasters | routing, events |
 
-The player can search the ports by these fields (« Ports » rail tile, `ui/portsearch.js`, [01](01-architecture.md)):
+The player can search the ports by these fields (« Ports » button of the control panel, `ui/portsearch.js`, [01](01-architecture.md)):
 `exp` / `imp` goods, `repair` (at least), `YARDS`, `size` (at least), `terminals`, a ship's fit (`servesType`), embargo,
 shady, `ice`, strict inspections, `fragile`, and the home perk (`homeKind`); the matching ports light up on the map.
 
