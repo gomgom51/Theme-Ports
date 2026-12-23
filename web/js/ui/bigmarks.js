@@ -15,8 +15,11 @@ const curve = (f, a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => f(a +
 
 const DRAW = {
   // ---------- Corée du Nord : ce qui retient, ce qui soumet ----------
-  coil({ P, O, L, N }) { // le serpent d'eau serre l'ancre : elle ne bougera plus
+  anchor({ P, L, N }) { // la vieille ancre du capitaine, seule
     N('a', 32, 9, 4.6, 4.6, 3); L('a', [[32, 14], [32, 57]], 5); L('a', [[20, 19], [44, 19]], 4.4); L('a', curve((u) => [32 + Math.cos(u) * 21, 37 + Math.sin(u) * 20], 0.12, Math.PI - 0.12), 5); P('a', [[5, 42], [11, 31], [19, 41]]); P('a', [[59, 42], [53, 31], [45, 41]]);
+  },
+  coil({ P, O, L, N }) { // le serpent d'eau serre l'ancre : elle ne bougera plus
+    DRAW.anchor({ P, L, N });
     const back = (y) => L('s', curve((u) => [32 - Math.cos(u) * 9, y + u / Math.PI * 5 - 0.5], 0.2, Math.PI - 0.2), 4), front = (y, w) => { L('k', curve((u) => [32 + Math.cos(u) * 10, y + u / Math.PI * 6], 0, Math.PI), w + 3); L('b', curve((u) => [32 + Math.cos(u) * 10, y + u / Math.PI * 6], 0, Math.PI), w); L('l', curve((u) => [32 + Math.cos(u) * 9, y - 1.4 + u / Math.PI * 6], 0.5, Math.PI - 0.7), 1.4); };
     back(27); back(38); front(23, 7); front(34, 7.4); front(45, 6.4); L('b', curve((u) => [22 - u * 8, 51 + Math.sin(u * 3) * 3], 0, 1.6), 4.4); // la queue
     L('k', [[42, 23], [48, 17], [46, 9], [39, 6]], 10); L('b', [[42, 23], [48, 17], [46, 9]], 7.4); P('k', [[50, 3], [36, -1], [22, 6], [23, 11], [30, 12], [36, 16], [50, 14]]); P('b', [[49, 4], [37, 1], [24, 6], [30, 8.4], [38, 9], [32, 11], [37, 14], [49, 13]]); P('l', [[37, 2.2], [27, 5.6], [36, 5]]); O('k', 38, 5.6, 1.7); P('l', [[27, 7], [30, 8], [28.4, 11.4]]); // la tête, le croc
@@ -60,12 +63,13 @@ const DRAW = {
     SO('k', 27.4, 21.6, 1.3, 1.6); O('k', 32, 23.6, 1.1, 2); SO('k', 19.4, 35, 1.2, 1.2); SO('k', 24, 24, 1.1, 1.1);
   },
 };
-const TONES = {
+const TONES = { anchor: { b: '#b8c2cc', s: '#8c98a4', l: '#ffffff', a: '#b8c2cc' },
   coil: { b: '#3f9468', s: '#1f5a40', l: '#c8f0b0', a: '#b8c2cc' }, goblin: { b: '#c83a2c', s: '#7c1c1c', l: '#ffe2a0', a: '#c8d0d8' }, fist: { b: '#d8a070', s: '#5a6a50', l: '#ffe0b8', a: '#b8c2cc' }, wolf: { b: '#a8b4c4', s: '#5c6a80', l: '#eef4fa', a: '#5fd0ff' }, howl: { b: '#a8b4c4', s: '#5c6a80', l: '#eef4fa', a: '#5fd0ff' },
   dhow: { b: '#8a4a2a', s: '#d8b070', l: '#f8e6b4', a: '#2f9aa8' }, blade: { b: '#f0d8a0', s: '#c09048', l: '#fffbe6', a: '#1f7a86' }, sun: { b: '#d8382a', s: '#8a1c1c', l: '#ffe070', a: '#f2a02c' }, jaguar: { b: '#d8382a', s: '#8a1c1c', l: '#fff0b8', a: '#f2a02c' } };
-const LOOKS = { gold: { b: '#e8b038', s: '#a06a18', l: '#fff2b0', a: '#c88a24', k: '#5a3408' }, silver: { b: '#b4bec8', s: '#6c7884', l: '#ffffff', a: '#8c98a4', k: '#28303c' }, bronze: { b: '#a8743a', s: '#6a4420', l: '#e8c07c', a: '#8a5a2c', k: '#2c1a0c' }, blood: { b: '#c01c28', s: '#7c0f1c', l: '#ff6a62', a: '#a01622', k: '#3a060c' }, tattoo: { b: '#22304a', s: '#22304a', a: '#7890a0' }, paint: { b: '#d8382a', s: '#d8382a', a: '#d8382a' } };
+const LOOKS = { gold: { b: '#e8b038', s: '#a06a18', l: '#fff2b0', a: '#c88a24', k: '#5a3408' }, silver: { b: '#b4bec8', s: '#6c7884', l: '#ffffff', a: '#8c98a4', k: '#28303c' }, bronze: { b: '#a8743a', s: '#6a4420', l: '#e8c07c', a: '#8a5a2c', k: '#2c1a0c' }, blood: { b: '#c01c28', s: '#7c0f1c', l: '#ff6a62', a: '#a01622', k: '#3a060c' }, tattoo: { b: '#22304a', s: '#22304a', a: '#7890a0' }, fresh: { b: '#c84a48', s: '#c84a48', a: '#7890a0' }, paint: { b: '#d8382a', s: '#d8382a', a: '#d8382a' } };
 const paletteOf = (name, look) => { const C = look === 'colour' ? { ...TONES[name], k: '#14101a' } : LOOKS[look] || { b: look, s: look, a: look }; return { ...C, a: look === 'silver' && TONES[name].a === '#5fd0ff' ? '#5fd0ff' : C.a, i: C.k || C.b }; };
 // L'emblème en pixels, n de côté. look : colour, un des LOOKS, ou une couleur d'encre. line : le contour noir.
+export const EMBLEM = { KP: 'coil', RU: 'wolf', IR: 'blade', VE: 'sun' }; // l'emblème de chaque pays
 export const mark = (name, n, look = 'colour', line = look === 'colour' ? 1 : 0) => keep(`mk${name}|${n}|${look}|${line}`, () => {
   const m = line + 1, N = n + m * 2, big = sheet(N * 4, N * 4, (q) => { q.imageSmoothingEnabled = true; q.translate(m * 4, m * 4); q.scale(n / 16, n / 16); DRAW[name](pen(q, paletteOf(name, look))); }), src = big.getContext('2d').getImageData(0, 0, N * 4, N * 4).data;
   return sheet(N, N, (q) => { const out = q.createImageData(N, N), D = out.data, on = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 0; const c = {}; for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) { const i = ((y * 4 + v) * N * 4 + x * 4 + u) * 4; if (src[i + 3] < 128) continue; a++; const k = src[i] >> 2 << 16 | src[i + 1] >> 2 << 8 | src[i + 2] >> 2; (c[k] ||= [0, src[i], src[i + 1], src[i + 2]])[0]++; } if (a < 8) continue; const w = Object.values(c).sort((p, r) => r[0] - p[0])[0], j = (y * N + x) * 4; on[y * N + x] = 1; D[j] = w[1]; D[j + 1] = w[2]; D[j + 2] = w[3]; D[j + 3] = 255; }
@@ -77,5 +81,5 @@ export const stamp = (g, name, x, y, n, look, line) => { const S = mark(name, Ma
 const topsOf = (name, n) => keep(`mk-top${name}|${n}`, () => { const S = mark(name, n, 'bronze', 1), D = S.getContext('2d').getImageData(0, 0, S.width, S.height).data; return Array.from({ length: S.width }, (_, x) => { for (let y = 0; y < S.height; y++) if (D[(y * S.width + x) * 4 + 3]) return y; return -1; }); });
 export function bleed(g, name, x, y, n, k) {
   if (k <= 0) return; const B = mark(name, n, 'blood', 1), T = topsOf(name, n), x0 = Math.round(x - B.width / 2), y0 = Math.round(y - B.height / 2), tip = T.indexOf(Math.min(...T.filter((v) => v >= 0)));
-  for (let i = 0; i < B.width; i++) { const d = Math.abs(i - tip) / (n * 0.62), q = Math.max(0, Math.min(1, k * 1.5 - d)); if (!q || T[i] < 0) continue; const len = Math.round(q * n * (0.12 + ((i >> 2) * 7 % 11) / 11 * 0.5)); g.drawImage(B, i, T[i], 1, len, x0 + i, y0 + T[i], 1, len); }
+  for (let i = 0; i < B.width; i++) { const d = Math.abs(i - tip) / (n * 0.62), q = Math.max(0, Math.min(1, k * 1.5 - d)); if (!q || T[i] < 0 || T[i] > n * 0.64) continue; const len = Math.round(q * n * (0.12 + ((i >> 2) * 7 % 11) / 11 * 0.5)); g.drawImage(B, i, T[i], 1, len, x0 + i, y0 + T[i], 1, len); }
 }
