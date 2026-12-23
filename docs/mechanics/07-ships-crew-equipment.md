@@ -319,7 +319,7 @@ colour and emblem on a band across the house, solar panels on hatches and house 
 on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans, `HOVER`). `artOf(key)`
 derives the `SHIP_ART` entry (cached), so every drawing path takes the key in place of the type id: broker cards and
 the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet thumbnails (`artForShip`), the office
-model, map sprites (`map.js`: legs or skirt under the hull, sails as white blocks, one more house row with the band)
+model, map ships (`shipmesh.js`: the same parts in 3D; side view: legs or skirt under the hull, sails as white blocks, one more house row with the band)
 and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
 
