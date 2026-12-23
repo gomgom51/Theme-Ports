@@ -7,7 +7,7 @@ import { blaze, plume, embers } from './fireart.js';
 // Un navire du monde (à personne de la partie) : coque sans couleur de compagnie, sans emblème.
 const world = (type, color, seed, wear = 0.2) => ({ type, art: type, name: '', wear, dmg: 0, laden: true, color, seed, logo: null });
 // L'éclair : une ligne brisée et ses branches, deux battements.
-function bolt(g, x, y0, y1, seed) { let px = x, py = y0; for (let i = 0; py < y1; i++) { const nx = px + (hash(i, seed) % 25) - 12, ny = py + 8 + hash(i, seed + 1) % 10; for (const d of [-1, 0, 1]) wire(g, px + d, py, nx + d, ny, d ? '#b8c8ff' : '#ffffff'); if (hash(i, seed + 2) % 4 === 0) { let bx = nx, by = ny; for (let j = 0; j < 5; j++) { const cx = bx + (hash(j + i, seed + 3) % 21) - 10, cy = by + 7; wire(g, bx, by, cx, cy, '#a8b8f0'); bx = cx; by = cy; } } px = nx; py = ny; } }
+export function bolt(g, x, y0, y1, seed) { let px = x, py = y0; for (let i = 0; py < y1; i++) { const nx = px + (hash(i, seed) % 25) - 12, ny = py + 8 + hash(i, seed + 1) % 10; for (const d of [-1, 0, 1]) wire(g, px + d, py, nx + d, ny, d ? '#b8c8ff' : '#ffffff'); if (hash(i, seed + 2) % 4 === 0) { let bx = nx, by = ny; for (let j = 0; j < 5; j++) { const cx = bx + (hash(j + i, seed + 3) % 21) - 10, cy = by + 7; wire(g, bx, by, cx, cy, '#a8b8f0'); bx = cx; by = cy; } } px = nx; py = ny; } }
 const strike = (t, times) => { let f = 0; for (const s of times) { const d = t - s; if (d >= 0 && d < 0.45) f = Math.max(f, d < 0.07 || (d > 0.14 && d < 0.22) ? 1 : (0.45 - d) * 1.3); } return Math.min(1, f); };
 
 // ---------- La tempête : le navire gravit des vagues plus hautes que lui ----------

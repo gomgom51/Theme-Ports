@@ -105,6 +105,22 @@ export function pirate(g, x, y, s, i, { grin = false, cap = false, wet: w = fals
   if (!cap) { P(-3, -24.6, 7, 2.6, L.c); P(-3, -24.6, 7, 0.7, lite(L.c, 0.3)); P(3.4, -23.6, 2, 1.2, L.c); P(4.4, -22.6, 1, 2.4, dark(L.c)); } P(-1.6, -17, 4.4, 7, '#f0ece0'); for (let j = 0; j < 3; j++) P(-1.6, -16.4 + j * 2.2, 4.4, 0.9, '#2c4a7a'); P(-2.4, -18.6, 5.8, 1.4, '#2a2220');
   for (const e of [-1.4, 1]) { if (L.patch && e > 0) { P(e - 0.2, -21.8, 2, 1.9, '#14121a'); P(-2, -22, 5.2, 0.5, '#14121a'); } else { P(e, -21.8, 1.7, 1.6, w ? '#e8b98f' : '#ffffff'); P(e + 0.5, -21.4, 0.8, 1, '#14161c'); } } if (grin) { P(-1.2, -19.6, 3.6, 1.2, '#ffffff'); P(0.6, -19.6, 0.9, 1.2, '#ffc830'); }
 }
+// L'ombre du capitaine, au mur, à qui il pousse des cornes (horns, de 0 à 1) : yeux et sourire de braise, les griffes levées ; elle
+// rit (ha : la bouche ouverte). (x, y) : ses pieds, s : son unité ; body : le corps lui-même (false : les yeux et le sourire seuls).
+export function horned(g, x, y, s, { horns = 1, ha = 0, body = true, c = '#160e1c', eg = '#ff5a3c' } = {}) {
+  const P = (a, b, w, h) => R(g, x + a * s, y + b * s, w * s, h * s, c);
+  if (body) {
+    P(-5, -18, 11, 18); P(-6, -17, 13, 17); P(-2, -23.6, 5, 7); P(-3, -27, 7, 3.6); P(-3.4, -23.8, 7.8, 1);
+    if (horns > 0.05) for (const e of [-1, 1]) {
+      for (let j = 0; j < 12 * horns; j++) { const w = (1.7 - j * 0.12) * s; R(g, x + 0.5 * s + e * (3.2 + Math.sin(j / 11 * 2) * 1.8) * s - w / 2, y - (26.4 + j * 0.42) * s, w, 0.5 * s, c); }
+      beam(g, x + (0.5 + e * 6) * s, y - 16 * s, x + (0.5 + e * 9.5) * s, y - (19 + ha) * s, 3 * s, c);
+      for (let k = 0; k < 4; k++) beam(g, x + (0.5 + e * 9.5) * s, y - (19 + ha) * s, x + (0.5 + e * (9 + k * 1.1)) * s, y - (23.4 - k * 0.9 + ha) * s, 0.7 * s, c);
+    }
+  }
+  if (horns <= 0.05) return;
+  for (const e of [-1, 1]) for (let j = 0; j < 1.5 * s; j++) R(g, x + (0.5 + e * 1.4) * s - (e > 0 ? j * 0.7 : 1.5 * s - j * 0.7) * 0.9 + (e > 0 ? 0.4 * s : 0), y - 22 * s + j * 0.5, 1.2 * s * (j / (1.5 * s)), 1, eg);
+  for (let i = 0; i < 9; i++) { const X = -2 + i * 0.58, D = Math.sin(i / 8 * Math.PI) * 1.1, h = (0.8 + ha * 1.4) * s; R(g, x + X * s, y - (20.4 - D) * s, 0.59 * s, h, eg); if (i) R(g, x + X * s, y - (20.4 - D) * s, 2, h, '#8a2418'); }
+}
 export const topHat = (g, x, y, s) => { R(g, x - 4 * s, y - 24 * s, 9 * s, 1.4 * s, '#1a1a22'); R(g, x - 2.6 * s, y - 31 * s, 6 * s, 7.4 * s, '#1a1a22'); R(g, x - 2.6 * s, y - 26 * s, 6 * s, 1.2 * s, '#8a2c34'); R(g, x - 2.6 * s, y - 31 * s, s, 7 * s, '#4a4a58'); };
 // Les passagers : les mêmes gens au débarquement (bigdark.js) et au journal télévisé (bignews.js).
 export const FOLK = [{ k: 3, coat: '#7a5a3a', hat: 'beanie', hatC: '#4c3a4c' }, { k: 1, coat: '#8a4a4a', hat: 'bare', scarf: '#d8a84c' }, { k: 4, coat: '#4a6a6a', hat: 'cap', hatC: '#5a4a3a' }, { k: 5, coat: '#6a5a7a', hat: 'bare' }, { k: 0, coat: '#5a6a4a', hat: 'beanie', hatC: '#8a5a3a' }, { k: 1, coat: '#8a6a4a', hat: 'bare', scarf: '#6a8aa0' }];
