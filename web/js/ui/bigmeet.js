@@ -8,7 +8,7 @@ import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
 
 const ME = { bar: 1.9, nod: 3.3, turn: 4, zoom: 4.3, close: 6.3, flare: 7, card: 9, hall: 10.6, lamps: 11.7, step: 13, end: 15.6 };
-const HOOD = ['#2c3833', '#1d2623', '#121816'], EMBER = '#ff8a3a';
+export const HOOD = ['#2c3833', '#1d2623', '#121816'], EMBER = '#ff8a3a';
 
 // ---------- Le bar ----------
 function barRoom(g, t, f, door, hush) { // hush : le barman a compris qui vous cherchez
@@ -91,7 +91,7 @@ export const paintBigContacts = bigFilm((g, t, o) => { // o.variant.flag : le pa
 
 // ---------- La proposition discrète : le réverbère clignote, et il est là. Un colis à passer : le capitaine le regarde, puis vous regarde ----------
 const OF = { stop: 1.6, off: 1.75, on: 2.5, turn: 2.85, zoom: 3.3, close: 4.1, flare: 4.7, box: 5.7, side: 6.9, us: 8.3, end: 10 };
-const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur les yeux, la pipe ; hold : le colis au bout du bras, ou ce qu'il tient
+export const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur les yeux, la pipe ; hold : le colis au bout du bras, ou ce qu'il tient
   const P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c); oval(g, x + 2, y + 2, 8 * s, 1.4 * s, '#14141c');
   for (let j = 0; j < 16 * s; j++) { const w = (5.2 + j / s * 0.14) * s; R(g, x - w, y - 17 * s + j, w * 2, 1, HOOD[1]); R(g, x - w, y - 17 * s + j, 2.4 * s, 1, HOOD[2]); if (lit) R(g, x + w - 1.6 * s, y - 17 * s + j, 1.6 * s, 1, HOOD[0]); } for (let i = 0; i < 5; i++) P(-4.4 + i * 2.1, -12 + (i % 2) * 2, 0.4, 10.6 - (i % 2) * 2, HOOD[2]); P(-2.6, -1.2, 2.4, 1.2, '#0c0a0a'); P(0.6, -1.2, 2.4, 1.2, '#0c0a0a');
   P(-4, -25, 9, 9, HOOD[1]); P(-3, -26.4, 7, 2, HOOD[1]); P(-1.4, -27.6, 4, 1.6, HOOD[1]); if (lit) { P(3.8, -25, 1.2, 9, HOOD[0]); P(2.8, -26.4, 1.2, 1.4, HOOD[0]); } P(-2.8, -24, 6, 7.4, '#040305'); P(-2.2, -19.4, 4, 2.6, '#3a2a20'); P(-1.8, -21.6, 1.4, 0.7, '#c8b48c'); P(0.8, -21.6, 1.4, 0.7, '#e8eef0');
