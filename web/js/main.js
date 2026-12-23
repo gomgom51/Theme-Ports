@@ -912,10 +912,10 @@ function handleNotes(notes) {
     }
     // Une étoile gagnée ou perdue auprès d'un gang (sim/mafia.js) : la scène du pays (SCENES.gangLevel), sinon un mot.
     if (n.kind === 'gangLevel') {
-      const cid = n.company, up = n.to > n.from;
-      app.audio.play(up ? 'cash' : 'bell');
+      const cid = n.company, up = n.to > n.from, variant = `${n.flag}-${up ? n.to : `down-${n.from}`}`;
+      if (!(scenes && app.audio.sceneSong('gangLevel', variant))) app.audio.play(up ? 'cash' : 'bell'); // la quatrième étoile a sa chanson : pas de caisse par-dessus
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
-      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}` }));
+      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant }));
       else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
       continue;
     }
