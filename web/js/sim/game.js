@@ -416,11 +416,12 @@ function portHour(state, ctx, rng, ship, notes) {
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
     if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
-      const r = act.runPlan(state, ctx, ship);
+      const { to, speed } = ship.plan, r = act.runPlan(state, ctx, ship);
       if (!r.ok) {
         const n0 = notes.length;
         note(state, notes, 'idle', ship, `Le ${ship.name} n'a pas pu appareiller : ${r.msg}`);
-        if (notes.length > n0 && r.why === 'carburant-fonds') notes[n0].noFuelCash = true; // le son de la tasse vide
+        // Pas de quoi payer le plein : le son de la tasse vide, et l'allure à laquelle il peut partir quand même (bouton du message).
+        if (notes.length > n0 && r.why === 'carburant-fonds') Object.assign(notes[n0], { noFuelCash: true, to, slow: act.topSpeed(state, ctx, ship, to, speed, true) });
       }
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
@@ -548,8 +549,8 @@ function sailHour(state, ctx, rng, ship, notes) {
     if (ship.cargo && rng.chance(0.25 + (wx.force - 9) * 0.12 + (100 - ship.condition) / 300)) {
       const d0 = ship.cargo.damage || 0, hit = rng.range(0.03, 0.08 + (wx.force - 9) * 0.06);
       ship.cargo.damage = Math.min(0.9, d0 + hit * (1 - d0));
-      lost = ship.cargo.hold === 'conteneurs' ? ` Des conteneurs sont passés par-dessus bord (${Math.round(hit * 100)} % de la cargaison).`
-        : ` Une partie de la cargaison est avariée (${Math.round(hit * 100)} %).`;
+      lost = ship.cargo.hold === 'conteneurs' ? `. Des conteneurs sont passés par-dessus bord (${pctOf(hit)} de la cargaison)`
+        : `. Une partie de la cargaison est avariée (${pctOf(hit)})`; // le point final est mis par la phrase qui suit
       const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
       st.incidents.tempete = (st.incidents.tempete || 0) + 1;
     }
@@ -905,7 +906,7 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
-    if (!forgiven) changeTrust(company, -(2 + penalty * 10), 'retards');
+    if (!forgiven) changeTrust(company, -eco.lateTrust(penalty), 'retards');
     shipLog(state, ship, `Livraison en retard à ${portName(c.to)} : ${money(pay)} (pénalité ${Math.round(penalty * 100)} %)`);
   } else {
     onTimeTrust(state, company); // un pas vers la cible : fiabilité face aux concurrents

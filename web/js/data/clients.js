@@ -2,7 +2,7 @@
 // une grande entreprise réelle sans reprendre son nom (seulement des chargeurs fiables : pas de
 // mauvais payeur qui rappellerait une vraie marque).
 //  reliability : fiabilité de 0 à 100 (fixe), affichée en étoiles
-//  style : ponctuel (paie rubis sur l'ongle), lent (paie souvent en retard),
+//  style : ponctuel (paie d'habitude à l'heure), lent (paie souvent en retard),
 //          pinailleur (conteste volontiers la facture), fragile (finances précaires)
 //  image : soigne son image ; paie selon la vertu du transporteur (sim/clients.js, IMAGE_PAY)
 export const CLIENTS = {
@@ -39,7 +39,7 @@ export const CLIENTS = {
 };
 
 export const STYLE_LABEL = {
-  ponctuel: 'paie rubis sur l\'ongle',
+  ponctuel: 'paie d\'habitude à l\'heure',
   lent: 'paie souvent en retard',
   pinailleur: 'conteste volontiers les factures',
   fragile: 'finances fragiles',
@@ -47,7 +47,7 @@ export const STYLE_LABEL = {
 
 // Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship.js).
 export const STYLE_SAY = {
-  ponctuel: (n) => `${n} paie rubis sur l'ongle`,
+  ponctuel: (n) => `${n} paie d'habitude à l'heure`, // d'habitude : lui aussi peut payer en retard (essai du 2026-12-22)
   lent: (n) => `${n} paie souvent en retard`,
   pinailleur: (n) => `${n} conteste volontiers les factures`,
   fragile: (n) => `${n} a des finances fragiles`,

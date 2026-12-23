@@ -4,12 +4,16 @@
 // Proposée à l'écran « Nouvelle partie » (« Première partie ? »), arrêtée ou reprise dans le menu ☰ (« Tout montrer »),
 // l'avancement est gardé dans la partie. Elle ne touche jamais au temps et ne passe jamais devant une fenêtre ou une scène.
 // Remplace les bulles de la visite guidée (2026-12-12 à 2026-12-22).
+
+import { VICTORY_INFO } from '../sim/victory.js';
 import { shipsOf, hasCargo, portName } from '../sim/core.js';
-import { toast, money, date } from './dom.js';
+import { listingOpen, repairQuote, repair } from '../sim/actions.js';
+import { toast, money, pct, date } from './dom.js';
 import { KEYS, read, write } from './storage.js';
 import { guideFace } from './advisors.js';
-import { firstGame, newGuide, stepGates, isOpen } from './firstgame.js';
+import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
+import { nearestYard } from './panel-ship.js';
 
 // « Oui » d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
@@ -17,6 +21,7 @@ const remember = () => write(KEYS.guideDone, '1');
 
 const DAY = 24;
 const GAP = 3 * DAY; // jours de jeu entre deux cartes qui expliquent (celles à « Compris ») : jamais deux d'affilée
+const WORN = 75, REPAIR_SHARE = 0.6; // état sous lequel on conseille le chantier ; part de la caisse qu'une remise en état peut prendre
 const $ = (sel) => document.querySelector(sel);
 // L'élément, s'il est réellement visible : dans l'écran, et dans la zone visible de ce qui le fait défiler.
 function shown(el) {
@@ -47,25 +52,55 @@ const company = (app) => app.state.companies[app.ui.activeCompany];
 const panelIs = (app, type, id) => app.ui.panel?.type === type && (id === undefined || app.ui.panel.id === id);
 const shipTab = () => $('#panel .tabs .tab.active')?.dataset.tab || null;
 const idleShip = (app) => mine(app).find((s) => s.status === 'port' && !s.busyWhat && !s.plan && !hasCargo(s) && !s.pendingDelivery && !s.seized);
-const worn = (s) => s.status === 'port' && !s.busyWhat && !s.plan && s.condition < 75;
+const worn = (s) => s.status === 'port' && !s.busyWhat && !s.plan && s.condition < WORN;
+// Ce que le chantier de ce port ferait pour ce navire (devis complet), ou null : pas de chantier, ou rien qu'il sache réparer.
+const yardWork = (app, s) => { const q = repairQuote(app.state, s, 100); return q?.jobs.length ? q : null; };
+// Un navire usé dans un port à chantier d'abord : c'est là que le conseil sert (choix du propriétaire, 2026-12-22).
+const wornShip = (app) => { const ls = mine(app).filter(worn); return ls.find((s) => yardWork(app, s)) || ls[0]; };
+// Le premier navire, à remettre en état là où il est acheté, si le devis laisse de quoi naviguer.
+function firstRepair(app) {
+  const s = idleShip(app), q = s && worn(s) ? yardWork(app, s) : null;
+  return q && q.cost <= REPAIR_SHARE * company(app).cash ? { s, q } : null;
+}
+// Un bouton, tout réparer, si le devis laisse de quoi naviguer ; sinon la page du chantier, pour choisir les avaries.
+const repairButtons = (app, s, q) => {
+  const see = (kind) => ({ label: 'Voir les réparations', kind, on: () => openShip(app, s, 'chantier') });
+  if (q.cost > REPAIR_SHARE * company(app).cash) return [see('primary')];
+  return [{ label: `Réparer · ${money(q.cost)}`, kind: 'primary', on: () => app.act(() => repair(app.state, s.id, 100), { sound: 'pay' }) }, see('link')];
+};
+const yardDays = (q) => Math.max(1, Math.ceil(q.hours / DAY));
+// Ce qu'un deuxième navire demande : de quoi en acheter un et garder un tiers de son prix pour naviguer.
+const secondShip = (app) => {
+  const { state } = app, prices = state.used.filter((l) => listingOpen(state, l, app.ui.activeCompany)).map((l) => l.price);
+  return mine(app).length === 1 && company(app).cash > Math.min(...prices) * 1.3;
+};
 const ordered = (app) => app.state.orders.some((o) => o.owner === app.ui.activeCompany);
 const openShip = (app, ship, tab = 'contrats') => { app.open('ship', ship.id, tab); app.focusShip(ship.id); };
 const advisedCard = () => $('#panel .card.contract.advised');
 const contractOf = (app, el) => app.state.contracts.find((c) => String(c.id) === el?.dataset.contract);
 
-// Le contrat que Petruța montre, ou le départ à vide quand le port n'a rien pour ce navire. first : la toute première fois.
+// Le contrat que Petruța montre, ou les deux façons d'en trouver un autre quand le port n'a rien de bon pour ce navire. Elle ne
+// montre jamais du doigt un contrat qui avertit (.wary : embargo, retard, perte ; choix du propriétaire, 2026-12-22). first :
+// la toute première fois.
+const GOOD = '.card.contract:not(.wary) [data-guide="accept"]';
 function cargoCard(app, ship, first) {
   if (!panelIs(app, 'ship', ship.id)) return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', text: `Le ${ship.name} est à quai, sans cargaison. Ouvrez-le pour lui en trouver une.`, el: rail('fleet'), buttons: [{ label: 'Ouvrir le navire', kind: 'primary', on: () => openShip(app, ship) }] };
   const tab = shipTab();
   if (tab === 'contrats') {
     const el = advisedCard(), c = contractOf(app, el);
-    app.form.noCargoHere = !el && !$('#panel [data-guide="accept"]');
+    const slow = el || $(`#panel ${GOOD}`) ? null : $('#panel [data-guide="slow"]'), slowed = contractOf(app, slow?.closest('.card.contract'));
+    app.form.noCargoHere = !el && !slowed && !$(`#panel ${GOOD}`);
     if (el && c) {
       return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', el: inPanel('.card.contract.advised [data-guide="accept"]') || el,
         text: first ? `Prenez ces marchandises pour ${portName(c.to)}. Le navire charge, part et décharge tout seul.` : `Le jeu s'est arrêté pour vous. Ces marchandises pour ${portName(c.to)} lui laissent le temps d'arriver à l'heure : c'est ce qui compte le plus.` };
     }
-    if (!app.form.noCargoHere) return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', text: 'Choisissez une cargaison : le prix, ce qu\'il vous reste, et les raisons de la prendre ou non sont sur chaque carte.', el: inPanel('[data-guide="accept"]') };
-    return { title: 'Rien pour lui ici', text: 'Aucune cargaison ne convient à ce navire dans ce port. Partez à vide vers un port qui en a, tout près.', el: inPanel('.tabs [data-tab="depart"]'), buttons: [{ label: 'Choisir un port', kind: 'primary', on: () => app.openTab('depart') }] };
+    // À sa vitesse, trop loin pour ses soutes ; plus lentement, une bonne affaire : le bouton de la carte règle l'allure.
+    if (slowed) return { title: 'Trop vite pour aller si loin', text: `Un navire brûle bien plus de carburant quand il va vite. En ralentissant, le ${ship.name} atteint ${portName(slowed.to)} à temps, et l'affaire est bonne.`, el: inPanel('[data-guide="slow"]') };
+    if (!app.form.noCargoHere) return { title: first ? 'Un navire vide ne gagne rien' : 'Il attend vos ordres', text: 'Choisissez une cargaison : le prix, ce qu\'il vous reste, et les raisons de la prendre ou non sont sur chaque carte.', el: inPanel(GOOD) };
+    const go = [{ label: 'Choisir un port', kind: 'primary', on: () => app.openTab('depart') }], call = $('#panel [data-guide="prospect"]');
+    const why = $('#panel [data-guide="accept"]') ? 'Les cargaisons de ce port sont risquées, ou vous feraient perdre de l\'argent.' : 'Aucune cargaison ne convient à ce navire dans ce port.';
+    return { title: 'Rien de bon ici', text: why, more: call ? 'Démarchez les chargeurs 📞 : un jour ou deux à quai, et peut-être un contrat. Ou partez à vide vers un port tout près.' : 'Partez à vide vers un port qui en a, tout près.',
+      el: (call && inPanel('[data-guide="prospect"]')) || inPanel('.tabs [data-tab="depart"]'), buttons: go };
   }
   if (tab === 'depart') {
     if (!app.form.noCargoHere) return null;
@@ -94,6 +129,16 @@ const STEPS = [
     when: (app) => mine(app).length === 0 && !ordered(app),
     show: (app) => ({ title: 'On repart', text: `Plus de navire, mais il vous reste ${money(company(app).cash)}. Un petit navire suffit pour recommencer à gagner de l'argent.`, el: panelIs(app, 'broker') ? inPanel('.card.advised [data-guide="buy"]:not(:disabled)') : rail('broker'),
       buttons: panelIs(app, 'broker') ? [] : [{ label: 'Voir les navires', kind: 'primary', on: () => app.open('broker') }] }),
+  },
+  {
+    // La remise en état du premier navire, là où il est acheté : après, le prochain chantier est peut-être loin.
+    id: 'remise', ok: 'Plus tard',
+    when: (app) => company(app).delivered === 0 && !!firstRepair(app),
+    done: (app) => company(app).delivered > 0 || mine(app).some((s) => s.cargo || s.status === 'sea' || s.busyWhat === 'réparation'),
+    show: (app) => {
+      const { s, q } = firstRepair(app);
+      return { title: 'D\'abord, le chantier', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} a un chantier 🔧, et tous les ports n'en ont pas. Après ≈ ${yardDays(q)} j de travaux, il tombera moins souvent en panne.`, buttons: repairButtons(app, s, q) };
+    },
   },
   {
     id: 'contrat',
@@ -132,13 +177,16 @@ const STEPS = [
     show: (app) => cargoCard(app, idleShip(app), false),
   },
   {
-    // L'escale : quand il y a vraiment quelque chose à réparer. Le plein se fait seul au départ.
+    // L'escale : quand il y a vraiment quelque chose à réparer. Le plein se fait seul au départ. Sans chantier ici, le plus
+    // proche, et comment y aller.
     id: 'escale', ok: true, info: true,
-    when: (app) => company(app).delivered > 1 && mine(app).some(worn),
+    when: (app) => company(app).delivered > 1 && !!wornShip(app),
     show: (app) => {
-      const s = mine(app).find(worn);
-      return { title: 'Avant de repartir', text: `Le ${s.name} a besoin de réparations 🔧. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`, el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null,
-        buttons: panelIs(app, 'ship', s.id) ? [] : [{ label: 'Voir le navire', on: () => openShip(app, s, 'chantier') }] };
+      const s = wornShip(app), q = yardWork(app, s), near = q ? null : nearestYard(app, s);
+      if (q) return { title: 'Avant de repartir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} a un chantier 🔧 : ≈ ${yardDays(q)} j de travaux. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`,
+        el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null, buttons: repairButtons(app, s, q) };
+      return near && { title: 'Un chantier à prévoir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} ne peut pas le réparer 🔧. Le chantier le plus proche : ${portName(near.id)}, ≈ ${near.days} j de mer. Cherchez-lui une cargaison par là, ou allez-y à vide.`,
+        buttons: [{ label: `Cap sur ${portName(near.id)}`, on: () => { app.form.dest[s.id] = near.id; openShip(app, s, 'depart'); } }] };
     },
   },
   {
@@ -150,14 +198,31 @@ const STEPS = [
   {
     id: 'vertu', ok: true, info: true,
     when: (app) => isOpen(app, 'virtue') && !!shown($('#hud-virtue')),
-    show: () => ({ title: 'Votre nom, dans la presse', text: '💚 La vertu dit si votre nom est propre : céréales et aide d\'urgence la font monter, pétrole et affaires douteuses la font baisser. Certains chargeurs paient mieux un nom propre.', el: shown($('#hud-virtue')) }),
+    show: () => ({ title: 'Votre nom, dans la presse', text: '💚 La vertu dit si votre nom est propre : céréales et aide d\'urgence la font monter, pétrole et affaires douteuses la font baisser. Certains chargeurs paient mieux un nom propre.', more: `Avec la confiance 🤝, elle mène à une des victoires : « ${VICTORY_INFO.reputation.name} ».`, el: shown($('#hud-virtue')) }),
+  },
+  {
+    // Le deuxième navire, une fois le but choisi : une seule question à la fois.
+    id: 'second', ok: true, info: true,
+    when: (app) => !!company(app).advisor?.picked && secondShip(app),
+    done: (app) => mine(app).length > 1,
+    show: (app) => ({ title: 'Un deuxième navire', text: `Il vous reste ${money(company(app).cash)}. Un deuxième navire rapporterait à son tour.`, el: panelIs(app, 'broker') ? null : rail('broker'),
+      buttons: panelIs(app, 'broker') ? [] : [{ label: 'Voir les navires', kind: 'primary', on: () => app.open('broker') }] }),
+  },
+  {
+    id: 'rivaux', ok: true, info: true,
+    when: (app) => isOpen(app, 'rivals') && !!shown($('#standings')),
+    show: () => ({ title: 'Vous n\'êtes pas seul', text: 'En bas à gauche, le classement : ce que vaut chaque compagnie, navires compris. Vos concurrents livrent, achètent et grandissent comme vous.', el: shown($('#standings')) }),
   },
   {
     id: 'commerce', ok: true, info: true,
     when: (app) => isOpen(app, 'trade') && !!rail('markets'),
-    show: (app) => ({ title: 'La compagnie grandit', el: rail('markets'),
-      text: mine(app).length > 1 ? 'Avec deux navires, vous pouvez choisir. 📈 Marchés dit où chaque marchandise se vend cher. À gauche, les opportunités : des affaires à saisir avant les autres.'
-        : 'Il est temps de voir plus grand. 📈 Marchés dit où chaque marchandise se vend cher. À gauche, les opportunités : des affaires à saisir avant les autres.' }),
+    show: () => ({ title: 'Acheter pour revendre', el: rail('markets'),
+      text: '📈 Marchés dit où chaque marchandise se vend cher. À quai, l\'onglet Négoce d\'un navire vide l\'achète pour vous : tout le bénéfice est à vous, et la perte aussi si le prix baisse en route. Un contrat reste plus sûr.' }),
+  },
+  {
+    id: 'affaires', ok: true, info: true,
+    when: (app) => isOpen(app, 'opps') && !!shown($('#opps .opp')),
+    show: () => ({ title: 'Une affaire à saisir', text: 'À gauche, les opportunités : une ville qui manque de tout, un lot soldé, un navire aux enchères. Chacune a une date, et vos concurrents la voient aussi. Survolez la carte pour le détail.', el: shown($('#opps .opp')) }),
   },
   {
     id: 'monde', ok: true, info: true,
@@ -166,7 +231,7 @@ const STEPS = [
   },
   {
     id: 'fin', ok: true, last: true,
-    when: (app) => isOpen(app, 'victory') && !!company(app).advisor?.picked,
+    when: (app) => guideOver(app.state) && !!company(app).advisor?.picked,
     show: () => ({ title: 'Bon vent !', text: 'Tout l\'écran est ouvert. Votre conseiller vous dira la suite, une étape à la fois. L\'aide complète est dans le menu ☰.', el: shown($('#hud-menu')) }),
   },
 ];
@@ -211,8 +276,8 @@ export function guideTick(app) {
   if (!pick) { if (current) hide(); return; }
   current = pick;
   const buttons = [...(view.buttons || [])];
-  if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : 'Compris', kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
-  showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(company(app).advisor?.picked ? company(app).advisor.id : 'petruta'), title: view.title, body: view.text, buttons });
+  if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : pick.ok === true ? 'Compris' : pick.ok, kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
+  showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(company(app).advisor?.picked ? company(app).advisor.id : 'petruta'), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
   ring(view.el);
 }
 

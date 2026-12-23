@@ -30,7 +30,8 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   flag is not enforcing), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
   contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
-  side by side, then the virtue at stake (never said before).
+  side by side, then the virtue at stake (never said before). For goods you buy yourself, it comes before the purchase, for the
+  port aimed at ([06](06-trade-tenders-finance.md)).
 - Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
   papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
   courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red

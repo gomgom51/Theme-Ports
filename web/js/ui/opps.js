@@ -37,6 +37,8 @@ import { JOB_ICON, jobTitle, jobMore, jobReasons, jobDetails } from './seajobs.j
 import { animationsOn } from './motion.js';
 import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
+import { firstGame, isOpen } from './firstgame.js';
+import { guideBottom } from './calm.js';
 
 const D = 24;
 
@@ -521,24 +523,29 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
+const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 export function renderOpps(app) {
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
   if (app.mode !== 'game' || !state) { root.hidden = true; lastKey = ''; return; }
-  const cid = app.ui.activeCompany;
-  const list = opportunities(state, app.ctx, cid);
+  const cid = app.ui.activeCompany, G = firstGame(app);
+  let list = opportunities(state, app.ctx, cid);
+  // Première partie guidée (choix du propriétaire, 2026-12-22) : seulement ce que le joueur peut saisir, les 🔒 attendent la
+  // fin de la visite ; la première ouvre la colonne (ui/firstgame.js, porte « opps »).
+  if (G) { list = list.filter((o) => !CARDS[o.kind](app, o).shut); G.oppsReach = list.length > 0; }
   // Mémorise les cartes montrées (un appel d'offres ou un lot déjà vu reste affiché jusqu'au bout).
   const co = state.companies[cid];
-  for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
+  if (isOpen(app, 'opps')) for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
   // Toute la hauteur entre la barre du haut (qui porte « En ce moment ») et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
   root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;
   const hudEl = document.getElementById('hud');
   const hud = hudEl ? localRect(hudEl) : null;
-  root.style.top = `${hud && hud.height ? Math.round(hud.bottom + 8) : 70}px`;
+  const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut
+  root.style.top = `${above != null ? Math.round(above + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
   const collapsed = readFlag(KEYS.oppsCollapsed, false);
   const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
@@ -549,7 +556,6 @@ export function renderOpps(app) {
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
     // À votre portée, puis hors de portée (grisées, 🔒 et la raison), puis terminées.

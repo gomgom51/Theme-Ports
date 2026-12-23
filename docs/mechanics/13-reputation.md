@@ -48,7 +48,7 @@ AI conqueror prey choice.
 | Event | Δ trust | Where |
 |---|---|---|
 | On-time contract delivery | 0.025 × (target − trust): up toward the target, or down to it ("retour vers votre cible") | trust.onTimeTrust, from game.deliverContract |
-| Late delivery | −(2 + 10 × penalty) | game.deliverContract |
+| Late delivery | −(2 + 10 × penalty) (`lateTrust` in `sim/economy.js`, said on the contract card) | game.deliverContract |
 | Damaged cargo delivered | −8 × damage | game.deliverContract |
 | First call at a port | +0.5 × (1 − trust/110) | game.arrive |
 | City tender served | +1.5 (dégressive), × 0.4 per earlier delivery of the company to that tender | trade.deliverTender (`tenderBonusShare`) |

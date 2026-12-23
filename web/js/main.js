@@ -1418,9 +1418,11 @@ function handleNotes(notes) {
     toast(prefix + n.text, {
       kind,
       timeout: PAUSE_KINDS.has(n.kind) ? 12000 : 7000,
-      action: n.shipId && shipById(app.state, n.shipId) ? 'Voir' : null,
+      action: !n.shipId || !shipById(app.state, n.shipId) ? null : n.slow ? `Ralentir à ${num1(n.slow)} nœuds` : 'Voir',
       onAction: () => {
         if (n.company != null && n.company !== app.ui.activeCompany) switchCompany(n.company);
+        // Départ annulé faute d'argent pour le carburant : il part plus lentement, avec ce qu'il a (sim/game.js, note slow).
+        if (n.slow) app.act(() => act.depart(app.state, ctx, n.shipId, n.to, n.slow));
         app.open('ship', n.shipId);
         app.focusShip(n.shipId);
       },

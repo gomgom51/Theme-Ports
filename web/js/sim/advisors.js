@@ -1072,7 +1072,7 @@ export function advisorsDaily(state, notes) {
   const first = dateOf(state.t).getUTCDate() === 1;
   for (const c of state.companies) {
     const A = c.advisor;
-    // Première partie (ui/firstgame.js) : le choix du conseiller attend le sixième mois ; Petruța conseille dès la première
+    // Première partie (ui/firstgame.js) : le choix du conseiller attend la fin du premier mois ; Petruța conseille dès la première
     // livraison. Sa première étape (livrer à l'heure) est déjà dite par la fenêtre d'encaissement : ouverte sans parole.
     const early = !!A && !A.picked && !!state.guide?.on && c.delivered > 0;
     if (!c.human || c.bankrupt || !A || !(A.picked || early)) continue;

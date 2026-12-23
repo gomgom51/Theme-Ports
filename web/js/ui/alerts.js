@@ -268,7 +268,7 @@ export function computeAlerts(state, ctx, companyId) {
         add('watch', '🔧', `Le ${ship.name} : « ${defectName(soon[0])} » devient grave dans ${left} j si elle n'est pas réparée.`, go, [ship.name, `avarie grave dans ${left} j`]);
       }
       const knots = lostKnots(ship);
-      if (knots >= 1) add('watch', '⏳', `Le ${ship.name} perd ${numMax1(knots)} nœuds (avaries des machines) : ses voyages sont plus longs.`, go, [ship.name, `−${numMax1(knots)} nœuds`]);
+      if (knots >= 1) add('watch', '⏳', `Le ${ship.name} perd ${numMax1(knots)} nœuds (avaries des machines) : ses voyages sont plus longs.`, ship.status === 'port' ? { ship: ship.id, tab: 'chantier' } : go, [ship.name, `lent de ${numMax1(knots)} nœuds : moteurs usés`]);
     }
     if (ship.status === 'sea' && ship.voyage) {
       const v = ship.voyage;

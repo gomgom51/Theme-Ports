@@ -6,7 +6,8 @@ import { GOODS } from '../data/goods.js';
 import { dateOf } from '../sim/util.js';
 import { shipYear } from '../sim/periods.js';
 import { defectName } from '../sim/defects.js';
-import { h, money, pctOf, date } from './dom.js';
+import { roadPct } from '../sim/victory.js';
+import { h, money, pct, pctOf, date } from './dom.js';
 import { pathName } from './advisors.js';
 import { openLogbook } from './logbook.js';
 
@@ -40,13 +41,14 @@ export function factRow(f, span = 'month') {
   if (f.k === 'place') return letterRow(f.was != null && f.now > f.was ? '📉' : '📈', placed(f.now, f.was), null, f.was != null && f.was !== f.now ? `${f.was} → ${f.now}` : `${f.now} / ${f.of}`, f.was == null ? '' : tone(f.was - f.now), 'Selon la valeur de chaque compagnie.');
   if (f.k === 'due' && span === 'office') return letterRow('💰', 'Livré, pas encore encaissé', 'compté le mois suivant', `+${money(f.amount)}`, 'pos');
   if (f.k === 'due') return letterRow('💰', 'Paiements à encaisser', 'dans Flotte', `+${money(f.amount)}`, 'pos', 'Livré, mais pas encore encaissé : le résultat du mois ne le compte pas.');
+  if (f.k === 'owed') return letterRow('⏳', 'Facture encore à venir', `le client paie vers le ${date(f.due, true)}`, `+${money(f.amount)}`, 'pos', 'Livré, mais le client paie plus tard : le résultat ne le compte pas encore.');
   if (f.k === 'bought') return letterRow('📦', 'Vous avez acheté plus que vendu', 'pas une perte : l\'argent revient à la vente', `−${money(f.amount)}`, '', 'Marchandises achetées et pas encore vendues, dans vos cales ou à l\'entrepôt, à leur prix d\'achat.');
   if (f.k === 'sold') return letterRow('📦', 'Vous avez vendu votre stock', 'des marchandises payées avant ce mois', `+${money(f.amount)}`, '', 'Le résultat du mois compte la vente, pas l\'achat, payé plus tôt.');
   if (f.k === 'tax') return letterRow('🏛', 'Impôts du mois', null, `−${money(f.amount)}`, '', f.how);
   if (f.k === 'best') return letterRow('🚢', `Meilleur navire : ${f.name}`, f.goods.length ? listed(f.goods.map((g) => GOODS[g].name)) : f.runs ? count(f.runs, '1 voyage', `${f.runs} voyages`) : null, money(f.amount, true), 'pos', 'Ce qu\'il a rapporté, toutes ses dépenses payées, la marchandise à bord comptée à son prix d\'achat.');
   if (f.k === 'big') return letterRow(COST[f.book][0], COST[f.book][2], f.ship ? `surtout le ${f.ship}` : f.was ? before(money(f.was)) : null, `−${money(f.amount)}`, 'neg', 'En plus du carburant, des équipages, de l\'entretien et des impôts.');
   if (f.k === 'goal' && f.path === 'riche') return letterRow('🏆', `Votre victoire : ${pathName(f.path)}`, f.was != null && f.was !== f.at ? `place ${f.was} il y a trois mois` : null, `${f.at} / ${f.of}`, f.was == null ? '' : tone(f.was - f.at));
-  if (f.k === 'goal') { const now = pctOf(f.at), was = f.was == null ? null : pctOf(f.was); return letterRow('🏆', `Votre victoire : ${pathName(f.path)}`, was && was !== now ? `${was} il y a trois mois` : null, now, was && was !== now ? tone(f.at - f.was) : ''); }
+  if (f.k === 'goal') { const now = pct(roadPct(f.at)), was = f.was == null ? null : pct(roadPct(f.was)); return letterRow('🏆', `Votre victoire : ${pathName(f.path)}`, was && was !== now ? `${was} il y a trois mois` : null, now, was && was !== now ? tone(f.at - f.was) : ''); }
   const [icon, text] = COST[f.book];
   return letterRow(icon, text, null, `−${money(f.amount)}`, 'neg');
 }

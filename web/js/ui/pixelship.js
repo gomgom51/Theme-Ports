@@ -155,6 +155,8 @@ const ACCENTED = {
   'Ä': ['A', 'diaer'], 'Î': ['I', 'circ'], 'Ï': ['I', 'diaer'], 'Ô': ['O', 'circ'], 'Ö': ['O', 'diaer'], 'Ù': ['U', 'grave'],
   'Û': ['U', 'circ'], 'Ü': ['U', 'diaer'], 'Ÿ': ['Y', 'diaer'], 'Ç': ['C', 'cedil'],
 };
+// Les lettres barrées, qu'Unicode ne décompose pas : leur lettre simple (« WŁADYSŁAWOWO » se lisait « W ADYS AWOWO »).
+const BARRED = { 'Ł': 'L', 'Ø': 'O', 'Đ': 'D', 'Ħ': 'H', 'Ŧ': 'T' };
 // Découpe un nom en glyphes : { rows (lignes de 0/1), w, accent, cedil }.
 function nameGlyphs(name) {
   const out = [];
@@ -162,7 +164,7 @@ function nameGlyphs(name) {
     let ch = ch0, accent = null, cedil = false;
     if (WIDE[ch]) { out.push({ rows: WIDE[ch], w: 5 }); continue; }
     if (ACCENTED[ch]) { const [b, a] = ACCENTED[ch]; ch = b; if (a === 'cedil') cedil = true; else accent = a; }
-    if (!GLYPHS[ch]) { const base = ch.normalize('NFD').replace(/[̀-ͯ]/g, ''); ch = GLYPHS[base] ? base : ' '; }
+    if (!GLYPHS[ch]) { const base = BARRED[ch] || ch.normalize('NFD').replace(/[̀-ͯ]/g, ''); ch = GLYPHS[base] ? base : ' '; }
     const g = GLYPHS[ch];
     out.push({ rows: [0, 1, 2, 3, 4].map((j) => g.slice(j * 3, j * 3 + 3)), w: 3, accent, cedil });
   }

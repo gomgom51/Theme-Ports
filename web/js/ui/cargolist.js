@@ -39,7 +39,7 @@ function body(state, typeId, gen) {
     h('div.cargo-pop-head', 'Ce qu\'il peut transporter'),
     h('div.cargo-pop-type', SHIP_TYPES[typeId].name),
     ...now.map((g) => row(g, GOODS[g].future ? 'sous contrat' : '')),
-    later.length ? h('div.cargo-pop-sub', 'Plus tard, sous contrat') : null,
+    later.length ? h('div.cargo-pop-sub.later', 'Plus tard, sous contrat') : null, // .later : caché au début d'une première partie, comme ses lignes
     ...later.map((g) => (gen >= goodGen(g)
       ? row(g, `dès le ${formatDate(goodOpensAt(g), true)}`, '.later')
       : h(`div.cargo-pop-row.later.never`, { title: `Seulement pour un navire commandé en ${goodGen(g)} ou après.` }, [h('span.cargo-pop-ico', GOODS[g].icon), h('span.grow', GOODS[g].name), h('small', `navire ${goodGen(g)}+`)]))),

@@ -618,3 +618,5 @@ export function latePenalty(contract, t) {
   const daysLate = Math.max(0, (t - contract.deadline) / HOURS_PER_DAY);
   return Math.min(0.6, daysLate * 0.03);
 }
+// Les points de confiance que coûte ce retard (sim/game.js deliverContract), dits sur la carte du contrat avant de signer.
+export const lateTrust = (penalty) => 2 + penalty * 10;

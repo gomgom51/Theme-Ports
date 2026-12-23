@@ -402,7 +402,7 @@ function firstShips(app, list, { pick, three }) {
     brokerDesk(brokerLine(state, 'greet', { n: 0, port: '', company: company.name }), []),
     h('div.list.first-ships', three.map((l) => {
       const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, opts: [] };
-      const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), insured = listingRisk(state, look).insured;
+      const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), danger = listingRisk(state, look);
       const away = l.port !== startPort(company.homePort);
       const see = () => inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` });
       const buy = () => {
@@ -414,14 +414,16 @@ function firstShips(app, list, { pick, three }) {
         h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: see, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
         h('div.card-main', [
           h('div.card-title', [h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` })]),
+          l.id === pick ? h('div.adv-why', away ? 'Le moins cher une fois réparé.' : 'Le moins cher une fois réparé, et il est déjà ici.') : null, // la raison du conseil (ui/firstgame.js adviseShips)
           reasonsEl([
             portShare(T) >= 0.85 ? pro('Entre dans presque tous les ports', 'Son faible tirant d\'eau lui ouvre aussi les petits ports et les canaux.') : null,
             T.crew <= 12 ? pro('Coûte peu à faire tourner', `${T.crew} marins à payer, un petit moteur.`) : null,
             T.holds.includes('divers') && T.holds.includes('vrac') ? pro('Transporte presque tout') : null,
             T.vintage ? but('Gourmand en carburant et en marins') : null,
-            away ? but(`Vous attend à ${portName(l.port)}`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
+            away ? risk('⚓', `Vous attend à ${portName(l.port)}, pas chez vous`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
             V.soon ? risk('📋', `Inspection obligatoire avant le ${date(V.fake.surveyDue, true)} : ≈ ${money(surveyEstimate(state, V.fake).cost)}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
-            insured ? null : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
+            danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
+              : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
             R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
           ].filter(Boolean), 3),
         ]),
