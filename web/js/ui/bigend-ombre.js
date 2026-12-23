@@ -1,7 +1,7 @@
 // Fin « Ni foi ni loi » (flotte fantôme), en grand écran.
 import { hash, R } from './pixel.js';
 import { GW, keep, sheet, grad, shine, orb, starry, bank, calm, path, mirror, vessel, tint, rim, sail, human, wire, bollard, frame, GH, smooth, span, oval, zed } from './bigfilm.js';
-import { horned, eyes, fade } from './bigcast.js';
+import { horned, fade } from './bigcast.js';
 import { jolly } from './bigsea.js';
 import { kick, struck, swing, tin, shaBanker, shaBar, BANQUE, BAR } from './shadowmates.js';
 
