@@ -327,11 +327,12 @@ function renderPanel() {
   if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
-    h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
+    h('div.panel-head', { class: def.mast ? 'has-mast' : def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
-      def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
+      // Un titre à lui (def.mast, le journal) remplace l'icône et le nom ; les boutons restent.
+      def.mast || def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
       // ❮ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
-      h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      def.mast ? null : h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
@@ -348,6 +349,7 @@ function renderPanel() {
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
   panelEl.classList.toggle('panel-table', !!def.table);
+  panelEl.classList.toggle('panel-press', !!def.mast); // le journal : tout le panneau est sa page
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
@@ -1744,7 +1746,8 @@ initWorldNow(app); // « En ce moment » dans la barre du haut
 initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
-window.addEventListener('langchange', () => { app.map.dirty = true; });
+// Le journal raccourcit ses phrases dans la langue affichée : le panneau ouvert se redessine.
+window.addEventListener('langchange', () => { app.map.dirty = true; if (app.mode === 'game' && app.ui.panel) renderPanel(); });
 startDemo();
 app.map.setGame(app.demo, ctx, { activeCompany: -1 });
 app.map.fitWorld();

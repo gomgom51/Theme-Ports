@@ -454,7 +454,7 @@ balance-measured.
 
 The end of a game is unchanged: the end film of the song plays first, then the results (ranking, net worth curve). The
 results screen has one more button, « 📰 La une de la partie », next to « 🎬 Revoir le film »: it opens the special
-edition of « Le Perroquet bourré » about the player's company (the active one in a hot-seat game). The lead story is its
+edition of « Le Perroquet bourré » (same gothic title and parrot as the daily, 2026-12-23) about the player's company (the active one in a hot-seat game). The lead story is its
 finish (its victory, first place, its place in words, bought out or bankrupt) over its office; under it, up to four dated
 stories (first ship, a ship lost, the day it took the lead for good, its best voyage, a buyout won or fought off), its
 deeds, records and misdeeds held with their dates, five figures (tonnes carried, ports served, best on-time streak,

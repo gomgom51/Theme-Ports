@@ -16,11 +16,13 @@ import { shipsOf, portName } from '../sim/core.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { holdFor, oilCrisis } from '../sim/economy.js';
 import { ICE_PLACES, ICE_PASSAGES } from '../sim/ice.js';
-import { frontWorthy } from './newspaper.js';
 import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { tr } from '../i18n.js';
+
+// Une nouvelle digne du journal (ui/newspaper.js) : ni une opportunité (sa colonne), ni la date de glace d'un port (sa fiche).
+export const frontWorthy = (n) => n.topic !== 'opp' && n.topic !== 'ice';
 
 const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
