@@ -799,7 +799,7 @@ function tradeTab(app, ship) {
     const tender = (g === focusGood && openTenders.find((t) => t.port === focus.to)) || openTenders[0]; // celui pour lequel on l'a préparé d'abord
     box.append(h(g === focusGood ? 'div.card.highlight' : 'div.card', [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
+        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null]),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
         dests.length ? null : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
@@ -871,6 +871,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const company = state.companies[ship.owner];
   const T = SHIP_TYPES[ship.type];
   const hold = eco.holdFor(ship.type, g);
+  const oil = OIL_GOODS.includes(g); // sa ligne « vertu 💔 » s'ajoute aux trois raisons, comme sur les contrats
   const cost = (q) => act.quoteBuy(state, ship, g, q).total;
   // Plus grande quantité (par 100 t) qui satisfait ok(q) : le coût ne fait que croître avec la quantité.
   const maxWhere = (ok) => { let lo = 0, hi = Math.floor(full / 100); while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (ok(m * 100)) lo = m; else hi = m - 1; } return lo * 100; };
@@ -912,8 +913,8 @@ function tradeSlider(app, ship, g, full, dests) {
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
       partnerReason(state, company, d.p),
-      OIL_GOODS.includes(g) ? but('Pétrole : votre vertu 💔 baisse un peu') : null,
-    ], 3) || '');
+      oil ? virtueLine({ good: g }) : null,
+    ], oil ? 4 : 3) || '');
     sum.className = `price ${d.net >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.net, true);
     forQty.replaceChildren(h('span', d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée'));
     day.textContent = `${money(d.net / Math.max(1, d.est.totalDays), true)}/j`;
@@ -1475,7 +1476,7 @@ function busyTab(app, ship) {
 
 // Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).
 const usefulCargo = (c) => USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good));
-// La ligne de la vertu d'un contrat : le cœur à côté du mot, comme sur les opportunités (demandes du propriétaire,
+// La ligne de la vertu d'un contrat (ou du pétrole en négoce) : le cœur à côté du mot, comme sur les opportunités (demandes du propriétaire,
 // 2026-12-23 : « on the virtue line, where the word is » ; « a green broken heart »). 💚 elle monte, 💔 (dessiné en vert) elle
 // baisse ; null pour les autres cargaisons.
 const virtueLine = (c) => (OIL_GOODS.includes(c.good) ? but('Pétrole : votre vertu 💔 baisse un peu', virtueTip(c))

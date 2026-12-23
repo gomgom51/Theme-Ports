@@ -54,9 +54,9 @@ the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the per
 **The virtue line** (`virtueLine`) is on every contract whose cargo changes virtue, with the heart beside the word as on the
 opportunity cards (owner, 2026-12-23: « on the virtue line, where the word is »): « Marchandise utile : votre vertu 💚 monte un
 peu » when it raises virtue delivered on time (useful goods, a clean golden deal), « Pétrole : votre vertu 💔 baisse un peu »
-for oil (owner, same day: « a green broken heart »; 💔 is drawn in green in the icon font; the trade tile of an oil
-cargo says the same). The card then has room for one
-reason more, so the line never drops out, and the trust door's card and the one out of range at this speed carry it too.
+for oil (owner, same day: « a green broken heart »; 💔 is drawn in green in the icon font). The card then has room
+for one reason more, so the line never drops out, and the trust door's card and the one out of range at this speed carry it
+too. The trade tile of an oil cargo carries the same line, in place of its old title tag « 💚 vertu − ».
 Emergency aid says « Vertu 💚 +6 » on its own line.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
