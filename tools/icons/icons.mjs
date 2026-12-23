@@ -188,6 +188,13 @@ export const EM = {
   },
   vertu: () => shape('M32 55C20 46 7 37 7 23C7 14 13.5 9 20.5 9C26 9 30 12 32 16C34 12 38 9 43.5 9C50.5 9 57 14 57 23C57 37 44 46 32 55Z', C.green,
     { shade: 'M64 14C60 34 46 46 32 56L64 64Z', light: 'M11 22C11 15 15.5 12 20.5 12C24 12 26 13.5 27 15C21 15 15.5 18 15 26Z' }),
+  // Le même cœur brisé (idée du propriétaire, 2026-12-23 : « a green broken heart ») : la vertu baisse. Deux moitiés penchées,
+  // l'écart laisse voir le papier : à 16 px, une simple fêlure à l'encre se perdait.
+  vertu_perdue: () =>
+    `<g transform="rotate(-7 32 56) translate(-3 0)">${shape('M32 55C20 46 7 37 7 23C7 14 13.5 9 20.5 9C26 9 30 12 32 16L25 26L35 34L28 43Z', C.green,
+      { light: 'M11 22C11 15 15.5 12 20.5 12C24 12 26 13.5 27 15C21 15 15.5 18 15 26Z' })}</g>` +
+    `<g transform="rotate(7 32 56) translate(3 0)">${shape('M32 16C34 12 38 9 43.5 9C50.5 9 57 14 57 23C57 37 44 46 32 55L28 43L35 34L25 26Z', C.green,
+      { shade: 'M64 14C60 34 46 46 32 56L64 64Z' })}</g>`,
   etoile: () => shape('M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z', C.brass,
     { shade: 'M32 30L58.6 23.3L48.5 54.6L32 44.8Z', light: 'M32 9L27 22.5L12 24L22 25L32 12Z' }),
   embargo: () => shape(rect(29, 10, 6, 40), C.brass, { shade: rect(32, 0, 4, 64) }) + shape(circ(32, 9, 4.5), C.brass) +

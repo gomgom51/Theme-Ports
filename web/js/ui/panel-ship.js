@@ -546,7 +546,7 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
     out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et votre confiance baisse` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et votre confiance baisse`, spoil));
   } else if (gap >= 3) out.push(pro(`${Math.floor(gap)} jours d'avance`, spoil));
   else out.push(but(gap >= 2 ? '2 jours de marge' : gap >= 1 ? 'Un seul jour de marge' : 'Juste à temps, sans marge', spoil));
-  out.push(virtuePro(c)); // avant le chargeur et l'avenir : reasonsEl garde les premiers « pour »
+  out.push(virtueLine(c)); // avant le chargeur et l'avenir : reasonsEl garde les premières lignes
   if (c.embargo) out.push(embargoRisk(state, ship));
   if (c.special) out.push(...jobReasons(state, ship, c, route, speed)); // convoi de danger, cargaison d'État (sim/seajobs.js)
   if (C) {
@@ -554,7 +554,6 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
     out.push(loyal ? pro(`${C.name}, votre partenaire fidèle`, tip) : (C.style === 'ponctuel' ? pro : but)(STYLE_SAY[C.style](C.name), tip));
   }
   if (c.future) out.push(pro('Livré à l\'heure, il relève votre confiance 🤝', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
-  if (OIL_GOODS.includes(c.good)) out.push(but('Pétrole : votre vertu baisse un peu', virtueTip(c)));
   return out;
 }
 // Ce qui relève le prix affiché (image, port d'hiver, records, confiance, grand volume) : une étiquette ; à plusieurs, une
@@ -591,8 +590,8 @@ function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, sp
     h('div.card-main', [
       h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0 }),
-      // Une ligne de plus quand le contrat rapporte de la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
-      reasonsEl(why ? [virtuePro(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (usefulCargo(c) ? 1 : 0)),
+      // Une ligne de plus quand la cargaison change la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
+      reasonsEl(why ? [virtueLine(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (virtueLine(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
       c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
@@ -624,7 +623,7 @@ function doorCard(app, ship, { c, block }, speed) {
   const { state, ctx } = app, company = state.companies[ship.owner];
   const routeOf = () => act.planVoyage(state, ctx, ship, c.to, speed).route || null;
   return pressRoute(app, h('div.card.contract.door', { 'data-door': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
-    h('div.card-main', [h('div.card-title', goodsTitle(c)), routeChip(c.to, { from: c.from, deadline: c.deadline }), reasonsEl([virtuePro(c), c.embargo ? embargoRisk(state, ship) : null])]),
+    h('div.card-main', [h('div.card-title', goodsTitle(c)), routeChip(c.to, { from: c.from, deadline: c.deadline }), reasonsEl([virtueLine(c), c.embargo ? embargoRisk(state, ship) : null])]),
     h('div.card-side', h('div.price', money(contractPay(state, company, c)))),
     lockEl(block.text, { icon: '🤝', have: block.have, need: block.need, hint: 'Chaque livraison à l\'heure vous en rapproche.' }),
   ]), routeOf);
@@ -913,7 +912,7 @@ function tradeSlider(app, ship, g, full, dests) {
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
       partnerReason(state, company, d.p),
-      OIL_GOODS.includes(g) ? but('Pétrole : votre vertu baisse un peu') : null,
+      OIL_GOODS.includes(g) ? but('Pétrole : votre vertu 💔 baisse un peu') : null,
     ], 3) || '');
     sum.className = `price ${d.net >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.net, true);
     forQty.replaceChildren(h('span', d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée'));
@@ -1476,9 +1475,11 @@ function busyTab(app, ship) {
 
 // Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).
 const usefulCargo = (c) => USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good));
-// La ligne de la vertu d'un contrat qui en rapporte : le 💚 à côté du mot, comme sur les opportunités (demande du propriétaire,
-// 2026-12-23 : « on the virtue line, where the word is »). null pour les autres.
-const virtuePro = (c) => (usefulCargo(c) ? pro('Marchandise utile : votre vertu 💚 monte un peu', virtueTip(c)) : null);
+// La ligne de la vertu d'un contrat : le cœur à côté du mot, comme sur les opportunités (demandes du propriétaire,
+// 2026-12-23 : « on the virtue line, where the word is » ; « a green broken heart »). 💚 elle monte, 💔 (dessiné en vert) elle
+// baisse ; null pour les autres cargaisons.
+const virtueLine = (c) => (OIL_GOODS.includes(c.good) ? but('Pétrole : votre vertu 💔 baisse un peu', virtueTip(c))
+  : usefulCargo(c) ? pro('Marchandise utile : votre vertu 💚 monte un peu', virtueTip(c)) : null);
 const imageTip = (c) => (CLIENTS[c.client]?.image ? `${CLIENTS[c.client].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null);
 // Au survol de cette ligne : pourquoi la marchandise change la vertu, et le chargeur soucieux de son image.
 function virtueTip(c) {

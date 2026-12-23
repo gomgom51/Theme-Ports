@@ -7986,7 +7986,7 @@ export default {
   "Fret bien payé, mais le navire sera marqué un an : amendes possibles dans les pays qui appliquent les sanctions.": "Well paid, but the ship will be marked for a year: possible fines in the countries that enforce the sanctions.",
   "Livré à l'heure, il relève votre confiance 🤝": "Delivered on time, it raises your trust 🤝",
   "Contrat d'avenir : réservé aux navires neufs de {0} ou plus récents, fret mieux payé.": "Contract of the future: only for new ships from {0} or later, better paid.",
-  "Pétrole : votre vertu baisse un peu": "Oil: your virtue drops a little",
+  "Pétrole : votre vertu 💔 baisse un peu": "Oil: your virtue 💔 drops a little",
   "Marchandise utile : votre vertu 💚 monte un peu": "Useful goods: your virtue 💚 rises a little",
   "{0} avantages dans le prix": "{0} perks in the price",
   "il vous reste ≈": "you keep ≈",
