@@ -16,14 +16,25 @@ const LU = (() => { const n = Math.hypot(LIGHT[0], LIGHT[1]); return [-LIGHT[1] 
 const LV = [LIGHT[1] * LU[2] - LIGHT[2] * LU[1], LIGHT[2] * LU[0] - LIGHT[0] * LU[2], LIGHT[0] * LU[1] - LIGHT[1] * LU[0]];
 
 // La lumière des compagnies. r : largeur de la nappe sur l'eau (points à la vue du monde), pool : sa force, line : force du trait
-// au ras de la coque, hot : sa blancheur, tint : teinte du bas de la coque ; night : nappe plus large en mode sombre.
-const NEON = { own: { r: 8, pool: 0.5, line: 0.8, hot: 0.6, tint: 0.55 }, rival: { r: 6, pool: 0.4, line: 0.65, hot: 0.3, tint: 0.5 }, night: 1.2, frames: 4 };
+// au ras de la coque, hot : sa blancheur, tint : teinte du bas de la coque, night : nappe plus large en mode sombre. Douce
+// (choix du propriétaire, 2026-12-23), sauf le bleu, à pleine force : sinon il se perd dans la mer (sa demande, même jour).
+const NEON = {
+  own: { r: 8, pool: 0.5, line: 0.8, hot: 0.6, tint: 0.55, night: 1.2 },
+  rival: { r: 6, pool: 0.4, line: 0.65, hot: 0.3, tint: 0.5, night: 1.2 },
+  ownBlue: { r: 10, pool: 0.95, line: 1, hot: 0.95, tint: 0.85, night: 1.35 },
+  rivalBlue: { r: 7, pool: 0.9, line: 0.95, hot: 0.6, tint: 0.85, night: 1.35 },
+  frames: 4,
+};
 
+// Teinte d'une couleur, de 0 à 6 (0 rouge, 2 vert, 4 bleu).
+function hueOf(color) {
+  const [r, g, b] = rgb(color), M = Math.max(r, g, b), d = M - Math.min(r, g, b);
+  return !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+}
+const isBlue = (color) => { const h = hueOf(color); return h > 3.3 && h < 4.1; }; // ni le turquoise (3,1) ni le violet (4,4)
 // La couleur de la compagnie en lumière : même teinte, saturée à fond.
 function neonOf(color) {
-  const [r, g, b] = rgb(color).map((v) => v / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b);
-  let h = 0;
-  if (d) h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h = hueOf(color);
   const l = h > 1.6 && h < 2.6 ? 0.46 : h > 0.25 && h < 1.2 ? 0.5 : 0.56, C = 1 - Math.abs(2 * l - 1), X = C * (1 - Math.abs((h % 2) - 1));
   const q = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(h) % 6];
   return q.map((v) => Math.round((v + l - C / 2) * 255));
@@ -36,7 +47,7 @@ function neonOf(color) {
  * navire comprise ; plus les repères (center, funnel, beam), en points du dessin.
  */
 function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u }) {
-  const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[own ? 'own' : 'rival'];
+  const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[(own ? 'own' : 'rival') + (isBlue(color) ? 'Blue' : '')];
   const sf = Math.sin(theta), cf = Math.cos(theta), sp = Math.sin(pitch), cp = Math.cos(pitch), view = [0, cp, sp];
   const G = (p) => [p[0] * sf + p[1] * cf, -p[0] * cf + p[1] * sf, p[2]]; // sur l'eau : x est, y sud
   const n = M.T.length, tris = new Array(n), min = [1e9, 1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9, -1e9];
@@ -138,7 +149,7 @@ function light({ foot, glow, sp, night, u, r, L, shade }) {
     if (d > reach && !sh) continue;
     const core = Math.exp(-((d / (2.3 * u)) ** 2)), white = L.hot * Math.exp(-((d / (1.9 * u)) ** 2)), nx = (x + x0) / (5 * u), ny = (y + y0) / (1.7 * u) + 40;
     for (let f = 0; f < N; f++) {
-      const kf = f / N, rip = d > reach ? 0 : lerp(noise(nx + kf, ny), noise(nx + kf - 1, ny), kf), t = d / (r * (night ? NEON.night : 1) * (0.8 + 0.5 * rip));
+      const kf = f / N, rip = d > reach ? 0 : lerp(noise(nx + kf, ny), noise(nx + kf - 1, ny), kf), t = d / (r * (night ? L.night : 1) * (0.8 + 0.5 * rip));
       const pool = t < 1 ? (1 - t) ** (night ? 1.35 : 1.1) : 0, al = Math.max(L.line * core, L.pool * pool), wh = clamp(white + (night ? 0 : 0.16 * (1 - pool))), A = al + sh * (1 - al);
       if (A < 0.03) continue;
       const o = ((f * h + y) * w + x) * 4;
