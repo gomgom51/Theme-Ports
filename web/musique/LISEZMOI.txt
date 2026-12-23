@@ -66,6 +66,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    au gain 0,4 (au niveau de la fête des pirates). Le film est coupé sur ses temps et suit sa position
   etoile-russe.mp3 la même en Russie (l'anneau au loup) : « The Brother's Oath » (18,8 s), faite par l'auteur du jeu
                    avec Suno. Pochette et métadonnées retirées sans réencodage, -17,3 LUFS, jouée au gain 0,46
+  etoile-iran.mp3  la même en Iran (le sang sur la voile) : « Ceremonial Resolve » (17,6 s), même origine, même
+                   traitement, -16,3 LUFS, jouée au gain 0,41
+  affaire-noire.mp3 on prend une affaire noire : « The Ring and the Star » (1 min 49), même origine, même traitement,
+                   -15,6 LUFS, jouée au gain 0,3, une fois par an au plus avec le même gang (darkSong, web/js/ui/dark.js)
   level-up.mp3     « Level Up » (2 min 12), faite par l'auteur du jeu avec Suno : passe une fois au baptême d'un
                    navire ou d'un capitaine au nom secret (œuf de Pâques, `song` dans web/js/data/eggs.js) et se
                    débloque au juke-box. Son tel quel (pochette et métadonnées retirées, sans réencodage), -15,6 LUFS,

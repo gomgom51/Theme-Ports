@@ -197,7 +197,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   picks 2026-12-23, `ui/bigmade.js`, `ui/bigmarks.js`): Russia, the ring with a wolf's head to kiss, cut on the hits of
   Clement's song « The Brother's Oath » (`RI` in `bigmade.js`, `musique/etoile-russe.mp3`; his method, 2026-12-23: Suno scores the
   silent film, then the film is recut to follow the music exactly); Iran, blood on a small ship whose
-  sail is a sabre; North Korea, the snake tattooed round your anchor, cut on the beats of Clement's song « The Solemn Vow » (`IN`,
+  sail is a sabre, cut on « Ceremonial Resolve » (`OA`, `musique/etoile-iran.mp3`); North Korea, the snake tattooed round your anchor, cut on the beats of Clement's song « The Solemn Vow » (`IN`,
   `musique/etoile-coree.mp3`); these songs play instead of the projector and the cash register (doc [01](01-architecture.md));
   Venezuela, blood from the machete and the jaguar in the sun (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
   v0.102: « Latinos will rarely take a building as an emblem »); a star
@@ -286,7 +286,9 @@ card the gang's lines sit in a Mafia-colour frame, `.mafia-line`, owner's ask 20
   real ship's stowage plan, crosses out a small parcel and hatches the whole hold in red), both in `ui/bigshade.js` (owner's pick
   2026-12-09, « variety, like the parcel payments »; the big job's offer draws the same way), then
   the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
-  with their reason). Prendre… opens the job's terms (`takeDialog`, no film). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
+  with their reason). Prendre… opens the job's terms (`takeDialog`, no film). Any dark job taken (VIP and big job
+  included) starts « The Ring and the Star » (`darkSong` in `ui/dark.js`, owner's pick 2026-12-24: « we could play it for any dark job »): once in full over the
+  game's music, at most once a game year per gang (`SONG_EVERY`, kept while the game stays open, never saved). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
   docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
   order (owner's pick 2026-12-09: it used to block the job but not the reverse; the big job too). Customs search each
   one on its own at every call, and a parcel found, in port or at sea, holds the ship 10 to 25 days, which can make the

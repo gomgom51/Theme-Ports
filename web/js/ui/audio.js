@@ -55,6 +55,11 @@ const TRACKS = {
   familyKP: { src: 'musique/etoile-coree.mp3', volume: 0.4, loop: false },
   // La même en Russie (l'anneau au loup) : « The Brother's Oath » (Suno, faite par l'auteur), 18,8 s, −17,3 LUFS.
   familyRU: { src: 'musique/etoile-russe.mp3', volume: 0.46, loop: false },
+  // En Iran (le sang sur la voile) : « Ceremonial Resolve » (Suno, faite par l'auteur), 17,6 s, −16,3 LUFS.
+  familyIR: { src: 'musique/etoile-iran.mp3', volume: 0.41, loop: false },
+  // On prend une affaire noire (darkSong, ui/dark.js) : « The Ring and the Star » (Suno, faite par l'auteur), 1 min 49, −15,6 LUFS :
+  // jouée une fois en entier par-dessus la partie, un peu plus bas que les chansons de scène.
+  darkJob: { src: 'musique/affaire-noire.mp3', volume: 0.3, loop: false },
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
   // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
@@ -68,7 +73,7 @@ const TRACKS = {
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
 // « scène:variante » : la chanson d'une seule variante (la quatrième étoile, une par pays, son choix du 2026-12-23) ;
 // sans musique, elle garde le projecteur des autres.
-const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU' };
+const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };

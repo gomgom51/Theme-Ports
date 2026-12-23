@@ -743,7 +743,12 @@ short film score cue, very low basso profondo male voices, a cappella at first, 
 [End]
 ```
 
-### Iran, le sang sur la voile (à faire, 17 s)
+### `etoile-iran.mp3` — Iran, le sang sur la voile (en jeu depuis le 2026-12-24)
+
+« Ceremonial Resolve », 17,6 s, −16,3 LUFS, gain 0,41. Mesurée, pas écoutée ; le film est coupé dessus (`OA`) : la pointe pique à
+3,25 s, la goutte tombe à 4,8 s, le sang descend en deux élans à 7,02 et 8,15 s, le patron s'incline à 10,07 s, vous à 10,35 s, les
+autres à 10,61, 10,87 et 11,14 s, l'étoile à 11,4 s ; ils se relèvent un par un de 13,56 à 14,66 s, et le dernier coup, seul, à
+15,79 s, est votre salut. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, Persian ritual music, breathy solo ney flute, daf frame drum like a slow heartbeat, santur, low string drone, candlelit cellar, tense and noble, minor key, then the daf gallops with deep wordless male voices, proud, acoustic
@@ -759,6 +764,12 @@ short film score cue, Persian ritual music, breathy solo ney flute, daf frame dr
 (Aaah!)
 [End]
 ```
+
+### `affaire-noire.mp3` — on prend une affaire noire (en jeu depuis le 2026-12-24)
+
+« The Ring and the Star », 1 min 49, −15,6 LUFS, gain 0,3 : la version longue que Suno a faite pour le film de la Russie. Choix du
+propriétaire (« we could play it for any dark job ») : elle passe une fois en entier dès l'affaire prise, puis la partie reprend sa
+musique ; une fois par an au plus avec le même gang (`darkSong`, `ui/dark.js`).
 
 ### Venezuela, le jaguar dans le soleil (à faire, 18 s)
 
