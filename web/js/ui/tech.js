@@ -6,16 +6,19 @@ import { electricLead } from '../sim/home.js';
 import { h, pct, money, dialog } from './dom.js';
 import { boatShowResults } from './boatshow.js';
 
-// Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol).
+// Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol). none : dit à la
+// place des inconvénients quand il n'y en a pas ; short : [gains, inconvénients] en plus court, pour la cérémonie.
 const STEP_TEXT = {
-  coques: { desc: 'Coques lissées, étraves redessinées : les navires neufs consomment moins.', gains: ['Consomme moins'], catches: ['Aucun : un avant-goût'] },
+  coques: { desc: 'Coques lissées, étraves redessinées : les navires neufs consomment moins.', gains: ['Consomme moins'], catches: [], none: 'Aucun : un avant-goût' },
   moteurs: { desc: 'Des moteurs plus nerveux : un nœud de plus pour le même carburant.', gains: ['Plus rapide, même consommation'], catches: ['Un peu plus cher'] },
-  avitaillement: { desc: 'Reliés en permanence aux terminaux, les navires neufs font le plein seuls à chaque escale.', gains: ['Plus jamais d\'arrêt carburant'], catches: ['Transpondeur scellé : ni colis discrets ni affaires noires'] },
+  avitaillement: { desc: 'Reliés en permanence aux terminaux, les navires neufs font le plein seuls à chaque escale.', gains: ['Plus jamais d\'arrêt carburant'], catches: ['Transpondeur scellé : ni colis discrets ni affaires noires'], short: [['Plus jamais d\'arrêt carburant'], ['Ni colis discrets ni affaires noires']] },
   voiles: { desc: 'Des voiles rigides sur le pont : le vent fait une partie du travail.', gains: ['Consomme nettement moins'], catches: ['Un peu plus cher'] },
-  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge chère dans les petits ports', 'Bien plus cher'] },
+  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge chère dans les petits ports', 'Bien plus cher'], short: [['Plus de fioul', 'De la vertu chaque mois en mer'], ['Autonomie limitée', 'Recharge chère dans les petits ports', 'Bien plus cher']] },
   nanomachines: { desc: 'Des nanomachines entretiennent la coque : les navires neufs se réparent seuls.', gains: ['Se répare seul, sans chantier'], catches: ['Plus cher'] },
   annuel: { desc: 'Chaque année, un peu de progrès : les navires neufs consomment encore un peu moins.', gains: ['Consomme un peu moins'], catches: [] },
 };
+// Les mots courts d'une étape, pour l'ouverture de la cérémonie (ui/salonopening.js).
+export const stepWords = (id) => { const { gains, catches, short: [g, c] = [gains, catches] } = STEP_TEXT[id]; return { gains: g, catches: c }; };
 // Le chiffre exact, au survol d'une ligne.
 function stepFigures(s) {
   const out = [];
@@ -42,9 +45,8 @@ export function techShowDialog(app, year = genNow(app.state)) {
   body.prepend(...[boatShowResults(app.state, app.ui.activeCompany, year)].filter(Boolean));
   return dialog({ title: `Salon naval · ${year}`, body, wide: true, shake: false, buttons: [{ label: 'Plus tard', value: false, kind: 'ghost' }, { label: 'Voir les navires neufs', value: true, kind: 'primary' }] });
 }
-// Le contenu du salon d'une année (frise, progrès de l'année, l'an prochain) : la fenêtre ci-dessus et la cérémonie du
-// 1er janvier (ui/salon.js).
-export function techShowBody(year) {
+// Le contenu du salon d'une année : frise, progrès de l'année, l'an prochain.
+function techShowBody(year) {
   const steps = stepsOf(year), next = stepsOf(year + 1);
   return h('div.tech-show', [
     timeline(year),
@@ -52,7 +54,7 @@ export function techShowBody(year) {
       h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', STEP_TEXT[step.id].desc)])]),
       h('div.tech-cols', { title: stepFigures(step) }, [
         h('ul.tech-pros', STEP_TEXT[step.id].gains.map((g) => h('li', g))),
-        h('ul.tech-cons', STEP_TEXT[step.id].catches.map((c) => h('li', c))),
+        h('ul.tech-cons', [...STEP_TEXT[step.id].catches, ...[STEP_TEXT[step.id].none].filter(Boolean)].map((c) => h('li', c))),
       ]),
     ]) : [h('div.tech-head', [h('span.tech-big', '⚓'), h('div', [h('h3', 'Les navires d\'aujourd\'hui'), h('p.muted', `Le premier salon naval ouvre en janvier ${TECH_START + 1}.`)])])]),
     next.length ? h('div.tech-next', [h('span', 'L\'an prochain :'), ...next.flatMap((n, i) => [i ? ' + ' : ' ', h('b', `${n.icon} ${n.name}`), h('span.muted', ` · ${STEP_TEXT[n.id].gains[0].toLowerCase()}`)])]) : null,

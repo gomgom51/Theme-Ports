@@ -5,9 +5,11 @@
 // des quais sous les confettis ; « à l'an prochain », et le panneau repart comme il est venu. Un brûlot (sim/boatshow.js)
 // qui a brûlé : un seul acte après les progrès, le défilé annulé ; pris : une ligne en tête des notes.
 // Entrée choisie par le propriétaire (2026-12-19, « Projecteurs », retouchée) : le projecteur des scènes l'annonce, la
-// salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis des rideaux
-// rouges s'ouvrent dedans puis s'effacent. Décor autour (son choix, 2026-12-19, « Both ») : un lambrequin de velours frangé
-// d'or en haut de l'écran, et de chaque côté des mâts où l'on hisse les couleurs des pays, celles de l'hôte plus grandes.
+// salle s'assombrit, deux faisceaux balaient, le panneau monte lentement comme un navire qu'on lance, puis un rideau
+// (ui/salonrideau.js) s'ouvre dedans et s'efface. Le premier acte change avec le port hôte (son choix, 2026-12-23,
+// ui/salonopening.js) : à l'ouest le navire de l'année dévoilé dans la nef, à l'est son arrivée à l'aube, plein écran.
+// Décor autour (son choix, 2026-12-19, « Both ») : un lambrequin de velours frangé d'or en haut de l'écran, et de chaque
+// côté des mâts où l'on hisse les couleurs des pays, celles de l'hôte plus grandes.
 // Musique : « Le Grand Pavois », sa valse de gala (TRACKS.salon, musique/salon.mp3, faite par l'auteur avec Suno) :
 // l'ouverture une fois, la valse en boucle tant que le panneau est là, puis la musique de la partie revient.
 // « Suivant » pendant qu'un acte se déroule le montre fini ; le suivant passe à l'acte d'après. Animations coupées
@@ -17,7 +19,6 @@ import { animationsOn } from './motion.js';
 import { portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
 import { SHOW } from '../sim/boatshow.js';
-import { PORTS } from '../data/ports.js';
 import { flagSVG } from './flags.js';
 import { logoBadge } from './logos.js';
 import { artForShip } from './shipart.js';
@@ -25,7 +26,8 @@ import { sceneShipOf } from './sceneship.js';
 import { W, H } from './pixel.js';
 import { paintJury, paintParade, paintStuck, JURY_H } from './salonart.js';
 import { ORDER } from '../sim/order.js';
-import { techShowBody } from './tech.js';
+import { curtainOf } from './salonrideau.js';
+import { dawnAct, hallAct, isEastern, nationsOf, picture } from './salonopening.js';
 
 const run = (node, frames, o) => node.animate(frames, { fill: 'both', ...o }).finished.catch(() => {});
 const each = (nodes, fn) => Promise.all([...nodes].map(fn));
@@ -44,56 +46,47 @@ function waving(code, k) {
 // Trois mâts de chaque côté ; le pays hôte au mât le plus haut, près du panneau, son pavillon plus grand ; puis les pays
 // des compagnies en lice (ports d'attache) et ceux des autres salons.
 function decorOf(state, port) {
-  const host = PORTS[port]?.flag;
-  const seen = new Set([host]);
-  const pool = [...state.companies.map((c) => PORTS[c.homePort]?.flag), ...SHOW.ports.map((p) => PORTS[p]?.flag)].filter((f) => f && !seen.has(f) && seen.add(f));
+  const [host, ...pool] = nationsOf(state, port);
   const side = (cls, codes, hostAt) => h('div.sal-poles', { class: cls }, codes.map((code, i) => h('div.sal-pole', { class: i === hostAt ? 'host' : '', style: `--n: ${i}` }, [h('span.sal-mast'), waving(code, i)])));
   return h('div.sal-decor', { 'aria-hidden': 'true' }, [side('l', [pool[2] || host, pool[0] || host, host], 2), side('r', [host, pool[1] || host, pool[3] || host], 0), valance()]);
 }
 
-// ---------- Rideaux du panneau ----------
-// Ouverts, ils se froncent sur les côtés puis s'effacent (choix du propriétaire, 2026-12-19) ; fermés, ils couvrent la page.
-const SHUT = { transform: 'none', opacity: 1 }, GATHERED = { transform: 'scaleX(0.075)', opacity: 1 }, GONE = { transform: 'scaleX(0.04)', opacity: 0 };
-function curtainsTo(curtains, open, ms = 0, delay = 0) {
-  if (!curtains.isConnected) return;
-  for (const c of curtains.children) {
-    c.getAnimations().forEach((a) => a.cancel());
-    Object.assign(c.style, open ? GONE : SHUT);
-    if (!ms) continue;
-    const frames = open ? [{ ...SHUT, easing: 'cubic-bezier(.45,.05,.3,1)' }, { ...GATHERED, offset: 0.78 }, GONE] : [{ ...GONE, easing: 'cubic-bezier(.5,0,.4,1)' }, { ...GATHERED, offset: 0.2 }, SHUT];
-    c.animate(frames, { duration: ms, delay, fill: 'backwards' });
-  }
-}
-
 // ---------- Entrée et sortie ----------
-function enter({ dim, decor, lights, panel, sheen, curtains }) {
-  run(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
-  run(decor.querySelector('.sal-valance'), [{ transform: 'translateY(-110%)', easing: 'cubic-bezier(.25,.9,.35,1.08)' }, { transform: 'none' }], { duration: 1100, delay: 150 });
-  // Les mâts montent du bas, puis les couleurs sont hissées, l'une après l'autre.
+// Les gestes de l'entrée ; le rideau s'ouvre OPEN_AT ms après le début, quand le panneau s'est posé.
+const OPEN_AT = 2750;
+const hoistValance = (decor) => run(decor.querySelector('.sal-valance'), [{ transform: 'translateY(-110%)', easing: 'cubic-bezier(.25,.9,.35,1.08)' }, { transform: 'none' }], { duration: 1100, delay: 150 });
+// Les mâts montent du bas, puis les couleurs sont hissées, l'une après l'autre.
+function hoistFlags(decor) {
   each(decor.querySelectorAll('.sal-pole'), (p, i) => run(p, [{ transform: 'translateY(105%)', easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none' }], { duration: 900, delay: 100 + (i % 3) * 140 }));
   each(decor.querySelectorAll('.sal-flag'), (f, i) => run(f, [{ transform: 'translateY(calc(40 * var(--vh)))', opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: 'none', opacity: 1 }], { duration: 1500, delay: 700 + (i % 3) * 220, easing: 'cubic-bezier(.4,.1,.3,1)' }));
-  const [l, r] = lights.children;
-  run(l, [{ transform: 'rotate(-40deg)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: 'rotate(16deg)', offset: 0.55, easing: 'ease-in-out' }, { transform: 'rotate(-6deg)', offset: 0.8, opacity: 1 }, { transform: 'rotate(4deg)', opacity: 0 }], { duration: 4200, delay: 250 });
-  run(r, [{ transform: 'rotate(40deg)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: 'rotate(-16deg)', offset: 0.55, easing: 'ease-in-out' }, { transform: 'rotate(6deg)', offset: 0.8, opacity: 1 }, { transform: 'rotate(-4deg)', opacity: 0 }], { duration: 4200, delay: 250 });
-  // Le panneau monte lentement, comme un navire qu'on met à l'eau, puis les rideaux s'ouvrent.
+}
+function sweepLights(lights) {
+  [1, -1].forEach((s, i) => run(lights.children[i], [{ transform: `rotate(${-40 * s}deg)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `rotate(${16 * s}deg)`, offset: 0.55, easing: 'ease-in-out' }, { transform: `rotate(${-6 * s}deg)`, offset: 0.8, opacity: 1 }, { transform: `rotate(${4 * s}deg)`, opacity: 0 }], { duration: 4200, delay: 250 }));
+}
+// Le panneau monte lentement, comme un navire qu'on met à l'eau ; un reflet passe sur son titre.
+function launch(panel, sheen, ms, delay) {
   run(panel, [
     { transform: 'translateY(calc(100 * var(--vh))) rotate(1.2deg)', easing: 'cubic-bezier(.22,.7,.3,1)' },
     { transform: 'translateY(-12px) rotate(-0.3deg)', offset: 0.78, easing: 'ease-in-out' },
     { transform: 'none' },
-  ], { duration: 2000, delay: 600 });
-  run(sheen, [{ transform: 'skewX(-20deg) translateX(-160px)' }, { transform: 'skewX(-20deg) translateX(2600px)' }], { duration: 1300, delay: 2500, easing: 'ease-in-out' });
-  curtainsTo(curtains, true, 1800, 2750);
+  ], { duration: ms, delay });
+  run(sheen, [{ transform: 'skewX(-20deg) translateX(-160px)' }, { transform: 'skewX(-20deg) translateX(2600px)' }], { duration: 1300, delay: delay + ms - 100, easing: 'ease-in-out' });
 }
 
-// La sortie, l'entrée à l'envers : les rideaux se ferment, le panneau redescend, le décor s'en va.
-async function leave({ dim, decor, panel, curtains }) {
-  curtainsTo(curtains, false, 800);
+// La sortie, l'entrée à l'envers : le rideau se ferme, le panneau redescend, le décor s'en va. À l'est, le port s'efface avec
+// la salle ; quitté dès l'ouverture, c'est le rideau plein écran qui se ferme sur lui, puis remonte.
+async function leave({ dim, decor, panel, curtain, dawn, wide, risen }) {
+  (risen ? curtain : wide).shut(800);
   await sleep(800);
-  const out = [run(panel, [{ transform: 'none', easing: 'cubic-bezier(.55,0,.75,.3)' }, { transform: 'translateY(-12px)', offset: 0.15 }, { transform: 'translateY(calc(100 * var(--vh))) rotate(-1.2deg)' }], { duration: 1300 })];
-  out.push(run(decor.querySelector('.sal-valance'), [{ transform: 'none', easing: 'cubic-bezier(.5,0,.75,.3)' }, { transform: 'translateY(-110%)' }], { duration: 800, delay: 700 }));
-  decor.querySelectorAll('.sal-flag').forEach((f, i) => out.push(run(f, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(calc(40 * var(--vh)))', opacity: 0 }], { duration: 900, delay: 500 + (i % 3) * 120, easing: 'ease-in' })));
-  decor.querySelectorAll('.sal-pole').forEach((p, i) => out.push(run(p, [{ transform: 'none', easing: 'ease-in' }, { transform: 'translateY(105%)' }], { duration: 700, delay: 1200 + (i % 3) * 100 })));
-  out.push(run(dim, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 1300 }));
+  const out = [];
+  if (risen) {
+    out.push(run(panel, [{ transform: 'none', easing: 'cubic-bezier(.55,0,.75,.3)' }, { transform: 'translateY(-12px)', offset: 0.15 }, { transform: 'translateY(calc(100 * var(--vh))) rotate(-1.2deg)' }], { duration: 1300 }));
+    decor.querySelectorAll('.sal-flag').forEach((f, i) => out.push(run(f, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(calc(40 * var(--vh)))', opacity: 0 }], { duration: 900, delay: 500 + (i % 3) * 120, easing: 'ease-in' })));
+    decor.querySelectorAll('.sal-pole').forEach((p, i) => out.push(run(p, [{ transform: 'none', easing: 'ease-in' }, { transform: 'translateY(105%)' }], { duration: 700, delay: 1200 + (i % 3) * 100 })));
+    if (dawn) out.push(run(dawn.el, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 1100 }));
+  } else out.push(run(dawn.el, [{ transform: 'none', easing: 'cubic-bezier(.5,0,.75,.3)' }, { transform: 'translateY(calc(-102 * var(--vh)))' }], { duration: 900, delay: 150 }));
+  out.push(run(decor.querySelector('.sal-valance'), [{ transform: 'none', easing: 'cubic-bezier(.5,0,.75,.3)' }, { transform: 'translateY(-110%)' }], { duration: 800, delay: risen ? 700 : 250 }));
+  out.push(run(dim, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: risen ? 1300 : 700 }));
   await Promise.all(out);
 }
 
@@ -111,21 +104,6 @@ function timeline(motion) {
   };
 }
 const pop = (el, instant, frames, o) => { if (!instant) el.animate(frames, o); };
-
-// Un tableau du fil des scènes (ui/salonart.js), animé tant qu'il est à l'écran.
-function picture(paint, hh, o, motion) {
-  const canvas = h('canvas.sal-pic', { width: W, height: hh, 'aria-hidden': 'true' });
-  const g = canvas.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  const t0 = performance.now();
-  const frame = () => {
-    if (motion && !canvas.isConnected && performance.now() - t0 > 1000) return;
-    paint(g, motion ? (performance.now() - t0) / 1000 : 3, o);
-    if (motion) requestAnimationFrame(frame);
-  };
-  frame();
-  return canvas;
-}
 
 // ---------- Les notes du jury ----------
 // Ce qui a coûté à un navire noté 0 ou 1, dit après coup (avant le jour, rien n'est montré : c'est un concours).
@@ -176,15 +154,21 @@ export function salonCeremony(app, year) {
     const decor = decorOf(state, L.port);
     const lights = h('div.sal-lights', { 'aria-hidden': 'true' }, [h('i'), h('i')]);
     const sheen = h('div.sal-sheen', { 'aria-hidden': 'true' });
-    const curtains = h('div.sal-curtains', { 'aria-hidden': 'true' }, [h('i.l'), h('i.r')]);
+    // À l'est, tout s'ouvre sur le port, plein écran ; le panneau ne monte qu'à l'acte du jury.
+    const eastern = isEastern(L.port), curtain = curtainOf(true), wide = eastern ? curtainOf(false) : null;
     const page = h('div.sal-page');
     const nextBtn = h('button.btn.primary', { onclick: () => next() });
-    const panel = h('div.sal-panel', { role: 'dialog' }, [
+    const foot = h('div.sal-foot', [h('button.btn.ghost', { onclick: () => close() }, 'Passer'), nextBtn]);
+    const dawn = eastern ? dawnAct(state, year, L.port, motion, wide, foot) : null;
+    const hall = eastern ? null : hallAct(state, year, L.port, motion, OPEN_AT + 350);
+    const stage = h('div.sal-stage', [page, dawn ? null : foot, motion ? curtain.el : null]);
+    const panel = h('div.sal-panel', { role: 'dialog', class: hall ? 'hall' : 'below' }, [
       h('div.sal-head', [sheen, h('div.sal-title', `Salon naval ${year}`), h('div.sal-sub', `Le défilé à ${portName(L.port)} · 1er janvier`)]),
-      h('div.sal-stage', [page, h('div.sal-foot', [h('button.btn.ghost', { onclick: () => close() }, 'Passer'), nextBtn]), curtains]),
+      stage,
     ]);
-    const root = h('div.sal', [dim, decor, panel, lights]);
-    const parts = { root, dim, decor, lights, panel, sheen, curtains };
+    if (dawn) decor.classList.add('bare');
+    const root = h('div.sal', [dim, dawn?.el, decor, panel, lights]);
+    const parts = { dim, decor, panel, curtain, dawn, wide, risen: !dawn };
     let done = false, tl = null, k = -1, teaser = null;
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
     function close() {
@@ -208,12 +192,27 @@ export function salonCeremony(app, year) {
     const grid = h('div.sal-cards', { class: cards.length > 6 ? 'many' : '' }, cards.map((c) => c.el));
     const bye = h('div.sal-bye', [h('b', 'À l\'an prochain !'), h('span', `Salon naval ${year + 1}`)]);
 
-    // Un acte change de décor : les rideaux se ferment, la page change, ils se rouvrent. Renvoie le délai avant la suite.
+    // Un acte change de décor : le rideau se ferme, la page change, il se rouvre. À l'est, la première fois, le panneau
+    // monte devant le port, rideau fermé. Renvoie le délai avant la suite.
+    const show = (content) => { panel.classList.remove('hall'); page.replaceChildren(...content); page.scrollTop = 0; };
     const scene = (t, content) => {
-      if (!motion) { page.replaceChildren(...content); return 0; }
-      curtainsTo(curtains, false, 700);
-      t.at(720, (instant) => { page.replaceChildren(...content); page.scrollTop = 0; curtainsTo(curtains, true, instant ? 0 : 1300); });
-      return 1700;
+      if (!parts.risen) {
+        parts.risen = true;
+        dawn.clear(!motion);
+        stage.insertBefore(foot, page.nextSibling);
+        panel.classList.remove('below');
+        decor.classList.remove('bare');
+        show(content);
+        if (!motion) return 0;
+        hoistFlags(decor);
+        launch(panel, sheen, 1500, 250);
+        t.at(1850, (instant) => curtain.open(instant ? 300 : 1500));
+        return 2900;
+      }
+      if (!motion) { show(content); return 0; }
+      curtain.shut(700);
+      t.at(720, (instant) => { show(content); curtain.open(instant ? 300 : 1500, instant ? 0 : 120); });
+      return 1900;
     };
     const total = (c) => c.rows.reduce((a, x) => a + x.shown, 0);
     const bump = (c, instant) => { c.sum.textContent = String(total(c)); pop(c.sum, instant, [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 }); };
@@ -229,15 +228,15 @@ export function salonCeremony(app, year) {
 
     const fire = L.fireship, fireCo = fire ? state.companies[fire.cid] : null;
     const acts = [
-      // 1. Les progrès de l'année.
-      { label: 'Le défilé', run: () => page.replaceChildren(techShowBody(year)) },
+      // 1. Le progrès de l'année, montré par un navire (ui/salonopening.js).
+      { label: 'Le défilé', run: (t) => { if (hall) page.replaceChildren(...hall.nodes); (hall || dawn).reveal(t); } },
     ];
     acts.push(
       // 2. Les notes, compagnie par compagnie : chaque navire reçoit ses ancres une à une.
       {
         label: favRow ? 'Coup de cœur du jury' : winners.length ? 'Le Pavillon d\'honneur' : 'Au revoir',
         run: (t) => {
-          const t0 = scene(t, [h('div.sal-top', [picture(paintJury, JURY_H, { port: L.port, year }, motion), verdict]), grid]);
+          const t0 = scene(t, [h('div.sal-top', [picture(paintJury, W, JURY_H, { port: L.port, year }, motion), verdict]), grid]);
           const gap = Math.max(600, Math.min(1400, 10000 / Math.max(1, cards.length)));
           cards.forEach((c, i) => {
             const at = t0 + i * gap;
@@ -343,7 +342,7 @@ export function salonCeremony(app, year) {
             : fire?.caught && fireCo ? fire.cid === me ? `Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.`
               : `Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.` : null;
           const stage = h('div.sal-parade', [
-            picture(blocked ? paintStuck : paintParade, H, { port: L.port, ships, year }, motion),
+            picture(blocked ? paintStuck : paintParade, W, H, { port: L.port, ships, year }, motion),
             h('div.sal-caption', blocked ? `Le défilé est bloqué : l'écluse de ${portName(L.port)} ne s'ouvre plus.` : `Le Pavillon d'honneur défile à ${portName(L.port)} : ${names.join(', ')}`),
             sub ? h('div.sal-sub2', { class: fire ? 'fire' : '' }, [h('span', '🧨'), ' ', h('span', sub)]) : null,
           ]);
@@ -369,10 +368,18 @@ export function salonCeremony(app, year) {
 
     document.getElementById('dialogs').append(root);
     document.addEventListener('keydown', onKey, true);
+    // À l'est, les boutons n'arrivent qu'avec le panneau de bois : d'ici là, un clic sur le port montre l'acte fini.
+    dawn?.el.addEventListener('click', (e) => { if (tl?.busy && !e.target.closest('button')) tl.finish(); });
     app.audio?.playProjector?.();
     app.audio?.playSong?.('salon', { hold: true });
     go(0);
-    if (motion) enter(parts);
-    else curtains.remove();
+    if (!motion) return;
+    run(dim, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 });
+    hoistValance(decor);
+    sweepLights(lights);
+    if (dawn) return;
+    hoistFlags(decor);
+    launch(panel, sheen, 2000, 600);
+    curtain.open(2100, OPEN_AT);
   });
 }

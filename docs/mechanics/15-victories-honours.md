@@ -111,11 +111,11 @@ before `techShow`.
   vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
   of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
   Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
-  the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
+  the screen) rises slowly like a launched ship, then a curtain (`curtainOf` in `ui/salonrideau.js`) opens inside it and vanishes. Around it, a velvet
   valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
   flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
-  per curtain: the year's techs (`techShowBody`; no « Voir les navires neufs » button, owner's ask 2026-12-21: it closed the whole gala at its first act; the plain
-  window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
+  per curtain: the year's progress, shown by a ship (next bullet; no « Voir les navires neufs » button, owner's ask
+  2026-12-21: it closed the whole gala at its first act; the plain window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
   company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
   keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
@@ -126,6 +126,20 @@ before `techShow`.
   the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
   Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it
   the waltz loops on the beat (`loopEnd` 37.36 s back to `loopTo` 11.26 s, 28 bars) while the panel is open (`playSong(…, { hold: true })`, `holdLoop`); the parade act jumps to the finale (`songFinale`: `finaleAt` 37.36 s, the finale then the crowd cheering, owner's ask 2026-12-19: « play the end … when we can see the boats animation parading »), then silence until the panel leaves (`releaseSong`); no file, no change.
+- **The opening act** (`ui/salonopening.js`, pictures in `ui/salonscenes.js`; owner's picks 2026-12-23, below). The host
+  port decides (`isEastern`: longitude above `EAST_LON`, 45° E):
+  - west (Rotterdam, Hamburg, Le Havre, Vancouver), **the unveiling** (`hallAct`): in the panel, an exhibition hall with
+    the host port behind its glass roof; two stagehands pull the sheet off the ship of the year, last year's ship stands
+    on the left, next year's waits under its sheet on the right, the companies' banners hang above; then the plate under
+    the picture gives the step's name, its gains (+) and catches (−) in few words, and next year's step;
+  - east (Singapore, Yokohama), **the harbour at dawn** (`dawnAct`): a full-screen curtain with the title opens on the host
+    port on New Year's morning; the ship of the year comes in behind its tug, dressed with flags; a wooden board comes
+    down with the same words. « Le défilé » sends the board up and the panel rises in front of the harbour, which stays
+    behind it until the end.
+
+  The ship shown each year is `STAR` in `ui/salonscenes.js` (the model's drawing of that year). The words come from
+  `stepWords` (`ui/tech.js`: `short` when the full text is too long). The timeline of the years and the small print are
+  only in the plain window. « Suivant », or a click on the harbour, shows the act finished; animations off: one still.
 - **The lock sabotage** (« Saboter l'écluse »; built as a fire ship, hence the code names `SHOW.fireship`,
   `sendFireship`, `fireship` in `sim/boatshow.js`; owner's picks 2026-12-19, below; renamed after his pick of the
   scenes thread's « lock gates jammed » picture). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
@@ -894,6 +908,10 @@ above say how the code does it). Keep them up to date with the code like the res
   up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
   their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
   (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».
+- **The opening** (Clement 2026-12-23): « have a look at the introduction of the salon naval and offer me better options
+  for how it looks ». Of the two samples he kept both: « the unveiling should be kept when salon naval happens in western
+  ports. harbour at dawn on eastern ports ». He also asked for « some alternatives » to the curtains (four samples shown
+  the same day: a ship's bow, a container wall, a great sail, velvet redrawn).
 - **Trust for the Pavillon d'honneur** (Clement 2026-12-19, 20:54 UTC): « Could the winner of the boat gala actually
   win respect points, meaning virtue and trust? » Picked on his card (20:57 UTC) « +3 trust target for a year », over a
   one-off +2 trust (fades within a few deliveries) and virtue only. Not balance-tested.

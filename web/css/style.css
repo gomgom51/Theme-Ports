@@ -1006,8 +1006,9 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
 /* Cérémonie du salon naval, le 1er janvier (ui/salon.js) : un grand panneau presque plein écran, au-dessus de la carte.
    Entrée « Projecteurs » (choix du propriétaire, 2026-12-19) : salle sombre, deux faisceaux, le panneau monte comme un
-   navire qu'on lance, des rideaux rouges s'ouvrent dedans puis s'effacent. Décor (son choix) : lambrequin en haut, mâts
-   de pavillons sur les côtés. Ordre des plans : mâts, panneau (1), faisceaux (2), lambrequin (3). */
+   navire qu'on lance, un rideau s'ouvre dedans puis s'efface. Décor (son choix) : lambrequin en haut, mâts de pavillons
+   sur les côtés. À l'est, le port plein écran est au fond (.sal-dawn). Plans : port, mâts, panneau (1), faisceaux (2),
+   lambrequin (3). */
 .sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; --velvet: repeating-linear-gradient(90deg, #5e0d12 0, #8f1a21 calc(1.1 * var(--vw)), #c2343b calc(1.9 * var(--vw)), #a3232a calc(2.5 * var(--vw)), #6c1016 calc(3.4 * var(--vw))); }
 .sal-dim { position: absolute; inset: 0; background: rgba(8, 14, 22, 0.7); }
 .sal-panel { position: relative; z-index: 1; width: calc(80 * var(--vw)); height: calc(85 * var(--vh)); display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform-origin: 50% 0; }
@@ -1018,7 +1019,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 16px 16px; }
 .sal-page { flex: 1; min-height: 0; overflow-y: auto; padding: 22px calc(2.4 * var(--vw)) 8px; }
 .sal-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px calc(2.4 * var(--vw)) 20px; }
-/* Les rideaux du panneau : deux pans de velours qui se froncent sur les côtés, puis s'effacent. */
+/* Le rideau (ui/salonrideau.js) : deux pans de velours qui se froncent sur les côtés, puis s'effacent. */
 .sal-curtains { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sal-curtains i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.32)), var(--velvet); }
 .sal-curtains .l { left: 0; transform-origin: 0 50%; box-shadow: inset -5px 0 0 #b8902e; }
@@ -1049,6 +1050,46 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-flag i { flex: 1; height: 100%; background-image: var(--img); background-size: var(--fw) 100%; background-position: calc(var(--i) * var(--fw) / -12) 0; animation: sal-wave 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.13s - var(--k) * 0.4s); }
 @keyframes sal-wave { from { transform: translateY(calc(var(--i) * -0.07 * var(--vh))); filter: brightness(1.14); } to { transform: translateY(calc(var(--i) * 0.07 * var(--vh))); filter: brightness(0.84); } }
 html.no-motion .sal-flag i { animation: none; }
+/* L'ouverture (ui/salonopening.js). À l'ouest, le dévoilement : le tableau remplit la page, la plaque marine dessous dit
+   le progrès, les boutons s'y posent. À l'est, l'aube au port : tableau plein écran, titre sur le rideau, panneau de bois. */
+.sal-tags { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.sal-tag { display: inline-flex; align-items: center; gap: 9px; padding: 6px 17px 7px; border-radius: 6px; background: #f4efe2; color: #1c2a33; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.sal-tag b { font-size: 26px; line-height: 0.9; }
+.sal-tag.good b { color: #2c7a4b; }
+.sal-tag.bad b { color: #b8322a; }
+.sal-step { font-family: var(--stencil); font-size: 60px; line-height: 1.02; letter-spacing: 0.03em; text-transform: uppercase; }
+.sal-next { font-size: 18px; }
+.sal-panel.hall .sal-stage { background: #0a1020; }
+.sal-panel.hall .sal-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.sal-panel.hall .sal-pic { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 62%; border-radius: 0; box-shadow: none; }
+.sal-plate { position: relative; flex: none; min-height: calc(14.4 * var(--vh)); display: grid; align-items: center; padding: 14px calc(2.2 * var(--vw)); border-top: 4px solid #c9a24a; background: var(--navy); color: #f7f3ea; }
+.sal-said { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 34px; }
+.sal-said .sal-tags { margin-top: 12px; }
+.sal-said .sal-tag { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.sal-said .sal-next { align-self: start; padding-top: 8px; opacity: 0.9; }
+.sal-icon { font-size: 96px; line-height: 1; }
+.sal-tease { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--stencil); font-size: 50px; letter-spacing: 0.05em; }
+.sal-panel.hall .sal-foot { position: absolute; right: 0; bottom: 0; z-index: 1; }
+.sal-panel.hall .btn.ghost { color: #f7f3ea; border-color: rgba(247, 243, 234, 0.5); }
+.sal-panel.hall .btn.primary { background: #c9a24a; border-color: #c9a24a; color: #2a2112; }
+.sal-panel.below { visibility: hidden; }
+.sal-decor.bare .sal-poles { visibility: hidden; }
+.sal-dawn { position: absolute; inset: 0; overflow: hidden; }
+.sal-dawn .sal-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
+.sal-big { position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; top: 36%; text-align: center; color: #f8ecd0; font-family: var(--stencil); text-shadow: 0 6px 0 rgba(10, 12, 24, 0.75), 0 14px 40px rgba(0, 0, 0, 0.6); }
+.sal-big > b { display: block; font-size: calc(9 * var(--vw)); font-weight: 400; line-height: 0.95; letter-spacing: 0.06em; text-transform: uppercase; }
+.sal-big > span { display: block; margin-top: 22px; font-size: calc(1.9 * var(--vw)); letter-spacing: 0.08em; }
+/* Le panneau de bois, pendu à deux cordes. */
+.sal-board { position: absolute; z-index: 1; right: calc(3.4 * var(--vw)); top: calc(21 * var(--vh)); width: max(560px, calc(27.5 * var(--vw))); border: 10px solid #7a4f28; outline: 3px solid #4a2d14; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 50px rgba(20, 8, 40, 0.5); }
+.sal-board::before, .sal-board::after { content: ''; position: absolute; bottom: 100%; width: 9px; height: calc(24 * var(--vh)); background: repeating-linear-gradient(160deg, #f0dca8 0 7px, #c49a5c 7px 12px, #7c5830 12px 14px); }
+.sal-board::before { left: 11%; }
+.sal-board::after { right: 11%; }
+.sal-board-head { display: flex; justify-content: space-between; gap: 20px; padding: 11px 26px 12px; background: var(--navy); color: #f7f3ea; font-family: var(--stencil); font-size: 26px; letter-spacing: 0.05em; }
+.sal-board-body { display: flex; flex-direction: column; gap: 18px; padding: 24px 26px 20px; }
+.sal-board .sal-step { font-size: 52px; color: var(--navy); }
+.sal-board .sal-tag { border: 1px solid var(--line-2); background: var(--paper-2); color: var(--ink); }
+.sal-board .sal-next { padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-2); }
+.sal-board .sal-foot { padding: 0; }
 /* Les actes de la cérémonie : bandeau du jury, verdicts, cartes des compagnies, parade, « à l'an prochain ». */
 .sal-pic { display: block; margin: 0 auto; width: auto; image-rendering: pixelated; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .sal-top { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 6px; }

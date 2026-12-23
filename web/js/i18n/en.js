@@ -3938,6 +3938,11 @@ export default {
   "Plus jamais d'arrêt carburant": "No more fuel stops",
   "Des voiles rigides sur le pont : le vent fait une partie du travail.": "Rigid sails on deck: the wind does part of the work.",
   "Consomme nettement moins": "Burns much less",
+  // Les mots courts de la cérémonie (ui/salonopening.js)
+  "Plus de fioul": "No more fuel oil",
+  "Autonomie limitée": "Limited range",
+  "Ni colis discrets ni affaires noires": "No discreet parcels, no dark jobs",
+  "Le navire de l'année {0}": "The {0} ship of the year",
   "Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.": "Batteries and solar panels: small and mid-size new ships do without fuel oil.",
   "Plus de fioul : l'électricité suit son prix, en bien plus calme": "No more fuel oil: electricity follows its price, far more calmly",
   "De la vertu chaque mois en mer": "Virtue every month at sea",
