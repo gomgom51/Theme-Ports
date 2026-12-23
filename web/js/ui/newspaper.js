@@ -1,4 +1,4 @@
-// Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰 de la barre du haut et
+// Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰
 // de la barre du haut. La une : la page d'un journal, à lire quand on veut (rien ne s'ouvre tout seul) :
 // en une, le dernier événement du monde avec son image (celle de sa scène) et son « Pour vous » ; puis les concurrents,
 // les marchés (autres événements, leurs fins, le grand gel), et les brèves (vos nouvelles, faits divers…). Les
