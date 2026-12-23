@@ -37,7 +37,7 @@ const SECTIONS = [
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
   ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['NASA Black Marble', 'lumières des villes, via FreeTiler.com et NASA Earth Observatory'], ['GMTED2010 (USGS) et ETOPO1 (NOAA)', 'altitude, via Terrain Tiles'], ['Noms des pays', 'i18n-iso-countries']]],
-  ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License'], ['Saira', 'texte du jeu, par Omnibus-Type, SIL Open Font License']]],
+  ['Polices', [['Stardos Stencil', 'logo, par Vernon Adams, SIL Open Font License'], ['Libre Baskerville', 'titres du jeu, SIL Open Font License'], ['Saira', 'texte du jeu, par Omnibus-Type, SIL Open Font License'], ['Manufacturing Consent', 'titre du journal, SIL Open Font License'], ['Old Standard TT', 'texte du journal, par Alexey Kryukov, SIL Open Font License']]],
   ['Tests', ['Les testeurs insomniaques de la Galaxie']],
   ['', ['Aucun pétrolier n\'a été coulé pendant le tournage.', 'Toute ressemblance avec des armateurs existants serait purement fortuite.']],
 ];
