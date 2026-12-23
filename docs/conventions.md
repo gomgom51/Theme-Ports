@@ -122,7 +122,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
-  2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there.
+  2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there. An almost black icon gets a thin light edge outside its
+  outline, at night only (his pick, 2026-12-23: music, anchor, coal, crude oil, bomb, guards, shady lot, scenes): add a new one to
+  `EDGED` in `tools/icons/build_colr.py` and rebuild the font.
 - Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names unless the player turns them on (☰ → Affichage), nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds

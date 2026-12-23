@@ -33,7 +33,8 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.
 - `build_colr.py` : aplatit chaque SVG (picosvg), un calque COLR par aplat, palette CPAL, chaque dessin cadré et
   centré dans son carré. Le mode sombre du jeu ne recolore pas ces dessins : leur contour reste noir (`docs/conventions.md`,
-  « Dark mode »).
+  « Dark mode »). Les huit presque noirs (`EDGED`) ont un calque de plus, dessous : un liseré clair de `EDGE` unités, à la
+  couleur 0 de la palette, transparente le jour et allumée par `web/css/dark.css` la nuit.
 
 Construire (pas d'étape de build pour le jeu : la police est versionnée) :
 

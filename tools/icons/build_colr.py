@@ -15,6 +15,12 @@ BOX = 1143          # 16/14 em : 16 px pile dans un texte de 14 px (et 32 px à 
 SIDE = 71           # 1 px de marge de chaque côté à 14 px
 ADV = BOX + 2 * SIDE
 BOTTOM = -214       # 3 px sous la ligne de base à 14 px : le dessin est centré sur les minuscules et capitales
+# Les icônes presque noires se perdent sur les panneaux du mode sombre : un fin liseré clair suit leur contour, à l'extérieur
+# (choix du propriétaire, 2026-12-23 ; le contour noir et les couleurs du dessin ne changent pas). C'est un calque sous le
+# dessin, à la couleur 0 de la palette : transparente le jour, allumée la nuit (web/css/dark.css, @font-palette-values).
+EDGED = ('musique', 'ancre', 'charbon', 'brut', 'bombe', 'gardes', 'louche', 'generique')
+EDGE = 2.2          # largeur du liseré, en unités de la grille de 64
+CLEAR = (195 / 255, 208 / 255, 218 / 255, 0)
 
 def pp(d, evenodd=False):
     p = pathops.Path(); parse_path(d, p.getPen())
@@ -38,6 +44,12 @@ def layers_of(ic):
         out.append((pp(el.attrib['d'], el.attrib.get('fill-rule') == 'evenodd'), fill, op))
     return out
 
+def widened(path, by):
+    line = pathops.Path(); path.draw(line.getPen())
+    line.stroke(2 * by, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    line.convertConicsToQuads(0.05)
+    return pathops.op(path, line, pathops.PathOp.UNION)
+
 def rgba(hexcol, a):
     h = hexcol.lstrip('#')
     if len(h) == 3: h = ''.join(c * 2 for c in h)
@@ -51,7 +63,7 @@ def main(src, out, family):
     order = ['.notdef', *ZERO]
     glyphs = {n: empty for n in order}
     cmap = {0xFE0E: 'vs15', 0xFE0F: 'vs16', 0x200D: 'zwj', 0x2708: 'plane'}
-    uvs, colr, palette, pidx = [(0x2708, 0xFE0F, None), (0x2708, 0xFE0E, None)], {}, [], {}
+    uvs, colr, palette, pidx = [(0x2708, 0xFE0F, None), (0x2708, 0xFE0E, None)], {}, [CLEAR], {CLEAR: 0}
     pua = 0xE000
     for name, ic in icons.items():
         lays = layers_of(ic)
@@ -65,11 +77,13 @@ def main(src, out, family):
             q = pathops.Path(); p.draw(TransformPen(q.getPen(), (k, 0, 0, k, tx, ty))); return q
         lays = [(fit(p), c, a) for p, c, a in lays]
         base = fit(base)
+        if name in EDGED:
+            base = widened(base, EDGE); lays = [(base, None, 0), *lays]
         order.append(name); glyphs[name] = glyph(base, ic['box'])
         colr[name] = []
         for i, (p, col, a) in enumerate(lays):
             ln = f'{name}.{i}'; order.append(ln); glyphs[ln] = glyph(p, ic['box'])
-            key = rgba(col, a)
+            key = rgba(col, a) if col else CLEAR
             if key not in pidx: pidx[key] = len(palette); palette.append(key)
             colr[name].append((ln, pidx[key]))
         for cp in ic['cps'] + [pua]:
