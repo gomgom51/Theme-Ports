@@ -10,7 +10,7 @@ import { reducedMotion } from './motion.js';
 import { mapInk } from './mapink.js';
 
 const TAG = {
-  names: 0.38, ships: 0.3, waters: 0.6, // opacité des noms des ports, des autres navires et des eaux des pirates pendant ce temps
+  names: 0.65, ships: 0.55, waters: 0.8, // opacité des noms des ports, des autres navires et des eaux des pirates pendant ce temps
   best: '#2c7a4b', warn: '#b8322a', plain: '#43525c', paper: '#fbf8f1', ink: '#1c2a33',
   place: 400, // millisecondes entre deux recherches de place des étiquettes (l'interface peut bouger)
 };
