@@ -125,6 +125,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
   (Classique, Saisons, Pixel, Pixel fin, Papier découpé, Politique, dark).
+- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
+  own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
+  names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands

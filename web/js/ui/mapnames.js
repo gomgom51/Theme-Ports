@@ -60,6 +60,7 @@ export function drawSeaNames(map, g, ink, boxes) {
   });
   if ('letterSpacing' in g) g.letterSpacing = '0px';
   g.textAlign = 'left';
+  map.seaBoxes = taken.slice(boxes.length); // les vagues dessinées passent à côté (ui/mapsea.js)
 }
 
 // Un pavillon par zone de piraterie active : dans la zone, en mer, aussi loin que possible des noms des ports (boxes).

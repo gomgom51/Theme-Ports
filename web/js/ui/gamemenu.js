@@ -14,6 +14,7 @@ import { shipStyle, setShipStyle } from './pixelship.js';
 import { nightPicked, setNightShown } from './mapambient.js';
 import { MAP_STYLES, pickedStyle, setMapStyle, styleChanged } from './mapstyle.js';
 import { darkMode, setDarkMode } from './darkmode.js';
+import { SEA_LOOKS, seaLook, setSeaLook, surfOn, setSurfOn } from './mapsea.js';
 import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { mapKey } from './maptiles.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
@@ -139,6 +140,9 @@ function panes(app, act) {
       choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
       // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
       style, key, night,
+      // La mer (ui/mapsea.js) : comment elle bouge, et l'écume des côtes ; la carte suit à l'image suivante.
+      choice('Mer', SEA_LOOKS, seaLook, setSeaLook, true),
+      choice('Écume sur les côtes', YES_NO, surfOn, setSurfOn),
       // Mode sombre (ui/darkmode.js) : la carte de nuit et les panneaux foncés.
       choice('Mode sombre', YES_NO, darkMode, (v) => { setDarkMode(v); styleChanged(); app.map.dirty = true; key.paint(); wait(); }),
     ],
