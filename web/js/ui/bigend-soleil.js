@@ -25,4 +25,4 @@ function timHome(g, t, o) { // la flotte rentre dans le soleil couchant ; au bou
   flock(g, t, 9, 250, 110, 11, -2, '#3a1a3c');
   frame(g, 0.5);
 }
-export const TIME = [[0, CUT.quai, timHome], [CUT.quai, CUT.ronde, timQuay], [CUT.ronde, CUT.coffre, timRing], [CUT.coffre, CUT.signe, timChest, 0], [CUT.signe, CUT.fete, timNod], [CUT.fete, JIG, timNight, 0], [JIG, CUT.aube, timLine, 0], [CUT.aube, CUT.fin, timMorning]];
+export const TIME = [[0, CUT.quai, timHome], [CUT.quai, CUT.ronde, timQuay], [CUT.ronde, CUT.coffre, timRing], [CUT.coffre, CUT.signe, timChest, 0], [CUT.signe, CUT.fete, timNod, 0], [CUT.fete, JIG, timNight, 0], [JIG, CUT.aube, timLine, 0], [CUT.aube, CUT.fin, timMorning]];
