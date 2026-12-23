@@ -133,6 +133,29 @@ its map a thin slate-grey line under the city's name during its ban (other compa
 (`ui/portmarks.js`); every fragile-coast port always has a thin green line there, a coral and "Côte fragile" on a green tag on hover. Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
 
+**Coral reefs** (owner's picks 2026-12-23, `data/reefs.js`, `sim/reefs.js`; they had left the game on 2026-11-30 because they
+offered no choice): six zones, the Red Sea, the Great Barrier Reef, the Bahamas, the Mayan reef, the Maldives and the Coral
+Triangle. The map draws the polygon the simulation reads. Two rules (« both rules on reefs sound great ») and one way to act:
+- **ships with a draught over 12 m go around them** by themselves (`REEF.draft`, real draught `shipDraft`; not the Red Sea,
+  `open`: there is no other way). The detour is in the distance, days and fuel shown ([08](08-voyages-routing-ice.md));
+- **a spill on a reef** costs what it costs on a fragile coast (clean-up × 3, virtue −30), closes no port, and the reef turns
+  **grey for two years** (`REEF.years`, `hurtReef`; hit again, the count starts again). Near a fragile port too, both rules apply;
+- **the world hurts one too**, about every three years (`REEF.perDay`, [10](10-world-events.md)): a heat wave, or a foreign
+  tanker. Nobody is punished;
+- **replanting** (« maybe investing in replanting can grant virtue points »): the first company to do it gains virtue, and the
+  reef has its colours back in six months (`REEF.heal`). Either pay `REEF.pay` (4 M$, `payReef`, virtue +8 `REEF.payVirtue`, at
+  once), or carry young corals: an aid contract (manufactured goods, `openReefAid` in `sim/dark.js`, `charity.reef`) to the port
+  next to the reef (`port`: Jeddah, Sydney, Houston, Veracruz, Colombo, Jakarta), virtue +6 like any aid on time. Late, the reef
+  is replanted without virtue. While a ship carries corals nobody can pay (`payBlock`). Under six months from its end, the reef
+  heals alone and nothing is offered (`replantEnd`). A computer company of the virtuous leaning with four times the price in
+  cash pays too, one chance in 45 a day (`REEF.ai`).
+`state.reefs[id]` = `{ t, until, by, cause: 'maree' | 'chaleur' | 'etranger', helped, call }`, deleted once healed (`reefsDaily`).
+Shown before the decision (rule 1), in `ui/reefs.js`: the contract tile (`reefLine`) and the departure box (the reefs crossed,
+−30 virtue, two years grey in `riskLines`; the extra miles in `reefDetour`); on the map, always, the lagoon and its flag. A
+click on the flag opens the reef's window: its state, the two ways to replant, its two rules. For 35 days (`REEF.call`) a grey
+reef also has an opportunity card ([06](06-trade-tenders-finance.md)). The pollution scene gets a « Récif blanchi » box.
+Not balance-tested: 4 M$, +8 and « every three years » are first guesses, told to the owner as such.
+
 ## Piracy (`sim/piracy.js`)
 
 Zones are polygons (`poly`, lon/lat) drawn where attacks really happen: the map draws the same outline, smoothed

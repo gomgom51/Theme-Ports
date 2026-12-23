@@ -2,6 +2,7 @@
 import { Router, pointAlong, makeRoute } from './routing.js';
 import { DISTANCES, DISTANCES_CLOSED } from '../data/distances.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { REEF } from '../data/reefs.js';
 import { nsrUsable } from './ice.js';
 import { shipDraft } from './tech.js';
 
@@ -29,13 +30,18 @@ export function makeContext() {
         const limit = ev?.draftLimit ?? CANAL_DRAFT[c];
         if (draft > limit) closed.push(c);
       }
+      if (draft > REEF.draft) closed.push('recifs'); // il contourne les récifs de lui-même (sim/routing.js)
       return closed;
     },
     distanceInfo(from, to, closed = []) {
-      // Tables des passages fermés : seulement les trajets qui changent (le reste : tout ouvert).
-      const diff = closed.length ? DISTANCES_CLOSED[[...closed].sort().join(',')] : null;
-      if (closed.length && !diff) { const r = router.route(from, to, closed); return r ? { nm: r.nm, canals: r.canals } : null; }
-      const d = diff?.[from] && to in diff[from] ? diff[from][to] : DISTANCES[from]?.[to];
+      // Tables des passages fermés : seulement les trajets qui changent (tools/build_distances.mjs). Un navire profond contourne
+      // aussi les récifs : sa table, sinon le détour des récifs seuls si aucun canal fermé ne touche ce trajet.
+      const canals = closed.filter((c) => c !== 'recifs').sort().join(','), deep = closed.includes('recifs');
+      const at = (key) => { const t = DISTANCES_CLOSED[key]?.[from]; return t && to in t ? t[to] : undefined; };
+      const shut = canals ? at(canals) : undefined;
+      let d = deep ? at([...closed].sort().join(',')) : shut;
+      if (d === undefined) d = shut === undefined && deep ? at('recifs') : shut;
+      if (d === undefined) d = DISTANCES[from]?.[to];
       if (d == null) return null;
       return typeof d === 'number' ? { nm: d, canals: [] } : { nm: d[0], canals: d[1] };
     },

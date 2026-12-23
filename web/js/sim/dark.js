@@ -45,6 +45,7 @@ import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
 import { tipK } from './plots.js';
+import { reefById, reefName, reefAid, canHelp, replantEnd, healReef } from './reefs.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 
@@ -716,9 +717,9 @@ const DISASTER_PORTS = {
   ho_chi_minh: ['Inondations'], luanda: ['Inondations', 'Glissements de terrain'],
 };
 
-function charityContract(state, ctx, rng, to, charity, until) {
+function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
   for (let tries = 0; tries < 8; tries++) {
-    const good = rng.weighted(AID_GOODS);
+    const good = rng.weighted(goods);
     const froms = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
     if (!froms.length) return null;
     const from = rng.pick(froms);
@@ -786,6 +787,16 @@ export function openRelief(state, ctx, rng, port, until) {
   state.aidCalls.push({ port, t: state.t, served: {}, n: 0, relief: true });
   return c;
 }
+// Un récif blanchi (sim/reefs.js) : un contrat d'aide à la fois apporte de jeunes coraux à son port voisin, tant que le
+// replanter sert à quelque chose. Un secours comme ci-dessus : pas d'appel servi en entier (n : 0), pas de suite.
+export const REEF_CARE = 'Les Jardiniers du corail';
+function openReefAid(state, ctx, rng, id) {
+  const { port } = reefById(id), c = charityContract(state, ctx, rng, port, REEF_CARE, replantEnd(state.reefs[id]), [['manufactures', 1]]);
+  if (!c) return;
+  c.charity.reef = id;
+  state.contracts.push(c);
+  state.aidCalls.push({ port, t: state.t, served: {}, n: 0, relief: true });
+}
 // Une fois par jour : conséquences dans les nouvelles, catastrophes et contrats d'aide.
 export function darkDaily(state, ctx, rng, notes, note) {
   aftermathDaily(state, notes);
@@ -794,6 +805,7 @@ export function darkDaily(state, ctx, rng, notes, note) {
   // les dirigeants de l'ordinateur (sim/leaders.js : ils le lisent comme un joueur) ; celui d'une autre IA se met à jour à
   // ses escales.
   for (const c of state.companies) if ((c.human || c.ai?.leader) && !c.bankrupt) for (const p of darkPorts()) refreshBoard(state, ctx, rng, c, p);
+  for (const id of Object.keys(state.reefs)) if (canHelp(state, id) && !reefAid(state, id)) openReefAid(state, ctx, rng, id);
   // Appel d'aide encore ouvert : son délai suit la date du jour (signé aujourd'hui, livré avant…), fixé à la signature.
   for (const c of state.contracts) if (c.charity?.leg && c.takenBy === null) c.deadline = state.t + c.charity.leg;
   for (const s of state.storms || []) {
@@ -828,6 +840,10 @@ export function charityDelivered(state, company, ship, c, late) {
     mine[c.good] = (mine[c.good] || 0) + 1;
     // Tout l'appel livré à temps par cette compagnie : chaque livraison compte HONOURS.aidFull fois pour « Main tendue ».
     if (call.n && servedBy(call, company) === call.n) { full = call.n; onAid(company, null, full * (HONOURS.aidFull - 1)); }
+  }
+  if (c.charity.reef && healReef(state, company, c.charity.reef)) { // un chargement de jeunes coraux, même en retard, replante le récif
+    news(state, `${company.name} fait replanter un récif : ${reefName(c.charity.reef)}.`, { company: company.id, kind: 'event' });
+    return full;
   }
   news(state, `${company.name} achemine l'aide d'urgence de ${c.charity.name} à ${portName(c.to)} avec le ${ship.name}.`, { company: company.id, kind: 'event' });
   return full;

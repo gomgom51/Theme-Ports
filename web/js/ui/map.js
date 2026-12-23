@@ -14,6 +14,7 @@ import { stoppedAt } from './sequels.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
+import { drawReefs, drawReefFlags, reefAtScreen } from './mapreefs.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
@@ -371,6 +372,8 @@ export class MapView {
     if (tag?.build && !(best && bestD < 8 * zs)) best = { kind: 'build', id: tag.build[0] };
     else if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
     else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
+    const reef = best ? null : reefAtScreen(this, x, y);
+    if (reef) { this.handlers.onReef?.(reef); return; }
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
@@ -735,9 +738,13 @@ export class MapView {
 
     // Zones de piraterie actives aujourd'hui (ui/mapzones.js) : l'eau noire ; leurs pavillons viennent après les routes.
     const zones = activeZones(state), seaT = reducedMotion() ? 0 : performance.now() / 1000;
+    // Les récifs (ui/mapreefs.js), dessous : leurs coraux s'effacent sous vos routes et celle du navire choisi.
+    const lines = state.ships.filter((s) => s.status === 'sea' && (s.owner === ui.activeCompany || s.id === ui.selectedShip)).map((s) => ctx.shipRoute(s)?.points);
+    drawReefs(this, g, [...lines, this.preview?.points].filter(Boolean), seaT, offers ? FADE.waters : 1);
     drawDarkWater(this, g, zones, seaT, offers ? FADE.waters : 1);
     const inkAt = (lon, lat) => (inDarkWater(zones, lon, lat) ? nightInk : C); // sur l'eau noire, les encres de la nuit
     this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
+    this.reefSpots = []; // les pavillons des récifs à l'écran (pour le toucher)
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
@@ -832,6 +839,7 @@ export class MapView {
         }
         for (const leg of sailing) drawRoute(this, lg, ...leg, true);
       });
+      drawReefFlags(this, g, seaT, SANS);
       drawZoneFlags(this, g, zones, seaT, SANS); // sur les routes, sous les navires
 
       // Navires : d'abord ceux qui sont à l'écran, puis tous les sillages, puis les navires (un sillage ne passe sur aucun).
@@ -1383,7 +1391,7 @@ export class MapView {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b || offerAt(this.offers, x, y) ? 'var(--cursor-click)' : '';
+    this.over.style.cursor = b || offerAt(this.offers, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id));
   }
@@ -1409,6 +1417,8 @@ export class MapView {
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
       const pirates = activeZones(st).map((z) => z.id).join(); // une zone s'éveille ou s'endort : les noms des mers la laissent passer
       if (pirates !== this.zonesSig) { this.zonesSig = pirates; this.dirty = true; }
+      const grey = Object.keys(st.reefs).join(); // un récif blanchit ou guérit : son pavillon change, et se voit de loin
+      if (grey !== this.reefSig) { this.reefSig = grey; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn || seasonMoved(this)) this.dirty = true; // le passage du Nord-Est gèle ou dégèle, un mois commence
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.

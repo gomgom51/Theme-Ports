@@ -4,6 +4,8 @@
 // et sa longueur recalculée en milles nautiques.
 import { GRID } from '../data/world.js';
 import { PORTS } from '../data/ports.js';
+import { REEFS } from '../data/reefs.js';
+import { inPoly } from './util.js';
 
 const { w: W, h: H, res: RES } = GRID;
 const N = W * H;
@@ -70,6 +72,16 @@ export class Router {
         if (this.land[r * W + (col + dc + W) % W]) { this.coast[c] = 1; break; }
       }
     }
+    // Récifs que les navires profonds contournent (data/reefs.js) : une cellule touchée par le contour compte entière.
+    this.reef = new Uint8Array(N);
+    const e = RES / 2 - 0.01;
+    for (const { poly, open } of REEFS) if (!open) {
+      const lons = poly.map((p) => p[0]), lats = poly.map((p) => p[1]);
+      for (let lat = Math.min(...lats) - RES; lat <= Math.max(...lats) + RES; lat += RES) for (let lon = Math.min(...lons) - RES; lon <= Math.max(...lons) + RES; lon += RES) {
+        const c = this.cellOf(lon, lat), [x, y] = this.center(c);
+        if ([[0, 0], [-e, -e], [e, -e], [-e, e], [e, e]].some(([dx, dy]) => inPoly(x + dx, y + dy, poly))) this.reef[c] = 1;
+      }
+    }
     this.portCell = {};
     for (const [id, p] of Object.entries(PORTS)) this.portCell[id] = this.nearestWater(p.lon, p.lat);
     this.cache = new Map();
@@ -90,7 +102,7 @@ export class Router {
   center(c) { return [-180 + ((c % W) + 0.5) * RES, 90 - (((c / W) | 0) + 0.5) * RES]; }
 
   isBlocked(c, closed) {
-    if (this.land[c]) return true;
+    if (this.land[c] || (this.reef[c] && closed.has('recifs'))) return true;
     const k = this.canalOf[c];
     return k >= 0 && closed.has(this.canalIds[k]);
   }
@@ -114,7 +126,7 @@ export class Router {
     return best;
   }
 
-  // closed : canaux fermés (événement) ou interdits au navire (trop grand).
+  // closed : canaux fermés (événement) ou interdits au navire (trop grand) ; « recifs » : le navire contourne les récifs.
   dijkstra(start, closed) {
     const dist = new Float32Array(N).fill(Infinity);
     const prev = new Int32Array(N).fill(-1);
@@ -160,7 +172,7 @@ export class Router {
       const lc = Math.floor((lon + 180) / RES) - col0, lr = Math.floor((90 - lat) / RES) - row0;
       return lc < 0 || lr < 0 || lc >= nc || lr >= nr ? -1 : lr * nc + lc;
     };
-    const blocked = (g) => g < 0 || this.land[g] || (this.canalOf[g] >= 0 && closed.has(this.canalIds[this.canalOf[g]]));
+    const blocked = (g) => g < 0 || this.isBlocked(g, closed);
     // Les deux bouts sur l'eau (un port est souvent dans une cellule de terre).
     const water = (lon, lat) => {
       let i = locOf(lon, lat);

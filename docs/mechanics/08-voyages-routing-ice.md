@@ -51,7 +51,14 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 - `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama
   draft limit during drought, NSR unless `nsrUsable` (open now and safe for `ICE.nsrHorizon` 20 days)
   and draft ≤ 14. The NSR is only routed when safe (never a gamble).
-- After changing port coordinates or the map: `npm run build:world` / `build:distances`.
+- **Reefs** (owner's pick 2026-12-23, [09](09-sea-risks.md)): `recifs` is one more closed passage. `closedCanals` adds it for a
+  ship with a draught over `REEF.draft` (12 m); every grid cell touched by a reef's polygon is then shut (`Router.reef`, except the
+  Red Sea). Its tables (`DISTANCES_CLOSED["…,recifs"]`) keep only what neither the same passages without the reefs nor
+  `recifs` alone already say; `distanceInfo` reads them in that order. Of the 4,290 one-way trips, 1,096 get longer for a deep ship:
+  half of them by less than 94 nm, nine out of ten by less than 200, the longest by 691 (Jakarta–Auckland). The Bahamas zone stops short of the Florida
+  Strait on purpose (Houston–New York was 814 nm longer). A voyage keeps its `closed`, so a ship at sea never changes route; its
+  hurricane detour stays off the reefs too.
+- After changing port coordinates, a reef's polygon or the map: `npm run build:world` / `build:distances`.
 - Hurricane detour (`Router.detour(from, to, weight, canals, pad)`, [09](09-sea-risks.md)): a weighted search on the
   grid in a window around the two points, string-pulled without cutting deeper into the storm; the ship's route then
   becomes `voyage.path` (the part already sailed + the detour + the rest of the route), which `ctx.shipRoute` uses

@@ -1,6 +1,6 @@
 // Cartes d'opportunité : restent à l'écran (en bas à gauche, au-dessus du classement) tant que
 // le joueur ne les ferme pas. Les nouvelles du monde sur lesquelles vous pouvez agir : appels d'offres des
-// villes, lots soldés, lots louches, ventes aux enchères, missions d'aide d'urgence, missions spéciales de l'ordre
+// villes, lots soldés, lots louches, ventes aux enchères, missions d'aide d'urgence, récifs à replanter, missions spéciales de l'ordre
 // des mers (convois de danger, cargaisons d'État), et vos pistes de démarchage. Une affaire en or ne s'annonce pas : on la découvre au port (fiche du navire). Construites à
 // partir de l'état de la partie : elles survivent à un chargement et montrent toujours les chiffres du moment.
 // Le monde n'en ouvre pas plus de cinq à la fois (sim/trade.js OPPS), les plus pressées d'abord.
@@ -10,6 +10,9 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
+import { reefName, reefAid, canHelp, payBlock } from '../sim/reefs.js';
+import { REEF } from '../data/reefs.js';
+import { reefIcon, reefCause, openReef } from './reefs.js';
 import { hasDeed, PERKS } from '../sim/perks.js';
 import { lotStory, dubiousStory, DUBIOUS, tenderSeen, lotSeen, tenderBonusShare } from '../sim/trade.js';
 import { sequelWarn } from '../data/sequels.js';
@@ -77,7 +80,7 @@ const jobShips = (state, cid, c) => shipsFor(state, cid, c).filter((s) => !s.sei
 export const jobServable = (state, cid, c) => jobShips(state, cid, c).length > 0;
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until
+const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
   : o.kind === 'lead' ? o.c.reservedUntil : o.kind === 'convoy' || o.kind === 'state' ? o.c.expires : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -87,13 +90,18 @@ export function opportunities(state, ctx, cid) {
   const out = [];
   const aid = new Map();
   for (const c of state.contracts) {
-    if (!c.charity || c.charity.relief || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js)
+    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
     const key = `aid:${c.to}:${c.charity.t ?? 0}`;
     if (dismissed[key] != null) continue;
     if (!aid.has(key)) aid.set(key, { key, kind: 'aid', to: c.to, charity: c.charity, list: [] });
     aid.get(key).list.push(c);
   }
   out.push(...aid.values());
+  // Un récif blanchi à replanter (sim/reefs.js), tant qu'aucun navire n'y apporte déjà de coraux ; ensuite, son pavillon sur la carte.
+  for (const [id, r] of Object.entries(state.reefs)) {
+    const key = `reef:${id}:${r.t}`;
+    if (r.call > state.t && canHelp(state, id) && dismissed[key] == null && reefAid(state, id)?.takenBy == null) out.push({ key, kind: 'reef', id, r, open: true });
+  }
   // Pistes de démarchage : un contrat réservé dans un port (souvent proche), le temps d'y aller.
   for (const c of state.contracts) {
     if (!c.prospect || c.reservedFor !== cid || c.takenBy !== null || !(c.reservedUntil > state.t)) continue;
@@ -229,6 +237,25 @@ function aidCard(app, o) {
       h('div', 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
+    ],
+  };
+}
+
+// Un récif blanchi : payer, ou y mener un navire. Fermée si ni l'un ni l'autre n'est possible.
+function reefCard(app, o) {
+  const { state } = app, cid = app.ui.activeCompany, no = payBlock(state, state.companies[cid], o.id), c = reefAid(state, o.id);
+  const ship = c ? reachList(state, app.ctx, shipsFor(state, cid, c), c.from)[0] : null;
+  return {
+    head: [reefIcon(18, true), h('b', reefName(o.id))],
+    sum: `💚 +${REEF.payVirtue}`, sub: h('span', 'de vertu'),
+    shut: no && !ship ? no : null,
+    reasons: [no ? null : pro(`Replanter le récif : ${money(REEF.pay)}`), ship ? pro(`Ou le ${ship.ship.name} y apporte de jeunes coraux`) : null, but('Seule la première compagnie gagne la vertu')],
+    facts: h('span', `Récif gris jusqu'au ${date(o.r.until, true)}`),
+    actions: [h('button.btn.small', { onclick: () => openReef(app, o.id) }, 'Voir')],
+    more: [
+      h('b', 'Récif à replanter'), h('div', reefCause(state, o.r)),
+      h('div', `Replanté, il retrouve ses couleurs en ${Math.round(REEF.heal / 30)} mois.`),
+      h('div.muted', 'Cette carte fermée, le pavillon gris du récif, sur la carte, ouvre la même fenêtre.'),
     ],
   };
 }
@@ -531,7 +558,7 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
-const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
+const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 export function renderOpps(app) {
   let root = document.getElementById('opps');

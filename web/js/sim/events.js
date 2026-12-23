@@ -6,9 +6,11 @@ import { news, portName } from './core.js';
 import { haversineNm } from './routing.js';
 import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT } from './economy.js';
 import { isFragile } from './pollution.js';
+import { REEFS, REEF } from '../data/reefs.js';
+import { hurtReef } from './reefs.js';
 import { iceOpen } from './ice.js';
 import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
-import { num1 } from './format.js';
+import { num1, money } from './format.js';
 import { orderOf, worldPush } from './order.js';
 import { shipDraft } from './tech.js';
 import { LIFTABLE, setLifted } from '../data/sanctions.js';
@@ -238,6 +240,24 @@ const OUTSIDE_SPILL_EVENT = {
   },
 };
 
+// Un récif blanchit (choix du propriétaire, 2026-12-23), environ tous les trois ans : une vague de chaleur, ou un pétrolier
+// étranger qui s'y échoue. Personne n'est puni ; n'importe quelle compagnie peut le replanter (sim/reefs.js). Tiré à part,
+// comme la marée noire, avec les mêmes six mois de mémoire.
+const healthyReefs = (state) => REEFS.filter((z) => !state.reefs[z.id]);
+const REEF_EVENT = {
+  id: 'recif',
+  possible: (state) => healthyReefs(state).length > 0,
+  run(state, rng) {
+    const z = rng.pick(healthyReefs(state)), heat = rng.chance(REEF.heat);
+    hurtReef(state, z.id, heat ? 'chaleur' : 'etranger');
+    return {
+      reef: z.id, variant: heat ? 'chaleur' : 'etranger', title: `Un récif blanchit : ${z.name}`,
+      text: heat ? `L'eau trop chaude fait mourir les coraux. Le récif restera gris ${REEF.years} ans si personne ne le replante.` : `Un pétrolier étranger s'est échoué sur les coraux. Le récif restera gris ${REEF.years} ans si personne ne le replante.`,
+      you: `la première compagnie qui le replante gagne de la vertu : ${money(REEF.pay)}, ou un chargement de jeunes coraux par la mer.`,
+    };
+  },
+};
+
 // Fermeture du canal de Suez : la cause annoncée, puis la réouverture qui va avec.
 export const SUEZ_CAUSES = {
   echoue: ['un porte-conteneurs échoué en travers du chenal', 'Le porte-conteneurs échoué a été dégagé : le canal de Suez est rouvert à la navigation.'],
@@ -289,9 +309,10 @@ export function dailyEvents(state, rng, spawn = null) {
     state.oilCrisis.ended = true;
     news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event', topic: 'end' });
   }
-  // Un nouvel événement environ toutes les cinq semaines, et la marée noire d'un pétrolier étranger à part.
+  // Un nouvel événement environ toutes les cinq semaines, et à part la marée noire d'un pétrolier étranger et le récif qui blanchit.
   let ev = null, cause = null, drawn = false;
   if (!recentlyBlocked(state, OUTSIDE_SPILL_EVENT) && OUTSIDE_SPILL_EVENT.possible(state) && rng.chance(OUTSIDE_SPILL.perDay)) ev = OUTSIDE_SPILL_EVENT;
+  else if (!recentlyBlocked(state, REEF_EVENT) && REEF_EVENT.possible(state) && rng.chance(REEF.perDay)) ev = REEF_EVENT;
   else drawn = rng.chance(1 / 35);
   if (drawn) {
     // Une activité fermée (sim/sequels.js) : le manque se sent dans le monde entier, à la place du prochain événement tiré.
