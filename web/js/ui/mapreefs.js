@@ -19,6 +19,7 @@ const LAGOON = {
   out: 13, in: 12, on: 0.6, wisp: 5, drift: 33, coast: 1.5, // le fondu, comme WATER (ui/mapzones.js)
   most: 3, area: 2.4e6, // tout grandit moins vite que la carte, × most au plus ; pixels d'une toile, au plus
   net: 118, net2: 0.73, speed: [[2.6, 1.3], [-1.9, 1.8]], // les deux filets de lumière : côté du motif, px par seconde
+  steps: { pixel: 6, fine: 9 }, // cartes en pixels : marches du fondu (16 sur une grille plus fine)
   step: 7.4, head: [2.4, 6.3], // l'écart entre deux massifs, leur rayon
   path: [[17, 0.3], [14, 0.4], [11, 0.6], [8.5, 1]], // sous une route : largeur effacée, et de combien
 };
@@ -95,6 +96,10 @@ function coralHead(g, { x, y, r, color, kind }, rng, P, grey) {
   g.shadowBlur = 0;
 }
 
+// Un fondu en marches, tramé entre deux marches voisines seulement : tout l'un ou tout l'autre, il se lisait comme un grillage
+// (remarque du propriétaire sur l'eau des pirates, 2026-12-23).
+const stair = (v, steps, B) => Math.min(1, Math.floor(v * steps + B) / steps);
+
 // ---------- Le lagon d'un récif : l'eau (base) et ses coraux (coral), à part pour les effacer sous une route ----------
 function paint(map, z, Z, { k, look, dots, grey }) {
   const pix = pixelStyle(), dpr = map.dpr, s = mapSize().ui * dpr * growth(map, LAGOON.most), P = mapInk().reefs; // s : pixels de l'écran par px de LAGOON
@@ -107,12 +112,12 @@ function paint(map, z, Z, { k, look, dots, grey }) {
   const inn = Math.min(LAGOON.in, deepest * 0.6), out = Math.min(LAGOON.out, 4 + deepest * 0.6), wisp = Math.min(LAGOON.wisp, deepest * 0.3);
   const seed = Math.round(Math.abs(z.lon * 131 + z.lat * 7)) + 5, N = 64, noise = tiledNoise(new Rng(seed), N, [[N, 1]]), beds = tiledNoise(new Rng(seed + 1), N, [[N, 0.65], [N, 0.35]]);
   const bed = (px, py) => 0.7 * beds(px / 21, py / 17) + 0.3 * beds(px / 8 + 9, py / 7 + 3); // bancs de sable (bas) et fosses (haut)
-  const img = new ImageData(cw, ch);
+  const img = new ImageData(cw, ch), steps = LAGOON.steps[mapStyle()] || 16;
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
     const n = j * cw + i, o = n * 4, U = (i * e) / LAGOON.drift, V = (j * e) / LAGOON.drift, d = D[n] * e + 2 * wisp * noise(U + V * 0.4, V * 1.25 - U * 0.2);
     const near = d < 0 ? LAGOON.on * smooth(-out, 0, d) : LAGOON.on + (1 - LAGOON.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2), b = bed(i * e, j * e);
     let a = (near + smooth(-out, inn, d)) / 2, deep = smooth(0.5, 0.78, b) * smooth(2, 14, d), sand = smooth(0.46, 0.26, b) * smooth(0, 9, d) * 0.85;
-    if (pix) { const B = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16; a = a > B ? 1 : 0; deep = deep > B ? 1 : 0; sand = sand > B ? 1 : 0; }
+    if (pix) { const B = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16; a = stair(a, steps, B); deep = stair(deep, steps, B); sand = stair(sand, steps, B); }
     let col = mix3(mix3(mix3(P.far, P.mid, smooth(-out * 0.5, 5, d)), P.deep, deep), P.sand, sand);
     if (grey) col = mix3(col, P.grey, 0.84);
     img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255 * a * P.a;
