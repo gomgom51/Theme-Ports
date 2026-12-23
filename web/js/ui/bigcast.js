@@ -80,6 +80,7 @@ export const painted = (g, name, x1, y, w) => { const C = [...name.toUpperCase()
 export const hullOf = (v) => keep(`cast-hull${v.key}`, () => { const [a, b, c] = v.img.getContext('2d').getImageData(Math.round(v.len / 2), Math.round(-v.oy - 7), 1, 1).data; return `#${[a, b, c].map((n) => n.toString(16).padStart(2, '0')).join('')}`; });
 export const beam = (g, x0, y0, x1, y1, w, c) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2)); for (let i = 0; i <= n; i++) R(g, x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, c); };
 export const eyes = (g, x, y, s, dx = 0, dy = 0) => { for (const e of [-1.7, 0.8]) { R(g, x + e * s, y - 22 * s, 1.9 * s, 2 * s, '#ffffff'); R(g, x + (e + 0.6 + dx * 0.5) * s, y + (-21.4 + dy * 0.5) * s, 0.8 * s, s, '#14161c'); } };
+export const shutEyes = (g, x, y, s, S) => { for (const e of [-1.7, 0.8]) { R(g, x + e * s, y - 22.2 * s, 2 * s, 2.2 * s, S); R(g, x + e * s, y - 20.6 * s, 2 * s, 2, dark(S, 0.4)); } }; // les yeux fermés, S : la peau
 export const fade = (g, a, c = '#0a0c14') => { if (a > 0) { g.globalAlpha = Math.min(1, a); R(g, -2, -2, GW + 4, GH + 4, c); g.globalAlpha = 1; } };
 export const cut = (g, t, ...T) => { for (const c of T) fade(g, 1 - Math.abs(t - c) / 0.16); }; // le noir entre deux plans, aux instants T
 // Les gestes et les objets communs : un bras tendu, la surprise, les éclats, l'enveloppe et les billets.
