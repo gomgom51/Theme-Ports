@@ -1,7 +1,7 @@
 // Le père Noël sur la carte (demande du propriétaire, 2026-12-23) : du 23 au 25 décembre, au calendrier de l'ordinateur,
 // son traîneau vole au-dessus des terres, là où il fait vraiment nuit à cette heure, que la nuit soit affichée ou non
-// (☰ → Affichage). C'est un décor : la simulation ne le lit jamais, il ne se clique pas, et il reste chez lui quand les
-// animations sont coupées (☰ → Animations).
+// (☰ → Affichage). C'est un décor : la simulation ne le lit jamais, et il reste chez lui quand les animations sont coupées
+// (☰ → Animations). Un clic sur lui ou ses rennes (santaAt) : « Ho ho ho » et ses grelots (demande du propriétaire, même jour).
 import { darkAt } from './mapambient.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
@@ -14,7 +14,7 @@ const SANTA = {
   climb: 0.45, // pente la plus forte de l'attelage (radians)
   turn: 0.35, // secondes pour pivoter d'un côté à l'autre (une demi-volte : le double)
   trail: 105, // longueur de la traîne d'étincelles (pixels du dessin)
-  lost: 12, // secondes hors de l'écran avant de repartir au bord de la vue
+  lost: 12, // secondes à voler hors de la partie libre de l'écran (moins celles où on l'y voit) avant de repartir au bord de la vue
   rest: 3, // secondes entre deux vols
   fade: 1.2, // secondes pour paraître ou disparaître
 };
@@ -53,7 +53,7 @@ const way = (a, b) => { const x = nearLon(STOPS[b][0], STOPS[a][0]) - STOPS[a][0
 function takeOff(map) {
   const legs = Object.keys(NEXT).filter(dark).flatMap((a) => NEXT[a].filter(dark).map((b) => [a, b]));
   if (!legs.length) return null;
-  const inView = legs.filter(([a, b]) => legSeen(map, a, b)), enter = inView.filter(([a]) => !seen(map, ...STOPS[a]));
+  const inView = legs.filter(([a, b]) => legSeen(map, a, b)), enter = inView.filter(([a, b]) => !seen(map, ...STOPS[a]) && seen(map, ...STOPS[b]));
   const stops = pick(enter.length ? enter : inView.length ? inView : legs), f = { stops: [...stops], lons: [STOPS[stops[0]][0]], way: [], len: [0], i: 1, s: 0, a: 0, dir: Math.sign(way(...stops)[0]) || 1, slope: 0, over: false, away: 0 };
   plan(map, f);
   if (enter.length) {
@@ -145,6 +145,14 @@ function sledSide(g) {
 
 // L'attelage, en pixels du dessin : le traîneau, deux paires de rennes, puis celui au nez rouge, chacun à sa distance.
 const SLED = [36, 32], DEER = [32, 34], ROWS = [27, 45, 63], NOSE = [12.6, -6.6], HANDS = [9, -3.6];
+const TOUCH = { back: -17, front: 78, half: 16 }; // ce qui se clique : de l'arrière du traîneau au nez rouge, et de part et d'autre
+
+// L'attelage est-il sous ce point de l'écran ? spots : ses copies dessinées à la dernière image (il se cache sur la carte
+// nue et derrière les contrats d'un navire).
+export const santaAt = (map, x, y) => !map.bare && !map.offers && !!map.santa?.spots?.some(([x0, y0, k, side, slope]) => {
+  const dx = (x - x0) * side, dy = y - y0, along = dx * Math.cos(slope) + dy * Math.sin(slope), across = dy * Math.cos(slope) - dx * Math.sin(slope);
+  return along > TOUCH.back * k && along < TOUCH.front * k && Math.abs(across) < TOUCH.half * k;
+});
 
 export function drawSanta(map, g) {
   if (reducedMotion() || !santaDays()) { map.santa = null; return; }
@@ -152,6 +160,7 @@ export function drawSanta(map, g) {
   let f = map.santa;
   if (!f || (f.done && now > f.done + SANTA.rest)) f = map.santa = takeOff(map) || { done: now };
   f.at = now;
+  f.spots = [];
   if (f.done) return;
   f.s += (SANTA.speed * u * dt) / scale;
   while (!f.over && f.len.at(-1) < f.s) plan(map, f);
@@ -162,15 +171,18 @@ export function drawSanta(map, g) {
   f.dir = ease(f.dir, side, SANTA.turn) || 0.01 * side;
   f.slope = ease(f.slope, Math.max(-SANTA.climb, Math.min(SANTA.climb, Math.sin(p.th) * 0.7)), 1.6);
   const k = Math.max(1, Math.round(SANTA.pixel * u * map.dpr * Math.min(2, map.shipZ) ** 0.6)) / map.dpr, M = 200 * k;
-  let shown = false;
+  let shown = false, free = false; // dessiné ; en vue, sans panneau devant
   map.eachCopy(() => {
     const [x, y] = map.toScreen(p.lon, p.lat);
     if (x < -M || y < -M || x > map.w + M || y > map.h + M) return;
     shown = true;
+    free ||= x > 0 && y > 0 && x < map.w && y < map.h && !map.covered(x, y);
+    if (f.a > 0.3) f.spots.push([x, y, k, side, f.slope]);
     paintTeam(g, map.dpr, x, y, k, now, f);
   });
-  f.away = shown ? 0 : f.away + dt;
-  if ((f.over && left <= 0) || f.away > SANTA.lost) f.done = f.away ? now - SANTA.rest : now;
+  f.away = Math.max(0, f.away + (free ? -dt : dt));
+  if (f.over && left <= 0) f.done = now;
+  else if (f.away > SANTA.lost && !shown) f.done = now - SANTA.rest; // perdu de vue : il repart aussitôt
 }
 
 // L'attelage autour du traîneau, au point (x0, y0) de l'écran ; k : un pixel du dessin.

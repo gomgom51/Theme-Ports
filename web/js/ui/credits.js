@@ -34,6 +34,7 @@ const SECTIONS = [
     ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
     ['Bouton du QG stratégique', '« cassette recorder stop button mechanical click sound », arunangshubanerjee'],
     ['Sas du QG stratégique', '« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait'],
+    ['Père Noël', '« Ho Ho Ho, Merry Christmas! », Cloud-10 (Freesound) ; grelots : ElevenLabs'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],
   ['Carte', [['Natural Earth', 'domaine public, via world-atlas'], ['NASA Blue Marble', 'textures des styles de carte, domaine public'], ['NASA Black Marble', 'lumières des villes, via FreeTiler.com et NASA Earth Observatory'], ['GMTED2010 (USGS) et ETOPO1 (NOAA)', 'altitude, via Terrain Tiles'], ['Noms des pays', 'i18n-iso-countries']]],
