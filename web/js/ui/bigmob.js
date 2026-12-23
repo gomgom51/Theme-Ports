@@ -9,12 +9,12 @@ const part = (g, x, y, s, d = 1) => (a, b, w, h, c) => R(g, d > 0 ? x + a * s : 
 // Le feutre : calotte basse et pincée, bord qui plonge devant, ruban ; jamais de mèches sur les côtés.
 export const felt = (P, c, ribbon) => { P(-2.4, -26.4, 5.8, 3, c); P(-1.6, -27, 1.8, 0.8, c); P(1, -27, 1.8, 0.8, c); P(-2.4, -26.4, 1.4, 3, dark(c, 0.7)); P(-2.6, -24.2, 6.2, 1.2, ribbon); P(-4.4, -23.2, 9.4, 0.9, dark(c, 0.8)); P(3.4, -22.6, 2, 0.8, dark(c, 0.6)); };
 // Le patron, le même dans tous les films : long manteau au col relevé, feutre noir à ruban ambre, col blanc et cravate noire, barbe de
-// trois jours ; grin : son sourire, une dent en or. Ses yeux à demi fermés : lids, après lui.
+// trois jours ; grin : son sourire, une dent en or ; bare : tête nue. Ses yeux à demi fermés : lids, après lui.
 export const BOSS = '#dcaa80', BOSS_COAT = '#30303a';
 export function boss(g, t, x, y, s, p = {}) {
   const S = BOSS, c = BOSS_COAT; human(g, x, y, { s, k: 0, coat: c, legs: '#1b1b1f', hat: 'bare', ...p, skin: S, hair: S }); const P = part(g, Math.round(x), Math.round(y), s), q = p.back ? 1 : 0; if (p.back) P(-2, -23, 5, 5, '#3a2a20'); P(-5, -9, 11, 6, c); P(-5, -9, 2, 6, '#22222a');
   if (!q) { P(0, -9, 1, 6, '#1c1c22'); P(-2, -17.6, 5, 2, '#f0ece0'); P(-0.6, -17, 2.2, 1.4, '#14141a'); P(-0.2, -16, 1.4, 6, '#14141a'); P(-4, -18.6, 2, 3, '#3c3c48'); P(3, -18.6, 2, 3, '#4a4a58'); P(-2, -19.8, 5, 2.4, '#b88a66'); for (let i = 0; i < 7; i++) P(-1.8 + (i * 1.9) % 4.6, -19.6 + (i % 3) * 0.7, 0.4, 0.4, '#8c6448'); P(0.2, -21.4, 1, 1.8, '#c08e68'); if (p.grin) { P(-1.4, -19.4, 4, 1.5, '#4a2018'); P(-1.1, -19.3, 3.4, 1, '#f8f0dc'); P(1.2, -19.3, 0.9, 1, '#ffc830'); } else P(-0.8, -18.9, 3, 0.6, '#5a2a1a'); }
-  felt(P, '#1c1c24', AMBER); if (!q && p.smoke !== false) { P(2, -18.9, 3, 0.7, '#f4f0e4'); P(5, -18.9, 0.8, 0.8, Math.sin(t * 3) > -0.3 ? '#ff8a3a' : '#c8402e'); steam(g, t, x + 5.5 * s, y - 20 * s, { n: 5, rise: 20, drift: 4, r0: 1, r1: 5, c: '#8c94a4' }); }
+  if (p.bare) { P(-2.4, -24, 5.8, 2.2, '#2a1a12'); P(-2.4, -24, 1, 4, '#2a1a12'); P(2.6, -24, 0.9, 4, '#2a1a12'); } else felt(P, '#1c1c24', AMBER); if (!q && p.smoke !== false) { P(2, -18.9, 3, 0.7, '#f4f0e4'); P(5, -18.9, 0.8, 0.8, Math.sin(t * 3) > -0.3 ? '#ff8a3a' : '#c8402e'); steam(g, t, x + 5.5 * s, y - 20 * s, { n: 5, rise: 20, drift: 4, r0: 1, r1: 5, c: '#8c94a4' }); }
 }
 export const lids = (g, x, y, s, dx = 0, dy = 0) => { eyes(g, x, y, s, dx, dy); for (const e of [-1.7, 0.8]) { R(g, x + e * s, y - 22.2 * s, 2 * s, 0.9 * s, '#a87c5a'); R(g, x + e * s, y - 21.4 * s, 2 * s, Math.max(1, 0.3 * s), '#3a2418'); } };
 export function trench(g, x, y, s, p = {}) { // l'homme des quais : imperméable mastic, chapeau brun, lunettes noires
