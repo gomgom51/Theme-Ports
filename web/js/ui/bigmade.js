@@ -2,10 +2,10 @@
 // statuette (Iran), le serpent tatoué autour de votre ancre (Corée du Nord), le jaguar dans le soleil, à l'aube (Venezuela).
 import { R, hash } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, starry, lite, dark, human, SKINS, smooth, span, oval, bigFilm, frame } from './bigfilm.js';
-import { step, arm, eyes, shutEyes, beam, wet, fade, captain, cut, tilted, onto, pop, glints, COAT, MATES, profile } from './bigcast.js';
+import { step, arm, eyes, shutEyes, beam, wet, fade, captain, cut, tilted, pop, glints, COAT, MATES, profile } from './bigcast.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, goon, felt } from './bigmob.js';
 import { mark, stamp, bleed, EMBLEM } from './bigmarks.js';
-import { snowing, lampOf, landOf, parlour, chief, starBadge, FLOOR } from './bigabroad.js';
+import { lampOf, landOf, parlour, chief, starBadge } from './bigabroad.js';
 
 const ME = SKINS[2], skinOf = (f) => SKINS[{ IR: 4, VE: 1, RU: 2, KP: 5 }[f]], coatOf = (f) => ({ IR: '#d4cab2', VE: '#dcd8cc', RU: '#2c2c34', KP: '#5e625a' })[f], chairOf = (f) => ({ IR: '#2c4a7a', VE: '#9c7430', RU: '#6a1f2a', KP: '#7a3434' })[f];
 // S'incliner : les jambes ne bougent pas, le buste bascule de a autour des hanches.
@@ -68,9 +68,9 @@ function threshold(g, t, f) { // du couloir, avec votre équipage : dans la piè
   // un homme vient, et referme
   if (t > RI.shut - 0.7) { const q = smooth(span(t, RI.shut - 0.7, RI.shut)); g.save(); g.beginPath(); g.rect(X0, Y0, X1 - X0, GH); g.clip(); goon(g, 440 - q * 62, 282, 5, { k: 1, step: step(t, q < 1, 7), arms: [q > 0.8 ? 1.2 : 0.2, 0.2] }); g.restore(); }
   if (shut > 0) { const w = (X1 - X0) * shut, x = X1 - w; R(g, x, Y0, w, Y1 - Y0 + 4, '#3c2418'); R(g, x, Y0, 3, Y1 - Y0 + 4, '#7a5030'); for (const [a, b] of [[14, 78], [106, 96]]) for (const e of [0.12, 0.56]) { R(g, x + w * e, Y0 + a, w * 0.32, b, '#2a180e'); R(g, x + w * e, Y0 + a, w * 0.32, 2, '#5c3a24'); } R(g, x + w * 0.05 + 2, 176, Math.max(2, 8 * shut), 8, '#e0b050'); }
-  for (const [x, w] of [[X0 - 14, 14], [X1, 14]]) { R(g, x, Y0 - 14, w, Y1 - Y0 + 18, '#4a3020'); R(g, x, Y0 - 14, 2, Y1 - Y0 + 18, '#7a5234'); } R(g, X0 - 14, Y0 - 14, X1 - X0 + 28, 14, '#4a3020'); R(g, X0 - 14, Y0 - 14, X1 - X0 + 28, 2, '#7a5234'); if (shut >= 1) { R(g, X0, Y1 + 1, X1 - X0, 3, '#ffd890'); shine(g, 300, Y1 + 8, 150, 18, lampOf(f), 0.6); }
+  for (const [x, w] of [[X0 - 14, 14], [X1, 14]]) { R(g, x, Y0 - 14, w, Y1 - Y0 + 18, '#4a3020'); R(g, x, Y0 - 14, 2, Y1 - Y0 + 18, '#7a5234'); } R(g, X0 - 14, Y0 - 14, X1 - X0 + 28, 14, '#4a3020'); R(g, X0 - 14, Y0 - 14, X1 - X0 + 28, 2, '#7a5234'); if (shut >= 1) { R(g, X0, Y1 + 1, X1 - X0, 3, '#ffd890'); shine(g, 300, Y1 + 8, 150, 18, lampOf(f), 0.6); const p = X0 - 40 + ((t - RI.shut) * 44) % 420; for (const e of [0, 22]) { const a = Math.max(X0, p + e), b = Math.min(X1, p + e + 14); if (b > a) R(g, a, Y1 + 1, b - a, 3, '#5c3a24'); } } // des pas derrière la porte
   // votre équipage, resté dehors ; quand la porte claque, ils se regardent
-  const turn = t > RI.shut + 1.1; [[112, 1, 1], [492, 0, -1]].forEach(([x, k, e], i) => { const M = MATES[k], z = 7, Y = 352, X = x + e * 10 * smooth(span(d, 0.3, 1.2)); human(g, X, Y, { ...M, s: z, back: !turn, arms: [0.2, 0.2], side: e }); if (turn) eyes(g, X, Y, z, e, 0); });
+  const turn = t > RI.shut + 1.1; [[112, 1, 1], [492, 0, -1]].forEach(([x, k, e], i) => { const M = MATES[k], z = 7, Y = 352, X = x + e * 10 * smooth(span(d, 0.3, 1.2)); human(g, X, Y, { ...M, s: z, back: !turn, arms: [0.2, 0.2], side: e }); if (turn) { eyes(g, X, Y, z, e, 0); if ((t + i * 1.3) % 3.1 > 2.97) shutEyes(g, X, Y, z, M.skin || SKINS[M.k % 6]); } });
   if (t > RI.star - 0.5) { g.save(); g.globalAlpha = smooth(span(t, RI.star - 0.5, RI.star - 0.2)); starTop(g, t, RI.star, 300, 150, 52); g.restore(); } frame(g, 0.5);
 }
 export const paintBigRing = bigFilm((g, t, o) => {

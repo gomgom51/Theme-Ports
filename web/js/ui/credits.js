@@ -4,7 +4,7 @@
 // quelques extraits. Joué après l'écran de victoire (et à la demande depuis l'accueil).
 import { h, tonnes, num } from './dom.js';
 import { SCENES } from './scenes.js';
-import { W, H } from './pixel.js';
+import { W, H, RES } from './pixel.js';
 import { logoBadge } from './logos.js';
 import { brandTitle, sealSVG } from './brand.js';
 import { unlockTracks } from './profile.js';
@@ -97,7 +97,7 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
   // Deux cadres d'extraits (un seul sur téléphone), qui changent de place à chaque scène.
   const frames = [0, 1].map((side) => {
     const S0 = SCENES.storm;
-    const canvas = h('canvas.cr-canvas', { width: W, height: H, 'aria-hidden': 'true' });
+    const canvas = h('canvas.cr-canvas', { width: W * RES, height: H * RES, 'aria-hidden': 'true' });
     const caption = h('div.cr-caption');
     const el = h('figure.cr-frame', { class: side ? 'right' : 'left' }, [canvas, caption]);
     return { el, canvas, caption, g: canvas.getContext('2d'), clip: null, start: 0, scene: S0 };
@@ -125,8 +125,6 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
     f.start = now;
     f.caption.textContent = f.clip.caption;
     f.caption.hidden = !f.clip.caption;
-    f.canvas.width = W * (f.scene.res || 1); f.canvas.height = H * (f.scene.res || 1);
-    f.canvas.classList.toggle('smooth', (f.scene.res || 1) > 1); // plus fine que son cadre : réduite sans crénelage
     place(f);
   };
   const t0 = performance.now();
@@ -143,12 +141,9 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
       f.el.style.setProperty('--fade', fade.toFixed(3));
       f.el.style.setProperty('--drift', `${((single ? DRIFT * 0.4 : DRIFT) * (0.5 - Math.min(age, CLIP) / CLIP)).toFixed(1)}px`);
       if (!f.clip || age >= CLIP) return;
-      const S = f.scene, res = S.res || 1;
-      let t = age;
-      if (S.loop && t > S.loop[1]) t = S.loop[0] + ((t - S.loop[0]) % (S.loop[1] - S.loop[0]));
       try {
-        f.g.setTransform(res, 0, 0, res, 0, 0); f.g.globalAlpha = 1;
-        S.draw(f.g, t, { color, ...f.clip.o });
+        f.g.setTransform(RES, 0, 0, RES, 0, 0); f.g.globalAlpha = 1; f.g.imageSmoothingEnabled = false;
+        f.scene.draw(f.g, age, { color, ...f.clip.o });
       } catch { f.clip = null; } // une scène qui ne se dessine pas sans contexte : on passe à la suivante
     });
     raf = requestAnimationFrame(frame);

@@ -23,7 +23,7 @@ export const bigFilm = (paint) => (g, t, o) => {
   stage ||= sheet(GW, GH, () => {});
   const b = stage.getContext('2d');
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false;
-  paint(b, t, o || {});
+  paint(b, Math.max(0, t), o || {}); // un lecteur peut démarrer un rien avant 0
   const was = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(stage, 0, 0, W, H); g.imageSmoothingEnabled = was;
 };
 

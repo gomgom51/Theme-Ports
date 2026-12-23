@@ -15,7 +15,7 @@
 //    Ils se réunissent et votent une semaine après l'offre (TAKEOVER.voteDays ; choix du propriétaire, 2026-12-17 : « so
 //    the player has to wait a bit »), à la chance affichée ce jour-là, si l'offre tient toujours (taille, trésorerie) ;
 //    un acheteur n'a qu'une offre en attente à la fois, et un joueur est prévenu dès que la sienne ne tient plus.
-//    Le verdict a son film (ui/votescene.js) pour le joueur acheteur ou visé.
+//    Le verdict a son film (ui/bigboard.js) pour le joueur acheteur ou visé.
 //  Rythme : les rachats s'ouvrent au niveau TAKEOVER.minLevel + 1, et chacun demande une tentative accordée par le conseil
 //    des actionnaires (sim/pact.js : une promesse « rachats » tenue en donne pour l'année qui suit ; choix du propriétaire
 //    2026-12-20, à la place d'« un rachat réussi par an »). Une offre en use une, acceptée ou non ; une créance aussi.

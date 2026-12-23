@@ -152,7 +152,7 @@ never a closure (rule 1).
   the port's name on the map carries a magenta status line, « Grands travaux » with a crane on hover (`portmarks.js`,
   owner's pick 2026-12-11), so the port is always named.
 - **Opening**: news and a `works` note for the player (`n.works` = `{ id, port, kind, good, hold }`). `main.js` plays the
-  scene `portWorks` (`ui/portworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
+  scene `portWorks` (`ui/bigworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
   a dredger and the first giant saluted by a fireboat, `size` new gantries arriving on a heavy-lift ship, `terminal` by its
   hold (`vehicules`: ribbon cut and trucks, or cars when the good is `vehicules`, up the car carrier's ramp; `gnl`: the
   tanks' last dome, the first LNG carrier; `divers`: a mine truck lifted on board), `trade` by its good (`minerai`: the

@@ -355,7 +355,7 @@ sand 🏜 (bulk) January 2028, modular data centres 🖥 October 2028 (« Data c
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
-(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/goodscenes.js`:
+(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
 scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never

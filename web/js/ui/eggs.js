@@ -155,10 +155,10 @@ export function piratesAttacked(app, ship, repelled) {
 }
 
 // Bagarre sur les quais (sim/brawl.js, note 'brawl') : la réplique du capitaine bagarreur pendant que les équipages
-// s'avancent, puis, à la fin du film (ui/brawlscene.js, CUT), la voix du vainqueur (`repelFile` : Ichigo) ou du perdant
+// s'avancent, puis, à la fin du film (ui/bigpower.js, BR.clear), la voix du vainqueur (`repelFile` : Ichigo) ou du perdant
 // (`loseFile` : Vegeta). Deux navires de la même flotte (Goku contre Vegeta) : la note est celle du vainqueur, le perdant
 // y parle aussi. Un rival d'une autre compagnie parle dans sa propre note.
-const FIGHT_AT = 0.6, FIGHT_END = 4.9; // secondes : les équipages face à face ; la fin de la bagarre
+const FIGHT_AT = 0.6, FIGHT_END = 6.4; // secondes : les équipages face à face ; la fin de la bagarre
 export function brawlVoices(app, ship, rival, won, film) {
   const mate = ship && rival && rival.owner === ship.owner ? rival : null;
   const first = lineOf(app.state, ship, 'fight') || lineOf(app.state, mate, 'fight');

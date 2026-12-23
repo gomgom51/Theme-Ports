@@ -2,7 +2,7 @@
 // et l'étoile de confiance. Toujours des types, jamais une personne réelle. Pour biggang.js.
 import { hash, R } from './pixel.js';
 import { dark, orb, shine, steam, GH, GW, keep, sheet, grad, starry, calm, lite, human, SKINS, wire, oval } from './bigfilm.js';
-import { far, eyes, shutEyes, tilted } from './bigcast.js';
+import { eyes, shutEyes, tilted } from './bigcast.js';
 
 // ---------- Les pays ----------
 // sky, water, stone : le quai ; lamp : la lumière du pays ; town : la silhouette du port ; live : ce qui bouge dessus.

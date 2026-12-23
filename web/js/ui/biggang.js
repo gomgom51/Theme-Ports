@@ -2,8 +2,9 @@
 // contacts qui reviennent. Le patron est celui de bigmob.js, la ville est celle du port (bigabroad.js).
 import { R, clamp01, hash } from './pixel.js';
 import { shine, vessel, sail, mirror, smooth, keep, sheet, GW, GH, grad, lite, wire, SKINS, span, oval, dark, frame, bigFilm, steam } from './bigfilm.js';
-import { notes, captain, arm, eyes, beam, COAT, pop, wet, cut, step, glints, onto } from './bigcast.js';
-import { AMBER, nightShip, goon, boss, lids, BOSS_COAT, BOSS, streetLamp, sedan } from './bigmob.js';
+import { notes, captain, arm, eyes, beam, COAT, wet, cut, step } from './bigcast.js';
+import { AMBER, nightShip, goon, boss, lids, shutEyes, BOSS_COAT, BOSS, streetLamp, sedan } from './bigmob.js';
+import { paintBigInk, paintBigRing, paintBigOath, paintBigSun } from './bigmade.js';
 import { lampOf, abroad, landOf, snowing, tea, starBadge, parlour, chief, pot, brew } from './bigabroad.js';
 
 // ---------- Le bar du quai ----------
@@ -88,10 +89,9 @@ function askShot(g, t, f) { // l'écran de votre téléphone : une fiche vide, l
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { R(g, x - 54 + i * 38, 200 + j * 26, 32, 20, '#c8d8e6'); R(g, x - 54 + i * 38, 200 + j * 26, 32, 3, '#ffffff'); }
   const tap = Math.max(0, Math.sin(d * 7)) * 8; beam(g, x + 118, 250, x + 62, 226 + tap, 28, S); beam(g, x + 62, 226 + tap, x + 34, 214 + tap, 24, S); R(g, x + 24, 206 + tap, 12, 14, lite(S, 0.4)); for (let i = 0; i < 4; i++) { R(g, x - 98, 150 + i * 26, 30, 22, S); R(g, x - 98, 170 + i * 26, 30, 2, D); }
 }
-// le soupir : les yeux en deux traits plats, les sourcils las qui tombent vers le nez, la bouche en cloche, plus large en bas (aucun souffle)
+// le soupir : les yeux en deux traits qui tombent vers les tempes, les sourcils détendus, la bouche en cloche, plus large en bas (aucun souffle)
 function sighing(g, x, y, s, open) {
-  const X = Math.round(x + 0.6 * s), E = Math.round(y - 20.6 * s), M = Math.round(y - 19 * s), INK = '#1c100e', LIP = '#4a1e18';
-  for (const d of [-1, 1]) { R(g, X + d * 7 - 6, E - 9, 12, 12, BOSS); R(g, X + d * 7 - 5, E, 10, 3, INK); for (let i = 0; i < 4; i++) R(g, X + d * (5 + i * 2) - 1, E - 4 - i, 2, 1, '#6a4430'); }
+  const X = Math.round(x + 0.6 * s), M = Math.round(y - 19 * s), LIP = '#4a1e18'; shutEyes(g, x, y, s);
   if (!open) return;
   R(g, X - 9, M - 1, 18, 6, '#b88a66'); R(g, X - 3, M - 2, 6, 1, LIP); R(g, X - 4, M - 1, 8, 1, LIP); R(g, X - 5, M, 10, 1, LIP); R(g, X - 6, M + 1, 12, 3, LIP); R(g, X - 3, M - 1, 6, 1, '#b8645c'); R(g, X - 4, M, 8, 1, '#c8746a'); R(g, X - 5, M + 1, 10, 2, '#c8746a');
 }
@@ -138,33 +138,6 @@ function honoured(g, t, o, f, v) {
   g.restore();
   starAt(g, t, v, TE.star); frame(g, 0.45);
 }
-// ★4 : la place à la droite du grand patron, toute la table trinque avec vous, et la photo de famille. Un seul sourit à l'objectif.
-const FA = { sit: 1.6, raise: 2.1, clink: 3.1, drink: 4, flash: 6.3, print: 6.7, star: 8.2, end: 10.8 };
-function table4(g, t, f, shot) { // la grande tablée ; shot : l'instant de la photo, tous se cachent
-  g.save(); g.translate(0, 0); abroad(g, shot ? 5 : t, f, 176, 150); const L = f === 'VE' ? ['#ff6a4a', '#ffd24a', '#5ad0ff', '#7fe07a'] : ['#ffd890']; for (let x = 0; x < GW; x += 3) R(g, x, 58 + Math.sin(x / 100 * Math.PI) ** 2 * 16, 3, 1, '#2a2024'); for (let x = 25, i = 0; x < GW; x += 50, i++) { const y = 58 + Math.sin(x / 100 * Math.PI) ** 2 * 16; oval(g, x, y + 9, 7, 8, L[i % L.length], dark(L[i % L.length], 0.8)); shine(g, x, y + 9, 34, 30, L[i % L.length], 0.45); }
-  const w = shot ? 1 : smooth(span(t, 0, FA.sit - 0.2)), cx = -30 + w * 266, s = 4.4, Y = 292, hide = (x, y, i) => { const S = [SKINS[1], SKINS[3], SKINS[0], SKINS[4], SKINS[1], SKINS[0]][i % 6]; if (i % 3 === 0) { oval(g, x + 2, y, 18, 16, '#f4f0e6', '#d0c8b8'); oval(g, x + 2, y, 11, 9, '#e4dccc'); } else if (i % 3 === 1) { R(g, x - 17, y - 14, 38, 30, '#f0ead8'); for (let j = 0; j < 5; j++) R(g, x - 13, y - 9 + j * 5, 30 - (j % 2) * 8, 2, '#8c8678'); } else { R(g, x - 16, y - 12, 36, 24, '#c8403a'); for (let j = 0; j < 6; j++) R(g, x - 16 + j * 6, y - 12 + (j % 2) * 3, 3, 24, '#f0e4d8'); } R(g, x - 21, y + 2, 9, 10, S); R(g, x + 16, y + 2, 9, 10, S); };
-  // le toast : tous lèvent leur verre (up), trinquent, et boivent (sip)
-  const up = shot ? 0 : smooth(span(t, FA.raise, FA.raise + 0.6)) * (1 - smooth(span(t, FA.drink + 1.1, FA.drink + 1.5))), sip = shot ? 0 : smooth(span(t, FA.drink, FA.drink + 0.35)) * (1 - smooth(span(t, FA.drink + 0.9, FA.drink + 1.3))), glass = (h, x, y) => tea(h, x + 1, y + 6, 2.3, f), cheer = up > 0.02 ? 0.3 + up * 2.25 - sip * 0.25 : 0.3;
-  R(g, 208, 200, 58, 60, '#4a2e1c'); R(g, 208, 200, 58, 4, '#d8a840'); R(g, 270, 186, 66, 74, '#6a1f2a'); R(g, 270, 186, 66, 5, '#e0b050');
-  [[44, 1], [96, 3], [150, 0], [436, 4], [490, 1], [546, 0]].forEach(([x, k], i) => { goon(g, x, Y - (up > 0.9 && t < FA.drink ? Math.max(0, Math.sin((t - FA.clink) * 9 + i)) * 4 : 0), s, { k, arms: x < 300 ? [0.3, cheer] : [cheer, 0.3], hold: up > 0.02 ? (x < 300 ? [null, glass] : [glass, null]) : [null, null] }); if (shot) hide(x, Y - 90, i); });
-  boss(g, 1, 380, Y, s + 0.3, { arms: [0.3, cheer], hold: up > 0.02 ? [null, glass] : [null, null], smoke: false, grin: up > 0.5 }); if (shot) { R(g, 380 - 24, Y - 112, 52, 34, '#1c1c24'); R(g, 380 - 24, Y - 90, 52, 8, AMBER); R(g, 380 - 32, Y - 82, 68, 5, '#14141b'); R(g, 380 - 12, Y - 124, 28, 14, BOSS); R(g, 380 + 22, Y - 92, 9, 11, BOSS); } else lids(g, 380, Y, s + 0.3, t < FA.drink ? -1 : 0, 0.3); // il se cache derrière son feutre
-  chief(g, t, 304, Y, s + 0.5, f, { arms: [null, 0.3], look: t < FA.drink ? -1 : 0, smile: up > 0.3 }); if (shot) { const S = SKINS[{ IR: 4, VE: 1, RU: 2, KP: 5 }[f]]; for (let i = 0; i < 5; i++) R(g, 286 + i * 8, Y - 118 + (i % 4 ? 0 : 5), 7, 36, S); R(g, 288, Y - 92, 36, 18, S); }
-  captain(g, cx, Y, s + 0.1, { step: step(t, w < 1, 7), arms: [shot ? 2.5 : 0.3, null] }); eyes(g, cx, Y, s + 0.1, !shot && t < FA.drink ? 0.8 : 0, sip > 0.5 ? -0.6 : 0); if (shot || t > FA.drink + 1.4) { R(g, cx - 6, Y - 85, 17, 6, '#ffffff'); R(g, cx - 8, Y - 87, 3, 3, '#a89c90'); R(g, cx + 10, Y - 87, 3, 3, '#a89c90'); }
-  g.drawImage(keep(`gg-feast${f}`, () => sheet(GW, 100, (q) => { R(q, 0, 0, GW, 100, '#e8e0d0'); R(q, 0, 0, GW, 4, '#fffaf0'); for (let x = 0; x < GW; x += 24) for (let j = 12; j < 100; j++) if ((x + j) % 3) R(q, x + Math.sin(j * 0.05) * 3, j, 1, 1, '#cfc4b0'); R(q, 0, 10, GW, 1, '#c4b8a4'); })), 0, 246); for (let i = 0; i < 11; i++) { const x = 28 + i * 54, c = [['#e8b040', '#7a4a2a'], ['#c0402c', '#e8d8a0'], ['#6a8a3a', '#e8e0d0']][i % 3]; oval(g, x, 252, 20, 5, '#ffffff', '#c8c0b0'); oval(g, x, 247, 13, 6, c[0], c[1]); if (up < 0.05) tea(g, x + 27, 256, 1.9, f); }
-  // votre verre et le sien se rencontrent au milieu ; sur la photo, vous le levez encore
-  const S = SKINS[2], CH = { IR: '#d4cab2', VE: '#dcd8cc', RU: '#202026', KP: '#5e625a' }[f], CS = SKINS[{ IR: 4, VE: 1, RU: 2, KP: 5 }[f]];
-  if (shot) { arm(g, cx + 17, 226, cx + 34, 196, 14, COAT, S); tea(g, cx + 34, 194, 2.8, f); }
-  else if (up > 0.02) { const meet = smooth(span(t, FA.clink - 0.25, FA.clink)) * (1 - smooth(span(t, FA.clink + 0.25, FA.drink))), y = 250 - up * 62, ax = cx + 27 + meet * 1 - sip * 10, bx = 283 - meet * 6 + sip * 10; for (const [x0, x, c, k] of [[cx + 17, ax, COAT, S], [288, bx, CH, CS]]) { arm(g, x0, 226, x, y + 6 + sip * 18, 14, c, k); tea(g, x + (x0 < 260 ? 1 : -1), y + sip * 18, 3, f); }
-    const q = t - FA.clink; if (q > 0 && q < 0.7) { if (q < 0.45) pop(g, 271, 164, 3); glints(g, t, 271, 176, 30, 6); for (let i = 0; i < 14; i++) { const a = -Math.PI * (0.1 + 0.8 * (hash(i, 9) % 100) / 100), r = 90 * q; R(g, 271 + Math.cos(a) * r, 176 + Math.sin(a) * r + q * q * 170, 3, 3, brew(f)); } } }
-  else if (w >= 1) arm(g, cx + 17, 226, cx + 26, 238, 14, COAT, S);
-  snowing(g, shot ? 5 : t, f, 90, 176); g.restore();
-}
-function kin(g, t, o, f, v) {
-  if (t < FA.print) { const Z = 1 + 0.95 * smooth(span(t, FA.raise, FA.clink - 0.1)) * (1 - smooth(span(t, FA.drink + 0.9, FA.drink + 1.7))); g.save(); g.translate(300 - (Z - 1) * 4, 200 - (Z - 1) * 10); g.scale(Z, Z); g.translate(-300 + (Z - 1) * 26, -200); table4(g, t, f, t > FA.flash); g.restore(); if (t > 5.4) { const y = GH + 40 - smooth(span(t, 5.4, 5.9)) * 40, x = 482; for (const a of [-26, 0, 26]) wire(g, x, y - 70, x + a, y + 6, '#1a1416'); for (const a of [-25, 1, 27]) wire(g, x + 1, y - 70, x + a, y + 6, '#1a1416'); R(g, x - 22, y - 104, 44, 34, '#2a1e1a'); R(g, x - 22, y - 104, 44, 3, '#6a4a34'); oval(g, x + 34, y - 76, 23, 26, '#14121a', '#0a0910'); R(g, x + 18, y - 58, 38, 64, '#33303c'); R(g, x - 40, y - 124, 6, 40, '#8c929c'); oval(g, x - 38, y - 128, 13, 9, '#d8dce4', '#8c929c'); } if (t > FA.flash) { g.globalAlpha = 1 - smooth(span(t, FA.flash + 0.05, FA.print)); R(g, 0, 0, GW, GH, '#ffffff'); g.globalAlpha = 1; } frame(g, 0.45); return; }
-  // le tirage, encadré au mur : tous cachés, sauf vous
-  const d = t - FA.print, k = 1 - smooth(span(d, 0, 0.7)), [c] = onto(0, (q) => table4(q, 5, f, true)); parlour(g, t, f); const W2 = 372 + k * 228, H2 = Math.round(W2 * 0.56), x = Math.round(300 - W2 / 2), y = Math.round(196 - H2 / 2 - k * 28); R(g, x - 14, y - 14, W2 + 28, H2 + 28, '#7a5424'); R(g, x - 14, y - 14, W2 + 28, 4, '#f0c868'); R(g, x - 14, y - 14, 4, H2 + 28, '#d8a840'); R(g, x - 6, y - 6, W2 + 12, H2 + 12, '#f4eedc'); g.drawImage(c, 0, 0, GW, GH, x, y, W2, H2); g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.35; R(g, x, y, W2, H2, '#e8c890'); g.restore(); if (d < 0.35) { g.globalAlpha = 1 - d / 0.35; R(g, 0, 0, GW, GH, '#ffffff'); g.globalAlpha = 1; }
-  starAt(g, t, v, FA.star, 300, 48, 34); frame(g, 0.45);
-}
 // Une étoile perdue : il vous tourne le dos, la berline part droit sur vous ; vous l'esquivez d'un bond, pas la flaque.
 const LO = { turn: 1.1, car: 2.6, go: 3.6, dodge: 3.95, splash: 4.45, star: 5.6, end: 9 };
 function shunned(g, t, o, f, v) {
@@ -176,8 +149,10 @@ function shunned(g, t, o, f, v) {
 }
 const LANDPUDDLE = { IR: '#4c4668', VE: '#5c4668', RU: '#7c90b4', KP: '#5c6468' };
 const wireCrack = (g, x, y, r) => { const P = [[2, -30], [-2, -16], [6, -6], [-5, 5], [4, 14], [-1, 26]]; for (let i = 1; i < P.length; i++) beam(g, x + P[i - 1][0] * r / 34, y + P[i - 1][1] * r / 34, x + P[i][0] * r / 34, y + P[i][1] * r / 34, 2, '#1a1424'); };
-// La variante : « IR-3 » (gagnée, la nouvelle), « RU-down-3 » (perdue, l'ancienne), comme gangscenes.js.
-export const paintBigTrust = bigFilm((g, t, o) => {
+// La variante : « IR-3 » (gagnée, la nouvelle), « RU-down-3 » (perdue, l'ancienne). La quatrième étoile : le rite du pays (bigmade.js).
+const RITES = { KP: paintBigInk, RU: paintBigRing, IR: paintBigOath, VE: paintBigSun };
+export const paintBigTrust = (g, t, o) => { const [land, star] = String(o.variant || '').split('-'); if (star === '4') (RITES[land] || paintBigOath)(g, t, { ...o, variant: land }); else trust(g, t, o); };
+const trust = bigFilm((g, t, o) => {
   const [a, b, c] = String(o.variant || '').split('-'), down = b === 'down', n = Math.max(1, Math.min(4, parseInt(down ? c : b, 10) || 2)), v = { down, from: down ? n : n - 1, to: down ? n - 1 : n }, f = landOf(a);
-  (down ? shunned : v.to >= 4 ? kin : v.to === 3 ? honoured : trusted)(g, t, o, f, v);
+  (down ? shunned : v.to === 3 ? honoured : trusted)(g, t, o, f, v);
 });

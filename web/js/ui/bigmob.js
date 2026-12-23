@@ -17,6 +17,8 @@ export function boss(g, t, x, y, s, p = {}) {
   if (p.bare) { P(-2.4, -24, 5.8, 2.2, '#2a1a12'); P(-2.4, -24, 1, 4, '#2a1a12'); P(2.6, -24, 0.9, 4, '#2a1a12'); } else felt(P, '#1c1c24', AMBER); if (!q && p.smoke !== false) { P(2, -18.9, 3, 0.7, '#f4f0e4'); P(5, -18.9, 0.8, 0.8, Math.sin(t * 3) > -0.3 ? '#ff8a3a' : '#c8402e'); steam(g, t, x + 5.5 * s, y - 20 * s, { n: 5, rise: 20, drift: 4, r0: 1, r1: 5, c: '#8c94a4' }); }
 }
 export const lids = (g, x, y, s, dx = 0, dy = 0) => { eyes(g, x, y, s, dx, dy); for (const e of [-1.7, 0.8]) { R(g, x + e * s, y - 22.2 * s, 2 * s, 0.9 * s, '#a87c5a'); R(g, x + e * s, y - 21.4 * s, 2 * s, Math.max(1, 0.3 * s), '#3a2418'); } };
+// ses yeux fermés, calmes : deux traits qui tombent vers les tempes, les sourcils détendus (le soupir de biggang.js, le non de bigshade.js)
+export const shutEyes = (g, x, y, s) => { const X = Math.round(x + 0.6 * s), E = Math.round(y - 20.6 * s); for (const d of [-1, 1]) { R(g, X + d * 7 - 6, E - 9, 12, 14, BOSS); for (let i = 0; i < 3; i++) R(g, X + d * (4 + i * 4) - 2, E - 2 + i, 4, 3, '#1c100e'); R(g, X + d * 8 - 4, E - 8, 8, 1, '#8a5e44'); } };
 export function trench(g, x, y, s, p = {}) { // l'homme des quais : imperméable mastic, chapeau brun, lunettes noires
   const S = SKINS[4], c = '#b89c6c'; human(g, x, y, { s, k: 4, coat: c, legs: '#4a3c30', hat: 'bare', ...p, skin: S, hair: S }); const P = part(g, Math.round(x), Math.round(y), s); P(-5, -9, 11, 6, c); P(-5, -9, 2, 6, '#947a50'); P(0, -9, 1, 6, '#947a50'); P(-4, -11, 9, 1.2, '#6a4c30'); P(0, -11.2, 1.6, 1.6, '#e0c070'); P(-4, -18.8, 2.2, 3, '#a88c5c'); P(3, -18.8, 2.2, 3, '#ccb080'); P(-2.4, -21.6, 5.8, 1.7, '#0a0a0e'); P(-1.8, -21.4, 1, 0.5, '#6a7080'); P(1.4, -21.4, 1, 0.5, '#6a7080'); felt(P, '#6a4a34', '#3a281c');
 }

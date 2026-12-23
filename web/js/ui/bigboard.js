@@ -37,6 +37,21 @@ const seat = (g, t, o, V, u, night) => {
   R(g, 299, 8, 3, 52, '#e8dcc8'); const f = y ? (u < 0.8 ? [T, u / 0.8] : [B, 1 - clamp01((u - 0.8) / 0.8)]) : [T, 0]; cloth(g, 302, 10 + f[1] * 26, 54, 30, f[0].color, t, { logo: f[0].logo }); if (y && u > 1.5) { const C = [B.color, '#ffe48a', '#ffffff']; burst(g, (u - 1.5) % 3.2, 100, 70, 66, C, 1); burst(g, (u - 2.1) % 3.2, 500, 60, 72, C, 2); burst(g, (u - 2.7) % 3.2, 90, 74, 54, C, 3); }
 };
 const envoy = (g, x, y, s, c, p = {}) => { human(g, x, y, { s, k: 1, coat: '#30384a', legs: '#20242e', hat: 'cap', hatC: c, ...p }); R(g, x - 1 * s, y - 17 * s, 3 * s, 3 * s, '#f4f1ea'); R(g, x, y - 16 * s, s, 4 * s, c); R(g, x + 6 * s, y - 8 * s, 8 * s, 6 * s, '#6a3a24'); R(g, x + 9 * s, y - 9 * s, 2 * s, s, '#3a2018'); };
+// Le film suivant : l'un, puis l'autre (le premier tiré au sort).
+let lastStyle = null;
+export function nextVoteStyle() {
+  lastStyle = lastStyle === 'hands' ? 'balls' : lastStyle === 'balls' ? 'hands' : (Math.random() < 0.5 ? 'hands' : 'balls');
+  return lastStyle;
+}
+// Les bulletins de n votants : la part de « pour » suit la chance du vote (une offre à 55 % donne un vote serré), la
+// majorité suit toujours le verdict ; l'ordre est tiré de seed (le même film pour la même offre).
+export function voteBallots(n, p, yes, seed = 0) {
+  let k = Math.round(p * n + ((hash(seed, 3) % 3) - 1) * 0.6);
+  k = yes ? Math.max(Math.floor(n / 2) + 1, Math.min(n, k)) : Math.min(Math.floor(n / 2), Math.max(0, k));
+  const out = Array.from({ length: n }, (_, i) => i < k);
+  for (let i = n - 1; i > 0; i--) { const j = hash(seed, i) % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
 const offerOf = (o) => ({ yes: true, votes: [true, true, false, true, true, false], buyer: { color: '#2f6fb0', logo: 'ancre' }, target: { color: mine(o), logo: logoOf(o) }, ...(typeof o.variant === 'object' ? o.variant : {}) });
 export const paintBigVote = bigFilm((g, t, o) => (offerOf(o).style === 'balls' ? balls : hands)(g, t, o, offerOf(o)));
 function hands(g, t, o, V) { // à main levée ; le fondateur vote depuis son cadre

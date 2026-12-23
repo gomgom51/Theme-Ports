@@ -5,9 +5,8 @@ import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { mixc, plume, blaze, embers } from './fireart.js';
 import { GH, human, keep, sheet, GW, dark, wire, mine, lite, logoOf, shine, oval, bigFilm, smooth, span, confetti, frame, gull, calm, zed, mirror, steam, grad, bank, swell, downpour, starry, tint } from './bigfilm.js';
-import { quay, harbour, bunting, captain, step, COAT, pullBack, far } from './bigcast.js';
+import { quay, harbour, bunting, fade, captain, step, COAT, pullBack, far } from './bigcast.js';
 
-const NIGHT = ['#0a0e20', '#141a34', '#20284a', '#34385c'], DAY = ['#4a90c8', '#86bce0', '#bcdcea', '#f0ead0'];
 // Le gardien : uniforme vert, casquette, grosse moustache blanche, ses clefs.
 function guard(g, x, y, s, { soot = false, moustache = '#f0ece0', ...p } = {}) {
   human(g, x, y, { s, k: 0, coat: soot ? '#2c3230' : '#3c6a5c', legs: soot ? '#1c2020' : '#26403a', skin: soot ? '#4a3c38' : '#e8b98f', hat: 'cap', hatC: soot ? '#1c2020' : '#24443c', hair: '#d8d4c8', ...p }); if (p.back) return; const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c);
@@ -54,7 +53,6 @@ const flyingSheet = (g, x, y, a, T) => { const c = Math.cos(a), s2 = Math.sin(a)
 const quayFront = (g, mood) => quay(g, FB, mood);
 const lamplight = (g, x, y, a = 1) => { shine(g, x, y, 200, 150, '#ffb858', 0.75 * a); shine(g, x, y, 90, 80, '#ffe0a0', 0.6 * a); };
 const lamp = (g, x, y, s) => { R(g, x - 3 * s, y, 6 * s, s, '#2c2c34'); R(g, x - 2 * s, y - 5 * s, 4 * s, 5 * s, '#ffe8a8'); R(g, x - 2 * s, y - 5 * s, s, 5 * s, '#ffffff'); R(g, x - 3 * s, y - 6 * s, 6 * s, s, '#2c2c34'); R(g, x - s, y - 8 * s, 2 * s, s, '#2c2c34'); R(g, x - 2 * s, y - 9 * s, 4 * s, 0.6 * s, '#6a6a74'); };
-const fade = (g, a, c = '#0a0c14') => { if (a > 0) { g.globalAlpha = Math.min(1, a); R(g, -2, -2, GW + 4, GH + 4, c); g.globalAlpha = 1; } };
 
 // ---------- Il ouvre : le ruban, la grande porte… et une seule petite caisse dans l'immense hangar ----------
 const OP = { cut: 1.4, door: 1.8, dive: 2.9, in: 3.7, down: 5, out: 6.5, wide: 9.2 };

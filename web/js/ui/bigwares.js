@@ -6,7 +6,6 @@ import { WATER, SKY, beam, fade, pop, arm, step, eyes, captain, harbour, quay, p
 // Une couleur de coque qui n'est pas celle du joueur : la première de la liste assez éloignée de la sienne.
 export const theirs = (o, ...L) => { const a = rgb(mine(o)); return L.find((c) => { const b = rgb(c); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 110; }) || L[0]; };
 export const trader = (o, type, len, color, p = {}) => vessel({}, 0, len, { name: false, color, ship: { type, art: type, name: '', wear: 0.06, dmg: 0, laden: true, color, logo: null, seed: type }, ...p });
-export const shades = (g, x, y, s) => { R(g, x - 2.2 * s, y - 22 * s, 5.2 * s, 0.7 * s, '#14161c'); for (const e of [-2, 0.7]) R(g, x + e * s, y - 22 * s, 2.1 * s, 1.9 * s, '#14161c'); R(g, x - 1.6 * s, y - 21.6 * s, 0.6 * s, 0.6 * s, '#8cb4d0'); };
 export const zeds = (g, t, x, y) => { for (let i = 0; i < 3; i++) { const q = (t * 0.45 + i / 3) % 1; g.globalAlpha = 1 - q; zed(g, x + q * 36 + Math.sin(q * 6) * 5, y - q * 54, 2 + (q > 0.5 ? 1 : 0), '#ffffff'); g.globalAlpha = 1; } };
 export const openSea = (g, t, mood, hz) => { const [cols, rip] = WATER[mood], C = mood === 'day' ? DAYCLOUD : GOLDCLOUD; g.drawImage(grad(SKY[mood], GW, hz), 0, 0); g.drawImage(bank(611, 420, 76, C, { below: mood !== 'day' }), Math.round(-50 - t * 3), hz - 118); g.drawImage(bank(613, 330, 58, C, { below: mood !== 'day' }), Math.round(340 - t * 2.2), hz - 84); calm(g, t, hz, GH, cols, rip, 150); };
 

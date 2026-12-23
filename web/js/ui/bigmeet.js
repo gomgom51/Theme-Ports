@@ -2,7 +2,7 @@
 // cicatrice : toujours le même, il fait le lien avec le gang), puis le hangar où l'homme au feutre attend. Ici, le gang fait peur.
 import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror } from './bigfilm.js';
-import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched, shutEyes } from './bigcast.js';
+import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched, shutEyes, kraft, glints } from './bigcast.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, parcel } from './bigmob.js';
 import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
@@ -91,18 +91,21 @@ export const paintBigContacts = bigFilm((g, t, o) => { // o.variant.flag : le pa
 
 // ---------- La proposition discrète : le réverbère clignote, et il est là. Un colis à passer : le capitaine le regarde, puis vous regarde ----------
 const OF = { stop: 1.6, off: 1.75, on: 2.5, turn: 2.85, zoom: 3.3, close: 4.1, flare: 4.7, box: 5.7, side: 6.9, us: 8.3, end: 10 };
-const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur les yeux, la pipe ; hold : le colis au bout du bras
+const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur les yeux, la pipe ; hold : le colis au bout du bras, ou ce qu'il tient
   const P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c); oval(g, x + 2, y + 2, 8 * s, 1.4 * s, '#14141c');
   for (let j = 0; j < 16 * s; j++) { const w = (5.2 + j / s * 0.14) * s; R(g, x - w, y - 17 * s + j, w * 2, 1, HOOD[1]); R(g, x - w, y - 17 * s + j, 2.4 * s, 1, HOOD[2]); if (lit) R(g, x + w - 1.6 * s, y - 17 * s + j, 1.6 * s, 1, HOOD[0]); } for (let i = 0; i < 5; i++) P(-4.4 + i * 2.1, -12 + (i % 2) * 2, 0.4, 10.6 - (i % 2) * 2, HOOD[2]); P(-2.6, -1.2, 2.4, 1.2, '#0c0a0a'); P(0.6, -1.2, 2.4, 1.2, '#0c0a0a');
   P(-4, -25, 9, 9, HOOD[1]); P(-3, -26.4, 7, 2, HOOD[1]); P(-1.4, -27.6, 4, 1.6, HOOD[1]); if (lit) { P(3.8, -25, 1.2, 9, HOOD[0]); P(2.8, -26.4, 1.2, 1.4, HOOD[0]); } P(-2.8, -24, 6, 7.4, '#040305'); P(-2.2, -19.4, 4, 2.6, '#3a2a20'); P(-1.8, -21.6, 1.4, 0.7, '#c8b48c'); P(0.8, -21.6, 1.4, 0.7, '#e8eef0');
   arm(g, x + 4 * s, y - 14.6 * s, x + 5.8 * s, y - 17.4 * s, 2.8 * s, HOOD[0], SKINS[4]); P(1, -18.6, 4.4, 0.6, '#2a1a12'); P(5, -19.8, 1.9, 2.2, '#2a1a12'); P(5.2, -20, 1.5, 0.7, Math.sin(t * 4) > -0.2 ? '#ff8a3a' : '#c84c1c'); shine(g, x + 6 * s, y - 19.6 * s, 26, 20, EMBER, 0.55); steam(g, t, x + 6 * s, y - 21 * s, { n: 6, rise: 54, drift: 6, r0: 1, r1: 7, c: '#6c6874', k: 0.6 });
-  if (hold) { parcel(g, x - 9.6 * s, y - 11 * s, 0.62 * s); arm(g, x - 4 * s, y - 14 * s, x - 8.4 * s, y - 10.6 * s, 3 * s, HOOD[0], SKINS[4]); }
+  if (hold) { hold = hold === true ? parcel : hold; hold(g, x - 9.6 * s, y - 11 * s, 0.62 * s); arm(g, x - 4 * s, y - 14 * s, x - 8.4 * s, y - 10.6 * s, 3 * s, HOOD[0], SKINS[4]); }
+};
+const lampQuay = (g, t, o, off) => { // le quai de nuit et son réverbère, qui s'éteint quand il arrive
+  darkQuay(g, t, 256, { hz: 164, moon: [92, 46] }); const v = vessel(o, 0, 420), wl = 246; sail(g, v, 236, wl, { img: nightShip(v) }); mirror(g, t, wl, 257, { a: 0.3 }); if (v.bridge) shine(g, 236 + v.bridge.x, wl + v.bridge.y + 20, 44, 34, '#ffc870', 0.7); streetLamp(g, 470, 276, 226, off ? 0 : 1);
 };
 export const paintBigOffer = bigFilm((g, t, o) => {
   if (t < OF.close || t >= OF.side) {
     const back = t >= OF.side, z = smooth(span(t, OF.zoom, OF.close + 0.1)), Z = back ? 1.7 : 1 + z * 1.5, fx = back ? 322 : 300 + z * 78, fy = back ? 233 : 168 + z * 46, dark1 = (t > OF.off && t < OF.off + 0.12) || (t > OF.off + 0.24 && t < OF.on), w = smooth(span(t, 0, OF.stop)), x = 40 + w * 226, jump = t > OF.turn ? Math.sin(clamp01((t - OF.turn) / 0.32) * Math.PI) * 13 : 0, y = 314 - jump, us = t > OF.us;
     g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-fx, -fy);
-    darkQuay(g, t, 256, { hz: 164, moon: [92, 46] }); const v = vessel(o, 0, 420), wl = 246; sail(g, v, 236, wl, { img: nightShip(v) }); mirror(g, t, wl, 257, { a: 0.3 }); if (v.bridge) shine(g, 236 + v.bridge.x, wl + v.bridge.y + 20, 44, 34, '#ffc870', 0.7); streetLamp(g, 470, 276, 226, dark1 ? 0 : 1); if (t < OF.on) perched(g, 540, 288, 2.6, { d: -1 });
+    lampQuay(g, t, o, dark1); if (t < OF.on) perched(g, 540, 288, 2.6, { d: -1 });
     if (t > OF.on) stood(g, t, 386, 312, 5.4, true, back);
     captain(g, x, y, 5, { step: step(t, w < 1, 7), arms: t > OF.turn && t < OF.turn + 0.5 ? [0.9, 0.9] : [0.2, 0.2] }); if (back && !us && t > OF.us - 0.12) shutEyes(g, x, y, 5, SKINS[2]); else eyes(g, x, y, 5, us || (t > OF.off && t < OF.turn) ? 0 : 1, us ? 0 : back ? 0.9 : t > OF.off && t < OF.turn ? -1 : 0); // le colis, puis vous
     if (t > OF.turn && !us) { wet(g, t, x + 20, 214 - jump, 0.6, 3); if (t < OF.turn + 0.7) pop(g, x, 158 - jump, 3); }
@@ -111,4 +114,29 @@ export const paintBigOffer = bigFilm((g, t, o) => {
   hoodShot(g, t, t - OF.close, OF.flare - OF.close, [[62, 60, 44, '#ffc868'], [536, 88, 30, '#8ac0ff'], [570, 40, 22, '#ffc868'], [26, 178, 22, '#a8b8e8']], () => { // il sort le colis de son manteau, et le tient devant vous
     const q = smooth(span(t, OF.box - 0.5, OF.box)), X = 196, Y = 306 + (1 - q) * 130 + Math.sin(t * 1.6) * 1.5; if (q <= 0) return; beam(g, 60, 420 + (1 - q) * 130, X - 30, Y + 22, 52, HOOD[0]); beam(g, 78, 420 + (1 - q) * 130, X - 14, Y + 26, 12, HOOD[1]); R(g, X - 44, Y - 6, 88, 26, '#3a2c20'); parcel(g, X, Y, 11.4); shine(g, X + 40, Y - 46, 90, 60, '#ff9a50', 0.16 * q); R(g, X - 74, Y - 40, 22, 52, '#4a3a2c'); R(g, X - 60, Y - 44, 18, 16, SKINS[4]); for (let i = 0; i < 4; i++) { R(g, X - 38 + i * 19, Y - 8, 16, 20, '#4a3a2c'); R(g, X - 38 + i * 19, Y - 14, 16, 9, SKINS[4]); } // la mitaine : le pouce, les doigts
   }, 0.35); cut(g, t, OF.close, OF.side); frame(g, 0.55);
+});
+
+// ---------- Le colis remis : le même quai, le même réverbère. La lumière saute, il est là ; elle saute encore, il ne reste qu'une mouette, et sa pipe ----------
+const PA = { look: 0.5, off: 1.2, on: 1.85, give: 2.25, took: 2.75, zoom: 2.85, close: 3.5, flare: 3.9, pay: 4.6, side: 5.8, got: 6.3, out: 6.8, back: 7.55, us: 8.7, end: 9.8 };
+const SMOKE = { n: 6, rise: 54, drift: 6, r0: 1, r1: 7, c: '#8c8894', k: 0.6 };
+export const paintBigPaidHood = bigFilm((g, t, o) => {
+  if (t >= PA.close && t < PA.side) {
+    hoodShot(g, t, t - PA.close, PA.flare - PA.close, [[62, 60, 44, '#ffc868'], [536, 88, 30, '#8ac0ff'], [570, 40, 22, '#ffc868'], [26, 178, 22, '#a8b8e8']], () => { // l'enveloppe, tenue devant vous
+      const q = smooth(span(t, PA.pay - 0.5, PA.pay)), X = 176, Y = 282 + (1 - q) * 150 + Math.sin(t * 1.6) * 1.5; if (q <= 0) return; beam(g, 50, 410 + (1 - q) * 130, X - 40, Y + 30, 52, HOOD[0]); beam(g, 68, 410 + (1 - q) * 130, X - 24, Y + 34, 12, HOOD[1]);
+      kraft(g, X, Y, 9.5, 1.7); shine(g, X, Y - 50, 90, 60, '#ffb060', 0.14 * q); R(g, X - 72, Y - 6, 24, 44, '#4a3a2c'); R(g, X - 60, Y - 4, 22, 14, SKINS[4]); for (let i = 0; i < 4; i++) { R(g, X - 40 + i * 19, Y + 28, 16, 20, '#4a3a2c'); R(g, X - 40 + i * 19, Y + 20, 16, 10, SKINS[4]); }
+    }, 0.35); cut(g, t, PA.close, PA.side); return void frame(g, 0.55);
+  }
+  const back = t >= PA.side, z = smooth(span(t, PA.zoom, PA.close + 0.1)), Z = back ? 1.7 : 1 + z * 1.5, fx = back ? 322 : 300 + z * 78, fy = back ? 233 : 168 + z * 46, x = 266, y = 314, bird = t > PA.back, us = t > PA.us;
+  const off = (t > PA.off && t < PA.off + 0.12) || (t > PA.off + 0.24 && t < PA.on) || (t > PA.out && t < PA.back), here = t > PA.on && t < PA.out, give = smooth(span(t, PA.give, PA.took)), got = smooth(span(t, PA.got - 0.35, PA.got));
+  g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-fx, -fy); lampQuay(g, t, o, off); if (t < PA.on) perched(g, 540, 288, 2.6, { d: -1 });
+  if (here) stood(g, t, 386, 312, 5.4, true, !back ? (t > PA.took ? true : t > PA.give ? () => {} : false) : got <= 0 ? (q, X, Y, s) => kraft(q, X, Y - 3 * s, 0.86 * s) : got < 1 ? () => {} : false);
+  // la mouette a pris sa place, et sa pipe : le tuyau au bec, le fourneau qui fume
+  const gull = (q) => { perched(q, 392, 312, 3.3, { d: -1, blink: t % 2.6 > 2.45 }); const X = 361, Y = 278; R(q, X - 14, Y, 16, 2, '#2a1a12'); R(q, X - 20, Y - 5, 8, 9, '#2a1a12'); R(q, X - 20, Y - 5, 2, 9, '#5a3622'); R(q, X - 19, Y - 7, 6, 3, Math.sin(t * 4) > -0.2 ? '#ff8a3a' : '#c84c1c'); shine(q, X - 16, Y - 6, 26, 20, EMBER, 0.55); steam(q, t, X - 16, Y - 10, SMOKE); };
+  if (bird) gull(g);
+  const free = give >= 1 && got <= 0, look = t < PA.look ? -1 : t < PA.off ? 1 : t < PA.on ? 0 : us ? 0 : 1; // il cherche à gauche, à droite ; la lumière revenue, il a déjà le bras tendu : il connaît
+  captain(g, x, y, 5, { arms: [0.2, free ? 0.2 : null] }); if (us ? t < PA.us + 0.12 : t > PA.side && t % 3 > 2.88) shutEyes(g, x, y, 5, SKINS[2]); else eyes(g, x, y, 5, look, bird && !us ? 0.8 : back && !us ? 0.9 : 0);
+  if (!free) { const hx = got > 0 ? 334 - got * 36 : 292 + give * 42, hy = got > 0 ? 246 - got * 4 : 256 - give * 3; if (got > 0) kraft(g, hx, hy - 7, 2.9); else parcel(g, hx, hy, 3.35); arm(g, x + 4 * 5, y - 14.6 * 5, hx - 14, hy - 5 + (got > 0 ? 4 : 0), 14, '#2c4270', SKINS[2]); if (bird && !us) glints(g, t, hx, hy - 16, 24, 3); }
+  if (off) { g.globalAlpha = 0.76; R(g, 0, 0, GW, GH, '#04060e'); g.globalAlpha = 1; // dans le noir, sa braise : elle arrive avec lui, et descend à hauteur de mouette
+    const a = t < PA.on ? span(t, PA.off + 0.36, PA.off + 0.46) : 1, k = t < PA.on ? 0 : smooth(span(t, PA.out + 0.25, PA.back - 0.1)), ex = 419 - k * 74, ey = 205 + k * 67; if (a > 0) { R(g, ex, ey, 6, 4, EMBER); shine(g, ex + 3, ey + 2, 30, 24, EMBER, 0.8); } }
+  if (bird && t < PA.back + 0.6) pop(g, x, 158, 3); g.restore(); cut(g, t, PA.close, PA.side); frame(g, back ? 0.55 : 0.5 + z * 0.1);
 });

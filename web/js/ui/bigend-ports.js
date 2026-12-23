@@ -33,9 +33,9 @@ function repMarble(g, t, o) { // le quai de marbre blanc et or ; le port entier 
   human(g, 118, fy - 4, { s: 2, k: 4, back: true, flat: '#141a34', hat: 'cap', arms: [0.1, 2.75], rimC: '#ffc070', side: 1 }); human(g, 150, fy + 12, { s: 1.5, k: 3, back: true, flat: '#141a34', hat: 'bare', skirt: true, arms: [2.8, 2.4], rimC: '#ffc070', side: 1 });
   frame(g, 0.45);
 }
-// Un palmier penché dans le vent (haut de h).
-function palm(g, x, y, h, lean, t, k, dk = false) {
-  const top = [x + lean, y - h], C = dk ? ['#1c3a30', '#285040', '#3a6a4e'] : ['#2c7a48', '#46a05a', '#7cc46a'];
+// Un palmier penché dans le vent (haut de h) ; dk : vrai de nuit, ou ses trois teintes à contre-jour.
+export function palm(g, x, y, h, lean, t, k, dk = false) {
+  const top = [x + lean, y - h], C = Array.isArray(dk) ? dk : dk ? ['#1c3a30', '#285040', '#3a6a4e'] : ['#2c7a48', '#46a05a', '#7cc46a'];
   for (let i = 0; i <= h; i += 2) { const q = i / h, px = x + lean * q * q, w = 5 - q * 2; R(g, px - w / 2, y - i, w, 2, dk ? '#3a2e2a' : (i >> 2) % 2 ? '#8a6a44' : '#745636'); if (!dk) R(g, px - w / 2, y - i, 1, 2, '#b89060'); }
   for (let n = 0; n < 8; n++) { const a = -2.9 + n * 0.385, L = h * (0.42 + (n % 3) * 0.05), sw = Math.sin(t * 1.6 + n + k) * 3; for (let i = 0; i < L; i += 2) { const q = i / L, px = top[0] + Math.cos(a) * i, py = top[1] + Math.sin(a) * i * 0.6 + q * q * L * 0.62 + sw * q * q; R(g, px, py, 2, 2, C[n % 2 ? 1 : 0]); R(g, px, py + 2, 1, 2 + Math.round(Math.sin(q * Math.PI) * 6), C[q > 0.5 ? 0 : 1]); if (i % 4 === 0) R(g, px, py - 1, 2, 1, C[2]); } }
   R(g, top[0] - 3, top[1] + 1, 3, 4, '#6a4a2a'); R(g, top[0] + 1, top[1] + 2, 3, 4, '#7a5632');
