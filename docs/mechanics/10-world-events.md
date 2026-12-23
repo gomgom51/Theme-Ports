@@ -126,7 +126,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   2026-12-14, « B. No line ») and no tinted halo.
   - **Size** (rule 1): drawn as wide as the zone where its wind blows (`s.radius`, measured on the globe by `stormForceAt`). The map
     stretches east and west away from the equator, so the drawing is widened by 1 / cos(latitude) (`stretch`): × 1.5 at 49°. Until
-    v0.101 storms were circles, and a ship could be in force 8 wind outside the drawing. Same width for the rough sea around them.
+    v0.102 storms were circles, and a ship could be in force 8 wind outside the drawing. Same width for the rough sea around them.
   - **Dark sea under it**: `SPACE.dark` in `ui/mapstormspace.js`, softer than the first sample (owner, 2026-12-23: « Are their contrast
     color under it too dark though? »); it fades out just past the danger zone.
   - **Birth and end** (owner's ask 2026-12-23: « any idea on how to make them appear disappear? »): they follow the rules. The wind
