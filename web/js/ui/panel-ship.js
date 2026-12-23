@@ -13,7 +13,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, shipsOf, contractById, portName, creditLimit, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, buyableStock, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
@@ -71,8 +71,8 @@ function reservedTip(c) {
 // Seconde ligne d'une destination d'Appareiller : ses étiquettes, ou rien (la ligne reste sur une seule rangée).
 const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
 const EMBARGO_TAG = () => h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo');
-// gain : ce qu'il resterait du voyage (contrat) ; sans lui (négoce), la valeur de l'affaire.
-async function embargoOk(app, ship, port, value = 0, gain = null) {
+// value : la valeur commercée (l'amende en est une part) ; gain : ce qu'il en reste, et `after`, une fois quoi payé.
+async function embargoOk(app, ship, port, value, gain, after = 'une fois le voyage payé') {
   if (!isEmbargoed(port)) return true;
   const co = app.state.companies[ship.owner];
   if (taintActive(app.state, ship)) return !justWarn(co) || confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [justWarn(co)]), 'Oui, commercer'); // « Le Juste » se perd même navire déjà marqué
@@ -82,7 +82,7 @@ async function embargoOk(app, ship, port, value = 0, gain = null) {
   // Deux colonnes, ce qu'on gagne et ce qu'on risque, puis la vertu (choix du propriétaire, 2026-12-22).
   return dialog({ title: `${portName(port)} : un pays sous embargo`, cls: 'embargo-ask', body: h('div', [
     h('div.gain-risk', [
-      h('div', [h('div.gr-k', 'Vous gagnez'), h('div.gr-v.pos', `≈ ${money(gain ?? value)}`), h('div.small', gain == null ? 'le montant de l\'affaire' : 'une fois le voyage payé')]),
+      h('div', [h('div.gr-k', gain >= 0 ? 'Vous gagnez' : 'Vous perdez'), h('div.gr-v', { class: gain >= 0 ? 'pos' : 'neg' }, `≈ ${money(Math.abs(gain))}`), h('div.small', after)]),
       h('div', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, [h('div.gr-k', `Vous risquez, pendant ${months} mois`), h('div.gr-v.neg', `${money(risk.fine)} d'amende`),
         h('div.small', `${pct(risk.odds * 100)} de risque à chaque escale du ${ship.name} en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie`)]),
     ]),
@@ -95,7 +95,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { hasEquip, equipPrice, canEquip, installEquipment, removeEquipment, removeBlock, defence, refitQueue, installBlock, gearOpen } from '../sim/equipment.js';
 import { gearPic, gearMini, gearWorth, shipBuffs } from './gear.js';
 import { portPlaque } from './portplaque.js';
-import { livingSea } from './living.js';
+import { livingBerth, livingSea } from './living.js';
 import { yardRibbon } from './yards.js';
 import { rolesEl } from './shiproles.js';
 import { gradeEl } from './grade.js';
@@ -114,7 +114,7 @@ import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { longPress } from './tooltip.js';
 import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
-import { piracyNow } from '../sim/piracy.js';
+import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { typePick } from './cargolist.js';
 
 const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
@@ -285,11 +285,12 @@ export function shipPanel(app, id, tab) {
   // Où il est et ce qu'il fait : pastille bleue sur la rangée de la cargaison (« À bord : … »), sous l'image
   // (choix du propriétaire, 2026-11-30 : sur la ligne du contenu du navire, plus à côté du nom).
   const status = h('span.status-line.status-pill', [STATUS_ICON[ship.status] + ' ', shipStatusText(state, ctx, ship)]);
-  // En mer, l'image vit : la côte, le temps et l'heure du voyage (ui/living.js) ; ailleurs, et sans animations, le dessin fixe.
+  // L'image vit (ui/living.js) : la côte, le temps et l'heure du voyage en mer, le quai de son port à l'escale ; sans
+  // animations, le dessin fixe. L'onglet Chantier et un navire désarmé gardent la vue de l'avant.
   const bowTab = tab === 'chantier' || ship.status === 'laidup', artTitle = `${T.name} — ${SHIP_ART[ship.type].L} m`;
-  const sea = ship.status === 'sea' && !bowTab ? livingSea(app, ship, artTitle) : null;
+  const live = bowTab ? null : ship.status === 'sea' ? livingSea(app, ship, artTitle) : livingBerth(app, ship, artTitle);
   const glance = h('div.ship-glance', [
-      sea ? h('div.ship-hero-art', [sea]) : h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(bowTab ? { view: 'bow' } : {}) }), title: artTitle }),
+      live ? h('div.ship-hero-art', [live]) : h('div.ship-hero-art', { html: artForShip(state, ship, { slot: 'hero', ...(bowTab ? { view: 'bow' } : {}) }), title: artTitle }),
       h('div.ship-gauges', [
         // Un clic sur l'état ouvre le carnet d'avaries, sur la cuve la pompe (au port) : choix du propriétaire, 2026-12-19.
         h('div.stat.g-hull', { class: mine ? 'g-click' : null, title: mine ? `${hullTitle(state, ship, G)} Cliquez : le carnet d'avaries.` : hullTitle(state, ship, G),
@@ -420,7 +421,7 @@ function prospectCard(app, ship) {
       !o.why && !o.here ? h('div.card-sub.muted', 'Rien à charger ici pour ce navire : en cas de succès, ce sera une piste dans un port proche.') : null,
       why ? h('div.card-why', why) : null,
     ]),
-    h('div.card-side', [h('button.btn.small', { disabled: !!why, onclick: go }, 'Démarcher')]),
+    h('div.card-side', [h('button.btn.small', { disabled: !!why, 'data-guide': why ? null : 'prospect', onclick: go }, 'Démarcher')]),
   ]);
 }
 // Une affaire en or ne s'annonce nulle part : on la découvre au port. La première fois qu'elle paraît sur la
@@ -437,7 +438,12 @@ function goldenFirstSight(app, ship, c) {
   const since = t0 == null ? GOLD_BLINK_MS : performance.now() - t0;
   return since < GOLD_BLINK_MS ? { animationDelay: `-${Math.round(since)}ms` } : null;
 }
-let lastRows = null; // { state, ship, ok, gold } : les contrats que montre l'onglet ouvert, repris par la carte (mapOffers)
+let lastRows = null; // { state, ship, ok, gold, advised } : les contrats que montre l'onglet ouvert, repris par la carte (mapOffers)
+// Un contrat trop loin à cette allure : une fois ralenti, il arrive à l'heure et laisse de l'argent (la visite guidée le montre).
+function slowWorth(app, ship, c, speed) {
+  const { state } = app, est = tripEstimate(app, ship, c.to, speed, c.qty, c.hold);
+  return !est.error && !c.embargo && !c.special && !(eco.latePenalty(c, state.t + est.totalDays * 24) > 0) && contractPay(state, state.companies[ship.owner], c) > est.cost;
+}
 function contractsBase(app, ship) {
   const { state, ctx } = app;
   lastRows = null;
@@ -461,18 +467,18 @@ function contractsBase(app, ship) {
     // Le retard probable compte : la pénalité de ce retard (sim/economy.js latePenalty) sort du bénéfice annoncé.
     const late = est && !est.why ? eco.latePenalty(c, state.t + est.totalDays * 24) : 0;
     const profit = est && !est.why ? contractPay(state, state.companies[ship.owner], c) * (1 - late) - est.cost : null;
-    // Trop vite pour les soutes (ou la batterie) : le contrat reste dans la liste, bouton grisé, avec l'allure la plus
+    // Trop vite pour les soutes (ou la batterie) : le contrat reste dans la liste, et son bouton règle l'allure la plus
     // haute qui passe (choix de Clement, 2026-12-14 : sinon la réglette disparaît avec eux et il faut passer par
     // Appareiller pour ralentir). Hors de portée même au plus lent de la réglette : plus bas, comme avant.
-    const slow = !why && est?.why && est.needFuel != null ? topSpeed(app, ship, c.to, speed) : null;
-    return { c, why: why || est?.why, block: block || (est?.why ? { k: 'range', text: est.why } : null), est, slow, profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, late };
+    const slow = !why && est?.why && est.needFuel != null ? act.topSpeed(state, ctx, ship, c.to, speed) : null;
+    return { c, why: why || est?.why, block: block || (est?.why ? { k: 'range', text: est.why } : null), est, slow, worth: slow != null && slowWorth(app, ship, c, slow), profit, perDay: profit != null ? profit / Math.max(1, est.totalDays) : -Infinity, late };
   }).sort((a, b) => (!!a.why - !!b.why) || (b.slow ?? 0) - (a.slow ?? 0) || b.perDay - a.perDay);
   const ok = rows.filter((r) => !r.why), slow = rows.filter((r) => r.why && r.slow != null), out = rows.filter((r) => r.why && r.slow == null);
   // « En or » seulement pour ce navire, quand l'affaire bat nettement chacun des autres contrats qu'il peut prendre ici
   // (eco.goldenShown, choix du propriétaire 2026-12-12) ; sinon, une carte ordinaire, sans son.
   const gold = eco.goldenShown(ok);
-  lastRows = { state, ship, ok, gold };
   const advised = adviseContract(app, ok); // première partie : celui que Petruța montre
+  lastRows = { state, ship, ok, gold, advised };
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id), r.c.id === advised);
   const shown = [...ok.filter((r) => r.c.id === advised), ...ok.filter((r) => r.c.id !== advised), ...slow];
   // La porte la plus proche que la confiance ouvrira (tout le reste convient à ce navire) reste en vue : c'est ce qui montre
@@ -490,16 +496,17 @@ function contractsBase(app, ship) {
   ];
 }
 // Les contrats de l'onglet ouvert, pour la carte (ui/mapoffers.js) : un par ville (le meilleur par jour), cinq au plus, ceux
-// qui laissent de l'argent ; ceux qui avertissent (retard probable, embargo) passent après les autres. null : rien à montrer.
+// qui laissent de l'argent ; ceux qui avertissent (retard probable, embargo) passent après les autres. Pour ses deux premiers
+// contrats, celui que Petruța conseille d'abord : l'étiquette verte et sa carte disent la même chose. null : rien à montrer.
 const MAP_OFFERS = 5;
 export function mapOffers() {
   if (!lastRows) return null;
-  const { state, ship, ok, gold } = lastRows, by = new Map();
-  for (const r of ok) if (r.profit > 0 && !(by.get(r.c.to)?.perDay >= r.perDay)) by.set(r.c.to, r);
+  const { state, ship, ok, gold, advised } = lastRows, by = new Map(), first = (id) => id === advised;
+  for (const r of ok) if (r.profit > 0 && !first(by.get(r.c.to)?.c.id) && (first(r.c.id) || !(by.get(r.c.to)?.perDay >= r.perDay))) by.set(r.c.to, r);
   const list = [...by.values()].map(({ c, est, profit, perDay, late }) => ({
     id: c.id, to: c.to, points: est.route.points, money: money(profit), perDay, days: `${Math.max(1, Math.round(est.totalDays))} j`, icon: GOODS[c.good].icon, gold: gold.has(c.id),
     warn: late > 0 ? 'en retard' : c.embargo ? 'embargo' : jobWarn(state, ship, c),
-  })).sort((a, b) => !!a.warn - !!b.warn || b.perDay - a.perDay).slice(0, MAP_OFFERS);
+  })).sort((a, b) => first(b.id) - first(a.id) || !!a.warn - !!b.warn || b.perDay - a.perDay).slice(0, MAP_OFFERS);
   if (!list.length) return null;
   list[0].top = !list[0].warn;
   return { ship, from: ship.port, list };
@@ -524,16 +531,9 @@ function blockSummary(rows) {
   return [...known.map(([n, say]) => say(n)), rest ? (rest > 1 ? `${rest} pour une autre raison` : '1 pour une autre raison') : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', h('span', x)] : [h('span', x)]));
 }
 
-// L'allure la plus haute de la réglette (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite, sous `speed` ;
-// null si même la plus lente ne suffit pas. La consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
-function topSpeed(app, ship, to, speed) {
-  let top = null;
-  for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
-    if (act.planVoyage(app.state, app.ctx, ship, to, v).error) break;
-    top = v;
-  }
-  return top;
-}
+// « Ralentir à 11,5 nœuds » : la réglette du navire à l'allure qui passe (contrat trop loin pour ses soutes, départ que la
+// caisse ne paie pas).
+const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
 
 const embargoRisk = (state, ship) => risk('⚖', taintActive(state, ship) ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an', 'Fret bien payé, mais le navire sera marqué un an : amendes possibles dans les pays qui appliquent les sanctions.');
 // Les raisons d'un contrat ouvert à ce navire (ui/tile.js) : les délais, l'embargo, le chargeur, la vertu. Les risques
@@ -542,34 +542,31 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
   const company = state.companies[ship.owner], C = CLIENTS[c.client], out = [];
   const gap = (c.deadline - eta) / 24, spoil = GOODS[c.good].perishable ? 'Marchandise périssable : chaque jour de retard en gâte 4 %.' : null;
   if (late > 0) {
-    const n = Math.max(1, Math.round(-gap));
-    out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et votre confiance baisse` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et votre confiance baisse`, spoil));
+    const n = Math.max(1, Math.round(-gap)), lost = Math.round(eco.lateTrust(late));
+    out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus`, spoil));
   } else if (gap >= 3) out.push(pro(`${Math.floor(gap)} jours d'avance`, spoil));
   else out.push(but(gap >= 2 ? '2 jours de marge' : gap >= 1 ? 'Un seul jour de marge' : 'Juste à temps, sans marge', spoil));
+  out.push(virtueLine(c)); // avant le chargeur et l'avenir : reasonsEl garde les premières lignes
   if (c.embargo) out.push(embargoRisk(state, ship));
   if (c.special) out.push(...jobReasons(state, ship, c, route, speed)); // convoi de danger, cargaison d'État (sim/seajobs.js)
   if (C) {
     const loyal = relationOf(company, c.client).loyalty >= LOYAL, tip = `${C.name} : fiabilité ${Math.round(clientRel(state, c.client))}/100. ${riskSummary(state, company, c.client, ship)}`;
     out.push(loyal ? pro(`${C.name}, votre partenaire fidèle`, tip) : (C.style === 'ponctuel' ? pro : but)(STYLE_SAY[C.style](C.name), tip));
   }
-  if (c.future) out.push(pro('Livré à l\'heure, il relève votre confiance', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
-  const v = virtueTag(company, c); // utile ou propre : ça monte ; pétrole : ça baisse
-  if (v && OIL_GOODS.includes(c.good)) out.push(but('Pétrole : votre vertu baisse un peu', v.title));
-  else if (v && (USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good)))) out.push(pro('Marchandise utile : votre vertu monte un peu', v.title));
+  if (c.future) out.push(pro('Livré à l\'heure, il relève votre confiance 🤝', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
   return out;
 }
 // Ce qui relève le prix affiché (image, port d'hiver, records, confiance, grand volume) : une étiquette ; à plusieurs, une
 // seule, et chaque avantage au survol.
 function payTags(state, company, c) {
-  const image = !!CLIENTS[c.client]?.image && !OIL_GOODS.includes(c.good) && !USEFUL_GOODS.includes(c.good) ? virtueTag(company, c) : null;
-  const tags = [image, giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
+  const tags = [imageTag(company, c), giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
   return tags.length > 1 ? [h('span.tag.good', { title: tags.map((t) => t.title).join('\n') }, `${tags.length} avantages dans le prix`)] : tags;
 }
 const contractPay = (state, company, c) => c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
 const goodsTitle = (c) => [h('span.good-icon', GOODS[c.good].icon), `${GOODS[c.good].name} — ${tonnes(c.qty)}`];
 
 // Un contrat que ce navire peut prendre : la marchandise, la route, deux ou trois raisons, la somme et ce qu'il en reste.
-function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, speed, gold = false, advised = false) {
+function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, late }, speed, gold = false, advised = false) {
   const { state, ctx } = app;
   const G = GOODS[c.good];
   // Survol : la route du contrat se dessine sur la carte.
@@ -580,23 +577,24 @@ function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, sp
   // elle bat nettement ses autres contrats ici, choix de Clement) : ailleurs, elle ne sonne pas, et sonnera la première
   // fois qu'un navire pour qui elle est en or la verra.
   const blink = gold ? goldenFirstSight(app, ship, c) : null;
-  // Trop vite pour les soutes : la carte reste nette, seul le bouton est grisé, avec l'allure qui passe.
-  const fuelNote = slow != null ? (isElectric(ship)
-    ? `🔋 Batterie trop juste pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`
-    : `⛽ Pas assez de carburant pour atteindre ${portName(c.to)} à cette vitesse : ${num1(slow)} nœuds au plus.`) : null;
+  // Trop vite pour les soutes : la carte reste nette, et son bouton règle l'allure qui passe (essai de la première heure,
+  // 2026-12-22 : « pas assez de carburant », bouton grisé, ne disait pas au débutant qu'il suffit de ralentir).
+  const fuelNote = slow != null ? (isElectric(ship) ? `🔋 À cette vitesse, sa batterie ne suffit pas : ${num1(slow)} nœuds au plus pour atteindre ${portName(c.to)}.`
+    : `⛽ À cette vitesse, son réservoir ne suffit pas : ${num1(slow)} nœuds au plus pour atteindre ${portName(c.to)}.`) : null;
   const pay = contractPay(state, company, c), eta = why ? null : state.t + est.totalDays * 24;
   // Le détail du bénéfice, au survol : ce que la tuile ne dit plus en toutes lettres.
   const sums = why ? null : `Payé ${money(pay * (1 - late))} − coûts ≈ ${money(est.cost)} (carburant, ports, équipage).\nVoyage ≈ ${days(est.totalDays)}, ${num(c.nm)} milles.`;
   const wary = c.embargo || late > 0 || profit < 0 || (!why && c.special?.kind === 'state' && stateBill(state, ship, c).holding.length > 0); // pas le bouton plein : rien n'interdit, mais rien n'y pousse
-  return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
+  return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : '', wary ? 'wary' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     advised ? adviceRibbon() : null,
     h('div.card-main', [
       h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0 }),
-      why ? null : reasonsEl(contractReasons(state, ship, c, eta, late, est.route, speed), c.special ? 4 : 3),
+      // Une ligne de plus quand la cargaison change la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
+      reasonsEl(why ? [virtueLine(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (virtueLine(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [`❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
@@ -608,7 +606,7 @@ function contractCard(app, ship, { c, why, est, slow, profit, perDay, late }, sp
       h('div.price', money(pay)),
       why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'il vous reste ≈' : 'vous perdez ≈'), ' ', h('b', money(Math.abs(profit)))]),
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
-      fuelNote ? h('button.btn.primary.small', { disabled: true, title: fuelNote }, 'Accepter') : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
+      fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
@@ -625,7 +623,7 @@ function doorCard(app, ship, { c, block }, speed) {
   const { state, ctx } = app, company = state.companies[ship.owner];
   const routeOf = () => act.planVoyage(state, ctx, ship, c.to, speed).route || null;
   return pressRoute(app, h('div.card.contract.door', { 'data-door': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
-    h('div.card-main', [h('div.card-title', goodsTitle(c)), routeChip(c.to, { from: c.from, deadline: c.deadline }), c.embargo ? reasonsEl([embargoRisk(state, ship)]) : null]),
+    h('div.card-main', [h('div.card-title', goodsTitle(c)), routeChip(c.to, { from: c.from, deadline: c.deadline }), reasonsEl([virtueLine(c), c.embargo ? embargoRisk(state, ship) : null])]),
     h('div.card-side', h('div.price', money(contractPay(state, company, c)))),
     lockEl(block.text, { icon: '🤝', have: block.have, need: block.need, hint: 'Chaque livraison à l\'heure vous en rapproche.' }),
   ]), routeOf);
@@ -711,7 +709,8 @@ function tradeTab(app, ship) {
           : `La garantie de prix à ${portName(ship.cargo.floor.port)} a expiré.`) : null,
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { onclick: async () => {
-        if (!(await embargoOk(app, ship, here, q.net))) return;
+        // Déjà dit et accepté à l'achat, pour cette ville (buyDialog) : pas deux fois.
+        if (app.form.embargoSaid?.[ship.id] !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
         // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
@@ -780,13 +779,13 @@ function tradeTab(app, ship) {
     const hold = eco.holdFor(ship.type, g);
     const fd = familyDiscount(state.companies[ship.owner], here); // famille d'abord : 5 % moins cher chez soi
     const unit = eco.buyPrice(state, here, g) * (1 - fd);
-    const stock = buyableStock(state, here, g); // lot soldé compris (acheté en premier, à son prix)
-    const lot = lotAt(state, here, g);
+    const stock = buyableStock(state, here, g, company); // lot soldé compris (acheté en premier, à son prix)
+    const lot = lotAt(state, here, g, company);
     const full = Math.floor(Math.min(shipDwt(ship), stock) / 100) * 100;
     // Meilleures destinations pour une cale pleine (appels d'offres compris).
     const dests = [];
     for (const p of PORT_IDS) {
-      if (p === here || !(PORTS[p].imp[g] > 0) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
+      if (p === here || !buysHere(state, p, g) || !eco.fitsPort(p, ship) || !eco.portHandles(p, hold)) continue;
       if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const qty = Math.max(100, full);
       const est = tripEstimate(app, ship, p, T.speed, qty, hold);
@@ -801,7 +800,7 @@ function tradeTab(app, ship) {
     const tender = (g === focusGood && openTenders.find((t) => t.port === focus.to)) || openTenders[0]; // celui pour lequel on l'a préparé d'abord
     box.append(h(g === focusGood ? 'div.card.highlight' : 'div.card', [
       h('div.card-main', [
-        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null, OIL_GOODS.includes(g) ? h('span.tag.warn', { title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' }, '💚 vertu −') : null]),
+        h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null]),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
         dests.length ? null : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
@@ -865,24 +864,49 @@ async function sellDubiousFlow(app, ship, q) {
   if (r?.caught) app.toast(r.msg, { kind: 'bad' });
 }
 
+// Ce que le voyage prend à la caisse avant la vente : le carburant à acheter au départ (fuel), puis les ports, les canaux et
+// l'équipage (total compris). est : tripEstimate.
+function tripCash(state, ship, est) {
+  const fuel = act.fuelBill(state, ship, est.needFuel);
+  return { fuel, total: est.cost - est.fuelCost + fuel + (est.escortOut || 0) };
+}
+// Caisse trop courte une fois la cargaison payée (left : ce qu'il en reste) : le navire resterait à quai, faute de carburant,
+// ou le voyage finirait à découvert. null : tout est payé. Dit avant l'achat (règle n° 1 ; essai de la première heure,
+// 2026-12-22 : « Max comptant » laissait le navire chargé à quai, sans un sou pour partir).
+function shortCash(left, trip) {
+  if (left == null || left >= trip.total) return null;
+  return left < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
+    : `Il vous resterait ${money(left)}, et le voyage coûte ${money(trip.total)} avant la vente : vous finiriez à découvert`;
+}
+// Les pirates de la route d'une destination du négoce, en une raison ; l'attaque se chiffre au survol et dans la fenêtre d'achat.
+function pirateReason(app, ship, est) {
+  const r = piracyRisk(ship, est.route, est.speed, app.state.companies[ship.owner], orderK(app.state, 'pirates'), piracyNow(app.state, ship));
+  return r && r.attack >= 0.005 ? risk('☠', `Pirates sur la route : ${pctOf(r.attack)} de risque d'attaque`, `${r.zones.map((x) => x.zone.name).join(', ')}. Chance de repousser une attaque ordinaire : ${pctOf(r.repel)}. Gardes armés et protection se choisissent à l'appareillage.`) : null;
+}
 // Quantité à acheter : un curseur jusqu'à la cale pleine (ou au stock). La barre montre jusqu'où vont votre
 // trésorerie, un prêt sur cargaison puis votre banque ; le bénéfice à la meilleure destination suit le curseur.
-// La dernière quantité choisie pour cette marchandise est retenue (session) : la tournée suivante se fait en un clic.
+// Au départ, la plus grande quantité qui laisse de quoi payer le voyage. La dernière quantité choisie pour cette marchandise
+// est retenue (session) : la tournée suivante se fait en un clic.
 function tradeSlider(app, ship, g, full, dests) {
   const { state } = app;
   const company = state.companies[ship.owner];
   const T = SHIP_TYPES[ship.type];
   const hold = eco.holdFor(ship.type, g);
+  const oil = OIL_GOODS.includes(g); // sa ligne « vertu 💔 » s'ajoute aux trois raisons, comme sur les contrats
   const cost = (q) => act.quoteBuy(state, ship, g, q).total;
   // Plus grande quantité (par 100 t) qui satisfait ok(q) : le coût ne fait que croître avec la quantité.
   const maxWhere = (ok) => { let lo = 0, hi = Math.floor(full / 100); while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (ok(m * 100)) lo = m; else hi = m - 1; } return lo * 100; };
   const cashMax = maxWhere((q) => cost(q) <= company.cash);
   // Prêt sur cargaison (négociants d'ici, ou acheteurs de la meilleure destination) : apport payé comptant.
   const lenders = [lenderTerms(company, ship.port), lenderTerms(company, dests[0].p, true)].filter((t) => !t.why);
-  const loanOk = (q) => { const c = cost(q); return lenders.some((t) => { const sh = financedShare(state, company, t, c); return sh >= 0.1 && c - Math.round((c * sh) / 1000) * 1000 <= company.cash; }); };
+  const loanLeft = (q) => { const c = cost(q); return Math.max(-1, ...lenders.map((t) => { const sh = financedShare(state, company, t, c); return sh >= 0.1 ? company.cash - c + Math.round((c * sh) / 1000) * 1000 : -1; })); };
+  const loanOk = (q) => loanLeft(q) >= 0;
   const loanMax = Math.max(cashMax, lenders.length ? maxWhere(loanOk) : 0);
   const room = Math.max(0, creditLimit(state, company) - company.debt);
-  const bankMax = Math.max(loanMax, maxWhere((q) => Math.ceil((cost(q) * 1.01 - company.cash) / 10000) * 10000 <= room));
+  const bankNeed = (q) => Math.max(0, Math.ceil((cost(q) * 1.01 - company.cash) / 10000) * 10000);
+  const bankMax = Math.max(loanMax, maxWhere((q) => bankNeed(q) <= room));
+  // Ce qui reste en caisse après l'achat, au paiement le plus simple que permet cette quantité ; null : hors de portée.
+  const leftAfter = (q) => (q <= cashMax ? company.cash - cost(q) : q <= loanMax ? loanLeft(q) : q <= bankMax ? company.cash + bankNeed(q) - cost(q) : null);
   // Bénéfice à une destination pour q tonnes : la traversée ne change pas, la manutention suit la quantité.
   const fixedDay = eco.fixedDayCost(T, company.flag, 'active', eco.ageYears(state, ship), ship.crew);
   const atQty = (d, q) => {
@@ -893,9 +917,13 @@ function tradeSlider(app, ship, g, full, dests) {
     return { ...d, qty: q, unit: fq.avg, tender: fq.tender, net: sell - cost(q) - voyage - gang, est: { ...d.est, totalDays, cost: voyage } };
   };
   const best = (q) => dests.slice(0, 5).map((d) => atQty(d, q)).sort((a, b) => b.net - a.net)[0];
+  // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
+  const paidFor = (trip) => maxWhere((q) => cost(q) + trip <= company.cash);
+  const trip0 = cashMax >= 100 ? tripCash(state, ship, best(cashMax).est).total : 0, paid0 = cashMax >= 100 ? paidFor(trip0) : 0;
+  const paidMax = paid0 >= 100 ? Math.min(paid0, paidFor(tripCash(state, ship, best(paid0).est).total)) : 0;
   const key = `${ship.id}:${g}`, memo = (app.form.tradeQty ??= {});
   const clampQ = (q) => Math.max(100, Math.min(full, Math.round(q / 100) * 100));
-  let q = clampQ(memo[key] ?? (cashMax >= 100 ? cashMax : loanMax >= 100 ? loanMax : full));
+  let q = clampQ(memo[key] ?? (paidMax >= 100 ? paidMax : loanMax >= 100 ? loanMax : full));
   // Zones de la barre, en part de la course du curseur (de 100 t à la cale pleine).
   const at = (x) => (full > 100 ? Math.max(0, Math.min(100, ((x - 100) / (full - 100)) * 100)) : x >= full ? 100 : 0);
   const a = at(cashMax), b = at(loanMax), c = at(bankMax);
@@ -906,6 +934,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const buyBtn = h('button.btn.small.primary', { onclick: () => { memo[key] = q; buyDialog(app, ship, g, q, dests.map((d) => atQty(d, q)).sort((x, y) => y.net - x.net)); } }, 'Acheter');
   const show = () => {
     const c0 = cost(q), d = best(q), up = Math.round((d.unit / (c0 / q) - 1) * 100), sea = Math.round(d.est.totalDays);
+    const short = shortCash(leftAfter(q), tripCash(state, ship, d.est));
     qtyOut.textContent = tonnes(q); costOut.textContent = money(c0);
     route.replaceChildren(routeChip(d.p, { from: ship.port, eta: state.t + d.est.totalDays * 24, estimate: true }));
     whys.replaceChildren(reasonsEl([
@@ -913,13 +942,16 @@ function tradeSlider(app, ship, g, full, dests) {
       d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
+      pirateReason(app, ship, d.est),
+      short ? risk('⛽', short) : null,
       partnerReason(state, company, d.p),
-      OIL_GOODS.includes(g) ? but('Pétrole : votre vertu baisse un peu') : null,
-    ], 3) || '');
+      oil ? virtueLine({ good: g }) : null,
+    ], oil ? 4 : 3) || '');
     sum.className = `price ${d.net >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.net, true);
     forQty.replaceChildren(h('span', d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée'));
     day.textContent = `${money(d.net / Math.max(1, d.est.totalDays), true)}/j`;
     buyBtn.disabled = q > bankMax;
+    buyBtn.classList.toggle('primary', !short);
     why.replaceChildren(q > bankMax ? lockEl(`Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
   };
   let frame = 0;
@@ -927,9 +959,7 @@ function tradeSlider(app, ship, g, full, dests) {
   input.addEventListener('change', () => { memo[key] = q; });
   const jump = (v) => { q = clampQ(v); input.value = q; memo[key] = q; show(); };
   show();
-  // Plein d'abord (choix du propriétaire 2026-12-21) : le départ achète le carburant manquant comptant lui aussi
-  // (actions.launch), une cale prise au « Max comptant » pouvait laisser le navire sans de quoi partir. Le plein ici,
-  // puis le curseur sur ce que la caisse paie encore comptant.
+  // Plein d'abord (choix du propriétaire 2026-12-21) : le plein ici, puis le curseur sur ce que la caisse paie encore comptant.
   const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= left), full, (v) => { memo[key] = clampQ(v); });
   return h('div.trade-tile', [h('div.card-main', [route, whys]), h('div.card-side', [sum, forQty, day, buyBtn]), h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
@@ -941,7 +971,7 @@ function tradeSlider(app, ship, g, full, dests) {
       bankMax < full ? h('span.z-out', 'hors de portée') : null,
     ]),
     h('div.chips', [
-      cashMax >= 100 && cashMax < full ? h('button.chip', { onclick: () => jump(cashMax) }, `Max comptant · ${tonnes(cashMax)}`) : null,
+      paidMax >= 100 && paidMax < full ? h('button.chip', { title: 'La plus grande quantité que votre caisse paie en gardant de quoi faire le voyage : carburant, ports et équipage, jusqu\'à la vente.', onclick: () => jump(paidMax) }, `Max, voyage payé · ${tonnes(paidMax)}`) : null,
       refuel,
       loanMax > cashMax && loanMax < full ? h('button.chip', { onclick: () => jump(loanMax) }, `Max avec prêt · ${tonnes(loanMax)}`) : null,
       h('button.chip', { onclick: () => jump(full) }, `Cale pleine · ${tonnes(full)}`),
@@ -991,13 +1021,13 @@ async function buyDialog(app, ship, g, q, dests) {
   const company = state.companies[ship.owner];
   const G = GOODS[g];
   const quote = act.quoteBuy(state, ship, g, q);
-  if (!(await embargoOk(app, ship, ship.port, quote.total))) return;
+  if (!(await embargoOk(app, ship, ship.port, quote.total, dests[0].net))) return;
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id), sell = fq.total - q * eco.HANDLING_COST[quote.hold];
     return { d, sell, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
   };
-  let dest = dests[0].p, mode = null, buyBtn = null, reveal = false;
+  let dest = dests[0].p, mode = null, buyBtn = null, reveal = false, short = null;
   const body = h('div.buy-dialog');
   const render = () => {
     const e = est(dest), days0 = e.d.est.totalDays;
@@ -1056,6 +1086,12 @@ async function buyDialog(app, ship, g, q, dests) {
       ]),
       h('div.dest-list', sorted.map(destRow)),
     ]);
+    // Ce qui reste en caisse après l'achat, selon le paiement choisi, face à ce que coûte le voyage jusqu'à la vente.
+    const lent = (t) => Math.round((quote.total * t.share) / 1000) * 1000;
+    const left = !mode ? null : company.cash - quote.total + (mode === 'origin' ? lent(origin) : mode === 'dest' ? lent(buyer) : mode === 'bank' ? bankNeed : 0);
+    const trip = tripCash(state, ship, e.d.est);
+    short = shortCash(left, trip);
+    sync();
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
       board,
@@ -1070,9 +1106,11 @@ async function buyDialog(app, ship, g, q, dests) {
       partnerLine(state, company, dest),
       e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
         : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
+      piracyLine(ship, e.d.est.route, e.d.est.speed, company, orderK(state, 'pirates'), piracyNow(state, ship)),
       h('h4', 'Paiement'),
       h('div.fin-options', opts),
       mode ? null : h('p.neg', 'Aucun paiement possible pour cette quantité : choisissez-en une plus petite.'),
+      short ? h('p.neg', `⛽ ${short}.`) : left == null ? null : h('p.small', `Après l'achat, il vous reste ${money(left)}. Le voyage en prendra ${money(trip.total)} avant la vente.`),
       h('p.small.muted', `Vos prêts sur cargaison en cours : ${money(exposure.used)}, pour un plafond de ${money(exposure.cap)} (la moitié de votre valeur nette).`),
       h('p.hint', { title: `Un prêt sur cargaison doit être remboursé dans les ${FINANCE.dueDays} jours (par la vente) ; au-delà, il devient une dette bancaire, majorée de ${pct(FINANCE.lateFee * 100)}. Si la cargaison est perdue, le prêt reste dû (l'assurance rembourse sa part de la marchandise).` }, `Prêt à rembourser sous ${FINANCE.dueDays} jours, par la vente ; dû même si la cargaison est perdue.`),
     ].filter(Boolean));
@@ -1081,14 +1119,18 @@ async function buyDialog(app, ship, g, q, dests) {
     list.scrollTop = reveal && on ? on.offsetTop - (list.clientHeight - on.offsetHeight) / 2 : scroll;
     reveal = false;
   };
+  function sync() { if (buyBtn) { buyBtn.disabled = !mode; buyBtn.classList.toggle('primary', !short); } }
   render();
   const pending = dialog({ title: `Acheter ${tonnes(q)} de ${G.name.toLowerCase()} ?`, body, wide: true, buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Acheter', value: 'buy', kind: 'primary', attrs: { 'data-buy': '' } }] });
   buyBtn = document.querySelector('#dialogs .dialog-wrap:last-child [data-buy]');
-  const sync = () => { if (buyBtn) buyBtn.disabled = !mode; };
   sync();
-  body.addEventListener('change', sync);
   const v = await pending;
   if (v !== 'buy' || !mode) return;
+  // Vendre dans un pays sous embargo : l'amende et la vertu en jeu se disent ici, avant de payer la cargaison (règle n° 1) ; la
+  // vente là-bas ne le redemandera pas.
+  const aim = est(dest), ask = isEmbargoed(dest) && !isEmbargoed(ship.port);
+  if (ask && !(await embargoOk(app, ship, dest, aim.sell, aim.d.net))) return;
+  (app.form.embargoSaid ??= {})[ship.id] = ask ? dest : null;
   if (mode === 'bank') {
     const need = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     if (!app.act(() => act.borrow(state, company.id, need))?.ok) return;
@@ -1313,7 +1355,7 @@ const GEAR_GROUPS = [
   ['Glaces', ['glace']],
 ];
 // Le port à chantier le plus proche (par la route), et ses jours de mer à la vitesse de service.
-function nearestYard(app, ship) {
+export function nearestYard(app, ship) {
   const from = ship.port, T = SHIP_TYPES[ship.type];
   let best = null;
   for (const id of PORT_IDS) {
@@ -1475,21 +1517,27 @@ function busyTab(app, ship) {
   return box;
 }
 
-// Une seule étiquette 💚 par contrat (revue débutants, 2026-11-30) : la vertu que rapporte ou coûte la marchandise,
-// et le chargeur soucieux de son image (son fret suit votre vertu, déjà compris dans le prix affiché) au survol.
-function virtueTag(company, c, gold = false) {
-  const clientId = c.client, image = !!(clientId && CLIENTS[clientId]?.image);
-  const d = image ? Math.round((imageFactor(company, clientId) - 1) * 100) : 0;
-  const imageTip = image ? `${CLIENTS[clientId].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null;
-  const tip = (why) => (image ? `${why} ${imageTip}` : why);
-  if (OIL_GOODS.includes(c.good)) return h('span.tag.warn', { title: tip('Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).') }, '💚 vertu −');
-  if (USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good))) {
-    // Une affaire en or qui ne l'est pas pour ce navire (eco.goldenShown) rapporte la même vertu, sans le dire « en or ».
-    const clean = gold ? 'Affaire en or sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.' : 'Offre rare sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.';
-    return h('span.tag.good', { title: tip(c.golden && isCleanGood(c.good) ? clean : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.') }, '💚 vertu');
-  }
-  if (!image) return null;
-  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title: imageTip }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
+// Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).
+const usefulCargo = (c) => USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good));
+// La ligne de la vertu d'un contrat (ou du pétrole en négoce) : le cœur à côté du mot, comme sur les opportunités (demandes du propriétaire,
+// 2026-12-23 : « on the virtue line, where the word is » ; « a green broken heart »). 💚 elle monte, 💔 (dessiné en vert) elle
+// baisse ; null pour les autres cargaisons.
+const virtueLine = (c) => (OIL_GOODS.includes(c.good) ? but('Pétrole : votre vertu 💔 baisse un peu', virtueTip(c))
+  : usefulCargo(c) ? pro('Marchandise utile : votre vertu 💚 monte un peu', virtueTip(c)) : null);
+const imageTip = (c) => (CLIENTS[c.client]?.image ? `${CLIENTS[c.client].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null);
+// Au survol de cette ligne : pourquoi la marchandise change la vertu, et le chargeur soucieux de son image.
+function virtueTip(c) {
+  const why = OIL_GOODS.includes(c.good) ? 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).'
+    : c.golden && isCleanGood(c.good) ? 'Offre rare sur une marchandise ni fossile ni polluante : livrée à l\'heure, elle rapporte aussi de la vertu.'
+      : 'Marchandise utile (céréales, café et cacao, fruits et viandes, bois, vaccins) : livrée à l\'heure, elle rapporte aussi un peu de vertu.';
+  return [why, imageTip(c)].filter(Boolean).join(' ');
+}
+// Chargeur soucieux de son image : son fret suit votre vertu, déjà compris dans le prix. Rien quand la ligne de la vertu le dit
+// déjà au survol : une seule marque 💚 par contrat (revue débutants, 2026-11-30).
+function imageTag(company, c) {
+  if (!CLIENTS[c.client]?.image || OIL_GOODS.includes(c.good) || usefulCargo(c)) return null;
+  const d = Math.round((imageFactor(company, c.client) - 1) * 100);
+  return h('span.tag', { class: d > 0 ? 'good' : d < 0 ? 'warn' : '', title: imageTip(c) }, d ? `💚 image ${d > 0 ? '+' : '−'}${Math.abs(d)} %` : '💚 image');
 }
 
 // Ce que coûte le trajet (act.moveCost) : le total en une ligne, le détail au survol. L'équipage et les frais fixes
@@ -1556,12 +1604,12 @@ function winterTag(company, c) {
 let destClick = null; // position du dernier clic dans la liste des destinations
 // Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
 // des contrats (choix de Clement, 2026-12-05), avec la ligne de l'allure économique. destNm : milles du trajet, ou 0.
-const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6)); // le plus lent de la réglette
+
 function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
   const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
-  const slider = h('input.range', { type: 'range', min: speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
+  const slider = h('input.range', { type: 'range', min: act.speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
   // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
   const ecoLine = h('p.eco-line.small'); // cachée au tout début d'une première partie, comme la réglette (.later, .eco-line)
   const showEco = (v) => {
@@ -1658,7 +1706,11 @@ function departTab(app, ship) {
   if (dest) {
     const est = tripEstimate(app, ship, dest, speed, 0, null);
     app.setPreview(est.route || null);
-    const toBuy = est.needFuel ? Math.max(0, Math.min(tankOf(ship), est.needFuel * 1.12) - ship.fuel) : 0;
+    const toBuy = est.needFuel ? act.fuelToBuy(ship, est.needFuel) : 0, fuelPrice = eco.fuelPrice(state, ship.port, ship);
+    // Pas de quoi payer ce carburant (ou plus loin que les soutes à cette allure) : l'allure qui passe, en un bouton. Occupé, il
+    // ne part que plus tard : la caisse peut se remplir d'ici là.
+    const cash = company.cash, broke = !est.error && autoRefuel && toBuy * fuelPrice > cash;
+    const slow = broke || (est.error && est.needFuel != null) ? act.topSpeed(state, ctx, ship, dest, speed, true) : null;
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
       h('div.card-main', [
@@ -1669,8 +1721,8 @@ function departTab(app, ship) {
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
-          isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * eco.fuelPrice(state, ship.port, ship))}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
-            : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * eco.fuelPrice(state, ship.port))}` : ''})`,
+          isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * fuelPrice)}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
+            : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * fuelPrice)}` : ''})`,
           fuelTipLine(app, ship, fuelAdvice(state, app.ctx, ship, dest)) || h('br'), // mécaniciens experts (sim/advice.js) : leur ligne passe à la ligne d'elle-même
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           defectLossLine(state, ship, est.needFuel, est.seaDays, ship.port),
@@ -1679,6 +1731,8 @@ function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
+        broke ? h('div.card-why', slow != null ? `Votre caisse (${money(cash)}) ne paie pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
+          : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
         est.error ? null : h('div.risk-box.compact', [...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
         h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
@@ -1688,7 +1742,7 @@ function departTab(app, ship) {
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),
-      h('div.card-side', [est.error ? null : h('button.btn.primary', { 'data-guide': 'sail', onclick: async () => {
+      h('div.card-side', [slow != null ? slowButton(app, ship, slow) : null, est.error ? null : h('button.btn', { class: broke ? '' : 'primary', 'data-guide': 'sail', disabled: broke && !ship.busyWhat, onclick: async () => {
         if (!(await sailAsk(app, ship))) return; // compagnie « Microsoft » : êtes-vous sûr ? (ui/eggs.js)
         if (!(await vendettaAsk(app, ship, dest))) return; // vendetta de la Mafia à destination : dit avant le départ (règle n° 1)
         // Un départ à la main met fin aux ordres d'un navire qui vous a appelé (sans frais).
@@ -1747,7 +1801,7 @@ function departTab(app, ship) {
   keep(rows.filter((r) => r.p === dest || r.p === ship.dark?.to || lead(r.p)));
   keep(open.filter((r) => r.fit), DEST_SHORT.fit);
   if (!open.some((r) => r.fit)) keep(open.filter((r) => r.contracts), 1);
-  if (ship.cargo && !contract) keep(open.filter((r) => PORTS[r.p].imp[ship.cargo.good]), DEST_SHORT.buys);
+  if (ship.cargo && !contract) keep(open.filter((r) => buysHere(state, r.p, ship.cargo.good)), DEST_SHORT.buys);
   keep(open, DEST_SHORT.near);
   // Survol : la route vers ce port se dessine sur la carte, comme pour les contrats (tracé calculé
   // au premier survol seulement).
@@ -1861,7 +1915,7 @@ export function sailFromMap(app, port) {
 // Lot soldé au port de destination, que ce navire peut charger (cales vides) et atteindre avant la fin.
 function lotFor(state, ship, dest, eta) {
   if (ship.cargo || ship.dark) return null;
-  return (state.lots || []).find((l) => l.port === dest && l.left > 0 && l.until >= eta && eco.holdFor(ship.type, l.good) && eco.portHandles(dest, eco.holdFor(ship.type, l.good))) || null;
+  return (state.lots || []).find((l) => l.port === dest && l.left > 0 && l.until >= eta && lotSeen(state, l, state.companies[ship.owner]) && eco.holdFor(ship.type, l.good) && eco.portHandles(dest, eco.holdFor(ship.type, l.good))) || null;
 }
 // Le lot coché (la carte d'opportunité « Y aller » le coche d'avance) : son id, ou null.
 function wantedLot(app, ship, dest, eta) {

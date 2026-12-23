@@ -50,6 +50,7 @@ import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
 import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, aidVirtue, darkDrop } from './dark.js';
 import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
+import { bribeDaily } from './bribe.js';
 import { brawlDaily } from './brawl.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onTripPaid, DEEDS, HONOURS } from './honours.js';
@@ -67,7 +68,8 @@ import { councilDaily } from './council.js';
 import { seaJobsDaily } from './seajobs.js';
 import { familyDaily } from './family.js';
 import { drawWorks, syncWorks, worksDaily } from './works.js';
-import { newPact, pactDaily } from './pact.js';
+import { emptySequels, sequelsDaily } from './sequels.js';
+import { newPact, pactDaily, boardSales } from './pact.js';
 
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15']; // ui/logos.js COLORS
@@ -110,6 +112,7 @@ export function newGame(opts, ctx) {
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), coups du QG stratégique (warroom.js)
   };
+  state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
   syncWorks(state);
   const diff = DIFFICULTIES[state.settings.difficulty];
@@ -148,7 +151,7 @@ export function newGame(opts, ctx) {
     if (style) stylesTaken.push(style);
     const flag = PORTS[c.homePort].flag;
     state.companies.push({
-      id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human,
+      id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human, mood: c.mood || null,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
@@ -358,6 +361,7 @@ function stepHour(state, ctx, rng, notes) {
     else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
   }
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
+  boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) {
     const c = companyOf(state, ship);
@@ -414,11 +418,12 @@ function portHour(state, ctx, rng, ship, notes) {
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
     if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
-      const r = act.runPlan(state, ctx, ship);
+      const { to, speed } = ship.plan, r = act.runPlan(state, ctx, ship);
       if (!r.ok) {
         const n0 = notes.length;
         note(state, notes, 'idle', ship, `Le ${ship.name} n'a pas pu appareiller : ${r.msg}`);
-        if (notes.length > n0 && r.why === 'carburant-fonds') notes[n0].noFuelCash = true; // le son de la tasse vide
+        // Pas de quoi payer le plein : le son de la tasse vide, et l'allure à laquelle il peut partir quand même (bouton du message).
+        if (notes.length > n0 && r.why === 'carburant-fonds') Object.assign(notes[n0], { noFuelCash: true, to, slow: act.topSpeed(state, ctx, ship, to, speed, true) });
       }
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
@@ -546,8 +551,8 @@ function sailHour(state, ctx, rng, ship, notes) {
     if (ship.cargo && rng.chance(0.25 + (wx.force - 9) * 0.12 + (100 - ship.condition) / 300)) {
       const d0 = ship.cargo.damage || 0, hit = rng.range(0.03, 0.08 + (wx.force - 9) * 0.06);
       ship.cargo.damage = Math.min(0.9, d0 + hit * (1 - d0));
-      lost = ship.cargo.hold === 'conteneurs' ? ` Des conteneurs sont passés par-dessus bord (${Math.round(hit * 100)} % de la cargaison).`
-        : ` Une partie de la cargaison est avariée (${Math.round(hit * 100)} %).`;
+      lost = ship.cargo.hold === 'conteneurs' ? `. Des conteneurs sont passés par-dessus bord (${pctOf(hit)} de la cargaison)`
+        : `. Une partie de la cargaison est avariée (${pctOf(hit)})`; // le point final est mis par la phrase qui suit
       const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
       st.incidents.tempete = (st.incidents.tempete || 0) + 1;
     }
@@ -746,6 +751,7 @@ function arrive(state, ctx, ship, notes, rng) {
     envelopeOnArrival(state, ship, to, notes); // l'enveloppe d'un gang, remise ou rapportée (sim/mafia.js)
     // Gangs, cargaison noire ; la grosse affaire de l'année (sim/bigjob.js) : sa douane, sa livraison, sa proposition.
     darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
+    if (ship.officer) ship.officer = null; // le douanier d'avant (sim/bribe.js) ne valait que pour cette arrivée
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
   if (ship.seized) { if (ship.cargo?.contractId) ship.pendingDelivery = ship.cargo.contractId; return; }
@@ -902,7 +908,7 @@ function deliverContract(state, ship, rng, notes) {
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
-    if (!forgiven) changeTrust(company, -(2 + penalty * 10), 'retards');
+    if (!forgiven) changeTrust(company, -eco.lateTrust(penalty), 'retards');
     shipLog(state, ship, `Livraison en retard à ${portName(c.to)} : ${money(pay)} (pénalité ${Math.round(penalty * 100)} %)`);
   } else {
     onTimeTrust(state, company); // un pas vers la cible : fiabilité face aux concurrents
@@ -1036,6 +1042,7 @@ function daily(state, ctx, rng, notes) {
   // Port de l'ombre : un navire libre et vide qui attend à quai chez lui reçoit aussi une affaire (sim/dark.js).
   for (const ship of state.ships) if (isIdle(ship) && !onOrders(ship) && shadowHome(companyOf(state, ship), ship.port)) maybeDarkOffer(state, ctx, rng, ship, ship.port, notes, note);
   tradeDaily(state, ctx, rng, notes); // appels d'offres des villes
+  sequelsDaily(state, ctx, rng, notes); // leurs suites et celles des appels à l'aide : second appel, activités fermées, pirates d'un port
   auctionDaily(state, rng, notes); // vente aux enchères d'un navire (très rare)
   yardDealDaily(state, rng, notes); // commande annulée dans un chantier (≈ tous les quatre mois)
   loansDaily(state, notes); // prêts sur cargaison échus
@@ -1099,6 +1106,7 @@ function daily(state, ctx, rng, notes) {
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
+  bribeDaily(state, notes); // douaniers qui vous connaissent (sim/bribe.js)
   seaJobsDaily(state, ctx, rng, notes); // missions spéciales qu'il ouvre (convois de danger, cargaisons d'État)
   familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin

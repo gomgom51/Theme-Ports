@@ -3,7 +3,7 @@
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
+UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
 (Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
 the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
@@ -227,10 +227,30 @@ master): the promises are shares of the company's own assets, or reputation poin
 - **Signed terms** (`pact.deal`: `ask` what the promise asks, `miss` the ships a broken one costs the next pact): the
   meeting judges what was signed (`goalNow`, `termsOf`), so a change of the numbers never touches a running promise. A
   save from before 2026-12-22 keeps its running promise on the old terms (`fillDefaults`: profit 10 / 25 / 45 %, dividend
-  3 / 6 / 10 %, one ship less). The binding-promise question says what breaking it costs before the player signs.
+  3 / 6 / 10 %, one ship less). The binding-promise question says what breaking it costs before the player signs,
+  the ship the board would sell included (below).
 - **Make good** (`makeGoodPrice`): a broken profit or dividend promise can be bought back to short at the meeting for the
   missing amount × 1.5 (`makeGood`), booked under `actionnaires`. Respect and honours can't be bought; nothing after a
   short (the second would count as broken anyway).
+- **The ship the board sells** (owner's rule 2026-12-23; `saleDue`, `settle`, `boardSales` in `sim/pact.js`): a broken
+  promise, not made good, with more ships than the limit it falls back to (`outcome.base`, the « votre limite reviendrait à
+  N navires » of every warning): the board sells **one** ship and keeps the whole price, for good (nothing is booked to
+  the company, nothing is given back or deducted later). The fleet is counted on the day of the meeting (1 July,
+  `pact.open.ships`, read by `meetingShips`): selling during the `pickDays` of the choice changes nothing, selling before
+  the meeting avoids it and that price is the player's. Which ship: the player names it in the meeting window
+  (`saleBlock` in `ui/pact.js`: one chip per ship, cheapest first, at today's resale price; the one the board would take
+  is ticked first); with no answer the board takes the last ship bought (`boardPick`). The named ship is held
+  (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`HELD_WHY` in
+  `acceptContract`, `buyCargo`, `buyDubious`, the warehouse `loadWhy`; `launch` lets it sail only with cargo on board;
+  `sellShip` is refused), and it is sold the first hour it is in port or laid up, free, with empty holds
+  (`boardSales`, called every hour by `stepHour` before the ships get new orders; a ship idle in port goes the next
+  hour). It leaves the fleet as « vendu par le conseil » at price 0 in `pastShips` (the fleet history says « Vendu par
+  le conseil, qui a gardé le prix »), with a news line and, for a player, a `pactSale` note (a toast with the
+  Actionnaires button) that give the price the board got (`salePrice`). No trust is lost beyond the broken promise's own
+  −5, and no contract is lost: the sale waits for the unloading. A ship that is gone before its sale (sunk, seized,
+  company bought) is not replaced, and while one sale waits no second ship is taken. Ships still past the limit after
+  the sale pay the shareholders' cut below, as before. Buying past the limit during the year is still allowed and never
+  triggers a sale by itself. Not balance-tested.
 - **The shareholders' cut** (soft limit, owner's pick): past the limit nothing is blocked, the board takes a share of the
   month's profit before tax (`cutBase`: the month's result as `taxDue` counts it, buyouts left out, minus tax and what
   already went to the shareholders), rising 6 points per extra ship (`PACT.cut`; `cutShare(k)` = 6 % × k (k + 1) / 2:
@@ -278,6 +298,19 @@ master): the promises are shares of the company's own assets, or reputation poin
   Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.
+  *The ship a broken promise would cost* (rule 1: said before the decision, with the way out). `missText(state, c)`, the
+  line « Promesse rompue : … » of the promise card, of both letters and of the important notifications when the
+  promise is not on track, ends with it: « Avec 8 navires le jour de la réunion, le conseil en vendrait un, celui que
+  vous désignerez, et garderait le prix » when today's fleet is above the limit the promise would fall back to, else the
+  rule in one sentence (« Avec plus de 4 navires le jour de la réunion… »). The binding-promise question says it for the
+  promise being signed. The March letter and the « À prévoir fin juin » notification add `saleWarn` when the promise
+  heads for broken with such a fleet, with the way out (« Revenir à 4 navires avant la réunion l'évite »). The board's
+  rules (the fold at the bottom of the tab) hold the rule and the three ways to avoid it: keep the promise, make good, or
+  be back at that limit before the meeting. At the meeting the block « Le conseil vend un de vos navires et garde le
+  prix » sits under the verdict, and the confirm names the ship; ticking the make-good removes the block (the verdict is
+  no longer broken). While the named ship waits for its sale, Office → Actionnaires and the important notifications say
+  « le conseil vend le X… Il part dès qu'il est au port, cales vides ». With no answer, the `pactAuto` note names the
+  ship taken.
 - **What the meeting will cost** (owner's ask 2026-12-19, "a warning in march estimating how much the players will have
   to pay. So the player knows how to provision"; `provision` in `sim/pact.js`): for a profit or dividend promise only
   (respect and honours can't be bought), the dividend against today's cash, or the profit carried to twelve months at
@@ -292,13 +325,17 @@ master): the promises are shares of the company's own assets, or reputation poin
   rule until the first June meeting, which opens the first pact from there.
 - **Computer players**: a rival without a leader (older saves, balance tests) uses `aiPick`: the highest tier it would
   have kept last year, in the kind that suits its leaning (conquering → profit, virtuous → respect, shadow and builder →
-  honours), no promise if none; it makes good when it has twice the price in net cash; its fleet stops at `pactRoom`. The
+  honours), no promise if none; it makes good when it has twice the price in net cash; its fleet stops at `pactRoom`;
+  when the board sells one of its ships it names its cheapest (`meeting`). The
   four leaders and the expert players sit through the meeting like a player (it stays open `pickDays` for them) and their
-  shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md)).
-- **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
+  shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md));
+  when the board sells one of their ships they name the one that earned them least (`cede`), and that ship's price
+  counts in their choice to make good (`makeGood`).
+- **Films** (`ui/bigboard.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
 
 What the player has to learn: four ships until the first June; each June, a promise buys more ships and more credit, and a broken
-one takes them back. Picking a promise the year just closed would have kept is the safe play; the board says so.
+one takes them back, with one ship sold for the board if the fleet is still above the limit that day. Picking a promise
+the year just closed would have kept is the safe play; the board says so.
 
 ## Rival pressure on finance
 
@@ -355,6 +392,18 @@ above say how the code does it). Keep them up to date with the code like the res
   From 81 to 84 reputation, bold respect asked for more than the 95 ceiling: levels from 80 instead of 85. The bold
   dividend cost about 17 % of a middle year's profit, about 35 % at 20 % of the assets. Honours left alone (too few signed
   to judge). Not measured: computer leaders should promise lower tiers, so fleets and buyouts may come slower.
+- The ship the board sells after a broken promise (owner 2026-12-22 and 23, thread « Choose which AI players humans
+  face »). His idea: « When the ship limit is actually passed, the shareholders should sell a ship and keep the dividends
+  as a provision for next fiscal, no? », then: « the money is kept by shareholders, and does not deduct from any future
+  payments; This happens because you failed to deliver. it's a shareholder compensation ». So it is not a provision,
+  nothing comes back, and the trigger is a failed promise, not a purchase past the limit. Option he picked on the card
+  of 2026-12-23: one ship, named by the player (the other option was every ship above the limit, last bought first).
+  Readings he accepted with the proposal, not his own words: it triggers only at the meeting; the fleet is counted
+  that day; buying past the limit stays allowed with its monthly cut; computer leaders name their weakest ship. What
+  the records of the last leaders' replay said before building (8 games, v0.100 rules, no new run): 72 of 265 promises
+  broken, the fleet above the fallen limit after 53 of them (so 53 ships at one each, 149 with every ship above). Not
+  balance-tested: one six-year game of four computer companies without leaders, same seed before and after, had fleets
+  of 8, 4, 11 and 10 ships before and 8, 3, 9 and 5 after, with 7 ships sold by the board.
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.

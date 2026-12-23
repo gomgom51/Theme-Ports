@@ -319,7 +319,7 @@ colour and emblem on a band across the house, solar panels on hatches and house 
 on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans, `HOVER`). `artOf(key)`
 derives the `SHIP_ART` entry (cached), so every drawing path takes the key in place of the type id: broker cards and
 the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet thumbnails (`artForShip`), the office
-model, map sprites (`map.js`: legs or skirt under the hull, sails as white blocks, one more house row with the band)
+model, map ships (`shipmesh.js`: the same parts in 3D; side view: legs or skirt under the hull, sails as white blocks, one more house row with the band)
 and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
 
@@ -335,7 +335,9 @@ its accents and cedilla rather than vanish.
 
 At sea, the other tabs of the ship sheet show the voyage itself (owner's pick 2026-12-22, `ui/livingsea.js`): the coast left
 behind, the capes passed, the coast ahead, the real weather on the ship and the real ships close by; see `living.js` in
-[01](01-architecture.md).
+[01](01-architecture.md). In port, the same tabs show the same ship at the quay of the port it is in (owner's pick 2026-12-22,
+« Same ship, at its quay »): same size, same pixels, same place in the frame, so it does not change when it arrives. With
+animations off or without a graphics card, both give way to the fixed side view.
 
 **Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Chantier tab (and Désarmé) shows the ship from the
 bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
@@ -355,7 +357,7 @@ sand 🏜 (bulk) January 2028, modular data centres 🖥 October 2028 (« Data c
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
-(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/goodscenes.js`:
+(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
 scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never

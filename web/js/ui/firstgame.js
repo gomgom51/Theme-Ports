@@ -31,20 +31,32 @@ const GATES = {
   alerts: (app, c) => c.delivered > 0 || !!document.querySelector('#badge-alerts.urgent:not([hidden])'),
   virtue: (app) => monthsIn(app.state) >= 1, // ou le premier jour où elle est en jeu (openGate)
   office: (app, c) => monthsIn(app.state) >= 1 || c.debt > 0 || c.cash < 0,
-  trade: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3, // marchés, opportunités, concurrents, négoce, chantier
-  crew: (app) => isOpen(app, 'trade') || mine(app).some((s) => pointsEarned(s) > 0), // l'onglet Équipage : avec le reste, ou dès le premier point gagné
+  crew: (app) => mine(app).some((s) => pointsEarned(s) > 0) || monthsIn(app.state) >= 3, // l'onglet Équipage : dès le premier point gagné
+  // Le deuxième navire ouvre une chose à la fois (choix du propriétaire, 2026-12-22, après l'essai de la première heure : tout
+  // arrivait le même jour) : le classement, puis à la livraison suivante les marchés et le négoce (à celle d'après si elle vient
+  // d'ouvrir l'onglet Équipage, qui a son film), puis les opportunités.
+  rivals: (app) => mine(app).length > 1 || monthsIn(app.state) >= 3,
+  trade: (app, c, g) => isOpen(app, 'rivals') && (c.delivered > Math.max(g.at.rivals.n, g.at.crew?.n ?? 0) || waited(app, 'rivals')),
+  opps: (app, c, g) => g.oppsReach && isOpen(app, 'trade') && (!!g.done.commerce || waited(app, 'trade')), // la première qu'il peut saisir (ui/opps.js)
+
   world: (app) => monthsIn(app.state) >= 2, // journal, ports
   order: (app) => isOpen(app, 'trade') && outOfBalance(app.state), // la jauge de l'ordre des mers : le jour où elle change quelque chose (voir gaugeWaits)
-  victory: (app) => app.state.t - app.state.guide.t0 >= VICTORY_DAYS * DAY,
+  // Le but : après le premier mois, dans la première lettre (ui/letter.js) ; remis à plus tard, ou sans lettres, il se choisit
+  // un mois après (choix du propriétaire, 2026-12-22 : au bout de six mois, le débutant jouait encore sans savoir pourquoi).
+  victory: (app) => monthsIn(app.state) >= 2 || (monthsIn(app.state) >= 1 && !!app.state.settings.noLetter),
   // Deux onglets du Bureau qui ne servent pas tout de suite (choix du propriétaire, 2026-12-22). Le pacte : au troisième
   // navire, ou le 1er juin (la réunion est fin juin ; la pastille du haut, elle, reste). Le QG stratégique : un concurrent
   // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panels.js).
   pact: (app) => mine(app).length > 2 || dateOf(app.state.t).getUTCMonth() >= JUNE || yearOf(app.state.t) > yearOf(app.state.guide.t0),
   war: (app, c) => !!c.warHit || app.state.companies.some((o) => o !== c && !o.bankrupt && Object.values(o.victoryMarks || {}).some((step) => step > 0)),
 };
-// Six mois, et deux semaines : pas le jour de la réunion des actionnaires (fin juin, sim/pact.js), la grosse fenêtre de l'été.
-const VICTORY_DAYS = 196;
+// Une porte ouverte depuis un mois : la suivante n'attend plus.
+const waited = (app, key) => app.state.t - app.state.guide.at[key].t >= 30 * DAY;
 const YEAR = 12, JUNE = 5;
+// La fin de la première partie guidée, tout ouvert : six mois, et deux semaines (pas le jour de la réunion des actionnaires,
+// fin juin, sim/pact.js, la grosse fenêtre de l'été).
+const END_DAYS = 196;
+export const guideOver = (state) => state.t - state.guide.t0 >= END_DAYS * DAY;
 // La jauge de l'ordre des mers (choix du propriétaire, 2026-12-22) : tant qu'elle est en Équilibre, elle ne change rien et ne
 // s'ouvre qu'à sa première sortie, même longtemps après la fin de la première partie. « Tout montrer » (☰) la montre.
 const outOfBalance = (state) => orderBand(orderOf(state)) !== 0;
@@ -67,15 +79,18 @@ export function stepGates(app) {
   body.classList.toggle('no-order', gaugeWaits(app));
   if (!g) return;
   const c = app.state.companies[app.ui.activeCompany];
+  g.at ??= {}; // le jour où chaque porte s'est ouverte, et combien de livraisons étaient faites
+  if (g.open.trade && !g.at.trade) for (const key of ['rivals', 'trade', 'opps']) openAt(g, key, app.state.t, c); // partie d'avant : ces trois-là s'ouvraient ensemble
   for (const [key, when] of Object.entries(GATES)) {
-    if (!g.open[key] && when(app, c)) g.open[key] = true;
+    if (g.open[key] ? !g.at[key] : when(app, c, g)) openAt(g, key, app.state.t, c);
     body.classList.toggle(`o-${key}`, !!g.open[key]);
   }
 }
+function openAt(g, key, t, c) { g.open[key] = true; g.at[key] = { t, n: c.delivered }; }
 
 // Les annonces d'affaires à saisir ne surgissent pas tant que leur coin de l'écran est fermé (elles y seront le jour où il
 // s'ouvre). Jamais un risque, une perte ou une offre douteuse : ceux-là se disent dès le premier jour.
-const QUIET = { trade: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'broker', 'goldenTaken', 'aid', 'order', 'seajob', 'jobTaken'], world: ['newgood', 'techshow'] };
+const QUIET = { trade: ['broker', 'goldenTaken', 'order'], opps: ['tender', 'tenderDelivered', 'tenderCommit', 'lot', 'lotSold', 'lotCommit', 'auction', 'yarddeal', 'aid', 'sequel', 'seajob', 'jobTaken'], world: ['newgood', 'techshow'] };
 export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).some(([gate, kinds]) => kinds.includes(n.kind) && !isOpen(app, gate));
 
 // ---------- Le conseil de Petruța ----------

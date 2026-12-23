@@ -10,7 +10,7 @@ import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { assetWorth, shipsOf, creditLimit } from '../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
-import { MAFIA, DARK_FLAGS, starAt, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
+import { MAFIA, DARK_FLAGS, starAt, starIn, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
 import { patrolRisk } from '../patrols.js';
 import { acceptBig, bigFits } from '../bigjob.js';
@@ -53,6 +53,13 @@ export const shadow = {
   trusted(x) { return darkPorts().filter((p) => starAt(x.c, p) >= MAFIA.board); },
   // Les pays où l'on n'est pas encore « de la famille » (★4), comme la victoire les compte.
   missingCountries(x) { const fam = familyIn(x.c); return DARK_FLAGS.filter((f) => !fam.includes(f)); },
+  // Où porter les affaires d'abord : le pays où un coup du QG stratégique a fait tomber une étoile (« Faire tomber un
+  // contact » : le compte à rebours attend qu'elle la regagne, sim/victory.js shadowFrozen), sinon les pays qui manquent.
+  // Choix du propriétaire 2026-12-23.
+  firstCountries(x) {
+    const owed = (x.c.contactDebt || []).filter((d) => starIn(x.c, d.flag) < d.back).map((d) => d.flag);
+    return owed.length ? owed : this.missingCountries(x);
+  },
   // Une affaire trouvée coûte une étoile au gang qui l'a confiée (sim/mafia.js loseStar) : quand ce gang est la seule
   // ville ✮4 de son pays, le pays sort du compte de la victoire et il faut cinq missions pour y revenir. Sans cette
   // prudence, l'expert tenait ses quatre ✮4 quelques jours puis en perdait un pour des années (2026-12-11, v0.037).
@@ -160,10 +167,10 @@ export const shadow = {
         return false;
       }
     }
-    // 3. Une affaire attend à un tableau ailleurs (de préférence dans un pays qui manque) et elle passerait pour ce
+    // 3. Une affaire attend à un tableau ailleurs (de préférence dans un pays à gagner d'abord, firstCountries) et elle passerait pour ce
     // navire : y aller à vide, un seul navire par affaire.
     if (darkCapable(ship) || SHIP_TYPES[ship.type].holds.some((h) => h === 'vrac' || h === 'liquide')) {
-      const missing = this.missingCountries(x), chased = x.mem.chased ??= {};
+      const first = this.firstCountries(x), chased = x.mem.chased ??= {};
       for (const [id, v] of Object.entries(chased)) if (v.until < st.t || v.ship === ship.id) delete chased[id];
       let best = null;
       for (const p of this.trusted(x)) {
@@ -175,7 +182,7 @@ export const shadow = {
         // la paie d'une cargaison sous sanctions dépend du navire à quai : ici, seule la chance de fouille compte
         const ok = fits.map((j) => ({ j, r: this.darkOk(x, ship, j, j.kind === 'sanction' ? 0 : boardPay(st, x.c, j)) })).filter((o) => o.r || (o.j.kind === 'sanction' && jobOdds(st, ctx, ship, o.j) <= this.riskCap(x, p)));
         if (!ok.length) continue;
-        const w = (missing.includes(flagOf(p)) ? 3 : 1) / (d + 1000);
+        const w = (first.includes(flagOf(p)) ? 3 : 1) / (d + 1000);
         if (!best || w > best.w) best = { p, w, j: ok[0].j, eta };
       }
       if (best && x.sail(ship, best.p, T.speed)) { chased[best.j.id] = { ship: ship.id, until: best.eta + 2 * D }; return true; }
@@ -191,8 +198,8 @@ export const shadow = {
   // Vers un port noir où l'on manque encore de confiance (colis) ou d'affaire : un petit bonus de repositionnement.
   repositionBonus(x, ship, p) {
     if (!darkPort(p) || !darkCapable(ship)) return 0;
-    const f = flagOf(p), missing = this.missingCountries(x).includes(f);
-    return starAt(x.c, p) < MAFIA.contactsFrom ? (missing ? 4 : 1) : missing ? 3 : 1;
+    const first = this.firstCountries(x).includes(flagOf(p));
+    return starAt(x.c, p) < MAFIA.contactsFrom ? (first ? 4 : 1) : first ? 3 : 1;
   },
   // Visite du chantier : le certificat de complaisance quand on est dans un pays sous embargo (moins cher, un jour).
   survey(x, ship) {

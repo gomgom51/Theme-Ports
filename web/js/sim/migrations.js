@@ -26,6 +26,7 @@ import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
 import { mafiaFromTrust, starAt } from './mafia.js';
 import { drawWorks, syncWorks } from './works.js';
+import { emptySequels } from './sequels.js';
 import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
@@ -206,6 +207,7 @@ function fillDefaults(state) {
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const a of state.aidCalls) a.n ??= 0; // contrats de l'appel (servi en entier : « Main tendue » compte double) ; 0 : appel d'avant la 0.051, sans ce compte
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
+  state.sequels = { ...emptySequels(), ...state.sequels }; // les suites des opportunités (sim/sequels.js)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)
@@ -226,6 +228,7 @@ function fillDefaults(state) {
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
     c.logo ||= logos[i % logos.length];
+    c.mood ??= null; // l'humeur du capitaine d'un joueur (ui/captains.js) ; null : le fier
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
     c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
@@ -313,6 +316,9 @@ function fillDefaults(state) {
   // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
   // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
   for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Le navire que le conseil vend après une promesse rompue (sim/pact.js boardSales, 2026-12-23) : aucun dans une partie
+  // d'avant ; une réunion déjà ouverte compte la flotte du jour du choix (meetingShips).
+  for (const c of state.companies) c.pact.sale ??= null;
   // Promesses signées avant les objectifs relevés (2026-12-22, sim/pact.js PACT.goal) : jugées sur les termes d'alors,
   // bénéfice 10 / 25 / 45 % et dividende 3 / 6 / 10 % des actifs, un navire de moins si elles sont rompues.
   const before = { profit: [0.1, 0.25, 0.45], dividend: [0.03, 0.06, 0.1] };

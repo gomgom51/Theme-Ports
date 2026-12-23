@@ -4,7 +4,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
-scenes `ui/scenes-honours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
+films `ui/bighonours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
 Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
@@ -18,7 +18,7 @@ the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 | 4 | 100 M$ | L'étage de direction |
 | 5 | 300 M$ | La tour de verre |
 
-Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
+Sticky (`company.level` never goes down). Gates: takeovers and claims (they open at level 3 since v0.055, level 5 before, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
 down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
@@ -111,11 +111,11 @@ before `techShow`.
   vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
   of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
   Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
-  the screen) rises slowly like a launched ship, then red curtains open inside it and vanish. Around it, a velvet
-  valance with gold tassels across the top of the screen and three flagpoles on each side raising the host country's
+  the screen) rises slowly like a launched ship, then the year's curtain (next bullet but one) opens inside it and vanishes. Around it, a
+  painted frieze across the top of the screen, matched to that curtain, and three flagpoles on each side raising the host country's
   flag (bigger, nearest the panel) and those of the companies' home ports and the other show ports. Inside, one act
-  per curtain: the year's techs (`techShowBody`; no « Voir les navires neufs » button, owner's ask 2026-12-21: it closed the whole gala at its first act; the plain
-  window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
+  per curtain: the year's progress, shown by a ship (next bullet; no « Voir les navires neufs » button, owner's ask
+  2026-12-21: it closed the whole gala at its first act; the plain window from the Neuf tab's 🏗 button keeps it); the jury's picture and its marks,
   company by company from the lowest total to the highest, anchors popping one by one and, under a ship given 0 or 1,
   what cost it (absent, the defect that got it refused, the number of defects in view, its age when 20 or more; rows
   keep `seen`, `bad`, `age`); the favourite's suspense (a gold glow hops from ship to ship until the player clicks « Ouvrir le pli », owner's ask 2026-12-19: « a button for the jury's favorite to pop … to make his own suspense »), then its gold anchor dropping on its ship, with the reasons; the Pavillon
@@ -123,9 +123,32 @@ before `techShow`.
   quay, by day under confetti and by night lit with bulbs, one then the other from year to year (`paintParade`, o.year;
   owner's ask 2026-12-19: « so there's 2, it alternates »); « À l'an prochain ! », then it leaves the way it came. « Suivant » during an act shows it
   finished; Passer and Échap close it. Animations off: each act appears at once, no curtains. The two pictures are
-  the scenes thread's (`paintJury` 200 × 56, `paintParade` 200 × 112 in `ui/salonart.js`; placeholders until then).
+  the scenes thread's (`paintJury` 600 × 168, three pictures turning from year to year; `paintParade` 600 × 336, by day or by night; `paintStuck`, in `ui/salonart.js`).
   Music: « Le Grand Pavois », the author's Suno waltz (`TRACKS.salon`, `musique/salon.mp3`): its opening once, then it
   the waltz loops on the beat (`loopEnd` 37.36 s back to `loopTo` 11.26 s, 28 bars) while the panel is open (`playSong(…, { hold: true })`, `holdLoop`); the parade act jumps to the finale (`songFinale`: `finaleAt` 37.36 s, the finale then the crowd cheering, owner's ask 2026-12-19: « play the end … when we can see the boats animation parading »), then silence until the panel leaves (`releaseSong`); no file, no change.
+- **The opening act** (`ui/salonopening.js`, pictures in `ui/salonscenes.js`; owner's picks 2026-12-23, below). The host
+  port decides (`isEastern`: longitude above `EAST_LON`, 45° E):
+  - west (Rotterdam, Hamburg, Le Havre, Vancouver), **the unveiling** (`hallAct`): in the panel, an exhibition hall with
+    the host port behind its glass roof; two stagehands pull the sheet off the ship of the year, last year's ship stands
+    on the left, next year's waits under its sheet on the right, the companies' banners hang above; then the plate under
+    the picture gives the step's name, its gains (+) and catches (−) in few words, and next year's step;
+  - east (Singapore, Yokohama), **the harbour at dawn** (`dawnAct`): a full-screen curtain with the title opens on the host
+    port on New Year's morning; the ship of the year comes in behind its tug, dressed with flags; a wooden board comes
+    down with the same words. « Le défilé » sends the board up and the panel rises in front of the harbour, which stays
+    behind it until the end.
+
+  The ship shown each year is `STAR` in `ui/salonscenes.js` (the model's drawing of that year). The words come from
+  `stepWords` (`ui/tech.js`: `short` when the full text is too long). The timeline of the years and the small print are
+  only in the plain window. « Suivant », or a click on the harbour, shows the act finished; animations off: one still.
+- **The curtains and the friezes** (painted in `ui/salonrideaux.js` and `ui/salonfrises.js`, played by `ui/salonrideau.js`;
+  owner's picks 2026-12-23, below): four curtains, one a year (`RIDEAUX`, year modulo 4), the same one all ceremony long, between the acts and, in the
+  east, full screen under the title. 2028 a ship's bow (its load-line disc turns, steam blows, the two halves slide);
+  2029 a wall of containers with the companies' colours and emblems (rows leave left and right); 2030 a square sail with
+  the host country's letters and the year, hauled up by its crew; 2031 theatre velvet with a gold anchor. Each has its
+  own frieze at the top of the screen: anchor chains under lit portholes with the bow; a crane beam carrying the
+  companies' containers (yours in the middle) with the container wall; a sail tied to its yard by sailors, lanterns and
+  the ship's bell with the sail; gold-fringed drapes with the velvet. A frieze stays above its line 66 (`LOW`) to
+  leave the title and the host country's flags clear; only the velvet's long ends, at the screen's edges, hang lower. `RIDEAUX` holds the order, the pairs and the durations.
 - **The lock sabotage** (« Saboter l'écluse »; built as a fire ship, hence the code names `SHOW.fireship`,
   `sendFireship`, `fireship` in `sim/boatshow.js`; owner's picks 2026-12-19, below; renamed after his pick of the
   scenes thread's « lock gates jammed » picture). A company with ✮`star` (2) in any gang (`fireshipStar`: its best `DARK_FLAGS` star) sees a dark
@@ -407,7 +430,7 @@ balance-measured.
   rivals and won at once when the last clean one crossed the line, `crownedByBlacklist`, removed).
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
   has no first buyout unless its moves ruined a rival). `aiWar` (`sim/warroom.js`) aims a non-leader computer's war room move
-  at any rival at 60 % of a victory: a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
+  at a rival with only the end of a victory left (`nearWins`): a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
 - Shadow fleet (five parts): « Sur la liste noire », « De la famille (★4) » (countries at ★4 out of 4), « Ordre des mers »
   (the fall from `ORDER.rest` 60 to 10), « Tenue » (days of the hold out of 180) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
   ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
@@ -471,8 +494,8 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 
 - **When:** Petruța, the default advisor since 2026-12-21, presents the guided first game from the first minute
   ([18](18-first-game.md): her portrait on every card, `guideFace`; once a victory is picked its advisor speaks). There, only
-  her current stage and her monthly tip are said before the choice (`early`), and the choice comes after `VICTORY_DAYS`
-  (mid-July of the first year) in plain words (`pathPlain`, « Que voulez-vous devenir ? », owner's pick 2026-12-22). In any
+  her current stage and her monthly tip are said before the choice (`early`), and the choice comes with the first monthly letter
+  (`goalAdvice`, owner's pick 2026-12-22; before, mid-July) in plain words (`pathPlain`, « Que voulez-vous devenir ? », owner's pick 2026-12-22). In any
   other game: after the first contract is cashed in (no payment left waiting, or 3 deliveries),
   the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
@@ -494,7 +517,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
   « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
   gagner : » and the full rule (`pathFull`), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
-  75 % or more of a victory, with how to block each, `BLOCK_HOW`), past advice (folded), and
+  75 % or more of a victory, with how to block each, `blockHow`), past advice (folded), and
   « Changer de conseiller ».
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
@@ -725,7 +748,8 @@ computed once per game day (cached). `company.closeLog` only keeps the last two 
 passed 90 % won. It showed two things, fixed the same day on the owner's pick and not run since: conquerors dropped their
 plan too early (`steer`, [16](16-ai.md)), and a legend with a contested record stood at 75 % while its countdown waited.
 The other thresholds that read the % were set on older scales and are unchanged: `LEAD_RULE`, `COUNTER.full`, `COURSE`'s
-gaps, the war room's 60 % (`AI_WAR.from`, `aheadOf`). New values go to the owner first. Adjusted to this scale on
+gaps, the 60 % that makes a computer partner accept in the War room (`aheadOf`). The computer players' own 60 %
+(`AI_WAR.from`) is gone since 2026-12-23: what the target holds decides (`moveBites`, `nearWins`, [14](14-rivalry-takeovers.md)). New values go to the owner first. Adjusted to this scale on
 2026-12-22 (owner's ask, « see if you can adjust to it »; [16](16-ai.md), owner's notes): the leaders' `imminent`, and
 the respect brain's gains, which now read `ROAD.reputation`.
 
@@ -735,9 +759,10 @@ the respect brain's gains, which now read `ROAD.reputation`.
 point the threshold himself ». On the 1st, when a rival threatens the company (`threatTo`) and it is a new leader or a new path
 (`advisor.lead = { key, t }`), at most every `ADVISE.leadEvery` (6) months (`A.said.lead`), the advisor says it, title « En
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): who and towards which
-victory in its own voice (`VOICE.lead`), then how to slow it (`BLOCK_HOW`). The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
+victory in its own voice (`VOICE.lead`), then how to slow it (`blockHow`: the War room move of that path, `BLOCK_HOW`, once it stops something, `moveBites`; before, when it will
+and what to do meanwhile, `BLOCK_EARLY`; when the move starts to count, the advisor says so without waiting the 6 months). The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
 reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
-computer leader, its colour otherwise, the victory, the why) above « À freiner », live.
+computer leader, its colour otherwise, the victory, the why, and once the move counts, what your own path can pay it with, `sparePays`: the kinds you have today minus the ones your victory needs, `AI_PAYS`, and never money for « Le plus riche ») above « À freiner », live.
 
 ## Balance targets (CLAUDE.md)
 
@@ -821,7 +846,7 @@ above say how the code does it). Keep them up to date with the code like the res
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (they open at level 5) and the reputation victory.
+  takeovers and claims (level 3 since v0.055, level 5 before) and the reputation victory.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
@@ -894,6 +919,12 @@ above say how the code does it). Keep them up to date with the code like the res
   up without the player to make his own suspense ». Virtue lost: built on the recommended option (winners lose all
   their show virtue, the others keep theirs), pick pending on his card. For the picture he picked the scenes thread's « lock gates jammed »
   (ships waiting in the lock basin behind a gate with a broken capstan), so the sabotage is shown as « Saboter l'écluse ».
+- **The opening** (Clement 2026-12-23): « have a look at the introduction of the salon naval and offer me better options
+  for how it looks ». Of the two samples he kept both: « the unveiling should be kept when salon naval happens in western
+  ports. harbour at dawn on eastern ports ».
+- **The curtains** (Clement 2026-12-23): shown four samples (a ship's bow, a container wall, a great sail, velvet
+  redrawn), « all these animations deserve to be taking turns in the game »: built as one a year. The alternatives he had
+  asked for were for « the curtains on top », the valance: shown four, he picked « All four, each with its curtain ».
 - **Trust for the Pavillon d'honneur** (Clement 2026-12-19, 20:54 UTC): « Could the winner of the boat gala actually
   win respect points, meaning virtue and trust? » Picked on his card (20:57 UTC) « +3 trust target for a year », over a
   one-off +2 trust (fades within a few deliveries) and virtue only. Not balance-tested.
@@ -911,7 +942,7 @@ above say how the code does it). Keep them up to date with the code like the res
   you are getting closer from achieving different parts… Breaking those down in steps is the advisor's job. Your code
   needs to give an estimate about how far is the win ». Built as the road above (one scale, parts weighted by their
   length in days at the game's best pace, the estimate at the company's own pace). Not balance-tested; the thresholds
-  that read the % (alerts 75 / 90, `LEAD_RULE`, `COUNTER.full`, `COURSE`, the war room's 0.6: `AI_WAR.from` and `aheadOf`) were set on the old scales.
+  that read the % (alerts 75 / 90, `LEAD_RULE`, `COUNTER.full`, `COURSE`, the war room's 0.6: `aheadOf`, and `AI_WAR.from` until 2026-12-23) were set on the old scales.
   Replaced two days later:
 - **The victory % in fixed points** (Clement 2026-12-22): « Victory percentage is something that has been failed to be
   delivered. i think we need a new thread on this. » His pick on the proposal's card: « New scale + one 8-game check »:

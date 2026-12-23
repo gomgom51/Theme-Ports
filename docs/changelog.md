@@ -1,7 +1,89 @@
 # Changelog
 
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
-included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
+included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
+before v0.010: [catalogue.md](catalogue.md).
+
+## v0.101
+
+The map comes alive (moving sea, real ship models, dark water for the pirates), every event film is redrawn, the boat show
+opens on the ship of the year, and choices have a memory: cities nobody helped, customs officers, shareholders.
+**Not balance-tested**: the follow-ups to opportunities, the new customs bribe, the ship the shareholders' board sells, the
+computer players' new use of the War room, and the easier first hour. Their numbers are first guesses. **Not seen in Firefox
+yet**: the redrawn films, the ship at its quay, the boat show, the players' portraits and the ships on the map. About thirty
+redrawn films still wait for the owner's last look.
+
+### Changes
+
+- **Opportunities have consequences.** Nobody answers a city: its call comes back once, 10 to 20 days later. Nobody answers
+  twice: an unfilled order closes the steel mill, refinery or warehouse for 2 years (told 30 days ahead, signed contracts are
+  honoured), and the shortage can reach the whole world; an unanswered aid call brings pirates within 100 nm of the port for up
+  to a year (about 5 % risk each time a ship enters or leaves), then in the whole region after 6 months. The port's page keeps
+  the one order, or the one aid cargo, that puts things right. Answer, and the story goes on with an offer kept for you for 14
+  days. At most 3 closures and 2 pirate ports at once, never a company's home port. No trust or virtue is lost for not
+  answering.
+- **The customs bribe follows the world, and the officer remembers.** Three envelopes (20, 35 or 65 % of the fine). The chance
+  depends on the country, the order of the seas, the council and your stars with the city's gang, always between 5 and 90 %, and
+  the window says why. Accepted: that port searches your ships half as often for a year, and the next price is 25 % higher.
+  Refused: nobody there takes your money for a year.
+- **Shareholders take a ship for a broken promise.** Promise broken, not made good, and more ships than the limit on the day of
+  the meeting: the board sells one ship and keeps the price. You name the ship; without an answer it is the last one bought. It
+  finishes its delivery first. Told when you sign, in the board's letters and in the important notifications, with the three ways
+  out.
+- **War room:** computer players use a move when it stops something, not at a fixed percentage, and no longer pay for one that a
+  defence would block. Your advisor says when a rival is worth stopping, when it is too early, and what you can pay with without
+  hurting your own victory.
+- **An easier first hour,** after a playtest by a newcomer: you choose your goal after the first month (it was mid-July); buying
+  goods keeps the money for the voyage aside (« Max, voyage payé »); the embargo question and the pirates come before you pay for
+  the goods; first contracts of a guided game are paid without trouble; the guide never points at a losing contract; the second
+  ship opens one thing at a time; repairs are advised only where the yard can do them, elsewhere the nearest yard is named; a
+  ship short of fuel money gets « Ralentir à N nœuds ».
+- **The sea moves on the map.** ☰ → Affichage → Mer: Eau vivante (default), Rouleaux, À la plume, or Petites vagues (the old
+  one), and surf on the coasts, on or off. It is rough only around real storms. On a computer without a graphics card, or
+  with one that is too slow, Eau vivante gives way to Rouleaux and there is no surf.
+- **Ships on the map are real models:** the 22 types and their future generations, in their livery, high and red-bellied when
+  empty, a soft light in the company's colour under the hull, a wake that grows with speed. They gain detail as you zoom in.
+- **Pirate zones:** dark, rough water that fades into the sea, under a waving black flag; blood red during a wave of piracy.
+  Zones and risks are the same.
+- **Santa is on his way:** from 23 to 25 December (your computer's calendar), his sled flies over the land where it is night.
+- **Two more map options:** country names (off at the start) and seasons (on at the start). The style called Saisons is now
+  « Carte marine ».
+- **Every event film is redrawn** as a big picture: about 45 more events tell a new, clearer story. Five ways to be offered a
+  discreet parcel and five handovers, one boss and one emblem per gang, a different fourth-star rite in each country, a pirate
+  wave with the pirates surfing it, three films for the maritime council.
+- **The boat show opens on the ship of the year:** unveiled in a hall in the western ports, sailing into the harbour at dawn in
+  the eastern ones. Four curtains take turns, one a year, each with its own top of the screen.
+- **You are the old captain:** eight moods to pick on the new game screen, seen in the ranking and the War room, with your emblem
+  on his cap and your colour around him.
+- **A ship keeps its size and its picture in port,** now at the quay of the port it is in; the cranes work only while it loads or
+  unloads.
+- **Petruța's portrait** is redrawn.
+- **Virtue and trust on the cards:** 💚 and 🤝 sit beside the word on every contract and opportunity that gives some, and oil
+  contracts show a broken green heart. Opportunities out of reach are greyed, the reason stays sharp.
+- **Docs:** every change to the game sorted by part, up to v0.100, in [catalogue.md](catalogue.md).
+
+### Bug fixes
+
+- **In dark mode the side panels lost their width** and the brass handle sat at the far left of the screen. Cause: the night
+  sheet cut CSS rules with more than two levels of brackets, 39 rules in all. Guard: `tools/code-check.mjs` compares the day and
+  night sheets, property by property.
+- **In dark mode the black outlines of icons turned pale** and the shadow medal's dagger went grey. Cause: the icon font was
+  recoloured at night. It no longer is; eight almost black icons get a thin light edge instead.
+- **The shareholders' promise was unreadable in dark mode.** Cause: its colours sit in local variables the night sheet leaves
+  alone. They now have night values, in all three states.
+- **Contracts that raise your virtue often didn't say so** (42 of 86 did on a test save). Cause: since v0.100 it was one reason
+  among three at most, dropped when others came first. That line now always shows, and pushes nothing else out.
+- **A postponed payment said « encaissé »** although no money had come in. It now says the invoice is still to come, in the
+  letters too.
+- **The cranes of the heavy-lift ship were cut off** at the top of its picture. The ship is drawn a little smaller to fit.
+- **The first misdeed landed in mid-air** in its film. Cause: its table was only drawn once a misdeed was held.
+- **A film could freeze on its first picture** (dock strike). Cause: a clock a few milliseconds early gave a negative time. Guard:
+  the big films never paint one.
+- **The map stopped for a moment when many ships were first drawn** (about 0.4 s with 100 ships). Their pictures are now painted
+  in the background.
+- **Small texts:** worn engines are named in the alerts, a late contract says how many trust points it costs, the Panama drought
+  is clearer, the letter Ł shows on hulls, « machines » is no longer "engine" in the English trading tab, and three texts that
+  stayed in French are translated.
 
 ## v0.100
 

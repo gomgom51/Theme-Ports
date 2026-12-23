@@ -42,8 +42,11 @@ export const paymentBase = (p) => p.pay * (1 - p.penalty);
 // montre au joueur (sim/perks.js seesFoulPlay, ui/payment.js) ; les autres ne voient que les chances.
 const fateRoll = (c) => new Rng(Math.imul(c.id | 0, 2654435761) ^ Math.imul(c.expires | 0, 40503) ^ (c.qty | 0)).next();
 const fateOf = (roll, r) => (roll < r.bankrupt ? 'faillite' : roll < r.bankrupt + r.dispute ? 'contestation' : roll < r.bankrupt + r.dispute + r.defer ? 'differe' : null);
+// Première partie guidée : les contrats signés avant la première livraison sont payés sans histoire (essai de la première
+// heure, 2026-12-22 : le tout premier fret, réglé 43 jours plus tard, ne montrait pas au débutant ce que rapporte un voyage).
 export function foulPlay(state, company, c) {
   if (!c || c.charity) return null; // aide d'urgence : l'association règle sans discussion
+  if (state.guide?.on && company.human && !company.delivered) return null;
   return fateOf(fateRoll(c), paymentRisk(state, company, c.client));
 }
 // Part du fret perdue en moyenne par un mauvais procédé (pour le choix des concurrents et du capitaine à la barre).

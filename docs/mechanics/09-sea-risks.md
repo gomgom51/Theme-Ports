@@ -136,8 +136,8 @@ counts for the spill itself).
 ## Piracy (`sim/piracy.js`)
 
 Zones are polygons (`poly`, lon/lat) drawn where attacks really happen: the map draws the same outline, smoothed
-(closed Catmull-Rom spline, flat red tint, solid edge), and `piracyZoneAt` tests a point against the polygon, so the
-risk follows the drawn shape (rule 1). `lon`/`lat` only place the pirate flag. Zones: aden (rate 1.6 %/day,
+(closed Catmull-Rom spline), as dark water that fades into the sea around the limit (`ui/mapzones.js`,
+[01](01-architecture.md)), and `piracyZoneAt` tests a point against the polygon, so the risk follows the drawn shape (rule 1). `lon`/`lat` only place the pirate flag. Zones: aden (rate 1.6 %/day,
 strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2–5), venezuela (0.52 %, 1–4). The rates
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
@@ -154,10 +154,17 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 - Boosts (`state.piracy.boosts`, `boostPiracy(state, zones, k, days, wake)`): the world event « Vague de piraterie »
   (`pirates`, weight 2, about once a year) multiplies one active zone by `PIRACY.wave.k` 2.5 for 28–56 days, or, with
   odds `wakeShare` 0.4, wakes a dormant zone for that time; a recession raises every zone × 1.5 for 90 days, a drought
-  Aden and Guinea × 1.5 for 60 days ([10](10-world-events.md)). The map darkens a boosted zone.
-- `piracyNow(state)` = `{ v, k, woke }` (order, zone multipliers, zones woken by an event); a voyage keeps the one of its
+  Aden and Guinea × 1.5 for 60 days ([10](10-world-events.md)). The map turns a boosted zone blood red, more so for a wave (× 2.5) than for a recession (× 1.5).
+- **Around a port nobody helped** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »; `PORT_PIRATES`): an aid
+  call left without any ship twice brings pirates within 100 nm of the port (`portZone`, « Au large de … », strength 1–4) for a
+  year. The rate is set so that crossing the circle once at 14 knots carries a 5 % risk (slower: a bit more); a ship passing
+  close by without calling crosses it too. After `SEQUEL.pirates.spread` (180) days without aid the nearest zone within 900 nm wakes,
+  or is × 1.5 if it is always on (`regionZone`). Any aid delivered to the port, even late, drives them away at once; one such
+  contract always waits on the port's page (`openRelief`). The map paints the circle in the same dark water, cut by the coast; a ship in that
+  port, or on its way there, has an important notification. A ship already at sea keeps the risk of its departure day.
+- `piracyNow(state)` = `{ v, k, woke, ports }` (order, zone multipliers, zones woken by an event, ports ringed by pirates; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
-  zone (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
+  zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
 - Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
   and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 

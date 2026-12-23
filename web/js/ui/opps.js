@@ -11,7 +11,9 @@ import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
 import { hasDeed, PERKS } from '../sim/perks.js';
-import { lotStory, dubiousStory, DUBIOUS, tenderSeen, tenderBonusShare } from '../sim/trade.js';
+import { lotStory, dubiousStory, DUBIOUS, tenderSeen, lotSeen, tenderBonusShare } from '../sim/trade.js';
+import { sequelWarn } from '../data/sequels.js';
+import { followLine } from './sequels.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
 import { yardDealOpen, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
 import { dealWindow } from './panels.js';
@@ -37,6 +39,8 @@ import { JOB_ICON, jobTitle, jobMore, jobReasons, jobDetails } from './seajobs.j
 import { animationsOn } from './motion.js';
 import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
+import { firstGame, isOpen } from './firstgame.js';
+import { guideBottom } from './calm.js';
 
 const D = 24;
 
@@ -64,6 +68,7 @@ export function tenderServable(state, cid, t) {
 // Un lot soldé ou louche que l'un de vos navires peut charger (cale adaptée, terminal du port, tirant d'eau).
 const lotFits = (s, l) => { const hold = eco.holdFor(s.type, l.good); return !!hold && eco.fitsPort(l.port, s) && eco.portHandles(l.port, hold); };
 export function lotServable(state, cid, l) {
+  if (!lotSeen(state, l, state.companies[cid])) return false; // réservé à une autre compagnie (sim/sequels.js)
   return usable(state, cid).some((s) => lotFits(s, l));
 }
 
@@ -82,7 +87,7 @@ export function opportunities(state, ctx, cid) {
   const out = [];
   const aid = new Map();
   for (const c of state.contracts) {
-    if (!c.charity || c.takenBy !== null || c.expires <= state.t) continue;
+    if (!c.charity || c.charity.relief || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js)
     const key = `aid:${c.to}:${c.charity.t ?? 0}`;
     if (dismissed[key] != null) continue;
     if (!aid.has(key)) aid.set(key, { key, kind: 'aid', to: c.to, charity: c.charity, list: [] });
@@ -106,7 +111,7 @@ export function opportunities(state, ctx, cid) {
   // fois complets (une carte déjà montrée reste jusqu'au bout).
   for (const t of state.tenders || []) {
     const key = `tender:${t.id}`;
-    if (dismissed[key] != null) continue;
+    if (t.relief || dismissed[key] != null) continue; // relief : sur la page de son port (ui/sequels.js)
     const open = t.left > 0 && t.until > state.t;
     if ((open && tenderServable(state, cid, t)) || co.seenOpps?.[key] != null) out.push({ key, kind: 'tender', t, open });
   }
@@ -163,6 +168,7 @@ function noShip(state, cid, { good, qty = 0, ports, minSpeed = 0, until: end, la
 }
 // Les quantités déjà promises : les vôtres (rassurent), celles des autres (à savoir ; tout promis, c'est dit à coup sûr).
 const promised = (list, cid, mine) => list.filter((c) => (c.company === cid) === mine).reduce((s, c) => s + c.qty, 0);
+const forYou = (x) => pro(`Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
 const allPromised = () => risk('–', 'Tout est promis à d\'autres, arrivez avant eux', 'Premier arrivé, premier servi. Le détail se lit plus bas.');
 const under = (unit, market) => Math.max(0, Math.round((1 - unit / market) * 100));
 const when = (d) => (d < 0.5 ? 'sur place' : days(d));
@@ -183,7 +189,8 @@ const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'l
 
 // Chaque carte est une tuile claire (ui/tile.js, choix du propriétaire 2026-12-22) : { head, sum, sub, reasons, facts,
 // actions, more, shut, gone }. sum = la somme en grand, sub = ce qu'elle vaut ; reasons = deux ou trois raisons, un risque
-// n'est jamais écarté ; shut = la phrase qui dit pourquoi vous ne pouvez pas (🔒, ni raisons ni bouton, rangée après les
+// n'est jamais écarté ; follow = la suite de quelle histoire, warn = ce qui arrive si personne ne vient (sim/sequels.js),
+// dit même sur une carte fermée ; shut = la phrase qui dit pourquoi vous ne pouvez pas (🔒, ni raisons ni bouton, rangée après les
 // autres) ; gone = terminée ; more = les chiffres exacts, qui se déplient au survol.
 // Bonus des livraisons répétées (appel d'offres, aide d'urgence) : « 40 %, 16 %… » (VIRTUE_SOURCES.repeat).
 const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
@@ -205,6 +212,7 @@ function aidCard(app, o) {
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
     head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
+    ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: sequelWarn(null) } : {}),
     sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`, sub: h('span', 'de vertu'),
     shut: why,
     reasons: [shipPro(able[0]), refund ? pro('« Main tendue » : le coût du voyage vous est payé') : but('Payée moins que le coût du voyage : vous y perdez de l\'argent')],
@@ -318,14 +326,15 @@ function tenderCard(app, o) {
   const share = tenderBonusShare(t, cid), both = t.need || isCleanGood(t.good); // la vertu : ville dans le besoin, ou marchandise propre
   return {
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} achète`), ' ', h('span', G.icon), ' ', h('b', G.name)],
+    follow: t.step ? t.why : null, warn: t.step === 'again' ? sequelWarn(t.good) : null,
     sum: `${money(t.unit)}/t`, sub: h('span', { class: up >= 0 ? 'pos' : 'neg' }, up >= 0 ? `${up} % au-dessus du cours` : `${-up} % sous le cours`),
     gone: o.open ? null : t.left <= 0 ? 'Complet.' : 'Terminé.',
     shut: first && !late ? null : mine ? null : noShip(state, cid, { good: t.good, ports: [t.port], until: t.until, late: !!late }).text,
     reasons: [
       // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
-      t.pub > state.t ? pro('Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
+      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? pro('Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
       mine ? pro(`Vos navires en livreront ${tonnes(mine)}`) : shipPro(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
-      both ? pro(share < 1 ? 'Relève encore un peu votre confiance et votre vertu' : 'Relève votre confiance et votre vertu') : pro(share < 1 ? 'Relève encore un peu votre confiance' : 'Relève votre confiance'),
+      both ? pro(share < 1 ? 'Relève encore un peu votre confiance 🤝 et votre vertu 💚' : 'Relève votre confiance 🤝 et votre vertu 💚') : pro(share < 1 ? 'Relève encore un peu votre confiance 🤝' : 'Relève votre confiance 🤝'),
       others >= t.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises par d'autres`) : null,
     ],
     facts: factsLine(state, t.until, `${tonnes(t.left)} demandées`),
@@ -333,7 +342,7 @@ function tenderCard(app, o) {
     more: o.open ? [
       h('b', 'Appel d\'offres'),
       h('div', `${portName(t.port)} achète ${G.name.toLowerCase()} à ${money(t.unit)}/t, premier arrivé premier servi.`),
-      t.why ? h('div', `Pourquoi : ${t.why}.`) : null,
+      t.why && !t.step ? h('div', `Pourquoi : ${t.why}.`) : null,
       ...t.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
       t.commits.length ? h('div', `Libre après ces livraisons : ${tonnes(Math.max(0, t.left - committed))}`) : null,
       prep ? h('div', [h('span', 'Vos vieux briscards préparent le'), ' ', h('b', { 'data-no-tr': '' }, prep.ship.name), ' ', h('span', `pour acheter ${tonnes(prep.src.qty)} à ${portName(prep.src.port)} (${money(prep.src.unit)}/t), livraison vers le ${date(state.t + prep.src.days * D, true)}.`)])
@@ -373,15 +382,16 @@ function lotCard(app, o) {
   const here = first && first.status === 'port' && first.port === l.port;
   return {
     head: [h('span.opp-icon', '💰'), h('b', `${portName(l.port)} solde`), ' ', h('span', G.icon), ' ', h('b', G.name)],
+    follow: l.step ? lotStory(l) : null,
     sum: `${money(l.unit)}/t`, sub: h('span.pos', `${under(l.unit, market)} % sous le cours`),
     gone: o.open ? null : l.left <= 0 ? 'Épuisé.' : 'Terminé.',
     shut: first || mine ? null : lotShut(state, ctx, cid, l),
-    reasons: [mine ? pro(`Vos navires viennent en prendre ${tonnes(mine)}`) : shipPro(able[0]), pro('Relève un peu votre confiance'), others >= l.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`) : null],
+    reasons: [l.first === cid && l.pub > state.t ? forYou(l) : null, mine ? pro(`Vos navires viennent en prendre ${tonnes(mine)}`) : shipPro(able[0]), pro('Relève un peu votre confiance 🤝'), others >= l.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`) : null],
     facts: factsLine(state, l.until, `${tonnes(l.left)} à vendre`),
     actions: o.open ? [lotGo(app, l, first, true)] : [],
     more: o.open ? [
       h('b', 'Lot soldé'),
-      h('div', `${lotStory(l)}.`),
+      l.step ? null : h('div', `${lotStory(l)}.`),
       h('div', `Un petit lot (${tonnes(l.qty)}), à ${money(l.unit)}/t au lieu de ${money(market)}/t : premier arrivé, premier servi ; revente au cours.`),
       h('div', `🤝 Confiance + : le lui acheter rend service.`),
       ...l.commits.map((c) => h('div', [h('b', { 'data-no-tr': '' }, state.companies[c.company]?.name || '?'), ' ', h('span', `viendra acheter ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
@@ -521,24 +531,29 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
+const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 export function renderOpps(app) {
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
   if (app.mode !== 'game' || !state) { root.hidden = true; lastKey = ''; return; }
-  const cid = app.ui.activeCompany;
-  const list = opportunities(state, app.ctx, cid);
+  const cid = app.ui.activeCompany, G = firstGame(app);
+  let list = opportunities(state, app.ctx, cid);
+  // Première partie guidée (choix du propriétaire, 2026-12-22) : seulement ce que le joueur peut saisir, les 🔒 attendent la
+  // fin de la visite ; la première ouvre la colonne (ui/firstgame.js, porte « opps »).
+  if (G) { list = list.filter((o) => !CARDS[o.kind](app, o).shut); G.oppsReach = list.length > 0; }
   // Mémorise les cartes montrées (un appel d'offres ou un lot déjà vu reste affiché jusqu'au bout).
   const co = state.companies[cid];
-  for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
+  if (isOpen(app, 'opps')) for (const o of list) (co.seenOpps ??= {})[o.key] ??= state.t;
   // Toute la hauteur entre la barre du haut (qui porte « En ce moment ») et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
   root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;
   const hudEl = document.getElementById('hud');
   const hud = hudEl ? localRect(hudEl) : null;
-  root.style.top = `${hud && hud.height ? Math.round(hud.bottom + 8) : 70}px`;
+  const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut
+  root.style.top = `${above != null ? Math.round(above + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
   const collapsed = readFlag(KEYS.oppsCollapsed, false);
   const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
@@ -549,14 +564,14 @@ export function renderOpps(app) {
   const redraw = () => { lastKey = ''; renderOpps(app); };
   const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
-  const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, convoy: jobCard, state: jobCard };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),
-    // À votre portée, puis hors de portée (🔒 et la raison), puis terminées.
+    // À votre portée, puis hors de portée (grisées, 🔒 et la raison), puis terminées.
     ...(collapsed ? [] : list.map((o) => ({ o, k: CARDS[o.kind](app, o) }))
       .map((x) => ({ ...x, rank: x.k.gone ? 2 : x.k.shut ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
       const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}`, 'data-key': o.key }, [
-        h('div.opp-main', [h('div.opp-head', k.head), ...(k.gone ? [h('div.card-facts', k.gone)] : [k.shut ? lockEl(k.shut) : reasonsEl(k.reasons, 3), k.shut ? null : k.row, h('div.card-facts', k.facts)])]),
+        k.follow ? followLine(k.follow) : null,
+        h('div.opp-main', [h('div.opp-head', k.head), ...(k.gone ? [h('div.card-facts', k.gone)] : [k.shut ? lockEl(k.shut) : null, reasonsEl([...(k.shut ? [] : k.reasons), k.warn ? risk('⚠', k.warn) : null], 3), k.shut ? null : k.row, h('div.card-facts', k.facts)])]),
         h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '✕'), ...(k.gone ? [] : [h('div.price', k.sum), k.sub ? h('div.keep', k.sub) : null, ...(k.shut ? [] : k.actions)])]),
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,
       ]);

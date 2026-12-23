@@ -30,7 +30,7 @@ import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
-import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, PACT } from '../pact.js';
+import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
@@ -40,9 +40,10 @@ import { collect, resolution, arbitrationOdds } from '../payments.js';
 import { reportClient } from '../clients.js';
 import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
+import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
-import { aiPlan, aiDefence, launchWar, warPrice, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
+import { aiPlan, aiDefence, launchWar, warPrice, moveBites, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
 import { train, pointsFree, rank, MAX_RANK } from '../crew.js';
@@ -197,12 +198,11 @@ export class Expert {
         if (pick && decideHurricane(st, ctx, ship.id, pick).ok) this.storms[pick]++;
       }
     }
-    // Colis trouvé par une douane corrompue : l'arrangement quand il coûte moins en moyenne que l'amende (pot-de-vin
-    // perdu et amende ×1,5 si le douanier refuse), sinon l'amende.
+    // Colis trouvé par une douane corrompue : l'enveloppe qui coûte le moins en moyenne (sim/bribe.js), sinon l'amende.
     for (const k of (st.cases || []).filter((x) => x.company === cid)) {
-      const bribe = this.brain.bribes !== false && k.bribe + (1 - k.chance) * k.fine * 1.5 < k.fine;
-      this.cashFor(bribe ? k.bribe : k.fine);
-      const r = this.withRng((rng) => resolveCase(st, rng, k.id, bribe ? 'soudoyer' : 'payer'));
+      const bribe = this.brain.bribes !== false ? bestBribe(st, k) : null;
+      this.cashFor(bribe ? bribe.cost : k.fine);
+      const r = this.withRng((rng) => resolveCase(st, rng, k.id, bribe ? bribe.id : 'payer'));
       this.note(bribe ? `soudoie la douane (${r.bribed ? 'réussi' : 'raté'})` : `paie une amende de douane de ${m(k.fine)}`);
     }
     // Offre de rachat : demander six mois aux actionnaires (une fois par offre).
@@ -445,7 +445,7 @@ export class Expert {
     if (st.t % (30 * D) === 0) this.snapshot();
   }
   // Une fois par mois : oublier les navires partis (la mémoire d'un dirigeant est sauvegardée) ; une défense du QG stratégique
-  // quand un coup l'a touchée dans l'année ou qu'elle mène vers une victoire (sim/warroom.js aiDefence), payée par la bourse.
+  // quand un coup l'a touchée dans l'année ou qu'il ne lui reste que la fin d'une victoire (sim/warroom.js aiDefence), payée par la bourse.
   prune() {
     const own = new Set(this.ships.map((s) => String(s.id)));
     for (const T of [this.wait, this.idleSince, this.cameFrom, this.retire]) for (const k of T.keys()) if (!own.has(k)) T.delete(k);
@@ -678,10 +678,11 @@ export class Expert {
   // au plus (le cran). Au plus un coup par trimestre (WAR.aiEvery), avec ce que son propre chemin ne demande pas (AI_PAYS :
   // la réputation ne paie ni confiance, ni vertu, ni infamie ; la légende aucun record ; le seul maître ni tentative ni place ;
   // l'ombre aucune étoile), par sa voie préférée. L'argent au plus une part de la trésorerie (R.campaign, l'appétit pour le
-  // risque), payé par la bourse du plan ; sans lui, d'autres sortes.
+  // risque), payé par la bourse du plan ; sans lui, d'autres sortes. Seulement quand il arrête quelque chose (sim/warroom.js
+  // moveBites, choix du propriétaire 2026-12-23) : joué trop tôt, il use le trimestre, et un record ne se conteste qu'une fois.
   warMove(target, move, n = 1) {
     const { st, c } = this;
-    if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D) return false;
+    if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D || !moveBites(st, target, move)) return false;
     const pays = AI_PAYS[this.brain.kind] || { route: 'official', never: [] };
     const price = warPrice(st, target.id);
     const cash = price <= c.cash * this.R.campaign && price <= this.spendable();
@@ -711,10 +712,20 @@ export class Expert {
     // le plus haut que l'exercice clos aurait tenu ; sinon, ou s'il n'en tiendrait aucun, la promesse à navires.
     const o = pactOutcome(c, v, pay), buys = this.brain.reward?.(this) === 'buys' ? this.buysPromise(stats, o) : null;
     const pick = buys || { ...this.promise(stats, o, P.open.start.worth), reward: 'ships' };
-    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward }).ok) {
+    // Promesse rompue avec une flotte au-delà de la limite où elle retombe (sim/pact.js saleDue, choix du propriétaire
+    // 2026-12-23) : le conseil vend un navire et garde le prix ; il lui désigne celui qui lui rapporte le moins (cede).
+    const gone = saleDue(o, meetingShips(st, c)) ? this.cede() : null;
+    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward, ship: gone?.id ?? null }).ok) {
       const was = v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : '';
-      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat`);
+      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
     }
+  }
+  // Le navire désigné au conseil quand il en vend un : celui qui a le moins rapporté depuis son achat (shipAverage, comme
+  // overLimit, sans durée de possession : ici le conseil en prend un de toute façon), hors ceux que le plan garde s'il en
+  // reste d'autres.
+  cede() {
+    const free = this.ships.filter((s) => !this.brain.keepShip?.(this, s));
+    return (free.length ? free : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
   }
   // La promesse part du besoin (choix du propriétaire 2026-12-19 : « why promising things that don't help her? ») : le
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
@@ -789,11 +800,14 @@ export class Expert {
   }
   // Dédommager (sim/pact.js makeGoodPrice) : quand le prix tient dans la trésorerie au-dessus de la sécurité et coûte moins
   // que ce que rapportent en un an les navires que la limite garde (ceux du dernier palier, au rendement moyen de la flotte).
+  // Rompue avec une flotte au-delà de la limite où elle retombe, le conseil vendrait aussi un navire et garderait le prix
+  // (sim/pact.js saleDue) : le prix de celui qu'il lui désignerait (cede) s'ajoute à ce que le dédommagement épargne.
   makeGood(v) {
     if (v?.makeGood == null) return false;
     const P = this.c.pact, ships = this.ships, kept = Math.max(0, P.limit - P.prevLimit);
     const avg = ships.length ? ships.reduce((a, sh) => a + Math.max(0, this.shipYearly(sh)), 0) / ships.length : 0;
-    return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg;
+    const gone = meetingShips(this.st, this.c) > P.prevLimit ? this.cede() : null;
+    return v.makeGood <= this.c.cash - this.safety() && v.makeGood < kept * avg + (gone ? eco.salePrice(this.st, gone) : 0);
   }
   // Au-delà de la limite (une promesse rompue, un rachat, un navire du plan) : le navire qui rapporte le moins
   // est vendu dès qu'il est libre s'il rapporte moins que ce qu'il fait prendre aux actionnaires. Comme un remplacement

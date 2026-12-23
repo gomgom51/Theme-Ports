@@ -9,7 +9,7 @@
 // La page est dessinée pour 1920 × 1080 px de l'interface et mise à l'échelle de l'écran (fit).
 import { h, money, num } from './dom.js';
 import { SCENES } from './scenes.js';
-import { W, H, bands, sea, cloud, gulls, wake, DAY } from './pixel.js';
+import { W, H, RES, bands, sea, cloud, gulls, wake, DAY } from './pixel.js';
 import { sceneShip, sceneShipOf } from './sceneship.js';
 import { artKey } from './futureships.js';
 import { wearOf } from './shipart.js';
@@ -45,12 +45,11 @@ const round = (v) => money(Math.abs(v) >= 1e6 ? Math.round(v / 1e6) * 1e6 : Math
 // ---------- Les images ----------
 // Une scène du jeu arrêtée à l'instant t, sur un canevas à sa résolution.
 function still(kind, t, o = {}) {
-  const S = SCENES[kind], res = S.res || 1;
-  const c = h('canvas.une-pic', { class: res > 1 ? 'fine' : '', width: W * res, height: H * res });
+  const c = h('canvas.une-pic.fine', { width: W * RES, height: H * RES });
   const g = c.getContext('2d');
-  g.imageSmoothingEnabled = res > 1 && !S.crisp;
-  g.setTransform(res, 0, 0, res, 0, 0);
-  S.draw(g, t, { color: '#c0392b', variant: null, force: null, ship: null, ...o });
+  g.imageSmoothingEnabled = false;
+  g.setTransform(RES, 0, 0, RES, 0, 0);
+  SCENES[kind].draw(g, t, { color: '#c0392b', variant: null, force: null, ship: null, ...o });
   return c;
 }
 // En mer, par beau temps : un ou deux navires en route, chacun avec son sillage ; fit : la longueur la plus grande en pixels
@@ -135,7 +134,7 @@ async function storiesOf(state, co) {
   if (first) {
     const T = SHIP_TYPES[first.type];
     out.push({ id: 'first', t: first.t, head: `Tout commence avec le ${first.name}`, line: `${co.name} prend la mer avec son premier navire (${T?.name || first.type}).`,
-      pic: () => still('buyship', 6.2, { ship: lookOf(state, co, first), color: co.color }), names: [first.name] });
+      pic: () => still('buyship', 10, { ship: lookOf(state, co, first), color: co.color }), names: [first.name] });
   }
   // Les navires perdus en mer (la chronique ; pour une partie d'avant 0.059, aussi les 30 derniers départs) : le dernier.
   const sunk = (co.chron || []).filter((e) => e.k === 'sunk');

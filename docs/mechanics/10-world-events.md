@@ -17,6 +17,12 @@ refinery breakdown → restart (14–30 d), drought → rains (60–120 d), stee
 closure keeps its cause (`canals.suez.why`) and reopens with the matching story (`SUEZ_CAUSES`). After an event freight is clamped
 to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for news and a scene id.
 
+**A closed activity felt everywhere** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): when a port that exported
+steel, refined products or grain stops, `state.sequels.world` owes the world an event, which takes the place of the next random
+one: « Flambée de l'acier » (`acier`), « Le fuel se fait rare » (`raffinerie`) or « Le grain se fait rare » (`secheresse`), same effects
+as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`). It waits
+while that event is blocked by `EVENT_MEMORY`, and is dropped if the activity reopens first.
+
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
 player (good or bad to carry, buy or sell: "les céréales à bord se revendent plus cher, mais en acheter coûte plus ;
 le fret vrac paie un peu moins."), shown after "Pour vous :" in the news (the newspaper's front page, `ui/newspaper.js`), the hover bubble of its chip in the top
@@ -26,13 +32,15 @@ close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appear
 
 **Which scene** (`EVENT_SCENES` in `ui/scenes-world.js`, keyed by event id): with ☰ → Scènes « Événements du monde » on,
 the news note of an event plays its scene. The pirate wave (id `pirates`, « Vague de piraterie », owner's ask 2026-12-09)
-plays the `pirates` scene (`ui/piratescene.js`, fine pixel 600 × 336 like the council): a band seen from behind as pure
-shadows, singing and drinking in front of the title screen's sunset (`SKY`, `SEA`, `DARK` from `ui/intro.js`), on the
-beach of their cove with a driftwood fire, an open chest, their green-grey skiffs pulled up on the sand and an old
-trawler as mother ship. The owner's hints say pirates without a named character: a thin one spins a round hat, one
+plays the `pirates` scene (`ui/piratescene.js`, redrawn 2026-12-23, three shots): the lookout of a merchant ship (nobody's in the
+game) hears a rumble, his coffee shakes, he takes his spyglass; a real wave rolls in, boats full of pirates surfing down it, and
+lifts the ship; the foam draws back over the party: the band seen from behind as pure shadows, singing in front of the sunset, the
+stolen ship at anchor under a black flag. The owner's hints say pirates without a named character: a thin one spins a round hat, one
 with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
 shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
-accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): that beach, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
+accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and
+an open chest, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
+force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
@@ -69,7 +77,7 @@ and 63. The random stream is unchanged (no new draw).
 | surcapacite | 1 | cycle −0.15…−0.3, ship index ×0.93 |
 | reprise | 1 | cycle +0.15…+0.3; order ▲3 |
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight; order ▼3 when the cause is the Red Sea tensions |
-| panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days |
+| panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days; « Pour vous » says so when none of your ships is too deep |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
@@ -107,7 +115,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   'abri'), loading and unloading under way stop and resume at reopening, ships arriving anchor off the port
   (`voyage.anchor`, idle burn) and enter at reopening. A warehouse there pays the roof bill of a storm
   (`depotStormHit`, `DEPOT.damage` share, [06](06-trade-tenders-finance.md)). The note plays the film `hurricanePort`
-  (scenes thread, `ui/hurricanescene.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
+  (scenes thread, `ui/bigclime.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
   that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
   (`handlingDelay`, called by `actions.startBusy`). The port page and the departure's risks say so.
@@ -184,6 +192,7 @@ What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `or
 |---|---|---|---|---|---|
 | Enforcing port fines a marked ship | 10 % | 35 % | 55 % | `sanctionRisk`, `sanctionPreview` (`sim/shady.js`) | departure day (`voyage.seaOrder`) |
 | Customs find a parcel or a dark cargo | × 0.5 | × 1 | × 1.4 | `detectionChance(…, ok)`, `darkDetect` | taken with the cargo (`customsK`) |
+| Chance of a customs bribe | +15 points | 0 | −20 points | `BRIBE.order` (`sim/bribe.js`, [11](11-grey-black-trade.md)); above 75 the officers who know you are replaced | the day you answer |
 | Worn ships inspected | × 0.6 | × 1 | × 1.4 | `inspectionOdds(…, ok)` (`sim/incidents.js`) | departure day |
 | Pirate attacks | × 2 | × 1 | × 1 | `piracyRisk(…, ok)`, `piracyHour`; under 40 and 25 dormant zones wake (`zoneOn`, [09](09-sea-risks.md)) | departure day |
 | Insurance premium | × 1.3 | × 1 | × 0.85 | `premiumPerDay`, `fleetPremium` | paid day by day |
@@ -334,22 +343,20 @@ uses it, and it is reset when the gauge is back at 60. The yearly turn comes fir
 when the gauge drops under 40 makes the emergency wait until it ends (and only if the gauge is still under 40).
 
 Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
-☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
-pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
-at random (`lookOf`: skin, hair, suit, blazer, turtleneck, shawl, headwrap, dress uniform without cap) on three curved
-rows under a world sea chart (`LAND_COARSE`) whose routes light up, the president at the lectern seen from behind and
-the player's seat with a pennant in the company colour; once a measure is picked, a second scene « Le conseil vote »
-shows them raising green voting cards. View `table` (a measure announced by another company, the `council` note): a
-long leather-topped table toward a harbour in daylight, the player's high-backed chair in front with its emblem
-(`logoMask` from `officepx.js`). Design rules kept: the council's emblem is a ship's wheel (never the anchor, which is the
-game's logo and the « Ancre » emblem), its banners are navy with a gold compass star (no national flag), slate-blue
-stone and brass rather than the offices' velvet and chandeliers, no dark glasses or hats. With the row off, the plain
-window and the toast.
+☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, redrawn 2026-12-23)
+with the same text and buttons under it. Three films. You choose (view `hemicycle`): three curved rows of delegates chat, the old
+captain at the lectern raises a hand, everybody falls silent and stares at him; it lasts as long as the player thinks, and the
+delegates find something to do (`WAIT`: one checks his watch, one builds a house of cards, one knits a scarf that keeps growing, one
+falls asleep, a yawn goes round, a beard grows). They vote (`vote`: the cards' colour): two knocks of the gavel, the cards rise in a
+wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the captain turns round. Another company's measure (view
+`table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
+captain's hands while its banner unrolls. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
+and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
 | Measure | Effect | Where |
 |---|---|---|
 | Inspections dans tous les ports | worn ships inspected × `COUNCIL.inspect` (2) everywhere, and immobilised for a serious defect too, not only a 🏛 one (owner's pick 2026-12-19) | `inspectK`, `holdSerious` in `sim/incidents.js` |
-| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
+| Chasse aux trafics (id `patrouilles`, owner's pick 2026-12-09) | customs odds on parcels and dark cargo × `COUNCIL.hunt` (1.5), frozen on cargo taken once the measure is announced; and the embargo stamp is checked in every port outside embargoed countries; a customs bribe loses 15 points of chance (`BRIBE.hunt`) | `cargoCustomsK`, `sanctionRisk` in `sim/shady.js` |
 | Charte des cargaisons propres | contracts offered during the measure: useful goods +10 %, oil −10 % (`COUNCIL.charter`) | `charterK` in `makeContract` |
 
 AI seat (`aiMeasure`): Chasse aux trafics against a shadow rival (a virtuous seat as soon as a rival is blacklisted), else the
@@ -404,6 +411,11 @@ screens count it from its announcement.
   (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
   show the value for the next delivery.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
+
+- **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an
+  offer for that company; no ship at all and the call comes back once (`openAid` with `fits`, `charity.step`), then pirates settle around the
+  port ([09](09-sea-risks.md)). The aid that drives them away (`openRelief`, `charity.relief`) has no card, takes no opportunity slot, gives
+  its full virtue and counts once for « Main tendue ».
 
 ## Aftermath news
 

@@ -61,7 +61,7 @@ function drawJob(state, ctx, rng, kind) {
     if (kind === 'convoy') {
       // La zone de pirates la plus risquée de sa route, parmi celles d'aujourd'hui.
       const route = ctx.route(c.from, c.to, ctx.closedCanals(state, ship));
-      const z = piracyAlong(route, piracyNow(state)).filter((x) => x.nm >= J.minNm).sort((a, b) => b.zone.rate * b.nm - a.zone.rate * a.nm)[0];
+      const z = piracyAlong(route, piracyNow(state)).filter((x) => !x.zone.port && x.nm >= J.minNm).sort((a, b) => b.zone.rate * b.nm - a.zone.rate * a.nm)[0];
       if (!z) continue;
       special.zone = z.zone.id;
     }

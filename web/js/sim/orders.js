@@ -272,7 +272,7 @@ function lineStep(state, ctx, ship, o, call) {
     const g = o.trade.good, hold = eco.holdFor(ship.type, g);
     const unit = eco.buyPrice(state, here, g);
     const budget = company.cash - tankOf(ship) * eco.fuelPrice(state, here, ship) - 100000; // comptant, en gardant de quoi faire le plein
-    const qty = Math.floor(Math.min(o.trade.qty, shipDwt(ship), buyableStock(state, here, g), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
+    const qty = Math.floor(Math.min(o.trade.qty, shipDwt(ship), buyableStock(state, here, g, company), Math.max(0, budget) / (unit * 1.05)) / 100) * 100;
     if (hold && qty >= o.trade.qty * 0.4) {
       const loadH = eco.handlingHours(here, hold, qty, ship.type) + eco.handlingHours(other, hold, qty, ship.type);
       const trip = tripCost(state, ctx, ship, other, loadH);
@@ -327,8 +327,8 @@ function captainStep(state, ctx, ship, o, call) {
     const P = piracyNow(state), zones = trip.plan.route ? piracyAlong(trip.plan.route, P) : [];
     if (!L.pirates && zones.length) return false;
     if (zones.length && orderK(state, 'pirates') > orderK(state, 'pirates', o.seaOrder ?? ORDER.rest)) return false;
-    // Vague de piraterie ou zone réveillée depuis l'ordre : un risque jamais vu (règle 1).
-    if (zones.some((z) => (P.k[z.zone.id] || 1) > 1 || (z.zone.wake != null && (o.seaOrder ?? ORDER.rest) >= z.zone.wake))) return false;
+    // Vague de piraterie, zone réveillée depuis l'ordre ou pirates autour d'un port sans aide : un risque jamais vu (règle 1).
+    if (zones.some((z) => z.zone.port || (P.k[z.zone.id] || 1) > 1 || (z.zone.wake != null && (o.seaOrder ?? ORDER.rest) >= z.zone.wake))) return false;
     if (ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && isStrict(to)) return false; // détention possible
     if (vendettaOf(state, company, to)) return false; // déchargé, cales vides, il y sauterait
     return true;

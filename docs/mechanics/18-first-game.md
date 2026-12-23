@@ -31,17 +31,23 @@ the moments follow the company at the helm.
 | `alerts` | first delivery, or an urgent alert at once | the bell |
 | `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue score |
 | `office` | second month, a debt or a negative balance | the office |
-| `trade` | second ship, or fourth month | markets, opportunities, rivals' ranking, trading, equipment, Fleet → Earnings and resale |
-| `crew` | with `trade`, or the first crew point earned | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
+| `crew` | the first crew point earned, or fourth month | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
+| `rivals` | second ship, or fourth month | the ranking |
+| `trade` | the first delivery after `rivals`, or 30 days; the delivery after that one when it already opened `crew` | markets, trading, equipment, Fleet → Earnings and resale |
+| `opps` | an opportunity one of the ships can reach, once `trade` is open and its card read (or 30 days) | the opportunities column, only the cards within reach |
 | `world` | third month | news, ports |
 | `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
-| `victory` | `VICTORY_DAYS` (196 days: mid-July, after the June shareholders' meeting) | the choice of a victory, the medals |
+| `victory` | the « Choisir mon but » button of the first monthly letter; put off, or without letters: the second month without letters, else the third | the choice of a victory, the chosen medal, the advisor's button |
+
+`guide.at[key]` keeps the day a gate opened and how many deliveries were made (« one thing at a time »). A guided game saved before
+v0.101 has no `at`: its gates count from the day it is loaded, and `trade` already open keeps the ranking and the opportunities open.
+The guided game ends `END_DAYS` after its start (196 days: mid-July, after the June shareholders' meeting; `guideOver`).
 
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
 banners, pirates on the map. Only announcements of deals wait for their corner to open (`QUIET`, `quietNote`): tenders,
-bargain lots, auctions, yard deals, golden deals taken, emergency aid, special jobs, the order's stages; new goods, the tech show.
+bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
 The order of the seas card (owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
 first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it).
 After the choice only its medal (and a rival's that gets close) stays on the rail until the end of the first year.
@@ -52,18 +58,30 @@ One card at a time, never over a window, a film, the advisor's box or the letter
 until it is done and rings its button in gold (`.guide-target`, stable markers `data-guide="buy|accept|dest|sail|collect"`,
 `data-tab`, `data-panel`); a card that only explains has « Compris » and the next one waits `GAP` (3 game days).
 
-`navire` (first ship) → `contrat` → `temps` (▶) → `mer` → payment window → `porte` (a contract closed by trust, on its card)
-→ `ordres` (second orders) → `escale` (condition under 75 while idle) → `alertes` → monthly letter → `vertu` → `commerce` →
-`monde` → victory window → `fin`. `repartir` comes back if the last ship is lost.
+`navire` (first ship) → `remise` (the first ship's repair) → `contrat` → `temps` (▶) → `mer` → payment window → `porte` (a contract
+closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
+the choice of a goal → `vertu` → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
+`commerce` → `affaires` (opportunities) → `monde` → `fin`. `repartir` comes back if the last ship is lost.
 
 - **First ship** (`adviseShips`, `firstShips`): three used ships, the cheapest once repaired first, waiting in the home port,
-  insurable, no survey due; « Voir les N navires à vendre » opens the full broker.
+  insurable, no survey due; « Voir les N navires à vendre » opens the full broker. The reason of the advice sits under its ribbon
+  (`.adv-why`), never among the three reasons, and a ship that waits in another port says so on its card.
+- **Repairs** (`yardWork`, `repairButtons`): a repair is only advised where the yard of that port can do it, with one button
+  (« Réparer · X ») when it takes less than `REPAIR_SHARE` (60 %) of the cash, else the button opens the Chantier tab. In a port
+  whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship.js`).
 - **First two contracts** (`adviseContract`): one card carries « Le conseil de Petruța » and comes first. No embargo, no
   charity, no special job, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
-  and no known foul play (`foulPlay`), then the best profit per day.
+  and no known foul play (`foulPlay`), then the best profit per day. The map's green tag is on the same contract (`mapOffers`).
+- **Never a bad contract under the ring** (`GOOD` in `ui/guide.js`): a card that warns (embargo, late, a loss: class `wary`) is not
+  ringed. A good one out of fuel range at this speed: « Trop vite pour aller si loin », the ring on its « Ralentir à N nœuds »
+  button. None at all: « Rien de bon ici », with two ways out, approach shippers or sail empty to a port nearby.
+- **First payment on time:** in a guided game, a contract signed before the first delivery is paid without a trick
+  (`foulPlay` returns null). The shippers' odds shown on the cards do not change; from the second one on, everything applies.
 - **Payment window, everyone:** the trust gained or lost by this delivery (`payment.trust`, recorded at delivery in
   `sim/game.js`), with a sentence for the first three deliveries of a first game.
-- **Victory:** « Que voulez-vous devenir ? », five plain sentences (`pathPlain`), then the advisor's own road. Until then
+- **Victory:** « Que voulez-vous devenir ? » after the first month (`goalAdvice` in `ui/letter.js`), five plain sentences
+  (`pathPlain`), then the advisor's own road. The payment window of the first delivery and the virtue card already name the
+  victory they lead to. Until then
   only Petruța's current step and her monthly tip are said (`early` in `sim/advisors.js`), never her other moments.
 
 ## The monthly letter (everyone)
@@ -81,12 +99,13 @@ delivery, no result and no fact sends nothing.
 | trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause | points moved, × 1.5 when falling |
 | a cost | `LETTER.cost` (12 %) of the month's income or more and `LETTER.costUsual` (1.6 ×) its average; fines, damage and buyouts always | 2 to 12 |
 | goods bought and not sold yet, or an older stock sold | the change is `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least | 11 |
-| payments to collect | over 10 % of the month's income | 6 |
+| payments to collect | over `LETTER.unpaid` (10 %) of the month's income | 6 |
+| an invoice a shipper pays later (`owed`), with its date | the same share; arbitration under way does not count | 6, or 12 (first line) when the month is a loss |
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
 | tax | taken this month | 2 |
 
 `ui/letter.js` shows it at the top left with the advisor's face, the monthly tip and « Montrez-moi »; the first line's hover
-lists the accounts, « Tous les comptes » opens the office, « Le rapport du trimestre » the quarterly report in January,
+lists the accounts, « Tous les comptes » opens the office (the very first letter has « Choisir mon but » and « Plus tard » instead), « Le rapport du trimestre » the quarterly report in January,
 April, July and October. Time keeps running and it closes by itself after `SHOWN_MS` (14 s, the mouse keeps it); the first
 letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »
 turns the letters and « Where you left off » off (`state.settings.noLetter`).
@@ -99,7 +118,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 
 | Summary | Where | What it says |
 |---|---|---|
-| Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
+| Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; after a loss, the invoice still to come; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
 | Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
 | « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts |
 | A ship's year | top of its Navire tab (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
@@ -117,6 +136,14 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 - **A ship's result** counts the goods on board at the price paid. A ship taken over with a rival company waits for the next
   mark: its record started with another owner.
 - **Virtue's cause** in the quarter is the heaviest one going the same way as the change (`vWhy` in `state.trustReport`).
+
+## Owner's design notes
+
+- 2026-12-22, after the blind first-hour playtest of v0.100 (report: https://claude.ai/artifact/RRL8uDK4jb3izWm4VLZN8B), his pick « All eight,
+  plus the small ones »: the goal is chosen after the first month (it was mid-July, and the tester only understood by chance, in March, how
+  one wins); the first payment always comes on time; the second ship opens one thing at a time; the guide never rings a losing contract;
+  repairs advised only where there is a yard; trading keeps the money for the voyage ([06](06-trade-tenders-finance.md)); embargo and
+  pirates told before paying; the first-ship card says where the ship waits. None of it is balance-tested.
 
 ## Rule for tiles and summaries
 

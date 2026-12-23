@@ -10,10 +10,15 @@ a cargo loan (best of this port's merchants and the best destination's buyers) a
 (Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
 2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
 crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
-world price on hover of the price. All follow the slider; shortcuts Max in cash, Max
-with a loan, Full hold; the last quantity per ship and good is remembered for the session (`app.form.tradeQty`).
-« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after Max in cash; `refuelChip`): the fuel bought
-at departure is paid in cash too (`actions.launch`), so a hold bought at Max in cash could leave the ship unable to sail.
+world price on hover of the price, and pirates on the route (`pirateReason`, ☠, owner's pick 2026-12-22: trading only, contract
+cards say nothing). All follow the slider; shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship
+and good is remembered for the session (`app.form.tradeQty`).
+**The voyage is paid first** (owner's pick 2026-12-22): fuel, canals, crew and fixed costs until the sale are taken from the cash
+before the goods (`tripCash`). The slider starts at the most that still leaves them (`paidMax`), and so does « Max, voyage payé »
+(it replaced « Max comptant », which could leave a ship at the quay with no money for fuel). Past that, a ⛽ line says how much is missing
+(`shortCash`) and « Acheter » is no longer the main button: a warning, not a lock.
+« ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after « Max, voyage payé »; `refuelChip`): the fuel bought
+at departure is paid in cash too (`actions.launch`).
 One click fills the tank (or battery, 🔋) here in cash at this port's price (`act.buyFuel`, pump sound), then sets that
 good's slider to the most the remaining cash pays (« Plein + cale pleine » when the full hold still fits, « Plein
 d'abord · cost » when nothing is left to buy in cash, the slider then stays). The title gives the tonnes and the cost.
@@ -23,6 +28,10 @@ board (owner's pick, v0.017; it was a drop-down cut at the 8 best): every import
 with flag, 📣 / ⚖ embargo tags, a result bar (a scale, green gain or red loss from a zero line), sailing days and the
 expected result. Sort by result (default), duration or name (`DEST_SORTS`, kept for the session); after a sort change the
 chosen row is scrolled into view. The selected row is navy; picking one updates the sale line and the buyers' loan.
+Above the buttons: the cash left after the purchase and what the voyage takes before the sale, in red with a plain « Acheter » when it
+would end overdrawn; the pirates on the way to that port (`piracyLine`). A destination under embargo asks its question
+(`embargoOk`: gain, fine, odds, virtue) before the goods are paid, not at the sale; the answer is kept for that ship and port, so the
+sale does not ask again (`app.form.embargoSaid`, for the session; owner's pick 2026-12-22, rule 1).
 Prices on the player's screens (owner's pick 2026-12-02): the buy dialog, the per-good « Meilleure destination » line,
 the slider and the outlets for cargo on board price the sale at **today's** price there (`quoteSellNow` in
 `sim/trade.js`; a tender reached before its deadline counts at its fixed price), not at the price expected on arrival.
@@ -114,7 +123,8 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
 The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + special jobs of the order of the seas ([10](10-world-events.md)) + dubious lots
 + the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`), prospecting leads excluded
 (`openOpps`, `oppsFull`). When it is full, no tender, lot, dubious lot, auction or disaster appears (each roll is
-skipped), and an event's asks are cut short (only what was created is announced). It replaces "+N" and muting in the
+skipped), and an event's asks are cut short (only what was created is announced). Not counted: the order that reopens an
+activity and the aid that drives pirates from a port (`relief`, see « Follow-ups »), which have no card. It replaces "+N" and muting in the
 column (owner's call: the column is the news of the world).
 
 Flow (owner's pick 2026-12-01, "half as many, twice as long": players felt bombarded): about one new card every 9
@@ -216,6 +226,38 @@ market (`dubiousStory`: a seized cargo, a damaged warehouse, goods diverted at s
   and the sale confirmation show the risk here (`riskWords`, precise with a better crew). Caught (`sellDubious`):
   cargo seized, fine = half its market value (`sinistres`, `costStat('douane')`), trust −3, virtue −4, news.
 - A ship under standing orders with dubious cargo calls instead of choosing where to sell (`orders.js`).
+## Follow-ups: what comes after an opportunity (`sim/sequels.js`, `data/sequels.js`, owner's pick 2026-12-22)
+
+A city tender, a bargain lot or an emergency-aid call leads somewhere, whether somebody answered or not. Knobs `SEQUEL`,
+texts and stories per good `SEQUELS`, after an aid `REBUILD`; `sequelsDaily` runs right after `tradeDaily`.
+
+- **Solved by a player**: one company delivered `HONOURS.cityShare` (25 %) of the tender, bought that share of the lot, or
+  brought one aid on time. `SEQUEL.wait` (10–20 days) later the story moves on at the same port: the first entry of
+  `SEQUELS[good].next` this port trades and one of the company's ships can carry (ore → the mill sells its first steel; fuel →
+  the city buys vehicles…). After an aid the city rebuilds (`REBUILD`); after a lot the same seller comes back (`fidele`). Only
+  that company sees it for `SEQUEL.first` (14) days (`first` + `pub`; `tenderSeen`, `lotSeen`), then everybody. A served tender
+  also makes the activity grow: the port exports more of what it makes (else imports more of that good), weight ×
+  `grow.k` 1.5 up to `grow.cap` 1.2, for 2 years. A chain stops after one next chapter. Solved by a rival: the story ends there.
+- **Nobody came** (under 25 % delivered by everyone together, or no aid at all, even late): the call comes back once, `wait`
+  days later. A tender asks for half the tonnes (`share`) at the top of the premium range; an aid pays and gives virtue as before.
+  The card says what happens next (`sequelWarn`, rule 1). It comes only if that can happen at this port (below) and a player has a
+  ship that can answer. A bargain lot nobody bought has no second call.
+- **Missed again, a tender**: the activity closes (`shut`). Announced `close.notice` (30) days ahead, for 2 years: the good leaves
+  the port's imports, and what it made (`out`) its exports, if the port has others and at least two other ports sell it. Signed
+  contracts are honoured, unsigned ones disappear on the day. A relief order (25 % of the first call, top price, following the
+  world price) waits on the port's page, open to every company: delivered in full it cancels or ends the closure. If the port
+  exported steel, refined products or grain, the world feels it ([10](10-world-events.md)).
+- **Missed again, an aid**: pirates settle around the port for a year, then in the region ([09](09-sea-risks.md)).
+- **Limits** (`canClose`, `canPirate`): 3 closures and 2 pirate ports at once; never a company's home port, never two closures for
+  the same goods, never the port's last import; pirates only where the flag's registry rating is 70 or less (`pirates.rating`:
+  elsewhere the navy keeps watch).
+- **No extra cards**: one follow-up waits at a time (a solved story goes before a second call) and one is open at a time; each
+  makes the next random tender, lot or disaster skip its turn (`owed`, `yieldTurn`). One that finds no room within `give` (45) days is dropped.
+- **Same rules for rivals**: a rival's delivery counts as an answer, the closures and pirates hit everyone, and the relief
+  orders are open to them (`buysHere`). No trust or virtue is ever lost for not answering.
+- **On screen**: a grey « Suite · … » line on top of the card (`ui/opps.js`), a toast with « Le port » when a closure is announced,
+  pirates settle or either ends (`sequel`, `piratePort`), the port's page (`ui/sequels.js`), the grey line under the port's name on the map.
+
 ## Cargo loans (`FINANCE`)
 
 The cargo is the collateral. Lender = origin port traders (`source: 'origin'`) or destination buyers
@@ -322,3 +364,12 @@ Plain arbitrage barely pays at a realistic budget outside embargoed countries; t
 tenders and loans; no guaranteed price. AI estimates must use arrival prices (`quoteTradeAt`, or the best outlet is a
 port whose price is momentarily high); the player's screens show today's price and only Vieux briscards rank 3 feels
 the trend (owner's pick 2026-12-02).
+
+**Follow-ups** (owner's words, 2026-12-22): « need to do follow up opportunities if the opportunity is resolved or not »; then, on
+a first proposal made of cards only: « This is a good thing, but this could be cool if it had more repercussions on the map,
+triggering wider events. No aid could lead piracy to developp around the port not aided. Some ports could actually stop some
+activities long term due to no answer. » Pick « B » the same day: the port first, then the world (region's pirates, world events).
+Agreed with it: called twice before anything happens, closure announced 30 days ahead, a way back on the port's page, never a
+home port, same rules for rivals, no trust or virtue lost. Not balance-tested. On eight computer-only games of 12 years, 48 %
+of tenders had nothing delivered and 88 % of aid calls no ship, so a year may bring about 5 second calls, 1 to 2 pirate ports and
+about 1 closure (estimate on paper, not a run).

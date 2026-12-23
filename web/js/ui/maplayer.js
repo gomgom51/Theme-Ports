@@ -6,6 +6,16 @@ const KEPT = {
   settle: 150, // millisecondes sans changer de zoom avant de repeindre
 };
 
+// Le zoom est-il posé (k : pixels de l'écran par degré) ? Sinon, un dessin gardé s'étire en attendant.
+export function zoomRests(map, k) {
+  const now = performance.now(), zoom = map.keptZoom;
+  if (zoom?.k !== k) {
+    clearTimeout(zoom?.timer);
+    map.keptZoom = { k, at: zoom ? now : -Infinity, timer: setTimeout(() => { map.dirty = true; }, KEPT.settle + 10) };
+  }
+  return now - map.keptZoom.at >= KEPT.settle;
+}
+
 // name : le calque ; key : ce qui le rend périmé (comparé valeur par valeur) ; P : côté d'un pixel de la carte (cartes en
 // pixels) ; top, bottom : la bande du monde qu'il couvre, en pixels de l'écran sous l'équateur. paint(c, { k, x, y, w, h }) le peint : w × h
 // pixels de l'écran, son coin à (x, y) pixels du point (0°, 0°), à k pixels par degré. Renvoie { c, x, y, w, h } à poser
@@ -15,11 +25,7 @@ export function keptLayer(map, g, name, key, { P = 1, top = -Infinity, bottom = 
   const X0 = Math.round((dpr * map.w) / 2 - cx * k), Y0 = Math.round((dpr * map.h) / 2 - cy * k); // le point (0°, 0°) à l'écran
   const y0 = Math.max(-Y0, top), y1 = Math.min(H - Y0, bottom);
   if (y1 <= y0) return null;
-  const now = performance.now(), zoom = map.keptZoom, kept = (map.kept ||= {});
-  if (zoom?.k !== k) {
-    clearTimeout(zoom?.timer);
-    map.keptZoom = { k, at: zoom ? now : -Infinity, timer: setTimeout(() => { map.dirty = true; }, KEPT.settle + 10) };
-  }
+  const rest = zoomRests(map, k), kept = (map.kept ||= {});
   // Ce que le calque gardé couvre, au zoom d'aujourd'hui, à un tour du monde près.
   const place = (L) => {
     const z = k / L.k;
@@ -31,7 +37,7 @@ export function keptLayer(map, g, name, key, { P = 1, top = -Infinity, bottom = 
   };
   const old = kept[name];
   let L = old && old.key.length === key.length && old.key.every((v, i) => v === key[i]) ? old : null, at = L && place(L);
-  if (!at || (L.k !== k && now - map.keptZoom.at >= KEPT.settle)) {
+  if (!at || (L.k !== k && rest)) {
     const mx = W * KEPT.margin, my = H * KEPT.margin, snap = (v) => Math.floor(v / P) * P;
     const x = snap(-X0 - mx), y = snap(Math.max(top, -Y0 - my)), w = Math.ceil((W + 2 * mx) / P) * P, h = Math.ceil((Math.min(bottom, H - Y0 + my) - y) / P) * P;
     L = kept[name] = { key, k, x, y, w, h, c: old?.c || document.createElement('canvas') };

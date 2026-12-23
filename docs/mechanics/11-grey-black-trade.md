@@ -1,6 +1,6 @@
 # 11 · Grey and black trade, gangs, blacklist
 
-Files: `sim/shady.js` (embargo, parcels, customs), `sim/dark.js` (gangs, dark jobs, seizures,
+Files: `sim/shady.js` (embargo, parcels, customs), `sim/bribe.js` (the customs bribe), `sim/gangstars.js` (gang cities, a company's star), `sim/dark.js` (gangs, dark jobs, seizures,
 aftermath, charity), `sim/mafia.js` (stars, contacts, favours, the partnership), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
 `sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
@@ -30,7 +30,8 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   flag is not enforcing), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
   contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
-  side by side, then the virtue at stake (never said before).
+  side by side, then the virtue at stake (never said before). For goods you buy yourself, it comes before the purchase, for the
+  port aimed at ([06](06-trade-tenders-finance.md)).
 - Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
   papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
   courtroom under navy banners with the gold balance (the map's ⚖ embargo icon), the ship's file with a small red
@@ -115,7 +116,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The "Propositions discrètes" heading of the
   Contracts tab (`offersSection`) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
-  `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1)`, with
+  `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
   raises it to ≥ 0.8. The player sees `concealFactor` as a 5-step scale (`concealLevel`, steps 0.3 / 0.5 /
   0.7 / 1.0: voyant … insoupçonnable) with its sources (hull, hiding places, crew, smuggling rank) on every
@@ -127,19 +128,39 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   (« Le couteau dans le bureau » until 2026-12-20) is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
   a parcel of the pool; the fine, 3 × the pay, follows).
   - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
-    (corruption > 0.15) a human chooses: pay, or **bribe** (35 % of the fine, success = corruption
-    level; success: virtue −2, out in 12 h; failure: fine ×1.5, 1.5× days, virtue −5 more). The answer
+    (`canBribe`: corruption above `BRIBE.from` 0.15, and nobody there refused you within the year) a human chooses: pay, or
+    **bribe** (below). The answer
     is due by the end of the hold (`case.until`, shown in the window and on the alert; « Décider plus tard » closes the
     window); the days already waited count toward the hold. With no answer, `caseDue` (`game.portHour`) takes the fine
     that day and closes the case (until v0.061 the ship left free after 60 days and the fine never came; owner,
     2026-12-22: « there's a need to fix this »).
+  - **The bribe** (`sim/bribe.js`, every number in `BRIBE`; owner's pick 2026-12-23): three envelopes, odds worked out at the
+    moment you answer, always written on the envelope.
+    - Odds = the country (`corruption`, 0 to 85 %) + the order of the seas (+15 points at 0, 0 at 60, −20 at 100) − 15 points
+      during a « Chasse aux trafics » (from its announcement) + 10 points per star with that city's gang (`starAt`, in
+      the leaf module `sim/gangstars.js`), kept between 5 and 90 %.
+    - Envelope: thin 20 % of the fine, −10 points; usual 35 %; fat 65 %, +20 points. An envelope that costs more for
+      no better odds is greyed (« Rien de plus à gagner »).
+    - Accepted: virtue −2, out in 12 h. An officer knows you for `days` 365: at that port customs find your parcels and dark
+      cargo half as often (`officerK` in `detectionChance`), and the price is × 1.25 per arrangement already made. Each new
+      arrangement starts the year again; once the year is over the price starts from the beginning.
+    - Refused: fine × 1.5, days × 1.5, virtue −5 on top of the seizure's −15, and nobody there takes your money for a year:
+      a parcel found in that port is then fined at once, as in a strict port.
+    - Order of the seas above `lostAt` 75: the officers who knew you are replaced (a note says so) and none can be won. A ship
+      already sailing there keeps the halved search until it arrives (`ship.officer`, rule 1).
+    - Saved in `company.customs[port]`: `{until, n}` or `{until, no: true}`; `bribeDaily` clears what is over.
+    - On screen: the window (`openCase`, ui/shady.js) gives the odds, the reasons (exact points on hover) and what a yes and
+      a no change; the port page and the risk lines of a parcel or dark job say when an officer knows you or refused you.
+    - Expert players bribe when the best envelope costs less on average than the fine (`bestBribe`, `brains/base.js`); the
+      reputation expert never does. Rival companies have no choice window: they are fined.
+    - NOT balance-tested: the numbers are first guesses.
   - At destination → paid in cash (`discret` book), "Le passeur" counter, shadow lender quota,
     a mission for the gang of the origin port if it is a dark port (`onMission(…, 'parcel')`, Mafia stars below), possible
     aftermath news (70 % if not "nothing"). Found, a parcel from a dark port erases one mission there (`loseMission`).
   - Late → parcel thrown overboard, no pay.
 - Patrols at sea (see [09](09-sea-risks.md)). Jettison is always possible (clears a tip-off).
 - **Cash in hand, no receipt** (owner's pick 2026-12-03, `ui/parcelpay.js`, display only: the money is booked at
-  delivery as before). The "paid" scene has four handovers (owner's pick 2026-12-08, "this one comes back a lot"), drawn at random and never the same twice in a row (`PAID_VARIANTS` in `ui/scenes.js`, `nextPaid` in `main.js`): the night quay, a café terrace at noon (newspaper swap), a night alley with a scooter (no headlight beam: beams on a parcel are the customs find), a taxi at early morning (not purple dusk: that is the parcel-search palette). A delivered parcel opens, after the "paid" scene, a greasy scrap of paper instead of the
+  delivery as before). The « paid » film has five handovers (owner's picks 2026-12-08 and 2026-12-23, "one of the most recurring videos"), drawn at random and never the same twice in a row (`PAID` and `nextPaid` in `ui/scenes.js`, films in `ui/bigdark.js` and `ui/bigmeet.js`): the night quay, a café terrace, a scooter, a taxi, the hooded go-between of the bar. The offer before it has five films too (`OFFER`, `nextOffer`; `ui/bigmeet.js`, `ui/bigoffers.js`): the go-between under his street lamp, a newspaper with two holes, a frogman at the end of the fishing line, a granny's pram, a hand through the porthole; all end on the captain who looks at the parcel, then at you. A delivered parcel opens, after the "paid" scene, a greasy scrap of paper instead of the
   contract receipt: « ~~Reçu~~ Pas de reçu », a crossed-out cover story (the contents stay unknown), the agreed sum,
   a scribbled signature and a thumbprint where the seal would be. One button, « Empocher, brûler le papier »: the
   paper burns away to a match and a catching flame (`burn`, `sons/papier-brule.mp3`, the owner's « lighting a fire »,
@@ -169,14 +190,13 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
   ★2 at home), and so does an envelope not brought back. Each star changes note `gangLevel` {port, flag, from, to}
-  (a toast with scenes off; else the `gangLevel` film, `ui/gangscenes.js`, variant `IR-3` / `IR-down-3`, owner's picks
-  2026-12-10: one country look each (Iran, Venezuela, Russia for its five cities, North Korea), the hat man keeps his
-  fedora; ★2 he hands you a burner phone (close-up) and shakes your hand on the quay; ★3 he brings you to a bigger boss
-  who pours your tea or coffee himself (one big boss per country, owner's ask 2026-12-11: a white-bearded
-  merchant with amber beads in Iran, a slick moustache with a gold chain and cigar in Venezuela, a shaved head in a
-  fur-collared leather coat in Russia, a thin man in a cap and glasses in North Korea; types, never real people); ★4 the big boss gives you the seat at his right and his ring, the whole table
-  toasts; a star lost: the hat man turns his back and leaves, the star cracks; the star is drawn in fine pixels over
-  the chunky scene, canvas `res: 3`); an AI reaching ★4 makes the news.
+  (a toast with scenes off; else the `gangLevel` film, `ui/biggang.js`, variant `IR-3` / `IR-down-3`; one country look
+  each (`ui/bigabroad.js`: Iran, Venezuela, Russia for its five cities, North Korea), one boss in a fedora everywhere; ★2 he hands you a
+  phone, you both nod, and the last picture is the phone with a hat for wallpaper; ★3 he brings you to a bigger boss (types, never real
+  people) who pours your drink and nods, eyes closed (« subtle works better »); ★4 a rite per country around the gang's emblem (owner's
+  picks 2026-12-23, `ui/bigmade.js`, `ui/bigmarks.js`): Russia, the ring with a wolf's head to kiss; Iran, blood on a small ship whose
+  sail is a sabre; North Korea, the snake tattooed round your anchor; Venezuela, blood from the machete and the jaguar in the sun; a star
+  lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
   (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). War room ties:
@@ -189,8 +209,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`found`) a mission for that company alone (`resolveContacts`): at ★2 a favour; at ★3 a ★3 job (a favour 1 in 3 while one
   is still missing); at ★4 a ★4 job 1 in 3, else ★3. A job goes on the company's own board (`company.darkBoard[port]`,
   `mine: true`, « Pour vous seul »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
-  favourId}: toast or the `contacts` film (`ui/gangscenes.js`: your man walks into a shady bar, the hat man
-  rises from a dark booth, nods, and they leave together; the country from the ship's port), then the terms (`takeDialog`) or the favour window
+  favourId}: toast or the `contacts` film (`ui/bigmeet.js`: your man meets the hooded go-between, pipe and white eye, in a dark corner of a bar, then the
+  boss in a hangar; the country from the ship's port), then the terms (`takeDialog`) or the favour window
   (`favourDialog`). The ship then waits for orders (pause kind, like prospecting). The AI's shadow leaning activates
   contacts where it is not yet ★4 in that country (`aiContacts`, `aiFavour`).
 - **Favours** (★2, `FAVOURS`, `company.favours`; no infamy, no virtue, no order move, low pay, low risk):
@@ -219,7 +239,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   star there; the gang takes its share on every sale there meanwhile, but only a load worth at least `loadMin` half the
   average value of the sales it saw counts, `min`). A racket within `again` 365 days of the last one asks `more` one load
   more each time (`last`, `n`). Three ways out (rule 2), in `partnerDialog` (`ui/mafia.js`, Mafia theme), opened by the
-  note `partner` step `start` (after the film `partner`, `paintPartner` in `ui/gangscenes.js`: the fedora man takes your
+  note `partner` step `start` (after the film `partner`, `paintBigRacket` in `ui/biggang.js`: the fedora man takes your
   captain into the quay bar, rakes the whole profit to his side and slides one note back, then grins; owner's picks
   2026-12-22) and from the important notifications: run the loads (the last one raises the company one
   star with that gang, `partnerStar`, never above `starCap` ✮2; ✮1 gets its own line in `STAR_PERKS`), pay `owed` × the
@@ -257,11 +277,9 @@ card the gang's lines sit in a Mafia-colour frame, `.mafia-line`, owner's ask 20
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
   sends note `darkoffer`: the gang's pitch film plays BEFORE the choice (owner's pick: it introduces the possibility of a
   dark job and its scale against a parcel): `nextDeal` in `ui/scenes.js` draws at random, never twice in a row, the
-  black-car `deal` scene or `dealPlan` (`ui/dealplan.js`; like `dropOff`, it opens on a night medium shot,
-  `gangIntro` in `ui/scenes.js`, where the boss leads the captain to the car hood and unfolds the paper, owner's ask
-  2026-12-10; then on the car hood the boss draws the real ship's stowage plan,
-  crosses out a small parcel and hatches the whole hold in red; nothing is loaded; owner's pick 2026-12-09, « variety,
-  like the parcel payments »; the big job's offer draws the same way), then
+  `deal` film (the captain shows the size of a parcel, the boss shakes his head, eyes closed: much bigger) or `dealPlan` (the boss draws the
+  real ship's stowage plan, crosses out a small parcel and hatches the whole hold in red), both in `ui/bigshade.js` (owner's pick
+  2026-12-09, « variety, like the parcel payments »; the big job's offer draws the same way), then
   the gang's board in a window (`darkOfferDialog` in `ui/dark.js`: `boardCard` with every job, the unfit ones greyed
   with their reason). Prendre… opens the job's terms (`takeDialog`, no film). « Pas maintenant »: the jobs wait in the Contracts tab of a ship
   docked there (`boardCard`: « Le tableau de {gang} », Prendre…), holds empty: unload a contract, then take the job. A discreet parcel takes no hold space and rides along, in either
@@ -298,7 +316,7 @@ game's own pay and customs figures).
 | vip (« Passager de marque », 🎩) | 4 | any ship, holds empty | 10–16 M$ + … | +10 | djibouti, karachi, colon, lagos, mombasa, chittagong |
 | sanction (`SANCTION`) | 4 crude, LNG (`SANCTION.lv`); 3 others | a hold for the port's export (tankers, gas carriers, bulk) | `SANCTION.payK` 2 × what an ordinary shipper would pay that ship for that voyage (`sanctionFreight`: the contract formula without its random part, embargo premium included) | +`SANCTION.infamy` 8 | an importer outside the enforcing and embargoed countries |
 
-The three newest kinds have their own delivery and aftermath films (`ui/darkfilms.js`, described under **Films** below).
+The three newest kinds have their own delivery and aftermath films (`ui/bigdark.js`, `ui/bignews.js`, described under **Films** below).
 
 - **Accept** (`acceptDark`): whole hold taken (`ship.dark`, `kind` and `good` for sanctioned cargo), `crossed = true`,
   infamy added at once: into the **secret file** (`company.secretInfamy`, no effect on the caps) while the company has
@@ -349,7 +367,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/darkfilm
     fee there. At arrival `darkDrop` (called from `arrive` in `sim/game.js` before any docking) pays (the drug delivery
     film, `darkPaid`), lets a late job lapse (`darkLate`) or, caught, hands over to `darkCaught`: the ship is impounded
     at that port as for any find, and `seized.land` makes it sail on to the open port once the bail is paid
-    (`resolveSeized`). A short « stay off the port » film before the terms (`dropOff`, `paintDropOff` in `ui/dealplan.js`: on
+    (`resolveSeized`). A short « stay off the port » film before the terms (`dropOff`, `paintBigDropOff` in `ui/bigshade.js`: on
     the car hood the boss circles the port on a sea chart and crosses it out, a coast guard boat patrols inside, his
     finger pushes your ship to the edge, a white go-fast takes the cargo, the ship sails on to an open port). The AI goes through the same `jobFor`, and its 22 % customs ceiling makes it rarely take
     a drop.
@@ -372,29 +390,13 @@ toast never says it was their cargo (owner's call 2026-12-07: "the player knows"
 no link to the delivery either (owner's call: the player makes the connection).
 **Films** (owner's ask 2026-12-07: "it's not just a package"; drawn to avoid the customs and pirate sets): a delivered
 dark job plays `darkpaid` with `variant = darkKind` (on the `paid` note) instead of the parcel swap `paid`, then the
-envelope as before; titles `DARK_TITLES` in `main.js`. Weapons: a tropical night jetty, the ship's derrick lowers long
-crates, militiamen load two tarped pickups; close-up of the tarp lifted on the stencilled crates and a sack of bundles.
-Drugs (reworked, owner's call 2026-12-07: "the others are not that good"): a drop at sea by night, the crew throws black
-bales with green beacons over the stern and a white go-fast (three outboards, tall rooster-tail spray) picks them up in
-the wake; close-up of a gaff hooking a bale; it races off toward the lights of the coast. Clandestine passengers (sober): before dawn they walk down
-the gangway and through a cut in the fence to a minibus; close-up, the last one turns back. A dark job's aftermath news
-plays `darknews` (`variant = { key, office }`, owner's pick 2026-12-08): the evening news on a TV in the player's own
-pixel office (`officeOf` in `main.js`: the level reached, the lavish room if blacklisted), lights off, armchair seen from
-behind; the camera goes into the screen (live banner, no ticker) and back out. The reports: the player's olive pickups,
-now armed, drive through a town, then a cut to the ruined street the next morning with one pickup burnt out and the
-stencilled crates empty in the rubble (weapons, owner's pick 2026-12-08 "both, one after the other"), police cars and an ambulance outside a club behind blue-and-white tape (drugs), survivors
-on a quay wrapped in crumpled silver-gold foil blankets, rescuers handing water, no bodies (passengers, owner's pick
-"sober film"). The three ★3 kinds of the Mafia's stars (2026-12-11, `ui/darkfilms.js`, no brand on any bag, watch or pack: plain bags, never a repeated pattern; no night quay, no lamp over a crate):
-counterfeits, a hazy afternoon at a big port under towers, dockers carry cartons down the gangway into a white van, close-up of a
-night-market stall where a bag is hung on the rail and a buyer lays notes by the gold watches, then the neon market
-street; news, a yellow road roller crushes a carpet of fake bags and watches in a customs yard. Cigarettes, a hot dusty
-quay where the derrick lands a shrink-wrapped pallet and motorbikes leave stacked sky-high, close-up of a cutter opening
-the carton on unbranded packs (navy band) and a cigarette lit, then a street of tray sellers by the shuttered official kiosk; news, a
-pyre of seized cartons in a yard. Toxic waste (tanker or bulk ship), a hose from the deck to three rusty tanker trucks
-painted with a petroleum drop (the fake papers) at a rusty jetty under a smoggy dusk, close-up of the sludge poured into a dump pit while the
-driver backs away, then dawn on the dump by the shacks, oozing blue drums, a yellow-green haze, a woman with a jar who
-stops, hand to her mouth; news, two hazmat suits among the drums behind yellow-and-black tape, residents with cloth over
-their faces. Sober: nobody falls. Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
+envelope as before; titles `DARK_TITLES` in `main.js`. Deliveries (`ui/bigdark.js`), redrawn in big
+picture for v0.101: weapons, drugs and passengers stay sober (a derrick and long crates; bales at sea by night; a line of people before
+dawn, no joke); the three ★3 kinds may be lighter: counterfeits (three buyers show off, the third a pair of expensive sneakers; no real
+brand), cigarettes (the captain lights a docker's cigarette, then the crew under the no-smoking sign, then the whole port, the
+lighthouse too), toxic waste. A dark job's aftermath news plays `darknews` (`variant = { key, office }`, owner's pick 2026-12-08,
+`ui/bignews.js`): the evening news on a TV in the player's own pixel office (`officeOf` in `main.js`: the level reached, the lavish room
+if blacklisted); the camera goes into the screen, shows one report per kind, and back out, where the captain has seen it. Never a body. Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
 "Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).
 
@@ -525,6 +527,8 @@ above say how the code does it). Keep them up to date with the code like the res
   the list, « Ennemi public numéro un », owner's pick 2026-12-20: « make it 40% and this perk will raise it to 60% »; 10 % at ✮1 to 7 % at ✮4 since 2026-12-19, +15 points before), but shady ports'
   shippers ignore reputation (the shadow network) — without it a blacklisted company starves. Warned at 60, and before
   any dark job that would cross the line (including the +10 if customs find the cargo).
+- Customs bribe (2026-12-23): « The bribe is a very one shot option, that doesnt take into account the environement, does
+  it? » → picked « Yes, with an officer who remembers »: place, moment, size of the envelope, and a year of memory either way.
 - Dark jobs (owner's choice: "insane advantage, but tarnish forever"): very high pay is
   balanced by permanent infamy (reputation cap → fewer premium contracts, dearer credit),
   which strikes when you are found out (owner's call 2026-11-29): until then it fills a secret file with no effect,

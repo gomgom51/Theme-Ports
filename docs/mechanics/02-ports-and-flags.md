@@ -135,7 +135,8 @@ F frigo, H lourd (heavy lift). Deep terminals in brackets.
 
 Owner's pick 2026-12-11 (« Grands travaux »): the table above is each port at the start of a game. A game draws about
 `WORKS.count` (10) of the 25 `PROJECTS`, one per port, each based on a real plan for the next ten years. Growth only,
-never a closure (rule 1).
+never a closure (rule 1). An activity does close, announced a month ahead, when its city's order goes unanswered twice
+([06](06-trade-tenders-finance.md) « Follow-ups »).
 
 - **Draw** (`drawWorks`, own RNG `seed ^ 0x6a7c3d`, so the game's random stream is unchanged until an opening): opening
   between `WORKS.lead` (548 days) after the start and the end of `WORKS.last` (2036), or the end of a timed game minus
@@ -152,15 +153,16 @@ never a closure (rule 1).
   the port's name on the map carries a magenta status line, « Grands travaux » with a crane on hover (`portmarks.js`,
   owner's pick 2026-12-11), so the port is always named.
 - **Opening**: news and a `works` note for the player (`n.works` = `{ id, port, kind, good, hold }`). `main.js` plays the
-  scene `portWorks` (`ui/portworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
+  scene `portWorks` (`ui/bigworks.js`, three shots: the works, a close-up, the first ship or lot, world ships only): `deep`
   a dredger and the first giant saluted by a fireboat, `size` new gantries arriving on a heavy-lift ship, `terminal` by its
   hold (`vehicules`: ribbon cut and trucks, or cars when the good is `vehicules`, up the car carrier's ramp; `gnl`: the
   tanks' last dome, the first LNG carrier; `divers`: a mine truck lifted on board), `trade` by its good (`minerai`: the
   Arctic ore train, `machines`: a new factory, `brut`: the offshore field and its first shuttle tanker). « Le port » opens
   the port page; scenes off, or « Événements du monde » set to « nouvelle » (☰ → Scènes): a toast. The port changes for everyone.
 - **How the data changes**: `PORTS` is shared by every game of a tab (and of the tests). `syncWorks(state)` puts the
-  touched ports back to their base values, then applies the game's opened projects (draft and size never go down,
-  terminals and `exp` / `imp` weights are added) and clears the caches built from ports (`clearPortCaches` in
+  ports back to their base values, then applies the game's opened projects (draft and size never go down,
+  terminals and `exp` / `imp` weights are added), the activities that grew and those that closed (`state.sequels`: the weight
+  goes up, or the good leaves `imp` / `exp`), and clears the caches built from ports (`clearPortCaches` in
   `economy.js`: reference ships, giant ports). It runs at `newGame` (before the market), at every `tick` (like
   `setLifted`), after `migrate` and on each opening. Signed contracts and ships on the way are unaffected.
 

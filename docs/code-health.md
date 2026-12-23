@@ -38,11 +38,11 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
-| A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |
-| A ship in an event scene (real model, to scale, chunky); someone else's ship in a film (neutral hull, no name) | `sceneShip`, `sceneShipOf`; `worldShip`, `WORLD_HULL` | `ui/sceneship.js` |
-| Light in an event film: a lamp, a hull on the water, a sea of its own | `lamp(g, x, y, r, c, k)`, `floats(g, x0, x1, wl, h)`, `trace.seas` (the shared `sea`, `cone`, `flame`, `disc`, `skiff`, `patrolBoat` and `sceneShip().draw` already note themselves); exceptions in `FILM_LOOK`; never a glow or a reflection painted by hand | `ui/pixel.js`; `ui/filmlight.js` |
+| A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
+| A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
+| A ship in a film (real model, fine drawing, hull cut at the waterline); a ship on the chronicle's small pictures | `vessel` + `sail` (its look from `sceneShipOf`); `sceneShip` | `ui/bigfilm.js`, `ui/sceneship.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
-| A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the scene has `res: 3, crisp: true` | `ui/bigfilm.js` |
+| A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player, Augustin, the banker, sailors, pirates, camera moves: `captain`, `augustin`, `pullBack`, `cut`…; never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcast.js` |
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
 | A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
@@ -54,6 +54,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
 | A ship's defects: condition from the logbook, effects (fuel, knots, handling, incident odds, virtue), defects that immobilise, what a yard fixes and its quote, the defects to reach N % | `syncCondition`, `defectName`, `defectBurn`, `lostKnots`, `defectSpeed`, `handlingK`, `defectOdds`, `holdingDefects`, `fixHow`, `yardNeeded`, `yardSpecialty`, `quoteJobs`, `idsToReach`, `defectsOf` (a seeded logbook for a listing or an estimate), `imageDefects` (the defects that cost virtue at each call in an image port, which three leader brains repair first) | `sim/defects.js` |
 | A repair quote at a port (logbook jobs, warranty) and the logbook shown to the player | `eco.repairCost(state, ship, port, target, ids)`; `logbookEl`, `openLogbook`, `listingLogbook`, `listingLine` | `sim/economy.js`; `ui/logbook.js` |
+| Fuel to buy for a voyage and its price here; the fastest speed that reaches a port (`paid`: with fuel the cash can pay); the slowest of the slider | `fuelToBuy(ship, need)`, `fuelBill(state, ship, need)`; `topSpeed(state, ctx, ship, to, speed, paid)`; `speedMin(type)` | `sim/actions.js` |
 | The fuel pump (a window, from the fuel tile of the ship header) | `openPump` | `ui/pump.js` |
 | Selling a ship to the broker (sum, confirmation, last-ship warning, why not) | `sellButton(app, ship)`, `canSell(ship)` | `ui/sellship.js` |
 | A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
@@ -153,6 +154,9 @@ for this file". If the helper is not in the table yet, add a row.
     phone-only or touch-only paths.
 14. **Docs in the same PR.** This is the owner's rule (PR template). A new shared helper gets a row in the table
     above.
+15. ✓ **Dark mode changes colours, nothing else.** `darken()` (`ui/darkmode.js`) rewrites `css/style.css` for the night; each
+    rule must come out with every one of its properties, whole. A formula cut in two (`min(…, calc(… var(…)))`) shrank the
+    panels in dark mode and sent their resize handle to the far left of the screen (v0.100). The check compares both sheets.
 
 ## Before opening a PR
 

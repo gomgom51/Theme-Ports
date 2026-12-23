@@ -10,7 +10,7 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
-import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare } from '../sim/pact.js';
+import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn } from '../sim/pact.js';
 import { provisionLine, trackText, trackTag } from './pact.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
 import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
@@ -21,6 +21,7 @@ import { h, money, pct, pctOf, oddsText, date, dec, numMax1 } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
+import { canBribe } from '../sim/bribe.js';
 import { etaOf } from './panel-ship.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
@@ -47,6 +48,7 @@ import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
 import { taxDue, taxDay, taxDateText, TAX } from '../sim/home.js';
 import { worksAt, projectOf, worksEffects } from '../sim/works.js';
+import { pirateAlerts } from './sequels.js';
 
 const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
@@ -130,6 +132,8 @@ export function computeAlerts(state, ctx, companyId) {
     if (mine) add('watch', '⚠', portStormText(state, port), { panel: 'port', id: port }, [r.phase === 'fermé' ? `${PORTS[port].name} fermé` : `${PORTS[port].name} fermera`, r.phase === 'fermé' ? `ouragan · jusqu'au ${date(r.until, true)}` : `ouragan · du ${date(r.from, true)} au ${date(r.until, true)}`]);
   }
 
+  pirateAlerts(state, companyId, add); // pirates autour d'un port que personne n'a aidé (ui/sequels.js)
+
   // Côtes fragiles fermées à vos pétroliers sans coque renforcée après votre marée noire (règle n° 1).
   if (shipsOf(state, companyId).some(hullBanShip)) {
     for (const port of Object.keys(company.hullBans)) {
@@ -169,16 +173,23 @@ export function computeAlerts(state, ctx, companyId) {
     const m = dateOf(state.t).getUTCMonth();
     const v = m >= PACT.provide && m < PACT.month ? provision(state, company) : null;
     if (v && (v.kind === 'dividend' || v.save)) {
-      add(v.cash < v.pay ? 'urgent' : 'watch', '💼', provisionLine(v), { panel: 'office', tab: 'actionnaires' },
+      // Rompue, elle coûterait aussi un navire (sim/pact.js saleWarn) : dit avec ce qu'il faut prévoir.
+      const sale = v.grade === 'broken' ? saleWarn(state, company) : '';
+      add(v.cash < v.pay ? 'urgent' : 'watch', '💼', sale ? `${provisionLine(v)} ${sale}` : provisionLine(v), { panel: 'office', tab: 'actionnaires' },
         ['Réunion de fin juin', v.kind === 'dividend' ? `gardez ${money(v.pay)}` : `prévoir ${money(v.pay)}`]);
     } else {
       // Toute l'année, la promesse et ce qu'il reste à faire (choix du propriétaire 2026-12-21) : une information tant
       // qu'elle est en bonne voie, à surveiller si elle s.annonce à la limite, urgente en retard dans le dernier trimestre.
       const t = track(state, company), [now, todo] = trackText(t);
       add(t.tone === 'kept' ? 'info' : t.tone === 'short' || t.elapsed < 0.75 ? 'watch' : 'urgent', '💼',
-        `Promesse aux actionnaires (${KIND_NAMES[P.kind]}), ${trackTag(t)} : ${now}, ${todo}.${t.tone === 'kept' ? '' : ` ${missText(company)}`}`,
+        `Promesse aux actionnaires (${KIND_NAMES[P.kind]}), ${trackTag(t)} : ${now}, ${todo}.${t.tone === 'kept' ? '' : ` ${missText(state, company)}`}`,
         { panel: 'office', tab: 'actionnaires' }, ['Promesse aux actionnaires', `${trackTag(t)} · ${now}`]);
     }
+  }
+  // Le navire que le conseil a mis en vente après une promesse rompue (sim/pact.js boardSales) : jusqu'à son départ.
+  if (P?.sale) {
+    add('watch', '💼', `Promesse rompue : le conseil vend le ${P.sale.name} et garde le prix. Il part dès qu'il est au port, cales vides, et ne prend plus rien d'ici là.`,
+      { panel: 'office', tab: 'actionnaires' }, ['Pacte des actionnaires', `le conseil vend le ${P.sale.name}`]);
   }
   const over = P ? shipsOf(state, companyId).length - pactRoom(company) : 0;
   if (over > 0) {
@@ -207,7 +218,8 @@ export function computeAlerts(state, ctx, companyId) {
   for (const c of state.cases || []) {
     if (c.company !== companyId) continue;
     const s = state.ships.find((x) => x.id === c.shipId);
-    add('urgent', '🤫', `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
+    add('urgent', '🤫', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
+      : `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} et n'attend que l'amende. Sans réponse le ${date(c.until, true)}, elle est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
   }
   for (const s of shipsOf(state, companyId)) {
     if (!s.seized) continue;
@@ -259,7 +271,7 @@ export function computeAlerts(state, ctx, companyId) {
         add('watch', '🔧', `Le ${ship.name} : « ${defectName(soon[0])} » devient grave dans ${left} j si elle n'est pas réparée.`, go, [ship.name, `avarie grave dans ${left} j`]);
       }
       const knots = lostKnots(ship);
-      if (knots >= 1) add('watch', '⏳', `Le ${ship.name} perd ${numMax1(knots)} nœuds (avaries des machines) : ses voyages sont plus longs.`, go, [ship.name, `−${numMax1(knots)} nœuds`]);
+      if (knots >= 1) add('watch', '⏳', `Le ${ship.name} perd ${numMax1(knots)} nœuds (avaries des machines) : ses voyages sont plus longs.`, ship.status === 'port' ? { ship: ship.id, tab: 'chantier' } : go, [ship.name, `lent de ${numMax1(knots)} nœuds : moteurs usés`]);
     }
     if (ship.status === 'sea' && ship.voyage) {
       const v = ship.voyage;

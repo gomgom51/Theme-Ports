@@ -50,6 +50,7 @@ import { isStrict, listingRisk } from './risk.js';
 import { alertsPanel } from './alerts.js';
 import { portShadyInfo, embargoStamp } from './shady.js';
 import { portPlaque } from './portplaque.js';
+import { portSequels } from './sequels.js';
 import { livingHarbour } from './living.js';
 import { informantSection, partnerInfo } from './plots.js';
 import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
@@ -216,7 +217,8 @@ export function portPanel(app, id) {
     stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
-  body.append(...portShadyInfo(id, state));
+  body.append(...portSequels(app, id)); // activité fermée, pirates autour du port, ville qui a grandi (ui/sequels.js)
+  body.append(...portShadyInfo(id, state, state.companies[app.ui.activeCompany]));
   const intel = informantSection(app, id);
   if (intel) body.append(intel);
   const ban = app.company()?.bans?.[P.flag];
@@ -402,7 +404,7 @@ function firstShips(app, list, { pick, three }) {
     brokerDesk(brokerLine(state, 'greet', { n: 0, port: '', company: company.name }), []),
     h('div.list.first-ships', three.map((l) => {
       const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, opts: [] };
-      const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), insured = listingRisk(state, look).insured;
+      const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), danger = listingRisk(state, look);
       const away = l.port !== startPort(company.homePort);
       const see = () => inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` });
       const buy = () => {
@@ -414,14 +416,16 @@ function firstShips(app, list, { pick, three }) {
         h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: see, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
         h('div.card-main', [
           h('div.card-title', [h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` })]),
+          l.id === pick ? h('div.adv-why', away ? 'Le moins cher une fois réparé.' : 'Le moins cher une fois réparé, et il est déjà ici.') : null, // la raison du conseil (ui/firstgame.js adviseShips)
           reasonsEl([
             portShare(T) >= 0.85 ? pro('Entre dans presque tous les ports', 'Son faible tirant d\'eau lui ouvre aussi les petits ports et les canaux.') : null,
             T.crew <= 12 ? pro('Coûte peu à faire tourner', `${T.crew} marins à payer, un petit moteur.`) : null,
             T.holds.includes('divers') && T.holds.includes('vrac') ? pro('Transporte presque tout') : null,
             T.vintage ? but('Gourmand en carburant et en marins') : null,
-            away ? but(`Vous attend à ${portName(l.port)}`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
+            away ? risk('⚓', `Vous attend à ${portName(l.port)}, pas chez vous`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
             V.soon ? risk('📋', `Inspection obligatoire avant le ${date(V.fake.surveyDue, true)} : ≈ ${money(surveyEstimate(state, V.fake).cost)}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
-            insured ? null : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
+            danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
+              : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
             R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
           ].filter(Boolean), 3),
         ]),
@@ -1186,9 +1190,9 @@ export function helpPanel(app) {
         p(`Assurance (Bureau → Argent) : formule complète, coque seule ou rien ; moins de prime, moins de protection. L'assurance ne couvre le navire et sa cargaison que s'il quitte le port avec au moins 40 % d'état. Les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) retiennent les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) : amende et réparations d'office.`),
         p('Pollution : une cargaison polluante (pétrole, produits, chimie) qui se déverse lors d\'un naufrage, d\'un échouement ou d\'un abordage coûte un nettoyage, plus cher près des côtes. L\'assurance paie si le navire était en état ; sinon tout est à vos frais. Quelques ports sont sur une côte fragile (fiche du port) : une marée noire à l\'approche y coûte cher en vertu, la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur, et le pays les ferme un an au pollueur dont le navire n\'était pas en état. Le départ et le contrat le disent, avec le pire cas.'),
         p('Commerce gris : l\'Iran et le Venezuela sont sous embargo. Leurs ports paient cher ce qui leur manque, bradent leur brut, et le fret y est mieux payé, mais un navire qui y commerce est marqué un an : en Europe, en Amérique du Nord, au Japon, en Corée et en Océanie, il risque une amende (plus lourde si votre pavillon applique lui-même les sanctions).'),
-        p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant. Les cargos les cachent mieux que les pétroliers.'),
+        p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant : la chance dépend du pays, de l\'ordre des mers, de vos liens avec le gang de la ville et de l\'enveloppe, et le douanier s\'en souvient un an. Les cargos les cachent mieux que les pétroliers.'),
         p('Garde-côtes : près des côtes d\'Europe, d\'Amérique du Nord, du Japon, de Corée et d\'Océanie, et partout dans les Caraïbes, les garde-côtes contrôlent les navires suspects. Seul un colis caché à bord vous expose : filer (la vitesse et un transpondeur discret aident), puis espérer que la fouille ne trouve rien (cachettes, équipage). Ils ne se laissent pas acheter.'),
-        p('Pirates : dans les zones rouges (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse et les vigies aident), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans citadelle est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
+        p('Pirates : là où la mer noircit sous un pavillon noir (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse et les vigies aident), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans citadelle est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
         p('Votre équipage évalue les dangers : un équipage de base donne un avis général, un équipage confirmé des fourchettes, un équipage chevronné des chiffres précis voyage par voyage. Les meilleurs équipages coûtent plus cher mais provoquent moins d\'incidents. Choisissez-le à l\'escale.'),
         p('Le marché du fret suit des cycles : des années fastes, puis des années maigres où désarmer un navire (à l\'escale) coûte moins cher que de le faire travailler à perte. Aussi : grèves, fermeture du canal de Suez, sécheresse à Panama, chocs pétroliers… En vigueur : en pastilles dans la barre du haut ; le reste dans Le Perroquet bourré 📰, le journal.'),
       ]),

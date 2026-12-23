@@ -173,11 +173,20 @@ reduced motion.
   of their cash (their risk appetite), from the plan's purse. The conqueror's `pushDebt` plays « Frapper ses
   affaires » at step 3 on the rival it brings closest to a claim (owner's open AI pick 8 folded in). A legend brain
   counts a proof step as a gain (`proofGain`) and steers to an inquiry's named ports (`proofPorts`). Monthly, a
-  defence when a move hit it within the year or when it leads a path at ≥ 60 % (`aiDefence`).
+  defence when a move hit it within the year or when only the end of a victory is left (`nearWins`, `aiDefence`): the
+  press office first for respect or after a doubt, then what covers the last hit, else lawyers.
+- **Only when the move stops something** (`moveBites`, owner's go 2026-12-23): `warMove` waits for it, so the quarter and
+  the one contest per record are not spent early. A doubt from the target's fifth deed (before, its reputation is capped
+  under 100, `trustCap`) or during its hold; a contest from five record places or during the countdown; a bar when its
+  offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in a country. « Frapper
+  ses affaires » always counts.
+- **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
+  all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
-  (conqueror ×3) × the style's `attack`, at most 33 % (`AI_WAR`). Target: the rival closest to a victory at ≥ 60 % (its
-  path's move), else a conqueror's weaker prey or the richest rival (≥ 80 % of its worth) with Frapper. A virtuous company
-  only targets the blacklist (≥ 50 %), officially, never with virtue, infamy, misdeeds, stars, wear or crew; one with gang
+  (conqueror ×3) × the style's `attack`, at most 33 % (`AI_WAR`). Target: the most advanced rival among
+  those with only the end of a victory left (`nearWins`: the tests above, plus a rival already out for sole master, and
+  the blacklist with ✮4 in all four countries for the shadow fleet; its path's move), else a conqueror's weaker prey or the richest rival (≥ 80 % of its worth) with Frapper. A virtuous company
+  only targets the blacklist, officially, never with virtue, infamy, misdeeds, stars, wear or crew; one with gang
   stars plays under the table. Money first, two kinds when its cash is 8 × the price; difficulty misses apply. Monthly
   `aiDefence` with a tenth of its cash.
 
@@ -272,13 +281,11 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   now (« Vendre maintenant »: sale without vote), or ask for six months (`askReprieve`, once per bid, odds
   `clamp(0.3 + trust × 0.006 − 0.25 × previous reprieves, 0.05, 0.95)`). The first bid of a game plays the office
   scene (`hostile`: the rival's share certificate lands on the desk; ☰ → Scènes → Offre de rachat; `hostileSeen`).
-- **The verdict film** (owner's pick 2026-12-17, "these are 2 good ones and should play alternately"; `ui/votescene.js`,
-  scene `vote`, 200 × 112 chunky): for a human buyer or target, two films taken in turn (`nextVoteStyle`, the first one
-  random). « À main levée »: the offer letter opens in the target's boardroom (portraits of the founders, brass lamps,
-  the target's banner), hands rise for and arms fold against, the gavel falls; accepted, the target's banner rolls up and
-  the buyer's unrolls; refused, the letter is torn. « Boules blanches, boules noires »: shareholders arrive at the
-  target's tower at dusk, drop white or black balls in a brass urn, the tray is counted; accepted, the roof flag changes
-  and fireworks rise in the buyer's colour; refused, the lights go out in the rain. The count follows the odds and the
+- **The verdict film** (owner's pick 2026-12-17, "these are 2 good ones and should play alternately"; `ui/bigboard.js`,
+  scene `vote`): for a human buyer or target, two films taken in turn (`nextVoteStyle`, the first one random). By a show of hands: the
+  letter is read in the target's boardroom, hands rise, and a founder votes from his portrait. By balls: white or black balls. Then the
+  target's head office, seen from the quay: accepted, it changes colour from the roof down and its flag is replaced; refused, the
+  offer flies out of the window. The count follows the odds and the
   majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `main.js`).
   ☰ → Scènes → « Vote des actionnaires » (scène / notification, `pda-vote-scenes`). The credits play the balls film.
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a rival at the takeover level that may buy reaches 80 % of
@@ -311,8 +318,8 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (or the company's
-picture for a seat without a leader, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
+seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
@@ -437,7 +444,7 @@ above say how the code does it). Keep them up to date with the code like the res
   reputation up to 85 and −2.3 per point above, its public infamy on the same scale (−1 per point until 2026-12-20), buyer's reputation −10 to +10, −0.5 per point of its public infamy,
   0 to 90 %), and after a refusal no new offer to those shareholders for 3 months; AIs use the same rule. The shareholders
   meet and vote a week after the offer (owner's pick 2026-12-17, « so the player has to wait a bit »: one waiting offer per
-  buyer, it must still hold that day or it falls with its fee, a film for the human side, `ui/votescene.js`). A human
+  buyer, it must still hold that day or it falls with its fee, a film for the human side, `ui/bigboard.js`). A human
   target gets a 30-day offer with the odds frozen, can ask for six months (odds from trust) or sell at once, and is
   warned when a rival reaches 80 % of the size, then when it can buy (with its best odds). The blacklist (2026-12-09 to 2026-12-19) took a company out of the
   takeover game both ways; since 2026-12-20 it buys nobody but can be bought or broken, and is dismantled (below). A
@@ -465,6 +472,13 @@ above say how the code does it). Keep them up to date with the code like the res
   ports. i hope you mean designated ports », « L'armada: it doesn't seem like a big hurdle ». The new record « Tout
   l'avenir à bord » gets a proof. Numbers approved with « Yes, build it » (the page's numbers section, all in the tables
   above). Not measured.
+- Computer players and the War room (owner's go 2026-12-23, on a proposal of 2026-12-20: « yes you can look into it again,
+  and push your adjusted adjustment »). He had doubted the 60 % that drew their moves (« are you confident that the % rating
+  is actually accurate enough? »), so what the target holds decides, not its %. Read on the eight leaders' games of
+  2026-12-22 (`run-bundle-33b972a`): 109 of 415 moves were stopped by a defence, 95 of 144 doubts met no countdown (79 of
+  them before the fifth deed), 12 of 20 contests hit a company with fewer than five records. Bars do not beat lawyers: 16
+  of 20 buyout offers were refused and sole master won none. Dropped from the proposal: sparing a respect leader's
+  shippers' loyalty and crews (respect already takes every first win). Not measured with the rules in.
 - The War room's own room (owner's asks 2026-12-21): « QG strategique should get a bit more graphic love … it should be
   in the office menu, but it should animate the office image towards a specific room, where we can see the options on a
   big table. The POV should change »; the entry animation only « when getting into QG strategic from another office

@@ -54,7 +54,8 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('pda-lang', 'en'); } catch { /* stockage indisponible */ } });
+// La mer d'avant et sans écume : aucun texte n'en dépend, et l'eau vivante, sans carte graphique, prend quatre fois plus de temps au parcours.
+await page.addInitScript(() => { try { localStorage.clear(); for (const [k, v] of [['pda-lang', 'en'], ['pda-map-sea', 'small'], ['pda-map-surf', '0']]) localStorage.setItem(k, v); } catch { /* stockage indisponible */ } });
 await page.goto(`http://localhost:${server.address().port}/?dev`);
 await page.waitForFunction(() => window.__app?.handleNotes);
 await page.waitForTimeout(800);

@@ -27,11 +27,11 @@ import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
 import { addInfamy, crossesLine, closedPort } from './shadow.js';
 import { isEmbargoed } from './shady.js';
-import { VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
-import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, onHostile, onDealt, HONOURS } from './honours.js';
+import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, dominationRivals, shadowReady, shadowFrozen } from './victory.js';
+import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, recordCount, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
-import { outOfTakeovers, TAKEOVER } from './takeover.js';
+import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
 import { damage } from './defects.js';
 import { pointsEarned, dropStep } from './crew.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
@@ -643,6 +643,30 @@ export function buyDefence(state, cid, id) {
   return { ok: true, price, until: c.defences[id] };
 }
 
+// ---------- Quand un coup arrête-t-il quelque chose ? ----------
+// Choix du propriétaire 2026-12-23 : jouer un coup quand il arrête vraiment quelque chose, d'après ce que la cible tient
+// (ses hauts faits, ses records, ses étoiles, ses offres), pas d'après son %. Sur les huit parties du 2026-12-22
+// (run-bundle-33b972a), 95 doutes sur 144 tombaient sans compte à rebours en face.
+//  - Semer le doute : dès son cinquième haut fait (VICTORY.repDeeds). Avant, sa réputation plafonne sous 100 (core.js trustCap).
+//  - Contester un record : dès cinq places de record (VICTORY.legendRecords) ; un record ne se conteste qu'une fois.
+//  - Barrer ses rachats : son offre attend le vote, ou elle peut en faire une aujourd'hui.
+//  - Faire tomber un contact : elle est de la famille (✮4) dans un pays.
+//  - Frapper ses affaires : toujours.
+export function moveBites(state, tg, move) {
+  if (move === 'doute') return !!tg.repHold || deedCount(tg) >= VICTORY.repDeeds;
+  if (move === 'contester') return !!tg.legendHold || recordCount(state, tg.id) >= VICTORY.legendRecords;
+  if (move === 'barrer') return !!ownBid(state, tg.id) || state.companies.some((r) => r !== tg && canTakeover(state, tg.id, r.id).ok);
+  if (move === 'contact') return DARK_FLAGS.some((f) => starIn(tg, f) >= 4);
+  return true;
+}
+// Les victoires dont il ne reste à cette compagnie que la fin : ce qui attire les coups des compagnies sans dirigeant
+// (aiWar) et fait acheter une défense (aiDefence). Les mêmes tests, plus serrés sur deux chemins : « Seul maître à bord »
+// demande déjà un concurrent sorti, « La flotte fantôme » la liste noire et ✮4 dans les quatre pays (ou une étoile à regagner).
+export function nearWins(state, c) {
+  return VICTORY_KINDS.filter((k) => victoryOn(state, k) && (k === 'shadow' ? shadowReady(c) || (!!c.blacklisted && shadowFrozen(c))
+    : moveBites(state, c, MOVE_OF[k]) && (k !== 'domination' || dominationRivals(state, c).out > 0)));
+}
+
 // ---------- Les compagnies de l'ordinateur ----------
 // Ce que chaque chemin ne paie jamais (choix du propriétaire 2026-12-20) : la réputation ni confiance, ni vertu, ni
 // infamie ; la légende aucun record ; le seul maître ni tentative de rachat, ni place de navire ; l'ombre aucune étoile.
@@ -653,6 +677,12 @@ export const AI_PAYS = {
   domination: { route: 'official', never: ['tentative', 'place'] },
   shadow: { route: 'under', never: ['etoile'] },
 };
+// Ce qu'une compagnie sur ce chemin peut payer aujourd'hui sans gêner sa victoire (la carte du conseiller) : les sortes du
+// coup, moins celles de AI_PAYS ; pour « Le plus riche », tout sauf l'argent, qui fait son classement.
+export function sparePays(state, c, targetId, move, path) {
+  const P = AI_PAYS[path] || { route: 'official', never: ['argent'] }, price = warPrice(state, targetId);
+  return { route: P.route, kinds: MOVES[move][P.route].filter((id) => !P.never.includes(id) && !resWhy(state, c, id, price)) };
+}
 // Ce qu'un ordinateur ne paie pas sans marge : une ressource qui le mettrait en danger.
 function aiCan(state, c, id) {
   const s = standing(c);
@@ -665,11 +695,16 @@ function aiCan(state, c, id) {
   return true;
 }
 // Le coup d'un ordinateur : n sortes au plus, dans l'ordre de sa liste, la voie préférée d'abord ; null s'il ne peut pas.
+// Une défense en face : une sorte de plus pour la passer, et pas de coup qu'elle arrêterait (choix du propriétaire
+// 2026-12-23 ; 109 coups sur 415 ne faisaient rien dans run-bundle-33b972a). « Barrer ses rachats » ne paie pas la sorte de
+// plus : 16 offres de rachat sur 20 y étaient déjà refusées.
 export function aiPlan(state, cid, targetId, move, { n = 1, never = [], route = 'official', cash = true } = {}) {
   const c = state.companies[cid], tg = state.companies[targetId], price = warPrice(state, targetId);
   for (const r of [route, route === 'official' ? 'under' : 'official']) {
-    const kinds = MOVES[move][r].filter((id) => !never.includes(id) && (cash || id !== 'argent') && !resWhy(state, c, id, price) && aiCan(state, c, id)).slice(0, n);
+    const shield = shieldOf(state, tg, move, r) ? 1 : 0;
+    const kinds = MOVES[move][r].filter((id) => !never.includes(id) && (cash || id !== 'argent') && !resWhy(state, c, id, price) && aiCan(state, c, id)).slice(0, Math.min(3, n + (move === 'barrer' ? 0 : shield)));
     if (!kinds.length) continue;
+    if (kinds.length <= shield) return null;
     const picks = {};
     for (const id of kinds) { const ch = resChoices(state, c, id); if (ch?.length) picks[id] = ch[0].v; }
     const plan = { target: targetId, move, route: r, kinds, picks, partner: null, record: move === 'contester' ? contestable(state, tg)[0] : null };
@@ -690,11 +725,11 @@ export function bestPath(state, c) {
   return best;
 }
 // Les compagnies sans dirigeant (sim/game.js, une fois par mois) : un coup par trimestre au plus, avec la même chance par
-// mois que les campagnes d'avant (le style la multiplie). Contre la compagnie la plus proche d'une victoire (60 % et
-// plus) le coup de son chemin, sinon « Frapper ses affaires » (un conquérant sur sa proie, ou le plus riche). Une
+// mois que les campagnes d'avant (le style la multiplie). Contre la compagnie la plus avancée parmi celles à qui il ne
+// reste que la fin (nearWins) le coup de son chemin, sinon « Frapper ses affaires » (un conquérant sur sa proie, ou le plus riche). Une
 // compagnie vertueuse ne s'en prend qu'à la liste noire, officiellement ; celle qui a des étoiles chez les gangs passe
 // sous la table. L'argent d'abord, une sorte de plus quand elle est riche.
-export const AI_WAR = { chance: 0.06, max: 0.33, from: 0.6, rich: 8 };
+export const AI_WAR = { chance: 0.06, max: 0.33, rich: 8 };
 export function aiWar(state, rng, company) {
   if (company.bankrupt || company.cash < 2.5e6) return;
   if (state.t - (company.warLast ?? -Infinity) < WAR.aiEvery * D) return;
@@ -704,7 +739,7 @@ export function aiWar(state, rng, company) {
   const rivals = rivalsOf(state, company.id).filter((c) => !virtuous || c.blacklisted);
   if (!rivals.length) return;
   let aim = null;
-  for (const c of rivals) { const b = bestPath(state, c); if (b.f >= (virtuous ? 0.5 : AI_WAR.from) && (!aim || b.f > aim.f)) aim = { c, ...b }; }
+  for (const c of rivals) for (const kind of nearWins(state, c)) { const f = pathFrac(state, c, kind); if (!aim || f > aim.f) aim = { c, kind, f }; }
   if (!aim && bold) {
     const prey = rivals.filter((c) => (c.level ?? 0) <= (company.level ?? 0)).sort((a, b) => netWorth(state, a.id) - netWorth(state, b.id))[0];
     if (prey) aim = { c: prey, kind: null, f: 0 };
@@ -722,17 +757,18 @@ export function aiWar(state, rng, company) {
   if (virtuous && plan.route !== 'official') return;
   if (launchWar(state, rng, company.id, plan).ok) company.warLast = state.t;
 }
-// Une compagnie de l'ordinateur se défend : quand un coup l'a touchée dans l'année, ou quand elle est la plus proche d'une
-// victoire (60 % et plus), la défense qui couvre ce qui la vise (le service de presse pour la réputation).
+// Une compagnie de l'ordinateur se défend : quand un coup l'a touchée dans l'année, ou quand il ne lui reste que la fin d'une
+// victoire (nearWins). Le service de presse d'abord si c'est la réputation (ou contre un doute), puis la défense qui couvre
+// ce qui l'a touchée, sinon les avocats ; une par mois au plus.
 export function aiDefence(state, c, { room = Infinity } = {}) {
   if (c.bankrupt) return null;
   const hit = c.warHit && state.t - c.warHit.t < 365 * D ? c.warHit : null;
-  const mine = bestPath(state, c);
-  const top = mine.f >= AI_WAR.from && state.companies.every((o) => o === c || o.bankrupt || bestPath(state, o).f <= mine.f);
-  if (!hit && !top) return null;
-  const id = (hit?.move === 'doute' || (!hit && mine.kind === 'reputation')) ? 'presse' : hit?.route === 'under' ? 'surete' : 'avocats';
-  const price = defencePrice(state, c.id);
-  if (price > room || defenceCheck(state, c.id, id)) return null;
+  const near = nearWins(state, c), wants = [];
+  if (hit?.move === 'doute' || near.includes('reputation')) wants.push('presse');
+  if (hit && hit.move !== 'doute') wants.push(hit.route === 'under' ? 'surete' : 'avocats');
+  if (!hit && near.some((k) => k !== 'reputation')) wants.push('avocats');
+  const id = wants.find((d) => !defenceOn(state, c, d)), price = defencePrice(state, c.id);
+  if (!id || price > room || defenceCheck(state, c.id, id)) return null;
   const r = buyDefence(state, c.id, id);
   return r.ok ? { id, price } : null;
 }

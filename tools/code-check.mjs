@@ -14,6 +14,8 @@
 //  8. Pas de nouvelle boucle d'imports dans sim/ : celles d'aujourd'hui sont dans KNOWN_KNOTS (à défaire peu à peu,
 //     la liste ne fait que rétrécir) ; chaque module de sim/ et data/ se charge seul, en premier, sans planter (une boucle
 //     d'imports qui lit un nom au chargement donne « Cannot access … before initialization », écran noir).
+//  9. Le mode sombre ne change que des couleurs : la copie sombre de css/style.css (darken, ui/darkmode.js) garde chaque
+//     déclaration de chaque règle, entière (une formule coupée rétrécissait les panneaux et envoyait leur poignée à gauche).
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -210,6 +212,20 @@ if (!process.argv.includes('--fast')) {
   const mods = files.filter((f) => /^(sim|data)\//.test(rel(f)));
   const run = (f) => new Promise((ok) => execFile(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(f).href)})`], { timeout: 20000 }, (err, _o, e) => ok(err ? `${rel(f)}  ne se charge pas seul : ${(e.split('\n').find((l) => /Error/.test(l)) || err.message).trim().slice(0, 140)}` : null)));
   for (let i = 0; i < mods.length; i += 8) for (const p of await Promise.all(mods.slice(i, i + 8).map(run))) if (p) problems.push(p);
+}
+
+// 9. La copie sombre de la feuille de style : mêmes règles, mêmes propriétés, parenthèses refermées.
+{
+  const { darken } = await import(pathToFileURL(join(WEB, 'ui/darkmode.js')).href);
+  const css = readFileSync(join(ROOT, 'web/css/style.css'), 'utf8');
+  const rules = (t) => [...t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\s*\{[^}]*\}/g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)];
+  const props = (body) => [...body.matchAll(/(?:^|;)\s*([-\w]+)\s*:/g)].map((m) => m[1]).join(' ');
+  const day = rules(css), dark = rules(darken(css, 'http://localhost/css/style.css'));
+  if (day.length !== dark.length) problems.push(`css/style.css  mode sombre : ${day.length} règles de jour, ${dark.length} de nuit (darken, ui/darkmode.js)`);
+  else day.forEach(([, selector, body], i) => {
+    const night = dark[i][2];
+    if (props(body) !== props(night) || night.split('(').length !== night.split(')').length) problems.push(`css/style.css  mode sombre : règle abîmée par darken (ui/darkmode.js)  « ${selector.trim().slice(-80)} »`);
+  });
 }
 
 if (process.argv.includes('--cycles')) for (const k of knots) console.log(`  boucle : ${k.join(', ')}`);

@@ -48,7 +48,7 @@ AI conqueror prey choice.
 | Event | Δ trust | Where |
 |---|---|---|
 | On-time contract delivery | 0.025 × (target − trust): up toward the target, or down to it ("retour vers votre cible") | trust.onTimeTrust, from game.deliverContract |
-| Late delivery | −(2 + 10 × penalty) | game.deliverContract |
+| Late delivery | −(2 + 10 × penalty) (`lateTrust` in `sim/economy.js`, said on the contract card) | game.deliverContract |
 | Damaged cargo delivered | −8 × damage | game.deliverContract |
 | First call at a port | +0.5 × (1 − trust/110) | game.arrive |
 | City tender served | +1.5 (dégressive), × 0.4 per earlier delivery of the company to that tender | trade.deliverTender (`tenderBonusShare`) |
@@ -140,7 +140,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Rewritten papers traced (IMO number) | −10 (`PAPERS.virtue`) | shady.checkPapers |
 | Caught selling dubious goods with rewritten papers | −4 | actions.sellDubious (`DUBIOUS.virtue`) |
 | Parcel seized (customs or patrol) | −15 | shady / patrols |
-| Bribe success / failure | −2 / −5 more | shady.resolveCase |
+| Bribe success / failure | −2 / −5 more | `BRIBE.virtue`, shady.resolveCase |
 | Certificate of convenience bought (fake yard survey, embargoed port) | −3 (`SURVEY.fake.virtue`), also `onDirty` | actions.survey |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |

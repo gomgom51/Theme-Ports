@@ -89,7 +89,7 @@ export function shapes(detailed) {
 }
 // Chemin des formes qui touchent la boîte [lon0, lon1] × [y0, y1] (+ marge m, en degrés), dans le repère de la tuile :
 // x = lon × k − ox, y = −lat × k − oy, pour chaque copie du monde.
-function tilePath(items, [lon0, lon1, y0, y1, m], k, ox, oy, closed) {
+export function tilePath(items, [lon0, lon1, y0, y1, m], k, ox, oy, closed) {
   const p = new Path2D();
   for (const o of worldOffsets(lon0 - m, lon1 + m)) {
     for (const it of items) {
@@ -150,9 +150,10 @@ const COLD = {
   light: 0.02, // °C gagnés par niveau de clarté du sol (un désert clair garde moins la neige qu'une forêt sombre)
   from: 0.5, over: 3, // la neige commence sous 0,5 °C et couvre tout 3 °C plus bas
 };
-// Ce mois-ci (0 = janvier), à la latitude lat : une fonction (lon, altitude, clarté) → part du sol sous la neige, de 0 à 1.
+// month : 0 = janvier ; négatif = sans saisons, l'été des deux côtés de l'équateur (reste la neige qui ne fond jamais).
+// Ce mois-là, à la latitude lat : une fonction (lon, altitude, clarté) → part du sol sous la neige, de 0 à 1.
 export function snowRow(lat, month) {
-  const al = Math.abs(lat), season = Math.cos(((month - COLD.peak) / 12) * Math.PI * 2), winter = Math.max(0, season);
+  const al = Math.abs(lat), season = month < 0 ? (lat >= 0 ? -1 : 1) : Math.cos(((month - COLD.peak) / 12) * Math.PI * 2), winter = Math.max(0, season);
   const T0 = COLD.equator - COLD.lat2 * al * al - COLD.swing * al * season * (lat >= 0 ? 1 : -1);
   return (lon0, alt, light) => {
     const lon = ((lon0 + 540) % 360) - 180;

@@ -1,10 +1,12 @@
 // Grands travaux (data/works.js, choix du propriétaire 2026-12-11) : le tirage des projets d'une partie, leur annonce,
 // leur ouverture, et les données des ports mises au niveau de la partie en cours. PORTS (data/ports.js) est partagé par
 // toutes les parties d'un même onglet (et des tests) : syncWorks le remet à sa base, puis y ajoute les projets ouverts de
-// cette partie (comme setLifted pour les embargos levés), au début de chaque tick, à la création et au chargement.
+// cette partie (comme setLifted pour les embargos levés), les activités qui ont grandi et celles qui ont fermé
+// (state.sequels, sim/sequels.js), au début de chaque tick, à la création et au chargement.
 import { PORTS } from '../data/ports.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { PROJECTS, WORKS } from '../data/works.js';
+import { SEQUEL } from '../data/sequels.js';
 import { Rng, START_YEAR, HOURS_PER_DAY as D, formatDate } from './util.js';
 import { news, portName } from './core.js';
 import { clearPortCaches } from './economy.js';
@@ -12,11 +14,8 @@ import { numMax1 } from './format.js';
 
 const byId = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
 export const projectOf = (w) => byId[w.id];
-// Les ports touchés par un projet, tels que data/ports.js les décrit.
-const BASE = Object.fromEntries([...new Set(PROJECTS.map((p) => p.port))].map((id) => {
-  const P = PORTS[id];
-  return [id, { draft: P.draft, size: P.size, terminals: [...P.terminals], exp: { ...P.exp }, imp: { ...P.imp } }];
-}));
+// Les ports, tels que data/ports.js les décrit.
+const BASE = Object.fromEntries(Object.entries(PORTS).map(([id, P]) => [id, { draft: P.draft, size: P.size, terminals: [...P.terminals], exp: { ...P.exp }, imp: { ...P.imp } }]));
 const yearT = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 
 // Les projets d'une partie, tirés à part (la suite aléatoire de la partie ne bouge pas) : ouverture entre `from` +
@@ -47,11 +46,13 @@ export function worksEffects(proj) {
   return out;
 }
 
-// Remet les ports à leur base, puis ajoute les projets ouverts de cette partie. Rien à faire si c'est déjà le cas.
+// Remet les ports à leur base, puis ajoute les projets ouverts de cette partie, ses activités qui ont grandi, et retire
+// celles qui sont fermées (retirées, pas mises à zéro : plus rien ne les liste). Rien à faire si c'est déjà le cas.
 let synced = null, syncedKey = '';
 export function syncWorks(state) {
   const open = (state?.works || []).filter((w) => w.done && byId[w.id]);
-  const key = open.map((w) => w.id).join(',');
+  const grown = state?.sequels?.grown || [], shut = (state?.sequels?.closed || []).filter((x) => x.done);
+  const key = [open.map((w) => w.id), grown.map((x) => `${x.port}:${x.side}:${x.good}`), shut.map((x) => x.id)].join('|');
   if (synced === state && syncedKey === key) return;
   const changed = syncedKey !== key; // mêmes projets ouverts (une autre partie au même point) : mêmes ports, caches bons
   for (const [id, B] of Object.entries(BASE)) Object.assign(PORTS[id], { draft: B.draft, size: B.size, terminals: [...B.terminals], exp: { ...B.exp }, imp: { ...B.imp } });
@@ -63,6 +64,8 @@ export function syncWorks(state) {
     Object.assign(P.exp, p.exp || {});
     Object.assign(P.imp, p.imp || {});
   }
+  for (const x of grown) { const W = PORTS[x.port]?.[x.side], w = W?.[x.good]; if (w) W[x.good] = Math.max(w, Math.min(SEQUEL.grow.cap, w * SEQUEL.grow.k)); }
+  for (const x of shut) { delete PORTS[x.port].imp[x.good]; if (x.out) delete PORTS[x.port].exp[x.out]; }
   synced = state; syncedKey = key;
   if (changed) clearPortCaches();
 }

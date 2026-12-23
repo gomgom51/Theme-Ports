@@ -4,9 +4,11 @@
 import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold } from './dom.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
-  yearStats, cutShare, pactRoom, provision, buysFor, fewer,
+  yearStats, cutShare, pactRoom, provision, buysFor, fewer, saleDue, meetingShips, boardPick,
 } from '../sim/pact.js';
-import { shipsOf, assetWorth, bankShare, tradeStock } from '../sim/core.js';
+import { shipsOf, assetWorth, bankShare, tradeStock, portName } from '../sim/core.js';
+import { salePrice } from '../sim/economy.js';
+import { SHIP_TYPES } from '../data/ships.js';
 import { creditBonus } from '../sim/perks.js';
 import { dateOf } from '../sim/util.js';
 
@@ -62,6 +64,7 @@ export function pactTab(app) {
     ? `Au-delà de ${limit} navires, les actionnaires prennent une part du bénéfice de chaque mois : ${pctOf(cutShare(over))} pour ${over} de trop.`
     : `Jusqu'à ${limit} navires, rien. Au-delà, les actionnaires prennent ${pctOf(PACT.cut)} du bénéfice du mois pour le premier navire de trop, ${pctOf(cutShare(2))} pour deux, ${pctOf(cutShare(3))} pour trois.`));
   if (c.lender) box.append(h('p.hint', `💀 Le prêteur de l'ombre ignore le pacte : il prête ${pctOf(bankShare(c))} de la flotte, quelle que soit votre promesse. La limite de navires reste celle du conseil.`));
+  if (P.sale) box.append(h('p.warn-text', `💼 Promesse rompue : le conseil vend le ${P.sale.name} et garde le prix. Il part dès qu'il est au port, cales vides, et ne prend plus rien d'ici là.`));
   if (P.watch) box.append(h('p.warn-text', '⚠ Sous surveillance : deux promesses rompues de suite. Le conseil n\'offre que le palier prudent, sans navire de plus, jusqu\'à ce qu\'une promesse soit tenue.'));
   // La réunion ouverte : la grille de la réunion elle-même (l'exercice clos, le verdict appliqué), pas « fin juin » de
   // l'année suivante (meetingYear est déjà passé à la prochaine).
@@ -83,7 +86,9 @@ export function pactTab(app) {
     const L = P.last, what = `${KIND_NAMES[L.kind]}, ${TIER_NAMES[L.tier]}`;
     box.append(h('p.hint', L.paid
       ? `Exercice clos en juin ${L.year} : promesse ${GRADE_NAMES[L.grade]} (${what}), après un dédommagement de ${money(L.paid)}.`
-      : `Exercice clos en juin ${L.year} : promesse ${GRADE_NAMES[L.grade]} (${what}).`));
+      : L.sold
+        ? `Exercice clos en juin ${L.year} : promesse ${GRADE_NAMES[L.grade]} (${what}). Le conseil a vendu le ${L.sold} et gardé le prix.`
+        : `Exercice clos en juin ${L.year} : promesse ${GRADE_NAMES[L.grade]} (${what}).`));
   }
   box.append(fold('pact-rules', 'Les règles du conseil', rulesList()));
   return box;
@@ -157,7 +162,7 @@ function promiseCard(state, c) {
     P.kind === 'profit' ? stockLine(tradeStock(state, c.id), P.start.stock) : null,
     P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, jusqu'à la suivante ; à la limite, une de moins ; rompue, aucune.`) : null,
     v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
-    h('div.card-sub.muted', missText(c)),
+    h('div.card-sub.muted', missText(state, c)),
   ]);
 }
 // La marchandise que compte le bénéfice promis (sim/pact.js promiseProfit, choix du propriétaire 2026-12-21) : en cale
@@ -288,7 +293,8 @@ function rulesList() {
     h('li', `Rompue : la limite de navires revient où elle était avant le pacte, le pacte suivant donne des navires de moins à chaque palier (${PACT.brokenShips.join(', ')} selon le palier rompu) et ${num(PACT.missBank * 100)} points de moins de plafond bancaire, confiance −${PACT.brokenTrust}. Deux de suite : sous surveillance, le palier prudent seulement, sans navire de plus, jusqu'à une promesse tenue.`),
     h('li', `Dès ${PACT.holdFrom} de réputation, une promesse de respect est un niveau à atteindre et à tenir fin juin (${PACT.hold.join(', ')} selon le palier), au lieu de points à gagner.`),
     h('li', `Bénéfice ou dividende manqué : à la réunion, vous pouvez dédommager le conseil, ce qui manque fois ${numMax1(PACT.makeGood)}, et le verdict devient « à la limite ». Le respect et les honneurs ne s'achètent pas.`),
-    h('li', `Rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
+    h('li', 'Rompue avec plus de navires que la limite où elle retombe, comptés le jour de la réunion : le conseil vend un de vos navires, celui que vous désignez (sans réponse, le dernier acheté), et garde le prix. Rien n\'est rendu plus tard. Pour l\'éviter : tenir la promesse, dédommager le conseil, ou revenir à cette limite avant la réunion en vendant vous-même, et le prix est pour vous.'),
+    h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
     h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et valables jusqu'à la réunion d'après. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
     h('li', 'Lettres du conseil à six et à trois mois de la réunion, si la promesse prend du retard.'),
   ]);
@@ -297,11 +303,12 @@ function rulesList() {
 // ---------- La réunion de fin juin ----------
 let makeGoodOn = false; // le dédommagement coché, gardé quand la fenêtre se redessine
 let rewardOn = 'ships'; // ce que rapporte la promesse choisie : des navires ou des tentatives de rachat
+let saleShip = null; // le navire désigné au conseil (promesse rompue, flotte au-delà de la limite), gardé de même
 // Rend la promesse choisie ({ kind, tier, paid }), ou null si la réunion est remise à plus tard.
 export async function pactMeeting(app) {
   const { state } = app, c = app.company(), P = c.pact;
   if (!P?.open) return null;
-  makeGoodOn = false; rewardOn = 'ships'; resetSteps();
+  makeGoodOn = false; rewardOn = 'ships'; saleShip = null; resetSteps();
   const { verdict, stats, start } = P.open;
   const year = dateOf(state.t).getUTCFullYear() + (dateOf(state.t).getUTCMonth() >= PACT.month ? 0 : -1);
   return dialog({
@@ -311,20 +318,27 @@ export async function pactMeeting(app) {
       const wrap = h('div');
       const draw = () => {
         const o = outcome(c, verdict, makeGoodOn);
+        // Promesse rompue, flotte au-delà de la limite où elle retombe : le conseil vend un navire (sim/pact.js saleDue).
+        const sale = !P.sale && saleDue(o, meetingShips(state, c)) ? saleBlock(state, c, o, draw) : null;
+        const gone = sale ? shipsOf(state, c.id).find((s) => s.id === saleShip) : null;
         const pick = async (kind, tier) => {
+          // Ce que coûterait de rompre la promesse qui se signe (règle n° 1) : le navire que vendrait le conseil, avec le reste.
+          const risk = `Avec plus de ${o.base} navires le jour de cette réunion, le conseil en vendrait un et garderait le prix.`;
           const words = kind == null
             ? `Aucune promesse : votre limite reste à ${o.base} navires, la banque prête ${pctOf(PACT.floor)} de la flotte, rien n'est jugé.`
             : rewardOn === 'buys'
-              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${PACT.buys[tier]} tentative(s) de rachat à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là. Rompue, aucune tentative, et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier.`
-              : `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Elle ne se change pas avant la réunion de fin juin ${year + 1}. Rompue, votre limite revient à ${o.base} navires et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier.`;
-          if (!await confirmBox(kind == null ? 'Aucune promesse' : 'Promesse ferme', words, kind == null ? 'Ne rien promettre' : 'Promettre')) return;
+              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${PACT.buys[tier]} tentative(s) de rachat à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là. Rompue, aucune tentative, et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier. ${risk}`
+              : `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Elle ne se change pas avant la réunion de fin juin ${year + 1}. Rompue, votre limite revient à ${o.base} navires et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier. ${risk}`;
+          const now = gone ? `${words} Aujourd'hui, pour la promesse rompue, le conseil vend le ${gone.name} et garde le prix.` : words;
+          if (!await confirmBox(kind == null ? 'Aucune promesse' : 'Promesse ferme', now, kind == null ? 'Ne rien promettre' : 'Promettre')) return;
           const paid = makeGoodOn && verdict?.makeGood != null ? verdict.makeGood : 0;
-          const r = pickPact(state, c.id, { kind, tier, makeGood: makeGoodOn, reward: rewardOn });
-          if (r.ok) { app.refresh(); close({ kind, tier, paid, reward: rewardOn }); }
+          const r = pickPact(state, c.id, { kind, tier, makeGood: makeGoodOn, reward: rewardOn, ship: gone?.id ?? null });
+          if (r.ok) { app.refresh(); close({ kind, tier, paid, reward: rewardOn, sold: r.sold?.name ?? null }); }
         };
         wrap.replaceChildren(...[ // sans les absents (replaceChildren écrirait « null » à l'écran)
           h('p', 'Le conseil prend place. Il est là pour gagner de l\'argent, pas pour entendre des excuses.'),
           verdict ? verdictBlock(c, verdict, o) : h('p', P.stage === 'legacy' ? `Votre premier pacte part de votre flotte d'aujourd'hui : ${o.base} navires.` : `Premier pacte. Il part de votre charte : ${o.base} navires.`),
+          sale,
           o.watch ? h('p.warn-text', '⚠ Sous surveillance : le palier prudent seulement, sans navire de plus, jusqu\'à une promesse tenue.') : null,
           grantLine(verdict, o, year),
           h('h3', 'Votre promesse pour l\'exercice qui s\'ouvre'),
@@ -344,6 +358,23 @@ export async function pactMeeting(app) {
       return wrap;
     },
   });
+}
+// Le navire que vend le conseil (sim/pact.js saleDue ; choix du propriétaire 2026-12-23, un seul navire, désigné par le
+// joueur) : une promesse rompue, pas dédommagée, avec une flotte au-delà de la limite où elle retombe. Les navires du
+// moins cher au plus cher, au prix qu'en tirerait une vente aujourd'hui ; coché d'avance, celui que le conseil prendrait
+// sans réponse (le dernier acheté). Cocher le dédommagement fait disparaître le bloc : le verdict n'est plus « rompue ».
+function saleBlock(state, c, o, redraw) {
+  const ships = shipsOf(state, c.id).map((s) => ({ s, price: salePrice(state, s) })).sort((a, b) => a.price - b.price);
+  if (!ships.some((x) => x.s.id === saleShip)) saleShip = boardPick(state, c)?.id ?? null;
+  const where = (s) => (s.status === 'sea' ? `en mer vers ${portName(s.voyage?.to)}` : s.status === 'laidup' ? `désarmé à ${portName(s.port)}` : `à ${portName(s.port)}`);
+  return h('div.card.pact-sale', [h('div.card-main', [
+    h('div.card-title.neg', 'Le conseil vend un de vos navires et garde le prix'),
+    h('div.card-sub', `Promesse rompue avec ${meetingShips(state, c)} navires pour une limite revenue à ${o.base}. Rien ne vous sera rendu, et les navires encore au-delà de la limite paient la part des actionnaires. Désignez le navire : il part dès qu'il est au port, cales vides, et ne prend plus rien d'ici là.`),
+    h('div.pact-sale-list', ships.map(({ s, price }) => h('button.chip', {
+      class: s.id === saleShip ? 'active' : '', title: `${SHIP_TYPES[s.type].name}, ${where(s)}`,
+      onclick: () => { saleShip = s.id; redraw(); },
+    }, `${s.name} · ${money(price)}`))),
+  ])]);
 }
 // Les tentatives de rachat qu'accorde le verdict d'une promesse « rachats » (sim/pact.js buysFor), avant de choisir.
 function grantLine(v, o, year) {
@@ -399,7 +430,7 @@ export function pactAfter(c, after) {
   return k > 0 ? h('span.warn-text', ` 💼 Pacte : ${pactRoom(c)} navires ; ${k} de plus, les actionnaires prendraient ${pctOf(cutShare(k))} du bénéfice du mois.`) : null;
 }
 
-// ---------- Les films du pacte (ui/pactscene.js, scène « pact », fil des scènes) ----------
+// ---------- Les films du pacte (ui/bigboard.js, scène « pact », fil des scènes) ----------
 // La feuille des limites : ships navires dessinés (8 au plus), dont les more derniers gagnés par la promesse (pleins
 // quand elle est tenue, barrés quand elle est rompue). sheet : { ships, more } d'avant la réunion, pour les films du
 // verdict et du dédommagement ; sinon, la limite d'aujourd'hui.
@@ -416,16 +447,17 @@ export function verdictFilm(c) {
   return { sheet, opts: pactFilm(c, o.grade, { sheet, text: `Promesse ${GRADE_NAMES[o.grade]} (${KIND_NAMES[v.kind]}, ${TIER_NAMES[v.tier]}) : ${got}. ${VERDICT_SAY[o.grade]}` }) };
 }
 // Après le choix : le chèque (s'il y en a un), puis le tampon sur la carte du pacte.
-export function pickFilms(c, { kind, tier, paid }, sheet) {
+export function pickFilms(c, { kind, tier, paid, sold = null }, sheet) {
   const out = [];
+  const signed = (text) => (sold ? `${text} Le conseil vend le ${sold} dès qu'il est libre, et garde le prix.` : text);
   if (paid) out.push(pactFilm(c, 'makegood', { sheet, text: `Dédommagement versé : ${money(paid)}. La présidente prend le chèque sans un mot : le verdict devient « à la limite ».` }));
   out.push(pactFilm(c, 'pick', {
     pick: kind == null ? null : { row: PACT_KINDS.indexOf(kind), col: tier },
-    text: kind == null
+    text: signed(kind == null
       ? `Aucune promesse : votre limite reste à ${c.pact.limit} navires, la banque prête ${pctOf(c.pact.bank)} de la flotte.`
       : c.pact.reward === 'buys'
         ? `Promesse signée : ${KIND_NAMES[kind]}, ${TIER_NAMES[tier]}, pour des rachats. Votre limite reste à ${c.pact.limit} navires, la banque prête ${pctOf(c.pact.bank)} de la flotte.`
-        : `Promesse signée : ${KIND_NAMES[kind]}, ${TIER_NAMES[tier]}. Votre limite passe à ${c.pact.limit} navires, la banque prête ${pctOf(c.pact.bank)} de la flotte.`,
+        : `Promesse signée : ${KIND_NAMES[kind]}, ${TIER_NAMES[tier]}. Votre limite passe à ${c.pact.limit} navires, la banque prête ${pctOf(c.pact.bank)} de la flotte.`),
   }));
   return out;
 }

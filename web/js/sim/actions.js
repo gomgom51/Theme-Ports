@@ -7,8 +7,9 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat,
+  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
+import { boardHeld, HELD_WHY } from './pact.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
@@ -292,9 +293,29 @@ function electricLimits(ship, to, res) {
   res.error = `Autonomie insuffisante : ${portName(to)} est à ${Math.round(res.seaDays)} jours de mer, la batterie en tient ${Math.floor(rangeDays(ship))}. Réduisez la vitesse ou faites escale.`;
 }
 
+// Le carburant à acheter au départ (tonnes) pour une étape qui en demande `need` : 12 % de marge, dans la limite des soutes ;
+// et sa facture au port où il est.
+export const fuelToBuy = (ship, need) => (need > ship.fuel ? Math.min(tankOf(ship), need * 1.12) - ship.fuel : 0);
+export const fuelBill = (state, ship, need) => fuelToBuy(ship, need) * eco.fuelPrice(state, ship.port, ship);
+// Le plus lent de la réglette, et l'allure la plus haute (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite,
+// sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse paie le carburant qui manque. La
+// consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
+export const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6));
+export function topSpeed(state, ctx, ship, to, speed, paid = false) {
+  const cash = companyOf(state, ship).cash;
+  let top = null;
+  for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
+    const p = planVoyage(state, ctx, ship, to, v);
+    if (p.error || (paid && fuelBill(state, ship, p.needFuel) > cash)) break;
+    top = v;
+  }
+  return top;
+}
+
 function launch(state, ctx, ship, plan) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
+  if (boardHeld(state, ship) && !hasCargo(ship)) return fail(HELD_WHY); // mis en vente par le conseil (sim/pact.js) : il ne repart que pour livrer ce qu'il a à bord
   const shut = closedWhy(state, ship.port); // port fermé par un ouragan (sim/hurricanes.js)
   if (shut) return fail(shut);
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
@@ -309,8 +330,7 @@ function launch(state, ctx, ship, plan) {
   }
   if (ship.fuel < p.needFuel) {
     if (!plan.autoRefuel) return fail(isElectric(ship) ? 'Batterie insuffisante pour cette étape : rechargez avant de partir.' : `Carburant insuffisant : ${Math.round(p.needFuel)} t nécessaires, ${Math.round(ship.fuel)} t à bord.`);
-    const want = Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel;
-    const r = buyFuel(state, ship.id, want);
+    const r = buyFuel(state, ship.id, fuelToBuy(ship, p.needFuel));
     if (!r.ok || ship.fuel < p.needFuel) return fail(`Carburant insuffisant et pas assez d'argent pour faire le plein (${Math.round(p.needFuel)} t nécessaires).`, r.why === 'carburant-fonds' ? r.why : null);
   }
   for (const c of p.canals) {
@@ -487,6 +507,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
+  if (boardHeld(state, ship)) return fail(HELD_WHY);
   const c = contractById(state, contractId);
   const why = checkContract(state, ctx, ship, c);
   if (why) return fail(why);
@@ -565,7 +586,7 @@ export function undeliverable(state, ship) {
 // ---------- Négoce ----------
 export function quoteBuy(state, ship, good, qty) {
   // Lot soldé dans ce port : sa part au prix fixe, hors marché (le cours n'en bouge pas) ; le reste au cours.
-  const share = lotShare(state, ship.port, good, qty);
+  const share = lotShare(state, ship.port, good, qty, state.companies[ship.owner]);
   const marketQty = qty - (share?.qty || 0);
   const q0 = marketQty > 0 ? eco.quoteTrade(state, ship.port, good, marketQty, 'buy') : { avg: 0, total: 0, delta: 0 };
   const k = 1 - familyDiscount(state.companies[ship.owner], ship.port); // famille d'abord : 5 % moins cher chez soi
@@ -583,6 +604,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
+  if (boardHeld(state, ship)) return fail(HELD_WHY);
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
@@ -594,7 +616,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (!eco.portHandles(ship.port, hold)) return fail('Le port ne peut pas charger ce type de cargaison.');
   if (ship.cargo && (ship.cargo.contractId || ship.cargo.good !== good)) return fail('Les cales contiennent déjà une autre cargaison.');
   const onboard = ship.cargo ? ship.cargo.qty : 0;
-  qty = Math.floor(Math.min(qty, shipDwt(ship) - onboard, buyableStock(state, ship.port, good)) / 100) * 100;
+  qty = Math.floor(Math.min(qty, shipDwt(ship) - onboard, buyableStock(state, ship.port, good, company)) / 100) * 100;
   if (qty <= 0) return fail('Plus de place à bord ou plus de stock disponible.');
   const q = quoteBuy(state, ship, good, qty);
   let terms = null;
@@ -746,6 +768,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
+  if (boardHeld(state, ship)) return fail(HELD_WHY);
   const lot = dubiousById(state, lotId);
   if (!lot || lot.left <= 0 || lot.until <= state.t) return fail('Ce lot est parti.');
   if (ship.port !== lot.port) return fail('Le navire doit être à quai dans ce port.');
@@ -934,6 +957,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
 
 export function sellShip(state, ctx, shipId) {
   const ship = shipById(state, shipId);
+  if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('Le navire doit être au port pour être vendu.');
   // Un navire retenu par les inspecteurs peut être vendu en l'état : la part des
   // réparations imposées qui n'a pas encore été faite est remboursée.

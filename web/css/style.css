@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F494, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F92B, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -383,8 +383,8 @@ html.no-motion .now-chip.in { animation: none; }
   font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
 .np-front { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 16px; align-items: start; padding: 10px 0 12px; border-bottom: 1px solid var(--ink); }
 .np-head { grid-column: 1 / -1; margin: 0 0 8px; font-family: var(--stencil); font-weight: 400; font-size: 32px; line-height: 1.05; color: var(--ink); text-transform: none; letter-spacing: 0.01em; }
-.np-pic { display: block; width: 100%; aspect-ratio: 200 / 112; image-rendering: pixelated; border: 1px solid var(--ink); margin-bottom: 8px; }
-.np-pic.fine, .une-pic.fine { image-rendering: auto; } /* une image plus fine que son cadre : réduite sans crénelage */
+.np-pic { display: block; width: 100%; aspect-ratio: 200 / 112; border: 1px solid var(--ink); margin-bottom: 8px; }
+.une-pic.fine { image-rendering: auto; } /* une image plus fine que son cadre : réduite sans crénelage */
 .np-lead { margin: 0 0 8px; font-size: 14.5px; line-height: 1.42; }
 .np-you { margin: 0; padding: 7px 10px; background: #e7f0ee; border-left: 4px solid var(--teal); font-size: 14px; line-height: 1.4; }
 .np-you b { color: var(--teal); }
@@ -1006,9 +1006,10 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-rank > span { display: inline-flex; align-items: center; gap: 5px; }
 /* Cérémonie du salon naval, le 1er janvier (ui/salon.js) : un grand panneau presque plein écran, au-dessus de la carte.
    Entrée « Projecteurs » (choix du propriétaire, 2026-12-19) : salle sombre, deux faisceaux, le panneau monte comme un
-   navire qu'on lance, des rideaux rouges s'ouvrent dedans puis s'effacent. Décor (son choix) : lambrequin en haut, mâts
-   de pavillons sur les côtés. Ordre des plans : mâts, panneau (1), faisceaux (2), lambrequin (3). */
-.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; --velvet: repeating-linear-gradient(90deg, #5e0d12 0, #8f1a21 calc(1.1 * var(--vw)), #c2343b calc(1.9 * var(--vw)), #a3232a calc(2.5 * var(--vw)), #6c1016 calc(3.4 * var(--vw))); }
+   navire qu'on lance, un rideau s'ouvre dedans puis s'efface. Décor (son choix) : frise en haut, mâts de pavillons
+   sur les côtés. À l'est, le port plein écran est au fond (.sal-dawn). Plans : port, mâts, panneau (1), faisceaux (2),
+   frise (3). */
+.sal { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(12 * var(--vh)); overflow: hidden; }
 .sal-dim { position: absolute; inset: 0; background: rgba(8, 14, 22, 0.7); }
 .sal-panel { position: relative; z-index: 1; width: calc(80 * var(--vw)); height: calc(85 * var(--vh)); display: flex; flex-direction: column; background: var(--paper); border-radius: 16px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform-origin: 50% 0; }
 .sal-head { position: relative; overflow: hidden; flex: none; padding: calc(2.6 * var(--vh)) 24px 14px; text-align: center; background: var(--navy); color: #f7f3ea; border-radius: 16px 16px 0 0; border-bottom: 4px solid #c9a24a; }
@@ -1018,23 +1019,17 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 16px 16px; }
 .sal-page { flex: 1; min-height: 0; overflow-y: auto; padding: 22px calc(2.4 * var(--vw)) 8px; }
 .sal-foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 10px calc(2.4 * var(--vw)) 20px; }
-/* Les rideaux du panneau : deux pans de velours qui se froncent sur les côtés, puis s'effacent. */
-.sal-curtains { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.sal-curtains i { position: absolute; top: 0; bottom: 0; width: 50.5%; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0) 20%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.32)), var(--velvet); }
-.sal-curtains .l { left: 0; transform-origin: 0 50%; box-shadow: inset -5px 0 0 #b8902e; }
-.sal-curtains .r { right: 0; transform-origin: 100% 50%; box-shadow: inset 5px 0 0 #b8902e; }
+/* Le rideau de l'année (ui/salonrideau.js), dans le panneau ou sur tout l'écran. */
+.sal-rideau { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none; }
 /* Les projecteurs, au-dessus du panneau pendant l'entrée. */
 .sal-lights { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sal-lights i { position: absolute; bottom: -8%; width: calc(44 * var(--vw)); height: 125%; background: linear-gradient(to top, rgba(255, 238, 190, 0.5), rgba(255, 238, 190, 0.12) 70%, rgba(255, 238, 190, 0)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; mix-blend-mode: screen; opacity: 0; }
 .sal-lights i:first-child { left: calc(2 * var(--vw)); }
 .sal-lights i:last-child { right: calc(2 * var(--vw)); }
-/* Le décor : lambrequin de festons frangés d'or en haut, mâts de pavillons de chaque côté. */
+/* Le décor : la frise de l'année en haut (ui/salonfrises.js), mâts de pavillons de chaque côté. */
 .sal-decor { position: absolute; inset: 0; pointer-events: none; }
-.sal-valance { position: absolute; z-index: 3; top: 0; left: -2%; right: -2%; height: calc(13.4 * var(--vh)); display: flex; }
-.sal-valance::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: calc(3.4 * var(--vh)); background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0)), var(--velvet); border-bottom: 5px solid #c9a24a; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); }
-.sal-valance i { position: relative; flex: 1; margin: 0 -1.4%; height: 100%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: repeating-radial-gradient(ellipse 120% 100% at 50% -35%, #6c1016 0, #a3232a calc(2 * var(--vh)), #cf3b42 calc(2.9 * var(--vh)), #8f1a21 calc(4.2 * var(--vh))); border-bottom: calc(0.7 * var(--vh)) solid #c9a24a; box-shadow: 0 8px 12px rgba(0, 0, 0, 0.45); }
-.sal-valance i::after { content: ''; position: absolute; right: -7px; bottom: calc(3.2 * var(--vh)); width: 14px; height: calc(4.8 * var(--vh)); border-radius: 45% 45% 50% 50% / 30% 30% 70% 70%; background: linear-gradient(90deg, #8a6418, #e8c66e 45%, #a87e26); z-index: 2; }
-.sal-valance i:last-child::after { display: none; }
+.sal-valance { position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: calc(20.84 * var(--vh)); }
+.sal-valance .sal-pic { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
 .sal-poles { position: absolute; top: 0; bottom: 0; width: calc(10 * var(--vw)); }
 .sal-poles.l { left: 0; }
 .sal-poles.r { right: 0; }
@@ -1049,6 +1044,47 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .sal-flag i { flex: 1; height: 100%; background-image: var(--img); background-size: var(--fw) 100%; background-position: calc(var(--i) * var(--fw) / -12) 0; animation: sal-wave 1.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.13s - var(--k) * 0.4s); }
 @keyframes sal-wave { from { transform: translateY(calc(var(--i) * -0.07 * var(--vh))); filter: brightness(1.14); } to { transform: translateY(calc(var(--i) * 0.07 * var(--vh))); filter: brightness(0.84); } }
 html.no-motion .sal-flag i { animation: none; }
+/* L'ouverture (ui/salonopening.js). À l'ouest, le dévoilement : le tableau remplit la page, la plaque marine dessous dit
+   le progrès, les boutons s'y posent. À l'est, l'aube au port : tableau plein écran, titre sur le rideau, panneau de bois. */
+.sal-tags { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.sal-tag { display: inline-flex; align-items: center; gap: 9px; padding: 6px 17px 7px; border-radius: 6px; background: #f4efe2; color: #1c2a33; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.sal-tag b { font-size: 26px; line-height: 0.9; }
+.sal-tag.good b { color: #2c7a4b; }
+.sal-tag.bad b { color: #b8322a; }
+.sal-step { font-family: var(--stencil); font-size: 60px; line-height: 1.02; letter-spacing: 0.03em; text-transform: uppercase; }
+.sal-next { font-size: 18px; }
+.sal-panel.hall .sal-stage { background: #0a1020; }
+.sal-panel.hall .sal-page { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.sal-panel.hall .sal-pic { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 62%; border-radius: 0; box-shadow: none; }
+.sal-plate { position: relative; flex: none; min-height: calc(14.4 * var(--vh)); display: grid; align-items: center; padding: 14px calc(2.2 * var(--vw)); border-top: 4px solid #c9a24a; background: var(--navy); color: #f7f3ea; }
+.sal-said { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 34px; }
+.sal-said .sal-tags { margin-top: 12px; }
+.sal-said .sal-tag { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+.sal-said .sal-next { align-self: start; padding-top: 8px; opacity: 0.9; }
+.sal-icon { font-size: 96px; line-height: 1; }
+.sal-tease { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--stencil); font-size: 50px; letter-spacing: 0.05em; }
+.sal-panel.hall .sal-foot { position: absolute; right: 0; bottom: 0; z-index: 1; }
+.sal-panel.hall .btn.ghost { color: #f7f3ea; border-color: rgba(247, 243, 234, 0.5); }
+.sal-panel.hall .btn.primary { background: #c9a24a; border-color: #c9a24a; color: #2a2112; }
+.sal-panel.below { visibility: hidden; }
+.sal-decor.bare .sal-poles { visibility: hidden; }
+.sal-dawn { position: absolute; inset: 0; overflow: hidden; }
+.sal-dawn .sal-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
+.sal-big { position: absolute; z-index: 3; pointer-events: none; left: 0; right: 0; top: 62%; text-align: center; color: #f8ecd0; font-family: var(--stencil); text-shadow: 0 6px 0 rgba(10, 12, 24, 0.75), 0 14px 40px rgba(0, 0, 0, 0.6); }
+.sal-big > b { display: block; font-size: min(calc(9 * var(--vw)), calc(16 * var(--vh))); font-weight: 400; line-height: 0.95; letter-spacing: 0.06em; text-transform: uppercase; }
+.sal-big > span { display: block; margin-top: 22px; font-size: min(calc(1.9 * var(--vw)), calc(3.4 * var(--vh))); letter-spacing: 0.08em; }
+.sal-big.ink { color: #1a3560; text-shadow: 0 5px 0 rgba(255, 253, 244, 0.85); }
+/* Le panneau de bois, pendu à deux cordes. */
+.sal-board { position: absolute; z-index: 1; right: calc(3.4 * var(--vw)); top: calc(21 * var(--vh)); width: max(560px, calc(27.5 * var(--vw))); border: 10px solid #7a4f28; outline: 3px solid #4a2d14; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 50px rgba(20, 8, 40, 0.5); }
+.sal-board::before, .sal-board::after { content: ''; position: absolute; bottom: 100%; width: 9px; height: calc(24 * var(--vh)); background: repeating-linear-gradient(160deg, #f0dca8 0 7px, #c49a5c 7px 12px, #7c5830 12px 14px); }
+.sal-board::before { left: 11%; }
+.sal-board::after { right: 11%; }
+.sal-board-head { display: flex; justify-content: space-between; gap: 20px; padding: 11px 26px 12px; background: var(--navy); color: #f7f3ea; font-family: var(--stencil); font-size: 26px; letter-spacing: 0.05em; }
+.sal-board-body { display: flex; flex-direction: column; gap: 18px; padding: 24px 26px 20px; }
+.sal-board .sal-step { font-size: 52px; color: var(--navy); }
+.sal-board .sal-tag { border: 1px solid var(--line-2); background: var(--paper-2); color: var(--ink); }
+.sal-board .sal-next { padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-2); }
+.sal-board .sal-foot { padding: 0; }
 /* Les actes de la cérémonie : bandeau du jury, verdicts, cartes des compagnies, parade, « à l'an prochain ». */
 .sal-pic { display: block; margin: 0 auto; width: auto; image-rendering: pixelated; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .sal-top { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 6px; }
@@ -1169,6 +1205,7 @@ html.no-motion .sal-reveal { animation: none; }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
 .card.advised { position: relative; border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
+.adv-why { margin: 1px 0 3px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
 .adv-ribbon { position: absolute; top: -12px; left: 14px; background: #f0b429; color: #3a2600; font-weight: 800; font-size: 12px; padding: 2px 10px; border-radius: 999px; }
 .card.contract.door { flex-wrap: wrap; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--paper-2) 0 12px, #ece5d3 12px 24px); }
 .card.door .price { color: var(--muted); }
@@ -1260,6 +1297,8 @@ button.row { border-color: transparent; }
 .chip.danger { color: var(--bad); }
 /* Réunion des actionnaires : ce que rapporte la promesse, des navires ou des rachats (ui/pact.js). */
 .pact-reward { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+/* Le navire que vend le conseil après une promesse rompue (ui/pact.js saleBlock) : un bouton par navire. */
+.pact-sale-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip:disabled { opacity: 0.45; }
 /* Ordres permanents (ui/orders.js) */
 .chip.locked { opacity: 0.45; }
@@ -1647,7 +1686,6 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
   display: block; width: 100%; aspect-ratio: 200 / 112; background: #0b1017; border-radius: 6px;
   image-rendering: pixelated; image-rendering: crisp-edges; cursor: var(--cursor-click);
 }
-.scene-canvas.smooth { image-rendering: auto; }
 /* Scènes en pixel art fin qui méritent la place (le conseil maritime) : fenêtre plus large, bornée par la hauteur pour que
    les boutons restent visibles. */
 .scene-dialog.scene-grand { width: min(1040px, 100%, calc((calc(100 * var(--vh)) - 400px) * 1.79)); }
@@ -1808,6 +1846,12 @@ html.no-motion .slot .input.refused { animation: none; }
 .logo-option.active, .color-option.active { border-color: var(--ink); }
 .color-option span { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
 .color-option:disabled { opacity: 0.25; }
+/* Votre capitaine : huit humeurs, par quatre. */
+.mood-grid { flex: 1 0 100%; }
+.mood-grid, .mood-four { display: flex; flex-wrap: wrap; gap: 2px; }
+.mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
+.mood-option.active { border-color: var(--ink); }
+@media (hover: hover) { .mood-option:hover:not(.active) { border-color: var(--line-2); } }
 .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; vertical-align: middle; box-shadow: 0 0 0 2px rgba(28, 42, 51, 0.15); }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
@@ -2134,6 +2178,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .calm-main { flex: 1; min-width: 0; padding: 12px 34px 13px 18px; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .calm-main h3 { margin: 0 0 5px; font-family: var(--stencil); font-size: 21px; line-height: 1.15; letter-spacing: 0.02em; text-transform: none; color: var(--navy); }
 .calm-main p { margin: 0; }
+.calm-main p + p { margin-top: 7px; }
 .calm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 11px; }
 .calm-link { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--ink-2); text-decoration: underline; cursor: var(--cursor-click); }
 .calm-link:hover { color: var(--navy); }
@@ -2153,11 +2198,12 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
    encore ouvert n'est pas à l'écran. Les lignes ⚠ d'un navire, l'informateur, les pirates et les embargos restent. */
 body.first:not(.o-fleet) .rail [data-panel="fleet"], body.first:not(.o-alerts) .rail [data-panel="alerts"],
 body.first:not(.o-office) .rail [data-panel="office"], body.first:not(.o-trade) .rail [data-panel="markets"],
-body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], .rail [data-panel="advisor"], #hud-news),
+body.first:not(.o-world) :is(.rail [data-panel="ports"], .rail [data-panel="news"], #hud-news),
+body.first:not(.o-world, .o-victory) .rail [data-panel="advisor"],
 body.no-order #sea-order,
 body.first:not(.o-victory) .rail .vic-rail,
 body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
-body.first:not(.o-port) #hud-context, body.first:not(.o-trade) :is(.standings, .opps),
+body.first:not(.o-port) #hud-context, body.first:not(.o-rivals) .standings, body.first:not(.o-opps) .opps,
 body.first:not(.o-office) #hud-pact { display: none !important; }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
 body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
@@ -2186,6 +2232,7 @@ body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="sh
 
 /* L'anneau doré sur le vrai bouton. */
 .guide-target { outline: 3px solid #f5a623; outline-offset: 2px; animation: guide-pulse 1.6s ease-out infinite; }
+#opps .guide-target { outline-offset: -3px; } /* la colonne défile : dehors, le cadre serait coupé */
 @keyframes guide-pulse {
   0% { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.55); }
   70% { box-shadow: 0 0 0 12px rgba(245, 166, 35, 0); }
@@ -2246,8 +2293,17 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp.auction .opp-icon { color: #8a5a28; }
 .opp.show .opp-icon { color: #c0602a; }
 .opp.gone { opacity: 0.75; border-left-color: var(--muted); }
+/* Hors de portée (demande du propriétaire, 2026-12-22 : « Grey out the unreachable opportunities too ») : grisée comme les autres
+   cartes fermées, bord compris ; la ligne 🔒 qui dit pourquoi, la croix et le détail au survol restent nets. */
+.opp.unreach { background: var(--paper-2); border-left-color: var(--line-2); }
+.opp.unreach :is(.opp-head, .price, .keep) { opacity: 0.55; filter: grayscale(1); }
+.opp.unreach .card-facts { opacity: 0.75; } /* déjà en gris clair : à 0,55, l'échéance ne se lisait plus */
 .opp-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .opp-head { font-size: 13.5px; }
+/* « Suite · l'aciérie attend toujours son minerai » (sim/sequels.js) : sur toute la largeur, la croix à son bout. */
+.opp-follow { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding-right: 22px; margin-bottom: 1px; }
+.opp:has(.opp-follow) .opp-close { position: absolute; top: 4px; right: 6px; }
+.opp-follow b { color: var(--ink); }
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
 .opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
@@ -2759,10 +2815,9 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .cr-frame.left { left: max(calc(2 * var(--vw)), calc(50% - 260px - calc(24 * var(--vw)) - calc(3 * var(--vw)))); }
 .cr-frame.right { right: max(calc(2 * var(--vw)), calc(50% - 260px - calc(24 * var(--vw)) - calc(3 * var(--vw)))); }
 .cr-canvas {
-  display: block; width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px;
+  display: block; width: 100%; height: auto; border-radius: 4px;
   border: 3px solid #f2ead8; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-.cr-canvas.smooth { image-rendering: auto; }
 .cr-caption { margin-top: 8px; font-size: 13px; color: #d9cfba; text-align: center; font-style: italic; }
 .screen.end-film { display: block; overflow: hidden; padding: 0; background: #000; cursor: default; }
 /* Film de fin (endfilms.js) : la grille 200 × 112 agrandie au plus grand qui tienne, en gros pixels. */
@@ -3091,6 +3146,19 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .storm-pill { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1.5px solid currentColor; background: rgba(251, 248, 241, 0.92); font-weight: 700; font-size: 13px; }
 .storm-pill.f-hi { color: rgb(214, 58, 50); }
 .storm-pill.f-mid { color: rgb(200, 108, 14); }
+.dialog.bribe { width: min(700px, 92vw); max-width: none; }
+.bribe-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.bribe-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; color: inherit; font: inherit; cursor: pointer; }
+.bribe-opt:hover:not(:disabled), .bribe-opt:focus-visible { border-color: var(--teal); box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 30%, transparent); }
+.bribe-opt:disabled { opacity: .5; cursor: default; }
+.bribe-pic { height: 38px; display: flex; align-items: center; font-size: 22px; }
+.bribe-opt.habituelle .bribe-pic { font-size: 28px; }
+.bribe-opt.epaisse .bribe-pic { font-size: 36px; }
+.bribe-name { font-size: 14px; color: var(--muted); }
+.bribe-cost { font-size: 19px; }
+.bribe-odds { font-weight: 700; font-size: 14.5px; }
+.bribe-after { margin-top: 12px; }
+.bribe-after p { margin: 5px 0; }
 .hur-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .hur-opt { background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .hur-opt h3 { margin: 0 0 6px; }

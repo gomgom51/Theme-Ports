@@ -6,7 +6,6 @@
 import { shipLayer } from './pixelship.js';
 import { artKey, artOf } from './futureships.js';
 import { wearOf } from './shipart.js';
-import { R, clamp01, floats } from './pixel.js';
 import { hasCargo } from '../sim/core.js';
 
 export const PX_PER_M = 0.55; // pixels de scène par mètre de navire
@@ -29,16 +28,6 @@ export function sceneListing(l) {
   return { type: l.type, art: artKey(l.type, l.gen, l.opts), name: l.name || '', wear: wearOf(l.type, l.condition, l.age), dmg: (100 - l.condition) / 100, laden: false, color: LISTING_COLOR, logo: null, seed: `l${l.id}` };
 }
 export const LISTING_COLOR = '#8a8f96';
-// Un navire d'autrui dans un film (travaux, marchandises, équipements, ouragan) : coque neutre, jamais la couleur d'une
-// compagnie, sans nom, lège sauf opts.laden.
-export const WORLD_HULL = '#2c3e50';
-export const worldShip = (type, opts = {}) => sceneShip({}, 'box', { type, color: WORLD_HULL, name: '', laden: false, ...opts });
-// Étrave qui centre le navire en cx, sans dépasser maxBow : un grand navire déborde à gauche.
-export const bowAt = (sh, cx, maxBow = 196) => Math.min(maxBow, Math.round(cx + sh.len / 2));
-// Pont sous l'abscisse x, pour un navire posé en (bx, wy).
-export const deckUnder = (sh, bx, wy, x) => Math.round(wy + sh.deck(clamp01(sh.fr(x - bx))));
-// Passerelle en marches, du pont (x, y0) jusqu'au quai (y1), vers la droite.
-export function gangway(g, x, y0, y1, c = '#8a6a3a') { for (let i = 0; i * 2 < y1 - y0; i++) R(g, x + i * 2, y0 + i * 2, 3, 1, c); }
 
 const keels = new WeakMap();
 // Carène sous la flottaison, pour un navire sur sa cale : antifouling rouge, effilé aux bouts.
@@ -106,7 +95,6 @@ export function sceneShip(o, kind = 'box', opts = {}) {
     draw(g, x, y, { slope = 0, flip = false, keel = false } = {}) {
       const img = keel && !S.lift ? keeled(lay, S, depth) : lay.canvas;
       const X0 = Math.round(x), Y0 = Math.round(y), ox = lay.x0 - bx, oy = lay.y0 - wl, tn = Math.tan(slope);
-      if (!keel) floats(g, flip ? X0 : X0 - ship.len, flip ? X0 + ship.len : X0, Y0, -ship.top);
       if (!tn) {
         if (!flip) { g.drawImage(img, X0 + ox, Y0 + oy); return; }
         g.save(); g.translate(X0, Y0); g.scale(-1, 1); g.drawImage(img, ox, oy); g.restore();

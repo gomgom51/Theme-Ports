@@ -37,9 +37,9 @@ export async function applyDarkMode() {
 // ---------- La feuille recolorée ----------
 const TEXT = /^(color|fill|caret-color|-webkit-text-fill-color|text-decoration-color|text-decoration)$/;
 const LINE = /^(border|outline|column-rule)/;
-// Des objets dessinés (plaques de laiton, chemises cartonnées), pas du papier d'interface : ils restent comme de jour
+// Des objets dessinés (plaques et poignée de laiton, chemises cartonnées), pas du papier d'interface : ils restent comme de jour
 // (css/dark.css leur rend l'encre foncée).
-const OBJECTS = /\.(office-plate|office-tag|war-file|war-link)\b/;
+const OBJECTS = /\.(office-plate|office-tag|war-file|war-link|panel-grip|panel-pull)\b/;
 const NAVY_HUE = 0.585, CREAM_HUE = 0.11;
 
 // La copie sombre d'une feuille : mêmes règles, mêmes priorités (elle se pose après l'originale), autres couleurs.
@@ -50,9 +50,24 @@ export function darken(css, base) {
     .replace(/url\((['"]?)(?!data:|#|https?:)([^'")]+)\1\)/g, (_, q, u) => `url("${new URL(u, base).href}")`)
     .replace(/([^{}]*)\{([^{}]*)\}/g, (all, selector, body) => (OBJECTS.test(selector) ? all : `${selector}{${rule(body)}}`));
 }
-// Une règle : ses déclarations (sans couper dans les parenthèses ni les guillemets des images), recolorées une à une.
+// Les déclarations d'une règle : coupées aux « ; », jamais dans des parenthèses (aussi imbriquées soient-elles :
+// min(…, calc(… var(…)))) ni dans les guillemets des images. Une expression régulière s'arrêtait à deux niveaux et coupait la formule.
+function declarations(body) {
+  const list = [];
+  let depth = 0, quote = '', from = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ';' && !depth) { list.push(body.slice(from, i)); from = i + 1; }
+  }
+  return [...list, body.slice(from)].filter((d) => d.trim());
+}
+// Une règle : ses déclarations recolorées une à une.
 function rule(body) {
-  const list = body.match(/(?:[^;"'(]|"[^"]*"|'[^']*'|\((?:[^()"']|"[^"]*"|'[^']*'|\([^()]*\))*\))+/g) || [];
+  const list = declarations(body);
   // Un texte sombre posé sur une couleur franche qui reste (jaune, orange, vert clair…) reste sombre.
   const keepInk = list.some((d) => /^\s*background(-color)?\s*:/.test(d) && /#[0-9a-f]{3,6}\b/i.test(d) && !/url\(/.test(d) && (d.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi) || []).every((c) => stays(hexToRgb(c))));
   return list.map((d) => {

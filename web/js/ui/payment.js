@@ -13,6 +13,7 @@ import { logoBadge } from './logos.js';
 import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
 import { cashQuip } from './eggs.js';
+import { VICTORY_INFO } from '../sim/victory.js';
 import { firstGame } from './firstgame.js';
 
 // Fidélité sur l'échelle de cinq crans du jeu (deux points de fidélité par cran).
@@ -111,7 +112,9 @@ function trustBlock(app, co, p) {
   const delta = Math.abs(p.trust) >= 0.05 ? h('small', { class: p.trust >= 0 ? 'pos' : 'neg' }, ` (${p.trust >= 0 ? '+' : '−'}${num1(Math.abs(p.trust))})`) : null;
   return h('div.standing-block', { class: full ? 'full' : 'line', title: 'La confiance : peut-on compter sur vous ? Elle ouvre les meilleurs contrats et baisse le prix du crédit.' }, [
     h('span.sb-icon', { 'aria-hidden': 'true' }, '🤝'),
-    h('div', [h('b', said), full ? h('div.small', late ? 'Chaque retard éloigne les chargeurs aux meilleures cargaisons. Prenez des contrats avec quelques jours de marge.' : 'Vous avez tenu parole. Chaque livraison à l\'heure rapproche de vous les chargeurs aux meilleures cargaisons.') : null]),
+    h('div', [h('b', said), full ? h('div.small', late ? 'Chaque retard éloigne les chargeurs aux meilleures cargaisons. Prenez des contrats avec quelques jours de marge.' : 'Vous avez tenu parole. Chaque livraison à l\'heure rapproche de vous les chargeurs aux meilleures cargaisons.') : null,
+      // Où mènent les notes, dit dès la première livraison (essai de la première heure, 2026-12-22).
+      full && co.delivered === 1 ? h('div.small', `C'est aussi une façon de gagner la partie : la victoire « ${VICTORY_INFO.reputation.name} ».`) : null]),
     h('b.sb-val', [String(now), delta]),
   ]);
 }
@@ -172,12 +175,14 @@ export async function openPayment(app, paymentId) {
   if (!choice) return;
   const r = app.withRng((rng) => collect(state, rng, p.id, choice));
   dropToasts(`pay-${p.id}`);
-  if (r.amount) {
+  // Un paiement reporté porte aussi son montant (r.amount) : le dire d'abord, rien n'est encore encaissé.
+  if (r.deferred) app.toast(`Rien d'encaissé aujourd'hui : ${money(r.amount)} attendus dans ${r.deferred} jours.`, { timeout: 6000 });
+  else if (r.contested) app.toast('Arbitrage lancé. Résultat dans un mois environ.', { timeout: 4000 });
+  else if (r.amount) {
     app.audio.play('cash');
     app.toast(`${money(r.amount)} encaissés.`, { kind: 'money', timeout: 4000 });
     cashQuip(app, shipNow); // œuf de Pâques : le perroquet du capitaine (ui/eggs.js)
-  } else if (r.deferred) app.toast(`Paiement attendu dans ${r.deferred} jours.`, { timeout: 4000 });
-  else if (r.contested) app.toast('Arbitrage lancé. Résultat dans un mois environ.', { timeout: 4000 });
+  }
   app.refresh();
   if (r.incident) await incidentDialog(app, co, r.incident);
 }

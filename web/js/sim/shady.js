@@ -19,6 +19,7 @@ import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
+import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
@@ -203,7 +204,7 @@ export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0
 export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
   if (untouchable(company, port)) return 0;
   const k = company?.homePort === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
-  return k * ok * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
+  return k * ok * officerK(company, ship, port) * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,
 // les cachettes aménagées et le savoir-faire en contrebande. La douane multiplie par sa sévérité.
@@ -325,11 +326,10 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     const fine = seizureFine(cb.pay);
     tipReward(state, ship, fine);
     const days = rng.int(...PARCEL_HOLD);
-    const corrupt = corruption(PORTS[port].flag);
-    if (company.human && corrupt > 0.15) {
+    if (company.human && canBribe(company, port)) {
       // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier. Il a jusqu'à la fin de l'immobilisation
       // annoncée (`until`) : sans réponse, la douane prend l'amende et le navire repart (caseDue).
-      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, bribe: Math.round(fine * 0.35 / 10000) * 10000, chance: corrupt, t: state.t, until: state.t + days * D };
+      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, t: state.t, until: state.t + days * D };
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
       ship.busyUntil = c.until;
@@ -364,29 +364,37 @@ function applySeizure(state, ship, company, port, fine, days, onNote) {
   news(state, text, { company: company.id, kind: 'disaster' });
   onNote?.('detention', text, { seizure: true });
 }
-// Décision du joueur après une saisie : 'payer' ou 'soudoyer'.
+// Jours déjà passés à quai à attendre la réponse : ils comptent dans l'immobilisation.
+const waitedDays = (state, c) => (state.t - (c.t ?? state.t)) / D;
+// Jours qui restent au navire selon la réponse (k : 1 si l'amende est payée, BRIBE.refused après un refus).
+export const caseDays = (state, c, k = 1) => Math.max(0, Math.round(c.days * k - waitedDays(state, c)));
+// Décision du joueur après une saisie : 'payer', ou l'enveloppe tentée (BRIBE.offers, sim/bribe.js).
 export function resolveCase(state, rng, caseId, choice) {
   const c = (state.cases || []).find((x) => x.id === caseId);
   if (!c) return fail('Affaire introuvable.');
+  const offer = choice === 'payer' ? null : bribeOffers(state, c).find((o) => o.id === choice);
+  if (choice !== 'payer' && !offer) return fail('Ici, plus personne ne prendra votre argent.');
   state.cases = state.cases.filter((x) => x !== c);
   const ship = shipById(state, c.shipId);
   const company = state.companies[c.company];
   if (!ship) return { ok: true };
   ship.busyUntil = state.t;
-  const waited = (state.t - (c.t ?? state.t)) / D; // jours déjà passés à quai à attendre la réponse : ils comptent
-  if (choice === 'soudoyer') {
-    book(state, company, -c.bribe, 'discret', ship);
-    if (rng.chance(c.chance)) {
-      changeVirtue(company, -2, 'douanes et amendes');
-      ship.busyUntil = state.t + 12;
+  if (offer) {
+    book(state, company, -offer.cost, 'discret', ship);
+    if (rng.chance(offer.chance)) {
+      changeVirtue(company, -BRIBE.virtue.yes, 'douanes et amendes');
+      bribeAccepted(state, company, c.port);
+      ship.busyUntil = state.t + BRIBE.hours;
       shipLog(state, ship, `Arrangement avec la douane de ${portName(c.port)}`);
-      return { ok: true, bribed: true, cost: c.bribe };
+      return { ok: true, bribed: true, cost: offer.cost };
     }
-    applySeizure(state, ship, company, c.port, Math.round(c.fine * 1.5), Math.max(0, Math.round(c.days * 1.5 - waited)), null);
-    changeVirtue(company, -5, 'douanes et amendes');
-    return { ok: true, bribed: false, cost: c.bribe + Math.round(c.fine * 1.5) };
+    const fine = Math.round(c.fine * BRIBE.refused);
+    applySeizure(state, ship, company, c.port, fine, caseDays(state, c, BRIBE.refused), null);
+    changeVirtue(company, -BRIBE.virtue.no, 'douanes et amendes');
+    bribeRefused(state, company, c.port);
+    return { ok: true, bribed: false, cost: offer.cost + fine };
   }
-  applySeizure(state, ship, company, c.port, c.fine, Math.max(0, Math.round(c.days - waited)), null);
+  applySeizure(state, ship, company, c.port, c.fine, caseDays(state, c), null);
   return { ok: true, paid: c.fine };
 }
 // L'immobilisation est finie et personne n'a répondu à la douane : l'amende est prise, l'affaire close. Rend l'affaire réglée.

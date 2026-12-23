@@ -46,11 +46,18 @@ and Mafia banners stay above the list (players would not find them otherwise).
 cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
 cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
 right the freight, « il vous reste ≈ … » once the voyage is paid and the profit per day; then at most three reasons
-(`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs, the shipper (pays on the nail, disputes,
+(`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs (pay and trust points, `lateTrust`), the shipper (usually on time, disputes,
 shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
 (`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
 single hull, false certificate, fragile coast and ice keep their own line. Tags kept in
 the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the perks already in the price.
+**The virtue line** (`virtueLine`) is on every contract whose cargo changes virtue, with the heart beside the word as on the
+opportunity cards (owner, 2026-12-23: « on the virtue line, where the word is »): « Marchandise utile : votre vertu 💚 monte un
+peu » when it raises virtue delivered on time (useful goods, a clean golden deal), « Pétrole : votre vertu 💔 baisse un peu »
+for oil (owner, same day: « a green broken heart »; 💔 is drawn in green in the icon font). The card then has room
+for one reason more, so the line never drops out, and the trust door's card and the one out of range at this speed carry it
+too. The trade tile of an oil cargo carries the same line, in place of its old title tag « 💚 vertu − ».
+Emergency aid says « Vertu 💚 +6 » on its own line.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
 (`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,
@@ -58,8 +65,11 @@ the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the per
 list groups the cargoes under each reason (`outGroups`), with a count by reason in its header (`blockSummary`: « 11 trop
 lourdes · 1 pour une autre sorte de navire »). A lock that opens by playing (trust) shows the gauge and how to open it
 (`lockEl`). A contract out of fuel (or battery) range only at the slider's speed stays in the list, after the takeable
-ones, with a grey « Accepter » and « ⛽ Pas assez de carburant pour atteindre … à cette vitesse : N nœuds au plus »
-(`topSpeed`: the fastest slider step that reaches it; owner's ask 2026-12-14).
+ones, with « ⛽ À cette vitesse, son réservoir ne suffit pas : N nœuds au plus pour atteindre … » and, in the place of
+« Accepter », a button « Ralentir à N nœuds » that sets the slider (`slowButton`, `topSpeed` in `sim/actions.js`: the fastest slider
+step that reaches it; owner's asks 2026-12-14 and 2026-12-22). It is the main button when the deal is good at that speed (`slowWorth`).
+A card that warns (embargo, late, a loss) carries the class `wary`: its « Accepter » is not the main button and the guided
+game never rings it ([18](18-first-game.md)).
 
 ### A golden deal is the best offer (`GOLDEN_LEAD`, owner's pick 2026-12-12)
 
@@ -80,7 +90,7 @@ plain contract sized for it often paid more per day. Now:
   ship only if the deal beats every ordinary contract that ship can take in that port by at least `GOLDEN_LEAD.shown`
   (25 %) in profit per day, as the Contracts tab computes it (speed slider, the company's pay factors, its own costs).
   Two golden deals can both be gold. Elsewhere (a ship much bigger than the cargo, one with a better reserved offer,
-  out of reach) it is an ordinary card with no sound; its clean-goods virtue tag still says it earns virtue, without
+  out of reach) it is an ordinary card with no sound; its virtue line still says it earns virtue, without
   « en or ». Rough share in three AI games over 200 days (seeds 7, 11, 23; every golden deal × every 8-year-old model
   that can carry it, not a balance run): gold for almost every ship the cargo fills to 60 % or more, about 4 in 5 at
   35–60 %, about 2 in 5 for a ship more than three times the cargo.
@@ -251,6 +261,7 @@ market move > 5 %: 25 % chance of renegotiation (−6 % max) or bonus (+5 % max)
 shipper going under, dispute, late payment) is decided when the contract is accepted (`contract.fate`, copied to the
 payment), with the odds shown on the offer at that moment. The draw depends only on the contract (`fateRoll`: its id,
 expiry and quantity), so `foulPlay(state, company, contract)` gives before signing exactly what signing will fix.
+In a guided first game, contracts signed before the first delivery have no trick (`foulPlay`, owner's pick 2026-12-22, [18](18-first-game.md)).
 Players see only the odds, as before, unless they hold the deed « Lanceur d'alerte »: the offer then carries the mark
 (`foulLine` in `ui/payment.js`, « 📣 Vos informateurs : … »), and a contract without the mark pays without a trick.
 Rivals and the captain at the helm holding the deed value marked contracts lower (`foulK`, `FOUL_LOSS`). A contract
@@ -278,7 +289,8 @@ from 500 $). Rank 3: a dispute is talked down on the spot (event `recul`: nothin
 denounced (incident `contestation` with loss 0 and `talked`); a late payment (15–45 days, or a rival's 40–75) takes
 `TALK.delay3` half as long (`talkDelay`). Rule 1: a rank-3 ship's contract cards say so before signing (`talkLine` in
 `ui/payment.js`, and the shipper's tooltip `riskSummary`).
-Pending payments and receivables count in net worth.
+Pending payments and receivables count in net worth. When a payment is put off, the message says « Rien d'encaissé aujourd'hui : X
+attendus dans N jours » (until v0.100 it said the sum was collected), and the month's letter shows « Facture encore à venir ».
 
 ## Prospecting (`prospect.js`)
 

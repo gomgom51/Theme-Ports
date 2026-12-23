@@ -25,8 +25,12 @@ export const KEYS = {
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
   darkMode: 'pda-dark-mode', // ui/darkmode.js (mode sombre : carte de nuit et panneaux foncés)
+  countryNames: 'pda-country-names', // ui/mapnames.js (noms des pays sur la carte, éteints au départ)
   mapNight: 'pda-map-night', // ui/mapambient.js (nuit à l'heure réelle sur la carte)
-  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : saisons par défaut, classique, pixel, pixel fin, papier découpé, politique)
+  mapSeasons: 'pda-map-seasons', // ui/mapstyle.js (la neige suit le mois de la partie : allumé au départ)
+  mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : carte marine par défaut, classique, pixel, pixel fin, papier découpé, politique)
+  mapSea: 'pda-map-sea', // ui/mapsea.js (la mer : eau vivante par défaut, rouleaux, à la plume, petites vagues)
+  mapSurf: 'pda-map-surf', // ui/mapsea.js (écume sur les côtes : allumée au départ)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)
   panelNarrowWidth: 'pda-panel-narrow-w', // ui/panelsize.js (largeur des panneaux étroits : la recherche de ports)
