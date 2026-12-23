@@ -41,6 +41,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | — | [../balance/lessons.md](../balance/lessons.md) | Balance lessons: what a measured run taught (trade, AI, victories, shippers, home ports, tax, ship prices) and the guard | — |
 | — | [../code-health.md](../code-health.md) | Code rules: where shared helpers live (formats, storage, save upgrades), what `tools/code-check.mjs` enforces, known debt | `sim/format.js`, `ui/storage.js`, `sim/migrations.js`, `tools/code-check.mjs` |
 | — | [../conventions.md](../conventions.md) | Interface, art, text and English conventions (screen sizes, ship art, map, menu, office, medals, logo, fonts, credits, icons) | `ui/*`, `i18n.js` |
+| — | [../catalogue.md](../catalogue.md) | Every change since the first playable build, by part of the game, with what still stands today; the rules that changed more than once; what was taken out | — |
 | — | [../changelog.md](../changelog.md) | What each release changed for players: new features and bug fixes (cause and guard) | — |
 
 ## How the systems connect

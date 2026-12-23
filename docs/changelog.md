@@ -1,7 +1,8 @@
 # Changelog
 
 What each release changes for players, newest first. Every release bundle adds its entry here, bug fixes
-included (owner's rule, 2026-11-28). Releases before v0.010 are listed by their bundle PRs in git history.
+included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
+before v0.010: [catalogue.md](catalogue.md).
 
 ## v0.100
 

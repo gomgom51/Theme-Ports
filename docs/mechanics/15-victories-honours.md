@@ -18,7 +18,7 @@ the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 | 4 | 100 M$ | L'étage de direction |
 | 5 | 300 M$ | La tour de verre |
 
-Sticky (`company.level` never goes down). Gates: takeovers (they open at level 5, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
+Sticky (`company.level` never goes down). Gates: takeovers and claims (they open at level 3 since v0.055, level 5 before, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
 down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
@@ -821,7 +821,7 @@ above say how the code does it). Keep them up to date with the code like the res
   out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
   plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
   320-pixel room. Office levels are sticky (company maturity) and gate
-  takeovers (they open at level 5) and the reputation victory.
+  takeovers and claims (level 3 since v0.055, level 5 before) and the reputation victory.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
   in its own field, written on the honour before it is earned (`perk` text, « Avantage : … »). A deed's advantage is
