@@ -45,8 +45,8 @@ import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
-import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
-import { nextVoteStyle, voteBallots } from './ui/votescene.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, nextPaid, shipKind } from './ui/scenes.js';
+import { nextVoteStyle, voteBallots } from './ui/bigboard.js';
 import { hurricaneWindow } from './ui/hurricane.js';
 import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
@@ -497,16 +497,19 @@ function honourNote(n, scenes, prefix) {
   const tier = shownTier(co, assetWorth(app.state, co.id));
   const held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') };
   held[kind] = held[kind].filter((id) => id !== n.record); // l'objet n'est pas encore à sa place : il y vole
+  held.table = kind === 'evil'; // le premier méfait : sa table l'attend déjà (elle n'est dressée que pour un méfait exposé)
   const office = officeOf(co, tier, !!co.blacklisted, held);
   const item = new Image(); item.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(honourSVG(kind, n.record, { size: 192 }));
   const logo = new Image(); logo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoBadge(co.logo, co.color, 96).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const name = (kind === 'evil' ? EVIL : RECORDS)[n.record]?.name || '';
   playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, kind, n.record, held[kind]), id: n.record } });
 }
+// Le navire le plus cher d'une compagnie : la maquette du bureau, et celui qui la représente dans un film.
+const flagship = (co) => shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
 // Le bureau d'une compagnie à un niveau donné, pour une scène (la maquette : son navire le plus cher).
 // held : les records et méfaits exposés (par défaut, tous ceux de la compagnie).
 function officeOf(co, tier, shadow = !!co.blacklisted, held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') }) {
-  const best = shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
+  const best = flagship(co);
   const model = best ? { typeId: best.type, color: co.color, logo: co.logo, name: best.name } : null;
   return officeShot({ tier, shadow, color: co.color, logo: co.logo, model, held });
 }
@@ -821,6 +824,12 @@ function noteShip(n) {
   return past ? sceneShipOf(app.state, { ...past, owner: n.company, condition: 40, cargo: true }) : null;
 }
 
+// Votre compagnie dans un film qui montre d'abord le navire d'une autre.
+function ownOf(id) {
+  const co = app.state.companies[id ?? app.ui.activeCompany], ship = flagship(co);
+  return { color: co.color, logo: co.logo, ship: ship ? sceneShipOf(app.state, ship) : null };
+}
+
 // Un coup de « Frapper ses affaires » contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/warroom.js).
 // Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
 // Entrepôt : la note → [variante du film, titre].
@@ -830,23 +839,20 @@ const depotFilm = (n) => ({
   'entrepot-avarie': [{ eau: 'water', feu: 'fire', nuisibles: 'pests' }[n.cause] || 'water', 'Marchandises abîmées'],
   'entrepot-degats': [n.cause === 'feu' ? 'blaze' : 'storm', 'Entrepôt endommagé'],
 })[n.kind] || null;
-// Colis livré : une des quatre remises au hasard, jamais la même deux fois de suite.
-let lastPaid = null;
-const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid); lastPaid = pool[Math.floor(Math.random() * pool.length)]; return lastPaid; };
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués', contrefacons: 'Contrefaçons livrées', cigarettes: 'Cigarettes livrées', dechets: 'Déchets déversés' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
-function campaignSceneOpts(hit) {
-  return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Vous frappez ses affaires', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
+function campaignSceneOpts(hit, payer) {
+  return { variant: hit.kind, own: ownOf(payer), logo: app.state.companies[hit.target]?.logo, title: CAMPAIGN_TITLES[hit.kind] || 'Vous frappez ses affaires', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
 }
 
 // Bagarre d'équipage sur les quais (sim/brawl.js) : votre navire et celui de la rivale, à quai dans ce port ; la fin du
 // film dit qui l'a emporté (variante win / lose).
 function brawlSceneOpts(n) {
   const rival = shipById(app.state, n.rivalShipId);
-  return { variant: n.won ? 'win' : 'lose', title: n.won ? 'Bagarre gagnée' : 'Bagarre perdue', port: n.port, by: n.by, rival, rivalColor: rival ? companyColor(rival.owner) : null };
+  return { variant: n.won ? 'win' : 'lose', title: n.won ? 'Bagarre gagnée' : 'Bagarre perdue', rival: sceneShipOf(app.state, rival), rivalColor: rival ? companyColor(rival.owner) : null };
 }
 
-// Le vote des actionnaires sur une offre de rachat (sim/takeover.js, note.vote) : un film puis l'autre (ui/votescene.js),
+// Le vote des actionnaires sur une offre de rachat (sim/takeover.js, note.vote) : un film puis l'autre (ui/bigboard.js),
 // aux couleurs et emblèmes des deux compagnies ; les bulletins suivent la chance annoncée, la majorité le verdict.
 function voteSceneOpts(n, text) {
   const v = n.vote, b = app.state.companies[v.by], t = app.state.companies[v.target], style = nextVoteStyle();
@@ -859,7 +865,7 @@ function handleNotes(notes) {
   let paused = false, switched = false;
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
-  const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), ship: noteShip(n), ...extra });
+  const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), logo: app.state.companies[n.company ?? app.ui.activeCompany]?.logo, ship: noteShip(n), ...extra });
   const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
@@ -899,7 +905,7 @@ function handleNotes(notes) {
         else if (n.favourId != null) await favourDialog(app, n.favourId);
         return wait;
       };
-      if (scenes && SCENES.contacts) playScene('contacts', sceneOpts(n, { variant: n.what, next: true }), open);
+      if (scenes && SCENES.contacts) playScene('contacts', sceneOpts(n, { variant: { flag: PORTS[n.port]?.flag }, next: true }), open);
       else { toast(prefixOf(n) + n.text, { kind: 'money', timeout: 10000, action: 'Voir', onAction: go }); popup(open, () => wait); }
       continue;
     }
@@ -908,7 +914,7 @@ function handleNotes(notes) {
       const cid = n.company, up = n.to > n.from;
       app.audio.play(up ? 'cash' : 'bell');
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
-      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}`, from: n.from, to: n.to, flag: n.flag }));
+      if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}` }));
       else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
       continue;
     }
@@ -981,7 +987,7 @@ function handleNotes(notes) {
       toast(prefixOf(n) + n.text, { kind: n.tone === 'bad' ? 'warn' : 'info', timeout: 14000, action: 'Le port', onAction: () => app.open('port', n.port) });
       continue;
     }
-    // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. Le film de l'ouverture (ui/portworks.js, selon
+    // Grands travaux (sim/works.js) : un port s'agrandit pour tout le monde. Le film de l'ouverture (ui/bigworks.js, selon
     // n.works : le projet, son port, sa sorte, la marchandise ou la cale qu'il ouvre), « Le port » à portée de main ;
     // sans les scènes ou en « nouvelle » pour les événements du monde (menu ☰ → Scènes), la nouvelle seule.
     if (n.kind === 'works') {
@@ -1023,7 +1029,7 @@ function handleNotes(notes) {
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Chantier', onAction: see });
       continue;
     }
-    // Une marchandise d'avenir arrive (sim/game.js goodsArrive) : son film (ui/goodscenes.js), une seule fois même à
+    // Une marchandise d'avenir arrive (sim/game.js goodsArrive) : son film (ui/bigwares.js), une seule fois même à
     // plusieurs joueurs (une note par compagnie) ; « Marchés » ouvre la marchandise. Sans les scènes, ou les événements du monde
     // en « nouvelle » (menu ☰ → Scènes), le message sans pause.
     if (n.kind === 'newgood') {
@@ -1079,9 +1085,9 @@ function handleNotes(notes) {
     // Ouragan sur un de vos ports : annoncé 24 h avant (un mot), puis il frappe (le film, si le fil des scènes l'a dessiné).
     if (n.kind === 'portStorm') {
       const cid = n.company, open = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
-      // Le film (ui/hurricanescene.js) : la ville et ses tours pour un grand port, les palmiers ailleurs ; votre navire à quai s'il y en a un.
+      // Le film (ui/bigclime.js) : la ville et ses tours pour un grand port, les palmiers ailleurs ; votre navire à quai s'il y en a un.
       const docked = app.state.ships.find((s) => s.owner === cid && s.port === n.port && s.status !== 'sea');
-      if (n.phase === 'fermé' && scenes && SCENES.hurricanePort && hurricaneScenesOn()) playScene('hurricanePort', { port: n.port, force: n.force, variant: (PORTS[n.port]?.size || 0) >= 4 ? 'city' : 'tropical', ship: docked ? sceneShipOf(app.state, docked) : null, title: `${n.storm} sur ${portName(n.port)}`, text: prefixOf(n) + n.text, color: companyColor(cid) });
+      if (n.phase === 'fermé' && scenes && SCENES.hurricanePort && hurricaneScenesOn()) playScene('hurricanePort', { force: n.force, variant: (PORTS[n.port]?.size || 0) >= 4 ? 'city' : 'tropical', ship: docked ? sceneShipOf(app.state, docked) : null, title: `${n.storm} sur ${portName(n.port)}`, text: prefixOf(n) + n.text, color: companyColor(cid), logo: app.state.companies[cid]?.logo });
       else toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 12000, action: 'Port', onAction: open });
       continue;
     }
@@ -1089,7 +1095,7 @@ function handleNotes(notes) {
       const cid = n.company;
       toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
       const film = !n.hurricane && depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas, l'ouragan a le sien
-      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid) });
+      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid), logo: app.state.companies[cid]?.logo });
       continue;
     }
     if (n.kind === 'aftermath') {
@@ -1174,7 +1180,7 @@ function handleNotes(notes) {
       // Combien de navires il a maintenant, compté à l'écran (demande du propriétaire, 2026-12-21).
       const fleet = rival ? shipsOf(app.state, rival.id).length : 0;
       const count = fleet ? h('p.scene-fleet', `🚢 Sa flotte compte maintenant ${fleet} navire${fleet > 1 ? 's' : ''}.`) : null;
-      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), count, mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), count, mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, logo: rival.logo, own: ownOf(), variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
@@ -1197,7 +1203,7 @@ function handleNotes(notes) {
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
     if (n.kind === 'order') { toast(prefixOf(n) + n.text, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); continue; } // ordre des mers : palier franchi (sim/order.js)
-    if (n.kind === 'council') { // conseil maritime : mesure annoncée à tous (sim/council.js) ; scène de la grande table au couchant
+    if (n.kind === 'council') { // conseil maritime : mesure annoncée à tous (sim/council.js) ; le film du papier qui glisse jusqu'à vous (ui/councilscene.js, table)
       if (scenes && councilScenesOn()) playScene('council', { title: 'Conseil maritime', variant: { view: 'table', logo: app.state.companies[n.company]?.logo }, text: prefixOf(n) + n.text, color: companyColor(n.company) });
       else toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000 });
       continue;
@@ -1412,7 +1418,7 @@ function handleNotes(notes) {
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
-      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de « Frapper ses affaires », sur son navire
+      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit, n.company)] // un coup de « Frapper ses affaires », sur son navire
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
@@ -1758,7 +1764,7 @@ requestAnimationFrame(loop);
 // Navire d'occasion acheté : la scène de la remise des papiers (le temps repart ensuite).
 app.boughtShip = (ship) => {
   if (!scenesOn() || !ship) return;
-  playScene('buyship', { text: `Le ${ship.name} est à vous : l'équipage hisse vos couleurs à ${PORTS[ship.port]?.name || ''}.`, color: companyColor(ship.owner), ship: sceneShipOf(app.state, ship), variant: shipKind(ship.type) });
+  playScene('buyship', { text: `Le ${ship.name} est à vous : l'équipage hisse vos couleurs à ${PORTS[ship.port]?.name || ''}.`, color: companyColor(ship.owner), logo: app.state.companies[ship.owner]?.logo, ship: sceneShipOf(app.state, ship), variant: shipKind(ship.type) });
 };
 window.__app = app; // pratique pour le débogage dans la console
 app.handleNotes = handleNotes; // idem : rejouer une notification (scènes, tests)

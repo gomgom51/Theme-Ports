@@ -11,7 +11,7 @@ import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
 import { flagEl } from './flags.js';
 import { crewPic } from './intel.js';
-import { showScene, scenesOn } from './scenes.js';
+import { showScene, scenesOn, nextOffer } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
@@ -245,8 +245,8 @@ export async function maybeProposeParcel(app, ship, to) {
       { label: 'Refuser', value: 'non', kind: 'ghost' },
       { label: `Accepter · ${money(offer.pay)}`, value: 'oui', kind: 'primary' },
     ];
-    // Avec les illustrations, la scène de l'homme au manteau sur le quai annonce la proposition (pas quand il insiste).
-    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), next: true });
+    // Avec les illustrations, un film annonce la proposition, jamais deux fois de suite le même (pas quand il insiste).
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), variant: nextOffer(), next: true });
     return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);

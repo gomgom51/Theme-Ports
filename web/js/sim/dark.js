@@ -68,7 +68,7 @@ export const DARK = {
 // 'any' (tout navire), 'bulk' (pétrolier, chimiquier ou vraquier). virtue : vertu perdue à la livraison.
 // detect : × les chances qu'un colis soit trouvé (choix du propriétaire 2026-12-11 : la discrétion du navire reste le
 // premier facteur, chaque sorte pèse à part : des passagers s'entendent, des cartons se mêlent à la cargaison).
-// film: false : pas de film de livraison à lui (la remise d'un colis) ; les autres ont le leur (ui/scenes.js, ui/darkfilms.js).
+// film: false : pas de film de livraison à lui (la remise d'un colis) ; les autres ont le leur (ui/scenes.js, ui/bigdark.js).
 export const DARK_KINDS = {
   armes: {
     name: 'Armes de guerre pour une milice', icon: '💣', pay: [3e6, 6e6], infamy: 15, lv: 3, detect: 1.7,

@@ -284,7 +284,7 @@ const MOODS = {
 /**
  * Dessine le bureau. o : tier (0..4), shadow (liste noire), watch (sous surveillance du pacte : l'auditeur), color, logo,
  * model { typeId, color, logo, name },
- * held { record: [ids], evil: [ids] }, W, H (pixels du dessin), S (pixels de l'écran par pixel du dessin).
+ * held { record: [ids], evil: [ids], table: la table des méfaits, même vide }, W, H (pixels du dessin), S (pixels de l'écran par pixel du dessin).
  * Renvoie { room, floor, juke: { x, y, w, h, img }, hi: { x, y, w, h, img }, F } : room et floor (motif de sol à
  * répéter sous la pièce) sont des ImageData ; juke est le juke-box à part (il se clique et s'illumine au survol) ;
  * hi porte les trophées et les méfaits, S fois plus fins (x, y, w, h en pixels du dessin, img à S × la taille).
@@ -1641,7 +1641,7 @@ export function paintOffice(o) {
   // l'ombre du mur sur le sol
   tint(L, F, R - L, 3, DEEP, (i, j) => 0.3 * (1 - j / 3));
 
-  const anyEvil = (held?.evil || []).length > 0;
+  const anyEvil = (held?.evil || []).length > 0 || !!held?.table; // table : le film du premier méfait, sa table l'attend déjà
   const juke = (fn) => { const d = dest; dest = jukeBuf; T = jukeBuf; fn(); dest = d; T = d; };
 
   if (tier === 0) {

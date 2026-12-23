@@ -137,7 +137,7 @@ function flap(g, A, B, x, y, k) {
 
 export const OFFICE_SCENES = {
   office: {
-    title: 'Un nouveau bureau !', mood: 'good', res: 3, crisp: true,
+    title: 'Un nouveau bureau !', mood: 'good',
     draw(g, t, o) {
       const v = o.variant || {}, rooms = v.rooms || [], from = v.from ?? 0, to = v.to ?? from + 1;
       const levels = Math.max(1, to - from), n = v.levels || 5;
@@ -164,7 +164,7 @@ export const OFFICE_SCENES = {
     },
   },
   blacklist: {
-    title: '⛔ Liste noire internationale', mood: 'bad', res: 3, crisp: true,
+    title: '⛔ Liste noire internationale', mood: 'bad',
     draw(g, t, o) {
       const buf = flapBuffers(o.variant || {});
       g.fillStyle = BACK; g.fillRect(0, 0, W, H);

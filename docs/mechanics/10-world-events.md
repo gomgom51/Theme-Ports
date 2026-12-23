@@ -32,13 +32,15 @@ close in `state.followUps`. No toast (owner's pick, 2026-11-29): the chip appear
 
 **Which scene** (`EVENT_SCENES` in `ui/scenes-world.js`, keyed by event id): with ☰ → Scènes « Événements du monde » on,
 the news note of an event plays its scene. The pirate wave (id `pirates`, « Vague de piraterie », owner's ask 2026-12-09)
-plays the `pirates` scene (`ui/piratescene.js`, fine pixel 600 × 336 like the council): a band seen from behind as pure
-shadows, singing and drinking in front of the title screen's sunset (`SKY`, `SEA`, `DARK` from `ui/intro.js`), on the
-beach of their cove with a driftwood fire, an open chest, their green-grey skiffs pulled up on the sand and an old
-trawler as mother ship. The owner's hints say pirates without a named character: a thin one spins a round hat, one
+plays the `pirates` scene (`ui/piratescene.js`, redrawn 2026-12-23, three shots): the lookout of a merchant ship (nobody's in the
+game) hears a rumble, his coffee shakes, he takes his spyglass; a real wave rolls in, boats full of pirates surfing down it, and
+lifts the ship; the foam draws back over the party: the band seen from behind as pure shadows, singing in front of the sunset, the
+stolen ship at anchor under a black flag. The owner's hints say pirates without a named character: a thin one spins a round hat, one
 with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
 shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
-accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): that beach, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
+accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and
+an open chest, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
+force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
 cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
@@ -113,7 +115,7 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   'abri'), loading and unloading under way stop and resume at reopening, ships arriving anchor off the port
   (`voyage.anchor`, idle burn) and enter at reopening. A warehouse there pays the roof bill of a storm
   (`depotStormHit`, `DEPOT.damage` share, [06](06-trade-tenders-finance.md)). The note plays the film `hurricanePort`
-  (scenes thread, `ui/hurricanescene.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
+  (scenes thread, `ui/bigclime.js`: city for a size ≥ 4 port, tropical otherwise; your docked ship if any) when
   that scene exists and ☰ → Scènes « Ouragans sur les ports » is on.
 - **Backlog**: from reopening, loading and unloading take × 1.5 (`backlog`) for as many days as the closure lasted
   (`handlingDelay`, called by `actions.startBusy`). The port page and the departure's risks say so.
@@ -341,17 +343,15 @@ uses it, and it is reset when the gauge is back at 60. The yearly turn comes fir
 when the gauge drops under 40 makes the emergency wait until it ends (and only if the gauge is still under 40).
 
 Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
-☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, fine
-pixel art at 600 × 336, res 3 crisp) with the same text and buttons under it. View `hemicycle`: about 80 delegates drawn
-at random (`lookOf`: skin, hair, suit, blazer, turtleneck, shawl, headwrap, dress uniform without cap) on three curved
-rows under a world sea chart (`LAND_COARSE`) whose routes light up, the president at the lectern seen from behind and
-the player's seat with a pennant in the company colour; once a measure is picked, a second scene « Le conseil vote »
-shows them raising green voting cards. View `table` (a measure announced by another company, the `council` note): a
-long leather-topped table toward a harbour in daylight, the player's high-backed chair in front with its emblem
-(`logoMask` from `officepx.js`). Design rules kept: the council's emblem is a ship's wheel (never the anchor, which is the
-game's logo and the « Ancre » emblem), its banners are navy with a gold compass star (no national flag), slate-blue
-stone and brass rather than the offices' velvet and chandeliers, no dark glasses or hats. With the row off, the plain
-window and the toast.
+☰ → Scènes « Conseil maritime » on (`councilScenesOn`), the window is the `council` scene (`ui/councilscene.js`, redrawn 2026-12-23)
+with the same text and buttons under it. Three films. You choose (view `hemicycle`): three curved rows of delegates chat, the old
+captain at the lectern raises a hand, everybody falls silent and stares at him; it lasts as long as the player thinks, and the
+delegates find something to do (`WAIT`: one checks his watch, one builds a house of cards, one knits a scarf that keeps growing, one
+falls asleep, a yawn goes round, a beard grows). They vote (`vote`: the cards' colour): two knocks of the gavel, the cards rise in a
+wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the captain turns round. Another company's measure (view
+`table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
+captain's hands while its banner unrolls. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
+and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
 | Measure | Effect | Where |
 |---|---|---|

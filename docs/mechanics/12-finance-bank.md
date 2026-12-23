@@ -3,7 +3,7 @@
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/pactscene.js`), results `ui/shipresults.js`
+UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
 (Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
 the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
@@ -331,7 +331,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   shipowner picks, keeps the promise and weighs the cut (`pact` in `sim/brains/base.js`, since v0.054, [16](16-ai.md));
   when the board sells one of their ships they name the one that earned them least (`cede`), and that ship's price
   counts in their choice to make good (`makeGood`).
-- **Films** (`ui/pactscene.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
+- **Films** (`ui/bigboard.js`, scene `pact`, kinds `welcome`, `kept`, `short`, `broken`, `makegood`, `pick`, `letter`).
 
 What the player has to learn: four ships until the first June; each June, a promise buys more ships and more credit, and a broken
 one takes them back, with one ship sold for the board if the fleet is still above the limit that day. Picking a promise

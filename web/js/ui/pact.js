@@ -430,7 +430,7 @@ export function pactAfter(c, after) {
   return k > 0 ? h('span.warn-text', ` 💼 Pacte : ${pactRoom(c)} navires ; ${k} de plus, les actionnaires prendraient ${pctOf(cutShare(k))} du bénéfice du mois.`) : null;
 }
 
-// ---------- Les films du pacte (ui/pactscene.js, scène « pact », fil des scènes) ----------
+// ---------- Les films du pacte (ui/bigboard.js, scène « pact », fil des scènes) ----------
 // La feuille des limites : ships navires dessinés (8 au plus), dont les more derniers gagnés par la promesse (pleins
 // quand elle est tenue, barrés quand elle est rompue). sheet : { ships, more } d'avant la réunion, pour les films du
 // verdict et du dédommagement ; sinon, la limite d'aujourd'hui.

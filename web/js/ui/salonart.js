@@ -1,216 +1,84 @@
-// Les tableaux de la cérémonie du salon naval (ui/salon.js), que peint le fil des scènes d'événements :
-//  - paintJury(g, t, o) : le bandeau du jury avant les notes, 200 × JURY_H (56) pixels ; o = { port, year } (un des
-//    trois tableaux, à tour de rôle d'une année à l'autre) ;
-//  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent devant la foule du quai, de jour ou de nuit
-//    (illuminés) à tour de rôle d'une année à l'autre, 200 × 112 (la taille des scènes, pixel.js) ;
+// Les tableaux de la cérémonie du salon naval (ui/salon.js), au grain des grands films (ui/bigfilm.js) :
+//  - paintJury(g, t, o) : le bandeau du jury avant les notes, 600 × 168 ; o = { port, year } (un des trois tableaux, à tour de
+//    rôle d'une année à l'autre) ;
+//  - paintParade(g, t, o) : les navires du Pavillon d'honneur défilent, de jour ou de nuit à tour de rôle, 600 × 336 ;
 //    o = { port, year, ships: jusqu'à trois sceneShipOf(...) } ;
-//  - paintStuck(g, t, o) : le défilé saboté, les navires bloqués derrière l'écluse (sim/boatshow.js), 200 × 112 ;
+//  - paintStuck(g, t, o) : le défilé saboté, les navires bloqués derrière l'écluse (sim/boatshow.js), 600 × 336 ;
 //    o = { port, ships: les sceneShipOf(...) qui devaient défiler }.
-// t : secondes depuis l'ouverture ; animations coupées, une seule image à t = 3.
-import { W, H, R, bands, sea, line, hash, clamp01, ease, DAY, NIGHT } from './pixel.js';
-import { sceneShip } from './sceneship.js';
+// t : secondes depuis l'ouverture ; animations coupées, une seule image à t = 3. Chacun met sa toile à sa taille.
+import { R, hash, clamp01 } from './pixel.js';
+import { wire, shine, keep, sheet, house, human, vessel, grad, bank, DAYCLOUD, calm, sail, mirror, dark, smooth, span, SKINS, lite, oval, foam, cloth, GH, GW, orb, starry, burst, frame } from './bigfilm.js';
+import { arm, eyes, perched, fish, tilted, beam, step, wet, pop, profile } from './bigcast.js';
+import { nightShip } from './bigmob.js';
+import { digits } from './bigsmall.js';
 
-export const JURY_H = 56;
-
-
-const sky = (g, key, cols, h = 70) => g.drawImage(bands(key, cols, h), 0, 0);
-// Les navires de décor du bandeau : des modèles de remplacement, coque sombre, au grand pavois.
-const DECOR = ['pc_panamax', 'vraquier_handy', 'feeder'];
-const decor = (i, far) => sceneShip({}, 'box', { type: DECOR[i % 3], color: '#2c3e50', name: '', laden: true, far });
-// L'ancre en 7 × 8 : l'anneau, le jas, la verge, les pattes recourbées (à cette taille, sans anneau ni pattes on lit une croix).
+const NAVY = '#2b4d6e', SILVER = '#c8d0d8', PARTY = ['#f2cf4a', '#ffffff', '#2c6fbb', '#8fd0f0', '#c8d0d8', '#5fb06a'], SIG = ['#2c6fbb', '#f2cf4a', '#f4f4f4', '#2c6fbb', '#d0392b', '#f4f4f4', '#f2cf4a', '#1a1a1a'];
 const ANCHOR = ['..###..', '..#.#..', '..###..', '#######', '...#...', '#..#..#', '##.#.##', '.#####.'];
-function anchor(g, x, y, c, k = 1) { ANCHOR.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') R(g, x + i * k, y + j * k, k, k, c); })); }
-// Chiffres 3 × 5 pour les cartes de note.
-const DIGITS = { 3: ['###', '..#', '.##', '..#', '###'], 4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '###', '..#', '###'] };
-function digit(g, x, y, n, c, k = 1) { DIGITS[n].forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') R(g, x + i * k, y + j * k, k, k, c); })); }
-// La carte de note du jury : le chiffre (nombre d'ancres), une petite ancre d'argent dessous.
-function card(g, x, y, up, n = 4, k = 1) {
-  y -= up; R(g, x, y, 11 * k, 16 * k, '#f4f4f0'); R(g, x, y, 11 * k, k, '#ffffff'); R(g, x + 10 * k, y, k, 16 * k, '#c8c8c0');
-  digit(g, x + 4 * k, y + 2 * k, n, NAVY, k); anchor(g, x + 2 * k, y + 8 * k, SILVER_D, k);
+const anchor = (g, x, y, k, c) => ANCHOR.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') R(g, x + i * k, y + j * k, k, k, c); }));
+export const JURY_H = 56; // en pixels de la trame de base (pixel.js), comme H
+const strip = (paint, hh) => (g, t, o = {}) => { const c = g.canvas; if (c.width !== GW || c.height !== hh) { c.width = GW; c.height = hh; } g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; paint(g, t, o); g.restore(); };
+// Le grand pavois : de l'étrave aux mâts, puis à la poupe ; lights : de nuit, des ampoules.
+function dress(g, v, bx, wl, t, lights = false) {
+  const mx = v.bridge ? v.bridge.x : -v.len * 0.75, top = wl + v.top, bow = [bx, wl + v.deck(1) - 2], fore = [bx - v.len * 0.1, top + 6], main = [bx + mx, top - 12], stern = [bx - v.len + 2, wl + v.deck(0) - 2], mast = lights ? '#5a6270' : '#e4e8ec'; R(g, fore[0], fore[1], 2, wl + v.deck(0.9) - fore[1], mast); R(g, main[0], main[1], 2, 14, mast); let k = 0;
+  for (const [a, b] of [[bow, fore], [fore, main], [main, stern]]) { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 9)); for (let i = 0; i < n; i++, k++) { const q = i / n, x = a[0] + (b[0] - a[0]) * q, y = a[1] + (b[1] - a[1]) * q + Math.sin(q * Math.PI) * (a === fore ? 9 : 3), x2 = a[0] + (b[0] - a[0]) * (i + 1) / n, y2 = a[1] + (b[1] - a[1]) * (i + 1) / n + Math.sin((i + 1) / n * Math.PI) * (a === fore ? 9 : 3); wire(g, x, y, x2, y2, lights ? '#2a2c3c' : '#7c828c'); if (lights) { const on = (Math.floor(t * 3) + k) % 4 !== 0; R(g, x - 1, y + 1, 3, 3, on ? '#fff2b0' : '#8a7a50'); if (on && k % 2) shine(g, x, y + 2, 14, 14, '#ffe08a', 0.6); } else { const f = Math.round(Math.sin(t * 5 + k) * 1.4); R(g, x + f, y + 1, 6, 6, SIG[k % 8]); if (k % 3 === 0) R(g, x + f + 2, y + 1, 2, 6, SIG[(k + 3) % 8]); } } }
 }
-function juror(g, x, y, k, up = 0, coat = NAVY) {
-  R(g, x, y, 6, 8, coat); R(g, x + 1, y - 5, 4, 5, SKIN[k % 6]); R(g, x + 1, y - 6, 4, 2, ['#3a2418', '#9a9a9a', '#1a1a1a', '#c8a060'][k % 4]);
-  R(g, x + 2, y + 1, 2, 3, '#f4f4f4'); // le col blanc
-  if (up) { R(g, x + 6, y - 2 - up, 1, 4 + up, coat); R(g, x + 6, y - 3 - up, 1, 1, SKIN[k % 6]); card(g, x + 4, y - 19, up, [4, 5, 4][k % 3]); }
-}
-// ---------- Le bandeau du jury (200 × 56) : trois tableaux, un par an à tour de rôle (choix du propriétaire, 2026-12-19) ----------
-const JURY = [
-  // A. La tribune du jury sur le quai, sous un auvent rayé ; derrière, les navires au grand pavois.
-  function tribune(g, t) {
-    sky(g, 'pj-day', ['#6fa8d0', '#8fc0dc', '#b4d6e6', '#d6eaf0'], 30);
-    sea(g, t, DAY, 26, 26, 44, 1); R(g, 0, 26, W, 1, '#9ab8c4'); R(g, 0, 22, 80, 4, '#8aa49a'); for (let b = 0; b < 6; b++) R(g, b * 13, 16 - hash(b, 9) % 5, 10, 6 + hash(b, 9) % 5, ['#d8c8a8', '#c0a888', '#e8dcc0'][b % 3]);
-    { const sh = decor(0, 0.42), bx = 196 + Math.round(Math.sin(t * 0.3) * 2); sh.draw(g, bx, 40); dress(g, sh, bx, 40, t); } // un navire pavoisé, au fond à droite
-    R(g, 0, 44, W, 12, '#7a7e86'); R(g, 0, 44, W, 1, '#a0a6ae');
-    R(g, 34, 12, 132, 4, NAVY); for (let x = 34; x < 166; x += 8) { R(g, x, 16, 4, 3, NAVY); R(g, x + 4, 16, 4, 2, '#f4f4f4'); } for (let x = 34; x < 166; x += 8) R(g, x + 4, 12, 4, 4, '#f4f4f4'); // l'auvent rayé
-    R(g, 36, 16, 1, 30, '#d8dcd8'); R(g, 163, 16, 1, 30, '#d8dcd8');
-    for (let i = 0; i < 3; i++) juror(g, 66 + i * 28, 34, i, Math.round(ease(clamp01((t - 0.6 - i * 0.5) / 0.6)) * 4));
-    R(g, 50, 40, 100, 9, NAVY); R(g, 50, 40, 100, 1, '#4a6a8e'); anchor(g, 97, 41, SILVER); // la table drapée, son ancre d'argent
-  },
-  // B. Le juré à la longue-vue, son carnet ; un navire pavoisé passe au fond.
-  function longueVue(g, t) {
-    sky(g, 'pj-day2', ['#7ab0d4', '#9cc6de', '#c0dceb', '#e0eef4'], 34);
-    sea(g, t, DAY, 32, 32, 56, 1);
-    const sh = decor(0, 0.5), bx = Math.round(40 + t * 8) % 260; sh.draw(g, bx, 46); dress(g, sh, bx, 46, t);
-    R(g, 0, 50, W, 6, '#6a4a2a'); R(g, 0, 50, W, 1, '#8a6a3a'); // la rambarde de la tribune
-    R(g, 120, 18, 26, 38, NAVY); R(g, 128, 8, 12, 12, SKIN[0]); R(g, 128, 6, 12, 4, '#9a9a9a'); R(g, 126, 6, 2, 6, '#9a9a9a'); R(g, 130, 20, 8, 6, '#f4f4f4'); // le juré, de profil
-    R(g, 100, 11, 26, 4, '#c8a060'); R(g, 98, 10, 4, 6, '#a88040'); R(g, 112, 11, 1, 4, '#a88040'); R(g, 126, 11, 2, 3, '#3a3a3a'); // la longue-vue, laiton, collée à l'œil
-    R(g, 131, 12, 2, 1, '#3a2418'); R(g, 129, 14, 1, 1, '#3a2418'); // l'autre œil fermé, le sourcil
-    for (let k = 0; k <= 8; k++) R(g, 126 - k * 1.2, 26 - k * 1.3, 4, 3, NAVY); R(g, 113, 13, 5, 5, SKIN[0]); R(g, 114, 12, 3, 1, SKIN[0]); // le bras levé, la main sur la longue-vue
-    R(g, 142, 30, 4, 12, NAVY); R(g, 150, 34, 22, 16, '#f4f4f0'); for (let i = 0; i < 4; i++) { const on = i < Math.min(4, Math.floor(t * 1.2) + 1); R(g, 153 + i * 5, 38, 3, 4, on ? SILVER_D : '#dcdcd4'); } R(g, 152, 44, 18, 1, '#c8c8c0'); R(g, 152, 47, 14, 1, '#c8c8c0'); // le carnet : les ancres cochées une à une
-  },
-  // C. La vedette du jury passe devant la ligne des navires mouillés, pavois au vent.
-  function vedette(g, t) {
-    sky(g, 'pj-day3', ['#5f9ccc', '#85b8da', '#acd2e6', '#d4e8f0'], 24);
-    R(g, 0, 22, W, 3, '#7a9a8a'); for (let b = 0; b < 12; b++) R(g, b * 18, 18 - hash(b, 4) % 6, 14, 6 + hash(b, 4) % 6, ['#c8b090', '#a89070', '#d8c8a8'][b % 3]); // la ville au loin
-    sea(g, t, DAY, 25, 25, 56, 1);
-    for (let i = 0; i < 3; i++) { const sh = decor(i, 0.36), bx = 40 + i * 64; sh.draw(g, bx, 36); dress(g, sh, bx, 36, t); }
-    for (let i = 0; i < 6; i++) { R(g, 14 + i * 36, 46, 3, 3, '#f2cf4a'); R(g, 14 + i * 36, 49, 3, 1, '#a88a2a'); } // les bouées du parcours
-    const x = Math.round(-30 + t * 22) % 240; R(g, x, 48, 24, 4, '#f4f4f4'); R(g, x + 4, 52, 18, 2, NAVY); R(g, x + 8, 43, 10, 5, '#e8e8e8'); R(g, x + 10, 44, 6, 2, '#5a8ab0'); // la vedette
-    R(g, x + 3, 32, 1, 16, '#d8dcd8'); R(g, x + 4, 33, 11, 10, NAVY); anchor(g, x + 6, 34, SILVER); // son pavillon du jury, ancre d'argent
-    for (let k = 0; k < 6; k++) R(g, x - 3 - k * 3, 51 + (k % 2), 3, 1, 'rgba(255,255,255,0.7)'); // le sillage
-    for (let i = 0; i < 2; i++) juror(g, x + 12 + i * 5, 47, i, 0);
-  },
-];
-export function paintJury(g, t, o = {}) {
-  JURY[(((o.year ?? 0) % JURY.length) + JURY.length) % JURY.length](g, t);
-}
+const TOWN = ['#e8d8b8', '#d0a888', '#f0e4c8', '#c8b4a0', '#e0c0a0'];
+function town(g, key, y, w, night = false) { g.drawImage(keep(`sa-town${key}`, () => sheet(w, 96, (q) => { for (let x = 0; x < w; x += 2) { const h = 26 + Math.sin(x / 70) * 14 + Math.sin(x / 23) * 6; R(q, x, 96 - h, 2, h, night ? '#141c34' : '#a4bcb4'); } for (let x = -6, i = 0; x < w; i++) { const b = 20 + hash(i, 1) % 22; house(q, x, 96, b, 22 + hash(i, 2) % 30, i, night ? ['#1c2440', '#202a48', '#182038'][i % 3] : TOWN[i % 5], night ? { lit: 0.6, roof: '#121a30', glass: '#121a30' } : { lit: 0, glass: '#6c8ca0', roof: '#a8604c' }); x += b + 1; } })), 0, y - 96); }
+const DAYSEA = [['#5fb4cc', '#3a8cae', '#24688c'], ['#e4fafc', '#8ccfe0']];
+const jurors = [{ k: 0, hair: '#9a9a9a', beard: '#c8c4bc' }, { k: 1, hair: '#1a1a1a' }, { k: 2, hair: '#c8903c', skirt: true }];
+const juror = (g, x, y, s, i, p = {}) => { human(g, x, y, { s, coat: NAVY, legs: '#1c2c40', hat: 'bare', ...jurors[i % 3], ...p }); R(g, x - s, y - 17 * s, 3 * s, 3 * s, '#ffffff'); R(g, x, y - 17 * s, 1.2 * s, 5 * s, '#c8a040'); R(g, x + 2.4 * s, y - 14.6 * s, 2 * s, 2 * s, SILVER); };
+const scoreCard = (g, x, y, n, s) => { R(g, x - 6 * s, y - 17 * s, 13 * s, 17 * s, '#f8f8f2'); R(g, x + 6 * s, y - 17 * s, s, 17 * s, '#c8c8c0'); R(g, x - 6 * s, y - s, 13 * s, s, '#c8c8c0'); digits(g, x - 2.4 * s, y - 15.4 * s, s * 0.95, String(n), NAVY); anchor(g, x - 1.8 * s, y - 5.6 * s, s * 0.62, '#8a96a2'); };
+const decor = (o, i, len) => vessel({ ship: null, color: ['#2c3e50', '#5a4a3a', '#3a5a4c'][i % 3] }, i, len, { name: false });
 
-// La parade de nuit (choix du propriétaire, 2026-12-19) : les navires du Pavillon d'honneur passent illuminés devant
-// la ville, le grand pavois en ampoules ; les projecteurs du port balaient le ciel, des lanternes montent. Navires à
-// l'échelle des scènes (au loin, far 0.62) : autant qu'il en tient, le mieux noté d'abord (un géant déborde, seul).
-// L'action reste dans la moitié basse : le carton « À l'an prochain ! » couvre le tiers du milieu après ~3 s.
-const SKIN = ['#e8b98f', '#a86f4c', '#f0c8a0', '#8d5a3b', '#c68a5e', '#e0aa80'];
-const NAVY = '#2b4d6e', SILVER = '#c8d0d8', SILVER_D = '#8a96a2';
-const PARTY = ['#f2cf4a', '#ffffff', '#2c6fbb', '#8fd0f0', '#c8d0d8', '#5fb06a'];
-// Les pavillons du code international, en petit : bleu, jaune, blanc, un peu de rouge (ils sont ainsi), noir.
-const SIG = ['#2c6fbb', '#f2cf4a', '#f4f4f4', '#2c6fbb', '#d0392b', '#f4f4f4', '#f2cf4a', '#1a1a1a'];
-const FAR = 0.62, ROOM = 190, GAP = 10;
-function fleet(o, far = FAR, room = ROOM) {
-  const key = `built${far}`;
-  if (o[key]) return o[key];
-  const out = []; let used = 0;
-  const list = (o.ships || []).filter(Boolean);
-  const src = list.length ? list.slice(0, 3).map((s) => ({ ship: s })) : DECOR.map((type) => ({ ship: null, type, color: '#2c3e50', laden: true }));
-  for (const x of src) {
-    const sh = sceneShip({}, 'box', { ...x, far, name: '' });
-    if (out.length && used + sh.len > room) break;
-    out.push(sh); used += sh.len + GAP;
-  }
-  o[key] = out;
-  return out;
-}
-// Le grand pavois : une ligne de petits pavillons de l'étrave au mât (sur la passerelle) puis à la poupe.
-// lights : de nuit, des ampoules au lieu des pavillons.
-function dress(g, sh, bx, wy, t, lights = false) {
-  const top = wy + Math.min(sh.top, sh.bridge ? sh.bridge.top : sh.top);
-  const bow = [bx, wy + sh.deck(1) - 1];
-  const fore = [bx - Math.max(4, Math.round(sh.len * 0.08)), top - 6]; // le mât de misaine, à l'avant
-  const mx = sh.bridge ? bx + Math.round((sh.bridge.x1 + sh.bridge.x2) / 2) : bx - Math.round(sh.len * 0.75);
-  const main = [mx, top - 9]; // le grand mât, sur la passerelle
-  const stern = [bx - sh.len + 1, wy + sh.deck(0) - 1];
-  R(g, fore[0], fore[1], 1, wy + sh.deck(0.95) - fore[1], lights ? '#5a6270' : '#d8dce0'); R(g, main[0], main[1], 1, 9, lights ? '#5a6270' : '#d8dce0');
-  let k = 0;
-  for (const [a, b] of [[bow, fore], [fore, main], [main, stern]]) {
-    const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
-    for (let i = 0; i < n; i++, k++) {
-      const q = i / n, sag = Math.sin(q * Math.PI) * (a === fore ? 2 : 0.5);
-      const x = a[0] + (b[0] - a[0]) * q, y = a[1] + (b[1] - a[1]) * q + sag;
-      R(g, x, y, 1, 1, lights ? 'rgba(10,10,20,0.6)' : 'rgba(40,40,40,0.6)');
-      if (lights) { const on = (Math.floor(t * 3) + k) % 4 !== 0; R(g, x, y + 1, 1, 1, on ? '#fff2b0' : '#8a7a50'); if (on && k % 2) { g.globalAlpha = 0.25; R(g, x - 1, y, 3, 3, '#fff2b0'); g.globalAlpha = 1; } }
-      else { const fl = Math.round(Math.sin(t * 5 + k) * 0.6); R(g, x + fl, y + 1, 2, 2, SIG[k % SIG.length]); }
-    }
-  }
-}
-// Le navire dans la nuit : dessiné à part, assombri d'un voile bleu nuit (ses couleurs restent lisibles).
-let night = null;
-function nightShip(g, sh, bx, wy) {
-  if (!night) { night = document.createElement('canvas'); night.width = W; night.height = H; }
-  const n = night.getContext('2d');
-  n.imageSmoothingEnabled = false; n.clearRect(0, 0, W, H); n.globalCompositeOperation = 'source-over';
-  sh.draw(n, bx, wy);
-  n.globalCompositeOperation = 'source-atop'; n.globalAlpha = 0.3; n.fillStyle = '#0a1428'; n.fillRect(0, 0, W, H);
-  n.globalAlpha = 1; n.globalCompositeOperation = 'source-over';
-  g.drawImage(night, 0, 0);
-}
-function crowd(g, y, count, t) {
-  for (let i = 0; i < count; i++) {
-    const x = Math.round((i * 197 / count + hash(i, 5) % 5) % W), jump = Math.floor(t * 1.8 + i * 0.7) % 3 === 0 ? 1 : 0;
-    const c = ['#3b4b63', '#7a5a2a', '#2a5a4a', '#5a4a6a', '#a8a8a8', NAVY][hash(i, 6) % 6];
-    R(g, x, y - jump, 3, 5, c); R(g, x + 0.5, y - 3 - jump, 2, 3, SKIN[i % 6]);
-    if (i % 3 === 0) { R(g, x + 3, y - 4 - jump, 1, 3, SKIN[i % 6]); R(g, x + 3, y - 7 - jump, 3, 2, PARTY[i % PARTY.length]); } // un fanion agité
-  }
-}
-// Deux parades, à tour de rôle d'une année à l'autre (o.year ; demande du propriétaire, 2026-12-19 : « we could also add
-// the day parade as well … so there's 2, it alternates ») : de jour les années paires (la première, 2028), de nuit les
-// années impaires.
-export function paintParade(g, t, o) {
-  ((o.year ?? 0) % 2 ? nightParade : dayParade)(g, t, o);
-}
-// La parade de jour (l'esquisse de la première cérémonie, que le propriétaire a aimée) : les navires passent au grand
-// pavois le long du quai, la foule agite ses fanions, les confettis tombent.
-function dayParade(g, t, o) { // le long du quai : la ville en face, les tentures du Salon, la foule devant, les confettis
-  sky(g, 'salon-jour', ['#6fa8d0', '#8fc0dc', '#b4d6e6', '#d6eaf0']);
-  R(g, 0, 46, W, 4, '#8aa49a'); for (let b = 0; b < 14; b++) R(g, b * 15, 40 - hash(b, 9) % 8, 12, 8 + hash(b, 9) % 8, ['#d8c8a8', '#c0a888', '#e8dcc0'][b % 3]); // la ville en face
-  sea(g, t, DAY, 50, 50, 94, 1);
-  const ships = fleet(o), wy = 87;
-  const line = ships.reduce((a, s) => a + s.len + GAP, 0);
-  const lead = Math.round(((t * 8 + 110) % (W + line + 20)) - 10); // le premier navire est déjà au milieu à l'ouverture
-  let x = lead;
-  for (const sh of ships) {
-    if (x - sh.len < W && x > 0) { sh.draw(g, x, wy); dress(g, sh, x, wy, t); }
-    x -= sh.len + GAP;
-  }
-  R(g, 0, 94, W, H - 94, '#7a7e86'); R(g, 0, 94, W, 2, '#a0a6ae'); // le quai
-  for (let mx = 6; mx < W; mx += 48) { R(g, mx, 96, 13, 12, NAVY); R(g, mx, 96, 13, 1, '#4a6a8e'); anchor(g, mx + 3, 98, SILVER); } // les tentures du Salon sur le quai, ancre d'argent
-  crowd(g, 107, 50, t); // la foule, devant
-  for (let i = 0; i < 50; i++) { // les confettis
-    const cx = hash(i, 61) % W + Math.sin(t * 2 + i) * 6, cy = (hash(i, 62) % H + t * (16 + hash(i, 63) % 18)) % H;
-    R(g, cx, cy, 1 + (i % 2), 1 + ((i >> 1) % 2), PARTY[i % PARTY.length]);
-  }
-}
+// ---------- Le bandeau du jury ----------
+const JW = 600, JH = 168;
+function tribune(g, t) { // les notes se lèvent ; la mouette de service a la sienne
+  g.drawImage(grad(['#4c98d0', '#8cc4e4', '#dceef0'], JW, 84), 0, 0); g.drawImage(bank(951, 240, 36, DAYCLOUD), Math.round(70 + t * 2), 6); town(g, 'j', 78, JW); calm(g, t, 78, 136, ...DAYSEA, 60); const v = decor({}, 0, 250), bx = 588 + Math.sin(t * 0.3) * 3; sail(g, v, bx, 122); mirror(g, t, 122, 136, { a: 0.3, x0: 330 }); dress(g, v, bx, 122, t);
+  g.drawImage(keep('sa-quay', () => sheet(JW, 36, (q) => { q.drawImage(grad(['#a8acb4', '#8c9098', '#747880'], JW, 36), 0, 0); R(q, 0, 0, JW, 3, '#d0d4da'); for (let x = 0; x < JW; x += 34) R(q, x, 3, 1, 33, '#6c7078'); })), 0, 132); for (const x of [112, 482]) { R(g, x, 34, 5, 106, '#e8ecec'); R(g, x + 4, 34, 1, 106, '#a8b0b4'); } for (let i = 0; i < 20; i++) { const x = 98 + i * 20, c = i % 2 ? '#f4f4f0' : NAVY; R(g, x, 20, 20, 18, c); R(g, x, 36, 20, 2, dark(c, 0.8)); for (let j = 0; j < 8; j++) R(g, x + j * 1.1, 38 + j, 20 - j * 2.2, 1, c); } R(g, 98, 18, 400, 3, '#e8c860');
+  for (let i = 0; i < 3; i++) { const up = smooth(span(t, 0.6 + i * 0.5, 1.1 + i * 0.5)), x = 206 + i * 92, y = 176, s = 4.2; juror(g, x, y, s, i, { arms: [0.2, null] }); eyes(g, x, y, s, up > 0.9 ? 0 : 1, 0); const hx = x + 34, hy = 112 - up * 26; arm(g, x + 17, y - 62, hx, hy, 12, '#3c6488', SKINS[i]); if (up > 0.05) scoreCard(g, hx, hy + 2, [4, 5, 4][i], 1.9 * Math.min(1, up + 0.4)); }
+  R(g, 130, 126, 340, 42, NAVY); R(g, 130, 126, 340, 3, '#5c84a8'); for (let i = 0; i < 17; i++) for (let j = 0; j < 5; j++) R(g, 130 + i * 20 + j * 1.6, 160 + j, 20 - j * 3.2, 1, SILVER); anchor(g, 288, 134, 3, SILVER); const gu = t > 2.4; perched(g, 164, 127, 2.6, { d: -1, blink: Math.sin(t * 2) > 0.95, cry: gu && t < 3 ? 1 : 0 }); if (gu) { const y = 98 - smooth(span(t, 2.4, 2.8)) * 6; R(g, 139, y + 14, 2, 18, '#c8a060'); R(g, 128, y - 8, 25, 23, '#f8f8f2'); fish(g, 0, 139, y + 4, 1.6); } }
+function spyglass(g, t) { // l'un regarde, de profil, la longue-vue vue de côté (son verre pointe vers le navire : on ne le voit pas) ; l'autre note
+  g.drawImage(grad(['#4c98d0', '#8cc4e4', '#dceef0'], JW, 92), 0, 0); g.drawImage(bank(953, 260, 40, DAYCLOUD), Math.round(250 - t * 2), 4); town(g, 'k', 88, JW); calm(g, t, 88, JH, ...DAYSEA, 70); const v = decor({}, 0, 280), bx = -20 + (t * 14 + 140) % 920; sail(g, v, bx, 134); mirror(g, t, 134, 150, { a: 0.3 }); dress(g, v, bx, 134, t);
+  R(g, 0, 146, JW, 5, '#c89058'); R(g, 0, 146, JW, 1, '#f0c890'); for (let x = 6; x < JW; x += 24) R(g, x, 151, 5, 17, '#8a5c34');
+  const x = 392, y = 212, s = 6.4, S = SKINS[0], P = (a, b, w, h, c) => R(g, x - (a + w) * s, y + b * s, w * s, h * s, c), nod = Math.round(Math.sin(t * 0.8)); // tourné vers la gauche
+  P(-3.6, -16.6, 7, 17, NAVY); P(-3.6, -16.6, 1.6, 17, '#1c3650'); P(2.2, -16, 1.4, 15, '#3c6488'); P(1.6, -16.8, 1.6, 1.4, '#ffffff'); P(-1.6, -17.4, 3.2, 1.4, S);
+  profile(g, x, y, s, -1, S, 0); P(-2.9, -24.6, 5.6, 1.8, '#9a9a9a'); P(-3.1, -24, 1.7, 5.4, '#9a9a9a'); P(-1.6, -18.8, 4.4, 2.2, '#c8c4bc'); P(0.2, -19.4, 2.7, 0.8, '#c8c4bc'); P(-1.6, -18.8, 1.2, 2.2, '#b4b0a8'); P(1.4, -19.6, 1.8, 0.7, '#e0dcd4'); // les cheveux, la barbe
+  const cy = Math.round(y - 21.2 * s) + nod, seg = (x0, x1, h, c) => { const a = Math.round(cy - h / 2); R(g, x0, a, x1 - x0, h, c); R(g, x0, a + 2, x1 - x0, 3, lite(c, 0.5)); R(g, x0, a + h - 5, x1 - x0, 5, dark(c, 0.7)); }; // trois tubes de laiton, puis la bague du bout, de chant
+  arm(g, x - 4, y - 92, x - 66, cy + 16, 16, '#1c3650', S); seg(346, 382, 13, '#a87c3c'); seg(290, 348, 19, '#c89a50'); seg(222, 292, 25, '#e0b868'); for (const [a, h] of [[378, 17], [343, 21], [287, 27]]) seg(a, a + 5, h, '#8a6028'); seg(214, 224, 31, '#b8862c'); arm(g, x + 6, y - 90, x - 26, cy + 12, 17, '#3c6488', S);
+  // son voisin tient la fiche ; les ancres se cochent une à une
+  const X = 508, n = Math.min(4, Math.floor(t * 0.9) + 1), tick = (t * 0.9) % 1 < 0.35 && t * 0.9 < 4; juror(g, X, y, s, 1, { arms: [null, null] }); eyes(g, X, y, s, tick ? 0 : -1, tick ? 0.9 : 0); arm(g, X - 22, y - 90, X - 44, 134, 17, NAVY, SKINS[1]); R(g, X - 42, 112, 88, 56, '#f8f8f2'); R(g, X - 42, 112, 88, 6, '#8a5c34'); R(g, X - 8, 108, 18, 7, SILVER); for (let i = 0; i < 5; i++) anchor(g, X - 36 + i * 16, 125, 1.8, i < n ? '#3a5a78' : '#dcdcd4'); for (let i = 0; i < 3; i++) R(g, X - 36, 147 + i * 6, 70 - i * 15, 1, '#b8b8ac');
+  const px = tick ? X - 24 + (n - 1) * 16 : X + 52, py = tick ? 134 + Math.sin(t * 22) * 2 : 128; arm(g, X + 26, y - 90, px + 8, py + 8, 17, '#3c6488', SKINS[1]); beam(g, px + 10, py + 2, px, py - 6 + 4, 4, '#f2cf4a'); }
+function launch(g, t) { // la vedette du jury ; le plus jeune n'a pas le pied marin
+  g.drawImage(grad(['#4c98d0', '#8cc4e4', '#dceef0'], JW, 76), 0, 0); g.drawImage(bank(957, 230, 34, DAYCLOUD), Math.round(330 + t * 2), 4); town(g, 'l', 72, JW); calm(g, t, 72, JH, ...DAYSEA, 90); for (let i = 0; i < 3; i++) { const v = decor({}, i, 168), bx = 190 + i * 196; sail(g, v, bx, 104); mirror(g, t, 104, 116, { a: 0.28, x0: bx - 170, x1: bx + 6 }); dress(g, v, bx, 104, t); }
+  const X = -130 + ((t * 62 + 260) % 860), b = Math.sin(t * 3.1) * 3, y = 146 + b; foam(g, t, X + 70, 152, 190, '#ffffff', 1.4); for (let j = 0; j < 20; j++) R(g, X - 72 + j * 0.8, y - 14 + j, 150 - j * 2.2 + (j < 8 ? 14 - j * 1.7 : 0), 1, j < 3 ? '#ffffff' : j < 14 ? '#e8ecf0' : NAVY); R(g, X - 26, y - 42, 56, 28, '#f4f4f0'); R(g, X - 26, y - 42, 56, 3, '#ffffff'); for (let i = 0; i < 3; i++) R(g, X - 20 + i * 17, y - 36, 12, 11, '#3c5c78'); R(g, X - 30, y - 45, 64, 4, NAVY); R(g, X - 58, y - 78, 2, 64, '#d8dcd8'); cloth(g, X - 56, y - 78, 36, 25, NAVY, t, { seed: 2 }); anchor(g, X - 46 + Math.sin(t * 4) * 1.5, y - 73, 1.8, SILVER);
+  juror(g, X + 46, y - 11, 1.9, 0, { arms: [0.2, 2.5] }); juror(g, X + 62, y - 10, 1.9, 1, { arms: [0.2, 2.1] }); const sick = Math.sin(t * 3.1 + 1) > 0; human(g, X - 40, y - 8, { s: 1.9, k: 2, coat: NAVY, legs: '#1c2c40', hat: 'bare', hair: '#c8903c', skin: '#a8c88c', arms: [0.9, 0.9] }); eyes(g, X - 40, y - 8, 1.9, 0, 1); if (sick) R(g, X - 43, y - 8 - 41, 8, 3, '#7c9c64'); for (const i of [0, 1, 2]) { const u = (t * 0.7 + i / 3) % 1; R(g, X - 24 + Math.sin(u * 6 + i) * 4, y - 56 - u * 14, 3, 3, '#c8e0a0'); } for (let i = 0; i < 7; i++) { const x = 30 + i * 92; oval(g, x, 158 + Math.sin(t * 2 + i) * 1.5, 6, 6, '#f2cf4a', '#b8902c'); } }
+export const paintJury = strip((g, t, o) => [tribune, spyglass, launch][(((o.year ?? 0) % 3) + 3) % 3](g, t, o), JURY_H * 3);
 
-function nightParade(g, t, o) {
-  g.drawImage(bands('salon-nuit', ['#0a1428', '#12203c', '#1c2c50', '#2a3a62'], 70), 0, 0);
-  g.globalAlpha = 0.13; // les projecteurs du port balaient le ciel
-  for (let i = 0; i < 3; i++) {
-    const ang = -Math.PI / 2 + Math.sin(t * 0.6 + i * 2.1) * 0.6, x0 = 30 + i * 70;
-    for (let d = 0; d < 60; d++) { const w = 1 + d * 0.12; R(g, x0 + Math.cos(ang) * d - w / 2, 50 + Math.sin(ang) * d, w, 1.4, '#e8f0ff'); }
-  }
-  g.globalAlpha = 1;
-  for (let i = 0; i < 14; i++) { // les lanternes qui montent
-    const q = (t * 0.08 + i / 14) % 1, x = 10 + hash(i, 21) % 180 + Math.sin(t + i) * 2;
-    g.globalAlpha = 1 - q * 0.6; R(g, x, 52 - q * 48, 2, 2, '#ffe0a0');
-  }
-  g.globalAlpha = 1;
-  R(g, 0, 50, W, 4, '#141c2c'); for (let b = 0; b < 30; b++) if (hash(b, 2) % 3) R(g, b * 7, 50 + hash(b, 3) % 3, 1, 1, '#f0d890'); // la ville, ses fenêtres
-  sea(g, t, NIGHT, 54, 54, 99, 1);
-  const ships = fleet(o), wy = 87;
-  const line = ships.reduce((a, s) => a + s.len + GAP, 0);
-  const lead = Math.round(((t * 8 + 110) % (W + line + 20)) - 10); // le premier navire est déjà au milieu à l'ouverture
-  let x = lead;
-  for (const sh of ships) {
-    if (x - sh.len < W && x > 0) {
-      nightShip(g, sh, x, wy); dress(g, sh, x, wy, t, true);
-      for (let k = 0; k < 8; k++) R(g, x - sh.len + k * sh.len / 8, wy + 4 + k % 3, 2, 1, 'rgba(255,242,176,0.4)'); // les reflets des ampoules
-    }
-    x -= sh.len + GAP;
-  }
-  R(g, 0, 99, W, H - 99, '#1a1e28'); R(g, 0, 99, W, 1, '#3a3e48'); // le quai, la foule
-  crowd(g, 107, 50, t);
-}
-
-// Le défilé saboté (choix du propriétaire, 2026-12-19 : « the ships that were supposed to parade stuck ») : l'écluse est
-// bloquée, ses portes fermées, le levier du cabestan cassé ; les navires pavoisés attendent dans le bassin, l'éclusier
-// tape à la clé, la foule baisse ses fanions. o = { port, ships } : les navires qui devaient défiler (sinon des modèles).
-export function paintStuck(g, t, o = {}) {
-    sky(g, 'salon-ecluse', ['#8fb4cc', '#a8c4d6', '#c4d6e2', '#dce6ee']);
-    R(g, 0, 46, W, 6, '#8aa49a'); for (let b = 0; b < 14; b++) R(g, b * 15, 40 - hash(b, 9) % 7, 12, 8 + hash(b, 9) % 7, ['#d8c8a8', '#c0a888', '#e8dcc0'][b % 3]);
-    sea(g, t, DAY, 52, 52, 88, 1);
-    const fl = fleet(o, 0.5, 120); let off = 0; fl.forEach((sh, i) => { const bx = 110 - off; off += sh.len + 6; sh.draw(g, bx, 70); dress(g, sh, bx, 70, t); }); // les gagnants, dans le bassin
-    R(g, 116, 52, 84, 60, '#7a7e86'); R(g, 116, 52, 84, 1, '#a0a6ae'); R(g, 0, 88, 116, 24, '#7a7e86'); R(g, 0, 88, 116, 1, '#a0a6ae'); // les quais en équerre
-    R(g, 112, 54, 8, 36, '#6a4a2a'); for (let y = 56; y < 88; y += 6) R(g, 112, y, 8, 1, '#4a3420'); R(g, 112, 54, 8, 2, '#8a6a3a'); // la porte d'écluse, fermée
-    R(g, 122, 58, 6, 6, '#3a3e44'); const ang = 0.5 + Math.sin(t * 6) * 0.05; line(g, 125, 60, 125 + Math.cos(ang) * 14, 60 - Math.sin(ang) * 14, '#5a5e66'); R(g, 138, 52, 3, 2, '#5a5e66'); R(g, 133, 54, 2, 3, '#5a5e66'); // le cabestan, son levier cassé en deux
-    const hit = Math.floor(t * 2.5) % 2; R(g, 140, 62, 5, 9, '#d08a2a'); R(g, 141, 58, 4, 4, SKIN[1]); R(g, 140, 57, 6, 2, '#f2cf4a'); R(g, 140, 71, 1, 4, '#2a2f38'); R(g, 144, 71, 1, 4, '#2a2f38'); line(g, 140, 64, 132 + hit * 2, 60 - hit * 3, '#2a2f38'); R(g, 130 + hit * 2, 57 - hit * 3, 4, 3, '#8a8e96'); // l'éclusier tape à la clé
-    if (hit) for (let k = 0; k < 3; k++) R(g, 129 + k * 2, 55 - k, 1, 1, '#ffffff');
-    for (let i = 0; i < 9; i++) { const x = 6 + i * 12 + hash(i, 4) % 5; R(g, x, 100, 3, 6, ['#3b4b63', '#7a5a2a', '#2a5a4a', '#5a4a6a'][i % 4]); R(g, x, 97, 3, 3, SKIN[i % 6]); if (i % 3 === 0) { R(g, x + 3, 98, 1, 4, SKIN[i % 6]); R(g, x + 3, 102, 3, 2, PARTY[i % PARTY.length]); } } // la foule attend, fanions baissés
-}
+// ---------- La parade ----------
+// De gros confettis, et des serpentins : on les voit du fond du quai.
+function party(g, t) { for (let i = 0; i < 150; i++) { const near = i % 3 === 0, w = near ? 17 : 11, sp = (near ? 84 : 56) + hash(i, 63) % 26, y = ((hash(i, 62) % (GH + 40)) + t * sp) % (GH + 40) - 20, x = (hash(i, 61) % (GW + 40)) - 20 + Math.sin(t * 1.9 + i) * 18, f = Math.cos(t * 5 + i * 1.3), h = Math.max(2, Math.abs(f) * w * 0.8), c = PARTY[i % 6]; R(g, x, y - h / 2, w, h, f < 0 ? dark(c, 0.8) : c); if (h > 5) R(g, x, y - h / 2, w, 2, lite(c, 0.35)); } for (let i = 0; i < 9; i++) { const y0 = ((hash(i, 71) % 420) + t * 44) % 420 - 60, x0 = 30 + i * 66 + hash(i, 72) % 30, c = PARTY[(i * 2 + 1) % 6]; for (let k = 0; k < 26; k++) R(g, x0 + Math.sin(k * 0.55 + t * 3 + i) * 9, y0 + k * 3, 5, 4, Math.cos(k * 0.55 + t * 3 + i) > 0 ? c : dark(c, 0.75)); } }
+const fleetOf = (o, len) => { const src = (o.ships || []).filter(Boolean).slice(0, 3), C = ['#2c3e50', '#5a4a3a', '#3a5a4c']; return (src.length ? src : [0, 1, 2]).map((s, i) => (typeof s === 'number' ? vessel({ ship: null, color: C[i] }, i, len, { name: false }) : vessel({ ...o, ship: s, ships: src, color: s.color }, i, len))); };
+const WATCH = ['#3b4b63', '#7a5a2a', '#2a5a4a', '#5a4a6a', '#a85a4a', NAVY, '#c89a50'];
+function crowd(g, t, y, s, n, { night = false, sad = false } = {}) { for (let i = 0; i < n; i++) { const x = (i + 0.5) * GW / n + hash(i, 5) % 9 - 4, j = sad ? 0 : Math.max(0, Math.sin(t * 6 + i * 1.7)) * 5, c = WATCH[hash(i, 6) % 7], f = i % 2 === 0, yy = y + (i % 3) * 5 - j; human(g, x, yy, { s, k: i, coat: night ? dark(c, 0.6) : c, legs: '#2a2c38', skin: night ? dark(SKINS[i % 6], 0.6) : SKINS[i % 6], hat: ['bare', 'cap', 'bare', 'beanie'][i % 4], hatC: night ? dark(PARTY[i % 6], 0.6) : PARTY[i % 6], back: true, arms: [0.2, f ? (sad ? 0.3 : 2.5 + Math.sin(t * 7 + i) * 0.3) : 0.2] }); if (f) { if (sad) { R(g, x + 8 * s, yy - 9 * s, 1, 9 * s, '#c8b890'); R(g, x + 8 * s, yy - 4 * s, 4 * s, 5 * s, PARTY[i % 6]); } else { const a = x + (7 + Math.sin(t * 7 + i) * 2) * s, b = yy - 25 * s; R(g, a, b - 9 * s, 1, 10 * s, '#c8b890'); R(g, a + 1, b - 9 * s, 7 * s, 4.4 * s, night ? dark(PARTY[i % 6], 0.75) : PARTY[i % 6]); } } } }
+const drapes = (g, y) => { for (let x = 20; x < GW; x += 112) { R(g, x, y, 44, 38, NAVY); R(g, x, y, 44, 3, '#5c84a8'); for (let j = 0; j < 8; j++) R(g, x + j * 2.75, y + 38 + j, 44 - j * 5.5, 1, NAVY); anchor(g, x + 11, y + 8, 3, SILVER); } };
+function lineUp(ships, t, gap, at, run) { const L = ships.reduce((a, v) => a + v.len + gap, 0); let x = ((t * 24 + at) % (run + L)) ; return ships.map((v) => { const p = x; x -= v.len + gap; return p; }); }
+export const paintParade = strip((g, t, o) => {
+  const night = (o.year ?? 0) % 2, ships = fleetOf(o, 330), X = lineUp(ships, t, 34, 330, GW + 40), wl = 246;
+  if (!night) { g.drawImage(grad(['#4c98d0', '#8cc4e4', '#dceef0'], GW, 152), 0, 0); orb(g, 78, 44, 15, '#fffbe8', '#ffe48a'); shine(g, 78, 44, 120, 90, '#fff0b0', 0.35); g.drawImage(bank(961, 340, 60, DAYCLOUD), Math.round(200 + t * 3), 16); town(g, 'p', 150, GW); calm(g, t, 150, 262, ...DAYSEA, 120); // le bateau-pompe et ses jets
+    const fx = 520 + Math.sin(t * 0.4) * 10; for (let j = 0; j < 12; j++) R(g, fx - 34 + j, 168 + j, 70 - j * 2, 1, j < 3 ? '#ffffff' : '#d8362c'); R(g, fx - 14, 152, 24, 16, '#ffffff'); R(g, fx - 10, 155, 16, 6, '#3c5c78'); for (const e of [-1, 1]) for (let i = 0; i < 60; i++) { const u = i / 60, k = (t * 2 + i * 0.37) % 1; R(g, fx + e * (8 + u * 84), 152 - Math.sin(u * Math.PI * 0.86) * 74 + (k - 0.5) * 5 * u, 2 + u * 3, 3 + u * 3, i % 3 ? '#e4f6fc' : '#ffffff'); } }
+  else { g.drawImage(grad(['#060a1c', '#101a38', '#24325c'], GW, 152), 0, 0); starry(g, t, 120, GW, 110); g.save(); g.globalAlpha = 0.12; g.fillStyle = '#e8f0ff'; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + Math.sin(t * 0.6 + i * 2.1) * 0.55, x0 = 90 + i * 210; g.beginPath(); g.moveTo(x0 - 3, 150); g.lineTo(x0 + Math.cos(a) * 240 - 26, 150 + Math.sin(a) * 240); g.lineTo(x0 + Math.cos(a) * 240 + 26, 150 + Math.sin(a) * 240); g.lineTo(x0 + 3, 150); g.fill(); } g.restore(); for (let i = 0; i < 4; i++) { const T = t + i * 1.3, c = [['#ffd24a', '#fff4c0'], ['#8fd0f0', '#ffffff'], ['#ff8a5a', '#ffe0a0'], ['#8ae08a', '#f0ffd8']][i]; burst(g, (T % 5.2), 90 + i * 140 + (hash(Math.floor(T / 5.2), i) % 50), 40 + (i % 2) * 22, 46, c, i + Math.floor(T / 5.2)); } for (let i = 0; i < 14; i++) { const q = (t * 0.07 + i / 14) % 1, x = 24 + hash(i, 21) % 552 + Math.sin(t + i) * 5, y = 156 - q * 150; R(g, x - 3, y - 5, 7, 8, '#ffc860'); R(g, x - 2, y + 2, 5, 2, '#ff8a3a'); shine(g, x, y, 18, 18, '#ffb850', 0.6 * (1 - q * 0.6)); } town(g, 'n', 150, GW, true); calm(g, t, 150, 262, ['#1c2c54', '#122044', '#0a142e'], ['#5c78ac', '#2c4478'], 120); }
+  ships.forEach((v, i) => { const x = X[i]; if (x < -10 || x - v.len > GW + 10) return; const p = Math.sin(t * 0.9 + i) * 0.004; sail(g, v, x, wl, { pitch: p, img: night ? nightShip(v, 0.72) : v.img }); if (night && v.bridge) shine(g, x + v.bridge.x, wl + v.bridge.y + 14, 50, 34, '#ffc870', 0.8); foam(g, t, x, wl, v.len, night ? '#8ca0d0' : '#ffffff', 0.7); mirror(g, t, wl, 262, { a: 0.3, x0: Math.max(0, x - v.len), x1: Math.min(GW, x) }); dress(g, v, x, wl, t, !!night); if (night) for (let k = 0; k < 14; k++) R(g, x - v.len + k * v.len / 14, wl + 6 + (k * 5 + Math.floor(t * 5)) % 11, 7, 1, '#ffe8a0'); });
+  g.drawImage(keep(`sa-front${night}`, () => sheet(GW, 78, (q) => { q.drawImage(grad(night ? ['#3a4058', '#282c40', '#1a1c2c'] : ['#b8bcc4', '#94989f', '#7c8088'], GW, 78), 0, 0); R(q, 0, 0, GW, 4, night ? '#5c6484' : '#e0e4e8'); for (let x = 0; x < GW; x += 38) R(q, x, 4, 1, 74, night ? '#20243a' : '#747880'); })), 0, 258); drapes(g, 266); if (night) { g.globalAlpha = 0.4; R(g, 0, 262, GW, 74, '#0c1024'); g.globalAlpha = 1; } crowd(g, t, 344, 2.5, 26, { night: !!night }); if (!night) party(g, t); frame(g, night ? 0.5 : 0.3);
+}, GH);
+// ---------- Le défilé bloqué : le levier casse, la porte se referme ----------
+export const paintStuck = strip((g, t, o) => {
+  const L = 4.6, u = t % L, push = smooth(span(u, 0.3, 1.5)), snap = u > 1.6, gap = snap ? 9 * Math.max(0, 1 - (u - 1.6) * 7) : push * 9; g.drawImage(grad(['#6c9cbc', '#a4c4d4', '#dce8ea'], GW, 152), 0, 0); g.drawImage(bank(967, 380, 60, ['#f0f2f2', '#d0d8dc', '#a8b8c4', '#8ca0b0']), Math.round(120 + t * 2), 14); town(g, 'q', 150, GW); calm(g, t, 150, 262, ['#6cb0c0', '#4890a8', '#2c6c88'], ['#e4f4f4', '#94c8d4'], 90);
+  const ships = fleetOf(o, 250), wl = 214; let x = 344; ships.forEach((v, i) => { const y = wl - i * 5, bump = snap && u < 2.2 && !i ? -Math.sin((u - 1.6) / 0.6 * Math.PI) * 5 : 0; if (x > 0) { sail(g, v, x + bump, y, { pitch: Math.sin(t * 0.8 + i) * 0.006 }); mirror(g, t, y, y + 16, { a: 0.3, x0: Math.max(0, x - v.len), x1: x }); dress(g, v, x + bump, y, t); } x -= v.len + 12; });
+  // l'écluse : ses deux murs, la porte de bois, le cabestan
+  g.drawImage(keep('sa-lock', () => sheet(GW, GH, (q) => { q.drawImage(grad(['#a8a498', '#8c887c', '#6c685e'], 240, 200), 372, 156); for (let y = 164; y < 340; y += 14) for (let a = (y % 28 ? 372 : 386); a < GW; a += 30) { R(q, a, y, 28, 1, '#7c786c'); R(q, a, y, 1, 13, '#7c786c'); } R(q, 372, 152, 240, 8, '#d0ccbc'); R(q, 372, 152, 240, 2, '#ece8d8'); q.drawImage(grad(['#a8acb4', '#8c9098', '#747880'], 372, 78), 0, 258); R(q, 0, 256, 372, 5, '#d8dce0'); for (const x of [408, 512]) { R(q, x, 178, 62, 58, NAVY); R(q, x, 178, 62, 4, '#5c84a8'); for (let j = 0; j < 12; j++) R(q, x + j * 2.6, 236 + j, 62 - j * 5.2, 1, NAVY); anchor(q, x + 14, 188, 5, SILVER); } for (let x = 372; x < GW; x += 3) R(q, x, 262, 3, 6 + hash(x, 3) % 18, '#5c7c50'); for (const x of [478, 494]) R(q, x, 158, 3, 180, '#3a3e44'); for (let y = 166; y < 336; y += 13) R(q, 478, y, 18, 3, '#3a3e44'); })), 0, 0); const gx = 346 + gap; R(g, 372, 160, 12, 100, '#2c3a40'); R(g, 346, 166, 26, 94, '#1c4c60'); for (let i = 0; i < 9; i++) R(g, gx + (i % 2), 160 + i * 11, 26, 11, i % 2 ? '#7a5230' : '#8a6038'); R(g, gx, 158, 26, 4, '#b8885a'); for (const y of [176, 224]) R(g, gx - 1, y, 28, 5, '#3a3e44'); R(g, gx - 2, 250, 30, 10, '#4c8c5c'); if (gap > 1) for (let i = 0; i < 16; i++) { const q = (t * 3 + i / 16) % 1; R(g, 344 - q * 26, 196 + hash(i, 3) % 56 + q * 9, 5, 3, '#ffffff'); } if (snap && u < 2.1) for (let i = 0; i < 14; i++) { const q = (u - 1.6) / 0.5; R(g, 350 + (i - 7) * 7 * q, 208 - Math.sin(q * Math.PI) * (20 + hash(i, 4) % 30), 4, 5, '#e4f6fc'); }
+  const cx = 452, cy = 152; R(g, cx - 17, cy - 7, 36, 7, '#3a3e44'); R(g, cx - 11, cy - 32, 24, 26, '#5a6068'); R(g, cx - 11, cy - 32, 6, 26, '#8a929c'); R(g, cx - 15, cy - 38, 32, 8, '#3a3e44'); R(g, cx - 15, cy - 38, 32, 2, '#7a828c'); wire(g, cx - 12, cy - 16, gx + 26, 170, '#3a3e44');
+  const s = 3, kx = 512 - push * 10 + (snap ? 24 : 0), fall = snap && u < 3.6; if (!snap) { beam(g, cx + 12, cy - 34, 520 - push * 12, cy - 44 + push * 5, 5, '#b0743c'); human(g, kx, cy + 2, { s, k: 1, coat: '#e08a2a', legs: '#2c3c50', hat: 'cap', hatC: '#f2cf4a', arms: [null, null], step: step(t, push > 0 && push < 1, 5) }); eyes(g, kx, cy + 2, s, -1, 0); arm(g, kx - 8, cy - 46, 506 - push * 12, cy - 42 + push * 5, 8, '#f0a040', SKINS[1]); wet(g, t, kx, cy, 2.2, 5); }
+  else { beam(g, cx + 12, cy - 34, cx + 30, cy - 38, 5, '#b0743c'); for (const a of [0, 4]) R(g, cx + 30 + a, cy - 42 + a, 5, 3, '#e8b070'); const q = clamp01((u - 1.6) * 3), sit = fall ? q : 1 - smooth(span(u, 3.6, 4)); human(g, kx, cy + 2 + sit * 13, { s, k: 1, coat: '#e08a2a', legs: '#2c3c50', hat: 'cap', hatC: '#f2cf4a', arms: [0.4, null] }); R(g, kx - 18, cy + 2, 40, 20, '#a8a498'); R(g, kx - 18, cy, 40, 3, '#ece8d8'); if (sit > 0.5) { R(g, kx - 14, cy - 8, 32, 8, '#2c3c50'); R(g, kx - 20, cy - 9, 7, 9, '#14161c'); } eyes(g, kx, cy + 2 + sit * 13, s, 0.6, 0.4); beam(g, kx + 14, cy - 22 + sit * 9, kx + 46, cy - 40 + sit * 9, 5, '#b0743c'); arm(g, kx + 10, cy - 44 + sit * 13, kx + 18, cy - 24 + sit * 9, 8, '#f0a040', SKINS[1]); if (u < 2.3) pop(g, kx + 2, cy - 98 + sit * 13); }
+  // la clé anglaise du saboteur, oubliée dans l'engrenage ; la foule baisse ses fanions
+  tilted(g, 0.7, cx - 26, cy - 14, (q) => { R(q, cx - 29, cy - 34, 7, 34, '#c8ccd4'); R(q, cx - 33, cy - 42, 15, 10, '#c8ccd4'); R(q, cx - 28, cy - 43, 5, 6, '#5a6068'); }); g.save(); g.beginPath(); g.rect(0, 0, 366, GH); g.clip(); crowd(g, t, 344, 2.5, 26, { sad: true }); g.restore(); frame(g, 0.35);
+}, GH);

@@ -55,7 +55,7 @@ export const paintBigOilDown = bigFilm((g, t) => {
 
 // ---------- Ralentissement industriel : un chien dort ; on recule : le parking est vide ; on recule encore : toutes les usines aussi (idée du propriétaire) ----------
 // Le chien, couché de trois quarts (feuille de 240 × 140, le ventre à y = 118).
-const dogSheet = (() => { let c = null; return (t) => { c ??= sheet(240, 140, () => {}); const q = c.getContext('2d'); q.clearRect(0, 0, 240, 140); const br = Math.sin(t * 1.7), C = '#b87a42', L = '#dca468', D = '#8a5630', W = '#f4e8d4', wag = Math.sin(t * 2.2) > 0.6 ? Math.sin(t * 14) * 4 : 0;
+export const dogSheet = (() => { let c = null; return (t) => { c ??= sheet(240, 140, () => {}); const q = c.getContext('2d'); q.clearRect(0, 0, 240, 140); const br = Math.sin(t * 1.7), C = '#b87a42', L = '#dca468', D = '#8a5630', W = '#f4e8d4', wag = Math.sin(t * 2.2) > 0.6 ? Math.sin(t * 14) * 4 : 0;
   oval(q, 122, 120, 96, 9, 'rgba(20,18,26,0.35)'); for (let i = 0; i < 40; i++) oval(q, 196 + i * 0.75, 108 - Math.sin(i / 40 * 2.2) * 16 + wag * (i / 40), 6 - i * 0.08, 5 - i * 0.05, i > 30 ? W : C); // la queue
   oval(q, 140, 90 - br, 62, 29 + br, C, D); oval(q, 132, 78 - br * 1.6, 48, 15, L); oval(q, 178, 100, 26, 20, C, D); oval(q, 170, 116, 26, 6, C, D); oval(q, 146, 117, 6, 5, W); oval(q, 118, 112, 34, 9, W, '#d8c4a4'); // le dos, la cuisse, le ventre
   for (const [x, y] of [[88, 116], [76, 121]]) { oval(q, x, y, 30, 6, x > 80 ? D : C); oval(q, x - 26, y, 8, 6, W, '#d0bc9c'); R(q, x - 31, y, 1, 4, D); R(q, x - 27, y + 1, 1, 4, D); } // les pattes de devant

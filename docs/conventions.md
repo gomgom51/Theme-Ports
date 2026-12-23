@@ -60,17 +60,14 @@ Read the bullet for what you are changing before you start; a change to one of t
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading (16), three-quarter or from above, rendered from small 3D models of the same `SHIP_ART` (`ui/shipmesh.js`, `ui/shiprender.js`, `ui/mapheading.js`; owner's pick 2026-12-23): the ship keeps its own livery, the company shows only on the funnel and in the neon light under the hull, a livery colour seen from above stays away from the seven company colours (`TONES`), empty = rides high on its red belly with no boxes; the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Chantier tab (and the Désarmé tab of a laid-up ship) shows the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
-  the camera's own horizon, so nothing floats (owner's ask). Event scenes (owner's pick)
-  draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
-  small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
-  rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model). Every film gets
-  the living light (owner's pick 2026-12-22, `ui/filmlight.js`): lamps, reflections, sea breeze; new films only list their lamps.
-  The six end films, the storm, the sinking, the fire, the refinery outage, the recession and the strike are in big picture (owner's pick
-  2026-12-22, `ui/bigfilm.js`): 600 × 336, the ship in its fine drawing whatever the ship style, the hull cut at the waterline and reflected.
-  Twelve small scenes got a new idea rather than a finer drawing (owner's review 2026-12-22, `ui/bigsmall.js`): a place and people instead of the
-  ship seen from the side plus an icon. A trouble on board shows the player's ship first, then the camera goes in through a porthole (`goInside`).
-  News about rates going up or down (owner's review 2026-12-22, `ui/bigrates.js`): one plain visual joke or one slow zoom out says it, with no
-  chart in the corner; a joke that needs explaining is redrawn.
+  the camera's own horizon, so nothing floats (owner's ask). Event scenes
+  are films in big picture (owner's picks 2026-12-22 and 23, `ui/bigfilm.js`, `ui/bigcast.js`): 600 × 336, the ship in its fine drawing
+  whatever the ship style, the hull cut at the waterline and reflected. Rules from his reviews: a film starts on HIS ship or on the old
+  captain, then goes inside; one plain visual gag or one slow zoom out, and a joke that needs explaining is redrawn; no chart in the
+  corner, little text; the player is always the old captain (white cap, grey beard, navy coat) and nobody else looks like him; other
+  owners' ships never wear the company's colour; every face has eyes, no blacked-out face; a spyglass seen from the side never shows its
+  end glass; no confetti except for the big honours; no fog bank, rain only in a real storm; the Mafia is scary; sober for weapons, drugs and
+  passengers; the last picture stays alive (something breathes, blinks or flies) for as long as the window is open.
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
