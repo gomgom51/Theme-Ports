@@ -40,17 +40,18 @@ const EYES = {
       closed: ['.......', '.eeeee.', 'eeeeeee', 'eeeeeee', 'KKKKKKK', '..sss..'],
     },
   },
-  // le visage de joueur de poker : grands ouverts, d'aplomb, la paupière du haut droite
+  // le visage de joueur de poker : la paupière basse sur l'iris (i : son haut à l'ombre), le blanc gris au coin (w) ; la tête est tournée,
+  // mais l'iris glisse vers nous et la pupille est large : elle regarde le joueur dans les yeux
   poker: {
     near: {
-      open: ['.eeeeeee.', 'KKKKKKKKK', 'KWWIPIWWK', '.WWIPIWW.', '..WIIIW..', '...sss...'],
-      half: ['..eeeee..', '.eeeeeee.', 'KKKKKKKKK', '.WWIPIWW.', '..WIIIW..', '...sss...'],
-      closed: ['.........', '..eeeee..', '.eeeeeee.', '.eeeeeee.', 'KKKKKKKKK', '...sss...'],
+      open: ['.eeeeee..', '.KKKKKKK.', 'KWiPPiWWK', '.wIPPIWw.', '..IIII...', '....ss...'],
+      half: ['.eeeeee..', '.eeeeeee.', 'KKKKKKKK.', '.wIPPIWwK', '..IIII...', '....ss...'],
+      closed: ['.........', '..eeeee..', '.eeeeeee.', 'Keeeeeee.', '.KKKKKKK.', '....ss...'],
     },
     far: {
-      open: ['.eeeee.', 'KKKKKKK', 'KWIPIWK', '.WIPIW.', '.WIIIW.', '..sss..'],
-      half: ['..eee..', '.eeeee.', 'KKKKKKK', '.WIPIW.', '.WIIIW.', '..sss..'],
-      closed: ['.......', '..eee..', '.eeeee.', '.eeeee.', 'KKKKKKK', '..sss..'],
+      open: ['.eeeee.', '.KKKKK.', 'KiPPiWK', '.IPPIW.', '.IIII..', '...ss..'],
+      half: ['.eeeee.', '.eeeee.', '.KKKKKK', '.IPPIW.', '.IIII..', '...ss..'],
+      closed: ['.......', '.eeeee.', '.eeeee.', '.eeeeeK', '.KKKKK.', '...ss..'],
     },
   },
   cold: {
