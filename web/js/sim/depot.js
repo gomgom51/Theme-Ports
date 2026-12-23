@@ -6,8 +6,8 @@
 // - garde-fous : pas d'appel d'offres servi depuis le stock dans son propre port (cargo.depot), une marchandise
 //   achetée chez soi et revendue chez soi ne rapporte que son prix (comme une cargaison, actions.quoteSale), pas de
 //   cargaison financée ni louche, pas de périssables ;
-// - la banque vend le stock avant de saisir un navire ; un déménagement demande un entrepôt vide (le bâtiment est
-//   revendu), un départ forcé ou un rachat vend le stock au cours.
+// - la banque vend le stock avant de saisir un navire ; un départ forcé (compagnie d'un pays sous embargo rachetée) ou un
+//   rachat vend le stock au cours et le bâtiment.
 import { DEPOT } from '../data/depot.js';
 import { GOODS } from '../data/goods.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
@@ -278,7 +278,7 @@ export function liquidateDepot(state, company) {
   while (d.lots.length) got += sellFromDepot(state, company.id, 0).net;
   return got;
 }
-// Le siège change de port (déménagement vide, départ forcé, rachat) : le stock vendu au cours, le bâtiment revendu.
+// Le siège change de port (départ forcé, rachat) : le stock vendu au cours, le bâtiment revendu.
 export function closeDepot(state, company) {
   const d = depotOf(company);
   if (!d) return 0;

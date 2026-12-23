@@ -68,6 +68,9 @@ functions the cards use, and get nothing the AI gets for free. They play like a 
 
   `--path X` (one expert against three of the game's rivals) exists to debug a bot; it is never an expert game. To play
   a branch, run the same command in a worktree of that branch.
+- **Analysis report** (the experts or the computer leaders, month by month, graded on role, decisions and
+  opportunities, with patterns across games): `node tools/analysis/run.mjs --path all|leaders --seeds 1-8`, guide
+  [analysis.md](analysis.md).
 
 ## Shelf 2 — Player types (blind agents)
 

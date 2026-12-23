@@ -4,7 +4,7 @@
 // un dirigeant de l'ordinateur change de plan (sim/leaders.js). Le propriétaire : « on ne conseille de changer de cap que
 // si le joueur est vraiment derrière les autres, et si un autre chemin semble meilleur ; sinon, aucun intérêt ». Le juge
 // ne compare que les compagnies d'une même partie : leur proximité de la victoire (sim/closeness.js, les étapes et
-// l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Max), la valeur nette à la date limite
+// l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Petruța), la valeur nette à la date limite
 // au rythme des douze derniers mois, face à la plus grosse.
 import { HOURS_PER_DAY } from './util.js';
 import { netWorth } from './core.js';
@@ -21,7 +21,8 @@ export const COURSE = {
   every: 3,           // mois entre deux relevés
   behind: 0.1,        // un concurrent plus de 10 points devant (sur 100) : en retard
   far: 0.25,          // plus de 25 points devant : loin derrière
-  alarm: [0.75, 0.5], // ou un concurrent passé à 75 % (l'alerte officielle) quand vous êtes sous 50 %
+  alarm: [0.75, 0.5], // ou un concurrent passé à 75 % (l'alerte officielle) quand vous êtes sous 50 % ; pour le plan d'un
+                      // dirigeant de l'ordinateur, sur n'importe quel chemin (sim/leaders.js steer)
   rich: [0.9, 0.75],  // « Le plus riche » : votre valeur nette à la date limite sous 90 % de la plus grosse (en retard),
                       // sous 75 % (loin), chacune poussée au rythme de ses douze derniers mois
   pace: 12,           // mois de valeur nette lus pour ce rythme
@@ -97,8 +98,8 @@ export function lagOn(state, c, path, best) {
 }
 
 // Le plus avancé des autres compagnies, tous chemins de victoire confondus (« Le plus riche » n'en est pas un) :
-// { c, path, frac }, ou null. Un dirigeant de l'ordinateur se juge aussi face à lui : loin derrière celui qui approche
-// d'une autre victoire, son plan ne marche pas (sim/leaders.js).
+// { c, path, frac }, ou null. Un dirigeant de l'ordinateur se juge aussi face à lui : quand celui-là a tout prêt pour une
+// autre victoire et que lui n'est pas à mi-route de la sienne, son plan ne marche pas (sim/leaders.js).
 export function raceTop(state, c) {
   let top = null;
   for (const o of activeCompanies(state)) {

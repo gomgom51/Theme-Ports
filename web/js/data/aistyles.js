@@ -15,30 +15,30 @@
 //   size : goût pour les gros navires (exposant du port en lourd) ; thrift : poids du prix ; eff : poids de l'économie de carburant ;
 // - repair : état sous lequel elle passe au chantier ; repairTo : jusqu'où elle répare ; layup : niveau du fret sous lequel elle désarme ;
 // - daring : chance d'être « audacieuse » (colis discrets) ; crew : niveau d'équipage en plus ou en moins ;
-// - attack : × chance des coups de concurrence et du débauchage de chargeurs ; parry : elle pare un coup si sa trésorerie
-//   dépasse parry fois son prix ; takeover : × chance de tenter un rachat. Une compagnie encore fragile (trésorerie sous
+// - attack : × chance des coups de concurrence et du débauchage de chargeurs (la parade en argent a disparu avec le QG
+//   stratégique, 2026-12-20 : les défenses s'achètent au bureau, sim/warroom.js aiDefence) ; takeover : × chance de tenter un rachat. Une compagnie encore fragile (trésorerie sous
 //   STYLE_SAFE_CASH) n'attaque pas plus que la moyenne : un requin sans le sou se ruinerait en coups.
 export const AI_STYLE_NEUTRAL = {
   debt: 0.5, borrow: true, trade: 0.8, finance: true, newCash: 15e6, newFirst: false, renewAge: 18, opts: [], electric: null,
   minCond: 45, maxAge: 99, size: 0.65, thrift: 0.5, eff: 3, repair: 66, repairTo: 92, layup: 0.9,
-  daring: 0.5, crew: 0, attack: 1, parry: 8, takeover: 1,
+  daring: 0.5, crew: 0, attack: 1, takeover: 1,
 };
 
 export const AI_STYLES = {
   maison: {
-    icon: '🏛', name: 'Vieille maison', line: 'Peu de dettes, navires récents, pare chaque coup.',
+    icon: '🏛', name: 'Vieille maison', line: 'Peu de dettes, navires récents, peu de risques.',
     debt: 0.45, trade: 0.5, finance: false, newCash: 12e6, renewAge: 16, opts: ['eco'], // dette 0.3 → 0.45 (2026-12-09 : trop lente)
-    minCond: 60, maxAge: 20, repair: 72, repairTo: 95, layup: 0.88, daring: 0.15, crew: 1, attack: 0.5, parry: 5, takeover: 0.8,
+    minCond: 60, maxAge: 20, repair: 72, repairTo: 95, layup: 0.88, daring: 0.15, crew: 1, attack: 0.5, takeover: 0.8,
   },
   flambeur: {
     icon: '🎲', name: 'Flambeur', line: 'S\'endette pour voir grand, négocie à crédit, prend des risques.',
     debt: 0.8, trade: 1, newCash: 20e6, renewAge: 20, opts: ['moteur'],
-    size: 0.8, eff: 2, repair: 60, repairTo: 88, layup: 0.82, daring: 0.9, attack: 1.3, parry: 15, takeover: 1.5,
+    size: 0.8, eff: 2, repair: 60, repairTo: 88, layup: 0.82, daring: 0.9, attack: 1.3, takeover: 1.5,
   },
   pionnier: {
     icon: '✨', name: 'Pionnier', line: 'Navires neufs au plus tôt, premier à l\'électrique.',
     trade: 0.6, newCash: 8e6, newFirst: true, renewAge: 12, opts: ['eco', 'moteur'], electric: 9, // renouvelle à 12 ans (était 8 : trop de cash au chantier)
-    minCond: 65, maxAge: 15, thrift: 0.4, eff: 4, repair: 70, repairTo: 95, daring: 0.2, crew: 1, attack: 0.8, parry: 6,
+    minCond: 65, maxAge: 15, thrift: 0.4, eff: 4, repair: 70, repairTo: 95, daring: 0.2, crew: 1, attack: 0.8,
   },
   ferrailleur: {
     icon: '🔩', name: 'Ferrailleur', line: 'Vieilles coques à bas prix, rafistolées : plus d\'avaries.',

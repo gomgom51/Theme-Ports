@@ -223,6 +223,7 @@ export const INSPECT_VIRTUE = { low: 1.3, high: 0.6 };
 export const isImagePort = (port) => IMAGE_PORT_FLAGS.has(PORTS[port].flag);
 export function inspectVirtueK(port, virtue = 50) {
   if (!isImagePort(port)) return 1;
+  virtue = Math.min(100, virtue); // au-dessus de 100 (« Mers propres ») : rien de plus
   return virtue >= 50 ? 1 + (INSPECT_VIRTUE.high - 1) * (virtue - 50) / 50 : 1 + (INSPECT_VIRTUE.low - 1) * (50 - virtue) / 50;
 }
 export const isStrict = (port) => STRICT_FLAGS.has(PORTS[port].flag);
@@ -273,10 +274,20 @@ export function inspectionOdds(ship, port, age, virtue = 50, ok = 1, hold = fals
 }
 // La mesure du conseil qui fait aussi immobiliser pour une avarie grave (celle du jour du départ).
 export const holdSerious = (state, departT = null) => councilOn(state, 'inspections', departT);
+// Cargaison d'État à bord (sim/seajobs.js) : les inspecteurs montent à coup sûr à son port d'arrivée, quel que soit l'état du
+// navire, et l'immobilisent pour ce que le carnet montrait à la signature ; une avarie née ensuite ne compte pas ici (règle n° 1 :
+// rien que le joueur n'ait pu réparer avant). Les avaries qui l'immobiliseraient, ou null sans cargaison d'État.
+export function stateHolding(state, ship, departT = ship.voyage?.departT ?? state.t) {
+  const job = ship.cargo?.special;
+  if (job?.kind !== 'state') return null;
+  return holdingDefects(ship, holdSerious(state, departT)).filter((e) => e.t <= (job.t ?? departT));
+}
 // Remise en état d'un navire immobilisé : les avaries qui l'immobilisent, au chantier du port (au prix fort, c'est
 // urgent : DETENTION.yard, plus DETENTION.hours) ; sans chantier, une équipe envoyée sur place répare les avaries 🏛
 // (DEFECT.team, durée × DETENTION.team). Une avarie que ni l'un ni l'autre ne sait réparer reste au carnet.
 export const DETENTION = { yard: 1.25, hours: 48, team: 1.5 };
+// L'amende d'une immobilisation : draw de 0 à 1, 0,5 pour la moyenne (sim/seajobs.js).
+export const detentionFine = (ship, draw = 0.5) => Math.round((30000 + draw * 90000) * Math.sqrt(SHIP_TYPES[ship.type].gt / 5000));
 export function detentionWork(state, ship, port, ids) {
   const yard = PORTS[port]?.repair > 0;
   const q = quoteJobs(state, ship, port, ids, !yard);
@@ -287,11 +298,12 @@ export function detentionWork(state, ship, port, ids) {
 export function inspection(state, rng, ship, port, age, ord = null, departT = state.t) {
   const strict = isStrict(port);
   const odds = inspectionOdds(ship, port, age, state.companies[ship.owner]?.virtue ?? 50, inspectK(state, ord, departT), holdSerious(state, departT));
-  if (!odds.inspect || !rng.chance(odds.inspect)) return null;
-  if (!odds.holding.length) return { kind: 'remarques', strict };
-  const T = SHIP_TYPES[ship.type];
-  const fine = Math.round((30000 + rng.next() * 90000) * Math.sqrt(T.gt / 5000));
-  return { kind: 'detention', strict, fine, holding: odds.holding.map((e) => e.id), ...detentionWork(state, ship, port, odds.holding.map((e) => e.id)) };
+  const sure = ship.cargo?.special?.to === port ? stateHolding(state, ship, departT) : null; // cargaison d'État : inspection certaine là où elle est livrée
+  const holding = sure?.length ? sure : odds.holding;
+  if (!sure?.length && (!odds.inspect || !rng.chance(odds.inspect))) return sure ? { kind: 'etat', strict } : null;
+  if (!holding.length) return { kind: 'remarques', strict };
+  const fine = detentionFine(ship, rng.next());
+  return { kind: 'detention', strict, fine, holding: holding.map((e) => e.id), ...detentionWork(state, ship, port, holding.map((e) => e.id)) };
 }
 
 // ---------- Ce que le joueur voit ----------

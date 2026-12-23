@@ -52,6 +52,12 @@ const TRACKS = {
   pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
+  // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
+  // (−14,3 LUFS, 46,8 s, gardée entière). L'ouverture (roulement, envolée) une fois, puis, tant que la cérémonie est tenue
+  // (playSong(…, { hold: true })), la valse tourne de `loopEnd` à `loopTo` (28 mesures, sur le temps) ; à la parade
+  // (songFinale), saut à `finaleAt` : le final et la foule qui acclame, une fois, puis le silence jusqu'à releaseSong.
+  // Points mesurés sur les mesures (0,932 s), pas écoutés. Sans fichier, la musique de la partie continue.
+  salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopTo: 11.26, loopEnd: 37.36, finaleAt: 37.36 },
 };
 // Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
@@ -83,6 +89,13 @@ const SAMPLES = {
   // L'enveloppe d'une cargaison noire (ui/parcelpay.js) : la compteuse de billets (« 100 bank notes counted on loose
   // note counter », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-10), puis la caisse.
   count: 'sons/billets-comptes.mp3',
+  // On entre au QG stratégique depuis un autre onglet du Bureau : la porte du sas se déverrouille et s'ouvre, 1,7 s (le
+  // deuxième son de « starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja,
+  // Freesound n° 813566, CC BY 4.0, fourni par Clement, 2026-12-21 ; crédité au générique).
+  airlock: 'sons/qg-sas.mp3',
+  // On appuie sur un des cinq boutons-poussoirs des coups du QG stratégique : le déclic d'une touche stop de magnétophone
+  // (« cassette recorder stop button mechanical click sound », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-21).
+  press: 'sons/qg-bouton.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -479,6 +492,11 @@ export class AudioManager {
       this.playSample('burn', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'count') {
       this.playSample('count', { gain: 0.7, fadeOut: 0.1 });
+    } else if (name === 'airlock') {
+      this.playSample('airlock', { gain: 0.7, fadeOut: 0.15 });
+    } else if (name === 'press') {
+      // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
+      this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'secret') {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {
@@ -560,11 +578,50 @@ export class AudioManager {
     this.playMusic(this.sceneName); // retour à la musique de la partie
   }
   // Chanson d'une scène : elle passe une fois, puis la musique de la partie revient (écouteur 'ended' de playMusic).
-  playSong(id) {
+  // hold : elle boucle de son `loopEnd` à son `loopTo` jusqu'à songFinale(id) ou releaseSong(id) (la cérémonie du salon
+  // naval, ouverte le temps qu'on veut).
+  playSong(id, { hold = false } = {}) {
     if (!this.settings.music || this.sceneName !== 'game' || !TRACKS[id]) return;
     this.song = id;
+    this.songHold = hold ? id : null;
+    this.songFinal = false;
     this.musicScene = null;
     this.playMusic('game');
+    if (hold) this.holdLoop(id);
+  }
+  // La boucle d'une chanson tenue, vérifiée à chaque image ('timeupdate' passe trop rarement pour tomber sur le temps).
+  holdLoop(id) {
+    cancelAnimationFrame(this.holdRaf);
+    const track = TRACKS[id];
+    if (!track.loopEnd) return;
+    const step = () => {
+      if (this.songHold !== id || this.song !== id || this.songFinal) return;
+      const el = this.music;
+      if (el && this.musicSrc === track.src && el.currentTime >= track.loopEnd) el.currentTime = track.loopTo || 0;
+      this.holdRaf = requestAnimationFrame(step);
+    };
+    this.holdRaf = requestAnimationFrame(step);
+  }
+  // Le final d'une chanson tenue : saut à son `finaleAt` (le volume plonge 150 ms pour couvrir le saut), plus de boucle ;
+  // finie, elle se tait jusqu'à releaseSong.
+  songFinale(id) {
+    if (this.songHold !== id || this.songFinal) return;
+    this.songFinal = true;
+    cancelAnimationFrame(this.holdRaf);
+    const track = TRACKS[id], el = this.music;
+    if (!el || this.musicSrc !== track.src || track.finaleAt == null || el.currentTime >= track.finaleAt) return;
+    el.fading = true;
+    el.volume = Math.min(1, this.musicLevel(track.volume)) * 0.15;
+    el.currentTime = track.finaleAt;
+    setTimeout(() => { el.fading = false; if (this.music === el) this.applyMusicVolume(); }, 150);
+  }
+  // Fin de la tenue (la cérémonie se ferme) : la partie reprend sa musique.
+  releaseSong(id) {
+    if (this.songHold === id) { this.songHold = null; this.songFinal = false; cancelAnimationFrame(this.holdRaf); }
+    if (this.song !== id) return;
+    this.song = null;
+    this.musicScene = null;
+    this.playMusic(this.sceneName);
   }
   setMusic(on) {
     this.settings.music = on;
@@ -622,6 +679,7 @@ export class AudioManager {
     el.musicBase = track.volume;
     // Juke-box « à la suite » : le morceau fini, on passe au suivant débloqué.
     el.addEventListener('ended', () => {
+      if (this.music === el && this.song === name && this.songHold === name) { if (!this.songFinal) { el.currentTime = track.loopTo || 0; el.play().catch(() => {}); } return; } // tenue : la boucle reprend après l'ouverture ; après le final, le silence
       if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
       if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);

@@ -22,11 +22,18 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
   la partie en couleur, le reste en fantôme, cadre de laiton en largeur (la grille `Grid` d'`equipment.mjs`, 44 × 24,
   cadre de 2). `node tools/icons/parts.mjs` écrit `web/img/parties/{coque,machines,pont}.svg` : 48 × 28 unités, à
   afficher à 96 × 56 px d'écran à 2560 × 1440 (72 × 42 px de la grille 1080), plus grand ×2 ou ×3 dans une fenêtre.
+- `salon.mjs` : les ancres de note du Salon naval (2026-12-19), hors police : une ancre trapue dessinée exprès (l'ancre
+  maîtresse `anchorShapes` reste à la marque), remplie d'une matière et cernée d'un ton sombre de cette matière.
+  `node tools/icons/salon.mjs` écrit `web/img/salon/ancre.svg` (finition choisie par le propriétaire, constante
+  `FINITION`), `ancre-vide.svg` (note manquante, contour à 3,7:1 sur le papier) et `ancre-favori.svg` (coup de cœur du
+  jury : or avec une flamme de pavois, placée à part après un blanc). Pas d'or pour la note, pas de cœur rouge (le prix
+  est 💚). La médaille du haut fait « Grand pavois » est dans `DEED_ART.pavois` (`web/js/ui/trophyart.js`).
 - `dusk.mjs` : les couleurs du crépuscule de l'intro (`web/js/ui/intro.js`), pour les dessins à contre-jour.
 - `cps.mjs` : quels émojis chaque dessin remplace. Un dessin sans émoji n'a qu'un point de code privé (U+E000…).
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.
 - `build_colr.py` : aplatit chaque SVG (picosvg), un calque COLR par aplat, palette CPAL, chaque dessin cadré et
-  centré dans son carré.
+  centré dans son carré. L'encre `#1C2A33` garde toujours l'entrée 2 de la palette : le mode sombre du jeu l'éclaircit par ce numéro
+  (`@font-palette-values --night` dans `web/css/dark.css`).
 
 Construire (pas d'étape de build pour le jeu : la police est versionnée) :
 

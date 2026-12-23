@@ -5,6 +5,8 @@ import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
+import { jobKind } from '../sim/dark.js';
+import { BIG_KINDS } from '../sim/bigjob.js';
 import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
 import { shipDwt } from '../sim/tech.js';
@@ -19,6 +21,8 @@ export function ordersText(state, ship) {
   if (!o) return null;
   if (o.kind === 'line') return o.trade ? `↻ Ligne ${linePorts(o)} · ${GOODS[o.trade.good].name.toLowerCase()} au départ de ${portName(o.trade.at)}` : `↻ Ligne ${linePorts(o)} · contrats`;
   const no = refusals(o.limits), fee = money(O.captainFeeDay(state, ship));
+  const fav = o.limits.favour && GOODS[o.limits.favour] ? GOODS[o.limits.favour].name.toLowerCase() : null; // sa marchandise préférée
+  if (fav) return no.length ? `🧭 Capitaine à la barre · ${fee}/jour · préfère : ${fav} · jamais : ${no.join(', ')}` : `🧭 Capitaine à la barre · ${fee}/jour · préfère : ${fav}`;
   return no.length ? `🧭 Capitaine à la barre · ${fee}/jour · jamais : ${no.join(', ')}` : `🧭 Capitaine à la barre · ${fee}/jour`;
 }
 
@@ -27,6 +31,11 @@ export function ordersText(state, ship) {
 function holdTag(ship) {
   const cap = shipDwt(ship), c = ship.cargo;
   const label = h('span.orders-hold-label', 'À bord :');
+  if (ship.dark) { // une affaire noire prend les cales comme une autre cargaison (choix du propriétaire, 2026-12-22)
+    const K = ship.dark.big ? BIG_KINDS[ship.dark.kind] : jobKind(ship.dark);
+    return h('span.tag.orders-hold', { title: `${K.name} pour ${portName(ship.dark.to)} : cales prises jusqu'à la livraison.` },
+      [label, h('span', K.icon), h('b', ship.dark.kind === 'vip' ? 'passager' : 'cargaison noire')]);
+  }
   if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);
   const G = GOODS[c.good];
   return h('span.tag.orders-hold', { title: `${G.name} · cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },
@@ -139,18 +148,28 @@ export async function captainDialog(app, ship) {
   const { state } = app;
   if (!O.canCaptain(ship)) return;
   const L = { ...O.ORDERS.limits, ...(ship.orders?.kind === 'captain' ? ship.orders.limits : ship.captainLimits || {}) };
-  const check = (key, label) => h('label.check', [h('input', { type: 'checkbox', checked: !L[key], onchange: (e) => { L[key] = !e.target.checked; } }), ` ${label}`]);
+  // Des limites qui ne lui laissent rien à transporter (un pétrolier sans le pétrole) : dit tout de suite, sous les cases.
+  const none = h('p.warn-text', { hidden: !O.nothingAllowed(state, ship, L) }, 'Avec ces limites, ce navire n\'a plus rien à transporter : le capitaine vous appellerait dès le premier port.');
+  const check = (key, label) => h('label.check', [h('input', { type: 'checkbox', checked: !L[key], onchange: (e) => { L[key] = !e.target.checked; none.hidden = !O.nothingAllowed(state, ship, L); } }), ` ${label}`]);
   const select = (key, choices, fmt) => h('select.input.orders-select', { onchange: (e) => { L[key] = +e.target.value; } },
     choices.map((c) => h('option', { value: c, selected: c === L[key] || null }, fmt(c))));
   const body = h('div.orders-dialog', [
     h('p', 'Le capitaine choisit lui-même contrats et cargaisons, comme les concurrents, mais sans erreur d\'estimation. Les encaissements restent pour vous.'),
     h('p', [h('b', 'Jamais :')]),
     h('div.orders-checks', [check('pirates', '☠ zones de pirates'), check('embargo', '⚖ pays sous embargo'), check('polluting', 'cargaisons polluantes'), check('oil', '💚 pétrole (vertu −)')]),
+    none,
     h('div.orders-fields', [
       h('label', ['Voyage le plus long : ', select('maxDays', O.MAX_DAYS_CHOICES, (d) => `${d} jours`)]),
       h('label', ['Négoce, comptant et sans prêt : ', select('trade', O.TRADE_CHOICES, (v) => (v ? `jusqu'à ${money(v)}` : 'jamais'))]),
       h('label', ['Passage au chantier sous : ', select('repairBelow', [55, 60, 65, 70, 75], (v) => `${v} % d'état`)]),
+      h('label', ['Chercher du travail autour : ', select('search', O.SEARCH_CHOICES, (d) => (d ? `jusqu'à ${d} jours de mer à vide` : 'non, il attend ici'))]),
+      h('label', ['Marchandise préférée : ', h('select.input.orders-select', { onchange: (e) => { L.favour = e.target.value || null; } }, [
+        h('option', { value: '', selected: !L.favour || null }, 'aucune'),
+        ...O.favourChoices(state, ship).sort((a, b) => GOODS[a].name.localeCompare(GOODS[b].name, 'fr'))
+          .map((g) => h('option', { value: g, selected: g === L.favour || null }, `${GOODS[g].icon} ${GOODS[g].name}`)),
+      ])]),
     ]),
+    h('p.muted', 'Quand rien ne paie ici, il part à vide vers le meilleur contrat à portée, le trajet à vide compté. Sa marchandise préférée passe avant tout le reste dès qu\'elle rapporte, ici ou à portée (un contrat, ou un achat comptant dans un port qui en vend), dans les limites ci-dessus.'),
     h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).`]),
     h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans son appel : un niveau de Vieux briscards perdu.`),
   ]);

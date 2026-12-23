@@ -26,6 +26,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 |---|---|---|
 | Write a sum, a number, a percentage, a probability | `money`, `num`, `num1`, `numMax1`, `numMax2` (one or two decimals at most), `tonnes`, `pct` (value already 0–100), `pctOf` (share 0–1), `chance`, `dec` | `sim/format.js` (re-exported by `ui/dom.js`) |
 | Book an income or an expense | `book(state, company, amount, category, ship)` | `sim/core.js` |
+| Note a big moment of a company for the end-of-game newspaper (first ship, sinking, best voyage, office, buyout fought off) | `chron(state, company, k, data)`, `CHRON_KEPT` | `sim/core.js` |
 | Store a setting, the player profile, a save | `KEYS` + `read` / `readJSON` / `write` / `writeJSON` / `writePacked` (large values written on a click: player save slots) / `readFlag` / `writeFlag` / `remove` | `ui/storage.js` |
 | Load an old save | `migrate(state)`, `SAVE_VERSION`, numbered `STEPS`, `fillDefaults` | `sim/migrations.js` |
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |
@@ -34,21 +35,30 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Rivals of a company, office level of a company, a company's name from its id | `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` |
 | Is a port open for this ship today and still at a date (seasonal ice; an ice-class hull counts) | `iceOpenTill(state, port, t, ship)` | `sim/ice.js` |
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
+| A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
 | A map ship's pixel measures, palette, pace and smoke (side view and turned views) | `shipDims`, `paceOf`, `sootOf`, `smokePlan`, `INK`, `WHITE`… | `ui/mapships.js` |
 | A ship in an event scene (real model, to scale, chunky); someone else's ship in a film (neutral hull, no name) | `sceneShip`, `sceneShipOf`; `worldShip`, `WORLD_HULL` | `ui/sceneship.js` |
+| Light in an event film: a lamp, a hull on the water, a sea of its own | `lamp(g, x, y, r, c, k)`, `floats(g, x0, x1, wl, h)`, `trace.seas` (the shared `sea`, `cone`, `flame`, `disc`, `skiff`, `patrolBoat` and `sceneShip().draw` already note themselves); exceptions in `FILM_LOOK`; never a glow or a reflection painted by hand | `ui/pixel.js`; `ui/filmlight.js` |
+| Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
+| A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the scene has `res: 3, crisp: true` | `ui/bigfilm.js` |
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
+| A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
 | A ship type's name that opens what it can carry (broker, fleet, ship panel) | `typePick(state, tag, text, typeId, { gen, key })` | `ui/cargolist.js` |
 | Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
 | What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
-| A ship's defects: condition from the logbook, effects (fuel, knots, handling, incident odds, virtue), defects that immobilise, what a yard fixes and its quote, the defects to reach N % | `syncCondition`, `defectName`, `defectBurn`, `lostKnots`, `defectSpeed`, `handlingK`, `defectOdds`, `holdingDefects`, `fixHow`, `yardNeeded`, `yardSpecialty`, `quoteJobs`, `idsToReach`, `defectsOf` (a seeded logbook for a listing or an estimate) | `sim/defects.js` |
+| A ship's defects: condition from the logbook, effects (fuel, knots, handling, incident odds, virtue), defects that immobilise, what a yard fixes and its quote, the defects to reach N % | `syncCondition`, `defectName`, `defectBurn`, `lostKnots`, `defectSpeed`, `handlingK`, `defectOdds`, `holdingDefects`, `fixHow`, `yardNeeded`, `yardSpecialty`, `quoteJobs`, `idsToReach`, `defectsOf` (a seeded logbook for a listing or an estimate), `imageDefects` (the defects that cost virtue at each call in an image port, which three leader brains repair first) | `sim/defects.js` |
 | A repair quote at a port (logbook jobs, warranty) and the logbook shown to the player | `eco.repairCost(state, ship, port, target, ids)`; `logbookEl`, `openLogbook`, `listingLogbook`, `listingLine` | `sim/economy.js`; `ui/logbook.js` |
-| The fuel pump (slim in Escale, big in the pop-up) | `pumpEl`, `openPump` | `ui/pump.js` |
+| The fuel pump (a window, from the fuel tile of the ship header) | `openPump` | `ui/pump.js` |
+| Selling a ship to the broker (sum, confirmation, last-ship warning, why not) | `sellButton(app, ship)`, `canSell(ship)` | `ui/sellship.js` |
+| A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
+| Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |
+| Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
 
 If a helper you need is missing, add it to the file in the table and import it. Don't write a local copy "just
 for this file". If the helper is not in the table yet, add a row.

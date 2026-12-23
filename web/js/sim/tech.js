@@ -39,6 +39,9 @@ export const techKnots = (ship) => stepsUpTo(ship.gen || 0).reduce((s, x) => s +
 export const techSpeed = (ship) => 1 + techKnots(ship) / SHIP_TYPES[ship.type].speed;
 // Vitesse réelle × : mécaniciens experts (sim/crew.js) et nœuds gagnés par la génération ou l'option.
 export const speedMod = (ship) => skillSpeed(ship) * techSpeed(ship) * defectSpeed(ship); // avaries des machines : nœuds perdus (sim/defects.js)
+// Vitesse réelle en nœuds pour une allure donnée : celle à laquelle il avance vraiment (sim/game.js). Toute arrivée prévue,
+// tout carburant à prévoir se calcule avec elle, jamais avec l'allure seule (la jauge mentait sur un navire avarié).
+export const realKnots = (ship, speed) => speed * speedMod(ship);
 export const autoFuel = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.autoFuel);
 export const sealedTransponder = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.sealed);
 export const selfRepairs = (ship) => stepsUpTo(ship.gen || 0).some((s) => s.selfRepair);

@@ -6,7 +6,8 @@
 import { shipLayer } from './pixelship.js';
 import { artKey, artOf } from './futureships.js';
 import { wearOf } from './shipart.js';
-import { R, clamp01 } from './pixel.js';
+import { R, clamp01, floats } from './pixel.js';
+import { hasCargo } from '../sim/core.js';
 
 export const PX_PER_M = 0.55; // pixels de scène par mètre de navire
 // Modèle de remplacement quand la scène ne connaît pas le navire (générique, monde, aperçus).
@@ -18,7 +19,7 @@ export function sceneShipOf(state, ship) {
   const c = state.companies[ship.owner] || {};
   const age = Math.max(0, (state.t - (ship.builtT ?? state.t)) / (24 * 365));
   const condition = ship.condition ?? 100;
-  return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: !!ship.cargo, color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
+  return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: hasCargo(ship), color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
 }
 
 // Une annonce du courtier (sans armateur) : son modèle, sa génération, son usure (état et âge), son nom actuel ;
@@ -105,6 +106,7 @@ export function sceneShip(o, kind = 'box', opts = {}) {
     draw(g, x, y, { slope = 0, flip = false, keel = false } = {}) {
       const img = keel && !S.lift ? keeled(lay, S, depth) : lay.canvas;
       const X0 = Math.round(x), Y0 = Math.round(y), ox = lay.x0 - bx, oy = lay.y0 - wl, tn = Math.tan(slope);
+      if (!keel) floats(g, flip ? X0 : X0 - ship.len, flip ? X0 + ship.len : X0, Y0, -ship.top);
       if (!tn) {
         if (!flip) { g.drawImage(img, X0 + ox, Y0 + oy); return; }
         g.save(); g.translate(X0, Y0); g.scale(-1, 1); g.drawImage(img, ox, oy); g.restore();

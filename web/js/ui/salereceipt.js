@@ -10,6 +10,7 @@ import { VERDICT } from '../sim/trade.js';
 import { h, money, tonnes, pct, dialog } from './dom.js';
 import { gradeEl, gradeSVG } from './grade.js';
 import { artForShip } from './shipart.js';
+import { gangCutLine } from './mafia.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 
 export const saleReceiptOn = () => readFlag(KEYS.saleReceipt, true);
@@ -66,6 +67,7 @@ export async function saleReceipt(app, ship, q, v) {
     q.tender && !v.fixed ? h('p.small.muted', `📣 ${tonnes(q.tender.qty)} payées au prix promis de l'appel d'offres, le reste au cours.`) : null,
     c.damage > 0.005 ? h('p.small.muted', `${pct(c.damage * 100)} de la cargaison est perdue ou avariée : elle se vendra d'autant moins.`) : null,
     q.loan ? h('p.small.muted', `Prêt de ${portName(q.loan.lender)} remboursé sur la vente : ${money(q.loan.interest + q.loan.fee)} d'intérêts et de frais.`) : null,
+    gangCutLine(state, ship, q), // la part du gang de la ville (sim/mafia.js PARTNER)
     h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length) } }, [h('span', 'Résultat'), h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true))]),
     h('p.receipt-why', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length + 1) } }, whyLine(v, here)),
     // Le cachet : encre marine, les barres de l'échelle du jeu en couleur (vert, rouge, ou encre « comme prévu »).

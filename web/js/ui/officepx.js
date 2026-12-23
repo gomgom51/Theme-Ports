@@ -7,7 +7,7 @@
 import { ramp, mix, renderShipCanvas } from './pixelship.js';
 import { logoMarkup, emblemInk, isLightColor, shade } from './logos.js';
 import { honourSVG, DEED_ART } from './trophyart.js';
-import { RECORD_IDS, EVIL_IDS, DEEDS } from '../sim/honours.js';
+import { RECORD_IDS, EVIL_IDS, DEEDS, recordWeight } from '../sim/honours.js';
 import { BAYER } from './pixel.js';
 
 export const CORE_W = 320;
@@ -144,8 +144,32 @@ const SLOTS = [
   { record: [...row(4, 270, 11, -47, 15), ...row(4, 270, 11, -21, 15)], evil: [...row(3, 62, 11, -27, 14), ...row(3, 62, 11, -9, 14)] },
   { record: [...row(4, 268, 12, -45, 16), ...row(4, 268, 12, -18, 16)], evil: [...row(3, 82, 11, -27, 14), ...row(3, 82, 11, -9, 14)] },
 ];
-// Place d'un trophée (kind 'record') ou d'un méfait ('evil') au niveau tier : { x, b, h } (coordonnées du décor).
-export const honourSpot = (tier, kind, id) => SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'][(kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id)] || null;
+// Place de chaque distinction tenue (ids) dans une vitrine de n places : la sienne (son rang dans RECORD_IDS ou EVIL_IDS)
+// quand la vitrine l'a, sinon la première place libre. Le 9e record (« Tout l'avenir à bord ») n'a pas de place à lui :
+// huit suffisent (choix du propriétaire 2026-12-20 : « nobody needs 9 places. No game goes above 5 trophies in the case »).
+function slotsOf(kind, ids, n) {
+  const all = kind === 'evil' ? EVIL_IDS : RECORD_IDS, out = new Map(), used = new Set();
+  for (const id of ids) { const k = all.indexOf(id); if (k >= 0 && k < n) { out.set(id, k); used.add(k); } }
+  for (const id of ids) {
+    if (out.has(id)) continue;
+    let k = 0;
+    while (used.has(k)) k++;
+    if (k < n) { out.set(id, k); used.add(k); }
+  }
+  return out;
+}
+// Place d'un trophée (kind 'record') ou d'un méfait ('evil') au niveau tier : { x, b, h } (coordonnées du décor). held : les
+// autres distinctions du même genre déjà exposées (une sans place à elle prend la première libre).
+export const honourSpot = (tier, kind, id, held = []) => {
+  const list = SLOTS[tier]?.[kind === 'evil' ? 'evil' : 'record'];
+  return sized(kind, id, list?.[slotsOf(kind, [...held.filter((x) => x !== id), id], list.length).get(id)]) || null;
+};
+// Un record qui compte pour deux (RECORDS.weight) trône plus grand dans la vitrine, à la même place (choix du propriétaire
+// 2026-12-20 : « make this one … bigger (they count as 2) »). 1,3 : il tient encore entre ses voisins, 11 pixels d'axe à axe.
+const DOUBLE_SIZE = 1.3;
+function sized(kind, id, sl) {
+  return sl && kind === 'record' && recordWeight(id) > 1 ? { ...sl, h: Math.round(sl.h * DOUBLE_SIZE) } : sl;
+}
 
 // Pièce large : quand le panneau du Bureau tient WIDE_W pixels, le décor s'étale et la vitrine inclinée des hauts
 // faits trouve sa place, tout à l'échelle de la pièce étroite ; chaque distinction s'affiche en grand au survol.
@@ -159,7 +183,7 @@ const WIDE = [
   { g: [0, 92, 160], deed: 66 }, // l'étage de direction a sa propre pièce large
   { g: [0, 80, 160], record: 2, evil: 0, deed: 114 },
 ];
-const deedRows = (x) => [...row(4, x + 13.5, 11, -42, 11), ...row(4, x + 12, 12, -33, 11)]; // couchées sur la vitrine
+const deedRows = (x) => [...row(4, x + 13.5, 11, -42, 11), ...row(5, x + 9, 10.5, -33, 11)]; // couchées sur la vitrine : 4 + 5 = les 9 hauts faits
 const shifted = (list, dx) => list.map((sl) => ({ ...sl, x: sl.x + dx }));
 const SLOTS_WIDE = WIDE.map((wd, t) => (t === 3 ? {
   record: [...row(4, 392, 15, -48, 16), ...row(4, 392, 15, -22, 16)],
@@ -226,6 +250,29 @@ function medalSprite(id, h, smooth, tilt = 1) {
   return { w, h, px };
 }
 
+// ---------- L'auditeur des actionnaires (pacte, sim/pact.js) ----------
+// Une compagnie sous surveillance (deux promesses rompues de suite, company.pact.watch) a un auditeur debout près de son
+// bureau, planchette noire contre la poitrine, qui note en la regardant ; il s'en va à la première promesse tenue (choix
+// du propriétaire 2026-12-19 : « make him stand, taking notes »). C'est la seule personne jamais dessinée dans la pièce :
+// costume anthracite, cheveux argent, rasé, bouche pincée (pas de lunettes ni de moustache, réservées au banquier des
+// films), planchette noire (le 📋 du jeu est en bois). Centre de l'auditeur (coordonnées du décor) par niveau, pièce
+// étroite puis large : à droite du bureau, jamais devant une distinction.
+const WATCH_X = { narrow: [216, 230, 247, 248, 250], wide: [284, 284, 324, 197, 338] };
+const AUD = { suit: '#4a4e56', skin: '#dcae8e', hair: '#9ea3a8', tie: '#5a2c33', shirt: '#f2f2ee', board: '#2a2d33' };
+const AUD_HEAD = [
+  '...hHHhd...',
+  '..hHHHhhd..',
+  '.dHHdhhhhd.',
+  '.dhSSSSSsd.',
+  '.dbbSSSbbk.',
+  'EsSeSsSeskE',
+  '.sSSSSSSsk.',
+  '.sSSSkSssk.',
+  '.sSSSSSssk.',
+  '.kssnnnssk.',
+  '..ksssssk..',
+];
+
 // ---------- Ambiances de fenêtre ----------
 const MOODS = {
   day: { sky: ['#7fb6d6', '#a6cde2', '#cfe4ec', '#e6f0ee'], sea: ['#5d93ab', '#4b819b', '#3e718a'], far: '#a9bec6', city: '#9aa9ae', crane: '#c9572f', box: true, glint: '#e8f4f6', cloud: '#fbfdfc' },
@@ -235,7 +282,8 @@ const MOODS = {
 };
 
 /**
- * Dessine le bureau. o : tier (0..4), shadow (liste noire), color, logo, model { typeId, color, logo, name },
+ * Dessine le bureau. o : tier (0..4), shadow (liste noire), watch (sous surveillance du pacte : l'auditeur), color, logo,
+ * model { typeId, color, logo, name },
  * held { record: [ids], evil: [ids] }, W, H (pixels du dessin), S (pixels de l'écran par pixel du dessin).
  * Renvoie { room, floor, juke: { x, y, w, h, img }, hi: { x, y, w, h, img }, F } : room et floor (motif de sol à
  * répéter sous la pièce) sont des ImageData ; juke est le juke-box à part (il se clique et s'illumine au survol) ;
@@ -574,6 +622,79 @@ export function paintOffice(o) {
     });
   };
   const chairBase = (cx, y, c = '#3a3f47') => piece(() => { const r = RP(c); rect(cx - 1, y, 3, F - y - 3, r[2]); rect(cx - 9, F - 3, 19, 2, r[2]); rect(cx - 9, F - 3, 19, 1, r[3]); set(cx - 9, F - 1, r[0]); set(cx + 9, F - 1, r[0]); set(cx, F - 1, r[0]); });
+  // L'auditeur debout, de face, pieds sur le sol F (cx : centre). Les bords de son costume s'éclairent chez l'armateur
+  // de l'ombre, sinon il se perd sur le bar sombre et la nuit.
+  const auditor = (cx) => {
+    const s = RP(AUD.suit), k = RP(AUD.skin), hr = RP(AUD.hair), sh = RP('#1b1c20');
+    const lit = shadow ? s[4] : s[3], dim = shadow ? s[3] : s[1];
+    shadowUnder(cx - 9, 19, F, 3, 0.55);
+    piece(() => {
+      // pantalon : deux jambes serrées, pli marqué
+      for (let y = F - 42; y < F - 3; y++) {
+        const j = y - (F - 42);
+        for (let x = -8; x <= 8; x++) {
+          if (j > 12 && x === 0) { set(cx, y, s[0]); continue; }
+          if (j > 30 && (x === -8 || x === 8)) continue;
+          let c = x < 0 ? (x <= -7 ? lit : s[2]) : (x >= 7 ? dim : mixI(s[2], s[1], 0.45));
+          if (x === -4 || x === 4) c = x < 0 ? s[3] : s[2]; // pli
+          set(cx + x, y, c);
+        }
+      }
+      // souliers noirs cirés
+      for (const sg of [-1, 1]) {
+        const x0 = sg < 0 ? cx - 8 : cx + 1;
+        rect(x0, F - 3, 8, 3, sh[2]); rect(x0, F - 3, 8, 1, sh[3]); set(x0 + (sg < 0 ? 2 : 3), F - 3, sh[4]); rect(x0, F - 1, 8, 1, sh[0]);
+      }
+      // veston : épaules carrées, taille marquée, pans écartés sous le dernier bouton
+      for (let y = F - 72; y < F - 38; y++) {
+        const j = y - (F - 72), half = j === 0 ? 8 : j < 20 ? 10 : 9;
+        for (let x = -half; x <= half; x++) {
+          let c = x <= -half + 1 ? lit : x >= half - 1 ? dim : x < -2 ? s[2] : mixI(s[2], s[1], 0.3);
+          if (j === 0) c = x < 0 ? s[3] : s[2];
+          set(cx + x, y, c);
+        }
+        if (j > 1) { set(cx - 8, y, s[1]); set(cx + 8, y, s[0]); } // coutures des manches
+      }
+      for (let j = 0; j < 5; j++) for (let x = -j; x <= j; x++) set(cx + x, F - 43 + j, x < 0 ? s[2] : mixI(s[2], s[1], 0.45));
+      set(cx - 1, F - 46, I('#2a2c30')); set(cx - 1, F - 50, I('#2a2c30')); // boutons
+      // chemise, revers, cravate
+      for (let j = 0; j < 14; j++) {
+        const w = j < 4 ? 2 : j < 9 ? 1 : 0, y = F - 72 + j;
+        for (let x = -w; x <= w; x++) set(cx + x, y, I(AUD.shirt));
+        set(cx - w - 1, y, s[0]); set(cx + w + 1, y, s[0]);
+        if (j < 11) { set(cx - w - 2, y, s[3]); set(cx + w + 2, y, mixI(s[2], s[3], 0.5)); }
+      }
+      for (let j = 0; j < 17; j++) set(cx, F - 72 + j, I(AUD.tie));
+      set(cx - 1, F - 56, I(AUD.tie)); set(cx + 1, F - 56, I(AUD.tie)); set(cx, F - 55, I(AUD.tie));
+      // cou, col dur, tête
+      rect(cx - 2, F - 74, 5, 2, k[1]); rect(cx - 2, F - 73, 5, 1, I(AUD.shirt)); set(cx, F - 73, I(AUD.tie));
+      const pal = { H: hr[3], d: hr[1], h: hr[2], S: k[3], s: k[2], k: k[1], E: k[2], b: I('#4a4d52'), e: I('#2a2c30'), n: k[1] };
+      AUD_HEAD.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') set(cx - 5 + i, F - 84 + j, pal[ch]); }));
+      // le haut du bras droit (à gauche pour nous), le long du corps
+      rect(cx - 10, F - 64, 2, 15, s[2]); set(cx - 10, F - 64, s[3]);
+    });
+    // la planchette noire, contre la poitrine
+    piece(() => {
+      const b = RP(AUD.board), x0 = cx - 2, y0 = F - 66;
+      rect(x0, y0, 11, 15, b[2]); rect(x0, y0, 11, 1, b[3]); rect(x0, y0, 1, 15, b[3]); rect(x0 + 10, y0, 1, 15, b[1]); rect(x0, y0 + 14, 11, 1, b[1]);
+      rect(x0 + 1, y0 + 2, 9, 12, I('#f4f2ea')); rect(x0 + 9, y0 + 2, 1, 12, I('#d9d4c4'));
+      for (let j = 0; j < 5; j++) rect(x0 + 2, y0 + 4 + j * 2, j === 2 ? 4 : 6, 1, I(j === 3 ? '#b8323a' : '#8a8f96'));
+      const m = RP('#c4ccd4'); rect(x0 + 3, y0 - 1, 5, 2, m[2]); rect(x0 + 3, y0 - 1, 5, 1, m[4]);
+    });
+    piece(() => {
+      // la main gauche tient le bord de la planchette ; l'avant-bras droit remonte vers la feuille
+      rect(cx + 8, F - 64, 2, 13, s[1]); rect(cx + 7, F - 53, 3, 3, s[1]);
+      rect(cx + 8, F - 59, 2, 3, k[2]); set(cx + 8, F - 59, k[3]); set(cx + 7, F - 58, I(AUD.shirt));
+      for (let i = 0; i < 7; i++) { const x = cx - 10 + i, y = F - 51 - Math.round(i * 0.85); rect(x, y, 1, 3, s[2]); set(x, y, s[4]); set(x, y + 2, s[0]); }
+      set(cx - 3, F - 58, I(AUD.shirt)); set(cx - 3, F - 57, I(AUD.shirt)); set(cx - 3, F - 56, I(AUD.shirt));
+    });
+    // la main qui écrit et le stylo, sans cerne (il épaissirait le stylo)
+    piece(() => {
+      rect(cx - 2, F - 58, 2, 2, k[2]); set(cx - 2, F - 58, k[3]); set(cx - 2, F - 57, k[1]);
+      set(cx, F - 59, I('#16181b')); set(cx + 1, F - 60, I('#16181b')); set(cx + 2, F - 61, I('#9aa0a6'));
+    }, false);
+    return { kind: 'watch', id: 'watch', x: cx - 11 + ox, y: F - 85, w: 23, h: 85 };
+  };
   const monitor = (x, base, w, h, frame, screen, draw) => {
     piece(() => {
       const f = RP(frame);
@@ -2106,14 +2227,17 @@ export function paintOffice(o) {
     if (shadow) at(gB, () => leopard(100, 250));
   }
 
+  // l'auditeur des actionnaires, devant les meubles (sous la couche des distinctions)
+  const watchSpot = o.watch ? auditor((wide ? WATCH_X.wide : WATCH_X.narrow)[tier]) : null;
+
   // ---------- Trophées et méfaits ----------
   // Exprès plus fins que la pièce (choix du propriétaire) : dessinés S fois plus fin, un pixel du trophée pour un
   // pixel de l'écran, sur une couche à part (hi) posée par-dessus la pièce ; seule leur ombre reste dans la pièce.
   const honours = [], spots = []; // spots : où survoler chaque distinction (pixels du dessin)
   if (held) {
     const slots = (wide ? SLOTS_WIDE : SLOTS)[tier];
-    const place = (kind, ids, list) => ids.forEach((id, n) => {
-      const k = kind === 'deed' ? n : (kind === 'evil' ? EVIL_IDS : RECORD_IDS).indexOf(id), sl = list?.[k];
+    const place = (kind, ids, list) => { const at = kind === 'deed' ? null : slotsOf(kind, ids, list?.length || 0); ids.forEach((id, n) => {
+      const k = kind === 'deed' ? n : at.get(id), sl = sized(kind, id, list?.[k]);
       if (!sl) return;
       const s = kind === 'deed' ? medalSprite(id, Math.round(sl.h * S), !!o.smooth, slots.tilt || 1) : honourSprite(kind, id, Math.round(sl.h * S), !!o.smooth);
       if (!s) return;
@@ -2121,11 +2245,12 @@ export function paintOffice(o) {
       tint(Math.round(sl.x - wa / 2), F + sl.b, Math.ceil(wa), 1, DEEP, 0.4);
       honours.push({ s, X: Math.round((sl.x + ox) * S - s.w / 2), Y: (F + sl.b) * S - s.h });
       spots.push({ kind, id, x: sl.x + ox - wa / 2, y: F + sl.b - ha, w: wa, h: ha });
-    });
+    }); };
     place('record', held.record || [], slots.record);
     place('evil', held.evil || [], slots.evil);
     place('deed', held.deed || [], slots.deed);
   }
+  if (watchSpot) spots.push(watchSpot);
 
   // ---------- Sorties ----------
   const toImage = (buf, w, h) => { const img = new ImageData(w, h); new Uint32Array(img.data.buffer).set(buf); return img; };

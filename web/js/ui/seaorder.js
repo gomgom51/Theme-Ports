@@ -10,6 +10,7 @@
 // paraître sa flèche et sa cause dans la ligne du titre (jamais de chiffre, jamais sur la carte du monde, sans son),
 // et la barre garde la trace du mois : où il était le 1er (en pointillés), la bande parcourue, ▼ ou ▲ dans la pastille.
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
+import { attackIn } from '../sim/seajobs.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
 import { EMBARGO_LIFT } from '../sim/events.js';
 import { SANCTION } from '../sim/dark.js';
@@ -36,19 +37,33 @@ function posOf(v) {
   return (i + Math.max(0, Math.min(1, (v - a) / (b - a)))) * 20;
 }
 
-// Ce que chaque règle dit, à l'écran. tone : 'bad' quand une hausse vous coûte, 'good' quand elle vous rapporte,
-// 'ink' quand ça dépend de votre jeu. side : sur quelle bande du bas elle paraît (bas = côté sans loi, haut = côté ordre).
+// Ce que chaque règle dit, à l'écran : tip au survol. Celles de la bande du bas (STRIP) : up, 'bad' quand une hausse vous coûte,
+// 'good' quand elle vous rapporte ; side, sur quelle bande elle paraît (bas = côté sans loi, haut = côté ordre).
 const RULES = {
-  pirates: { ic: '☠', word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'low' }, // plus de baisse au-dessus de 60 (2026-12-09)
+  pirates: { word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'low' }, // plus de baisse au-dessus de 60 (2026-12-09)
   insurance: { word: 'Assurance', tip: (k) => `Assurance ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
-  customs: { word: 'Douane', tip: (k) => `Douane qui trouve un colis ×${numMax1(k)}`, up: 'ink', side: 'low' },
-  sanction: { word: 'Amendes', tip: (k, rest) => `Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)`, up: 'ink', side: 'low' },
+  customs: { tip: (k) => `Douane qui trouve un colis ×${numMax1(k)}` },
+  sanction: { tip: (k, rest) => `Amendes d'embargo : ${pctOf(k)} des escales (${pctOf(rest)} d'habitude)` },
   premium: { word: 'Contrats premium', tip: (k) => `Contrats premium ×${numMax1(k)}`, up: 'good', side: 'high' },
-  inspect: { word: 'Inspections', tip: (k) => `Inspections des navires usés ×${numMax1(k)}`, up: 'ink', side: '' },
+  inspect: { tip: (k) => `Inspections des navires usés ×${numMax1(k)}` },
 };
-// Ordre sur la bande du bas : ce qui touche tout le monde d'abord.
-const STRIP = ['pirates', 'insurance', 'premium', 'customs', 'sanction'];
-const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good' : 'bad'), ink: () => 'ink' };
+// Ordre sur la bande du bas : ce qui touche tout le monde d'abord. La mission ouverte à tous (JOBS) passe en tête ; la douane et
+// les amendes d'embargo, qui ne touchent que le commerce de l'ombre, sont au survol seulement.
+const STRIP = ['pirates', 'insurance', 'premium'], HOVER = [...STRIP, 'customs', 'sanction', 'inspect'];
+// Ce que la jauge ouvre à toutes les compagnies hors de l'Équilibre (sim/seajobs.js, choix du propriétaire 2026-12-22). say :
+// l'annonce au survol ; les réglages viennent de ORDER.jobs.
+const J = ORDER.jobs;
+const JOBS = {
+  low: { ic: '☠', word: 'Convois de danger', say: (n, co) => (n > 1
+    ? `☠ Convois de danger : un tous les ${n} mois environ, payé ${pctOf(J.convoy.pay - 1)} de plus, 1 risque sur ${attackIn(co)} d'être attaqué`
+    : `☠ Convois de danger : un par mois environ, payé ${pctOf(J.convoy.pay - 1)} de plus, 1 risque sur ${attackIn(co)} d'être attaqué`) },
+  high: { ic: '🏛', word: 'Cargaisons d\'État', say: (n) => (n > 1
+    ? `🏛 Cargaisons d'État : une tous les ${n} mois environ, payée ${pctOf(J.state.pay - 1)} de plus, navire inspecté à l'arrivée`
+    : `🏛 Cargaisons d'État : une par mois environ, payée ${pctOf(J.state.pay - 1)} de plus, navire inspecté à l'arrivée`) },
+};
+const jobsOf = (band) => (band ? JOBS[band < 0 ? 'low' : 'high'] : null);
+const jobMonths = (band) => { const [a, b] = J.every[Math.abs(band)]; return Math.max(1, Math.round((a + b) / 60)); };
+const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good' : 'bad') };
 
 // Ce qui a fait bouger l'ordre (clés de ORDER.moves et des mouvements du monde).
 const WHY = {
@@ -56,7 +71,8 @@ const WHY = {
   stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
-  caught: 'Affaires de l\'ombre saisies par la douane',
+  caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
+  contact: 'Contacts de l\'ombre tombés (QG stratégique)',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
 // [titre au clic, mot court sur la flèche]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
@@ -91,11 +107,13 @@ const DOWN = () => [
   ['Mois sur la liste noire', ORDER.moves.blacklist],
   ['Navire marqué par l\'embargo', ORDER.moves.stamp, 'pas sur la liste noire'],
   ['Colis discret livré', ORDER.moves.parcel, 'compte pour un quart d\'affaire'], // ORDER.rampParcel
+  ['Écluse sabotée au salon naval', ORDER.moves.fireship, 'pas de parade des vainqueurs'],
 ];
 const UP = () => [
   ['Mesure du conseil maritime', COUNCIL.order],
   ['Haut fait gagné', ORDER.moves.deed],
   ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
+  ['Sabotage déjoué', ORDER.moves.foiled],
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
   ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
@@ -107,8 +125,10 @@ function popOf(state, side, me) {
   const stageAt = (v) => STAGES[orderBand(v) + 2].name;
   const notes = down
     ? [`En ${stageAt(ORDER.low[0] - 0.1)} : les pirates se réveillent, les sanctions levées reviennent, le conseil siège d'urgence.`,
+      `Dès ${stageAt(ORDER.low[0] - 0.1)} : les convois de danger s'ouvrent à tous, payés ${pctOf(J.convoy.pay - 1)} de plus.`,
       victoryOn(state, 'shadow') ? 'Au trait argent : « La flotte fantôme » gagne.' : null]
-    : [`Tenu en ${stageAt(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
+    : [`Dès ${stageAt(ORDER.high[0] + 0.1)} : les cargaisons d'État s'ouvrent à tous, payées ${pctOf(J.state.pay - 1)} de plus.`,
+      `Tenu en ${stageAt(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
   return h(`span.so-pop.${side}`, [
     h('span.so-pop-head', [h('span', down ? 'Ce qui fait tomber l\'ordre' : 'Ce qui relève l\'ordre'), h('small', 'poids')]),
     ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
@@ -175,7 +195,8 @@ const FLOAT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
-  council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane',
+  council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
+  contact: 'contact tombé',
 };
 const FLOAT_GAP = 800, FLOAT_MAX = 4; // ms entre deux flèches ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente
@@ -242,23 +263,22 @@ export function initSeaOrder(app) {
 const sign = (d) => (d > 0 ? `+${numMax1(d)}` : `−${numMax1(-d)}`);
 function stripOf(state, band) {
   if (!band) return h('span.so-calm', 'les règles d\'aujourd\'hui');
-  const side = band < 0 ? 'low' : 'high', parts = [];
+  const side = band < 0 ? 'low' : 'high', job = jobsOf(band), parts = [h('span.so-ic', job.ic), h('span', job.word)];
   const rules = orderRules(state);
   for (const r of STRIP.map((id) => rules.find((x) => x.id === id))) {
     const R = RULES[r.id];
     if (!R.side.includes(side) || r.k === r.rest) continue;
     const d = Math.sign(r.k - r.rest);
-    if (parts.length) parts.push(h('span.so-sep', '·'));
-    if (R.ic) parts.push(h('span.so-ic', R.ic));
-    parts.push(h('span', R.word), h('span.now-ar', { class: TONE[R.up](d) }, d > 0 ? '▲' : '▼'));
+    parts.push(h('span.so-sep', '·'), h('span', R.word), h('span.now-ar', { class: TONE[R.up](d) }, d > 0 ? '▲' : '▼'));
   }
   return h('span.so-fx', parts);
 }
-function tipOf(state, band, dir) {
+function tipOf(state, band, dir, company) {
   const lines = [`Ordre des mers : ${STAGES[band + 2].name}`];
   if (dir) lines.push(dir < 0 ? 'En baisse ce mois-ci ; en pointillés, où il était le 1er' : 'En hausse ce mois-ci ; en pointillés, où il était le 1er');
+  if (band) lines.push(jobsOf(band).say(jobMonths(band), company));
   const rules = orderRules(state);
-  for (const id of [...STRIP, 'inspect']) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
+  for (const id of HOVER) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
   if (victoryOn(state, 'shadow')) lines.push(`Trait argent à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
   lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
   return lines.map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
@@ -311,7 +331,7 @@ export function stepSeaOrder(app) {
   );
   // La bulle des six règles sur le titre, la barre et la bande (les deux étoiles ont la leur).
   if (was !== pv) requestAnimationFrame(() => mark.style.setProperty('--pos', pv));
-  const tip = tipOf(state, band, dir);
+  const tip = tipOf(state, band, dir, me);
   for (const n of el.querySelectorAll('.so-head, .so-rim, .so-strip')) n.title = tip;
   // Rayons : depuis le centre des deux étoiles, mesurés une fois la carte posée.
   const [ki, si] = el.querySelectorAll('.so-ico');

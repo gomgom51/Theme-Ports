@@ -1,11 +1,12 @@
 // Écrans plein écran : accueil, nouvelle partie (choix du port d'attache), fin de partie.
 import { homeTag, homeBonusBox } from './homebonus.js';
-import { getLang, setLang, registerNames } from '../i18n.js';
+import { getLang, setLang, registerNames, tr } from '../i18n.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
 import { refusedName, brandFor } from '../data/eggs.js';
 import { HOLDS, GOODS } from '../data/goods.js';
-import { COMPANY_COLORS, COMPANY_LOGOS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
+import { COMPANY_COLORS, COMPANY_LOGOS, DEFAULT_YEARS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
+import { START_TRUST, startVirtue } from '../sim/core.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
 import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
 import { guideDefault } from './guide.js';
@@ -26,12 +27,18 @@ import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
 import { playEndFilm } from './endfilms.js';
+import { openChronicle } from './chronicle.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
 // sans reprendre leur nom.
-const DEFAULT_NAMES = ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'];
-registerNames(DEFAULT_NAMES); // des noms propres : jamais traduits
+const DEFAULT_NAMES = {
+  fr: ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'],
+  en: ['Safe Harbour Shipping', 'Alster-Lloyd', 'Everbloom Marine', 'Lake Geneva Shipping'],
+};
+const defaultNames = () => DEFAULT_NAMES[getLang()];
+registerNames(Object.values(DEFAULT_NAMES).flat()); // des noms propres : jamais traduits
 registerNames(LEADER_IDS.flatMap((id) => [LEADER_ROSTER[id].name, LEADER_ROSTER[id].company])); // les dirigeants et leurs compagnies
+const leaderCompany = (id) => tr(LEADER_ROSTER[id].company); // « Golden Sabre Holding » en anglais (i18n.js, RENAMED)
 // Le dirigeant d'une compagnie de l'ordinateur (data/leaders.js) : au hasard, ou choisi (choix du propriétaire 2026-12-18 :
 // « des compagnies tirées au hasard à chaque partie, et le choix laissé aux joueurs »). Un dirigeant par siège.
 function leaderPick(cfg, s, i, render) {
@@ -39,11 +46,11 @@ function leaderPick(cfg, s, i, render) {
   const cur = s.leader && !others.has(s.leader) ? s.leader : 'random';
   return h('select.input.leader-pick', { 'aria-label': `Dirigeant de la compagnie ${i + 1}`, onchange: (e) => {
     s.leader = e.target.value;
-    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader]?.company ?? s.name); // l'initiale suit la compagnie
+    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader] ? leaderCompany(s.leader) : s.name); // l'initiale suit la compagnie
     render();
   } }, [
     h('option', { value: 'random', selected: cur === 'random' }, 'Dirigeant au hasard'),
-    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${LEADER_ROSTER[id].company}`)),
+    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${leaderCompany(id)}`)),
   ]);
 }
 // Sous le siège : qui c'est (ui/leaders.js leaderLine), ou un mot si le dirigeant sera tiré au sort.
@@ -134,15 +141,21 @@ export function loadScreen(app) {
 // ---------- Nouvelle partie ----------
 export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
-    duration: 5, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
+    duration: DEFAULT_YEARS, difficulty: 'normal', autoPause: true, guide: guideDefault(), hardcore: false,
     victories: { domination: true, reputation: true, legend: true, shadow: true },
-    slots: DEFAULT_NAMES.map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
+    slots: defaultNames().map((name, i) => ({ name, kind: i === 0 ? 'human' : i < 3 ? 'ai' : 'none', color: COMPANY_COLORS[i], logo: COMPANY_LOGOS[i], open: i === 0 })),
   });
   const render = () => {
     const humans = cfg.slots.filter((s) => s.kind === 'human').length;
     const active = cfg.slots.filter((s) => s.kind !== 'none').length;
     screen('setup', h('div.setup-card', [
       h('h2', 'Nouvelle partie'),
+      // Première partie (choix du propriétaire, 2026-12-22) : l'écran s'ouvre au fil du jeu, Petruța montre les gestes.
+      h('div.field', [
+        h('div.field-label', 'Est-ce votre première partie ?'),
+        h('div.seg', [[true, 'Oui, guidez-moi'], [false, 'Non, montrez-moi tout']].map(([v, label]) => h('button', { type: 'button', class: cfg.guide === v ? 'active' : '', 'aria-pressed': cfg.guide === v ? 'true' : 'false', onclick: () => { cfg.guide = v; render(); } }, label))),
+        h('div.small.muted', cfg.guide ? 'L\'écran commence presque vide et s\'ouvre au fil du jeu, chaque chose le jour où elle sert.' : 'Tout est à l\'écran dès le premier jour.'),
+      ]),
       // Un seul choix possible (durée, difficulté, sorte de compagnie) : la barre segmentée du menu ☰ ; plusieurs (les
       // victoires) : des pastilles à cocher (revue des boutons, 2026-12-07).
       h('div.field', [h('div.field-label', 'Durée'), h('div.seg', DURATIONS.map((d) => h('button', { type: 'button', class: cfg.duration === d.years ? 'active' : '', 'aria-pressed': cfg.duration === d.years ? 'true' : 'false', onclick: () => { cfg.duration = d.years; render(); } }, d.label)))]),
@@ -177,7 +190,7 @@ export function setupScreen(app) {
               refused.hidden = !why;
               if (why) {
                 refused.textContent = why;
-                e.target.value = DEFAULT_NAMES[i];
+                e.target.value = defaultNames()[i];
                 e.target.classList.remove('refused');
                 void e.target.offsetWidth; // relance l'animation à chaque refus
                 e.target.classList.add('refused');
@@ -217,7 +230,6 @@ export function setupScreen(app) {
         humans === 0 ? h('div.small.warn-text', 'Il faut au moins une compagnie « Joueur ».') : null,
       ]),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.autoPause, onchange: (e) => { cfg.autoPause = e.target.checked; } }), ' Mettre le jeu en pause quand un navire attend des ordres']),
-      h('label.check', [h('input', { type: 'checkbox', checked: cfg.guide, onchange: (e) => { cfg.guide = e.target.checked; } }), ' Visite guidée : des bulles montrent les premiers gestes (on peut l\'arrêter à tout moment)']),
       // Issues définitives (choix du propriétaire, 2026-12-05) : optionnel, annoncé et expliqué avant de commencer.
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.hardcore, onchange: (e) => { cfg.hardcore = e.target.checked; render(); } }), ' Issues définitives : un coup dur ne s\'efface pas en rechargeant']),
       cfg.hardcore ? h('div.small.muted.check-note', 'Une seule sauvegarde, écrite dès que quelque chose arrive : pas de sauvegarde manuelle ni d\'export pour cette partie. Avarie, amende ou naufrage restent arrivés. Choisi maintenant, pour toute la partie.') : null,
@@ -275,7 +287,7 @@ function choosePorts(app, cfg, index) {
     const keep = document.querySelector('.port-list')?.scrollTop;
     app.map.highlightPorts = new Set([sel]);
     app.map.centerOn(P.lon, P.lat, Math.max(app.map.minScale, 2.4));
-    const startRep = Math.round(F.rating * 0.5 + 25);
+    const virtue = startVirtue(P.flag);
     screen('setup ports', h('div.port-choice', [
       h('div.port-list', [
         h('h2', [h('span.badge-wrap', { html: logoBadge(slot.logo, slot.color, 40) }), ` ${slot.name || 'Compagnie'} : port d'attache`]),
@@ -296,7 +308,7 @@ function choosePorts(app, cfg, index) {
         h('div.flag-scales', [
           flagScale('Charges légères', 1 + 4 * (0.5 * (1 - F.tax / 0.21) + 0.5 * (1 - (F.crew - 0.8) / 0.625)), `Impôt sur les bénéfices ${pct(F.tax * 100)} · salaires des équipages × ${num1(F.crew)}`),
           flagScale('Prêts bon marché', 1 + 4 * (1 - (F.rate - 0.02) / 0.13), `Taux des prêts ${num1(F.rate * 100)} %`),
-          flagScale('Réputation de départ', 1 + (4 * (startRep - 25)) / 45, `Réputation de départ ${startRep}/100`),
+          flagScale('Vertu de départ', 1 + (4 * (virtue - 25)) / 45, `Vertu de départ ${virtue}/100. La confiance, elle, part de ${START_TRUST} pour toutes les compagnies : elle se gagne.`),
         ]),
         F.subsidy ? h('p.small.muted', `Aide aux navires neufs : ${pct(F.subsidy * 100)} du prix.`) : null,
         h('h3', 'Le port'),
@@ -343,17 +355,18 @@ function startFromSetup(app, cfg) {
   cfg.slots.forEach((s, i) => {
     if (s.kind === 'none') return;
     let port = s.port;
-    let name = s.name.trim() || 'Compagnie';
+    let name = s.name.trim() || tr('Compagnie');
     const leader = leaders[i];
     if (leader) {
       port = leaderPorts[i];
-      name = LEADER_ROSTER[leader].company;
+      name = leaderCompany(leader);
+      registerNames([name]);
     } else if (s.kind === 'ai') {
       const choices = good.filter((p) => !used.has(p));
       port = pick(choices) || HOME_PORTS.find((p) => !used.has(p));
       used.add(port);
       // Nom laissé par défaut : un nom tiré de sa ville (une « Alster-Lloyd » basée à Busan sonnait faux).
-      if (name === DEFAULT_NAMES[i]) { name = companyNameFor(PORTS[port].name, PORTS[port].flag, pick); registerNames([name]); }
+      if (name === defaultNames()[i]) { name = companyNameFor(tr(PORTS[port].name), PORTS[port].flag, pick); registerNames([name]); }
     }
     const logo = leader && isInitialLogo(s.logo) ? initialLogo(name) : s.logo; // un dirigeant tiré au sort : l'initiale de sa compagnie
     companies.push({ name, human: s.kind === 'human', homePort: port, color: s.color, logo, ...(leader ? { leader } : {}) });
@@ -395,6 +408,7 @@ export function endScreen(app) {
       // Le générique de fin roule avant le retour à l'accueil (on peut le passer).
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => app.toTitle()) }, 'Menu principal'),
       h('button.btn.ghost', { onclick: () => playEndFilm(app, () => endScreen(app), { force: true }) }, '🎬 Revoir le film'),
+      h('button.btn.ghost', { onclick: () => openChronicle(app) }, '📰 La une de la partie'), // l'édition spéciale du journal (ui/chronicle.js)
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => endScreen(app)) }, '🎬 Générique'),
       state.companies.some((c) => c.human && !c.bankrupt) ? h('button.btn.primary', { onclick: () => app.continueEndless() }, info ? 'Continuer à jouer' : 'Continuer sans limite de temps') : null,
     ]),

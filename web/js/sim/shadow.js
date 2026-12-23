@@ -14,14 +14,14 @@
 //  nouvelle affaire compte tout de suite. Il ne passe pas au repreneur d'une compagnie (on ne pouvait pas le voir).
 import { PORTS } from '../data/ports.js';
 import { ENFORCING } from '../data/sanctions.js';
-import { news, changeReputation, infamyTotal } from './core.js';
+import { news, changeReputation, infamyTotal, shadowRateAt, SHADOW_LENDER, SHADOW_BANK } from './core.js';
+import { creditBonus, fullShadowCredit } from './perks.js';
 import { VICTORY } from './victory.js';
+import { pctOf } from './format.js';
 
 export const BLACKLIST = {
   infamy: 80,   // l'infamie maximale (le plafond de réputation tombe à 20)
-  warn: 60,
-  rate: 0.15,   // la banque de l'ombre : 15 points d'intérêt de plus
-  credit: 0.5,  // et deux fois moins de crédit
+  warn: 60,     // (le crédit de la banque de l'ombre : core.SHADOW_BANK)
 };
 export const isBlacklisted = (c) => !!c?.blacklisted;
 // Ports fermés à une compagnie sur la liste noire : ceux des pays qui appliquent les sanctions.
@@ -46,9 +46,12 @@ export function revealFile(state, company, why) {
   return n;
 }
 
-// La banque de l'ombre prête tout son crédit à la première compagnie sur la liste noire (méfait « Ennemi public numéro
-// un », sim/perks.js et creditLimit), la moitié aux autres : ce que cette compagnie a, ou aurait en y entrant.
-export const shadowCreditFull = (state, company) => (state.evil?.ennemi ? state.evil.ennemi.holder === company.id : !state.companies.some((c) => c.blacklisted && c.id !== company.id));
+// La banque de l'ombre prête sa part pleine (core.SHADOW_BANK.full) au détenteur du méfait « Ennemi public numéro un »
+// (sim/perks.js ; pas tant qu'il l'a mis en gage), sa part ordinaire aux autres : ce que cette compagnie a, ou aurait en entrant sur la liste noire.
+export const shadowCreditFull = (state, company) => (state.evil?.ennemi ? fullShadowCredit(state, company.id) : !state.companies.some((c) => c.blacklisted && c.id !== company.id));
+// La part de la flotte qu'elle prête à cette compagnie, le crédit de « Sans tache » compris (comme core.creditShare) :
+// celle que disent l'annonce, l'alerte et l'avertissement d'une affaire noire.
+export const shadowLoan = (state, company) => (shadowCreditFull(state, company) ? SHADOW_BANK.full : SHADOW_BANK.credit) + creditBonus(company);
 
 export function shadowDaily(state, notes) {
   for (const c of state.companies) {
@@ -59,8 +62,8 @@ export function shadowDaily(state, notes) {
       c.blacklisted = { t: state.t };
       news(state, `${c.name} est placée sur la liste noire internationale : ses navires n'entreront plus dans les ports des pays qui appliquent les sanctions.`, { company: c.id, kind: 'disaster' });
       if (c.human) notes.push({ kind: 'blacklisted', company: c.id, text: shadowCreditFull(state, c)
-        ? `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (première sur la liste, la banque de l'ombre vous prête tout son crédit, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.`
-        : `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (la banque de l'ombre prête deux fois moins, 15 points plus cher). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.` });
+        ? `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (Ennemi public numéro un, la banque de l'ombre vous prête ${pctOf(shadowLoan(state, c))} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.`
+        : `${c.name} est sur la liste noire internationale, pour toujours. Vos navires n'entreront plus dans les ports d'Europe, d'Amérique du Nord, du Japon, de Corée et d'Océanie (ils y seraient saisis) ; les banques régulières ferment la porte (la banque de l'ombre vous prête ${pctOf(shadowLoan(state, c))} de votre flotte, à ${Math.round(shadowRateAt(SHADOW_LENDER.from) * 100)} %, moins avec vos étoiles ✮). La victoire « La flotte fantôme » vous tend les bras : faites tomber l'ordre des mers à ${VICTORY.shadowOrder}.` });
     } else if (!c.blacklisted && inf >= BLACKLIST.warn && !c.blacklistWarned) {
       c.blacklistWarned = true;
       if (c.human) notes.push({ kind: 'blacklistWarn', company: c.id, text: c.secretInfamy

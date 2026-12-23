@@ -14,6 +14,7 @@ import { seesTrends } from '../sim/perks.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { h, money, tonnes, date, days, pctOf } from './dom.js';
 import { gradeEl } from './grade.js';
+import { pro, but } from './tile.js';
 
 const goodName = (g) => GOODS[g].name.toLowerCase();
 // Même tampon que l'onglet Négoce : commercer avec un pays sous embargo marque le navire (règle n° 1).
@@ -66,6 +67,13 @@ export function trendTag(state, ship, p, g, qty, nDays, words = false) {
   if (k === 'flat' && !words) return null; // rangée compacte : seules ▲ et ▼ s'affichent, « stable » se dit en toutes lettres
   const [icon, cls, text, title, record] = TREND[k];
   return h('span.tag.trend', { class: cls, title: hasFlair(ship) ? title : record }, words ? text : icon);
+}
+// La même tendance en une raison de tuile (carte du négoce, ui/tile.js) ; null quand rien ne la dit.
+const TREND_WHY = { up: 'Prix probablement plus haut à l\'arrivée', flat: 'Prix probablement stable d\'ici l\'arrivée', down: 'Prix probablement plus bas à l\'arrivée' };
+export function trendReason(state, ship, p, g, qty, nDays) {
+  if (!feelsTrend(state, ship) || !(qty > 0)) return null;
+  const k = sellTrend(state, p, g, qty, nDays, ship.id);
+  return k === 'fixed' ? null : (k === 'down' ? but : pro)(TREND_WHY[k], TREND[k][hasFlair(ship) ? 3 : 4]);
 }
 // Onglet Marchés : la tendance à un mois du cours de vente d'un port, pour le détenteur du record (▲ ▼, rien si stable).
 const MARKET_TREND = {
@@ -181,17 +189,6 @@ export function fuelTipCard(app, ship, a) {
       : nextLevel(ship, 'mecanique', 'Au niveau 3 : plein complet automatique au départ quand c\'est une bonne affaire.'),
   ]);
 }
-// La petite pompe de l'onglet Escale (choix du propriétaire, 2026-12-19) : le verdict sur une ligne, la raison au survol,
-// et au niveau 3 la case du plein automatique au bout de la ligne.
-export function fuelTipShort(app, ship, a) {
-  if (!a || (a.full && !fuelDealOpen(ship))) return null;
-  const more = fuelDealOpen(ship) ? '' : ' Au niveau 3 : plein complet automatique au départ quand c\'est une bonne affaire.';
-  return h('div.tip-line', [
-    h('span.crew-pic.small', { 'aria-hidden': 'true' }, SKILLS.mecanique.icon),
-    h('span.grow', { title: `${fuelWhy(a)} ${FUEL_TREND[a.trend]}${more}` }, [h('span.muted', 'Vos mécaniciens : '), h('b', { class: a.full ? null : tone(a.grade) }, fuelWords(a))]),
-    fuelDealOpen(ship) ? h('label.check', { title: 'Plein complet automatique au départ quand c\'est une bonne affaire' }, [h('input', { type: 'checkbox', checked: !!ship.fuelDeal, onchange: (e) => app.act(() => setFuelDeal(app.state, ship.id, e.target.checked)) }), ' Plein auto']) : null,
-  ]);
-}
 // Le bouton de la pompe à marquer : le plein quand c'est une bonne affaire, juste l'étape (ou le plus petit) sinon.
 export function fuelPick(a, fills) {
   if (!a || a.full || a.grade === 3) return -1;
@@ -227,7 +224,7 @@ export function repairTipCard(app, ship, a) {
         y.saving != null ? h('b.pos', `≈ ${money(y.saving)} de moins`) : h('span', `≈ ${money(y.cost)} jusqu'à ${y.to} %`), ' · ',
         h('span', a.dest ? (y.onWay ? 'sur la route' : `${days(y.detourDays)} de détour`) : `à ${days(y.detourDays)} de mer`),
         y.safe ? null : ' · ', y.safe ? null : h('span.warn-text', { title: `Il y arriverait sous ${SEAWORTHY} % (plus assuré), ou sous le seuil des inspections avec une avarie 🏛.` }, 'arrivée risquée')]),
-      h('button.btn.small.ghost', { onclick: () => goTo(app, ship, y.port, 'escale') }, 'Y aller'),
+      h('button.btn.small.ghost', { onclick: () => goTo(app, ship, y.port, 'chantier') }, 'Y aller'),
     ])));
   }
   parts.push(fast);

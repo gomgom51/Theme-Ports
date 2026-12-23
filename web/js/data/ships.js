@@ -156,6 +156,17 @@ export const SHIP_TYPES = {
   },
 };
 
+// Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js),
+// avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert).
+export const SHIP_CATEGORIES = {
+  Cargo: 'Tous les cargos',
+  Vraquier: 'Tous les vraquiers',
+  Pétrolier: 'Tous les pétroliers',
+  Gazier: 'Tous les gaziers',
+  'Porte-conteneurs': 'Tous les porte-conteneurs',
+  Spécialisé: 'Tous les navires spécialisés',
+};
+
 // Salaire moyen d'un marin par jour (avant le coefficient du pavillon).
 export const CREW_DAY_COST = 140;
 

@@ -9,6 +9,7 @@ const C = {
   coffee: ['#3b2014', '#5a3320', '#7a4a2c'], teal: ['#1a6365', '#1f8a88', '#55a49d'],
 };
 const GREY = ['#555e64', '#8b959b', '#bcc4c8'];
+const SKIN = [['#d79a6b', '#f2c39a', '#fbdcc0'], ['#74432a', '#a5653c', '#cd9160']]; // deux carnations (poignée de main)
 const S = (w = 3) => `stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 let uid = 0;
 // Forme pleine avec contour, plus ombre (côté bas-droit) et reflet découpés dans la forme.
@@ -28,11 +29,12 @@ const circ = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${
 
 // Médaillon : liseré de métal, perles, disque émaillé (couleur du chemin de victoire), reflet et texture plate sur
 // l'émail. Liseré élargi pour rester visible à 38 px. Liserés et textures des victoires (choix du propriétaire,
-// 2026-12-07) : or et marbre (réputation), jaune et vagues (légende), argent et ombres (flotte fantôme), fer noir et
-// toile de pavillon (domination) ; les mêmes que les bandeaux et anneaux du jeu (style.css, css/vic/).
+// 2026-12-07) : or et marbre (réputation), vert-de-gris et vagues (légende ; le jaune citron, retiré le 2026-12-21 :
+// « pas joli », chaque anneau est un métal), argent et ombres (flotte fantôme), fer noir et toile de pavillon
+// (domination) ; les mêmes que les bandeaux et anneaux du jeu (style.css, css/vic/).
 const SILVER = ['#7b858b', '#b7c0c5', '#eef2f4'];
 const GOLD = ['#8a5a0c', '#b07a14', '#e3b85c'];
-const YELLOW = ['#d6c400', '#ffec00', '#fffbb8'];
+const VERDIGRIS = ['#3b5c53', '#55877a', '#b4d9cd']; // un peu grisé (choix du propriétaire, 2026-12-21)
 const IRON = ['#15171a', '#2c2f35', '#5a5f68'];
 const TEX = {
   marble: '<path d="M6 28C16 22 24 36 34 30S50 20 58 26" fill="none" stroke="#c2b597" stroke-width="1.3"/><path d="M24 33C26 40 22 46 28 54" fill="none" stroke="#d6ccb5" stroke-width="1"/><path d="M8 44C20 40 30 50 44 44" fill="none" stroke="#d6ccb5" stroke-width="1.6"/>',
@@ -80,7 +82,7 @@ export const EM = {
     shape('M32 13L36.6 23.4L47.9 24.5L39.4 32L41.9 43.1L32 37.3L22.1 43.1L24.6 32L16.1 24.5L27.4 23.4Z', C.brass,
       { shade: 'M32 28L47.9 24.5L41.9 43.1L32 37.3Z', light: 'M32 16L29 24L21 25L27 26L32 18Z' }) + `</g>` +
     sparkle(11, 12, 3.3) + sparkle(43.5, 51, 1.9, C.brass[1]),
-  vic_legend: () => medal('#1a3f80', '#2a62bf', YELLOW, TEX.waves) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
+  vic_legend: () => medal('#1a3f80', '#2a62bf', VERDIGRIS, TEX.waves) + `<g transform="translate(32 32) scale(1.14) translate(-32 -32)">` +
     shape('M20 16H44V24Q44 36 32 38Q20 36 20 24Z', C.brass, { shade: 'M33 14H46V40H33Z', light: 'M22.5 18H25V28Q24 24 22.5 22Z' }) +
     `<path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${K}" stroke-width="5"/><path d="M20 19Q13 19 13 25Q13 30 21 31M44 19Q51 19 51 25Q51 30 43 31" fill="none" stroke="${C.brass[1]}" stroke-width="2"/>` +
     shape(rect(29, 37, 6, 6), C.brass, { shade: rect(32, 30, 4, 20) }) + shape(rect(23, 43, 18, 6, 1.5), C.wood, { shade: rect(32, 40, 12, 12) }) +
@@ -172,12 +174,17 @@ export const EM = {
     `<rect x="15" y="13" width="30" height="7" fill="${K}"/>` +
     shape(rect(15, 25, 14, 11), C.blue, { light: rect(15, 25, 14, 4) }) +
     `<path d="M33 26H45M33 31H45M33 36H45M15 42H45M15 47H38" stroke="${C.steel[0]}" stroke-width="2.6" stroke-linecap="round"/>`,
+  // Poignée de main (choix du propriétaire, 2026-12-22 ; la chaîne bleue d'avant se lisait « lié » ou « verrouillé ») :
+  // deux carnations pour séparer les mains, manches bleues larges (le bleu de la jauge), sans revers, pour tenir à 16 px.
   confiance: () => {
-    const link = (x, y, part) => `<g ${part || ''}><rect x="${x}" y="${y}" width="30" height="24" rx="11" fill="none" stroke="${K}" stroke-width="12"/>` +
-      `<rect x="${x}" y="${y}" width="30" height="24" rx="11" fill="none" stroke="${C.blue[1]}" stroke-width="6"/>` +
-      `<path d="M${x + 6} ${y - 1.5}H${x + 22}" stroke="${C.blue[2]}" stroke-width="2.4" stroke-linecap="round"/>` +
-      `<path d="M${x + 31.5} ${y + 8}V${y + 18}" stroke="${C.blue[0]}" stroke-width="2.4" stroke-linecap="round"/></g>`;
-    return `<clipPath id="ch1"><rect x="20" y="30" width="20" height="16"/></clipPath>` + link(7, 13) + link(27, 29) + link(7, 13, 'clip-path="url(#ch1)"');
+    const left = 'M11 18L19 12.5Q26 9.5 31.5 16L26 22.5Q21 28.5 25 32Q30 34 33.5 30L37 27L52 41Q55.5 45 52 48.5Q49.5 51 46.5 48.5Q48 53 44 55Q41 56.5 37.5 53.5Q37.5 58 33.5 58.5Q30.5 59 28 55.5Q25.5 58.5 22 56.5Q18 54 11 46Z';
+    const right = 'M53 18L46 12.5Q38.5 8.5 32.5 14.5L24 23Q20 28.5 24.5 32Q29 34.5 33.5 30L37 27L53 42Z';
+    const sleeve = () => shape('M1.5 8.5L13 12.5V46L1.5 51.5Z', C.blue, { shade: 'M0 44H16V60H0Z', light: 'M0 0H16V17H0Z' });
+    return '<g transform="translate(0 -1.5)">' +
+      shape(left, SKIN[0], { shade: 'M11 46L17 41L30 53.5L42 50.5L54 41V64H11Z', light: 'M11 18L19 12.5Q25 10.5 29 14.5L15 20L11 25Z' }) +
+      `<path d="M37.5 53.5L31 46.5M46.5 48.5L39.5 41.5" fill="none" stroke="${SKIN[0][0]}" stroke-width="3.4" stroke-linecap="round"/>` +
+      shape(right, SKIN[1], { shade: 'M37 27L53 42V31L42 21Z', light: 'M53 18L46 12.5Q39 9.5 33.5 15L28 20.5L41 15.5L53 22Z', w: 2.8 }) +
+      sleeve() + `<g transform="translate(64 0) scale(-1 1)">${sleeve()}</g></g>`;
   },
   vertu: () => shape('M32 55C20 46 7 37 7 23C7 14 13.5 9 20.5 9C26 9 30 12 32 16C34 12 38 9 43.5 9C50.5 9 57 14 57 23C57 37 44 46 32 55Z', C.green,
     { shade: 'M64 14C60 34 46 46 32 56L64 64Z', light: 'M11 22C11 15 15.5 12 20.5 12C24 12 26 13.5 27 15C21 15 15.5 18 15 26Z' }),

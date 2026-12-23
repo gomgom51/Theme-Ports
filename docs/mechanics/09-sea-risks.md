@@ -44,7 +44,7 @@ Severe incidents with polluting cargo spill 1–8 % (grounding 3–15 %). Severe
 ## Sinking (`game.sink`)
 
 Two roads to the bottom: a severe incident (formula above, any condition, more likely on a worn hull), or a storm on a
-hull below 22 % in force ≥ 10 (`game.js`, chance 0.4 % × (force − 9) per hour). The Port call tab states both in its
+hull below 22 % in force ≥ 10 (`game.js`, chance 0.4 % × (force − 9) per hour). The Chantier tab states both in its
 thresholds line.
 
 Spill of 40–100 % of cargo plus bunker fuel; hull insurance if seaworthy at departure; contract
@@ -74,14 +74,15 @@ becomes debt; contract removed.
   run on their own (busy state `'détention'`, `ship.repairJobs`). The ship may be sold on the spot, or more defects ticked
   at the port yard while held (owner's pick 2026-11-30, `heldForRepair` / `repairQuote` in `actions.js`): priced like a
   repair right after release and extending the detention by that time; jobs already paid are never priced twice. The
-  logbook sits in the ship's "En cours" and "Escale" tabs; also open while a detained ship is still unloading. The ship
+  logbook sits in the ship's "En cours" and "Chantier" tabs; also open while a detained ship is still unloading. The ship
   sheet and the notifications warn of any 🏛 defect before a strict call (rule 1).
 - Inspection with only remarks: no cost.
+- A **State cargo** ([10](10-world-events.md)) is inspected for sure at its port of arrival, whatever the ship's condition; it is held
+  only for the defects noted before the signature (`stateHolding`), at the usual detention price (`stateBill` on its card).
 
 ## Insurance (`sim/insurance.js`)
 
-Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (a quarter less with the
-deed « Sans tache », `insuranceK`, [15](15-victories-honours.md); × 1.3 to × 0.85 with the order of the seas of the day, [10](10-world-events.md)).
+Company-wide plan (`company.insurance`), premium per ship per day = `shipValue × rate / 365` (× 1.3 to × 0.85 with the order of the seas of the day, [10](10-world-events.md)).
 
 | Plan | rate/yr | hull | P&I (claims, pollution) | traded cargo |
 |---|---|---|---|---|
@@ -140,7 +141,7 @@ risk follows the drawn shape (rule 1). `lon`/`lat` only place the pirate flag. Z
 strength 2–7), guinee (1.4 %, 3–8), malacca (0.33 %, 1–4), sulu (0.64 %, 2–5), venezuela (0.52 %, 1–4). The rates
 were raised when the old circles became polygons so the average exposure over every port-to-port route stays the same
 (the polygons are tighter: fewer miles inside); ports inside a zone did not change (Djibouti, Lagos, Tema, Singapore,
-Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a campaign hit (a booked loss,
+Port Klang, Puerto La Cruz). A rival's « paid pirates » are now one flavour of a hit of « Frapper ses affaires » under the table (a booked loss,
 no attack roll, [14](14-rivalry-takeovers.md)); they no longer change the rate or the strength. The order of the seas
 of the departure day multiplies the rate (× 2 at 0, × 1 from 60 up: owner's pick 2026-12-09, a well-kept sea no longer
 cuts pirates, [10](10-world-events.md)); the deed « Corsaire » is attacked half as often (`piratesK` on the zone's rate,
@@ -157,15 +158,22 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 - `piracyNow(state)` = `{ v, k, woke }` (order, zone multipliers, zones woken by an event); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
   zone (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
-- Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to every phase
-  (`repDefence`), a small bonus that replaces the old cut of the rate.
+- Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
+  and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 
 Three phases, each `p = clamp(0.2 + 0.18 × (def − att), 0.05, 0.95)`; the first success repels:
-(Each phase's def also gets the reputation bonus `repDefence`.)
-- approach: def `max(0, (speed − 13)/2.5)`, att `s/3` (modern navigation's +0.7 left with the item, 2026-12-13)
-- boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard, or put up by a combat crew at rank 2: `wired`)
+(Boarding and the fight on board also get the reputation bonus `repDefence`.)
+- approach: def `max(0, (speed − 13)/2.5) + lookouts`, att `s/3` (modern navigation's +0.7 left with the item, 2026-12-13;
+  lookouts: + `FIGHTERS.look` 2 with Combattants at rank 2 or more, `lookout` in `sim/crew.js`, owner's pick 2026-12-21;
+  the phase's text then says the lookouts spotted the boats)
+- boarding: def `wire 1.6 + crew×0.5 + combat`, att `s/2.2` (the wire of the anti-piracy protection fitted at a yard: `wired`; combat crews no longer put up their own since 2026-12-21)
 - fight on board: def `guards 4 + crew×0.5 + combat`, att `s/1.6` (guards hired for this voyage at departure, `voyage.guards`,
   `GUARDS` in `sim/piracy.js`: 5 000 $ a day in pirate zones, 3 days at least, [07](07-ships-crew-equipment.md))
+
+**Danger convoys** ([10](10-world-events.md)): the pirates of the contract's zone wait for that cargo, even in a zone asleep
+(`piracyNow(state, ship)`, `convoyOf`). Its odds replace the zone's rate: `ORDER.jobs.convoy.odds` (1 in 3) over the whole crossing,
+whatever the speed, the gauge or a wave, × `piratesK`; spread mile by mile (`convoyHazard`, `voyage.convoyNm`), one attack at
+most, not counted for « Corsaire ». The fight and what a boarding costs are the ordinary ones (`ransomFor`, `boardedCost`).
 
 The departure's pirate line (`piracyLine` in `ui/piracy.js`) gives the odds with the guards ticked or not, the
 guards' tick box with the repel chance before → after, and in a yard port the button that fits the protection there.

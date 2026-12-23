@@ -3,6 +3,7 @@ import { Router, pointAlong, makeRoute } from './routing.js';
 import { DISTANCES, DISTANCES_CLOSED } from '../data/distances.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { nsrUsable } from './ice.js';
+import { shipDraft } from './tech.js';
 
 // Limites réelles de tirant d'eau des canaux (m).
 export const CANAL_DRAFT = { suez: 20.1, panama: 15.2, nsr: 14 };
@@ -16,7 +17,10 @@ export function makeContext() {
     router,
     // Canaux fermés pour un navire donné (événement en cours ou tirant d'eau trop fort), et
     // passage du Nord-Est s'il n'est pas sûr (glaces) pour ce navire (classe glace ou non).
-    closedCanals(state, draft, ship = null) {
+    // who : le navire, avec son vrai tirant d'eau (option « Faible tirant d'eau », comme eco.fitsPort) ; ou un tirant
+    // d'eau seul, pour un modèle ou un navire de référence.
+    closedCanals(state, who) {
+      const ship = typeof who === 'object' ? who : null, draft = ship ? shipDraft(ship) : who;
       const closed = [];
       for (const c of Object.keys(CANAL_DRAFT)) {
         if (c === 'nsr') { if (draft > CANAL_DRAFT.nsr || !nsrUsable(state, ship)) closed.push(c); continue; }

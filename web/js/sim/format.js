@@ -27,8 +27,6 @@ export const num1 = (v) => nf1.format(v);
 export const numMax2 = (v) => nfMax2.format(v);
 export const numMax1 = (v) => (Math.abs(Math.round(v * 10) - Math.round(v) * 10) < 1e-9 ? nf0 : nf1).format(v);
 export const tonnes = (v) => `${nf0.format(v)} t`;
-// Un tonnage court, pour un compte de plusieurs voyages (les mers, sim/seas.js) : « 9 500 t », « 850 kt », « 12,3 Mt ».
-export const tonnesShort = (v) => (Math.abs(v) >= 1e6 ? `${nf1.format(v / 1e6)} Mt` : Math.abs(v) >= 1e4 ? `${nf0.format(v / 1e3)} kt` : `${nf0.format(v)} t`);
 // Un nombre déjà en pour cent (0 à 100) : « 12 % ».
 export const pct = (v) => `${nf0.format(v)} %`;
 // Une part (0 à 1) en pour cent : « 0,12 » → « 12 % ».

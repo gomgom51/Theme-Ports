@@ -8,11 +8,10 @@ riche de la planète.
 
 ## Le jeu
 
-* **Port d'attache = pavillon.** Le port de départ fixe le pays de la compagnie :
+* **Port d'attache = pavillon.** Il se choisit au début, pour toute la partie. Le port de départ fixe le pays de la compagnie :
   impôts, salaires des équipages, aide à la construction, réputation de départ,
   taux des prêts. Panama ne prélève aucun impôt mais inspire peu confiance ; le
-  Japon prête presque gratuitement mais tout y coûte cher. On peut déménager en
-  cours de partie.
+  Japon prête presque gratuitement mais tout y coûte cher.
 * **66 ports réels aux capacités différentes** : tirant d'eau des quais et des
   terminaux profonds (bouées pétrolières, quais minéraliers), terminaux (vrac,
   pétrole, chimie, GPL, GNL, conteneurs, rouliers, frigorifique, colis lourds),
@@ -234,8 +233,9 @@ insomniaques de la Galaxie.
 
 Carte : [Natural Earth](https://www.naturalearthdata.com/) (domaine public), via
 le paquet `world-atlas` ; noms des pays : paquet `i18n-iso-countries` ; textures des styles de carte :
-images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), retravaillées
-par `tools/map/textures.py` dans `web/cartes/`.
+images [NASA Blue Marble](https://visibleearth.nasa.gov/collection/1484/blue-marble) (domaine public), lumières des
+villes NASA Black Marble (FreeTiler.com | NASA Earth Observatory) et altitude GMTED2010 (USGS) et ETOPO1 (NOAA, via
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)), retravaillées par `tools/map/textures.py` dans `web/cartes/`.
 Polices : Stardos Stencil (logo, titres, noms des navires et des compagnies) et Libre Baskerville (licence
 SIL OFL, voir `web/fonts/`) ; icônes : police `pda-icons`, dessins originaux (`tools/icons/`).
 Sons : pompe à carburant d'après « basement water pump » (freesound_community,

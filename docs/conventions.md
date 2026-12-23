@@ -24,7 +24,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   separate text nodes). `node tools/i18n-screens.mjs` (Playwright, not in CI: run at release, part of `npm test`)
   plays a 2-year game in English in a hidden browser, opens every panel, tab and event
   window, and fails on any French actually on screen (runtime-glued pieces, lone words,
-  status labels, French around names in `data-no-tr`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. In French, the
+  status labels, French around names in `data-no-tr`, sums in the French format). `--save v9-bundle57` starts from a released
+  save, for the late-game screens. A trading house or a rival leader's company whose name holds a French word gets its
+  English one from `RENAMED` in `i18n.js`; new companies are named in the player's language (`ui/screens.js`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. In French, the
   screen contracts generated text around names (`frenchGrammar` in `i18n.js`: « à Le Havre » → « au Havre », « du Écume » →
   « de l'Écume »): write templates plainly (`à ${port}`, `du ${ship.name}`), never pre-contract them. Ship,
   company and captain names are registered at runtime (`registerGameNames`) and treated
@@ -42,18 +44,31 @@ Read the bullet for what you are changing before you start; a change to one of t
   like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
+- Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`). Rules: a
+  ship in a picture is cut at its waterline and its reflection starts there (« the boat is litterally floating above the
+  water »); against the light, everything is a dark shape and the colours are few; a picture never invents a risk: rain and
+  lightning only in a real storm, ice and northern lights only when the ice is really there, welding sparks mean repairs, no
+  fog banks (fog = collision film); a company's colour stays readable at sunset; both ship styles work; the fixed picture
+  comes back with ☰ → Animations off or without a graphics card.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
   canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
   per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
   drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading, three-quarter (8 headings) or from above (16), rendered from the same `SHIP_ART` as voxel models (`ui/mapheading.js`); the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
-  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Escale and Chantier tabs show the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14):
+  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Chantier tab (and the Désarmé tab of a laid-up ship) shows the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
   the camera's own horizon, so nothing floats (owner's ask). Event scenes (owner's pick)
   draw the player's real ship, always chunky, to scale on the 200 × 112 scene grid (0.55 px per metre: a coaster stays
   small, a Capesize fills the frame, a giant overflows), anchored by the bow, slopes by shifting pixel columns, never
-  rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model).
+  rotating (`sceneShip` / `sceneShipOf` in `ui/sceneship.js`; scenes with no ship of the game use a stand-in model). Every film gets
+  the living light (owner's pick 2026-12-22, `ui/filmlight.js`): lamps, reflections, sea breeze; new films only list their lamps.
+  The six end films, the storm, the sinking, the fire, the refinery outage, the recession and the strike are in big picture (owner's pick
+  2026-12-22, `ui/bigfilm.js`): 600 × 336, the ship in its fine drawing whatever the ship style, the hull cut at the waterline and reflected.
+  Twelve small scenes got a new idea rather than a finer drawing (owner's review 2026-12-22, `ui/bigsmall.js`): a place and people instead of the
+  ship seen from the side plus an icon. A trouble on board shows the player's ship first, then the camera goes in through a porthole (`goInside`).
+  News about rates going up or down (owner's review 2026-12-22, `ui/bigrates.js`): one plain visual joke or one slow zoom out says it, with no
+  chart in the corner; a joke that needs explaining is redrawn.
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
@@ -65,16 +80,35 @@ Read the bullet for what you are changing before you start; a change to one of t
   count, badge of the most urgent activity; a rival's is smaller, no badge, so its ships never vanish when they dock);
   one ship → click opens it, several → the port page on its ship list; such a port is always named (`drawTag` in
   `ui/map.js`, mechanics doc 01).
-- Guided tour (`web/js/ui/guide.js`): bubbles point at real buttons through stable markers
+- **Clear tiles and short summaries** (owner, 2026-12-22: « Can we implement more of those at scale? like having the contracts
+  with the reason why you cannot take it in one line is huge in terms of ui »; « your approach on how to summerize what happened
+  on the first month. Just focusing on the important parts. really good. we need more of that in the game »). A tile, with
+  `ui/tile.js`: what it is, the sum in large, two or three reasons in plain words (✔ for, – to know, an icon for a risk, which is
+  never dropped), one button; exact figures on hover. An offer that is closed says in one line what is missing and how much, and
+  if playing opens it, a gauge and how. A summary says the result, the two or three things that weighed most, the next step, and
+  nothing else ([mechanics 18](mechanics/18-first-game.md)). Done: contracts, opportunities, used and new ships, trade, equipment (his
+  pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
+  lines from `ui/recap.js`). Ask the owner on samples before changing another family of cards.
+- Guided first game (`web/js/ui/guide.js`): its cards ring real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
-- Office keeps 5 tabs (Finances with insurance at the bottom, Résultats, Compagnie, Chargeurs, Concurrents: the same rival
-  cards as the domination medal's tab, buyouts and campaigns, owner's pick 2026-12-10). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with yellow, shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory` with tabs: `course` plus
-  domination → `concurrents`, `classement`; reputation → `hauts-faits`; legend → `records`; shadow → `mefaits`.
+- **Fewer pages** (owner's pick 2026-12-22, « Do all 17 lines », from https://claude.ai/artifact/6x12BJ665kLgr8Ddh2tVcH: 48 pages
+  became 34, the earnings view of the fleet being a second tab). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is
+  one line that opens (`fold`) or waits for its moment. A page that takes over a tab gives the old name a line in
+  `ui/places.js`, so every link keeps leading somewhere.
+- Office keeps 4 tabs (Argent: cash, loans, insurance folded, accounts; Actionnaires: the shareholders' pact and its June
+  meeting, 2026-12-19; Réputation: the two scores, who trusts you, then folded the explanation, the quarterly report and your
+  flag; QG stratégique: the War room in its own room, a tactical-screen table seen at an
+  angle, entered through airlock doors from another Office tab; buyouts and claims live on the 🚩 medal's page, owner's asks
+  2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
+  2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
+  the victory they aim at instead, reputation white). Each victory has a
+  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
+  each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
+  records; shadow → the shadow road and misdeeds.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
@@ -82,8 +116,26 @@ Read the bullet for what you are changing before you start; a change to one of t
   Title card, intro and credits draw the plaque with `brandTitle` (`data-no-tr`). Icons and the logo-only Steam assets are
   made by `node tools/brand/render.mjs` (Playwright, not in CI) into `web/icon.svg`, `web/icons/` and `store/`
   (`store/README.md` says which file goes in which Steamworks slot). Ask the owner for direction before drawing new art.
+- Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
+  (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
+  turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
+  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) it has been
+  looked at once in dark mode. On the map, inks come from `ui/mapink.js`.
+- Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names, nothing new at a port or a
+  destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
+  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
+  (Classique, Saisons, Pixel, Pixel fin, Papier découpé, Politique, dark).
+- Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
+  version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
+  pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
+  that says something about the person; no dithering, no cast shadow except under the chin. Everyone who speaks is animated.
+  Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader ») and a silhouette that reads at a glance
+  (seen from a little further than the others, hand on hip, hair off the shoulders, dress darker than the sea behind), a
+  knife at the edge of the frame (blade up, only the blade and the top of the guard show; tilted and curved, or it reads as a
+  candle; it moves a little while she talks, like Zafir's falcon); Petruța keeps a poker face, eyes open, a straight nose only slightly bigger than the others', a narrow chin and a scarf in two crossed turns, never symmetrical; Prince Zafir a full beard, stern brows, no smile; Max shows the bracelet of his watch, not its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
+  they are made: `docs/mechanics/01-architecture.md`.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
-  text, numbers, buttons, tabs and the map's port and country names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
+  text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.

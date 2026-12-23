@@ -70,7 +70,7 @@ function engine(state, ctx, c) {
   if (!m) engines.set(state, (m = new Map()));
   let x = m.get(c.id);
   if (!x || x.brain !== BRAINS[L.plan] || x.mind !== L.mind || x.ctx !== ctx) {
-    x = new Expert(state, ctx, c.id, BRAINS[L.plan], { mind: L.mind, leader: true });
+    x = new Expert(state, ctx, c.id, BRAINS[L.plan], { mind: L.mind, leader: true, risk: LEADER_ROSTER[L.id]?.risk });
     m.set(c.id, x);
   }
   return x;
@@ -92,7 +92,7 @@ export function leaderDenounces(state, c, incident) {
   return !!(x.brain.denounce?.(x, incident) || counterDenounce(x));
 }
 // Chaque jour (à la place de sim/ai.js aiDaily, aiPlots et aiTakeover) : le cap le 1er des jours de relevé, puis le
-// cerveau (trésorerie, équipages, équipement, flotte, rachats, campagnes, défense).
+// cerveau (trésorerie, équipages, équipement, flotte, rachats, QG stratégique, défense).
 export function leaderDaily(state, ctx, rng, c, notes) {
   if (c.bankrupt || state.over) return;
   if (dateOf(state.t).getUTCDate() === 1 && courseDue(state)) steer(state, c);
@@ -106,21 +106,27 @@ function steer(state, c) {
   const L = c.ai.leader, R = LEADER_ROSTER[L.id];
   const open = Object.keys(R.plans).filter((p) => victoryOn(state, p));
   const closed = !victoryOn(state, L.plan); // sa victoire n'est plus en jeu (une partie qui continue après une victoire)
-  const s = closed ? null : standOn(state, c, L.plan), top = raceTop(state, c);
-  // Son plan ne marche pas : loin derrière sur ce chemin, ou plus de COURSE.far points derrière celui qui approche le plus
-  // d'une victoire (un plan où personne n'avance, pendant qu'un autre file vers la sienne, ne marche pas non plus).
-  const failing = s?.word === 'far' || (!!s && !!top && top.frac - s.mine > COURSE.far);
-  L.far = failing ? L.far + 1 : 0;
+  const top = raceTop(state, c);
+  // Un plan ne marche pas : loin derrière sur ce chemin, ou un concurrent a tout prêt pour une victoire, quel que soit son
+  // chemin (COURSE.alarm : 75 %), quand la compagnie n'est pas à mi-route (50 %) du sien. Avant le 2026-12-22 : plus de 25
+  // points derrière n'importe qui. Or le respect et la légende rapportent des points dès les premiers mois, le rachat et
+  // l'ombre partent de zéro : neuf conquérants sur onze changeaient de plan avant la première victoire (docs/balance/history.md).
+  const [ready, half] = COURSE.alarm;
+  const fails = (p) => { const s = standOn(state, c, p); return !!s && (s.word === 'far' || (top?.frac >= ready && s.mine < half)); };
+  L.far = !closed && fails(L.plan) ? L.far + 1 : 0;
   if (!closed && (L.far < COURSE.switchAfter || (L.switched != null && state.t - L.switched < COURSE.switchEvery * MONTH))) return;
   // Un autre de ses plans où il est dans la course (le plus proche du meneur) ; sinon, d'un plan B, retour au plan A ;
   // sa victoire fermée, le premier encore ouvert.
   const A = planA(L.id);
   const to = otherRoad(state, c, L.plan, open) || (A !== L.plan && open.includes(A) ? A : null) || (closed ? open[0] : null);
   if (!to || to === L.plan) return;
+  // Pas pour un plan que le même relevé dirait aussitôt perdu : loin derrière partout, un dirigeant garde son plan (et ses
+  // navires de plan) et contre le meneur (sim/brains/counter.js). Avant le 2026-12-19, il changeait tous les deux ans.
+  if (!closed && fails(to)) return;
   L.plan = to;
   L.far = 0;
   L.switched = state.t;
   c.ai.leaning = PLAN_LEANING[to];
-  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from }; // un nouveau cerveau : ses projets repartent de zéro
+  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM, showY: L.mind.showY, base: L.mind.base }; // un nouveau cerveau : ses projets repartent de zéro (la bourse, les inscrits du salon et les bénéfices des douze derniers mois restent à la compagnie)
   news(state, `${R.name} (${c.name}) change de cap.`, { company: c.id });
 }

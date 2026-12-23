@@ -1,4 +1,5 @@
-// Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Affichage → Nuit à l'heure réelle), et des
+// Ambiance de la carte (choix du propriétaire) : la nuit à l'heure réelle, en option (☰ → Affichage → Nuit à l'heure réelle), avec
+// les vraies lumières des villes (NASA Black Marble, choix du propriétaire, 2026-12-22), et des
 // vagues qui naissent et s'effacent sur la mer ouverte (avec ☰ → Animations).
 // La nuit suit l'horloge de l'ordinateur, pas le temps du jeu : une journée de jeu passe en 8 s (1 s au plus vite),
 // la nuit clignoterait. Elle est un décor : la simulation ne la lit jamais.
@@ -7,6 +8,11 @@ import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { pixelStyle, pixelSize, CREST } from './mapstyle.js';
+import { TEX } from './maptiles.js';
+import { lightUp } from './tilechart.js';
+import { darkMode } from './darkmode.js';
+import { keptLayer } from './maplayer.js';
+import { mapInk } from './mapink.js';
 import { onIce } from './mapice.js';
 
 // ---------- Nuit à l'heure réelle ----------
@@ -17,10 +23,11 @@ const NIGHT = {
   cell: 8, // pixels d'écran par point calculé (le voile est lissé)
 };
 let nightOn = null;
-export function nightShown() {
+export function nightPicked() { // le choix du menu
   if (nightOn == null) nightOn = readFlag(KEYS.mapNight, false);
   return nightOn;
 }
+export const nightShown = () => nightPicked() && !darkMode(); // en mode sombre, il fait nuit partout : pas de voile en plus
 export function setNightShown(on) {
   nightOn = !!on;
   writeFlag(KEYS.mapNight, nightOn);
@@ -66,22 +73,62 @@ export function drawNight(map, g) {
   g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
   g.imageSmoothingEnabled = true;
   g.drawImage(c, 0, 0, map.w, map.h);
-  // Les ports allumés côté nuit, plus grands pour les grands ports.
-  g.globalCompositeOperation = 'lighter';
+  g.restore();
+  cityLights(map, g, m);
+  portGlow(map, g, (P) => elevation(s, P.lon, P.lat) <= 0.02);
+  map.nightAt = performance.now() / 1000;
+}
+
+// Les ports allumés : un halo plus large et plus fort pour les grands ports. lit(port) : est-il dans la nuit ?
+export function portGlow(map, g, lit = () => true) {
   const ui = mapSize().ui;
+  g.save();
+  g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
+  g.globalCompositeOperation = 'lighter';
   map.eachCopy(() => { // le monde peut se répéter sur un écran très large
     for (const id of PORT_IDS) {
       const P = PORTS[id];
-      if (elevation(s, P.lon, P.lat) > 0.02) continue;
+      if (!lit(P)) continue;
       const [x, y] = map.toScreen(P.lon, P.lat), R = (8 + P.size * 5) * ui;
       if (x < -R || y < -R || x > map.w + R || y > map.h + R) continue;
       const glow = g.createRadialGradient(x, y, 0, x, y, R);
-      glow.addColorStop(0, 'rgba(255,200,110,0.5)'); glow.addColorStop(1, 'rgba(255,170,60,0)');
+      glow.addColorStop(0, `rgba(255,205,125,${0.08 + P.size * 0.06})`); glow.addColorStop(1, 'rgba(255,180,80,0)');
       g.fillStyle = glow; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
     }
   });
   g.restore();
-  map.nightAt = performance.now() / 1000;
+}
+
+// Les villes allumées du côté nuit : la photo de la NASA, avec son halo, gardée dans un calque (ui/maplayer.js), puis
+// découpée par la nuit du moment (mask, fondu au crépuscule). (En mode sombre, elles sont peintes dans les tuiles.)
+let lights = null;
+function cityLights(map, g, mask) {
+  if (!lights) {
+    lights = new Image();
+    lights.addEventListener('load', () => { map.dirty = true; }, { once: true });
+    lights.src = TEX.lights;
+  }
+  if (!(lights.complete && lights.naturalWidth)) return;
+  const L = keptLayer(map, g, 'cities', [map.dpr], {}, (c, { k, x, y, w, h }) => {
+    const [a, b] = [0, 1].map(() => { const t = document.createElement('canvas'); t.width = w; t.height = h; return t; }), ag = a.getContext('2d');
+    ag.imageSmoothingEnabled = true; ag.imageSmoothingQuality = 'high';
+    ag.fillStyle = '#000'; ag.fillRect(0, 0, w, h);
+    for (let o = -720; o <= 720; o += 360) if ((o + 180) * k > x && (o - 180) * k < x + w) ag.drawImage(lights, (o - 180) * k - x, -90 * k - y, 360 * k, 180 * k);
+    lightUp(b.getContext('2d'), a, ag, map.dpr);
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(b, 0, 0);
+  });
+  const t = (map.cityNight ||= document.createElement('canvas')), W = g.canvas.width, H = g.canvas.height;
+  if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
+  const tg = t.getContext('2d');
+  tg.globalCompositeOperation = 'copy';
+  tg.drawImage(L.c, L.x, L.y, L.w, L.h);
+  tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true;
+  tg.drawImage(mask, 0, 0, W, H);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter';
+  g.drawImage(t, 0, 0);
+  g.restore();
 }
 
 // Routes des navires la nuit (demande du propriétaire) : les tirets aux couleurs de la compagnie se perdaient sous le
@@ -129,7 +176,7 @@ export function drawWaves(map, g) {
   const step = WAVES.spacing * ui / scale;
   const lon0 = cx - map.w / 2 / scale - step, lon1 = cx + map.w / 2 / scale + step;
   const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;
-  const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui;
+  const L = 8 * ui, A = 2 * ui, near = WAVES.coast * ui, ink = mapInk();
   const frac = (v) => v - Math.floor(v);
   const pix = pixelStyle() ? pixelSize(map) / map.dpr : 0;
   const snap = (v, o) => o + Math.round((v - o) / pix) * pix;
@@ -159,8 +206,8 @@ export function drawWaves(map, g) {
         g.bezierCurveTo(x - L / 2, y + dy - A * 2, x - L / 6, y + dy - A * 2, x, y + dy);
         g.bezierCurveTo(x + L / 6, y + dy + A * 2, x + L / 2, y + dy + A * 2, x + L, y + dy);
       };
-      g.lineWidth = 1.5 * ui; g.strokeStyle = `rgba(30,70,100,${0.45 * a})`; tilde(0); g.stroke();
-      g.lineWidth = 1.1 * ui; g.strokeStyle = `rgba(255,255,255,${0.7 * a})`; tilde(-1.4 * ui); g.stroke();
+      g.lineWidth = 1.5 * ui; g.strokeStyle = `rgba(${ink.wave},${0.45 * a})`; tilde(0); g.stroke();
+      g.lineWidth = 1.1 * ui; g.strokeStyle = `rgba(255,255,255,${ink.crest * a})`; tilde(-1.4 * ui); g.stroke();
     }
   }
   g.restore();

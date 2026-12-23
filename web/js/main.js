@@ -1,6 +1,5 @@
 // Point d'entrée : boucle de jeu, interface principale, notifications, sauvegardes.
 import { startPort } from './sim/home.js';
-import { standingSummary } from './ui/standing.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
@@ -8,18 +7,21 @@ import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, 
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, num1, dialogHooks, setFold } from './ui/dom.js';
+import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
+import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
-import { shipPanel, nextShip } from './ui/panel-ship.js';
+import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, pruneDismissed, tenderServable, lotServable, breakingNews } from './ui/opps.js';
+import { renderOpps, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
-import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors, guideWelcome } from './ui/advisors.js';
+import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
+import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
+import { adoptGuide, quietNote } from './ui/firstgame.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
 import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
@@ -33,35 +35,37 @@ import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
 import { officeTier, OFFICE_TIERS, musicStep, reachedTier, shownTier, MUSIC_LOW } from './data/offices.js';
 import { officeShot, honourSpot } from './ui/officescene.js';
+import { applyDarkMode } from './ui/darkmode.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { portPlaque } from './ui/portplaque.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
-import { initSeaHeld } from './ui/seaheld.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, PAID_VARIANTS, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/votescene.js';
 import { hurricaneWindow } from './ui/hurricane.js';
+import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
+import { boatShowDialog } from './ui/boatshow.js';
+import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
-import { favourDialog } from './ui/mafia.js';
+import { favourDialog, partnerDialog } from './ui/mafia.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
-import { bidDialog, counterDialog } from './ui/rivals.js';
+import { bidDialog } from './ui/rivals.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
-import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress } from './sim/victory.js';
+import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, roadPct } from './sim/victory.js';
 import { orderOf } from './sim/order.js';
-import { inviteDialog } from './ui/plots.js';
 import { initTooltips } from './ui/tooltip.js';
 import { initBossKey } from './ui/boss.js';
 import { initScale, localRect } from './ui/scale.js';
@@ -69,6 +73,8 @@ import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 import { councilDialog } from './ui/council.js';
+import { leaderPortrait } from './ui/leaders.js';
+import { LEADER_ROSTER } from './data/leaders.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -142,7 +148,17 @@ app.map = new MapView($('#map'), {
   },
   // docked : l'étiquette de plusieurs de vos navires à quai, touchée sur la carte : la fiche du port, sur leur liste.
   onPort: (id, docked) => { if (app.mode === 'game') app.open('port', id, null, docked ? { focus: 'port-docked' } : {}); },
+  // Double clic sur une ville, un de vos navires choisi : son onglet Appareiller sur cette ville (sinon le zoom).
+  onPortDouble: (id) => app.mode === 'game' && sailFromMap(app, id),
   onEmpty: () => { if (app.mode === 'game') { app.ui.selectedShip = null; } },
+  // L'étiquette d'un contrat sur la carte (ui/mapoffers.js) : sa tuile, dans l'onglet Contrats déjà ouvert.
+  onOffer: (id) => {
+    const card = panelEl.querySelector(`[data-contract="${id}"]`);
+    if (!card) return;
+    lastInteraction = performance.now();
+    card.scrollIntoView({ block: 'center' });
+    card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
+  },
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
@@ -165,6 +181,7 @@ const scrollMemory = new Map();
 const HISTORY_MAX = 30;
 // focus : classe d'une section à montrer à l'ouverture (défilement et surbrillance).
 app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) => {
+  ({ type, tab, focus } = place(type, tab, focus)); // un ancien onglet : la page qui l'a repris (ui/places.js)
   const prev = app.ui.panel;
   if (!back && prev && (prev.type !== type || prev.id !== id)) {
     const hist = (app.ui.history ??= []);
@@ -180,13 +197,15 @@ app.open = (type, id = null, tab = null, { back = false, focus = null } = {}) =>
 };
 // Navigateur : le bouton « Précédent » (ou celui de la souris) revient au panneau précédent au
 // lieu de quitter la page. Une seule entrée d'historique sert de garde tant qu'un panneau est ouvert.
+// Retirer la garde (history.back) prend un instant : un panneau rouvert entre-temps attend que ce soit fait pour poser la
+// sienne. Posée trop tôt, elle partait avec l'ancienne, et la fermeture suivante sortait le joueur de la page du jeu.
 let backGuard = false, skipPop = false;
 function armBrowserBack() {
-  if (backGuard || isAndroid()) return;
+  if (backGuard || skipPop || isAndroid()) return;
   try { history.pushState({ pda: 'panel' }, ''); backGuard = true; } catch { /* historique indisponible */ }
 }
 window.addEventListener('popstate', () => {
-  if (skipPop) { skipPop = false; return; } // garde retirée par la fermeture du panneau
+  if (skipPop) { skipPop = false; if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // garde retirée par la fermeture du panneau
   backGuard = false;
   if (app.boss) { if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // jeu caché (touche patron) : rien ne bouge
   if (app.mode === 'game' && app.ui.panel && !document.querySelector('.dialog-wrap')) { app.back(); if (app.ui.panel) armBrowserBack(); }
@@ -266,7 +285,7 @@ function renderPanel() {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
     panelEl.hidden = true; panelEl.replaceChildren(); panelEl.dataset.ident = ''; document.body.classList.remove('panel-open', 'room-open', 'narrow-open'); app.ui.openedType = null;
     app.map.setMatchPorts(null); // la recherche de ports refermée : plus rien d'allumé
-    app.map.setSeaRegions(false); // la page 🚩 refermée : les mers s'éteignent (sauf ☰ → Affichage)
+    app.map.setOffers(null);
     return;
   }
   // Ouvrir un panneau, c'est lire : les alertes, la flotte, un navire, les paiements.
@@ -275,7 +294,7 @@ function renderPanel() {
     app.ui.openedType = p.type;
     app.ui.newAlerts = p.type === 'alerts' ? unreadCounts(app.state, ctx, cid).unreadKeys : null;
   }
-  const what = { alerts: 'alerts', fleet: 'fleet', office: 'payments', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
+  const what = { alerts: 'alerts', fleet: 'fleet', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
   if (what) { markSeen(app.state, ctx, cid, what); app.alertsAt = 0; }
   const fn = p.type === 'ship' ? shipPanel : PANELS[p.type];
   const def = fn(app, p.id, p.tab);
@@ -283,6 +302,7 @@ function renderPanel() {
   let tabId = p.tab || def.tab || (tabs ? tabs[0][0] : null);
   if (tabs && !tabs.some((t) => t[0] === tabId)) tabId = tabs[0][0];
   p.shownTab = tabId; // pour revenir sur le même onglet
+  const viaTab = !!p.viaTab; p.viaTab = false; // venu d'un clic sur un onglet du même panneau (l'entrée du QG stratégique)
   const key = `${p.type}:${p.id}:${tabId}`;
   // Champ en cours de saisie (recherche) : on le retrouve après le rafraîchissement, curseur compris.
   const typing = document.activeElement?.closest?.('#panel') && document.activeElement.dataset?.focusKey ? { k: document.activeElement.dataset.focusKey, a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd } : null;
@@ -293,26 +313,29 @@ function renderPanel() {
   const ident = `${p.type}:${p.id}`, prevIdent = panelEl.hidden ? '' : (panelEl.dataset.ident || '');
   const prevTab = panelEl.dataset.tab || '', curTab = String(tabId ?? '');
   const motion = !prevIdent ? 'in' : prevIdent !== ident ? 'swap' : prevTab !== curTab ? 'tab' : null;
+  p.fresh = !!motion; // l'onglet s'ouvre (pas un rafraîchissement) : Appareiller se place alors sur la ville choisie
   const outMs = motion === 'swap' ? panelSwapBegin(panelEl) : 0; // l'ancien panneau rentre d'abord
 
   const body = h('div.panel-body');
   if (def.top) body.append(def.top);
   const content = tabs ? tabs.find((t) => t[0] === tabId)[2]() : def.body;
   // Panneau à décor (le Bureau) : le contenu est une feuille posée devant la pièce.
-  if (content) body.append(def.room ? h('div.panel-sheet', [content]) : content);
+  // Le QG stratégique (def.table) : pas de feuille, ses papiers se posent sur la grande table.
+  if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
     h('div.panel-head', { class: def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
-      h('div.panel-titles', [def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      // ❮ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
+      h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
       h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
     // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
       'data-tab': id, role: 'tab', class: [id === tabId ? 'active' : '', opt?.off ? 'off' : ''].filter(Boolean).join(' '), 'aria-selected': id === tabId ? 'true' : 'false',
-      title: opt?.title || null, onclick: () => app.openTab(id),
+      title: opt?.title || null, onclick: () => { app.ui.panel.viaTab = true; app.openTab(id); }, // un clic sur l'onglet : son entrée peut jouer (warEnter)
     }, label))) : null,
     body,
   ].filter(Boolean));
@@ -321,17 +344,19 @@ function renderPanel() {
   panelEl.dataset.tab = curTab;
   panelEl.hidden = false;
   panelEl.classList.toggle('panel-room', !!def.room);
+  panelEl.classList.toggle('panel-table', !!def.table);
   document.body.classList.toggle('room-open', !!def.room); // le Bureau s'ouvre plus large (sa pièce, panelsize.js)
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
-  app.map.setSeaRegions(!!def.mapSeas); // la page 🚩 : les mers du monde et leurs maîtres sur la carte (ui/seamap.js)
   document.body.classList.add('panel-open');
+  app.map.setOffers(p.type === 'ship' && tabId === 'contrats' ? mapOffers() : null, !!motion); // ses contrats, sur la carte
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
   if (motion === 'in' || (motion === 'swap' && outMs >= 0)) gripAfter(drawerIn(panelEl, Math.max(0, outMs))?.finished);
   else if (motion === 'tab' && tabs) {
     const ix = (id) => tabs.findIndex((t) => t[0] === id);
-    wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
+    // Un onglet qui a son entrée à lui (le QG stratégique, ui/warroom.js warEnter) la joue à la place du balayage.
+    if (!(viaTab && def.enterTab?.(panelEl, oldBody, body, oldScroll))) wipeTab(panelEl, oldBody, body, Math.sign(ix(curTab) - ix(prevTab)), oldScroll, def.top instanceof Element ? def.top : null);
     slideTabLine(panelEl.querySelector('.tabs'), prevTab, curTab);
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);
@@ -383,14 +408,14 @@ function updateVictoryRail(s, c) {
     let rival = 0;
     if (on) for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
     const f = Math.max(0, Math.min(1, mine));
-    b.style.setProperty('--p', `${Math.round(f * 100)}`);
+    b.style.setProperty('--p', `${roadPct(f)}`);
     b.classList.toggle('off', !on);
     b.classList.toggle('warm', on && f >= VICTORY.alerts[0] && f < VICTORY.alerts[1]);
     b.classList.toggle('hot', on && f >= VICTORY.alerts[1]);
     b.querySelector('.vic-dot').hidden = !(on && rival >= VICTORY.alerts[0]);
     b.querySelector('.vic-dot').classList.toggle('hot', on && rival >= VICTORY.alerts[1]);
     const label = !on ? `${info.name} : ${s.victoryClaimed ? 'une victoire a déjà été remportée' : 'désactivée pour cette partie'}`
-      : `${info.name} : vous en êtes à ${Math.round(f * 100)} %, le concurrent le plus avancé à ${Math.round(Math.min(1, rival) * 100)} %`;
+      : `${info.name} : vous en êtes à ${roadPct(f)} %, le concurrent le plus avancé à ${roadPct(rival)} %`;
     b.title = label;
     b.setAttribute('aria-label', label);
   }
@@ -476,7 +501,7 @@ function honourNote(n, scenes, prefix) {
   const item = new Image(); item.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(honourSVG(kind, n.record, { size: 192 }));
   const logo = new Image(); logo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoBadge(co.logo, co.color, 96).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const name = (kind === 'evil' ? EVIL : RECORDS)[n.record]?.name || '';
-  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, kind, n.record), id: n.record } });
+  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, kind, n.record, held[kind]), id: n.record } });
 }
 // Le bureau d'une compagnie à un niveau donné, pour une scène (la maquette : son navire le plus cher).
 // held : les records et méfaits exposés (par défaut, tous ceux de la compagnie).
@@ -544,7 +569,7 @@ function hudGauge(el, icon, v, cap, delta, low, title) {
   }
   el.replaceChildren(
     h('span.hud-ico', { 'aria-hidden': 'true' }, icon),
-    h('span.hud-seg', { style: `--cap:${top}` }, [...cells, h('em')]),
+    h('span.hud-seg', { style: `--cap:${Math.min(100, top)}` }, [...cells, h('em')]), // « Mers propres » : plafond 110, le repère reste au bout
     h('b', `${v}`),
     h('small.hud-delta', { class: d > 0 ? 'up' : d < 0 ? 'down' : '' }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ''),
   );
@@ -580,13 +605,14 @@ function updateHud() {
   hudGauge(vi, '💚', V, virtueCap(c), monthDelta(c, 'virtue'), lim === 'virtue',
     (cap, d) => `Vertu : votre image dans la presse · plafond ${cap} · ce mois ${d}`);
   standingFloats(c, tr, vi);
-  // La phrase du milieu (celle du Bureau → Compagnie) ; la clé évite de réécrire le texte une fois traduit.
+  // La phrase du milieu (celle du Bureau → Réputation) ; la clé évite de réécrire le texte une fois traduit.
   const quote = $('#hud-quote'), qt = repQuote(c).main;
   if (quote.dataset.key !== qt) { quote.dataset.key = qt; quote.textContent = qt; quote.title = qt; }
   $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
   $('#hud-date').textContent = formatDate(s.t);
+  paintHudPact(app, c); // la promesse aux actionnaires sous la date (ui/pact.js)
   paintMusicBtn(); // aussi coupée ou remise par ☰ → Son ou le juke-box
   const defSpeed = defaultSpeed();
   document.querySelectorAll('[data-speed]').forEach((b) => {
@@ -653,7 +679,7 @@ function updateContext() {
   } else {
     const P = PORTS[ship.port];
     kids.push(h('div.ctx-ship', [h('b', ship.name), h('span', { html: `⚓ ${P.name} <span class="flag" style="width:15px;height:10px">${flagSVG(P.flag)}</span>${mine ? '' : ' · ' + company.name}` })]));
-    // (Plein et réparation : onglet Escale du navire ; la barre du haut garde la place pour l'essentiel.)
+    // (Plein : la cuve de la fiche du navire ; réparations : son onglet Chantier ; la barre du haut garde la place pour l'essentiel.)
   }
   el.replaceChildren(...kids);
 }
@@ -688,7 +714,7 @@ $('#hud-company').addEventListener('click', () => {
     switchCompany(humans[(i + 1) % humans.length].id);
   } else app.open('office');
 });
-// La réputation ouvre l'onglet Compagnie du bureau (détail de la confiance et de la vertu).
+// La réputation ouvre l'onglet Réputation du bureau (détail de la confiance et de la vertu).
 const openStanding = (e) => { e.stopPropagation(); app.open('office', null, 'compagnie'); };
 // Phrase coupée (une ligne, « … ») : la bulle au survol la donne en entier ; entière, pas de bulle (celle de la réputation).
 // Mesurée à l'entrée de la souris, avant la bulle du jeu (ui/tooltip.js écoute pointerover sur le document) :
@@ -795,7 +821,7 @@ function noteShip(n) {
   return past ? sceneShipOf(app.state, { ...past, owner: n.company, condition: 40, cargo: true }) : null;
 }
 
-// Un coup de votre campagne contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/plots.js).
+// Un coup de « Frapper ses affaires » contre une rivale : son vrai navire, à ses couleurs (la note porte le détail, sim/warroom.js).
 // Cargaison noire livrée : le film de ce qui a vraiment été livré (choix du propriétaire : « ce n'est pas qu'un colis »).
 // Entrepôt : la note → [variante du film, titre].
 const depotFilm = (n) => ({
@@ -810,7 +836,7 @@ const nextPaid = () => { const pool = PAID_VARIANTS.filter((v) => v !== lastPaid
 const DARK_TITLES = { armes: 'Armes livrées', drogue: 'Drogue livrée', migrants: 'Passagers débarqués', contrefacons: 'Contrefaçons livrées', cigarettes: 'Cigarettes livrées', dechets: 'Déchets déversés' };
 const CAMPAIGN_TITLES = { sabotage: 'Sabotage', sabotageSea: 'Sabotage en mer', pirates: 'Pirates payés', officials: 'Fonctionnaires achetés', price: 'Guerre des prix', press: 'Campagne de presse' };
 function campaignSceneOpts(hit) {
-  return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Votre campagne frappe', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
+  return { variant: hit.kind, title: CAMPAIGN_TITLES[hit.kind] || 'Vous frappez ses affaires', color: companyColor(hit.target), ship: noteShip({ shipId: hit.shipId, company: hit.target }) };
 }
 
 // Bagarre d'équipage sur les quais (sim/brawl.js) : votre navire et celui de la rivale, à quai dans ce port ; la fin du
@@ -841,16 +867,16 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
+    if (quietNote(app, n)) continue; // première partie : une affaire à saisir attend que son coin de l'écran soit ouvert
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
     // Conseiller : un cap franchi, le conseil du mois, un concurrent à freiner. La boîte qui parle, sans arrêter le temps.
+    if (n.kind === 'advisor' && n.tip && !app.state.settings.noLetter && notes.some((x) => x.kind === 'month' && x.company === n.company)) continue; // dans la lettre du mois
     if (n.kind === 'advisor' || n.kind === 'leader') { advisorSay(app, n); continue; } // un dirigeant de l'ordinateur parle dans la même boîte (sim/leadersay.js)
     if (n.kind === 'ice') { if (scenes && worldScenesOn()) iceChanges.push(n); else toast(`❄ ${n.text}`, { timeout: 9000 }); continue; }
     if (n.kind === 'iceSoon') { toast(`❄ ${prefixOf(n)}${n.text}`, { kind: 'warn', timeout: 10000 }); continue; }
-    // Bilan du mois : confiance et vertu, par cause (sans arrêter le temps).
-    if (n.kind === 'standing') { toast(standingSummary(n.log, prefixOf(n)), { timeout: 15000, tag: `standing-${n.company}` }); continue; }
-    // Rapport de confiance du trimestre : un mot, et le rapport complet dans Bureau → Compagnie.
-    if (n.kind === 'trustReport') { toast(h('span', [h('span', '📋'), ' ', prefixOf(n) ? h('span', prefixOf(n)) : null, h('span', n.text)]), { timeout: 15000, tag: `trust-${n.company}`, action: 'Voir le rapport', onAction: () => { setFold('rapport-trimestre', true); app.open('office', null, 'compagnie'); } }); continue; }
+    // La lettre du mois (ui/letter.js) : le résultat, ce qui a compté, et le conseil du mois (note « advisor » du même jour).
+    if (n.kind === 'month') { monthNote(app, n, notes.find((x) => x.kind === 'advisor' && x.tip && x.company === n.company)); continue; }
     // Affaires noires : la proposition, les saisies, et ce qu'on lit ensuite dans les nouvelles.
     // Le tableau d'un gang, à quai, cales vides (sim/dark.js) : la scène du marché, puis les affaires au choix.
     if (n.kind === 'darkoffer') {
@@ -884,6 +910,20 @@ function handleNotes(notes) {
       const see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
       if (scenes && SCENES.gangLevel) playScene('gangLevel', sceneOpts(n, { variant: `${n.flag}-${up ? n.to : `down-${n.from}`}`, from: n.from, to: n.to, flag: n.flag }));
       else toast(prefixOf(n) + n.text, { kind: up ? 'money' : 'warn', timeout: 12000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // Le partenariat d'un gang (sim/mafia.js PARTNER) : la fenêtre des trois sorties quand il commence, un mot sinon
+    // (l'avertissement à la deuxième vente, une cargaison livrée, la fin, le retard).
+    if (n.kind === 'partner') {
+      const cid = n.company, see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); };
+      if (n.step === 'start') {
+        app.audio.play('bell');
+        toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Décider', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); partnerDialog(app, n.port); } });
+        const decide = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await partnerDialog(app, n.port); return true; };
+        // le film d'abord (le bar du quai, un billet rendu, le sourire), la fenêtre des trois sorties ensuite
+        if (scenes && SCENES.partner) playScene('partner', sceneOpts(n, { variant: PORTS[n.port]?.flag, title: 'Le partenariat', next: true }), decide);
+        else popup(decide);
+      } else toast(prefixOf(n) + n.text, { kind: n.step === 'done' ? 'money' : 'warn', timeout: n.step === 'warn' ? 15000 : 10000, action: 'Voir', onAction: see });
       continue;
     }
     // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.
@@ -945,9 +985,23 @@ function handleNotes(notes) {
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: see });
       continue;
     }
-    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf.
+    // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la
+    // carte reste dans la colonne des opportunités jusqu'au 1er janvier. Le rappel, un mois avant (n.remind) : la carte
+    // revient même fermée et arrive avec son flash ; « Voir » si vous avez déjà des inscrits.
+    if (n.kind === 'boatshow') {
+      if (n.remind) delete app.state.companies[n.company]?.dismissedOpps?.[`show:${n.year}`];
+      if (n.company !== app.ui.activeCompany) continue;
+      app.audio.play('opportunity');
+      if (n.remind) breakingNews(app, n.company, `show:${n.year}`);
+      toast(n.text, { kind: 'info', timeout: 15000, action: n.entered ? 'Voir' : 'Inscrire', onAction: () => boatShowDialog(app) });
+      continue;
+    }
+    // Salon naval de janvier (course technologique) : la fenêtre de l'année, « Voir » ouvre l'onglet Neuf. L'année d'un
+    // défilé (sim/boatshow.js, jugé le même jour), la cérémonie à la place : les progrès, puis les notes et la parade,
+    // sans détour vers l'onglet Neuf (ui/salon.js).
     if (n.kind === 'techshow') {
-      popup(async () => { if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
+      const L = app.state.boatShowLast, parade = L?.year === n.year && (Object.keys(L.results).length > 0 || !!L.fireship); // un brûlot : la cérémonie le montre
+      popup(async () => { if (parade) await salonCeremony(app, n.year); else if (await techShowDialog(app, n.year)) app.open('broker', null, 'neuf'); });
       continue;
     }
     // Un équipement d'avenir arrive (sim/game.js gearArrives) : son film (scène « newGear »), une seule fois même à
@@ -974,12 +1028,36 @@ function handleNotes(notes) {
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Marchés', onAction: see });
       continue;
     }
-    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt prélevé le 1er ou annoncé une semaine
+    // Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt annoncé une semaine
     // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
-    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'tax' || n.kind === 'taxWarn') {
+    if (n.kind === 'lowCash' || n.kind === 'bankDraw' || n.kind === 'taxWarn') {
       const cid = n.company;
       if (n.kind === 'taxWarn' && app.state.settings.autoPause) paused = true;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Bureau', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'finances'); } });
+      continue;
+    }
+    // Pacte des actionnaires (sim/pact.js) : le conseil se présente (an 1), la réunion de fin juin (verdict, dédommagement,
+    // promesse) ; le temps s'arrête pour elles. La lettre du conseil (promesse en retard) et la réunion close sans réponse :
+    // un mot, et l'onglet Bureau → Actionnaires à portée de main.
+    // Réunion de fin juin : le film du verdict (tenue, à la limite, rompue), ou à la première (an 1) celui où le conseil se
+    // présente ; la fenêtre du choix, puis le chèque s'il y en a un et le tampon sur la promesse choisie. « Plus tard » :
+    // la promesse reste à choisir, au Bureau, jusqu'à la date dite.
+    if (n.kind === 'pactMeeting') {
+      const cid = n.company, co = app.state.companies[cid], V = verdictFilm(co);
+      paused = true;
+      if (scenes && n.first) playScene('pact', { ...pactFilm(co, 'welcome', { text: prefixOf(n) + n.text }), content: pactIntroText(app.state, co), buttons: [{ label: 'Compris', value: true, kind: 'primary' }] });
+      else if (scenes && V) playScene('pact', V.opts);
+      popup(() => { if (cid !== app.ui.activeCompany) switchCompany(cid); return pactMeeting(app); },
+        async (r) => { if (r && scenes) for (const f of pickFilms(co, r, V?.sheet)) playScene('pact', f); return false; });
+      continue;
+    }
+    if (n.kind === 'pactLetter' || n.kind === 'pactAuto') {
+      const cid = n.company, co = app.state.companies[cid], open = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'actionnaires'); };
+      if (n.kind === 'pactLetter' && scenes) playScene('pact', { ...pactFilm(co, 'letter', { text: prefixOf(n) + n.text }), buttons: [{ label: 'Actionnaires', value: 'office', kind: 'ghost' }] }, async (v) => { if (v === 'office') open(); return false; });
+      else {
+        if (n.kind === 'pactLetter' && app.state.settings.autoPause) paused = true;
+        toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 16000, action: 'Actionnaires', onAction: open });
+      }
       continue;
     }
     // Entrepôt du port d'attache (sim/depot.js) : ouverture, vol, marchandise abîmée, bâtiment endommagé, stock vendu
@@ -1085,13 +1163,31 @@ function handleNotes(notes) {
       const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Navires des concurrents).' }, [
         h('input', { type: 'checkbox', onchange: (e) => setRivalScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une ligne de nouvelles)']);
       // Sans la scène : rien de plus, la nouvelle va dans le journal (ui/newspaper.js, losange sur son bouton).
-      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [h('p', n.text), mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
+      // Son dirigeant (sim/leaders.js) : sa photo épinglée sur le film, comme dans un dossier (choix du propriétaire, 2026-12-21).
+      const L = rival?.ai?.leader ? LEADER_ROSTER[rival.ai.leader.id] : null;
+      const pin = L ? h('div.scene-pin', { 'aria-hidden': 'true' }, [h('span.scene-clip'), leaderPortrait(rival.ai.leader.id, 132), h('b', L.name), h('small', `« ${L.nick} »`)]) : null;
+      // Combien de navires il a maintenant, compté à l'écran (demande du propriétaire, 2026-12-21).
+      const fleet = rival ? shipsOf(app.state, rival.id).length : 0;
+      const count = fleet ? h('p.scene-fleet', `🚢 Sa flotte compte maintenant ${fleet} navire${fleet > 1 ? 's' : ''}.`) : null;
+      if (scenes && rival && rivalScenesOn()) playScene('rivalship', { title: n.newbuild ? 'Un concurrent lance un navire neuf' : 'Un concurrent agrandit sa flotte', content: [pin, h('p', n.text), count, mute], color: rival.color || n.color, ship: noteShip({ ...n, company: n.rival }) || { type: n.shipType, logo: rival.logo }, variant: shipKind(n.shipType) + (n.newbuild ? '/new' : '') });
       continue;
     }
     // Une affaire en or vue sur la fiche d'un navire, puis prise par un concurrent : la concurrence se voit.
     if (n.kind === 'goldenTaken') {
       const viewer = app.state.companies[app.ui.activeCompany];
       if (n.by !== app.ui.activeCompany && viewer?.human && viewer.seenOpps?.[`golden:${n.contractId}`] != null) toast(n.text, { kind: 'warn', timeout: 8000 });
+      continue;
+    }
+    // Mission spéciale de l'ordre des mers (sim/seajobs.js) : seulement si l'un de vos navires peut la prendre ; puis, si un
+    // concurrent la prend après que vous en avez vu la carte.
+    if (n.kind === 'seajob') {
+      const c = app.state.contracts.find((x) => x.id === n.contractId);
+      if (c && jobServable(app.state, n.company, c)) { app.audio.play('opportunity'); breakingNews(app, n.company, `${c.special.kind}:${c.id}`); toast(prefixOf(n) + n.text, { timeout: 9000 }); }
+      continue;
+    }
+    if (n.kind === 'jobTaken') {
+      const viewer = app.state.companies[app.ui.activeCompany], seen = viewer?.seenOpps || {};
+      if (n.by !== app.ui.activeCompany && viewer?.human && (seen[`convoy:${n.contractId}`] ?? seen[`state:${n.contractId}`]) != null) toast(n.text, { kind: 'warn', timeout: 8000 });
       continue;
     }
     if (n.kind === 'aid') { toast(prefixOf(n) + n.text, { timeout: 9000 }); continue; }
@@ -1136,17 +1232,24 @@ function handleNotes(notes) {
       if (voteFilm) playScene('vote', voteSceneOpts(n, prefixOf(n) + n.text));
       app.speed = 0;
       app.audio.play('sunk');
-      popup(() => dialog({ title: 'Votre compagnie est rachetée', body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
+      const title = n.broken ? 'Vos créanciers vous ont cédé' : n.dismantled ? 'Votre compagnie est démantelée' : 'Votre compagnie est rachetée';
+      popup(() => dialog({ title, body: h('p', n.text), buttons: [{ label: 'Compris', value: 'ok', kind: 'primary' }] }));
       continue;
     }
     if (n.kind === 'bidRisk') { // votre offre ne tient plus d'ici le vote (sim/takeover.js)
       app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    if (n.kind === 'breakClaim') { // une créance déposée sur votre compagnie : 30 jours pour repasser sous votre limite (sim/takeover.js)
+      app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 20000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
     if (n.kind === 'takeoverRisk') {
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Concurrents', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'concurrents'); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Classement', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'classement'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1166,11 +1269,6 @@ function handleNotes(notes) {
     }
     if (n.kind === 'recordLost') {
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 10000, action: n.evil ? 'Méfaits' : 'Records', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', n.evil ? 'shadow' : 'legend', n.evil ? 'mefaits' : 'records'); } });
-      continue;
-    }
-    // Une mer du monde gagnée ou perdue (« Seul maître à bord », sim/seas.js).
-    if (n.kind === 'sea') {
-      toast(prefixOf(n) + n.text, { kind: n.gain ? 'money' : 'warn', timeout: 9000, action: 'Les mers', onAction: () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); app.open('victory', 'domination', 'course'); } });
       continue;
     }
     if (n.kind === 'victoryAlert') {
@@ -1237,7 +1335,6 @@ function handleNotes(notes) {
     }
     // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
     if (n.kind === 'lotBought') { app.audio.play('arrive', shipById(app.state, n.shipId)); shipHome(app, shipById(app.state, n.shipId)); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
-    // Campagne d'un concurrent : la rumeur arrive avec le prix pour parer (le temps s'arrête, rien ne frappe encore).
     // Grosse affaire : la rumeur (payer la douane pour guetter) ou, pour le transporteur, la douane qui guette (jeter ?).
     if (n.kind === 'threat' && n.bigJob != null) {
       const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
@@ -1246,19 +1343,10 @@ function handleNotes(notes) {
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
-    if (n.kind === 'threat' && n.plotId != null) {
-      const p = (app.state.plots || []).find((x) => x.id === n.plotId);
+    // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
+    if (n.kind === 'threat' && n.warId != null) {
       const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: p && !p.countered ? `Parer · ${money(p.counter)}` : null, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); counterDialog(app, n.plotId); } });
-      if (app.state.settings.autoPause) paused = true;
-      continue;
-    }
-    // Une compagnie de l'ordinateur propose une campagne commune : la réponse dans la fenêtre (ou plus tard, depuis
-    // les notifications importantes ; sans réponse sous dix jours, elle part seule).
-    if (n.kind === 'campaignInvite') {
-      const cid = n.company;
-      app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'Répondre', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); inviteDialog(app, n.inviteId); } });
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('office', null, 'concurrents'); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }
@@ -1319,7 +1407,7 @@ function handleNotes(notes) {
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
-      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de votre campagne, sur son navire
+      : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit)] // un coup de « Frapper ses affaires », sur son navire
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
     if (scene) playScene(scene, sceneOpts(n, extra));
@@ -1468,6 +1556,7 @@ function loop(now) {
   updateHud();
   stepWorldNow(app, now);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
@@ -1478,6 +1567,8 @@ function enterGame(state) {
   document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
   pruneDismissed(state);
   resetAdvisors(); // rien ne reste des paroles de la partie précédente
+  resetLetters();
+  adoptGuide(state);
   registerGameNames(state);
   registerStateShips(state);
   app.state = state;
@@ -1507,22 +1598,10 @@ app.newGame = (opts) => {
   companiesNamed(app); // œufs de Pâques : un nom de compagnie qui cache quelque chose (ui/eggs.js)
   autoSave(state);
   const humans = state.companies.filter((c) => c.human);
-  // Visite guidée : un mot d'accueil, puis les bulles prennent le relais.
+  // Première partie : la carte de Petruța accueille le joueur (ui/guide.js), sans fenêtre ; seules les issues définitives
+  // se disent avant de commencer.
   if (opts.guide) {
-    dialog({
-      title: 'Bienvenue, armateur !',
-      body: h('div', [
-        guideWelcome(), // Max présente la visite dès la première minute (choix du propriétaire 2026-12-12)
-        h('p', `Vous disposez de ${money(app.company().cash)} pour fonder votre empire maritime${humans.length > 1 ? ' (chaque compagnie joue à son tour quand ses navires attendent des ordres)' : ''}.`),
-        h('p', 'Vous pouvez arrêter la visite à tout moment, et la reprendre depuis le menu ☰.'),
-        hardcoreLine(state),
-        h('p', 'Survolez un bouton ou un chiffre pour une explication. Sur téléphone ou tablette : gardez le doigt appuyé dessus.'),
-      ]),
-      buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }],
-    }).then(() => {
-      const home = PORTS[app.company().homePort];
-      app.map.centerOn(home.lon, home.lat, Math.max(app.map.minScale, 3));
-    });
+    if (state.settings.hardcore) dialog({ title: 'Bienvenue, armateur !', body: h('div', [hardcoreLine(state)]), buttons: [{ label: 'C\'est parti', value: true, kind: 'primary' }] });
     return;
   }
   dialog({
@@ -1551,11 +1630,12 @@ app.loadSlot = (slot) => {
   const state = loadGame(slot);
   if (!state) { toast('Impossible de charger cette sauvegarde.', { kind: 'bad' }); return; }
   enterGame(state);
+  leftOff(app); // « Là où vous en étiez » (ui/letter.js)
   toast(`Partie chargée : ${formatDate(state.t)}.`, { timeout: 3000 });
 };
 
 app.importSave = async () => {
-  try { enterGame(await importFile()); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
+  try { enterGame(await importFile()); leftOff(app); } catch (e) { toast(e.message || 'Fichier invalide.', { kind: 'bad' }); }
 };
 
 app.toTitle = () => {
@@ -1642,13 +1722,13 @@ if ('serviceWorker' in navigator && !isAndroid() && (location.protocol === 'http
 }
 
 $('#standings').addEventListener('click', () => app.open('victory', 'domination', 'classement'));
-initSeaHeld(app); // survol d'une compagnie au classement : ses mers tenues, sur la carte et dans une petite carte
 
 // ---------- Lancement ----------
 initTooltips();
 initBossKey(app); // touche A : cacher le jeu derrière une simple carte, et le retrouver tel quel
 initI18n(); // langue : français, ou anglais (choix enregistré, sinon langue de l'appareil)
 watchShipNames(); // noms de navires au pochoir, jusque dans les phrases (après la traduction)
+applyDarkMode(); // mode sombre choisi par le joueur (html.dark, ui/darkmode.js)
 applyMotionClass(); // animations coupées par le joueur : CSS aussi (html.no-motion)
 // Largeur du panneau, réglable à sa poignée ; le décor du Bureau suit (une fois par image).
 let refitting = 0;

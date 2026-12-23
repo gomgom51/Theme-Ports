@@ -38,7 +38,7 @@ import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull } from './trade.js';
-import { sealedTransponder, tankOf, speedMod } from './tech.js';
+import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
@@ -164,10 +164,10 @@ export function jobKind(j) {
 // fouillerait en route. null : hors de portée de ce navire.
 // then : un largage au large (DROP), puis le port ouvert où le navire repart seul : le plein doit tenir les deux étapes.
 export function oneLeg(state, ctx, ship, from, to, then = null) {
-  const T = SHIP_TYPES[ship.type], closed = ctx.closedCanals?.(state, T.draft, ship);
+  const T = SHIP_TYPES[ship.type], closed = ctx.closedCanals?.(state, ship);
   const info = ctx.distanceInfo(from, to, closed), more = then ? ctx.distanceInfo(to, then, closed) : null;
   if (!info || (then && !more)) return null;
-  const days = info.nm / (24 * T.speed * speedMod(ship)), all = (info.nm + (more?.nm || 0)) / (24 * T.speed * speedMod(ship));
+  const days = info.nm / (24 * realKnots(ship, T.speed)), all = (info.nm + (more?.nm || 0)) / (24 * realKnots(ship, T.speed));
   if (eco.burnPerDay(T, T.speed, eco.ageYears(state, ship)) * burnMod(ship) * all * 1.08 + T.idleBurn > tankOf(ship)) return null;
   return { nm: info.nm, canals: info.canals || [], days };
 }
@@ -196,7 +196,7 @@ export const boardNext = (state, company, port, slot = 'noir') => (shadowHome(co
 // Un gang qui a une autre compagnie pour associée (✮3 ou plus) paie moins : il les fait jouer l'une contre l'autre.
 export const gangRivals = (state, company, port) => state.companies.some((c) => c !== company && !c.bankrupt && associate(c, port));
 const rivalK = (state, company, port) => (gangRivals(state, company, port) ? 1 - DARK.rivalry : 1);
-// La paie d'une affaire noire pour cette compagnie (« Le couteau dans le bureau », rivalité), celle que l'écran montre.
+// La paie d'une affaire noire pour cette compagnie (« Menace mondiale », rivalité), celle que l'écran montre.
 // base : celle de la route de cette compagnie (jobRoute, porte de derrière).
 export const boardPay = (state, company, j, base = j.base) => Math.round(((base != null ? gangPay(state, company.id, base) : j.pay) * rivalK(state, company, j.from)) / 10000) * 10000;
 
@@ -345,7 +345,7 @@ export function jobFor(state, ctx, ship, j) {
 // pleines, trop loin d'une traite) : null s'il n'a pas la cale pour ce produit ou pas de route.
 export function sanctionPay(state, ctx, ship, j, leg = oneLeg(state, ctx, ship, j.from, j.to)) {
   if (!eco.holdFor(ship.type, j.good)) return null;
-  const route = leg || ctx.distanceInfo(j.from, j.to, ctx.closedCanals?.(state, SHIP_TYPES[ship.type].draft, ship));
+  const route = leg || ctx.distanceInfo(j.from, j.to, ctx.closedCanals?.(state, ship));
   if (!route) return null;
   const company = companyOf(state, ship);
   return Math.round(gangPay(state, company.id, sanctionFreight(state, ship, j, { nm: route.nm, canals: route.canals || [] }) * SANCTION.payK) * rivalK(state, company, j.from) / 10000) * 10000;
@@ -734,7 +734,7 @@ function charityContract(state, ctx, rng, to, charity, until) {
       id: state.nextId++, from, to, good, qty, hold: eco.holdFor(typeId, good),
       pay: Math.round((est.total * CHARITY.payShare) / 1000) * 1000, urgent: true, minRep: 0, client: null,
       regional: false, big: false, minSpeed: 0, embargo: false, ice: false, golden: false, clientRep: 0,
-      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg },
+      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg, share: CHARITY.payShare }, // share : la part du coût payée (haut fait « Main tendue » : sim/perks.js)
       fuelAtStart: Math.round(eco.worldFuelPrice(state)), priceAtStart: state.market.world[good],
       nm: Math.round(info.nm), deadline: state.t + leg, expires: until, takenBy: null,
     };

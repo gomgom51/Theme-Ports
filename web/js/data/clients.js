@@ -45,5 +45,13 @@ export const STYLE_LABEL = {
   fragile: 'finances fragiles',
 };
 
+// Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship.js).
+export const STYLE_SAY = {
+  ponctuel: (n) => `${n} paie rubis sur l'ongle`,
+  lent: (n) => `${n} paie souvent en retard`,
+  pinailleur: (n) => `${n} conteste volontiers les factures`,
+  fragile: (n) => `${n} a des finances fragiles`,
+};
+
 // 1 à 5 étoiles.
 export const stars = (reliability) => Math.max(1, Math.min(5, Math.round(reliability / 20)));

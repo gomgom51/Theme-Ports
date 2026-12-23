@@ -3,6 +3,7 @@
 // et les bonus de cible (flotte récente, contrats d'avenir : sim/tech.js, refonte des navires neufs) se branchent ici.
 import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap, deedBonus } from './core.js';
 import { techTrustBonuses } from './tech.js';
+import { showTrustBonus } from './boatshow.js';
 
 const reliability = (company) => (company.rel?.d >= 1 ? Math.max(0, 1 - company.rel.s / company.rel.d) : null);
 // Fiabilité du marché : moyenne de toutes les compagnies en activité, pesée par leurs livraisons.
@@ -26,6 +27,8 @@ function rivalsGap(state, company, m = marketReliability(state)) {
 function trustTargetBonuses(state, company) {
   const out = techTrustBonuses(state, company), deeds = deedBonus(company);
   if (deeds) out.push({ src: 'hauts faits', value: TRUST.deed * deeds });
+  const show = showTrustBonus(state, company); // Pavillon d'honneur du salon naval de l'année (sim/boatshow.js)
+  if (show) out.push({ src: 'Pavillon d\'honneur', value: show });
   return out;
 }
 // La cible et ses parts, pour la simulation et pour l'écran (mêmes chiffres).
@@ -43,11 +46,12 @@ export function closeTrustQuarter(state) {
   const rows = state.companies.filter((c) => !c.bankrupt).map((c) => {
     const q = c.trustQ, T = trustTarget(state, c);
     const best = Object.entries(q.byClient).sort((a, b) => b[1] - a[1])[0] || null;
-    const cause = Object.entries(q.vBy || {}).filter(([, v]) => Math.abs(v) >= 0.05).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] || null;
+    const causes = Object.entries(q.vBy || {}).filter(([, v]) => Math.abs(v) >= 0.05).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), cause = causes[0] || null, vDelta = c.virtue - (q.vStart ?? c.virtue);
     return { id: c.id, trust: c.confidence, delta: c.confidence - q.start, vsMarket: rivalsGap(state, c, m),
       target: { base: T.base, rivals: T.rivals, bonuses: T.bonuses, value: T.value }, // la cible et ses parts, figées à la clôture
       onTime: q.onTime, late: q.late, best: best ? best[0] : null, bestN: best ? best[1] : 0,
-      virtue: c.virtue, vDelta: c.virtue - (q.vStart ?? c.virtue), vCause: cause ? { src: cause[0], v: cause[1] } : null };
+      virtue: c.virtue, vDelta, vCause: cause ? { src: cause[0], v: cause[1] } : null,
+      vWhy: causes.find(([, v]) => Math.sign(v) === Math.sign(vDelta))?.[0] || null }; // la cause qui va dans le sens du trimestre (lettre, sim/letter.js)
   });
   for (const c of state.companies) c.trustQ = { start: c.confidence, vStart: c.virtue, onTime: 0, late: 0, byClient: {}, vBy: {} };
   state.trustReport = { t: state.t, rows };

@@ -465,3 +465,4 @@ export function paintVote(g, t, o) {
   if ((v.style || 'hands') === 'balls') paintBalls(g, t, co, yes, v.votes || voteBallots(7, 0.6, yes, 1));
   else paintHands(g, t, co, yes, v.votes || voteBallots(6, 0.6, yes, 1));
 }
+export { room, sitter, table, chairman, SEATS, shade, emblem }; // pour le pacte des actionnaires (pactscene.js)

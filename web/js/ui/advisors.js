@@ -4,10 +4,10 @@
 // propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
-// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait fixe,
-// leur nom, leur compagnie à la place de l'objectif.
-import { CAST, framed } from './advisorcast.js';
-import { paintLeader, leaderPortrait } from './leaders.js';
+// changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
+// lui aussi, leur nom, leur compagnie à la place de l'objectif.
+import { portraitImage, FRAMED } from './portraits.js';
+import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { ADVISOR_ICONS } from './advisoricons.js';
 import { h, dialog, fold } from './dom.js';
@@ -17,10 +17,15 @@ import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { pctOf } from '../sim/format.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { SEAS } from '../sim/regions.js';
-import { RECORD_IDS } from '../sim/honours.js';
+import { TAKEOVER } from '../sim/takeover.js';
+import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
+import { shipsOf } from '../sim/core.js';
+import { SHADY_PORTS } from '../data/sanctions.js';
+import { boatShowDialog } from './boatshow.js';
+import { calmOpen } from './calm.js';
+import { firstGame, isOpen } from './firstgame.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
@@ -30,139 +35,166 @@ const months = (days) => Math.round(days / 365 * 12);
 // seulement le filet de l'en-tête du panneau (= --vic-line).
 const PATH_LINE = { riche: '#2c7a4b', domination: '#b8392f', reputation: '#c9921f', legend: '#2459b3', shadow: '#5b3a8c' };
 export const ADVISOR_INFO = {
+  // Max Mako, le courtier des années 80 : « Seul maître à bord » depuis le 2026-12-21 (choix du propriétaire : « la
+  // domination, c'est surtout racheter et les actionnaires »), « Le plus riche » avant.
   max: {
-    name: 'Max Mako', first: 'Max', nick: 'le Requin', role: 'Votre conseiller · devenir le plus riche',
-    line: 'Le seul score qui compte : le compte en banque.',
-    greet: 'Écoutez-moi bien, capitaine. Un navire qui rentre à vide, c\'est de l\'argent qui coule. Enchaînez les contrats, et faites travailler votre trésorerie !',
+    name: 'Max Mako', first: 'Max', nick: 'le Requin',
+    line: 'Tout s\'achète, capitaine. Surtout un concurrent.',
   },
   // Petruța Marinescu, capitaine du port de Constanța (choix du propriétaire 2026-12-15, elle remplace le prince Zafir) :
   // une quarantaine d'années, roumaine, a travaillé sur tous les continents ; peu de mots, des silences, rarement
   // positive, toujours juste. « DG » vient de « Degetul » (le doigt qui fait bouger tout le port) ; « Bine » est son plus
-  // grand compliment.
+  // grand compliment. Conseillère générale depuis le 2026-12-21 (« elle en sait plus sur tout ») : « Le plus riche », la
+  // conseillère par défaut, et la première partie guidée (ui/guide.js).
   petruta: {
-    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG', role: 'Votre conseillère · dominer les mers',
-    line: 'Une mer ne s\'achète pas. Elle se tient.',
-    greet: 'Petruța. Capitainerie de Constanța. … J\'ai vu toutes les mers. Elles obéissent à ceux qui y passent chargés.',
+    name: 'Petruța Marinescu', first: 'Petruța', nick: 'DG',
+    line: 'Le port voit tout. Les comptes aussi.',
   },
   grace: {
     // Membre du conseil maritime (choix du propriétaire 2026-12-09) ; un seul « Conseil » dans son surnom (le rail et la
     // fenêtre du conseil portent déjà le mot).
-    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame du Conseil', role: 'Votre conseillère · la plus respectée',
+    name: 'Grace Hautecœur', first: 'Grace', nick: 'la Grande Dame du Conseil',
     line: 'On ne gagne pas seulement en étant efficace.',
-    greet: 'Quel bonheur de vous rencontrer, capitaine ! Au Conseil maritime, on cherche des compagnies sur qui compter : livrez à l\'heure, répondez aux appels à l\'aide, et un jour, c\'est vous qui siégerez à notre table.',
   },
   leo: {
-    name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson', role: 'Votre conseiller · entrer dans la légende',
-    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
+    name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson',
     // Leo parle toujours de lui (choix du propriétaire, 2026-12-07).
-    get greet() { return `Moi, j'ai battu mon premier record à vingt-deux ans. Un record, ça ne se garde pas : ça se bat ! Visez ce que personne n'a osé, puis tenez ${months(VICTORY.legendHoldDays)} mois. Comme moi.`; },
+    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
   },
   viktor: {
-    name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg', role: 'Votre conseiller · la flotte de l\'ombre',
+    name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg',
     line: 'Embargo ? S\'il coule, il coule.',
-    greet: 'Pas de bruit. Pas de traces. Les ports sous embargo paient bien ceux qui ne posent pas de questions. Essayez de ne pas tout gâcher.',
   },
 };
 // Noms propres intraduisibles, même dans une phrase (« Votre conseillère : Grace Hautecœur »).
 registerNames(Object.values(ADVISOR_INFO).flatMap((i) => [i.name, i.first]));
-const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
+export const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
 const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon);
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 const pathRule = (path) => ({
   riche: 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
-  domination: `${VICTORY.domSeas} des ${SEAS.length} mers du monde en même temps, gardées ${months(VICTORY.domHoldDays)} mois.`,
+  domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
-  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois.`,
+  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
-const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Max vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
+// Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
+const pathPlain = (path) => ({
+  riche: 'Faire la plus grosse fortune avant la fin.',
+  domination: 'Racheter ou ruiner tous vos concurrents, un par un.',
+  reputation: 'Devenir la compagnie que tous les ports admirent.',
+  legend: 'Battre des records que personne d\'autre ne tient.',
+  shadow: 'Travailler avec les gangs et régner dans l\'ombre.',
+}[path]);
+const pathFull = (path) => (path === 'riche' ? 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sous les boutons du rail (l'anneau suit la progression).
 const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, style: { '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
 // Icône lisse du rail (style des icônes du jeu, grille de 64).
 export const advisorIcon = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" overflow="hidden" style="display:block" aria-hidden="true">${ADVISOR_ICONS[id]()}</svg>`;
 
-// ---------- Portrait (80 × 80 dans son cadre de bois : 88 × 88) ----------
-// Une image coûte 14 à 23 ms à peindre : chaque état (bouche, paupières, sourcils, geste) est peint une fois et gardé.
+// ---------- Portrait (ui/portraits.js) ----------
+// Les bouches de chacun : au repos, sur une voyelle (à tour de rôle), sur une consonne puis entre deux mots, sur la ponctuation.
+// blink : l'image du premier clignement, puis toutes les combien (28 images = 2,2 s).
+const TALK = { rest: 'rest', open: ['open', 'half', 'oh'], half: ['half', 'close'], close: 'close', blink: [3, 28] };
 const MOUTHS = {
-  max: { rest: 'grin', open: ['talkB', 'grinOpen', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  // Petruța : bouche tenue fermée sur ses silences « … » (`silence` images), l'ombre d'un sourire sur « Bine ».
-  petruta: { rest: 'rest', open: ['talkB', 'talkO'], half: ['talkA', 'flat'], close: 'rest', silence: 10, praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
-  grace: { rest: 'smileF', open: ['talkFO', 'grinF', 'talkF'], half: ['talkF', 'smileF'], close: 'smileF' },
-  leo: { rest: 'grin', open: ['grinOpen', 'talkB', 'talkO'], half: ['talkA', 'grin'], close: 'grin' },
-  viktor: { rest: 'flat', open: ['flatTalkB', 'flatTalk'], half: ['flatTalk', 'flat'], close: 'flat' },
+  max: { ...TALK, half: ['half', 'rest'] },
+  // Petruța, visage de joueuse de poker (demande du propriétaire, 2026-12-22) : bouche tenue fermée sur ses silences « … »
+  // (`silence` images) sans quitter des yeux, un clignement deux fois plus rare que les autres, un coin de bouche sur « Bine ».
+  petruta: { ...TALK, silence: 10, blink: [33, 60], praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
+  viktor: { ...TALK, open: ['open', 'half'] },
 };
-const SIDE = 88;
-const frames = new Map();
-function frameOf(id, st) {
-  const key = `${id}|${st.mouth}|${st.blink || ''}|${st.brow || ''}|${st.lift || 0}|${st.dy || 0}|${st.gy || 0}`;
-  let img = frames.get(key);
-  if (!img) {
-    const f = framed(CAST[id](st));
-    img = new ImageData(f.d, f.w, f.h);
-    if (frames.size > 600) frames.clear();
-    frames.set(key, img);
-  }
-  return img;
-}
-const paint = (cv, id, st) => cv.getContext('2d').putImageData(frameOf(id, st), 0, 0);
+const paint = (cv, id, st) => cv.getContext('2d').putImageData(portraitImage(id, st), 0, 0);
 // Taille à l'écran : un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms).
-const sideFor = (want) => crispSide(want, SIDE);
+const sideFor = (want) => crispSide(want, FRAMED);
 // Le portrait au repos, à peu près `want` pixels de l'interface de côté.
 export function advisorPortrait(id, want = 176, cls = '') {
-  const cv = h('canvas.adv-face', { width: SIDE, height: SIDE, class: cls || null, 'aria-hidden': 'true' });
+  const cv = h('canvas.adv-face', { width: FRAMED, height: FRAMED, class: cls || null, 'aria-hidden': 'true' });
   const px = sideFor(want);
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
-  paint(cv, id, { mouth: MOUTHS[id].rest });
+  paint(cv, id);
   return cv;
 }
 
 // Ce qui bouge pendant la parole : la bouche suit les lettres (voyelle ouverte, consonne mi-close, ponctuation fermée
-// et tenue ; « … » tenu `silence` images, `quiet`), un clignement de temps en temps, un geste propre à chacun selon
+// et tenue ; « … » tenu `silence` images), un clignement de temps en temps, un geste propre à chacun selon
 // l'avancement (0..1).
 const VOW = /[aeiouyàâéèêëîïôûùœAEIOUYÉÈ]/;
-function gesture(id, i, prog, quiet) {
+function gesture(id, i, prog) {
   const st = {};
   if (id === 'max') { if (prog > 0.05 && prog < 0.2) st.gy = -1; if (prog > 0.55 && prog < 0.75) { st.lift = 1; st.gy = i % 4 < 2 ? -1 : 0; } }
-  if (id === 'petruta') { if (quiet) { st.blink = 'lid'; st.brow = 'flat'; } if (prog > 0.62 && prog < 0.7) st.dy = 1; } // le silence : paupières baissées, elle jauge
+  if (id === 'petruta') { if (prog > 0.62 && prog < 0.7) st.dy = 1; }
   if (id === 'grace') { if (prog > 0.1 && prog < 0.3) st.lift = 1; if (prog > 0.5 && prog < 0.58) st.dy = 1; }
   if (id === 'leo') { if ((prog > 0.08 && prog < 0.32) || (prog > 0.62 && prog < 0.78)) st.lift = 1; if (prog > 0.3 && prog < 0.36) st.dy = 1; }
-  if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'lid'; }
+  if (id === 'viktor') { if (prog > 0.18 && prog < 0.24) st.dy = 1; if (prog > 0.6 && prog < 0.74) st.blink = 'half'; }
+  if (id === 'lucia') { if (prog > 0.15 && prog < 0.32) st.lift = 1; if (prog > 0.3 && prog < 0.5) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.55 && prog < 0.63) st.dy = 1; if (prog > 0.75 && prog < 0.9) st.gy = i % 6 < 3 ? -1 : 0; }
+  if (id === 'hector') { if (prog > 0.3 && prog < 0.38) st.dy = 1; if (prog > 0.6 && prog < 0.8) st.lift = 1; }
+  if (id === 'akinyi') { if (prog > 0.08 && prog < 0.16) st.dy = 1; if (prog > 0.45 && prog < 0.65) st.lift = 1; }
+  if (id === 'zafir') { if (prog > 0.1 && prog < 0.28) st.lift = 1; if (prog > 0.5 && prog < 0.7) st.gy = i % 6 < 3 ? -1 : 0; if (prog > 0.8 && prog < 0.86) st.dy = 1; }
+  if (id === 'augustin') { if (prog > 0.06 && prog < 0.26) st.lift = 1; if (prog > 0.48 && prog < 0.56) st.dy = 1; if (prog > 0.72 && prog < 0.88) st.lift = 1; }
   return st;
 }
-function timeline(id, text) {
-  const T = MOUTHS[id], out = [];
-  let n = 0, hold = 0, k = 0, shut = T.close, quiet = false;
+// La parole image par image (FRAME_MS chacune) : combien de lettres sont écrites, dans quel état est le portrait. Le courtier
+// parle de la même façon (ui/broker.js).
+export function timeline(id, text) {
+  const T = MOUTHS[id] || TALK, out = [];
+  let n = 0, hold = 0, k = 0, shut = T.close;
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
-    if (hold > 0) { hold--; out.push({ chars: n, mouth: shut, quiet }); continue; }
+    if (hold > 0) { hold--; out.push({ chars: n, mouth: shut }); continue; }
     const chunk = text.slice(n, n + 2);
     n = Math.min(text.length, n + 2);
     const last = chunk[chunk.length - 1];
-    shut = T.close; quiet = false;
+    shut = T.close;
     let mouth;
     if (T.praise?.test(text.slice(0, n))) { shut = T.praiseMouth; mouth = shut; hold = 6; }
-    else if (chunk.includes('…')) { mouth = T.close; hold = T.silence || 4; quiet = true; }
+    else if (chunk.includes('…')) { mouth = T.close; hold = T.silence || 4; }
     else if (/[.,!?:;]/.test(last)) { mouth = T.close; hold = /[,:]/.test(last) ? 2 : 4; }
     else if (last === ' ') mouth = T.half[1] || T.close;
     else if (VOW.test(last)) mouth = T.open[k++ % T.open.length];
     else mouth = T.half[0];
-    out.push({ chars: n, mouth, quiet });
+    out.push({ chars: n, mouth });
   }
   return out.map((f, i) => {
-    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length, f.quiet) };
-    const b = (i - 3) % 28; // un clignement toutes les 28 images (2,2 s)
-    if (i >= 3 && b <= 2) st.blink = b === 1 ? 'closed' : 'half';
+    const st = { mouth: f.mouth, ...gesture(id, i, f.chars / text.length) };
+    const [first, every] = T.blink, b = (i - first) % every; // les trois images du clignement
+    if (b >= 0 && b <= 2) st.blink = b === 1 ? 'closed' : 'half';
     return { chars: f.chars, st };
   });
 }
-const FRAME_MS = 80;
+export const FRAME_MS = 80;
+
+// ---------- « Montrez-moi » ----------
+// L'écran dont parle la parole (choix du propriétaire, 2026-12-22 : « ils doivent vous tenir la main »). sim/advisors.js
+// donne la clé (`go`) : un écran, ou « mot:id » pour un navire.
+const SCREENS = {
+  broker: ['broker', null, 'occasion'],
+  results: ['office', null, 'resultats'], finance: ['office', null, 'finances'], pact: ['office', null, 'actionnaires'], war: ['office', null, 'concurrents'],
+  rank: ['victory', 'domination', 'classement'], deeds: ['victory', 'reputation', 'hauts-faits'], records: ['victory', 'legend', 'records'],
+  misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'],
+};
+const SHIP_TABS = { yard: 'chantier', load: 'contrats', ship: null };
+// Le navire où regarder les contrats ou la destination : à quai d'abord, cales vides d'abord, sinon le prochain à arriver ;
+// pour les colis et les gangs, dans un port louche d'abord.
+function shipFor(app, go) {
+  const score = (s) => (s.status === 'port' ? 4 : 0) + (go === 'parcels' && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
+  return shipsOf(app.state, app.ui.activeCompany).sort((a, b) => score(b) - score(a))[0] || null;
+}
+export function showMe(app, go) {
+  const [word, id] = go.split(':');
+  if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
+  if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
+  const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
+  if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
+  app.open('ship', ship.id, id ? SHIP_TABS[word] : ship.status === 'port' ? (word === 'sail' ? 'depart' : 'contrats') : null);
+  app.focusShip(ship.id);
+}
 
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
 const POP_QUIET_MS = 1500;
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
-const blocked = (app) => !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
+const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
 // Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
 // (line.leader, note 'leader' de sim/leadersay.js).
@@ -175,13 +207,14 @@ export function advisorSay(app, line) {
 function buildBox(app) {
   box = h('div.adv-box', { role: 'status', 'aria-live': 'polite', hidden: true, onclick: () => skip(app),
     onpointerenter: () => { hover = true; }, onpointerleave: () => { hover = false; } }, [
-    h('canvas.adv-face', { width: SIDE, height: SIDE, 'aria-hidden': 'true' }),
+    h('canvas.adv-face', { width: FRAMED, height: FRAMED, 'aria-hidden': 'true' }),
     h('div.adv-talk', [
       h('div.adv-name', { 'data-no-tr': '' }),
       h('div.adv-nick'),
       h('div.adv-goal-pill'),
       h('div.adv-line-title'),
       h('p.adv-text', { 'data-no-tr': '' }),
+      h('button.btn.small.adv-show', { type: 'button', hidden: true, onclick: (e) => { e.stopPropagation(); const go = cur?.go; hideBox(); if (go) showMe(app, go); } }, 'Montrez-moi'),
       h('span.adv-next', { 'aria-hidden': 'true' }),
     ]),
     h('button.adv-close.icon-btn', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); hideBox(); } }, '✕'),
@@ -203,11 +236,12 @@ function skip(app) {
 function start(app, line) {
   if (!box) buildBox(app);
   if (line.leader) return startLeader(app, line);
-  const id = line.advisor || app.company()?.advisor?.id || 'max', I = ADVISOR_INFO[id];
+  const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
-  cur = { id, company: line.company ?? null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
+  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.remove('leader');
+  box.querySelector('.adv-show').hidden = !cur.go;
   box.dataset.vic = ADVISOR_PATH[id];
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
@@ -228,19 +262,19 @@ function pop(app) {
   }
   drawStep(app);
 }
-// Un dirigeant de l'ordinateur : portrait fixe (peint une fois), le texte s'écrit au même rythme, sa compagnie à la place
-// de l'objectif, aux couleurs du chemin qu'il vise.
+// Un dirigeant de l'ordinateur : il parle comme un conseiller, sa compagnie à la place de l'objectif, aux couleurs du chemin
+// qu'il vise.
 function startLeader(app, line) {
   const L = LEADER_ROSTER[line.leader], text = shownText(line.text);
-  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline('max', text).map((f) => ({ chars: f.chars })), i: animationsOn() ? 0 : Infinity };
+  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
+  box.querySelector('.adv-show').hidden = true;
   if (line.path && line.path !== 'riche') box.dataset.vic = line.path; else delete box.dataset.vic;
   box.querySelector('.adv-name').textContent = L.name;
   box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
   box.querySelector('.adv-goal-pill').replaceChildren(h('b', { 'data-no-tr': '' }, app.state.companies[line.by]?.name || L.company));
   box.querySelector('.adv-line-title').replaceChildren();
-  paintLeader(box.querySelector('.adv-face'), line.leader);
   box.hidden = false;
   place(app);
   pop(app);
@@ -249,7 +283,7 @@ function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
-  if (!cur.leader) paint(box.querySelector('.adv-face'), cur.id, done ? { mouth: MOUTHS[cur.id].rest } : f.st);
+  paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);
@@ -288,35 +322,34 @@ function place(app) {
 // ---------- Fenêtre « Quelle victoire visez-vous ? » (choix du conseiller) ----------
 let picking = false;
 function pickCard(app, id, change, close) {
-  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company();
+  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], c = app.company(), plain = !!firstGame(app);
   const off = path !== 'riche' && app.state.settings.victories?.[path] === false;
   const mine = c.advisor.id === id;
   // La victoire d'abord (choix du propriétaire, 2026-12-07) : bandeau texturé à sa couleur, médaille, règle en une ligne ;
   // le conseiller vient dessous, comme le guide de ce chemin.
   return h('div.adv-card', { class: [mine ? 'current' : '', off ? 'off' : ''].filter(Boolean).join(' '), 'data-vic': path }, [
-    h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', pathRule(path))]),
+    h('div.adv-card-goal', [medal(path, 64), h('div.adv-card-gname', pathName(path)), h('p.adv-card-rule', plain ? pathPlain(path) : pathRule(path))]),
     h('p.adv-card-first', [h('span', 'Premier pas :'), ' ', h('b', (({ at, stages }) => stages[at].goal)(advisorRoute(app.state, c, id)))]),
-    h('div.adv-card-by', 'Votre guide'),
+    plain ? null : h('div.adv-card-by', 'Votre guide'),
     advisorPortrait(id, 144),
     h('div.adv-card-name', { 'data-no-tr': '' }, I.name),
-    h('div.adv-card-nick', `« ${I.nick} »`),
-    h('p.adv-card-line', `« ${I.line} »`),
+    ...(plain ? [] : [h('div.adv-card-nick', `« ${I.nick} »`), h('p.adv-card-line', `« ${I.line} »`)]),
     off ? h('p.adv-card-off', 'Victoire désactivée dans cette partie')
-      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, mine ? 'Garder ce cap' : 'Viser cette victoire'),
+      : h('button.btn', { type: 'button', class: mine ? 'primary' : '', disabled: change && !mine && !canChange(app.state, c) ? true : null, onclick: () => close(id) }, plain ? 'C\'est ce que je veux' : mine ? 'Garder ce cap' : 'Viser cette victoire'),
   ]);
 }
 export async function pickAdvisor(app, { change = false } = {}) {
   if (picking) return;
   picking = true;
-  const c = app.company(), cid = c.id;
+  const c = app.company(), cid = c.id, G = change ? null : firstGame(app);
   try {
     const id = await dialog({
-      title: 'Quelle victoire visez-vous ?', wide: true, cls: 'adv-pick',
+      title: G ? 'Que voulez-vous devenir ?' : 'Quelle victoire visez-vous ?', wide: true, cls: G ? 'adv-pick plain' : 'adv-pick',
       body: (close) => h('div', [
-        h('p.adv-pick-sub', change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
+        h('p.adv-pick-sub', G ? 'Six mois en mer déjà. Choisissez un but : son conseiller vous y mène, une étape à la fois. Vous pourrez changer d\'avis.' : change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
           : 'Premier contrat livré. Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
         h('div.adv-pick-row', ADVISOR_IDS.map((id) => pickCard(app, id, change, close))),
-        h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
+        G ? null : h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
       ]),
       buttons: [],
     });
@@ -324,11 +357,11 @@ export async function pickAdvisor(app, { change = false } = {}) {
     if (!co?.advisor) return;
     const was = co.advisor.id, first = !co.advisor.picked;
     const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
+    if (G) G.medal = ADVISOR_PATH[co.advisor.id]; // seule sa médaille reste au rail pour commencer (ui/firstgame.js)
     if (r.ok && (r.fresh || first)) {
-      advisorSay(app, { company: cid, advisor: co.advisor.id, text: ADVISOR_INFO[co.advisor.id].greet });
-      // Puis l'étape de la route où la compagnie commence, expliquée (les étapes déjà faites sont passées).
+      // Une seule boîte (2026-12-22) : l'étape de la route où la compagnie commence (les étapes déjà faites sont passées).
       const R = advisorRoute(app.state, co);
-      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say });
+      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say, go: R.go });
     }
     app.refresh();
   } finally { picking = false; }
@@ -347,7 +380,7 @@ export function advisorTick(app) {
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
   } else if (queue.length) start(app, queue.shift());
   const A = c?.advisor;
-  if (A && !A.picked && !picking && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
+  if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }
 
 // ---------- Bouton du rail ----------
@@ -365,7 +398,7 @@ export function updateAdvisorRail(app) {
   }
   b.querySelector('.rail-dot').hidden = !A.unread;
   const name = ADVISOR_INFO[A.id].name;
-  const label = A.id === 'grace' ? `Votre conseillère : ${name}` : `Votre conseiller : ${name}`;
+  const label = A.id === 'grace' || A.id === 'petruta' ? `Votre conseillère : ${name}` : `Votre conseiller : ${name}`;
   if (b.dataset.label !== label) { b.dataset.label = label; b.title = label; }
 }
 
@@ -378,8 +411,9 @@ export function advisorPanel(app) {
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
   const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
   const last = A.log[A.log.length - 1];
-  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text }) : null;
   const route = advisorRoute(state, c);
+  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text, go: last.go })
+    : () => advisorSay(app, { company: c.id, advisor: A.id, title: stageTitle(route), text: route.say, go: route.go });
   const tip = monthTip(state, c);
   const block = path === 'riche' ? rivalsToBlock(state, c) : [];
   const off = goal.path !== 'riche' && !goal.on;
@@ -392,7 +426,7 @@ export function advisorPanel(app) {
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
     body: h('div.adv-panel', { 'data-vic': path }, [
       h('div.adv-hero', [
-        h('button.adv-hero-btn', { type: 'button', title: replay ? 'Réécouter sa dernière parole' : I.role, onclick: replay || (() => advisorSay(app, { company: c.id, advisor: A.id, text: I.greet })) }, [hero]),
+        h('button.adv-hero-btn', { type: 'button', title: 'Réécouter sa dernière parole', onclick: replay }, [hero]),
         h('div.adv-hero-side', [
           h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
             course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
@@ -404,15 +438,17 @@ export function advisorPanel(app) {
       !A.picked ? h('p.adv-note', 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.') : null,
       off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
       // La route (2026-12-08) : toutes les étapes par leur nom ; celle en cours ouverte (objectif, comment ça marche,
-      // avancement) ; les finies cochées ; les suivantes, leur nom seulement.
+      // avancement, « Montrez-moi ») ; les finies cochées ; une étape passée sans être finie (elle attend un
+      // événement, ou la suite est plus pressée) garde « … » ; les suivantes, leur nom seulement.
       h('h4.adv-h', 'La route'),
       h('ol.adv-route', route.stages.map((s, i) => {
-        const now = i === route.at, done = i < route.at;
-        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : 'later' }, [
-          h('div.adv-stage-head', [h('span.adv-stage-mark', done ? '✓' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
+        const now = i === route.at, done = !now && s.ok, open = i < route.at && !s.ok;
+        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : open ? 'open' : 'later' }, [
+          h('div.adv-stage-head', [h('span.adv-stage-mark', { title: open ? 'En cours : cette étape se finira en chemin.' : null }, done ? '✓' : open ? '…' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
           now ? h('div.adv-stage-card', [
             h('p.adv-stage-goal', [h('span', 'Objectif :'), ' ', h('b', s.goal)]),
             h('p.adv-stage-how', [h('span.adv-stage-k', 'Comment ça marche'), ' ', h('span', route.how)]),
+            route.go ? h('button.btn.small.adv-show', { type: 'button', onclick: () => { hideBox(); showMe(app, route.go); } }, 'Montrez-moi') : null,
           ]) : null,
         ]);
       })),
@@ -433,15 +469,9 @@ export function advisorPanel(app) {
   };
 }
 
-// ---------- Visite guidée : Max la présente de bout en bout ----------
-// Choix du propriétaire 2026-12-12 (« la visite guidée devrait être avec Max dès la première minute ») : sa carte dans le mot
-// d'accueil (main.js), puis son portrait et son nom à gauche de chaque bulle (ui/guide.js), même après le choix d'un autre
-// conseiller : c'est lui qui fait visiter.
-export const guideFace = () => h('div.guide-face', [advisorPortrait('max', 56), h('span', { 'data-no-tr': '' }, ADVISOR_INFO.max.name)]);
-export function guideWelcome() {
-  return h('div.guide-advisor.guide-welcome', [advisorPortrait('max', 64), h('p', [h('b', { 'data-no-tr': '' }, ADVISOR_INFO.max.name), h('span', ', votre conseiller'), h('br'),
-    h('span', '« Bienvenue à bord, capitaine ! Je vous montre les premiers gestes, au moment où ils servent. Suivez-moi : l\'argent n\'attend pas ! »')])]);
-}
+// Le portrait et le prénom à gauche d'une carte crème (ui/calm.js) : Petruța pendant la première partie (ui/guide.js), puis
+// le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
+export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.
 export function resetAdvisors() { queue = []; hideBox(); }

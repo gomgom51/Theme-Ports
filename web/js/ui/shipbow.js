@@ -1,4 +1,4 @@
-// Le navire vu de l'avant, de trois quarts (choix du propriétaire 2026-12-13) : l'image en tête des onglets Escale et
+// Le navire vu de l'avant, de trois quarts (choix du propriétaire 2026-12-13) : l'image en tête des onglets Désarmé et
 // Chantier. À quai (navire au port), il est amarré au quai d'un terminal dont le poste et le parc suivent le type de navire ; en mer, il
 // avance en eau libre. Tout vient de SHIP_ART (futureships.js : générations futures comprises) : une maquette en cubes
 // au mètre près (coque aux normales exactes, château, cheminée aux couleurs de la compagnie, cargaison et apparaux aux
@@ -7,6 +7,7 @@
 // l'eau (demande du propriétaire). Enregistrée auprès de pixelship.js (registerView('bow')) : view: 'bow' sur le dessin.
 import { artOf } from './futureships.js';
 import { ramp, mix, rng, emblemMask, registerView } from './pixelship.js';
+import { mistPhase, drawMist } from './shipmist.js';
 import { emblemInk } from './logos.js';
 import { BAYER } from './pixel.js';
 
@@ -917,7 +918,12 @@ function frame(S, t) {
   return img;
 }
 
+// Une image fixe entière (la maquette puis son image) : ce que calcule le travailleur (shipbow-worker.js).
+export const bowImage = (key, o, t) => frame(build(key, o), t);
+
 // Dans pixelship.js : pixelShipMarkup(…, { view: 'bow', docked }). Pixels fins (choix du propriétaire 2026-12-14) : un
 // pixel d'écran par pixel du dessin, plafonné à 480 de large (le grand cadre fait environ 428 × 118 à 2560 × 1440) ; au-delà
 // les pixels grossissent, la maquette reste rapide. En style gros pixels, plafond à moitié (240), comme avant.
-registerView('bow', { maxW: 480, build, frame });
+// Les images fixes se dessinent hors de la page (worker) : la page ne se fige plus à l'ouverture des onglets Désarmé et
+// Chantier ; en attendant, le profil, et la brume du port passe de l'un à l'autre (veil, shipmist.js).
+registerView('bow', { maxW: 480, build, frame, worker: new URL('./shipbow-worker.js', import.meta.url), veil: { phase: mistPhase, draw: drawMist } });

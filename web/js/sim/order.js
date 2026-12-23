@@ -7,11 +7,12 @@
 // Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
 // garde la valeur du jour où on l'a pris (`customsK` d'un colis ou d'une cargaison noire) ; ce qui se paie au jour
 // le jour (l'assurance) suit la valeur du jour ; les offres du jour (contrats premium) suivent celle du jour.
-// Ce module ne lit que l'état et les données (aucun import de la simulation) : chaque règle l'appelle là où elle se calcule, pour que
+// Ce module ne lit que l'état et les données (aucun import de la simulation, sauf perks.js qui ne lit que l'état) : chaque règle l'appelle là où elle se calcule, pour que
 // l'écran et le tirage donnent le même chiffre, au joueur comme à ses concurrents. L'apparence de la jauge est ailleurs
 // (interface) : elle lit orderOf, orderRules et orderMonth.
 import { USEFUL_GOODS, OIL_GOODS } from '../data/goods.js';
 import { clamp } from './util.js';
+import { disorderK } from './perks.js'; // (perks.js ne lit que l'état, comme ce module)
 
 export const ORDER = {
   rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
@@ -36,6 +37,8 @@ export const ORDER = {
     denounce: 1,     // un chargeur malhonnête dénoncé
     deed: 5,         // un haut fait gagné
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
+    fireship: -8,    // un brûlot fait annuler le défilé du salon naval (sim/boatshow.js)
+    foiled: 3,       // un brûlot intercepté avant le défilé
     renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
   },
   // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's
@@ -63,6 +66,17 @@ export const ORDER = {
     pirates: [2, 1, 1],          // × les attaques de pirates (plus de baisse au-dessus de 60 : choix du propriétaire 2026-12-09)
     insurance: [1.3, 1, 0.85],   // × la prime d'assurance
     premium: [0.7, 1, 1.3],      // × les contrats premium proposés (confiance exigée PREMIUM_REP ou plus)
+  },
+  // Les missions spéciales (choix du propriétaire 2026-12-22, « Open special jobs » ; sim/seajobs.js) : hors de l'Équilibre, la
+  // jauge ouvre à tout le monde des contrats qui paient plus, contre un risque dit d'avance. Elles la lisent, jamais ne la bougent.
+  jobs: {
+    convoy: { pay: 1.5, odds: 1 / 3 }, // sous low[0], convoi de danger : × le fret d'habitude, chance d'être attaqué pendant le voyage
+    state: { pay: 1.3 },               // au-dessus de high[0], cargaison d'État : × le fret d'habitude, inspection certaine à l'arrivée
+    every: { 1: [45, 75], 2: [22, 38] }, // jours entre deux missions : premier palier (Eaux troubles, Surveillées), dernier (Sans loi, Sous contrôle)
+    first: [5, 15],   // jours avant la première quand la jauge sort de l'Équilibre
+    open: [20, 30],   // jours pour venir la prendre
+    minNm: 150,       // convoi : milles au moins dans les eaux des pirates
+    client: 70,       // fiabilité du chargeur, au moins : le risque est celui de la carte, pas un mauvais payeur
   },
 };
 // Le conseil maritime (sim/council.js) : une compagnie à réputation 90 avec trois hauts faits y siège et, une fois par
@@ -135,6 +149,7 @@ function orderState(state) {
 // Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
 // monde). Retenu par cause et par compagnie pour le bilan du mois (ce que la jauge montre au clic).
 export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
+  if (cid != null && delta < 0) delta *= disorderK(state, cid); // méfait « Le fossoyeur » : 30 % de plus vers le désordre
   if (!delta) return;
   const o = orderState(state);
   const v = clamp(o.v + delta, 0, 100);
@@ -223,6 +238,8 @@ export function orderCrossing(state) {
   o.band = b;
   return { band: b, up };
 }
+// La sorte de mission que la jauge ouvre aujourd'hui : 'convoy', 'state', ou null en Équilibre (ORDER.jobs).
+export const jobSide = (state) => { const b = orderBand(orderOf(state)); return b < 0 ? 'convoy' : b > 0 ? 'state' : null; };
 // Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le repos, puis le bilan du mois se ferme.
 // companies : celles encore en jeu ({ blacklisted, reputation }).
 export function orderMonthly(state, companies) {

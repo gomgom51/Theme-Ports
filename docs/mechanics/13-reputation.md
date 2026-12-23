@@ -4,11 +4,11 @@ File: `sim/core.js` (`standing`, `changeTrust`, `changeVirtue`, `changeReputatio
 `earnVirtue`, caps, `STANDING`, `VIRTUE_SOURCES`, `slowVirtue`, `oilVirtueLoss`, the `TRUST` knob and slip counting
 in `changeTrust`), `sim/trust.js` (trust vs rivals: `trustTarget`, `onTimeTrust`, `rivalsGap`, `closeTrustQuarter`,
 the bonus hook), `honours.cleanConduct`.
-UI: ★ next to the cash (limiting score in red), monthly summary `ui/standing.js`. Office → Company shows ★ with a
+UI: ★ next to the cash (limiting score in red), monthly letter ([18](18-first-game.md)), trust gained on each payment window. Office → Reputation shows ★ with a
 flavour line per reputation band (`repQuote` in `ui/reputation.js`), today's effects of each score (the trust card
-starts with the target and "more / less reliable than the market") and, below, the quarterly report, trust and
-virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the report's
-toast « Voir le rapport » opens it, `setFold`); Guide → Réputation holds the cause-by-cause breakdown (this month / last month), the explanation
+starts with the target and "more / less reliable than the market") and, below, who trusts you (the five shippers closest to you, the others and your rivals' loyal ones folded), then folded: the explanation with your points, the quarterly report, trust and
+virtue (`trustReportBox`, folded under « Rapport du trimestre · Tn AAAA » since the 2026-11-30 review; the monthly
+letter's « Le rapport du trimestre » opens it, `setFold`) and your flag and home port. The explanation (`reputationGuide`) holds the cause-by-cause breakdown (this month / last month), the explanation
 cards and today's target with its parts.
 
 ## The two scores
@@ -17,9 +17,15 @@ cards and today's target with its parts.
 - **Virtue** (`company.virtue`): the greater good / press image. Reads: reputation victory, image
   shippers' pay, inspection odds in image ports.
 - **Reputation** (`company.reputation`) = min(trust, virtue); only judges the reputation victory.
-- Start: both = `FLAGS.rating × 0.5 + 25`. Relocation blends 30 % toward the new flag base.
+- Start: trust = `START_TRUST` (50) for every company, virtue = `FLAGS.rating × 0.5 + 25` (`startVirtue(flag)`). Owner's pick
+  2026-12-22 (« Everyone starts at 50 »): new players never noticed trust, because a company from Rotterdam started at 68 and
+  6 contracts out of 585 asked for more on day 1; at 50 it is 114. Known side effect: the starting credit line moves by
+  25 000 $ per trust point and loans by 0.06 point per trust point (`creditLimit`, `interestRate`). A forced expulsion (embargo takeover, [03](03-home-ports.md)) blends 30 % toward the new flag base.
 - Caps: `min(100 − min(80, infamy), REP_BASE_CAP 95 + min(5, deeds))`. Deeds raise the cap (and
-  both scores) by 1 each, for the first five.
+  both scores) by 1 each, for the first five. The deed « Mers propres » sets the virtue cap to `PERKS.virtueCap` 110
+  (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port
+  inspections and the oil loss read it capped at 100), it only keeps virtue losses off the reputation while virtue stays
+  above trust. An official « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits trust, so it still reaches the reputation.
 - `earnTrust` / `earnVirtue` gains shrink near the top: `× (1 − score/110)`.
 - On-time deliveries no longer add a fixed amount: they pull trust toward a target set against the rivals
   (see "Trust vs rivals" below).
@@ -33,7 +39,7 @@ is only read once, to convert a save.)
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
-shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », [14](14-rivalry-takeovers.md)
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 
@@ -58,7 +64,8 @@ AI conqueror prey choice.
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |
 | Takeover | blend toward target (weighted by fleet value, 50 %) | takeover.executeTakeover |
 | Deed (first five) | +1 (both) | honours.checkDeeds |
-| Campaign against its image | −4…−30 over 60 days in 2–6 hits (both) | plots.campaignHit |
+| « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100 | warroom.launchWar |
+| Trust paid for a war room move (official) | −4 (`WAR.trust`, `'QG stratégique'`, not a slip) | warroom.launchWar |
 
 ## Trust vs rivals (owner's choice, 2026-11-28)
 
@@ -84,7 +91,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 - **Bonuses** (`trustTargetBonuses` in `sim/trust.js`, `[{ src, value }]`): recent fleet up to +10, "future"
   contracts up to +8 and « dernier cri », +1 per ship of this year's step up to +3 (`techTrustBonuses` from
   `sim/tech.js`, doc 07, `TECH_TRUST`; owner's pick 2026-12-11), and deeds: `TRUST.deed` 3 points
-  for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07).
+  for each of the first five deeds (`deedBonus` in `core.js`, line « hauts faits », up to +15; owner's pick 2026-12-07),
+  and the Salon naval's Pavillon d'honneur: `SHOW.trust` 3 for the year of the show (`showTrustBonus` in
+  `sim/boatshow.js`, line « Pavillon d'honneur »; owner's pick 2026-12-19, [15](15-victories-honours.md)).
   Each line is added to the target and shown as its own line wherever the target is shown (Guide, quarterly report).
   Why deeds: in the fastest-route test an all-in honest company never won reputation (0 of 28 games): trust stalled
   around 90 because the only bonuses came from new ships. With the deed bonus it wins 7 of 28 at 8.6–11.8 years, and
@@ -102,7 +111,7 @@ trust, its change over the quarter, reliability vs the market, the shipper with 
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
 (`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
-virtue columns. Humans get a `trustReport` note (toast 📋 with both scores, "Voir le rapport" → Office → Compagnie). The
+virtue columns. `vWhy` is the cause going the same way as the change (the quarterly letter's line). The letters of April, July and October link to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
 
 ## Virtue sources
@@ -119,6 +128,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Golden deal or tender on clean goods | +2 dégressive (tenders: × 0.4 per earlier delivery to that tender) | game / trade |
 | Tender for a city in need (`need`), on top | +1 dégressive | trade.deliverTender (`VIRTUE_SOURCES.tenderNeed`) |
 | Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
+| Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
 | Denouncing a dishonest shipper | +2 | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
@@ -134,8 +144,9 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Certificate of convenience bought (fake yard survey, embargoed port) | −3 (`SURVEY.fake.virtue`), also `onDirty` | actions.survey |
 | Dark cargo caught | −25 (and infamy +10) | dark.darkOnArrival |
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
-| Campaign launched (each payer) | −2 / −4 / −6 by step (certain) | plots.orderCampaign |
-| Scandal (campaign leaked, each payer) | −8 / −10 / −12 (+ fine 50 % of its price) | plots.scandal |
+| « Semer le doute » under the table (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`) | warroom.launchWar |
+| Virtue paid for a war room move (under the table) | −6 (`WAR.virtue`, `'QG stratégique'`) | warroom.launchWar |
+| Scandal (under-the-table move leaked, each payer) | −12 (`WAR.leakVirtue`, `'scandales'`) + a fine of half the money it paid | warroom.leak |
 | Poaching leaked | −6 | plots.poachClient |
 | Hub buying an embargoed company | −10 + flag blend | takeover.executeTakeover |
 
@@ -155,6 +166,9 @@ effect on the caps; the first dark cargo found by customs, or reaching 80 in all
 
 The economy must read trust only (reading the min crushed every risk-taker). Oil costs virtue so an
 oil fleet cannot win the reputation victory. Forgetting below 50 keeps risk-takers alive.
+
+Icon: 🤝 is drawn as a handshake with blue sleeves (owner's pick 2026-12-22; the blue chain before it was « only readable when
+you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`). It means trust only: buyouts use 🚩.
 
 Top bar (`main.js` `hudGauge`, owner's pick): ★ reputation in large, then one 10-cell gauge per score (🤝 trust,
 💚 virtue) with a gold tick at its cap (`trustCap` / `virtueCap`), the score (the limiting one in red) and this
@@ -192,7 +206,7 @@ above say how the code does it). Keep them up to date with the code like the res
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
   lower it. Reputation = the lower of the two; it judges the reputation victory and, from 90, the trusted carrier pay (and shows as ★ next to the cash,
-  the limiting score in red). Infamy caps both scores (the price of dark jobs). A smear campaign hits both.
+  the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table.
   Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
   delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
   shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).

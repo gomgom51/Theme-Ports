@@ -1,6 +1,6 @@
-// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte ; la carte classique reste celle
-// par défaut). La carte peinte : profondeurs en aplats, lignes d'eau le long des côtes, terre au lavis avec son relief,
-// grain du papier, rose des vents. La carte pixel : aplats tramés, écume sur les côtes, terre par milieux naturels.
+// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte des saisons, celle par
+// défaut, puis pixel, pixel fin, papier découpé (ces quatre-là suivent le mois de la partie : la neige avance et recule),
+// politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
 // Ce fond se calcule pixel par pixel (ui/maptiles.js), en tuiles posées sur le monde, gardées en cache et peintes par
 // des travailleurs de fond (ui/maptiles-worker.js) pour que la carte glisse et zoome sans à-coups. Comme une carte en
@@ -8,27 +8,42 @@
 // posées d'un coup quand l'écran entier est prêt. Sous tout cela, le monde entier au plus petit palier, toujours gardé :
 // la carte n'est jamais trouée.
 import { KEYS, read, write } from './storage.js';
+import { darkMode } from './darkmode.js';
+import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { monthOf } from '../sim/util.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['painted', 'Peinte'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Saisons'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+const RENAMED = { painted: 'seasons' }; // la carte des saisons a remplacé la carte peinte (2026-12-22)
+const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'paper']); // la neige y suit le mois de la partie
 // Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
 export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
+const DEFAULT = 'seasons'; // la carte d'un nouveau joueur (choix du propriétaire, 2026-12-22) ; un style déjà choisi est gardé
 let style = null;
-export function mapStyle() {
-  if (style == null) { const v = read(KEYS.mapStyle); style = MAP_STYLES.some(([id]) => id === v) ? v : 'classic'; }
-  return style;
-}
+const known = (v) => { const id = RENAMED[v] || v; return MAP_STYLES.some(([k]) => k === id) ? id : DEFAULT; };
+// Le style choisi dans le menu, et celui de la carte à l'écran (la carte de nuit en mode sombre).
+export const pickedStyle = () => (style ??= known(read(KEYS.mapStyle)));
+export const mapStyle = () => (darkMode() ? 'dark' : pickedStyle());
 export function setMapStyle(v) {
-  style = MAP_STYLES.some(([id]) => id === v) ? v : 'classic';
+  style = known(v);
   write(KEYS.mapStyle, style);
-  reset(); // les tuiles de l'ancien style libèrent la mémoire
-  if (style === 'classic') stopPool(); // et les travailleurs aussi (leurs textures)
+  styleChanged();
+}
+// Le style de la carte a changé (menu, mode sombre) : les tuiles de l'ancien libèrent la mémoire, et sans style à
+// peindre, les travailleurs aussi (leurs textures).
+export function styleChanged() {
+  reset();
+  if (mapStyle() === 'classic') stopPool();
 }
 
 // Encre des noms des mers, par style (la mer pixel est plus sombre : noms clairs).
-export const SEA_INK = { painted: 'rgba(30,58,85,0.55)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)', paper: 'rgba(30,62,84,0.55)', political: 'rgba(36,70,92,0.6)' };
+export const SEA_INK = {
+  seasons: 'rgba(30,58,85,0.55)', dark: 'rgba(150,200,218,0.62)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)',
+  paper: 'rgba(30,62,84,0.55)', political: 'rgba(36,70,92,0.6)',
+};
+// Bords assombris, comme une carte posée sous la lampe : couleur (r, g, b), force au coin.
+const VIGNETTE = { seasons: ['90,70,40', 0.17], dark: ['4,8,18', 0.42] };
 export const CREST = '191,227,226'; // crête des vagues pixel (mapambient.js)
 
 // Taille d'un pixel de la carte pixel, en pixels de l'écran.
@@ -43,6 +58,7 @@ const TILES = {
   settle: 150, // millisecondes sans changer de zoom avant de peindre au zoom exact
   workers: 3, // travailleurs de fond, au plus (cœurs du processeur moins deux, au moins un)
   budget: 12, // secours sans travailleurs : millisecondes de calcul par image sur la page, au moins une tuile
+  fade: 900, // millisecondes de fondu quand le mois change (la neige avance ou recule en douceur)
   detail: 4.5, // côtes détaillées à partir de ce zoom (le même seuil que drawBase, map.js)
 };
 // Paliers de zoom : n tuiles par tour du monde (4, 6, 8, 11, 16, 23, 32…, chacun ≈ √2 fois le précédent). Un nombre
@@ -50,13 +66,14 @@ const TILES = {
 const STEPS = Array.from({ length: 14 }, (_, i) => Math.round(2 ** (2 + i / 2)));
 
 // Un niveau de tuiles : style, zoom kL (pixels de l'écran par degré), côté S, pixel P, écran ; m = tuiles par tour
-// du monde (paliers), 0 au zoom exact (rien ne se répète : les mêmes tuiles qu'avant, mêmes bords, même grain).
-function level(st, kL, S, P, dpr, ui, detailed, m = 0) {
-  return { id: `${st}|${kL.toFixed(4)}|${S}|${P}|${dpr}|${ui}|${detailed ? 1 : 0}`, st, kL, S, P, dpr, ui, detailed, m };
+// du monde (paliers), 0 au zoom exact (rien ne se répète : les mêmes tuiles qu'avant, mêmes bords, même grain) ; mo = mois
+// de la partie (la neige ; 0 pour les styles sans saisons).
+function level({ st, S, P, dpr, ui, mo }, kL, detailed, m = 0) {
+  return { id: `${st}|${mo}|${kL.toFixed(4)}|${S}|${P}|${dpr}|${ui}|${detailed ? 1 : 0}`, st, mo, kL, S, P, dpr, ui, detailed, m };
 }
 function stepLevel(o, m) {
   const kL = (m * o.S) / 360;
-  return level(o.st, kL, o.S, o.P, o.dpr, o.ui, kL / o.dpr >= TILES.detail, m);
+  return level(o, kL, kL / o.dpr >= TILES.detail, m);
 }
 // Les tuiles d'un niveau sur la boîte [lon0, lon1] × [y0, y1] (y = −latitude) : rang tx, ty (posées sur le monde) et
 // clé du cache (rang ramené à un tour du monde pour les paliers).
@@ -77,6 +94,7 @@ let queue = []; // tuiles à peindre, la plus urgente d'abord (refaite à chaque
 const inflight = new Map(); // clé → tuile en cours chez un travailleur
 const recent = new Map(); // niveaux demandés récemment (id → { L, shown }) : ce qui peut servir en attendant
 let base = null; // le plus petit palier : le monde entier, toujours gardé
+let lastBase = null; // celui d'avant (le mois dernier), gardé jusqu'à ce que le nouveau soit prêt
 let watch = { exact: '', keys: [], visible: new Set() }; // ce que la dernière image montre ou attend
 const zoom = { k: 0, at: -Infinity, timer: 0 };
 let current = null; // la carte (pour la redessiner quand une tuile arrive)
@@ -84,7 +102,7 @@ let current = null; // la carte (pour la redessiner quand une tuile arrive)
 function free(t) { t.c.close?.(); }
 function reset() {
   for (const t of cache.values()) free(t);
-  cache.clear(); queue = []; recent.clear(); base = null;
+  cache.clear(); queue = []; recent.clear(); base = lastBase = null;
 }
 function store(key, c, L) {
   const old = cache.get(key);
@@ -94,7 +112,7 @@ function store(key, c, L) {
   const keep = keepNow();
   for (const [k, t] of cache) {
     if (cache.size <= keep) break;
-    if (t.L.id === base?.id) continue;
+    if (t.L.id === base?.id || t.L.id === lastBase?.id) continue;
     free(t); cache.delete(k);
   }
 }
@@ -195,9 +213,10 @@ function paintHere(map) {
 
 // Le fond (mer, terre, relief, graticule) au style choisi. Renvoie false si la carte classique doit le dessiner
 // (style classique, textures pas encore chargées). classic() dessine le fond classique, en secours sous les tuiles qui
-// manquent encore. seas : les noms des mers affichés ([nom, lon, lat]), que la rose des vents évite.
-export function drawStyledGround(map, g, path, classic, seas = []) {
-  const st = mapStyle();
+// manquent encore.
+export function drawStyledGround(map, g, path, classic) {
+  const st = mapStyle(), mo = SEASONAL.has(st) ? monthShown(map) : 0;
+  map.groundMonth = mo;
   map.groundPending = false;
   if (st === 'classic') return false;
   current = map;
@@ -206,7 +225,7 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
   const { cx, cy, scale } = map.view, dpr = map.dpr, k = scale * dpr, ui = mapSize().ui;
   const P = pixelStyle(st) ? pixelSize(map) : 1;
   const S = pixelStyle(st) ? P * Math.floor(TILES.size / P) : TILES.size;
-  const o = { st, S, P, dpr, ui };
+  const o = { st, S, P, dpr, ui, mo };
   const lon0 = cx - map.w / 2 / scale, lon1 = cx + map.w / 2 / scale, y0 = cy - map.h / 2 / scale, y1 = cy + map.h / 2 / scale;
   const box = [lon0, lon1, y0, y1];
   // Le zoom bouge-t-il ? Tant qu'il bouge, des paliers ; posé depuis TILES.settle, le zoom exact.
@@ -218,14 +237,14 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
     zoom.timer = setTimeout(() => { if (current) current.dirty = true; }, TILES.settle + 10);
   }
   const settled = now - zoom.at >= TILES.settle;
-  const exact = level(st, k, S, P, dpr, ui, path === map.paths.detailed);
+  const exact = level(o, k, path === map.paths.detailed);
   const near = STEPS.reduce((a, b) => (Math.abs(Math.log((b * S) / 360 / k)) < Math.abs(Math.log((a * S) / 360 / k)) ? b : a));
   const step = stepLevel(o, near);
   const minK = (map.minScale || scale) * dpr;
   const b = stepLevel(o, STEPS.filter((m) => (m * S) / 360 <= minK).pop() || STEPS[0]);
-  if (b.id !== base?.id) base = b;
+  if (b.id !== base?.id) { lastBase = base; base = b; }
   const note = (L) => { // ce niveau sert (le plus récent en dernier) ; on en garde six
-    const r = recent.get(L.id) || { L, shown: false };
+    const r = recent.get(L.id) || { L, shown: 0 };
     recent.delete(L.id); recent.set(L.id, r);
     while (recent.size > 6) recent.delete(recent.keys().next().value);
     return r;
@@ -258,16 +277,27 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
   // Ce qu'on pose : le monde du plus petit palier dessous, puis jusqu'à trois niveaux, le plus proche du zoom
   // au-dessus ; le zoom exact seulement une fois l'écran entier prêt (puis tel quel quand la carte glisse).
   const exactReady = settled && vis.every((t) => cache.has(t.key));
-  if (exactReady) note(exact).shown = true;
-  const same = (L) => L.st === st && L.S === S && L.P === P && L.dpr === dpr && L.ui === ui;
+  if (exactReady) note(exact).shown ||= now;
+  const same = (L) => L.st === st && L.S === S && L.P === P && L.dpr === dpr && L.ui === ui; // le mois d'avant sert aussi
   const far = (l) => Math.abs(Math.log(l.L.kL / k));
   const levels = [...recent.values()].filter((r) => same(r.L) && r.L.id !== base.id && (r.L.m || r.shown))
     .map((r) => ({ L: r.L, tiles: tilesIn(r.L, box) })).filter((l) => l.tiles.some((t) => cache.has(t.key)))
     .sort((a, c) => far(c) - far(a));
-  const layers = [{ L: base, tiles: tilesIn(base, box) }, ...levels.slice(-3)];
   const full = (l) => l.tiles.every((t) => cache.has(t.key));
+  let under = { L: base, tiles: tilesIn(base, box) };
+  if (full(under)) lastBase = null;
+  else if (lastBase && same(lastBase)) { const l = { L: lastBase, tiles: tilesIn(lastBase, box) }; if (full(l)) under = l; }
+  const layers = [under, ...levels.slice(-3)];
+  // Le mois vient de changer : le zoom exact du nouveau mois arrive en fondu par-dessus celui du mois d'avant.
+  const top = layers[layers.length - 1], before = layers[layers.length - 2];
+  let fade = 1;
+  if (exactReady && top.L.id === exact.id && before.L.mo !== mo && Math.abs(before.L.kL - k) < 1e-6 && full(before) && !reducedMotion()) {
+    fade = Math.min(1, (now - recent.get(exact.id).shown) / TILES.fade);
+    if (fade < 1) map.groundPending = true;
+  }
   let from = layers.length - 1;
   while (from > 0 && !full(layers[from])) from--;
+  if (fade < 1) from = layers.length - 2;
   const shownKeys = [...vis, ...tilesIn(step, box), ...layers.flatMap((l) => l.tiles)].map((t) => t.key);
   watch = { exact: exact.id, keys: vis.map((t) => t.key), visible: new Set(shownKeys) };
 
@@ -277,6 +307,7 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = smooth;
   for (const { L, tiles } of layers.slice(from)) {
+    g.globalAlpha = L === top.L ? fade : 1;
     const pad = Math.abs(k - L.kL) > 1e-6 && smooth ? 1 : 0;
     for (const t of tiles) {
       const c = cache.get(t.key)?.c;
@@ -287,58 +318,19 @@ export function drawStyledGround(map, g, path, classic, seas = []) {
     }
   }
   g.restore();
-  if (st === 'painted') paperExtras(map, g, seas);
+  if (VIGNETTE[st]) vignette(map, g, ...VIGNETTE[st]);
   return true;
 }
+// Le mois de la neige : celui de la partie, ou celui d'aujourd'hui derrière l'écran titre.
+const monthShown = (map) => (map.state ? monthOf(map.state.t) : new Date().getMonth());
+// Un nouveau mois commence et la carte affichée suit les saisons : le fond est à refaire.
+export const seasonMoved = (map) => SEASONAL.has(mapStyle()) && map.groundMonth !== monthShown(map);
 
-// Vignette douce sur les bords (une carte posée sur la table) et rose des vents, en bas à droite.
-function paperExtras(map, g, seas) {
-  const ui = mapSize().ui;
+function vignette(map, g, color, a) {
   g.save();
   g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
-  const vg = g.createRadialGradient(map.w / 2, map.h / 2, Math.min(map.w, map.h) * 0.45, map.w / 2, map.h / 2, Math.max(map.w, map.h) * 0.75);
-  vg.addColorStop(0, 'rgba(90,70,40,0)'); vg.addColorStop(1, 'rgba(90,70,40,0.16)');
-  g.fillStyle = vg; g.fillRect(0, 0, map.w, map.h);
-  const at = compassSpot(map, ui, seas);
-  if (at) compass(g, at[0], at[1], 52 * ui);
+  const v = g.createRadialGradient(map.w / 2, map.h / 2, Math.min(map.w, map.h) * 0.5, map.w / 2, map.h / 2, Math.max(map.w, map.h) * 0.7);
+  v.addColorStop(0, `rgba(${color},0)`); v.addColorStop(1, `rgba(${color},${a})`);
+  g.fillStyle = v; g.fillRect(0, 0, map.w, map.h);
   g.restore();
 }
-// La rose des vents se pose en bas à droite, ou un peu plus loin, là où aucun port (ni son nom, à sa droite) ni
-// nom de mer ne tombe dessous ; nulle part si tout est pris.
-function compassSpot(map, ui, seas) {
-  const R = 52 * ui, ports = PORT_IDS.map((id) => map.toScreen(PORTS[id].lon, PORTS[id].lat));
-  const names = seas.map(([, lon, lat]) => map.toScreen(lon, lat));
-  for (const [dx, dy] of [[210, 130], [430, 130], [210, 330], [650, 130], [430, 330], [210, 530]]) {
-    const x = map.w - dx * ui, y = map.h - dy * ui;
-    const port = ports.some(([px, py]) => px > x - R - 180 * ui && px < x + R + 24 * ui && Math.abs(py - y) < R + 24 * ui);
-    const sea = names.some(([px, py]) => Math.abs(px - x) < R + 110 * ui && Math.abs(py - y) < R + 14 * ui);
-    if (!port && !sea) return [x, y];
-  }
-  return null;
-}
-function compass(g, x, y, R) {
-  const INK = '#1c2a33';
-  g.save(); g.translate(x, y); g.lineJoin = 'round';
-  g.beginPath(); g.arc(0, 0, R * 0.72, 0, Math.PI * 2); g.fillStyle = 'rgba(251,248,241,0.55)'; g.fill();
-  g.lineWidth = 1.2; g.strokeStyle = 'rgba(28,42,51,0.55)'; g.stroke();
-  g.beginPath(); g.arc(0, 0, R * 0.62, 0, Math.PI * 2); g.lineWidth = 0.8; g.stroke();
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2, r1 = R * (i % 4 ? 0.66 : 0.6);
-    g.beginPath(); g.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(a) * R * 0.72, Math.sin(a) * R * 0.72); g.stroke();
-  }
-  const point = (a, len, w, c1, c2) => {
-    const ca = Math.cos(a), sa = Math.sin(a), qx = -sa, qy = ca;
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(ca * len, sa * len); g.lineTo(qx * w, qy * w); g.closePath();
-    g.fillStyle = c1; g.fill(); g.lineWidth = 1; g.strokeStyle = INK; g.stroke();
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(ca * len, sa * len); g.lineTo(-qx * w, -qy * w); g.closePath();
-    g.fillStyle = c2; g.fill(); g.stroke();
-  };
-  for (let i = 0; i < 4; i++) point(Math.PI / 4 + i * Math.PI / 2, R * 0.55, R * 0.09, '#e8e0cd', '#a39274');
-  for (let i = 0; i < 4; i++) point(-Math.PI / 2 + i * Math.PI / 2, R, R * 0.14, i === 0 ? '#c4362c' : '#2b4d6e', i === 0 ? '#8e2620' : '#1e3a55');
-  g.beginPath(); g.arc(0, 0, R * 0.07, 0, Math.PI * 2); g.fillStyle = '#c9921f'; g.fill(); g.stroke();
-  g.font = `700 ${Math.round(R * 0.3)}px 'Stardos Stencil', Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 3; g.strokeStyle = 'rgba(251,248,241,0.9)'; g.strokeText('N', 0, -R * 1.18);
-  g.fillStyle = INK; g.fillText('N', 0, -R * 1.18);
-  g.restore();
-}
-

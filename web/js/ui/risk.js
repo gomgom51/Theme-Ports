@@ -13,8 +13,9 @@ import { h, money, num, chance, dec, pct, pctOf, date } from './dom.js';
 import { voyageOrder } from '../sim/order.js';
 import { justAtRisk, HONOURS } from '../sim/honours.js';
 import { lateGrudge } from '../sim/dark.js';
-import { portName } from '../sim/core.js';
+import { portName, creditLimit, BANK } from '../sim/core.js';
 import { PARCEL_HOLD } from '../sim/shady.js';
+import { jobLines } from './seajobs.js';
 
 // « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
 // Colis et cargaison noire voyagent ensemble (choix du propriétaire 2026-12-09) : la douane fouille chacun à part, et un
@@ -105,11 +106,12 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   // 4. Les inspections : les ports exigeants sont connus de tous ; la probabilité dépend de l'équipage.
   const age = ageYears(state, ship);
   const threshold = inspectionThreshold(age);
+  out.push(...jobLines(state, ship, to)); // mission spéciale à bord : pirates qui l'attendent, inspection certaine
   if (to) {
     const V = company.virtue ?? company.reputation ?? 50;
     const odds = inspectionOdds(ship, to, age, V, inspectK(state, voyageOrder(state, ship)), holdSerious(state));
     const name = PORTS[to].name;
-    if (odds.inspect > 0) {
+    if (odds.inspect > 0 && !(ship.cargo?.special?.kind === 'state' && ship.cargo.special.to === to)) { // cargaison d'État : sa ligne le dit déjà
       // Carnet d'avaries (sim/defects.js) : inspecté, le navire n'est immobilisé que pour une avarie 🏛 (et, sous la mesure
       // du conseil, une avarie grave). La probabilité d'être inspecté dépend de l'équipage pour la chiffrer.
       const p = odds.holding.length ? odds.detain : odds.inspect;
@@ -170,13 +172,6 @@ export function certLine(ship, to) {
 
 // Le risque d'incident d'un navire d'occasion (look : typeId, age, condition), équipage de base : la carte et le courtier.
 export const listingRisk = (state, look) => riskProfile(state, { type: look.typeId, builtT: state.t - look.age * 24 * 365, condition: look.condition, crew: 0 });
-// Avis rapide d'un expert maritime sur un navire d'occasion (avant l'achat).
-export function surveyTag(state, look) {
-  const prof = listingRisk(state, look);
-  const cls = ['good', '', 'warn', 'bad'][prof.level];
-  return h(`span.tag${cls ? '.' + cls : ''}`, { title: 'Avis de l\'expert maritime sur le risque d\'incident' }, `risque ${prof.label}${prof.insured ? '' : ' · non assurable en l\'état'}`);
-}
-
 export { isStrict };
 
 // Marée noire de votre navire (choix du propriétaire) : une phrase, puis les chiffres en cases (polluants, ce que vous
@@ -198,3 +193,12 @@ export function spillReport(s) {
   ];
 }
 
+// Vendre le dernier navire (sans commande au chantier) avec une dette au-delà de la limite d'une flotte vide :
+// BANK.emptyDays jours avant la faillite (game.checkEmpty ; règle n° 1 : dit avant la vente). null sinon.
+export function lastShipWarn(state, ship) {
+  const c = state.companies[ship.owner];
+  if (state.ships.some((s) => s.owner === c.id && s !== ship) || state.orders.some((o) => o.owner === c.id)) return null;
+  const limit = creditLimit(state, c, 0);
+  if ((c.debt || 0) <= limit) return null;
+  return h('p.warn-text', `C'est votre dernier navire : sans lui, votre dette (${money(c.debt)}) dépasserait votre limite de crédit (${money(limit)}). Vous auriez ${BANK.emptyDays} jours pour acheter ou commander un navire, ou rembourser jusqu'à la limite ; sinon, la faillite.`);
+}

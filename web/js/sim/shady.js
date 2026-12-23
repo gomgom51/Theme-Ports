@@ -10,20 +10,22 @@ import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costS
 import { HOURS_PER_DAY, formatDate, rand01 } from './util.js';
 import { shipValue } from './economy.js';
 import { equipMod } from './equipment.js';
-import { onDirty, onEmbargoTrade, onStain, onParcel } from './honours.js';
+import { onDirty, onEmbargoTrade, onStain, onParcel, onPortDeal } from './honours.js';
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
 import { onMission, loseMission, mafiaFriend, untouchable, MAFIA } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
-import { taintDays, concealSteps, gangPayK } from './perks.js';
+import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
 // Jours d'immobilisation quand la douane trouve un colis discret (écrits tels quels avant de le prendre, règle n° 1).
 export const PARCEL_HOLD = [10, 25];
+// La vertu perdue quand la douane trouve un colis discret (lue aussi par un dirigeant avant d'en prendre un).
+export const SEIZURE_VIRTUE = 15;
 export const isEmbargoed = (port) => embargoOn(PORTS[port]?.flag); // embargo en vigueur aujourd'hui (levé : non, data/sanctions.js)
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
@@ -45,7 +47,7 @@ export function taintShip(state, ship, port, value) {
   shipLog(state, ship, `Commerce avec un pays sous embargo (${FLAGS[PORTS[port].flag].name})`);
 }
 // Durée d'un nouveau tampon pour ce navire (jours), et fin d'un tampon posé (heures de jeu).
-export const markDays = (state, ship) => taintDays(state, ship.owner, TAINT_DAYS);
+export const markDays = () => TAINT_DAYS; // (le méfait « Briseur d'embargo » ne l'écourte plus : choix du propriétaire 2026-12-20)
 export const taintEnd = (taint) => taint.t + (taint.days ?? TAINT_DAYS) * D;
 export function taintActive(state, ship) {
   return ship.taint && state.t < taintEnd(ship.taint) ? ship.taint : null;
@@ -69,6 +71,7 @@ export function sanctionRisk(state, ship, port, ord = null, departT = null) {
   const v = ord ?? (ship.voyage?.to === port ? ship.voyage.seaOrder : null);
   return { odds: orderK(state, 'sanction', v) * k, fine: sanctionFine(companyOf(state, ship), t), taint: t };
 }
+export const SANCTION_VIRTUE = 8; // vertu perdue quand l'amende tombe
 // Avant de commercer : le risque d'amende qu'on prendrait (montant pour la valeur ajoutée au marquage).
 export function sanctionPreview(state, ship, value) {
   return { odds: orderK(state, 'sanction') * equipMod(ship, 'sanction'), fine: sanctionFine(companyOf(state, ship), { value: markedValue(state, ship) + value }) };
@@ -81,7 +84,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
   if (company.ai) company.ai.noEmbargoUntil = state.t + 365 * D; // l'ordinateur retient la leçon un an
-  changeVirtue(company, -8, 'douanes et amendes');
+  changeVirtue(company, -SANCTION_VIRTUE, 'douanes et amendes');
   ship.taint = null;
   const from = FLAGS[PORTS[risk.taint.port].flag].name;
   // Le port plutôt que le pays : un nom de pays demande son article (« la Pologne », « les Pays-Bas »).
@@ -236,7 +239,7 @@ export const seizureFine = (pay) => Math.max(500000, pay * 3);
 // L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par
 // Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse `expect` (sim/ai.js).
 export const FINE_SHARE = { show: 0.1, sink: 0.25, expect: 0.03 };
-// Le couteau dans le bureau (méfait, sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
+// Menace mondiale (méfait « couteau », sim/perks.js) : ce que les gangs paient à cette compagnie pour un colis ou une
 // affaire noire annoncés à `pay`. Fixé à l'offre ou à l'embarquement.
 export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, cid)) / 10000) * 10000;
 
@@ -324,11 +327,12 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     const days = rng.int(...PARCEL_HOLD);
     const corrupt = corruption(PORTS[port].flag);
     if (company.human && corrupt > 0.15) {
-      // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier.
-      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, bribe: Math.round(fine * 0.35 / 10000) * 10000, chance: corrupt };
+      // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier. Il a jusqu'à la fin de l'immobilisation
+      // annoncée (`until`) : sans réponse, la douane prend l'amende et le navire repart (caseDue).
+      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, bribe: Math.round(fine * 0.35 / 10000) * 10000, chance: corrupt, t: state.t, until: state.t + days * D };
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
-      ship.busyUntil = state.t + 60 * D; // en attente de votre décision
+      ship.busyUntil = c.until;
       onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id });
       return { caught: true, pending: c };
     }
@@ -340,6 +344,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     book(state, company, cb.pay, 'discret', ship);
     shipLog(state, ship, `Colis discret livré à ${portName(port)}`);
     onParcel(state, company);
+    onPortDeal(state, company, cb.from, ship); onPortDeal(state, company, port, ship); // « Toutes les escales » : colis pris et remis
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
@@ -352,7 +357,7 @@ function applySeizure(state, ship, company, port, fine, days, onNote) {
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
-  changeVirtue(company, -15, 'douanes et amendes');
+  changeVirtue(company, -SEIZURE_VIRTUE, 'douanes et amendes');
   ship.busyWhat = 'saisie';
   ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
   const text = `La douane de ${portName(port)} saisit un colis de contrebande à bord du ${ship.name} (${company.name}) : amende de ${money(fine)}, navire immobilisé ${days} jours.`;
@@ -368,6 +373,7 @@ export function resolveCase(state, rng, caseId, choice) {
   const company = state.companies[c.company];
   if (!ship) return { ok: true };
   ship.busyUntil = state.t;
+  const waited = (state.t - (c.t ?? state.t)) / D; // jours déjà passés à quai à attendre la réponse : ils comptent
   if (choice === 'soudoyer') {
     book(state, company, -c.bribe, 'discret', ship);
     if (rng.chance(c.chance)) {
@@ -376,11 +382,19 @@ export function resolveCase(state, rng, caseId, choice) {
       shipLog(state, ship, `Arrangement avec la douane de ${portName(c.port)}`);
       return { ok: true, bribed: true, cost: c.bribe };
     }
-    applySeizure(state, ship, company, c.port, Math.round(c.fine * 1.5), Math.round(c.days * 1.5), null);
+    applySeizure(state, ship, company, c.port, Math.round(c.fine * 1.5), Math.max(0, Math.round(c.days * 1.5 - waited)), null);
     changeVirtue(company, -5, 'douanes et amendes');
     return { ok: true, bribed: false, cost: c.bribe + Math.round(c.fine * 1.5) };
   }
-  applySeizure(state, ship, company, c.port, c.fine, c.days, null);
+  applySeizure(state, ship, company, c.port, c.fine, Math.max(0, Math.round(c.days - waited)), null);
   return { ok: true, paid: c.fine };
+}
+// L'immobilisation est finie et personne n'a répondu à la douane : l'amende est prise, l'affaire close. Rend l'affaire réglée.
+export function caseDue(state, rng, ship, onNote) {
+  const c = (state.cases || []).find((x) => x.shipId === ship.id);
+  if (!c) return null;
+  resolveCase(state, rng, c.id, 'payer');
+  onNote?.(`Sans réponse de votre part, la douane de ${portName(c.port)} a pris l'amende de ${money(c.fine)} et laisse repartir le ${ship.name}.`);
+  return c;
 }
 export { customsLevel, corruption, formatDate };

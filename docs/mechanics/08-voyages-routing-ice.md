@@ -43,7 +43,7 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
   Three Arctic corridors are open on the grid; the rest is pack ice.
 - `DISTANCES[from][to]` = nm or `[nm, canals]`; `DISTANCES_CLOSED["nsr,panama"…]` holds only the
   pairs that change when those passages are closed.
-- `ctx.closedCanals(state, draft, ship)`: Suez/Panama closed by event (`state.canals`), Panama
+- `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama
   draft limit during drought, NSR unless `nsrUsable` (open now and safe for `ICE.nsrHorizon` 20 days)
   and draft ≤ 14. The NSR is only routed when safe (never a gamble).
 - After changing port coordinates or the map: `npm run build:world` / `build:distances`.
@@ -81,9 +81,12 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
-2. Port fee; automatic refuel for 2029+ ships (`autoFuel`, full tank); the trip record closes (a laden trip to or
-   from a seasonal port counts for "Le brise-glace"); first visit to a port → trust +0.5 × (1 − trust/110) (and
-   "Toutes les escales" record progress).
+2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
+   the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
+   from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
+   in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
+   handed over); the first deal in a port gives trust +0.5 × (1 − trust/110), 5 days of crew experience (`PORT_XP`, [07](07-ships-crew-equipment.md)) and "Toutes les escales" progress
+   (owner's pick 2026-12-20).
 3. Seasonal port already frozen → escort in, ship `iced`.
 4. `checkSanctions` (taint in enforcing port), `contrabandOnArrival` (customs, parcel delivery),
    `darkOnArrival` (gang grudge, dark cargo, dark-job offer).
@@ -111,9 +114,12 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   review).
 - `iceRisk(state, id, tArr, ship)` = probability the place is frozen at arrival, from the known
   window — shown before departure.
-- Escort fee (`escortFee(ship, state)`; 0 for the holder of the record « Le brise-glace », read when it is paid and
-  written « 0 $ (record « Le brise-glace ») » by `escortText`, [15](15-victories-honours.md)) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter a frozen port, to leave
-  one, or when the NSR refreezes before the ship crosses.
+- Escort fee (`escortFee(ship)`, written by `escortText`) `(60 000 + 2.5 × dwt) × (ice class ? 0.4 : 1)`, paid to enter
+  a frozen port, to leave one, or when the NSR refreezes before the ship crosses.
+- « Maître du Nord » (record « Le brise-glace », owner's pick 2026-12-20; free escorts before): the holder's ice-class
+  ships use the NSR all year as if it had no ice (`polarFree` in `iceOpen('nsr')` and `nsrUsable`). A voyage that
+  leaves with it keeps it to the end (`voyage.polar`, read in `sailHour`), even if the record changes hands on the way
+  (rule 1). Frozen ports still need their escort ([15](15-victories-honours.md)).
 - Contracts: no offers from a seasonal port unless ice-free for 4 days; destination seasonal only if
   deliverable before the freeze, or (end of season) reserved to ice-class ships at ×1.3 pay. On
   freeze, open offers from/to that port are removed.
@@ -153,11 +159,23 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   nearest yard within his limits, or calls.
 - **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
   polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
-  (`TRADE_CHOICES`), repair threshold. `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
+  (`TRADE_CHOICES`), repair threshold, « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 days at
+  sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
+  default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
-  under 52 % with no yard here; when nothing fits, waits a day if this port has work, then repositions to the port
-  with the most fitting contracts per distance (never back where it came from); calls after `callDays` 5.
+  and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
+  (`noJobs`, [10](10-world-events.md)): its risk is the player's to accept. Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
+  under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
+  profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
+  contract within the search range. « Within range » (`around`): every port the ship reaches empty in `search` days
+  inside the limits (empty leg through `routeOk` too, never back where it came from), weighed by profit per day with
+  the empty trip counted in cost and days; a contract counts only if still listed on arrival (`expires`) and deliverable
+  in time from there. Around him he looks at contracts only, plus buying the favoured good cash where it is sold (the
+  `goods` filter of `jobOptions` keeps that search light). He sails there at service speed and logs « Le capitaine part
+  à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing: he
+  rechecks every `recheckH` and calls after `callDays` 5 (« rien ne paie ici ni à moins de N jours de mer à vide »;
+  search 0 = he never sails empty to look). Limits that leave the ship nothing to carry (a tanker with oil refused:
+  `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
   embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
   strict port makes it call (`newRisk`). The captain never takes a risk outside the limits, and skips enforcing ports
@@ -182,7 +200,10 @@ above say how the code does it). Keep them up to date with the code like the res
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
   line ↻ needs a crew confirmé or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
   costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
-  with no estimation error, within the player's limits. Taking
+  with no estimation error, within the player's limits. When nothing pays here he looks for work within the range the
+  player sets, and a favoured good comes before any other job as soon as it pays (owner, 2026-12-21: « the problem
+  about the captain is him not being self sufficient enough »; the Salon naval stays with the player, never a captain
+  option). Taking
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait.

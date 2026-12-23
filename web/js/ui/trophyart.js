@@ -41,6 +41,45 @@ function prow(cx, top, w, h) {
     <path d="M${f(cx - w * 1.1)} ${f(keel - h * 0.02)} q${f(w * 0.3)} ${f(-h * 0.32)} ${f(w * 0.85)} ${f(-h * 0.18)} q${f(-w * 0.1)} ${f(h * 0.2)} ${f(w * 0.25)} ${f(h * 0.2)} q${f(w * 0.35)} 0 ${f(w * 0.25)} ${f(-h * 0.2)} q${f(w * 0.55)} ${f(-h * 0.14)} ${f(w * 0.85)} ${f(h * 0.18)} z" fill="#ffffff"/>
     <path d="M${f(cx - w * 0.9)} ${f(keel - h * 0.12)} l${f(-w * 0.2)} ${f(-h * 0.12)} M${f(cx + w * 0.9)} ${f(keel - h * 0.12)} l${f(w * 0.2)} ${f(-h * 0.12)}" stroke="#ffffff" stroke-width="${f(w * 0.06)}" stroke-linecap="round"/>`;
 }
+// Les huit marchandises d'avenir en miniature (boîte 64 × 64), d'après leurs cases du marché (tools/icons/more.mjs) mais
+// sans ombres : le joueur les reconnaît dans la cloche de « Tout l'avenir à bord ».
+const INK = '#1c2a33';
+const ink = (w = 3) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`;
+const crystal = (d, mid) => `<path d="${d}" fill="#b9dcec" ${ink()}/><path d="${mid}" fill="none" stroke="#6f9fbe" stroke-width="1.6"/>`;
+const blade = (a) => `<g transform="rotate(${a} 32 24)"><path d="M32 24Q36 20 35 6Q34 -1 32 -2Q30 -1 29.5 6Q29 18 32 24Z" fill="#f4efe2" ${ink(2.6)}/><path d="M30.2 1Q32 -3 33.8 1L34 4H30Z" fill="#c4362c"/></g>`;
+const cell = (x) => `<rect x="${x + 3.5}" y="8" width="7" height="6" rx="1.5" fill="#8f9aa0" ${ink()}/><rect x="${x}" y="12" width="14" height="38" rx="3" fill="#2b4d6e" ${ink()}/>
+  <path d="M${x + 1.5} 41H${x + 12.5}" stroke="#5df08a" stroke-width="4"/><path d="M${x + 1.5} 34.5H${x + 12.5}" stroke="#5df08a" stroke-width="3"/>
+  <path d="M${x + 7} 18.5V25.5M${x + 3.5} 22H${x + 10.5}" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>`;
+const FUTURE_MINI = {
+  sable_silice: `<g transform="rotate(-24 21 42)">${crystal('M21 16L26.5 25V42H15.5V25Z', 'M21 16V42M15.5 25H26.5')}</g>
+    <g transform="rotate(14 38 40)">${crystal('M38 2L46 14V40H30V14Z', 'M38 2V40M30 14H46')}</g>
+    <path d="M3 58Q6 43 17 37Q25 33 32 37Q41 32 50 38Q60 45 61 58Z" fill="#e6d3a3" ${ink()}/>`,
+  data_center: `<rect x="4" y="16" width="56" height="34" rx="2" fill="#1f8a88" ${ink()}/><path d="M11 20V46M17 20V46M23 20V46M29 20V46" stroke="#1a6365" stroke-width="2"/>
+    <rect x="34" y="20" width="22" height="26" rx="1.5" fill="#2e383f" ${ink()}/>
+    ${[0, 1, 2, 3].map((i) => `<circle cx="39.5" cy="${27.3 + i * 5.6}" r="1.6" fill="${i % 2 ? '#7fd6ff' : '#5df08a'}"/><circle cx="44" cy="${27.3 + i * 5.6}" r="1.6" fill="#5df08a"/>`).join('')}`,
+  verre_metal: `<path d="M14 12L40 6V48L14 54Z" fill="#8fa2c6" ${ink()}/><path d="M26 16L52 10V52L26 58Z" fill="#a9bad8" ${ink()}/>
+    <path d="M30 34L46 22M28 42L42 32" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/><rect x="8" y="54" width="50" height="6" rx="1.5" fill="#a6582a" ${ink()}/>`,
+  pales: `<path d="M29.5 26H34.5L36.5 61H27.5Z" fill="#f4efe2" ${ink()}/><rect x="20" y="58" width="24" height="4" rx="1.5" fill="#8f9aa0" ${ink()}/>
+    ${blade(0)}${blade(120)}${blade(240)}<circle cx="32" cy="24" r="4.6" fill="#8f9aa0" ${ink()}/>`,
+  hydrogene: `<rect x="25" y="3" width="14" height="8" rx="2" fill="#8f9aa0" ${ink()}/>
+    <path d="M16 22Q16 11 32 11Q48 11 48 22V54Q48 59 43 59H21Q16 59 16 54Z" fill="#f4efe2"/><rect x="16" y="26" width="32" height="18" fill="#3b78b8"/>
+    <path d="M16 22Q16 11 32 11Q48 11 48 22V54Q48 59 43 59H21Q16 59 16 54Z" fill="none" ${ink()}/>
+    <path d="M24 30V40M32 30V40M24 35H32M35.5 34.5Q35.5 32 38 32Q40.5 32 40.5 34.5Q40.5 36.5 35.5 40.5H41" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  methanol: `<path d="M14 10Q14 6 18 6H46Q50 6 50 10V54Q50 58 46 58H18Q14 58 14 54Z" fill="#3f9150" ${ink()}/><path d="M14 18H50M14 46H50" stroke="${INK}" stroke-width="3"/>
+    <rect x="20" y="3" width="9" height="5" rx="1.5" fill="#8f9aa0" ${ink()}/>
+    <path d="M22 42Q19 29 30 24Q36 21.5 43 21Q43.5 28 40.5 34Q35 43 22 42Z" fill="#ffffff" ${ink()}/><path d="M22.5 41.5Q30 33 39.5 25" fill="none" stroke="#2f6840" stroke-width="2" stroke-linecap="round"/>`,
+  vaccins: `<rect x="21" y="4" width="22" height="9" rx="2.5" fill="#c4362c" ${ink()}/><rect x="24" y="12" width="16" height="5" fill="#8f9aa0" ${ink()}/>
+    <path d="M18 22Q18 17 24 17H40Q46 17 46 22V54Q46 59 41 59H23Q18 59 18 54Z" fill="#dfe9ee"/><path d="M18 44H46V54Q46 59 41 59H23Q18 59 18 54Z" fill="#d8507a"/>
+    <rect x="18" y="27" width="28" height="14" fill="#f4efe2"/><path d="M32 29.5V38.5M27.5 34H36.5" stroke="#c4362c" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M18 22Q18 17 24 17H40Q46 17 46 22V54Q46 59 41 59H23Q18 59 18 54Z" fill="none" ${ink()}/>
+    <path d="M54 40V54M48 47H60M49.8 42.8L58.2 51.2M58.2 42.8L49.8 51.2" stroke="#3b78b8" stroke-width="2.4" stroke-linecap="round"/>`,
+  batteries: `${cell(9)}${cell(25)}${cell(41)}<rect x="4" y="50" width="56" height="7" rx="1.5" fill="#a6582a" ${ink()}/>`,
+};
+// Une miniature centrée en (x, y), côté sz.
+const futureMini = (id, x, y, sz) => `<g transform="translate(${f(x - sz / 2)} ${f(y - sz / 2)}) scale(${f(sz / 64)})">${FUTURE_MINI[id]}</g>`;
+// Rangées de la cloche, de bas en haut : trois, trois, deux marchandises (dans l'ordre de leur arrivée).
+const DOME_ROWS = [['sable_silice', 'data_center', 'verre_metal'], ['pales', 'hydrogene', 'methanol'], ['vaccins', 'batteries']];
+
 export const TROPHY_ART = {
   // L'Armada : un médaillon en explosion de vitesse, cinq proues qui en jaillissent.
   armada: (u) => `${plinth(u)}
@@ -57,10 +96,12 @@ export const TROPHY_ART = {
     <circle cx="24" cy="23" r="17.2" fill="none" stroke="#fff4b8" stroke-width=".8" opacity=".7"/>
     <path d="M9 13 a17 17 0 0 1 12 -8" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/>`,
   // L'ami des villes : la clé de la ville, sa couronne murale ciselée dans l'anneau, un ruban bleu canard noué au cou,
-  // dressée sur une coupelle de laiton.
+  // penchée dans une coupelle de laiton : on voit son panneton de profil (choix du propriétaire 2026-12-20, « tilt the key
+  // so we can see more easily it's a key »).
   villes: (u) => `${plinth(u)}
     <rect x="21.6" y="43" width="4.8" height="6.4" fill="${GV(u)}"/><ellipse cx="24" cy="49" rx="5.4" ry="1.4" fill="${G(u)}"/>
     <path d="M17.4 41.2 q6.6 3.6 13.2 0 l-1 2.4 q-5.6 2.4 -11.2 0 z" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/>
+    <g transform="translate(1.6 0) rotate(-28 24 36)">
     <rect x="22.6" y="19" width="2.8" height="22.6" rx=".6" fill="${GV(u)}"/><rect x="23.1" y="19" width=".8" height="22" fill="#fff4b8" opacity=".7"/>
     <path d="M25.4 32.4 h5.6 v2 h-1.6 v1.6 h1.6 v2.2 h-2.4 v1.6 h2.4 v1.8 h-5.6 z" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/>
     <rect x="21.2" y="29.6" width="5.6" height="1.8" rx=".6" fill="${G(u)}" stroke="#7d5410" stroke-width=".3"/>
@@ -76,7 +117,8 @@ export const TROPHY_ART = {
     <path d="M24 22 q5 -4.6 7.4 -2.4 q1.2 2 -1.4 3.2 q-3 1 -6 -.8 z" fill="#1f7f86" stroke="#0f4f54" stroke-width=".4"/>
     <path d="M23.4 22.4 l-3.4 6.2 l1.6 -.7 l.6 1.5 l2.2 -6.6 z M24.6 22.4 l3.2 5.8 l-1.7 -.5 l-.5 1.5 l-2 -6.4 z" fill="#1f7f86" stroke="#0f4f54" stroke-width=".35"/>
     <path d="M18.2 20.6 q2 -.8 4.6 .8" stroke="#7fd0d4" stroke-width=".6" fill="none" opacity=".7"/>
-    <rect x="22.8" y="20.8" width="2.4" height="2.4" rx=".7" fill="#16666c" stroke="#0f4f54" stroke-width=".35"/>`,
+    <rect x="22.8" y="20.8" width="2.4" height="2.4" rx=".7" fill="#16666c" stroke="#0f4f54" stroke-width=".35"/>
+    </g>`,
   // Le coup de l'année : un connaissement en or roulé, scellé de cire, sur une pile de pièces.
   coup: (u) => `${plinth(u)}
     ${[0, 1, 2, 3].map((k) => { const y = 46.6 - k * 2.3, x = 24 + [0.3, -0.6, 0.7, -0.2][k]; return `<rect x="${f(x - 9)}" y="${f(y)}" width="18" height="2.2" fill="#b07c18"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${f(x - 8.4 + i * 2)}" y="${f(y + 0.3)}" width=".5" height="1.6" fill="#7d5410" opacity=".55"/>`).join('')}<ellipse cx="${f(x)}" cy="${f(y)}" rx="9" ry="2.2" fill="${G(u)}" stroke="#7d5410" stroke-width=".4"/><ellipse cx="${f(x)}" cy="${f(y)}" rx="6.4" ry="1.4" fill="none" stroke="#7d5410" stroke-width=".3" opacity=".6"/>`; }).join('')}
@@ -150,6 +192,18 @@ export const TROPHY_ART = {
     <circle cx="24" cy="23" r="13.4" fill="none" stroke="#5a3820" stroke-width="3.6"/><circle cx="24" cy="23" r="13.4" fill="none" stroke="#8a5a34" stroke-width="2.4"/>
     <circle cx="24" cy="23" r="15.2" fill="none" stroke="${G(u)}" stroke-width="1"/><circle cx="24" cy="23" r="11.6" fill="none" stroke="${G(u)}" stroke-width="1"/>
     <circle cx="24" cy="23" r="5" fill="${G(u)}"/><circle cx="24" cy="23" r="2.2" fill="#7d5410"/><circle cx="23" cy="22" r=".9" fill="#fff4b8"/>`,
+  // Tout l'avenir à bord : une cloche de verre cernée d'encre sur un socle d'or ; dedans, sur une étagère d'or à trois
+  // rayons, les huit marchandises d'avenir comme sur leurs cases (choix du propriétaire 2026-12-20, « C as now »).
+  avenir: (u) => `<defs><linearGradient id="${u}gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bfe9f5" stop-opacity=".7"/><stop offset=".22" stop-color="#dff7ff" stop-opacity=".2"/><stop offset=".78" stop-color="#dff7ff" stop-opacity=".12"/><stop offset="1" stop-color="#9fd3e6" stop-opacity=".6"/></linearGradient></defs>${plinth(u)}
+    <rect x="7.6" y="45.4" width="32.8" height="2.4" fill="${GV(u)}"/><ellipse cx="24" cy="47.8" rx="16.4" ry="2" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".45"/><ellipse cx="24" cy="45.4" rx="16.4" ry="2" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".45"/>
+    <path d="M23.2 18 V45" stroke="${GV(u)}" stroke-width="1.4"/>
+    ${[37.6, 29.4, 21.2].map((y, r) => `<rect x="${r === 2 ? 15.4 : 11.4}" y="${y}" width="${r === 2 ? 16.4 : 24.4}" height="1.1" rx=".4" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".3"/>`).join('')}
+    ${DOME_ROWS.map((ids, r) => ids.map((id, i) => futureMini(id, (ids.length === 2 ? 19.6 + i * 7.6 : 15.8 + i * 7.8), [41.6, 33.4, 25.2][r], 7.6)).join('')).join('')}
+    <path d="M8.2 45.2 V24 Q8.2 8.4 24 8 Q39.8 8.4 39.8 24 V45.2" fill="url(#${u}gl)" stroke="${INK}" stroke-width=".95"/>
+    <path d="M9.4 44.6 V24 Q9.6 10 24 9.2" stroke="#ffffff" stroke-width=".5" fill="none" opacity=".9"/>
+    <path d="M11.2 41 V25 Q11.4 14.4 18.6 11.4" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>
+    <path d="M36.8 30 V37" stroke="#ffffff" stroke-width=".8" opacity=".6" stroke-linecap="round"/>
+    <circle cx="24" cy="6" r="2.1" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".45"/><rect x="23.1" y="7.2" width="1.8" height="1.4" fill="${GV(u)}" stroke="#5c3e0c" stroke-width=".3"/>`,
 };
 
 // ---------- Méfaits : preuves sinistres ----------
@@ -249,6 +303,25 @@ export const DEED_ART = {
     <path d="${Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 1.05 : 2.5; return `${k ? 'L' : 'M'}${f(12 + Math.cos(a) * r)} ${f(9.6 + Math.sin(a) * r)}`; }).join(' ')} Z" fill="#f3d266" stroke="#9a6e14" stroke-width=".3"/>
     ${[14.2, 16.2, 18.2, 20.2].map((y) => `<rect x="7.4" y="${y}" width="9.2" height="1.15" fill="#e9c75a"/><rect x="7.4" y="${y}" width="9.2" height=".35" fill="#fff4b8" opacity=".7"/>`).join('')}
     <path d="M8.6 6 v15.6" stroke="#3a4f86" stroke-width=".5" opacity=".6"/></g>`,
+  // Grand pavois : un navire en grand pavois, la ligne de pavillons de la proue aux mâts puis à la poupe. Navire gravé,
+  // pavillons en couleur ; les mâts dépassent de la ligne (fermé, le gréement se lit comme une porte de château).
+  pavois: () => {
+    const D = '#4a3208';
+    const ligne = [[2.4, 15], [8.1, 4.8], [14.1, 4.8], [21.6, 15]];
+    const couleurs = ['#c4362c', '#f2c230', '#2b5e9e', '#fbf3dc'];
+    let fanions = '', k = 0;
+    ligne.slice(0, -1).forEach(([x0, y0], a) => {
+      const [x1, y1] = ligne[a + 1], n = a === 1 ? 2 : 3;
+      for (let i = 1; i <= n; i++) {
+        const t = (i - 0.5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+        fanions += `<path d="M${f(x - 1.25)} ${f(y + 0.1)}L${f(x + 1.25)} ${f(y + 0.1)}L${f(x)} ${f(y + 3)}Z" fill="${couleurs[k++ % 4]}" stroke="${D}" stroke-width=".3"/>`;
+      }
+    });
+    return emboss(`<path d="M2.2 15.2H21.8L20 19.2H4.4Z" fill="${D}"/><rect x="15.4" y="11.6" width="4.4" height="3.6" fill="${D}"/>
+      <rect x="7.6" y="2.4" width="1" height="12.8" fill="${D}"/><rect x="13.6" y="2.4" width="1" height="12.8" fill="${D}"/>
+      <path d="M3 21.2Q5 20.2 7 21.2T11 21.2T15 21.2T19 21.2T21 21" stroke="${D}" stroke-width=".7" fill="none"/>`)
+      + `<path d="M${ligne.map((p) => p.join(' ')).join('L')}" stroke="${D}" stroke-width=".55" fill="none"/>${fanions}`;
+  },
 };
 // Contenu du disque d'une médaille : le dessin s'il existe, sinon l'émoji du haut fait.
 export const deedIcon = (id, emoji) => (Object.prototype.hasOwnProperty.call(DEED_ART, id) ? `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${DEED_ART[id]()}</svg>` : emoji);
