@@ -335,7 +335,9 @@ its accents and cedilla rather than vanish.
 
 At sea, the other tabs of the ship sheet show the voyage itself (owner's pick 2026-12-22, `ui/livingsea.js`): the coast left
 behind, the capes passed, the coast ahead, the real weather on the ship and the real ships close by; see `living.js` in
-[01](01-architecture.md).
+[01](01-architecture.md). In port, the same tabs show the same ship at the quay of the port it is in (owner's pick 2026-12-22,
+« Same ship, at its quay »): same size, same pixels, same place in the frame, so it does not change when it arrives. With
+animations off or without a graphics card, both give way to the fixed side view.
 
 **Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Chantier tab (and Désarmé) shows the ship from the
 bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries

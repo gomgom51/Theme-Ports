@@ -1170,7 +1170,7 @@ function buildShip(typeId, o) {
     // blanche des œuvres vives s'interrompt sous lui (choix : le nom reste à l'étrave, entier).
     let nameStart = L;
     const nameJob = [];
-    if (o.name && W >= (fine ? 200 : 150)) {
+    if (o.name && W >= (o.nameFrom ?? (fine ? 200 : 150))) {
       const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
@@ -1419,11 +1419,11 @@ export function renderShipCanvas(canvas, typeId, o) {
 
 // Calque du navire seul, fond transparent, pour les scènes (scenes.js) : len = longueur du
 // navire en pixels du dessin. Renvoie le canevas recadré et le bâti brut (repères en pixels
-// du tampon d'origine : x0, y0 = coin du recadrage).
+// du tampon d'origine : x0, y0 = coin du recadrage). nameFrom : largeur de dessin à partir de laquelle le nom est peint, s'il tient.
 const layers = new Map();
 export function shipLayer(typeId, o) {
   const st = o.style || shipStyle();
-  const key = `${st}|${typeId}|${o.len}|${o.laden ? 1 : 0}|${o.wear || 0}|${o.dmg || 0}|${o.color}|${o.logo || ''}|${o.name || ''}|${o.seed ?? ''}`;
+  const key = `${st}|${typeId}|${o.len}|${o.laden ? 1 : 0}|${o.wear || 0}|${o.dmg || 0}|${o.color}|${o.logo || ''}|${o.name || ''}|${o.seed ?? ''}|${o.nameFrom ?? ''}`;
   let lay = layers.get(key);
   if (lay) { layers.delete(key); layers.set(key, lay); return lay; }
   const W = Math.ceil(o.len / 0.93) + 2;

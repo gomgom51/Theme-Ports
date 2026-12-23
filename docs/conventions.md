@@ -48,7 +48,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   ship in a picture is cut at its waterline and its reflection starts there (« the boat is litterally floating above the
   water »); against the light, everything is a dark shape and the colours are few; a picture never invents a risk: rain and
   lightning only in a real storm, ice and northern lights only when the ice is really there, welding sparks mean repairs, no
-  fog banks (fog = collision film); a company's colour stays readable at sunset; both ship styles work; the fixed picture
+  fog banks (fog = collision film); a company's colour stays readable at sunset; both ship styles work; a ship keeps the same
+  size and the same pixels from one picture of its sheet to the next (« not the same size and resolutions … making the boat look
+  weird when on the docks », owner 2026-12-22: `sheetShip` in `ui/livingsea.js`); the fixed picture
   comes back with ☰ → Animations off or without a graphics card.
 - Ship art (owner's pick): hand-pixel look, drawn procedurally from `SHIP_ART` (`ui/shipshapes.js`, proportions in metres, beam `B`). Detail
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a

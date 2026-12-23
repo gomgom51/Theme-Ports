@@ -20,17 +20,32 @@ const SPAN = { min: 80, max: 320, share: 0.12 }; // milles avant (et après) une
 const NEAR = 160; // milles : un autre navire de la partie se voit à l'horizon
 
 // Le dessin d'un navire de la partie (fenêtres comprises) à `len` pixels ; sans nom quand il est loin.
-export function gameShip(state, ship, len, far = false) {
+export function gameShip(state, ship, len, far = false, nameFrom) {
   const c = state.companies[ship.owner], age = (state.t - ship.builtT) / (24 * 365);
   return shipOf(artKey(ship.type, ship.gen, ship.opts), {
-    style: shipStyle(), len: Math.max(12, Math.round(len)), laden: hasCargo(ship), color: c.color, logo: c.logo, name: far ? '' : ship.name, seed: ship.id + ship.name,
+    style: shipStyle(), len: Math.max(12, Math.round(len)), laden: hasCargo(ship), color: c.color, logo: c.logo, name: far ? '' : ship.name, nameFrom, seed: ship.id + ship.name,
     wear: Math.round(wearOf(ship.type, ship.condition, age) * 10) / 10, dmg: Math.round((100 - ship.condition) / 10) / 10,
   });
 }
 export const metres = (ship) => SHIP_ART[ship.type]?.L || 150;
+// Le même, réduit si ses grues ou ses mâts dépassent `room` pixels de haut (le colis lourds sortait du cadre). Il garde son
+// nom en style fin ; en gros pixels, la mer couvrirait le bas des lettres.
+export function fittedShip(state, ship, len, room) {
+  const s = gameShip(state, ship, len);
+  return s.h > room ? gameShip(state, ship, (len * room) / s.h, false, shipStyle() === 'chunky' ? undefined : 120) : s;
+}
+
+// L'image en tête de la fiche d'un navire, en mer (ici) ou à son quai (livingharbour.js) : même finesse, même taille, même
+// ligne d'eau, pour qu'il ne change pas d'allure en arrivant au port (choix du propriétaire, 2026-12-22).
+export const sheetWant = () => (shipStyle() === 'chunky' ? 230 : 380); // largeur du dessin, en pixels
+export const sheetLine = (H) => lerp(Math.round(H * 0.56) + 1, H + 6, (HULL / 7) ** 1.35);
+export function sheetShip(state, ship, W, H) {
+  const least = Math.min(shipStyle() === 'chunky' ? 141 : 190, W * 0.66); // assez long pour porter son nom
+  return fittedShip(state, ship, Math.max(least, W * (0.44 + (metres(ship) / 400) * 0.36)), Math.floor(sheetLine(H)) - 1);
+}
 
 export class SeaScene {
-  want = () => (shipStyle() === 'chunky' ? 230 : 380); // largeur du dessin, en pixels
+  want = sheetWant;
   constructor(app, ship) { Object.assign(this, { app, ship, coasts: new Map(), seen: null, near: [], nearAt: -9, was: {} }); }
 
   // Les côtes du voyage, dans l'ordre : { nm : où la route passe au plus près, paint }.
@@ -116,9 +131,9 @@ export class SeaScene {
   }
   // Le navire monte et penche avec la houle ; la mer passe devant sa coque.
   hull(st, d, HZ, k, lit) {
-    const { W, H, t, env } = st, { ship } = this, s = gameShip(this.app.state, ship, Math.max(Math.min(shipStyle() === 'chunky' ? 141 : 190, W * 0.66), W * (0.44 + (metres(ship) / 400) * 0.36))); // assez long pour porter son nom
+    const { W, H, t, env } = st, { ship } = this, s = sheetShip(this.app.state, ship, W, H);
     const wave = (x) => { const f = HULL, X = x + Math.round(st.cam); return (Math.sin(X * (0.034 - f * 0.0022) + t * (1.15 + f * 0.06) + f * 2.1) * 0.62 + Math.sin(X * (0.071 - f * 0.004) - t * (0.8 + f * 0.05) + f * 4.7) * 0.28 + Math.sin(X * 0.013 + t * 0.5 + f) * 0.35) * env.swell * (0.12 + (f / 7) * 0.95); };
-    const yb = lerp(HZ + 1, H + 6, (HULL / 7) ** 1.35), sx = Math.round(W * 0.5 - s.w * 0.5), rise = (wave(sx + s.w * 0.2) + wave(sx + s.w * 0.5) + wave(sx + s.w * 0.8)) / 3;
+    const yb = sheetLine(H), sx = Math.round(W * 0.5 - s.w * 0.5), rise = (wave(sx + s.w * 0.2) + wave(sx + s.w * 0.5) + wave(sx + s.w * 0.8)) / 3;
     const steep = 0.14 * Math.min(1, 150 / s.w), tilt = Math.max(-steep, Math.min(steep, ((wave(sx + s.w * 0.85) - wave(sx + s.w * 0.15)) / (s.w * 0.7)) * 0.8)), y0 = Math.round(yb + rise * 0.8 + 1 + Math.min(3, env.swell * 0.3) - s.h), lean = (x) => Math.round((x - s.w / 2) * tilt);
     this.sx = sx; this.y0 = y0;
     let from = 0, cur = null; // penché par tranches entières : les pixels restent carrés
