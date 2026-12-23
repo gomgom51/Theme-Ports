@@ -76,11 +76,6 @@ function hall(d, x, y, w, h, c, roof) {
   for (let a = 0; a < w - 3; a += 14) for (let r = 0; r < 5; r++) F(d, x + a + r * 2, y - h - r, Math.min(14, w - a) - r * 2, 1, r === 4 ? shade(roof, 0.3) : roof);
   for (let a = 5; a < w - 6; a += 10) F(d, x + a, y - h + 4, 6, 3, '#6d8494', 1, '#ffd58a');
 }
-function propeller(d, x, y, r) { // une hélice de rechange, debout sur son ber
-  F(d, x - r * 0.8, y - 2, r * 1.7, 2, '#6b4a2f');
-  for (let a = 0; a < 5; a++) { const an = a * 1.2566 + 0.3; for (let q = 2; q < r; q++) for (let s = -2; s <= 2; s++) if (Math.abs(s) < 2.4 * Math.sin((q / r) * 3) + 0.6) F(d, x + Math.cos(an + s * 0.09) * q, y - 1 - r + Math.sin(an + s * 0.09) * q, 1, 1, s < 0 ? '#e6b84a' : '#a9782a'); }
-  F(d, x - 1, y - 2 - r, 3, 3, '#f0d080');
-}
 // Grue à flèche relevée, sur le terre-plein : le mât en treillis, la cabine, la flèche vers la gauche.
 function jibCrane(d, x, y, h, c) {
   const D = shade(c, -0.35), H = shade(c, 0.28), top = y - h;
@@ -127,11 +122,10 @@ export class DockScene extends HarbourScene {
     const at = EDGE + Math.round(W * 0.6), brick = look.shed[0];
     hall(d, at, yb, u(70), u(27), brick, look.shed[1]);
     F(d, at + u(12), yb - u(17), u(16), u(17), shade(brick, -0.55)); F(d, at + u(38), yb - u(17), u(16), u(17), '#3f5f63'); for (let a = 1; a < u(17); a += 3) F(d, at + u(38), yb - u(17) + a, u(16), 1, '#345154');
-    // Entre les deux : tôles, tuyaux, une hélice de rechange, des bouteilles de gaz.
+    // Entre les deux : tôles et tuyaux (rien de rayonnant : derrière le navire, on y verrait une gerbe d'étincelles).
     const mid = X + u(104) + 6;
     for (let i = 0; i < 5; i++) F(d, mid + i, yb - 2 - i * 2, u(28) - i * 2, 2, i % 2 ? '#74808a' : '#8a969e');
     if (z > 0.8) for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) { F(d, mid + 36 + r * 2 + i * 5, yb - 4 - r * 4, 4, 4, '#9c5a3a'); F(d, mid + 37 + r * 2 + i * 5, yb - 3 - r * 4, 2, 2, '#2a2320'); }
-    propeller(d, at - u(22), yb, u(11));
     // À droite, le terre-plein : caisses de pièces, transformateur, la grue à flèche.
     const rx = at + u(70) + 5;
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3 - (i > 1 ? i - 1 : 0); j++) box(d, rx + i * 14, yb - 5 - j * 5, ['#3f7f86', '#c2953a', '#8b9096', '#9c3b38'][(i * 2 + j) % 4]);

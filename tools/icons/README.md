@@ -12,7 +12,8 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
   qui fait son métier sur un disque de ciel en bandes, sans contour encre. Les sept spécialités (🪖 🧹 🛠 🥷 🦺 💬 🧔),
   le capitaine (🧑) et les quatre niveaux d'équipage (👷 🔭 🧰 👴, groupes dessinés en repère local puis placés par
   `transform`). Faits pour la case de 44 px à gauche des cartes (`.crew-pic`), pas pour le texte courant.
-- `equipment.mjs` : les images des équipements de l'onglet Chantier (choix du propriétaire, 2026-12-13), hors police :
+- `equipment.mjs` : les petites images des équipements en tête de la fiche du navire (choix du propriétaire, 2026-12-13 ; les
+  cartes de l'onglet Chantier montrent depuis le 2026-12-23 les scènes peintes de `tools/yard-pictures/`), hors police :
   de petites scènes à bord en pixel fin (grille de 48, calque d'objet cerné d'encre), dans un cadre de laiton, comme les
   navires et les showrooms ; jamais de cadenas. `node tools/icons/equipment.mjs` écrit un SVG par équipement dans
   `web/img/equipement/` (`protection`, `gardes`, `atelier`, `economiseur`, `cachettes`, `brouilleur`, `double_coque`,

@@ -1413,7 +1413,7 @@ function yardTab(app, ship) {
   const card = (id) => {
     const E = EQUIPMENT[id], price = equipPrice(ship, id), why = installBlock(state, ship, id), w = gearWorth(state, ship, id);
     return h('div.card.lacking.gear-card', [
-      gearPic(id),
+      gearPic(id, company.color),
       h('div.card-main', [
         h('div.card-title', `${E.icon} ${E.name}`),
         reasonsEl([

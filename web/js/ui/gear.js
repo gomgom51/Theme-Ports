@@ -1,5 +1,5 @@
 // Onglet Chantier du navire (choix du propriétaire 2026-12-13) : ce que vaut chaque équipement sur ce navire (barres et
-// quelques mots, l'estimation au survol), son image dans son cadre de laiton (web/img/equipement/, dessinées par
+// quelques mots, l'estimation au survol), son image (gearPic ; en petit, gearMini : web/img/equipement/, dessinées par
 // tools/icons/equipment.mjs), et tout ce que le navire porte déjà : options de construction, progrès de sa génération,
 // équipement, spécialités de l'équipage qui touchent le navire lui-même.
 import { SHIP_TYPES } from '../data/ships.js';
@@ -11,13 +11,14 @@ import * as eco from '../sim/economy.js';
 import { equipPrice } from '../sim/equipment.js';
 import { stepsUpTo } from '../sim/tech.js';
 import { rank, crewMaxed, lookout, skillWear, skillSpeed, skillHandling, skillDefence, skillConceal, SKILLS, STOWAGE, FIGHTERS, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
-import { optionName, optionWhat } from './tech.js';
+import { optionName, optionWhat, yardPic } from './tech.js';
 import { h, pctOf, num1, numMax2 } from './dom.js';
 
-// L'image d'un équipement (les gardes armés en ont une aussi : la case de l'appareillage n'en montre pas).
+// L'image d'un équipement à installer : une petite scène peinte (ui/tech.js yardPic).
 const PIC = { citadelle: 'protection' };
-export const gearPic = (id) => h('img.gear-pic', { src: `img/equipement/${PIC[id] || id}.svg`, alt: '', width: 81, height: 81, draggable: 'false' });
-// En petit, sous les boutons de la fiche du navire (demande du propriétaire 2026-12-19) : ce que le navire porte.
+export const gearPic = (id, color) => yardPic(PIC[id] || id, color);
+// En petit, sous les boutons de la fiche du navire (demande du propriétaire 2026-12-19) : ce que le navire porte, dans son
+// cadre de laiton (les scènes peintes ne se lisent pas à cette taille).
 export const gearMini = (id) => h('img.gear-mini', { src: `img/equipement/${PIC[id] || id}.svg`, alt: '', width: 36, height: 36, draggable: 'false' });
 
 // Estimation de l'onglet : un navire au travail passe WORTH.seaDays jours en mer par an ; une journée d'arrêt lui coûte
