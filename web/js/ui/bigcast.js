@@ -111,3 +111,10 @@ export const topHat = (g, x, y, s) => { R(g, x - 4 * s, y - 24 * s, 9 * s, 1.4 *
 export const FOLK = [{ k: 3, coat: '#7a5a3a', hat: 'beanie', hatC: '#4c3a4c' }, { k: 1, coat: '#8a4a4a', hat: 'bare', scarf: '#d8a84c' }, { k: 4, coat: '#4a6a6a', hat: 'cap', hatC: '#5a4a3a' }, { k: 5, coat: '#6a5a7a', hat: 'bare' }, { k: 0, coat: '#5a6a4a', hat: 'beanie', hatC: '#8a5a3a' }, { k: 1, coat: '#8a6a4a', hat: 'bare', scarf: '#6a8aa0' }];
 export const MUM = { k: 4, coat: '#a06a5a', legs: '#4a3a44', hat: 'bare', hair: '#241814', skirt: true };
 export const KID = { k: 4, coat: '#d8b04c', legs: '#4a4a5a', hat: 'bare', hair: '#241814' };
+// Une tête de profil, tournée vers d (1 : la droite) ; kiss : les lèvres en avant, les yeux clos.
+export const profile = (g, x, y, s, d, S, kiss) => {
+  const P = (a, b, w, h, c) => R(g, Math.round(d > 0 ? x + a * s : x - (a + w) * s), Math.round(y + b * s), Math.round(w * s), Math.round(h * s), c), D = dark(S, 0.82);
+  P(-2.5, -23, 5, 6, S); P(-1.9, -24, 3.9, 1.1, S); P(-0.6, -23.8, 1.9, 0.6, '#fff0e0'); P(-2.5, -22.6, 1, 5.2, dark(S, 0.88)); P(-1.9, -17.5, 3.6, 0.5, D);
+  P(-1, -21.5, 1.3, 2.3, D); P(-0.6, -21, 0.6, 1.2, dark(S, 0.6)); P(2.4, -21.2, 0.8, 2, S); P(2.4, -19.5, 0.8, 0.3, D); P(0.5, -23, 2.2, 0.7, '#5a4034');
+  if (kiss) { P(0.7, -21, 1.6, 0.35, dark(S, 0.4)); P(1.2, -19.1, 0.35, 1.3, D); P(2.3, -19, 1, 1.5, '#b8604f'); P(3.1, -18.8, 0.6, 1.1, '#d88672'); } else { P(0.7, -22, 1.6, 1.8, '#ffffff'); P(1.5, -21.5, 0.8, 1, '#14161c'); P(1.1, -18.7, 1.4, 0.5, '#6a2a24'); }
+};

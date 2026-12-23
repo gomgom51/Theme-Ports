@@ -2,7 +2,7 @@
 // statuette (Iran), le serpent tatoué autour de votre ancre (Corée du Nord), le jaguar dans le soleil, à l'aube (Venezuela).
 import { R, hash } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, starry, lite, dark, human, SKINS, smooth, span, oval, bigFilm, frame } from './bigfilm.js';
-import { step, arm, eyes, shutEyes, beam, wet, fade, captain, cut, tilted, onto, pop, glints, COAT, MATES } from './bigcast.js';
+import { step, arm, eyes, shutEyes, beam, wet, fade, captain, cut, tilted, onto, pop, glints, COAT, MATES, profile } from './bigcast.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, goon, felt } from './bigmob.js';
 import { mark, stamp, bleed, EMBLEM } from './bigmarks.js';
 import { snowing, lampOf, landOf, parlour, chief, starBadge, FLOOR } from './bigabroad.js';
@@ -30,13 +30,6 @@ function court(g, t, f) { // la salle, tamisée ; le grand patron dans son faute
   const w = smooth(span(t, 0.7, 1.3)) * 0.42 + smooth(span(t, 2.3, 3)) * 0.58, x = 118 + w * 220, nod = smooth(span(t, 3.05, 3.4)) * 0.55, on = (t > 0.7 && t < 1.3) || (t > 2.3 && t < 3); bowed(g, x, 310, 5, nod, (q) => { captain(q, x, 310, 5, { arms: [0.2, 0.2], step: step(t, on, 8) }); eyes(q, x, 310, 5, 1, 0.4); });
   frame(g, 0.55);
 }
-// Une tête de profil, tournée vers d (1 : la droite) ; kiss : les lèvres en avant, les yeux clos.
-const profile = (g, x, y, s, d, S, kiss) => {
-  const P = (a, b, w, h, c) => R(g, Math.round(d > 0 ? x + a * s : x - (a + w) * s), Math.round(y + b * s), Math.round(w * s), Math.round(h * s), c), D = dark(S, 0.82);
-  P(-2.5, -23, 5, 6, S); P(-1.9, -24, 3.9, 1.1, S); P(-0.6, -23.8, 1.9, 0.6, '#fff0e0'); P(-2.5, -22.6, 1, 5.2, dark(S, 0.88)); P(-1.9, -17.5, 3.6, 0.5, D);
-  P(-1, -21.5, 1.3, 2.3, D); P(-0.6, -21, 0.6, 1.2, dark(S, 0.6)); P(2.4, -21.2, 0.8, 2, S); P(2.4, -19.5, 0.8, 0.3, D); P(0.5, -23, 2.2, 0.7, '#5a4034');
-  if (kiss) { P(0.7, -21, 1.6, 0.35, dark(S, 0.4)); P(1.2, -19.1, 0.35, 1.3, D); P(2.3, -19, 1, 1.5, '#b8604f'); P(3.1, -18.8, 0.6, 1.1, '#d88672'); } else { P(0.7, -22, 1.6, 1.8, '#ffffff'); P(1.5, -21.5, 0.8, 1, '#14161c'); P(1.1, -18.7, 1.4, 0.5, '#6a2a24'); }
-};
 const track = (d, K) => { const i = K.findIndex(([t]) => t > d); if (i < 0) return K.at(-1)[1]; if (!i) return K[0][1]; const [t0, v0] = K[i - 1], [t1, v1] = K[i]; return v0 + (v1 - v0) * smooth((d - t0) / (t1 - t0)); };
 function embrace(g, t, f) { // il vous relève, vous prend par les épaules ; un baiser sur une joue, il passe derrière vous, un baiser sur l'autre
   const d = t - RI.lift, S = skinOf(f), cx = 292, y = 462, s = 15, z = 16, up = smooth(span(d, 0.2, 0.9)); g.save(); g.scale(1.7, 1.7); g.translate(-150, -60); parlour(g, t, f); g.restore(); fade(g, 0.62, '#08060e'); shine(g, 300, 150, 320, 210, lampOf(f), 0.3);

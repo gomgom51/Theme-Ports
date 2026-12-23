@@ -2,7 +2,7 @@
 // cicatrice : toujours le même, il fait le lien avec le gang), puis le hangar où l'homme au feutre attend. Ici, le gang fait peur.
 import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror } from './bigfilm.js';
-import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched } from './bigcast.js';
+import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched, shutEyes } from './bigcast.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, parcel } from './bigmob.js';
 import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
@@ -89,27 +89,26 @@ export const paintBigContacts = bigFilm((g, t, o) => { // o.variant.flag : le pa
   if (z > 0) { g.save(); g.globalAlpha = 0.4 * z; R(g, 0, 0, GW, GH, '#020104'); g.restore(); } cut(g, t, ME.bar, ME.close); frame(g, 0.55 + z * 0.1);
 });
 
-// ---------- La proposition discrète : le réverbère clignote, et il est là. Un colis à passer, l'argent à l'arrivée ----------
-const OF = { stop: 1.6, off: 1.75, on: 2.5, turn: 2.85, zoom: 3.3, close: 4.1, flare: 4.7, box: 5.8, cash: 7.1, keep: 8.4, end: 9.6 };
-const stood = (g, t, x, y, s, lit) => { // debout, la capuche sur les yeux, la pipe
+// ---------- La proposition discrète : le réverbère clignote, et il est là. Un colis à passer : le capitaine le regarde, puis vous regarde ----------
+const OF = { stop: 1.6, off: 1.75, on: 2.5, turn: 2.85, zoom: 3.3, close: 4.1, flare: 4.7, box: 5.7, side: 6.9, us: 8.3, end: 10 };
+const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur les yeux, la pipe ; hold : le colis au bout du bras
   const P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c); oval(g, x + 2, y + 2, 8 * s, 1.4 * s, '#14141c');
   for (let j = 0; j < 16 * s; j++) { const w = (5.2 + j / s * 0.14) * s; R(g, x - w, y - 17 * s + j, w * 2, 1, HOOD[1]); R(g, x - w, y - 17 * s + j, 2.4 * s, 1, HOOD[2]); if (lit) R(g, x + w - 1.6 * s, y - 17 * s + j, 1.6 * s, 1, HOOD[0]); } for (let i = 0; i < 5; i++) P(-4.4 + i * 2.1, -12 + (i % 2) * 2, 0.4, 10.6 - (i % 2) * 2, HOOD[2]); P(-2.6, -1.2, 2.4, 1.2, '#0c0a0a'); P(0.6, -1.2, 2.4, 1.2, '#0c0a0a');
   P(-4, -25, 9, 9, HOOD[1]); P(-3, -26.4, 7, 2, HOOD[1]); P(-1.4, -27.6, 4, 1.6, HOOD[1]); if (lit) { P(3.8, -25, 1.2, 9, HOOD[0]); P(2.8, -26.4, 1.2, 1.4, HOOD[0]); } P(-2.8, -24, 6, 7.4, '#040305'); P(-2.2, -19.4, 4, 2.6, '#3a2a20'); P(-1.8, -21.6, 1.4, 0.7, '#c8b48c'); P(0.8, -21.6, 1.4, 0.7, '#e8eef0');
   arm(g, x + 4 * s, y - 14.6 * s, x + 5.8 * s, y - 17.4 * s, 2.8 * s, HOOD[0], SKINS[4]); P(1, -18.6, 4.4, 0.6, '#2a1a12'); P(5, -19.8, 1.9, 2.2, '#2a1a12'); P(5.2, -20, 1.5, 0.7, Math.sin(t * 4) > -0.2 ? '#ff8a3a' : '#c84c1c'); shine(g, x + 6 * s, y - 19.6 * s, 26, 20, EMBER, 0.55); steam(g, t, x + 6 * s, y - 21 * s, { n: 6, rise: 54, drift: 6, r0: 1, r1: 7, c: '#6c6874', k: 0.6 });
+  if (hold) { parcel(g, x - 9.6 * s, y - 11 * s, 0.62 * s); arm(g, x - 4 * s, y - 14 * s, x - 8.4 * s, y - 10.6 * s, 3 * s, HOOD[0], SKINS[4]); }
 };
 export const paintBigOffer = bigFilm((g, t, o) => {
-  if (t < OF.close) {
-    const z = smooth(span(t, OF.zoom, OF.close + 0.1)), Z = 1 + z * 1.5, dark1 = (t > OF.off && t < OF.off + 0.12) || (t > OF.off + 0.24 && t < OF.on), here = t > OF.on, w = smooth(span(t, 0, OF.stop)), x = 40 + w * 226, jump = t > OF.turn ? Math.sin(clamp01((t - OF.turn) / 0.32) * Math.PI) * 13 : 0, X = 386, Y = 312;
-    g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-300 - z * 78, -168 - z * 46);
+  if (t < OF.close || t >= OF.side) {
+    const back = t >= OF.side, z = smooth(span(t, OF.zoom, OF.close + 0.1)), Z = back ? 1.7 : 1 + z * 1.5, fx = back ? 322 : 300 + z * 78, fy = back ? 233 : 168 + z * 46, dark1 = (t > OF.off && t < OF.off + 0.12) || (t > OF.off + 0.24 && t < OF.on), w = smooth(span(t, 0, OF.stop)), x = 40 + w * 226, jump = t > OF.turn ? Math.sin(clamp01((t - OF.turn) / 0.32) * Math.PI) * 13 : 0, y = 314 - jump, us = t > OF.us;
+    g.save(); g.translate(300, 168); g.scale(Z, Z); g.translate(-fx, -fy);
     darkQuay(g, t, 256, { hz: 164, moon: [92, 46] }); const v = vessel(o, 0, 420), wl = 246; sail(g, v, 236, wl, { img: nightShip(v) }); mirror(g, t, wl, 257, { a: 0.3 }); if (v.bridge) shine(g, 236 + v.bridge.x, wl + v.bridge.y + 20, 44, 34, '#ffc870', 0.7); streetLamp(g, 470, 276, 226, dark1 ? 0 : 1); if (t < OF.on) perched(g, 540, 288, 2.6, { d: -1 });
-    if (here) stood(g, t, X, Y, 5.4, true);
-    captain(g, x, 314 - jump, 5, { step: step(t, w < 1, 7), arms: t > OF.turn && t < OF.turn + 0.5 ? [0.9, 0.9] : [0.2, 0.2] }); eyes(g, x, 314 - jump, 5, t < OF.off ? 1 : t < OF.turn ? 0 : 1, t < OF.off ? 0 : t < OF.turn ? -1 : 0); if (t > OF.turn) { wet(g, t, x + 20, 214 - jump, 0.6, 3); if (t < OF.turn + 0.7) pop(g, x, 158 - jump, 3); }
-    if (dark1) { g.globalAlpha = 0.72; R(g, 0, 0, GW, GH, '#04060e'); g.globalAlpha = 1; } g.restore(); cut(g, t, OF.close); return void frame(g, 0.5 + z * 0.1);
+    if (t > OF.on) stood(g, t, 386, 312, 5.4, true, back);
+    captain(g, x, y, 5, { step: step(t, w < 1, 7), arms: t > OF.turn && t < OF.turn + 0.5 ? [0.9, 0.9] : [0.2, 0.2] }); if (back && !us && t > OF.us - 0.12) shutEyes(g, x, y, 5, SKINS[2]); else eyes(g, x, y, 5, us || (t > OF.off && t < OF.turn) ? 0 : 1, us ? 0 : back ? 0.9 : t > OF.off && t < OF.turn ? -1 : 0); // le colis, puis vous
+    if (t > OF.turn && !us) { wet(g, t, x + 20, 214 - jump, 0.6, 3); if (t < OF.turn + 0.7) pop(g, x, 158 - jump, 3); }
+    if (dark1) { g.globalAlpha = 0.72; R(g, 0, 0, GW, GH, '#04060e'); g.globalAlpha = 1; } g.restore(); cut(g, t, OF.close, OF.side); return void frame(g, back ? 0.55 : 0.5 + z * 0.1);
   }
-  hoodShot(g, t, t - OF.close, OF.flare - OF.close, [[62, 60, 44, '#ffc868'], [536, 88, 30, '#8ac0ff'], [570, 40, 22, '#ffc868'], [26, 178, 22, '#a8b8e8']], () => {
-    for (let i = 0; i < 3; i++) { R(g, 0, 286 + i * 18, GW, 17, ['#5c4028', '#4c3420', '#3c2818'][i]); R(g, 0, 286 + i * 18, GW, 2, '#7c5a38'); } for (const x of [40, 556]) for (let i = 0; i < 3; i++) R(g, x, 293 + i * 18, 4, 4, '#1c120a'); // le dessus d'une caisse
-    const q = smooth(span(t, OF.box - 0.6, OF.box)), back = smooth(span(t, OF.box + 0.35, OF.box + 0.8)), c = smooth(span(t, OF.cash - 0.4, OF.cash)), k = smooth(span(t, OF.keep - 0.4, OF.keep)), X = 214 - (1 - q) * 330; // il pousse le colis vers vous ; puis l'argent, qu'il garde
-    if (q > 0) { R(g, X - 58, 318, 124, 6, '#1c120a'); parcel(g, X, 322, 11.4); shine(g, X + 40, 276, 90, 60, '#ff9a50', 0.16 * q); } if (q > 0 && back < 1) sleeve(g, X - 190 - back * 150, 352, X - 82 - back * 170, 304);
-    if (c > 0 && k < 1) { const H = 252 + (1 - c) * 120 + k * 120, A = 74, fan = smooth(span(t, OF.cash, OF.cash + 0.3)); for (let i = 0; i < 5; i++) { const a = -1.25 - (2 - i) * 0.17 * fan; const at = (r, w, c, r0 = 0) => beam(g, A + Math.cos(a) * r0, H + 30 + Math.sin(a) * r0, A + Math.cos(a) * r, H + 30 + Math.sin(a) * r, w, c); at(86, 36, '#2c4a30'); at(84, 32, '#8cb87a'); at(80, 25, '#5c8c54'); at(78, 22, '#a4cc92'); at(60, 13, '#5c8c54', 36); } sleeve(g, -40, 380, A - 22, H + 38); shine(g, A + 24, H - 10, 70, 60, '#ffe0a0', 0.25); }
-  }, 0.35); cut(g, t, OF.close); frame(g, 0.55);
+  hoodShot(g, t, t - OF.close, OF.flare - OF.close, [[62, 60, 44, '#ffc868'], [536, 88, 30, '#8ac0ff'], [570, 40, 22, '#ffc868'], [26, 178, 22, '#a8b8e8']], () => { // il sort le colis de son manteau, et le tient devant vous
+    const q = smooth(span(t, OF.box - 0.5, OF.box)), X = 196, Y = 306 + (1 - q) * 130 + Math.sin(t * 1.6) * 1.5; if (q <= 0) return; beam(g, 60, 420 + (1 - q) * 130, X - 30, Y + 22, 52, HOOD[0]); beam(g, 78, 420 + (1 - q) * 130, X - 14, Y + 26, 12, HOOD[1]); R(g, X - 44, Y - 6, 88, 26, '#3a2c20'); parcel(g, X, Y, 11.4); shine(g, X + 40, Y - 46, 90, 60, '#ff9a50', 0.16 * q); R(g, X - 74, Y - 40, 22, 52, '#4a3a2c'); R(g, X - 60, Y - 44, 18, 16, SKINS[4]); for (let i = 0; i < 4; i++) { R(g, X - 38 + i * 19, Y - 8, 16, 20, '#4a3a2c'); R(g, X - 38 + i * 19, Y - 14, 16, 9, SKINS[4]); } // la mitaine : le pouce, les doigts
+  }, 0.35); cut(g, t, OF.close, OF.side); frame(g, 0.55);
 });
