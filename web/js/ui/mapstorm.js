@@ -35,8 +35,13 @@ const lifeOf = (born, dying) => ({
 const radius = (map, s) => Math.max(10, (s.radius * map.view.scale) / 60);
 const stretch = (s) => 1 / Math.max(0.2, Math.cos((s.lat * Math.PI) / 180));
 
+// Entre deux points [lon, lat], à la part k du chemin, par le plus court (de part et d'autre du 180e méridien).
+const between = ([lon, lat], [lon1, lat1], k) => [lon + (((lon1 - lon + 540) % 360) - 180) * k, lat + (lat1 - lat) * k];
+
 // Suit les tempêtes de la partie, une fois par image, avant la mer (ui/mapsea.js) : leur vie avance avec les heures du jeu,
-// jamais plus vite que LIFE.least ; une tempête disparue de la simulation finit de se défaire. frac : l'heure entamée.
+// jamais plus vite que LIFE.least ; une tempête disparue de la simulation finit de se défaire. frac : l'heure entamée. La
+// simulation ne déplace une tempête qu'à chaque heure : entre deux, elle glisse vers sa place suivante, comme les navires
+// (sinon elle sautait, trois fois par seconde à la vitesse 1). m.s : la tempête telle qu'on la dessine ; m.sim : la vraie.
 export function followStorms(map, frac) {
   const { state } = map, now = performance.now() / 1000, still = reducedMotion(), known = map.stormLives, first = known?.state !== state;
   const K = first ? (map.stormLives = { state, at: now, all: new Map() }) : known, dt = now - K.at, t = state.t + frac;
@@ -44,8 +49,10 @@ export function followStorms(map, frac) {
   K.at = now;
   for (const m of K.all.values()) m.live = false;
   for (const s of state.storms) {
-    const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0 };
-    Object.assign(m, { s, live: true, born: go(m.born, clamp((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
+    const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0 }, next = { ...s };
+    stepStorm(next);
+    const [lon, lat] = between([s.lon, s.lat], [next.lon, next.lat], frac);
+    Object.assign(m, { s: { ...s, lon, lat }, sim: s, frac, live: true, born: go(m.born, clamp((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
     K.all.set(s.id, m);
   }
   for (const [id, m] of K.all) {
@@ -94,7 +101,7 @@ export function drawStorms(map, g) {
     }
     if (m.said <= 0) continue;
     g.save(); g.globalAlpha = m.said;
-    if (s.force >= HURRICANE.force) drawTrack(map, g, s, u);
+    if (s.force >= HURRICANE.force) drawTrack(map, g, m, u);
     if (flat && r < 22) map.badge(g, x, y, String(force), `rgb(${hue})`); // dans le symbole météo
     else drawTag(map, g, s, { x, y, r, u, force, hue, side: r * wide, core: r * (tropical ? 0.32 : 0.2) });
     g.restore();
@@ -152,19 +159,24 @@ function glow(g, x, y, R, light) { // le nuage blanchit autour du trait (vus de 
 }
 
 // ---------- Trajectoire prévue ----------
-// La marche exacte de l'œil dans la simulation (stepStorm), heure par heure, jusqu'à trois jours ou la fin de la tempête ; un
+// La marche exacte de l'œil dans la simulation (stepStorm), heure par heure, jusqu'à trois jours ou la fin de la tempête, à
+// partir de l'œil dessiné (l'heure entamée : m.frac) ; un
 // losange par jour, une flèche au bout. Elle s'interrompt autour des ports, pour ne barrer ni leur anneau ni celui d'un siège.
-function drawTrack(map, g, s0, u) {
+function drawTrack(map, g, { sim: s0, frac }, u) {
   const { t } = map.state, hours = Math.min(72, Math.max(0, s0.until - t)), ink = mapInk();
   if (hours < 6) return;
   const memo = (map.stormPaths ||= new WeakMap());
   let k = memo.get(s0);
   if (!k || k.t !== t) {
     const c = { ...s0 }, pts = [[c.lon, c.lat]];
-    for (let h = 1; h <= hours; h++) { stepStorm(c); if (h % 3 === 0 || h === hours) pts.push([c.lon, c.lat]); }
+    for (let h = 0; h < hours + 1; h++) { stepStorm(c); pts.push([c.lon, c.lat]); } // une heure de plus que la fin, qui tombe rarement à l'heure pile
     memo.set(s0, (k = { t, pts }));
   }
-  const xy = k.pts.map(([lo, la]) => map.toScreen(lo, la));
+  // Jamais au-delà du dernier point : l'heure entamée peut valoir 0,9999999999999999, et 72 plus elle font alors 73.
+  const at = (h) => { const i = Math.min(Math.floor(h), k.pts.length - 2); return map.toScreen(...between(k.pts[i], k.pts[i + 1], h - i)); };
+  const end = Math.min(hours, s0.until - t - frac), xy = [];
+  for (let h = 0; h < end; h += 3) xy.push(at(h + frac));
+  xy.push(at(end + frac));
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.rect(-50, -50, map.w + 100, map.h + 100);
   for (const p of Object.values(PORTS)) {
@@ -197,7 +209,7 @@ function drawTrack(map, g, s0, u) {
 // halo teinté selon la force ; à partir d'elle, la mer assombrie et la pluie sur la zone de danger, sans trait de bord.
 // Petite à l'écran : le symbole météo du cyclone (deux crochets) ou de la tempête (deux arcs).
 function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
-  const wild = s.force >= HURRICANE.force, from = s.lon * 7.3 % TAU;
+  const wild = s.force >= HURRICANE.force, from = s.id * 7.3 % TAU; // jamais d'après sa place : elle change sans cesse
   const halo = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.1), [ink, a, b, mid] = wild ? ['38,62,104', 0.3, 0.15, 0.6] : [hue, 0.36, 0.16, 0.55];
   halo.addColorStop(0, `rgba(${ink},${a})`); halo.addColorStop(mid, `rgba(${ink},${b})`); halo.addColorStop(1, `rgba(${ink},0)`);
   g.fillStyle = halo; g.beginPath(); g.arc(0, 0, r * 1.1, 0, TAU); g.fill();
@@ -212,7 +224,7 @@ function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
     return;
   }
   if (wild) { // la pluie : de fines hachures obliques sous les bandes
-    let seed = Math.abs(Math.round(s.lon * 1000)) + 7;
+    let seed = s.id * 613 + 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     g.beginPath();
     for (let i = 0; i < Math.round(r * 1.6); i++) {
@@ -221,8 +233,8 @@ function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
     }
     g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
   }
-  // Les nuages, qu'on fait tourner (un tour en 2 min pour un cyclone, 3 min et demie pour une tempête : lent, le
+  // Les nuages, qu'on fait tourner (un tour en 1 min pour un cyclone, 1 min et demie pour une tempête : choix du
   // propriétaire, 2026-12-23), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
-  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.05 : 0.03) + from, off = Math.max(1.5, r * 0.03);
+  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.105 : 0.07) + from, off = Math.max(1.5, r * 0.03);
   for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) { g.save(); g.translate(dx, dy); g.rotate(spin); g.drawImage(cv, -size / 2, -size / 2, size, size); g.restore(); }
 }

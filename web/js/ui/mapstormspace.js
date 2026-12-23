@@ -24,10 +24,11 @@ uniform float A, B, X;            // vie : nuages (0 à 1), encore épars avant 
 uniform vec4 L[3];                // éclairs : place, lumière, taille
 out vec4 C;
 const float SPAN=${SPACE.span.toFixed(2)};
-const float LAP=48.;              // l'écoulement recommence en fondu, toutes les LAP secondes
-// Lent partout (le propriétaire, 2026-12-23 : « i dont want rasengans every where ») : à la force 12, un tour en deux minutes près de
-// l'œil, presque quatre au bord. FLOW : radians par seconde, tempête et cyclone, puis l'avance du dedans sur le dehors.
-const vec3 FLOW=vec3(.015,.02,1.3);
+const float LAP=16.;              // l'écoulement recommence en fondu, toutes les LAP secondes
+// Un tour en une minute environ pour un cyclone de force 12, une et demie pour une tempête d'hiver (choix du propriétaire,
+// 2026-12-23) : trois fois plus lent, il ne se voyait pas à la vue du monde ; mais jamais de « rasengans » (le même jour).
+// FLOW : radians par seconde, tempête et cyclone, puis l'avance du dedans sur le dehors.
+const vec3 FLOW=vec3(.045,.06,1.3);
 vec2 rot(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
 float n(vec2 p,int k){ return textureLod(N,p/16.,0.)[k]; }
 float fbm(vec2 p){ return n(p,0)*.5+n(p*2.1+7.,1)*.27+n(p*4.3+3.,2)*.15+n(p*8.7,3)*.08; }
@@ -65,7 +66,7 @@ void main(){
   vec2 p=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*2.-1.)*SPAN; float r=length(p);
   C=vec4(0.); if(r>SPAN) return;
   // La mer sous la tempête : une ardoise qui se fond juste après la zone de danger.
-  float wisp=fbm(rot(p,D*(T*.02-wind(r,1.4)))*3.+31.)-.5, sea=smoothstep(1.17,.52,r+.22*wisp);
+  float wisp=fbm(rot(p,D*(T*.06-wind(r,1.4)))*3.+31.)-.5, sea=smoothstep(1.17,.52,r+.22*wisp);
   vec3 deep=mix(mix(vec3(.15,.27,.39),vec3(.055,.135,.235),K),vec3(.012,.03,.055),NI*.75);
   float a=sea*mix(.34,.74,K)*DK*A*A*(3.-2.*A); C=vec4(deep*a,a);
   float sh=smoothstep(.02,.55,height(p-vec2(.042,.055)))*mix(.26,.5,DK)*(1.-NI*.3); // l'ombre des nuages
