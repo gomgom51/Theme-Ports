@@ -15,8 +15,9 @@ const LIGHT = (() => { const v = [-0.52, -0.62, 0.86], n = Math.hypot(...v); ret
 const LU = (() => { const n = Math.hypot(LIGHT[0], LIGHT[1]); return [-LIGHT[1] / n, LIGHT[0] / n, 0]; })();
 const LV = [LIGHT[1] * LU[2] - LIGHT[2] * LU[1], LIGHT[2] * LU[0] - LIGHT[0] * LU[2], LIGHT[0] * LU[1] - LIGHT[1] * LU[0]];
 
-// La lumière des compagnies. r : largeur sur l'eau (points à la vue du monde), a : force, hot : blancheur au ras de la coque.
-const NEON = { own: { r: 10, a: 1, hot: 0.95 }, rival: { r: 7, a: 0.95, hot: 0.6 }, frames: 4 };
+// La lumière des compagnies. r : largeur de la nappe sur l'eau (points à la vue du monde), pool : sa force, line : force du trait
+// au ras de la coque, hot : sa blancheur, tint : teinte du bas de la coque ; night : nappe plus large en mode sombre.
+const NEON = { own: { r: 8, pool: 0.5, line: 0.8, hot: 0.6, tint: 0.55 }, rival: { r: 6, pool: 0.4, line: 0.65, hot: 0.3, tint: 0.5 }, night: 1.2, frames: 4 };
 
 // La couleur de la compagnie en lumière : même teinte, saturée à fond.
 function neonOf(color) {
@@ -35,7 +36,7 @@ function neonOf(color) {
  * navire comprise ; plus les repères (center, funnel, beam), en points du dessin.
  */
 function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u }) {
-  const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss;
+  const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[own ? 'own' : 'rival'];
   const sf = Math.sin(theta), cf = Math.cos(theta), sp = Math.sin(pitch), cp = Math.cos(pitch), view = [0, cp, sp];
   const G = (p) => [p[0] * sf + p[1] * cf, -p[0] * cf + p[1] * sf, p[2]]; // sur l'eau : x est, y sud
   const n = M.T.length, tris = new Array(n), min = [1e9, 1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9, -1e9];
@@ -85,7 +86,7 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
       if (d <= z[i]) return;
       z[i] = d;
       const gx = a[0] + v * (b[0] - a[0]) + q * (c[0] - a[0]), gy = a[1] + v * (b[1] - a[1]) + q * (c[1] - a[1]), gz = a[2] + v * (b[2] - a[2]) + q * (c[2] - a[2]);
-      const dark = nl > 0 && shaded(gx, gy, gz, bias), li = dark ? 0.6 : nl <= 0 ? 0.74 : 0.66 + 0.42 * nl, lit = side && gz < low ? 0.85 * (1 - gz / low) : 0;
+      const dark = nl > 0 && shaded(gx, gy, gz, bias), li = dark ? 0.6 : nl <= 0 ? 0.74 : 0.66 + 0.42 * nl, lit = side && gz < low ? L.tint * (1 - gz / low) : 0;
       for (let j = 0; j < 3; j++) {
         const base = t.col[j] * li, cool = j === 0 ? 26 : j === 1 ? 44 : 74;
         const o = dark ? lerp(base, cool, 0.18) : nl <= 0.02 ? lerp(base, cool, 0.07) : Math.min(255, base * (j === 0 ? 1.03 : j === 1 ? 1 : 0.95) + 4);
@@ -107,8 +108,8 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
   const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && solid[y * w + x] === 1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid[y * w + x] && (at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1))) { const o = (y * w + x) * 4; data[o] = 16; data[o + 1] = 28; data[o + 2] = 40; data[o + 3] = ink ? 235 : 158; }
   const place = (p) => { const g = G(p); return [(g[0] * k) / ss - ox, ((g[1] * sp - g[2] * cp) * k) / ss - oy]; };
-  const L = NEON[own ? 'own' : 'rival'], foot = M.foot.map((p) => { const g = G(p); return [g[0] * ppm, g[1] * ppm]; });
-  const neon = light({ foot, glow, sp, night, u, r: Math.max(2.5, L.r * u ** 0.8), a: L.a, hot: L.hot, shade: (x, y) => shaded(x / ppm, y / ppm, 0, 0.5) });
+  const foot = M.foot.map((p) => { const g = G(p); return [g[0] * ppm, g[1] * ppm]; });
+  const neon = light({ foot, glow, sp, night, u, r: Math.max(2.5, L.r * u ** 0.8), L, shade: (x, y) => shaded(x / ppm, y / ppm, 0, 0.5) });
   return { ship: { w, h, data }, neon, center: [-ox, -oy], funnel: M.funnel && place(M.funnel), beam: (M.B * ppm) / 2, box: [x0, y0, x1, y1], len };
 }
 
@@ -121,7 +122,7 @@ const noise = (x, y) => {
 
 // La lumière sur l'eau, autour de la ligne de flottaison (pas autour du dessin) : un trait chaud au ras de la coque, puis une
 // nappe que les rides brisent. L'ombre du navire sur la mer est dessous, dans les mêmes images.
-function light({ foot, glow, sp, night, u, r, a, hot, shade }) {
+function light({ foot, glow, sp, night, u, r, L, shade }) {
   const reach = r * 1.9, m = Math.ceil(reach + 14 * u), X = foot.map((p) => p[0]), Y = foot.map((p) => p[1] * sp);
   const x0 = Math.floor(Math.min(...X)) - m, y0 = Math.floor(Math.min(...Y)) - m, w = Math.ceil(Math.max(...X)) + m - x0, h = Math.ceil(Math.max(...Y)) + m - y0, N = NEON.frames;
   const data = new Uint8ClampedArray(w * h * N * 4), E = foot.length;
@@ -135,10 +136,10 @@ function light({ foot, glow, sp, night, u, r, a, hot, shade }) {
     }
     d = ins ? 0 : Math.sqrt(d);
     if (d > reach && !sh) continue;
-    const core = Math.exp(-((d / (2.3 * u)) ** 2)), white = hot * Math.exp(-((d / (1.9 * u)) ** 2)), nx = (x + x0) / (5 * u), ny = (y + y0) / (1.7 * u) + 40;
+    const core = Math.exp(-((d / (2.3 * u)) ** 2)), white = L.hot * Math.exp(-((d / (1.9 * u)) ** 2)), nx = (x + x0) / (5 * u), ny = (y + y0) / (1.7 * u) + 40;
     for (let f = 0; f < N; f++) {
-      const kf = f / N, rip = d > reach ? 0 : lerp(noise(nx + kf, ny), noise(nx + kf - 1, ny), kf), t = d / (r * (night ? 1.35 : 1) * (0.8 + 0.5 * rip));
-      const pool = t < 1 ? (1 - t) ** (night ? 1.35 : 1.1) : 0, al = a * Math.max(core, pool * 0.95), wh = clamp(white + (night ? 0 : 0.16 * (1 - pool))), A = al + sh * (1 - al);
+      const kf = f / N, rip = d > reach ? 0 : lerp(noise(nx + kf, ny), noise(nx + kf - 1, ny), kf), t = d / (r * (night ? NEON.night : 1) * (0.8 + 0.5 * rip));
+      const pool = t < 1 ? (1 - t) ** (night ? 1.35 : 1.1) : 0, al = Math.max(L.line * core, L.pool * pool), wh = clamp(white + (night ? 0 : 0.16 * (1 - pool))), A = al + sh * (1 - al);
       if (A < 0.03) continue;
       const o = ((f * h + y) * w + x) * 4;
       for (let j = 0; j < 3; j++) data[o + j] = (lerp(glow[j], 255, wh) * al + (j === 0 ? 10 : j === 1 ? 38 : 62) * sh * (1 - al)) / A;
