@@ -2,10 +2,11 @@
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
+import { BRIBE, bribeOffers, bribeParts, canBribe, customsMemory, officerKnows } from '../sim/bribe.js';
 import { darkPort } from '../sim/dark.js';
 import { starAt, ladderOf, MAFIA } from '../sim/mafia.js';
 import { portName, pickShipName, assetWorth } from '../sim/core.js';
-import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
+import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, caseDays, SEIZURE_VIRTUE, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
 import { flagEl } from './flags.js';
@@ -14,8 +15,10 @@ import { showScene, scenesOn } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
+import { pro, but, reasonsEl } from './tile.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
+import { orderOf } from '../sim/order.js';
 
 // Le risque, dit par l'équipage : avis général, arrondi, ou précis selon son expérience.
 export function riskWords(p, crewLevel) {
@@ -63,7 +66,8 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
       h('span', dest ? '📦 Colis caché à bord, à livrer ici.' : `📦 Colis caché à bord, à livrer à ${portName(ship.contraband.to)}.`), ' ',
       h('span', `Risque de fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0)), '.', crewHint(ship.crew), ' ',
       h('span', `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.`),
-      corruption(PORTS[to].flag) > 0.15 ? h('span', ' Un arrangement sera peut-être possible.') : null,
+      canBribe(state.companies[ship.owner], to) ? h('span', ' Un arrangement sera peut-être possible.') : null,
+      memoryText(state.companies[ship.owner], to) ? h('span', ` ${memoryText(state.companies[ship.owner], to)}`) : null,
     ]));
   }
   // Retour des sanctions annoncé (sim/events.js) : y commercer après la date marquera le navire (règle n° 1).
@@ -197,13 +201,22 @@ const rateWord = (k) => (k < 0.85 ? 'bas' : k < 1.15 ? 'habituel' : k < 1.6 ? '�
 // L'amitié de la Mafia (sim/mafia.js MAFIA.friend : niveau 1 à 3) : le mot sur la carte.
 const FRIEND_WORDS = [null, 'Client', 'Ami', 'Famille'];
 
-// Fiche du port : douane, corruption, embargo.
-export function portShadyInfo(id, state) {
+// Ce que la douane d'un port garde de vous (sim/bribe.js), en une phrase, ou null.
+function memoryText(company, port) {
+  const m = customsMemory(company, port);
+  if (!m) return null;
+  return m.no ? `Vous y avez essuyé un refus : plus personne n'y prendra votre argent avant le ${date(m.until, true)}.`
+    : `Un douanier vous y connaît jusqu'au ${date(m.until, true)} : vos navires y sont fouillés deux fois moins, mais son prix a monté.`;
+}
+// Fiche du port : douane, corruption, embargo ; company : la compagnie qui regarde.
+export function portShadyInfo(id, state, company) {
   const P = PORTS[id], F = FLAGS[P.flag];
   const lines = [];
   if (embargoOn(P.flag)) lines.push(h('p.warn-text', `⚖ Pays sous embargo (${EMBARGOED[P.flag].why}) : ses importations se paient cher, son brut est bradé et le fret y est mieux payé, mais un navire qui y commerce risque des amendes pendant un an dans les pays qui appliquent les sanctions.`));
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
   lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${SHADY_PORTS.includes(id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
+  const known = memoryText(company, id);
+  if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['🤫 ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si l'ordre des mers dépasse ${BRIBE.lostAt}.`) : null]));
   if (SHADY_PORTS.includes(id) && state) lines.push(h('p.hint', `🕴 Papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
   return lines;
 }
@@ -248,27 +261,49 @@ export async function maybeProposeParcel(app, ship, to) {
   }
 }
 
-// Décision après une saisie : payer l'amende ou tenter un arrangement.
+// Les raisons de la chance d'un arrangement (sim/bribe.js bribeParts), en mots ; les points au survol.
+const points = (add) => `${add > 0 ? '+' : '−'}${Math.round(Math.abs(add) * 100)} points de chance`;
+const partRow = {
+  pays: (p) => (p.add >= 0.5 ? pro('Ici, les douaniers se laissent facilement acheter', `${pctOf(p.add)} de chance au départ, selon le pays.`)
+    : but(p.add >= 0.3 ? 'Ici, certains douaniers se laissent acheter' : 'Ici, peu de douaniers se laissent acheter', `${pctOf(p.add)} de chance au départ, selon le pays.`)),
+  ordre: (p) => (p.add > 0 ? pro('Les mers sont peu surveillées', points(p.add)) : but('Les mers sont très surveillées', points(p.add))),
+  chasse: (p) => but('Chasse aux trafics votée par le conseil : ils se méfient', points(p.add)),
+  gang: (p) => pro(`Le gang de la ville parle pour vous (✮${p.n})`, points(p.add)),
+};
+const ENVELOPES = { mince: 'Enveloppe mince', habituelle: 'Enveloppe habituelle', epaisse: 'Enveloppe épaisse' };
+
+// Décision après une saisie : payer l'amende, ou tenter un arrangement avec l'enveloppe de son choix. Tout est écrit avant
+// le clic (règle n° 1) : la chance de chaque enveloppe, ce qu'un oui et un non changent, ici et pour l'année.
 export async function openCase(app, caseId) {
   const { state } = app;
   const c = (state.cases || []).find((x) => x.id === caseId);
   if (!c) return;
-  const ship = state.ships.find((s) => s.id === c.shipId);
+  const ship = state.ships.find((s) => s.id === c.shipId), company = state.companies[c.company];
+  const offers = bribeOffers(state, c), mem = customsMemory(company, c.port), parts = bribeParts(state, company, c.port).filter((p) => partRow[p.id] && Math.abs(p.add) >= 0.02);
+  const vain = (o, i) => offers.slice(0, i).some((x) => x.chance >= o.chance); // plus chère sans une chance de plus (bornes BRIBE.odds)
+  const fineUp = Math.round(c.fine * BRIBE.refused), keeps = orderOf(state) <= BRIBE.lostAt;
   const choice = await dialog({
-    title: 'La douane a trouvé le colis',
-    body: h('div', [
-      h('p', `À ${portName(c.port)}, les douaniers ont découvert le colis caché à bord du ${ship?.name || 'navire'}.`),
-      h('p', `Amende : ${money(c.fine)}, et ${c.days} jours d'immobilisation.`),
-      h('p', `Un douanier laisse entendre qu'un arrangement est possible pour ${money(c.bribe)}. Chance que ça marche : ${Math.round(c.chance * 100)} %. En cas d'échec : amende et immobilisation majorées de moitié, en plus de la somme versée.`),
+    title: 'La douane a trouvé le colis', cls: 'bribe',
+    body: (close) => h('div', [
+      h('p', [h('span', `À ${portName(c.port)}, les douaniers ont découvert le colis caché à bord du ${ship?.name || 'navire'}.`), ' ', h('b', `Amende : ${money(c.fine)}, ${caseDays(state, c)} jours à quai, vertu −${SEIZURE_VIRTUE}.`)]),
+      offers.length ? h('p', 'Un douanier laisse entendre qu\'un arrangement est possible. Combien glissez-vous dans l\'enveloppe ?') : h('p.warn-text', memoryText(company, c.port)),
+      offers.length ? h('div.bribe-opts', offers.map((o, i) => h(`button.bribe-opt.${o.id}`, { disabled: vain(o, i), onclick: () => close(o.id) }, [
+        h('span.bribe-pic', { 'aria-hidden': 'true' }, '✉'), h('span.bribe-name', ENVELOPES[o.id]), h('b.bribe-cost', money(o.cost)),
+        vain(o, i) ? h('span.muted', 'Rien de plus à gagner') : h('span.bribe-odds', { class: o.chance >= 0.6 ? 'pos' : o.chance >= 0.35 ? 'warn-text' : 'neg' }, `${pctOf(o.chance)} de chance`),
+      ]))) : null,
+      offers.length ? reasonsEl([...parts.map((p) => partRow[p.id](p)), mem?.n ? but('Il vous connaît déjà : son prix a monté', `× ${dec(BRIBE.dearer)} à chaque arrangement.`) : null], 5) : null,
+      offers.length ? h('div.bribe-after', [
+        h('p', [h('b.pos', 'S\'il accepte :'), ' ', h('span', `le navire repart dans ${BRIBE.hours} h, vertu −${BRIBE.virtue.yes}.`), ' ', h('span', keeps ? 'Pendant un an, vos navires sont fouillés deux fois moins ici, mais son prix monte.' : 'Les mers sont trop surveillées pour qu\'il vous rende service ensuite.')]),
+        h('p', [h('b.neg', 'S\'il refuse :'), ' ', h('span', `l'enveloppe est perdue, l'amende passe à ${money(fineUp)}, ${caseDays(state, c, BRIBE.refused)} jours à quai, vertu −${SEIZURE_VIRTUE + BRIBE.virtue.no}.`), ' ', h('span', 'Plus personne ici ne prendra votre argent pendant un an.')]),
+      ]) : null,
       h('p.muted', `Réponse avant le ${date(c.until, true)}, depuis les alertes. Sans réponse, la douane prend l'amende ce jour-là et laisse repartir le navire.`),
     ]),
     buttons: [
       { label: 'Décider plus tard', value: null, kind: 'ghost' },
-      { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'ghost' },
-      { label: `Tenter l'arrangement · ${money(c.bribe)}`, value: 'soudoyer', kind: 'primary' },
+      { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'primary' },
     ],
   });
   if (!choice) return;
   const r = app.act(() => app.withRng((rng) => resolveCase(state, rng, caseId, choice)), { sound: 'pay' });
-  if (r?.ok && choice === 'soudoyer') toast(r.bribed ? 'L\'arrangement a fonctionné : le navire repart.' : 'Le douanier a refusé : amende et immobilisation majorées.');
+  if (r?.ok && choice !== 'payer') toast(r.bribed ? 'L\'arrangement a fonctionné : le navire repart.' : 'Le douanier a refusé : amende et immobilisation majorées.', r.bribed ? {} : { kind: 'bad' });
 }

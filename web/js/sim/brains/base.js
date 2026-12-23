@@ -40,6 +40,7 @@ import { collect, resolution, arbitrationOdds } from '../payments.js';
 import { reportClient } from '../clients.js';
 import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
+import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
 import { aiPlan, aiDefence, launchWar, warPrice, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
@@ -197,12 +198,11 @@ export class Expert {
         if (pick && decideHurricane(st, ctx, ship.id, pick).ok) this.storms[pick]++;
       }
     }
-    // Colis trouvé par une douane corrompue : l'arrangement quand il coûte moins en moyenne que l'amende (pot-de-vin
-    // perdu et amende ×1,5 si le douanier refuse), sinon l'amende.
+    // Colis trouvé par une douane corrompue : l'enveloppe qui coûte le moins en moyenne (sim/bribe.js), sinon l'amende.
     for (const k of (st.cases || []).filter((x) => x.company === cid)) {
-      const bribe = this.brain.bribes !== false && k.bribe + (1 - k.chance) * k.fine * 1.5 < k.fine;
-      this.cashFor(bribe ? k.bribe : k.fine);
-      const r = this.withRng((rng) => resolveCase(st, rng, k.id, bribe ? 'soudoyer' : 'payer'));
+      const bribe = this.brain.bribes !== false ? bestBribe(st, k) : null;
+      this.cashFor(bribe ? bribe.cost : k.fine);
+      const r = this.withRng((rng) => resolveCase(st, rng, k.id, bribe ? bribe.id : 'payer'));
       this.note(bribe ? `soudoie la douane (${r.bribed ? 'réussi' : 'raté'})` : `paie une amende de douane de ${m(k.fine)}`);
     }
     // Offre de rachat : demander six mois aux actionnaires (une fois par offre).

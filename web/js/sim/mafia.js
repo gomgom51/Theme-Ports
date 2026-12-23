@@ -31,7 +31,8 @@ import { shadowHome } from './home.js';
 import { closedPort } from './shadow.js';
 import { concealFactor, concealLevel, cargoSteps, isEmbargoed } from './shady.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { darkPort, darkPorts, vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer, grudgeAt, DARK } from './dark.js';
+import { darkPort, darkPorts, entryOf, starAt, HOME_STAR } from './gangstars.js';
+import { vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer, grudgeAt, DARK } from './dark.js';
 import { isSeasonal, iceOpen } from './ice.js';
 
 const D = HOURS_PER_DAY;
@@ -40,7 +41,7 @@ const fail = (msg) => ({ ok: false, msg });
 export const MAFIA = {
   // Missions pour passer à l'étoile suivante, depuis l'étoile où l'on est.
   ladder: { 1: { parcel: 2 }, 2: { favour: 2, parcel: 1 }, 3: { dark: 3, favour: 1, parcel: 1 } },
-  home: 2,          // port de l'ombre : on vous connaît déjà
+  home: HOME_STAR,  // port de l'ombre : on vous connaît déjà (sim/gangstars.js)
   board: 3,         // étoile qui ouvre le tableau du gang et ses propositions à quai (affaires de ✮3)
   contactsFrom: 2,  // étoile qui ouvre « Activer vos contacts »
   contacts: { days: [1, 6], homeK: 0.5, found: 0.75, top: 1 / 3, favour: 1 / 3, keep: 7 }, // keep : jours qu'une mission trouvée vous attend
@@ -71,13 +72,7 @@ export const FAVOURS = {
 };
 
 // ---------- Étoiles ----------
-// La fiche d'un gang pour une compagnie ({ lv, p: { parcel, favour, dark } }), créée au premier colis livré.
-const entryOf = (company, port) => company?.mafia?.[port] || null;
-// L'étoile d'une compagnie auprès du gang de ce port : 0 s'il ne la connaît pas.
-export function starAt(company, port) {
-  if (!company || !darkPort(port)) return 0;
-  return Math.max(entryOf(company, port)?.lv || 0, shadowHome(company, port) ? MAFIA.home : 0);
-}
+export { starAt }; // (sim/gangstars.js)
 // La meilleure étoile d'une compagnie dans un pays (la Russie compte depuis n'importe laquelle de ses villes).
 export const starIn = (company, flag) => Math.max(0, ...darkPorts().filter((p) => PORTS[p].flag === flag).map((p) => starAt(company, p)));
 export const DARK_FLAGS = Object.keys(EMBARGOED);

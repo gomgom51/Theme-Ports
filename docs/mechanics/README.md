@@ -116,6 +116,7 @@ Key cross-links (each is explained in the target file):
 | Dark mode: palette, exceptions, what stays as by day | `web/css/dark.css`, `OBJECTS` in `ui/darkmode.js`; map inks in `ui/mapink.js`, night ground `DARK` in `ui/tilechart.js` |
 | First game: when each part of the screen opens, when the victory is asked, days between two cards | `GATES`, `VICTORY_DAYS`, `QUIET` in `ui/firstgame.js`; `GAP`, `STEPS` in `ui/guide.js` |
 | Letters (month, quarter, year): how many facts, from which size a move or a cost is said, how long they stay; when a ship's logbook names what held it back | `LETTER` in `sim/letter.js`, `PERIOD` in `sim/periods.js`, `SHOWN_MS` and `LONG_MS` in `ui/letter.js`, `FREE` in `ui/recap.js` |
+| The customs bribe: envelopes and odds, the seas, the hunt and the gang's stars, the year of memory, price rise, search factor, gauge that replaces the officers | `BRIBE` in `sim/bribe.js` |
 | Virtue lost when an embargo fine falls | `SANCTION_VIRTUE` in `sim/shady.js` |
 | Advisors: what finishes a step, how long a step waits before the next, how far apart two lines are, moment and monthly-tip thresholds | `ADVISE` in `sim/advisors.js` (steps: `routeOf`, `basicsOf`; moments: `momentsOf`; War room hits: `hitLine`) |
 | Advisors' « Montrez-moi »: which screen each key opens | `SCREENS`, `showMe` in `ui/advisors.js` |
@@ -145,6 +146,7 @@ Key cross-links (each is explained in the target file):
 | Code | Meaning |
 |---|---|
 | `confidence` / `virtue` / `reputation` | trust / virtue / min of the two |
+| `customs[port]` | an officer who knows the company (`until`, `n` arrangements) or a refusal (`until`, `no`) (`sim/bribe.js`) |
 | `mafia[port]` | the gang's star for this company, ★1–★4, and its mission counters `p` (not reputation!); `favours`, `mafiaLoans`: favours found and loans out (`sim/mafia.js`); ships carry `envelope`, `hideout`, `contacted` |
 | `partner[port]` | the gang's partnership in an embargoed city: profitable sales it saw `deals`, loads `owed` before `until`, a load's minimum `min`, pay-off price per load `unit`, last racket `last` and its loads `n` (`sim/mafia.js PARTNER`) |
 | `trust[port]` | old gangs' trust, read once by `mafiaFromTrust` to convert a save |
@@ -235,6 +237,8 @@ A new knob gets its line here in the PR that adds it.
   computer gap `aiEvery`; `PROOF` per contested record; `MOVES`, `RES`, `ROUTES`, `DEFENCES`; computer players `AI_WAR`,
   `AI_PAYS`; Mafia ties come from the stars, `MAFIA.ties` in `mafia.js`) in `web/js/sim/warroom.js`, shipper poaching
   (`EXPOSE`, `SCANDAL`, `AI_POACH_CHANCE`) and tip-offs (`TIP_*`) in `web/js/sim/plots.js`,
+  the customs bribe (`BRIBE`: envelopes, odds by order of the seas, hunt and stars, bounds, days of memory, search factor,
+  price rise, gauge limit, costs of a refusal, virtue) in `web/js/sim/bribe.js`,
   blacklist (`BLACKLIST`: infamy line, warning, shadow bank) in `web/js/sim/shadow.js`, rewritten papers that
   remove a ship's embargo stamp (`PAPERS`: share of the ship's value and floor, days, IMO trace odds, fine factor, days held, virtue, `rate`: each gang's going rate, swells, surge odds, length and peak) and the parcel fine at your size (`FINE_SHARE`: shown, red, AI's expected-loss limit) in `web/js/sim/shady.js` and the shadow AI's use of the papers (`AI_PAPERS`) in `web/js/sim/ai.js`, the virtuous AI's deed hunting (`AI_VIRTUOUS`: fleet size, clean cargo from N ships, armed guards' odds) and the AI's equipment by route and age (`AI_GEAR`: protection odds and cash, guards' odds and cash, cachettes, workshop and propeller ages and cash) in `web/js/sim/ai.js`, armed guards per voyage (`GUARDS`: price a day in pirate waters, minimum days, fight defence; owner's pick 2026-12-13) in `web/js/sim/piracy.js`, equipment (`EQUIPMENT`: prices, effects `mods`, future gear `from` dates, the IA's extra XP `steps` and `learn` (× 1.15, owner's pick 2026-12-14), `virtue`, `selfRepair`; owner's picks 2026-12-13) in `web/js/data/equipment.js`, AI leanings (`AI_LEANINGS`,
   `AI_BUILDER_FLEET`, new ships and fleet renewal `AI_RENEW`: virtuous renewal age, cash and electric threshold, orders per
