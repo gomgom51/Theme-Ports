@@ -32,8 +32,9 @@ contour encre, un aplat, une ombre et un reflet, sur une grille de 64 ; lisible 
 - `cps.mjs` : quels émojis chaque dessin remplace. Un dessin sans émoji n'a qu'un point de code privé (U+E000…).
 - `build.mjs` : construit la police et met à jour la `unicode-range` de sa `@font-face` dans `web/css/style.css`.
 - `build_colr.py` : aplatit chaque SVG (picosvg), un calque COLR par aplat, palette CPAL, chaque dessin cadré et
-  centré dans son carré. L'encre `#1C2A33` garde toujours l'entrée 2 de la palette : le mode sombre du jeu l'éclaircit par ce numéro
-  (`@font-palette-values --night` dans `web/css/dark.css`).
+  centré dans son carré. Le mode sombre du jeu ne recolore pas ces dessins : leur contour reste noir (`docs/conventions.md`,
+  « Dark mode »). Les huit presque noirs (`EDGED`) ont un calque de plus, dessous : un liseré clair de `EDGE` unités, à la
+  couleur 0 de la palette, transparente le jour et allumée par `web/css/dark.css` la nuit.
 
 Construire (pas d'étape de build pour le jeu : la police est versionnée) :
 

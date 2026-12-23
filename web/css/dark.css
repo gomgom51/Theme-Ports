@@ -34,11 +34,13 @@
   --shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
-/* Icônes : leur contour d'encre se perdait sur les panneaux foncés ; il devient bleu gris clair. 2 = l'encre #1c2a33 dans la
-   palette de la police (tools/icons/build_colr.py : l'ordre où les couleurs apparaissent dans les dessins). */
-@font-palette-values --night { font-family: 'PdaIcons'; override-colors: 2 #6f89a3; }
-html { font-palette: --night; }
-.vic-btn-icon, .vic-panel-icon { font-palette: normal; } /* les médailles gardent leur contour : c'est leur métal */
+/* Les icônes ne sont jamais recolorées : leur contour noir reste (choix du propriétaire, 2026-12-22). Les huit presque noires
+   (musique, ancre, charbon, pétrole, bombe, gardes, lot louche, clap) allument le fin liseré clair prévu autour d'elles :
+   la couleur 0 de la police, transparente le jour (EDGED dans tools/icons/build_colr.py ; son choix du 2026-12-23).
+   !important : chaque « font: … » remet la palette de base. Les objets qui gardent leur air de jour s'en passent. */
+@font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
+*, ::before, ::after { font-palette: --night !important; }
+:is(.office-plate, .office-tag, .war-file, .war-link), :is(.office-plate, .office-tag, .war-file, .war-link) * { font-palette: normal !important; }
 /* Barre du haut : le creux des nouvelles, bleu nuit comme le reste (le recolorage en faisait du brun). */
 .hud-news { background: #13233a; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
 /* L'ordre des mers : la mer d'orage, de nuit. */
@@ -56,6 +58,16 @@ html { font-palette: --night; }
 /* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
 .co:not(.mine) { color: var(--co-light); }
 :is(.office-plate, .office-tag, .war-file) .co:not(.mine) { color: var(--co-ink); }
+/* La promesse aux actionnaires : le fond de la pastille sous la date et de sa carte (Bureau → Actionnaires). Ces variables
+   locales gardaient leur pastel de jour, sous un texte devenu crème (illisible, vu par le propriétaire le 2026-12-22). */
+.hud-pact { --pf: #1f5a3f; }
+.hud-pact.short { --pf: #6b4d17; }
+.hud-pact.broken { --pf: #7a302c; }
+.pact-track { --pb: #17342f; --pl: #2f6b50; }
+.pact-track.short { --pb: #37301f; --pl: #7c5d27; }
+.pact-track.broken { --pb: #3b262b; --pl: #83433f; }
+.pt-meter { background: rgba(255, 255, 255, 0.14); } /* le reste de la jauge */
+.pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
 .hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
 .tab.off { color: #71879b; }

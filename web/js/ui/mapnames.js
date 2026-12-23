@@ -1,9 +1,12 @@
 // Les noms qui passent après ceux des ports (choix du propriétaire, 2026-12-22 : la carte s'éclaircit en retirant, pas en
-// ajoutant : plus de noms de pays, et rien ne se chevauche). Les noms des mers, les pavillons des zones de piraterie et
-// les étiquettes des tempêtes cherchent une place libre près de la leur ; une fois trouvée, elle est gardée tant qu'aucun
-// nom de port ne la prend, pour que rien ne saute quand la carte glisse.
+// ajoutant, et rien ne se chevauche). Les noms des mers, ceux des pays (une option, éteinte au départ), les pavillons des
+// zones de piraterie et les étiquettes des tempêtes cherchent une place libre près de la leur ; une fois trouvée, elle est
+// gardée tant qu'aucun nom de port ne la prend, pour que rien ne saute quand la carte glisse.
 import { tr } from '../i18n.js';
+import { COUNTRIES } from '../data/countries.js';
+import { KEYS, readFlag, writeFlag } from './storage.js';
 import { mapSize } from './mapships.js';
+import { watersAt } from './waters.js';
 import { piracyNow, zonesNow } from '../sim/piracy.js';
 
 // Noms des océans et des mers, en italique comme sur une carte marine : nom, longitude, latitude, zoom à partir duquel il
@@ -24,8 +27,23 @@ const SHIFTS = [];
 for (let dy = -90; dy <= 90; dy += 10) for (let dx = -200; dx <= 200; dx += 20) SHIFTS.push([dx, dy]);
 SHIFTS.sort((p, q) => Math.hypot(p[0], p[1] * 2) - Math.hypot(q[0], q[1] * 2));
 
+// La place d'un nom : la sienne d'avant (kept, en degrés : elle suit le zoom), sinon la plus proche où il tient, à reach px
+// d'écran au plus. fits(dx, dy) rend sa boîte, ou null. Rend { at, box } ou null.
+function settle(kept, key, fits, reach, u, scale) {
+  const old = kept.get(key), was = old && [old[0] * scale, old[1] * scale];
+  let box = was && fits(...was), at = box && was;
+  if (!box) for (const [dx, dy] of SHIFTS) {
+    if (Math.hypot(dx, dy) * u > reach) break;
+    box = fits(dx * u, dy * u);
+    if (box) { at = [dx * u, dy * u]; break; }
+  }
+  if (!box) { kept.delete(key); return null; }
+  kept.set(key, [at[0] / scale, at[1] / scale]);
+  return { at, box };
+}
+
 // Les noms des mers sur le fond g, à l'encre donnée, là où ni un nom de port ou un pavillon (boxes) ni la terre ne les
-// touche.
+// touche. Rend toutes les places prises, les leurs comprises.
 export function drawSeaNames(map, g, ink, boxes) {
   const { scale } = map.view, u = mapSize().ui, taken = [...boxes], kept = (map.seaSpots ||= new Map());
   g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -44,18 +62,48 @@ export function drawSeaNames(map, g, ink, boxes) {
         for (let k = 0; k <= 8; k++) for (const y of [b.y1, y0 + dy, b.y2]) if (!map.atSea(b.x1 + ((b.x2 - b.x1) * k) / 8, y)) return null;
         return b;
       };
-      const old = kept.get(i); // en degrés : la place suit le zoom
-      let at = null, box = old && fits(old[0] * scale, old[1] * scale);
-      if (box) at = [old[0] * scale, old[1] * scale];
-      else for (const [dx, dy] of SHIFTS) {
-        if (Math.hypot(dx, dy) > (ocean ? REACH.ocean : REACH.sea) * u) break;
-        box = fits(dx * u, dy * u);
-        if (box) { at = [dx * u, dy * u]; break; }
-      }
-      if (!at) { kept.delete(i); continue; }
-      kept.set(i, [at[0] / scale, at[1] / scale]);
-      g.fillText(text, x0 + at[0], y0 + at[1]);
-      taken.push(box);
+      const spot = settle(kept, i, fits, (ocean ? REACH.ocean : REACH.sea) * u, u, scale);
+      if (!spot) continue;
+      g.fillText(text, x0 + spot.at[0], y0 + spot.at[1]);
+      taken.push(spot.box);
+    }
+  });
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  g.textAlign = 'left';
+  return taken;
+}
+
+// Les noms des pays (choix du propriétaire, 2026-12-22 : « let's add an option to remove or add country names » ; éteints
+// au départ, ☰ → Affichage → Noms des pays) : les grands d'abord, les petits en zoomant. Ils passent après tout le reste :
+// un nom s'écarte un peu sans que son milieu quitte la terre de son pays, ou ne s'écrit pas.
+let countryNames = null;
+export const countryNamesOn = () => (countryNames ??= readFlag(KEYS.countryNames, false));
+export function setCountryNamesOn(v) { countryNames = !!v; writeFlag(KEYS.countryNames, countryNames); }
+const COUNTRY = { from: 70, reach: 0.3 }; // côté du pays à l'écran (px) à partir duquel il est nommé ; écart permis, en part de ce côté
+const BY_SIZE = [...COUNTRIES].sort((a, b) => b.a - a.a);
+// ink : [encre, liseré] (LAND_INK, ui/mapstyle.js).
+export function drawCountryNames(map, g, [ink, halo], font, boxes) {
+  if (!countryNamesOn()) return;
+  const { scale } = map.view, u = mapSize().ui, taken = [...boxes], kept = (map.countrySpots ||= new Map()), px = Math.round(9.5 * u * 2) / 2;
+  g.font = `700 ${px}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.fillStyle = ink; g.strokeStyle = halo; g.lineWidth = 2.5 * u;
+  if ('letterSpacing' in g) g.letterSpacing = `${1.5 * u}px`;
+  map.eachCopy(() => {
+    for (const c of BY_SIZE) {
+      const side = Math.sqrt(c.a) * scale;
+      if (side < COUNTRY.from * u) break;
+      const [x0, y0] = map.toScreen(c.x, c.y);
+      if (x0 < -120 || x0 > map.w + 120 || y0 < -40 || y0 > map.h + 40) continue;
+      const text = tr(c.n).toUpperCase(), w = g.measureText(text).width / 2 + 3 * u, h = px * 0.7;
+      const fits = (dx, dy) => {
+        const x = x0 + dx, y = y0 + dy, b = { x1: x - w, x2: x + w, y1: y - h, y2: y + h };
+        return clash(b, taken) || map.atSea(x, y) || watersAt(c.x + dx / scale, c.y - dy / scale) !== c ? null : b;
+      };
+      const spot = settle(kept, c.n, fits, COUNTRY.reach * side, u, scale);
+      if (!spot) continue;
+      const x = x0 + spot.at[0], y = y0 + spot.at[1];
+      g.strokeText(text, x, y); g.fillText(text, x, y);
+      taken.push(spot.box);
     }
   });
   if ('letterSpacing' in g) g.letterSpacing = '0px';

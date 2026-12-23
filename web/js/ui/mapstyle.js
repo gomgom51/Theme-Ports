@@ -1,5 +1,6 @@
-// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte des saisons, celle par
-// défaut, puis pixel, pixel fin, papier découpé (ces quatre-là suivent le mois de la partie : la neige avance et recule),
+// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte marine, celle par défaut,
+// puis pixel, pixel fin, papier découpé (ces quatre-là suivent le mois de la partie, la neige avance et recule, tant que
+// ☰ → Affichage → Saisons est allumé),
 // politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
 // Ce fond se calcule pixel par pixel (ui/maptiles.js), en tuiles posées sur le monde, gardées en cache et peintes par
@@ -7,16 +8,23 @@
 // ligne : pendant un zoom, des tuiles à des paliers fixes, étirées ; une fois le zoom posé, les tuiles au zoom exact,
 // posées d'un coup quand l'écran entier est prêt. Sous tout cela, le monde entier au plus petit palier, toujours gardé :
 // la carte n'est jamais trouée.
-import { KEYS, read, write } from './storage.js';
+import { KEYS, read, write, readFlag, writeFlag } from './storage.js';
 import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { monthOf } from '../sim/util.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Saisons'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
-const RENAMED = { painted: 'seasons' }; // la carte des saisons a remplacé la carte peinte (2026-12-22)
+export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Carte marine'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+const RENAMED = { painted: 'seasons' }; // la carte marine a remplacé la carte peinte (2026-12-22)
 const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'paper']); // la neige y suit le mois de la partie
+// Les saisons (choix du propriétaire, 2026-12-22 : « can we have a separated button for seasons? ») : un réglage à part du
+// style, allumé au départ ; éteint, l'été partout, toute l'année. Sans effet sur les styles sans neige (classique,
+// politique, carte de nuit) : canShowSeasons.
+let seasons = null;
+export const seasonsOn = () => (seasons ??= readFlag(KEYS.mapSeasons, true));
+export function setSeasonsOn(v) { seasons = !!v; writeFlag(KEYS.mapSeasons, seasons); }
+export const canShowSeasons = () => SEASONAL.has(mapStyle());
 // Les cartes en pixels (gros ou fins) : posées sans lissage, calées sur leur grille.
 export const pixelStyle = (st = mapStyle()) => st === 'pixel' || st === 'fine';
 const DEFAULT = 'seasons'; // la carte d'un nouveau joueur (choix du propriétaire, 2026-12-22) ; un style déjà choisi est gardé
@@ -41,6 +49,14 @@ export function styleChanged() {
 export const SEA_INK = {
   seasons: 'rgba(30,58,85,0.55)', dark: 'rgba(150,200,218,0.62)', pixel: 'rgba(240,250,250,0.85)', fine: 'rgba(28,64,82,0.6)',
   paper: 'rgba(30,62,84,0.55)', political: 'rgba(36,70,92,0.6)',
+};
+// Encre des noms des pays (une option, ui/mapnames.js) et leur liseré, par style : plus discrets que les noms des ports, et
+// lisibles sur le relief. classic : aussi sous les tuiles pas encore peintes.
+export const LAND_INK = {
+  classic: ['rgba(98,80,50,0.76)', 'rgba(251,248,241,0.35)'], seasons: ['rgba(74,58,34,0.7)', 'rgba(251,246,230,0.42)'], dark: ['rgba(200,215,228,0.8)', 'rgba(8,18,32,0.75)'],
+  pixel: ['rgba(52,44,28,0.78)', 'rgba(255,250,232,0.45)'], fine: ['rgba(66,54,34,0.72)', 'rgba(255,250,234,0.42)'],
+  paper: ['rgba(82,62,38,0.7)', 'rgba(255,250,238,0.42)'], political: ['rgba(48,46,52,0.7)', 'rgba(255,255,255,0.42)'],
+  night: ['rgba(38,34,28,0.88)', 'rgba(251,248,241,0.62)'], // la nuit à l'heure réelle, sur tous les styles : le liseré porte le nom dans l'ombre
 };
 // Bords assombris, comme une carte posée sous la lampe : couleur (r, g, b), force au coin.
 const VIGNETTE = { seasons: ['90,70,40', 0.17], dark: ['4,8,18', 0.42] };
@@ -67,7 +83,7 @@ const STEPS = Array.from({ length: 14 }, (_, i) => Math.round(2 ** (2 + i / 2)))
 
 // Un niveau de tuiles : style, zoom kL (pixels de l'écran par degré), côté S, pixel P, écran ; m = tuiles par tour
 // du monde (paliers), 0 au zoom exact (rien ne se répète : les mêmes tuiles qu'avant, mêmes bords, même grain) ; mo = mois
-// de la partie (la neige ; 0 pour les styles sans saisons).
+// de la partie (la neige ; −1 : saisons éteintes ; 0 pour les styles sans saisons).
 function level({ st, S, P, dpr, ui, mo }, kL, detailed, m = 0) {
   return { id: `${st}|${mo}|${kL.toFixed(4)}|${S}|${P}|${dpr}|${ui}|${detailed ? 1 : 0}`, st, mo, kL, S, P, dpr, ui, detailed, m };
 }
@@ -215,7 +231,7 @@ function paintHere(map) {
 // (style classique, textures pas encore chargées). classic() dessine le fond classique, en secours sous les tuiles qui
 // manquent encore.
 export function drawStyledGround(map, g, path, classic) {
-  const st = mapStyle(), mo = SEASONAL.has(st) ? monthShown(map) : 0;
+  const st = mapStyle(), mo = monthShown(map);
   map.groundMonth = mo;
   map.groundPending = false;
   if (st === 'classic') return false;
@@ -321,10 +337,11 @@ export function drawStyledGround(map, g, path, classic) {
   if (VIGNETTE[st]) vignette(map, g, ...VIGNETTE[st]);
   return true;
 }
-// Le mois de la neige : celui de la partie, ou celui d'aujourd'hui derrière l'écran titre.
-const monthShown = (map) => (map.state ? monthOf(map.state.t) : new Date().getMonth());
+// Le mois de la neige : celui de la partie, ou celui d'aujourd'hui derrière l'écran titre ; −1, l'été partout, quand les
+// saisons sont éteintes ; 0 pour un style sans saisons.
+const monthShown = (map) => (!canShowSeasons() ? 0 : !seasonsOn() ? -1 : map.state ? monthOf(map.state.t) : new Date().getMonth());
 // Un nouveau mois commence et la carte affichée suit les saisons : le fond est à refaire.
-export const seasonMoved = (map) => SEASONAL.has(mapStyle()) && map.groundMonth !== monthShown(map);
+export const seasonMoved = (map) => canShowSeasons() && map.groundMonth !== monthShown(map);
 
 function vignette(map, g, color, a) {
   g.save();
