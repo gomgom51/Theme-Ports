@@ -37,7 +37,7 @@ import { realKnots } from '../sim/tech.js';
 import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
-import { drawSanta } from './mapsanta.js';
+import { drawSanta, santaAt } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
 const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
@@ -338,6 +338,7 @@ export class MapView {
     // La ville est celle que le second clic a touchée (tap, juste avant).
     el.addEventListener('dblclick', (e) => {
       const t = this.lastTap;
+      if (t?.kind === 'santa') return; // deux clics sur le père Noël : pas de zoom
       if (t?.kind === 'port' && !t.docked && this.handlers.onPortDouble?.(t.id)) return;
       const r = el.getBoundingClientRect();
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, 2);
@@ -357,6 +358,7 @@ export class MapView {
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
     const offer = offerAt(this.offers, x, y);
     if (offer) { this.handlers.onOffer?.(offer.id); return; }
+    if (santaAt(this, x, y)) { this.lastTap = { kind: 'santa' }; this.handlers.onSanta?.(); return; } // il passe au-dessus de tout
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
     for (const s of this.shipScreenPos || []) {
@@ -1383,7 +1385,7 @@ export class MapView {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b || offerAt(this.offers, x, y) ? 'var(--cursor-click)' : '';
+    this.over.style.cursor = b || offerAt(this.offers, x, y) || santaAt(this, x, y) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id));
   }
