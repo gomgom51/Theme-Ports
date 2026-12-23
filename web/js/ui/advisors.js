@@ -1,7 +1,7 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : portraits parlants, à la manière des instructeurs des vieux jeux
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
 // la carte du conseiller ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
-// propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
+// propriétaire, 2026-12-12 : « pas derrière les navires »), avec son indicatif, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
@@ -253,10 +253,10 @@ function start(app, line) {
   place(app);
   pop(app);
 }
-// Il surgit de la gauche, avec son coup de cloche (pas quand une parole enchaîne sur la précédente).
+// Il surgit de la gauche, avec son indicatif (pas quand une parole enchaîne sur la précédente).
 function pop(app) {
   if (performance.now() - hiddenAt > POP_QUIET_MS) {
-    app.audio.play('advisor');
+    app.audio.play('advisor', (cur.leader || cur.id)[0]);
     box.classList.remove('pop');
     if (animationsOn()) { void box.offsetWidth; box.classList.add('pop'); }
   }
@@ -478,7 +478,7 @@ export function advisorPanel(app) {
 // le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
 export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
 // Sur une carte (la première partie, ui/guide.js ; la lettre du mois, ui/letter.js), il parle comme dans sa boîte : la bouche
-// suit les mots qui s'écrivent, au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
+// suit les mots qui s'écrivent, après son indicatif et au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
 // and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
 // de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
 // fenêtre. ps : ses paragraphes, dits à la suite. Rend le temps de la parole en ms (0 : tout est déjà écrit).
@@ -507,6 +507,7 @@ export function cardSays(app, id, card, ps, key) {
     for (const { p, was } of parts) { p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
     paint(face, id);
     speech = null;
+    hiddenAt = performance.now();
   };
   const step = () => {
     if (card.hidden || !face.isConnected || i >= tl.length) { end(); return; }
@@ -520,6 +521,7 @@ export function cardSays(app, id, card, ps, key) {
     i++;
     clock = setTimeout(step, FRAME_MS);
   };
+  if (performance.now() - hiddenAt > POP_QUIET_MS) app.audio.play('advisor', id[0]);
   speech = { end };
   card.addEventListener('click', end);
   step();

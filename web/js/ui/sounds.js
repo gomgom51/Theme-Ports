@@ -498,32 +498,35 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
 }
 
 // Le télégraphe des mots qui s'écrivent (ui/advisors.js), choix du propriétaire, 2026-12-24 (« something video gamey from the
-// 90s that is in the style of a telegraph », puis la radio, « something a bit softer when starting ») : une lettre en morse,
-// chaque signe monte et descend en douceur, sur un souffle de radio qui arrive avant et repart après. Rend sa durée (s).
+// 90s that is in the style of a telegraph », « a bit softer when starting », sans souffle de radio) : une lettre en morse,
+// chaque signe monte et descend en douceur. Rend sa durée (s).
 const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..' };
-const KEYING = { dot: 0.042, up: 0.022, down: 0.026, freq: 500, hiss: 0.18 }; // s : le point (le trait en vaut trois, le silence un), la montée, la chute ; Hz ; souffle, en part du volume
+const KEYING = { dot: 0.042, up: 0.022, down: 0.026, freq: 500 }; // s : le point (le trait en vaut trois, le silence un), la montée, la chute ; Hz
 const swell = (peak, up) => Float32Array.from({ length: 32 }, (_, i) => { const x = 0.5 - 0.5 * Math.cos((Math.PI * i) / 31); return peak * (up ? x : 1 - x); });
-export function telegraph(ctx, out, t, letter, { gain = 0.11 } = {}) {
-  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()], K = KEYING;
+export function telegraph(ctx, out, t, letter, { gain = 0.12, freq = KEYING.freq, dot = KEYING.dot, up = KEYING.up, down = KEYING.down } = {}) {
+  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()];
   if (!code) return 0;
   const o = ctx.createOscillator(), key = ctx.createGain();
-  o.type = 'sine'; o.frequency.value = K.freq;
+  o.type = 'sine'; o.frequency.value = freq;
   key.gain.setValueAtTime(0, t);
-  let at = t + 0.02;
+  let at = t;
   for (const sign of code) {
-    const len = (sign === '-' ? 3 : 1) * K.dot;
-    key.gain.setValueCurveAtTime(swell(gain, true), at, K.up);
-    key.gain.setValueCurveAtTime(swell(gain, false), at + len - K.down * 0.4, K.down);
-    at += len + K.dot;
+    const len = (sign === '-' ? 3 : 1) * dot;
+    key.gain.setValueCurveAtTime(swell(gain, true), at, up);
+    key.gain.setValueCurveAtTime(swell(gain, false), at + len - down * 0.4, down);
+    at += len + dot;
   }
   o.connect(key).connect(out);
   o.start(t); o.stop(at + 0.05);
-  const air = noiseSource(ctx, 'white', t, at - t + 0.12), bp = ctx.createBiquadFilter(), g = ctx.createGain(), hiss = gain * K.hiss;
-  bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.7;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(hiss, t + 0.05);
-  g.gain.setValueAtTime(hiss, at); g.gain.linearRampToValueAtTime(0, at + 0.12);
-  air.connect(bp).connect(g).connect(out);
   return at - t;
+}
+
+// Un personnage prend la parole : son indicatif, son initiale en morse, plus vite et une quinte plus haut que ses mots, avec un
+// écho léger (à la place de la cloche : « i don't need the bell, let's pick another sound for when a character starts speaking »).
+export function callSign(ctx, out, t, letter, { gain = 0.1 } = {}) {
+  const sign = { freq: 750, dot: 0.03, up: 0.014, down: 0.018 };
+  telegraph(ctx, out, t + 0.13, letter, { ...sign, gain: gain * 0.22 });
+  return telegraph(ctx, out, t, letter, { ...sign, gain });
 }
 
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------

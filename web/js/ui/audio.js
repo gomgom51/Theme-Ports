@@ -491,9 +491,8 @@ export class AudioManager {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'advisor') {
-      // Le conseiller surgit (ui/advisors.js) : le premier des trois coups de la cloche, un peu plus clair que la
-      // cloche des nouvelles, en attendant le son à lui que fournira Clement (choix du propriétaire, 2026-12-12).
-      this.playSample('bell', { gain: 0.3, rate: 1.25, duration: 0.3, fadeOut: 0.14 });
+      // Un personnage prend la parole (ui/advisors.js) : son indicatif (arg : son initiale) ; ses mots attendent qu'il finisse.
+      this.keyEnd = t + S.callSign(c, out, t, arg);
     } else if (name === 'telegraph') {
       // Les mots qui s'écrivent (ui/advisors.js) : la première lettre du mot en morse ; si la précédente n'est pas finie, rien.
       if (t >= (this.keyEnd || 0)) this.keyEnd = t + S.telegraph(c, out, t, arg);
