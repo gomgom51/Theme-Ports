@@ -12,14 +12,14 @@ import { emblemInk } from './logos.js';
 import { embargoOn } from '../data/sanctions.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
-import { PIRACY_ZONES, piracyNow, zoneOn } from '../sim/piracy.js';
+import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, drawWaves, nightRoutes, portGlow } from './mapambient.js';
 import { darkMode } from './darkmode.js';
-import { mapInk } from './mapink.js';
+import { mapInk, nightInk } from './mapink.js';
 import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { stormCloud } from './mapstorm.js';
@@ -40,7 +40,6 @@ import { drawStar } from './mafiastar.js';
 const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
 
 // Étiquettes des ports voisins qui se chevaucheraient : côté du point et décalage vertical (px).
-// Animations d'ambiance (pavillons pirates) : figées si le joueur a demandé moins de mouvement.
 
 const LABEL_PLACE = {
   ras_tanura: ['left', -6], ras_laffan: ['left', 7], dubai: ['right', 4], bandar_abbas: ['right', -8], karachi: ['right', -10],
@@ -445,29 +444,8 @@ export class MapView {
   }
 
   // ---------- Dessin ----------
-  // Contour lissé d'une zone (spline de Catmull-Rom fermée : la courbe passe par chaque point, ni cercle
-  // ni dents de scie), ajouté au chemin courant pour chaque copie visible du monde. Une copie place tout
-  // le contour d'un bloc : choisir la copie point par point (toScreen) coupait en deux une zone à cheval
-  // sur le bord opposé de la vue, et ses deux moitiés se rejoignaient par une bande à travers la carte.
-  // Renvoie le nombre de copies tracées (0 : zone hors écran).
-  zonePath(g, poly) {
-    const { cx, cy, scale } = this.view;
-    let drawn = 0;
-    this.copies((off) => {
-      const pts = poly.map(([lo, la]) => [this.w / 2 + (lo + off - cx) * scale, this.h / 2 + (-la - cy) * scale]);
-      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-      if (Math.max(...xs) < 0 || Math.min(...xs) > this.w || Math.max(...ys) < 0 || Math.min(...ys) > this.h) return;
-      const n = pts.length, P = (i) => pts[(i + n) % n];
-      g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 0; i < n; i++) {
-        const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-        g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
-      }
-      g.closePath();
-      drawn++;
-    });
-    return drawn;
-  }
+  // Chaque copie visible du monde : fn(décalage en degrés). Une copie place tout un dessin d'un bloc : choisir la copie point
+  // par point (toScreen) coupait en deux ce qui est à cheval sur le bord opposé de la vue.
   copies(fn, pad = 0) { // pad : px d'écran à couvrir en plus de chaque côté
     const { cx, scale } = this.view;
     const span = (this.w / 2 + pad) / scale + 5;
@@ -568,6 +546,7 @@ export class MapView {
     ng.lineJoin = 'round';
     const FW = Math.round(15 * k), FH = Math.round(10 * k); // drapeau à la taille du texte
     const dots = []; // une entrée par copie visible du port (le monde peut se répéter)
+    this.portR = new Map(); // rayon de chaque port avec ses anneaux : l'eau noire des pirates les laisse voir (ui/mapzones.js)
     this.eachCopy(() => {
       for (const id of PORT_IDS) {
         const P = PORTS[id];
@@ -598,6 +577,7 @@ export class MapView {
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();
         if (giant) { g.beginPath(); g.arc(x, y, R + w / 2 + 2.4 * u, 0, Math.PI * 2); g.lineWidth = 1.3 * u; g.stroke(); }
         dots.push({ id, P, x, y, r: r + (emb ? 5 * u : 0) + (hit ? 8 * u : 0), hl, hit });
+        this.portR.set(id, dots.at(-1).r);
       }
     });
     // Noms : les ports les plus importants d'abord, chacun du côté prévu (LABEL_PLACE), sinon à la
@@ -689,7 +669,7 @@ export class MapView {
     }
     // Les pavillons des zones de piraterie, puis les noms des mers, prennent la place qui reste.
     this.labelBoxes = placed;
-    drawSeaNames(this, g, seaInk, [...placed, ...placeZoneFlags(this, placed, 0.95 * u)]);
+    drawSeaNames(this, g, seaInk, [...placed, ...placeZoneFlags(this, placed, SANS)]);
     this.dockTags = tags;
     this.dirty = !!this.groundPending; // tuiles du style de carte encore à calculer : on y revient à l'image suivante
   }
@@ -743,34 +723,10 @@ export class MapView {
     const T = (n) => Math.round(n * mapSize().ui * 2) / 2;
     const kmToPx = scale / 60; // 1 mille nautique ≈ 1/60 de degré
 
-    // Zones de piraterie : leur vrai contour (celui que lit la simulation), lissé, teinte rouge unie et bord continu.
-    // Carte peinte ou pixel (mer bleu-vert, aplats) : un liseré clair sous le bord et une teinte plus franche, pour
-    // qu'elles restent aussi visibles que sur la carte classique.
-    const styled = mapStyle() !== 'classic', halo = () => { if (styled && C.zoneHalo) { g.lineWidth = 4.5; g.strokeStyle = C.zoneHalo; g.stroke(); } };
-    g.save();
-    const flagT = reducedMotion() ? 0 : performance.now() / 1000;
-    // Seulement les zones actives aujourd'hui (zones endormies réveillées par l'ordre des mers ou une vague), plus
-    // foncées pendant une vague de piraterie (sim/piracy.js).
-    const pir = this.state ? piracyNow(this.state) : null;
-    for (const [zi, z] of PIRACY_ZONES.entries()) {
-      if (!zoneOn(z, pir)) continue;
-      g.beginPath();
-      if (!this.zonePath(g, z.poly)) continue;
-      g.fillStyle = `rgba(${C.zone},${Math.min(0.6, (0.1 + z.rate * 3 * (pir?.k[z.id] || 1)) * (styled ? 1.4 : 1))})`; g.fill();
-      halo();
-      g.lineWidth = styled ? 2.2 : 1.8; g.strokeStyle = styled ? C.zoneEdge : 'rgba(170,40,32,0.8)'; g.stroke();
-      const bs = (scale > 4 ? 1.15 : 0.85) * mapSize().ui;
-      this.eachCopy(() => {
-        const at = this.zoneSpots?.get(z.id) || z, [x, y] = this.toScreen(at.lon, at.lat);
-        this.pirateBadge(g, x, y, bs, flagT && flagT + zi * 1.7);
-        if (scale > 1.7 * this.minScale) { // vue de loin, le pavillon suffit
-          g.font = `700 ${T(12)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-          g.lineWidth = 3.5; g.strokeStyle = C.zoneNameHalo; g.strokeText(tr(z.name), x, y + 17 * bs + 4);
-          g.fillStyle = C.zoneName; g.fillText(tr(z.name), x, y + 17 * bs + 4);
-        }
-      });
-    }
-    g.restore();
+    // Zones de piraterie actives aujourd'hui (ui/mapzones.js) : l'eau noire ; leurs pavillons viennent après les routes.
+    const zones = activeZones(state), seaT = reducedMotion() ? 0 : performance.now() / 1000;
+    drawDarkWater(this, g, zones, seaT, offers ? FADE.waters : 1);
+    const inkAt = (lon, lat) => (inDarkWater(zones, lon, lat) ? nightInk : C); // sur l'eau noire, les encres de la nuit
     this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
@@ -784,7 +740,8 @@ export class MapView {
         if (age > 2) continue;
         const [x, y] = this.toScreen(sp.lon, sp.lat);
         const r = Math.min(22, 3 + Math.sqrt(sp.tonnes) * 0.008 * scale);
-        g.fillStyle = `rgba(${C.oil},${0.42 * (1 - age / 2)})`;
+        const ink = inkAt(sp.lon, sp.lat);
+        g.fillStyle = `rgba(${ink.oil},${0.42 * (1 - age / 2)})`;
         // Tache irrégulière et arrondie, allongée par le courant.
         const pts = [];
         for (let k = 0; k < 9; k++) {
@@ -798,7 +755,7 @@ export class MapView {
           g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
         }
         g.fill();
-        if (C.oilRim) { g.lineWidth = 1.2; g.strokeStyle = C.oilRim; g.stroke(); } // reflet : noire sur une mer de nuit, elle se perdait
+        if (ink.oilRim) { g.lineWidth = 1.2; g.strokeStyle = ink.oilRim; g.stroke(); } // reflet : noire sur une mer de nuit, elle se perdait
       }
 
       // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
@@ -826,7 +783,7 @@ export class MapView {
       // Épaves.
       for (const w of state.wrecks || []) {
         const [x, y] = this.toScreen(w.lon, w.lat);
-        g.strokeStyle = C.wreck; g.lineWidth = 1.5;
+        g.strokeStyle = inkAt(w.lon, w.lat).wreck; g.lineWidth = 1.5;
         g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
       }
 
@@ -834,6 +791,7 @@ export class MapView {
       const ahead = this.preview && [this.preview.points, 0, C.preview, [7, 5], 2.4];
       if (ahead) {
         this.polyline(g, ...ahead);
+        insideZones(this, g, zones, () => this.polyline(g, ahead[0], 0, nightInk.preview, ahead[3], ahead[4]));
         // Port d'arrivée : un anneau pour le repérer d'un coup d'œil.
         const end = this.preview.points[this.preview.points.length - 1];
         if (end) {
@@ -864,6 +822,7 @@ export class MapView {
         }
         for (const leg of sailing) drawRoute(this, lg, ...leg, true);
       });
+      drawZoneFlags(this, g, zones, seaT, SANS); // sur les routes, sous les navires
 
       // Navires.
       for (const ship of state.ships) {
@@ -1031,42 +990,6 @@ export class MapView {
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     return half;
-  }
-
-  // Insigne de piraterie : crâne et tibias blancs sur disque sombre cerclé de rouge.
-  // Pavillon pirate : drapeau noir sur sa hampe, tête de mort et tibias croisés.
-  // Pavillon pirate d'une zone. t (secondes, 0 = immobile) : le badge flotte doucement et une onde court
-  // dans le pavillon, de la hampe vers le bord libre.
-  pirateBadge(g, x, y, s = 1, t = 0) {
-    g.save();
-    g.translate(x, y + (t ? Math.sin(t * 1.3) * 1.6 : 0)); g.scale(s, s);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    // Hampe et pommeau.
-    g.lineWidth = 3.4; g.strokeStyle = 'rgba(244,239,227,0.9)';
-    g.beginPath(); g.moveTo(-14, -14); g.lineTo(-14, 13); g.stroke();
-    g.lineWidth = 1.8; g.strokeStyle = '#4a3420';
-    g.beginPath(); g.moveTo(-14, -14); g.lineTo(-14, 13); g.stroke();
-    g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(-14, -15, 1.9, 0, Math.PI * 2); g.fill();
-    // Le pavillon ondule (amplitude nulle à la hampe), avec un liseré clair pour ressortir sur la carte.
-    const wave = (px) => { const u = (px + 13) / 26; return u * (2.2 * Math.sin(px * 0.24 - t * 3.2) + 0.8); };
-    g.beginPath();
-    for (let i = 0; i <= 10; i++) { const px = -13 + i * 2.6; g[i ? 'lineTo' : 'moveTo'](px, -13 + wave(px)); }
-    for (let i = 10; i >= 0; i--) { const px = -13 + i * 2.6; g.lineTo(px, 5 + wave(px)); }
-    g.closePath();
-    g.fillStyle = '#17110f'; g.fill();
-    g.lineWidth = 1.5; g.strokeStyle = '#f4efe3'; g.stroke();
-    // Tête de mort et tibias croisés, portés par l'onde au centre du pavillon.
-    g.translate(0, -4.2 + wave(0)); g.rotate(Math.atan((wave(1.5) - wave(-1.5)) / 3)); g.scale(0.82, 0.82);
-    g.strokeStyle = '#f4efe3'; g.fillStyle = '#f4efe3';
-    g.lineWidth = 2;
-    g.beginPath(); g.moveTo(-6.5, -2); g.lineTo(6.5, 7); g.moveTo(6.5, -2); g.lineTo(-6.5, 7); g.stroke();
-    for (const [bx, by] of [[-6.5, -2], [6.5, 7], [6.5, -2], [-6.5, 7]]) { g.beginPath(); g.arc(bx, by, 1.4, 0, Math.PI * 2); g.fill(); }
-    g.beginPath(); g.arc(0, -3.2, 4.6, 0, Math.PI * 2); g.fill();
-    g.fillRect(-2.7, -0.5, 5.4, 3.4);
-    g.fillStyle = '#17110f';
-    g.beginPath(); g.arc(-1.8, -3.4, 1.35, 0, Math.PI * 2); g.arc(1.8, -3.4, 1.35, 0, Math.PI * 2); g.fill();
-    g.fillRect(-1.5, 1.4, 0.8, 1.5); g.fillRect(0.7, 1.4, 0.8, 1.5);
-    g.restore();
   }
 
   // Étiquette de vos navires à quai, au bout du nom du port : taille (k : échelle des noms des ports).
@@ -1445,6 +1368,8 @@ export class MapView {
       const me = st.companies[this.marksCo];
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
+      const pirates = activeZones(st).map((z) => z.id).join(); // une zone s'éveille ou s'endort : les noms des mers la laissent passer
+      if (pirates !== this.zonesSig) { this.zonesSig = pirates; this.dirty = true; }
       if (this.iceMask(st) !== this.iceDrawn || seasonMoved(this)) this.dirty = true; // le passage du Nord-Est gèle ou dégèle, un mois commence
     }
     // Un navire arrive, part, est acheté, vendu ou racheté (même en pause) : les étiquettes des ports sont à refaire.

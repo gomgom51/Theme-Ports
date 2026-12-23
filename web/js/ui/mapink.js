@@ -11,7 +11,10 @@ const DAY = {
   ocean: 'rgba(30,58,85,0.5)', // noms des mers de la carte classique
   // ports : pastille, anneau, nom et son liseré, port choisi
   dot: '#fbf8f1', ring: '#1c2a33', ink: '#1c2a33', halo: 'rgba(251,248,241,0.92)', portHl: '#0f6f76',
-  zone: '200,50,40', zoneEdge: 'rgba(160,34,28,0.95)', zoneHalo: 'rgba(250,246,232,0.85)', zoneName: 'rgba(150,32,26,0.98)', zoneNameHalo: 'rgba(244,239,227,0.9)', // piraterie
+  zoneName: '#ffe3d6', zoneNameHalo: 'rgba(30,8,16,0.85)', // piraterie : le nom de la zone, clair sur l'eau noire
+  // L'eau noire (ui/mapzones.js) : le cœur, la limite (et pendant une vague de piraterie) et la fin du fondu (r, g, b), opacité ;
+  // crêtes et creux de la houle.
+  pirates: { deep: [40, 15, 27], edge: [98, 17, 27], surge: [142, 12, 24], far: [58, 24, 48], a: 0.86, crest: '#e8705a', crestA: 0.8, trough: '#06030a', troughA: 0.75 },
   oil: '25,25,28', oilRim: null, // marée noire
   track: '28,42,51', trackHalo: '251,248,241', // trajet prévu d'une tempête
   preview: 'rgba(15,111,118,0.95)', wreck: 'rgba(70,52,38,0.75)', // route survolée (Appareiller) ; épave
@@ -22,10 +25,12 @@ const NIGHT = {
   seaTop: '#123049', seaBottom: '#0d2135', land: '#2a3c53', coast: 'rgba(150,200,214,0.75)', border: 'rgba(190,210,224,0.2)',
   grid: 'rgba(150,200,220,0.055)', equator: 'rgba(150,200,220,0.13)', near: 'rgba(86,170,196,0.07)', limit: 'rgba(140,205,222,0.2)', ocean: 'rgba(150,200,218,0.62)',
   dot: '#fff4d8', ring: '#14243a', ink: '#f7f1e2', halo: 'rgba(9,18,32,0.88)', portHl: '#7fe0dc',
-  zone: '226,64,52', zoneEdge: 'rgba(240,98,84,0.95)', zoneHalo: null, zoneName: 'rgba(255,176,166,0.98)', zoneNameHalo: 'rgba(24,10,16,0.85)',
+  zoneName: '#ffe3d6', zoneNameHalo: 'rgba(30,8,16,0.85)',
+  pirates: { deep: [58, 10, 20], edge: [176, 36, 38], surge: [226, 40, 38], far: [120, 24, 40], a: 0.84, crest: '#ff7d66', crestA: 0.7, trough: '#06030a', troughA: 0.7 },
   oil: '4,5,8', oilRim: 'rgba(176,160,206,0.5)',
   track: '236,240,244', trackHalo: '6,14,26', preview: 'rgba(110,226,218,0.95)', wreck: 'rgba(214,190,160,0.8)',
   veil: 'rgba(6,14,26,0.55)', offer: '#8fa6b8', offerBest: '#f3ead2', offerHalo: 'rgba(6,16,30,0.75)',
   wave: '4,10,20', crest: 0.3, shipGlow: '150,214,240',
 };
 export const mapInk = () => (darkMode() ? NIGHT : DAY);
+export const nightInk = NIGHT; // ce qui passe sur l'eau noire des pirates garde ces encres-là, même de jour

@@ -22,7 +22,7 @@ const D = HOURS_PER_DAY;
 //  strength : force des assaillants (min, max)
 //  poly     : contour [lon, lat] de la zone, là où les attaques ont vraiment lieu ; la carte le dessine lissé
 export const PIRACY_ZONES = [
-  { id: 'aden', name: 'Golfe d\'Aden et bassin somalien', lon: 50, lat: 12.5, rate: 0.016, strength: [2, 7], level: 'forte',
+  { id: 'aden', name: 'Golfe d\'Aden et bassin somalien', lon: 55, lat: 9, rate: 0.016, strength: [2, 7], level: 'forte',
     poly: [[43.3, 12.5], [45.0, 12.6], [47.5, 13.4], [50.5, 14.2], [53.5, 15.0], [57.5, 14.5], [61.0, 11.0], [61.5, 5.0], [57.0, -0.5], [49.0, -2.5], [44.5, -2.0], [47.2, 2.5], [50.0, 6.5], [51.9, 10.6], [51.5, 12.0], [48.0, 11.7], [45.0, 11.0], [43.4, 11.3], [42.8, 11.5], [42.9, 12.1]] },
   { id: 'guinee', name: 'Golfe de Guinée', lon: 3.5, lat: 3.5, rate: 0.014, strength: [3, 8], level: 'forte',
     poly: [[-4.5, 4.9], [-1.0, 4.8], [0.2, 5.9], [1.8, 6.1], [3.5, 6.7], [5.0, 5.6], [6.0, 4.1], [7.5, 4.2], [8.8, 4.2], [9.3, 3.5], [9.3, 1.0], [8.8, -1.5], [6.0, -2.5], [2.5, -1.0], [-1.0, 1.0], [-4.5, 2.8]] },

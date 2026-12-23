@@ -89,7 +89,7 @@ export function shapes(detailed) {
 }
 // Chemin des formes qui touchent la boîte [lon0, lon1] × [y0, y1] (+ marge m, en degrés), dans le repère de la tuile :
 // x = lon × k − ox, y = −lat × k − oy, pour chaque copie du monde.
-function tilePath(items, [lon0, lon1, y0, y1, m], k, ox, oy, closed) {
+export function tilePath(items, [lon0, lon1, y0, y1, m], k, ox, oy, closed) {
   const p = new Path2D();
   for (const o of worldOffsets(lon0 - m, lon1 + m)) {
     for (const it of items) {
