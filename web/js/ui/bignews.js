@@ -2,8 +2,8 @@
 // et votre capitaine a vu. Six reportages. Sobre pour les armes, la drogue et les passagers (jamais un corps) ; plus léger pour le reste.
 import { R, hash, puff } from './pixel.js';
 import { plume, blaze, embers } from './fireart.js';
-import { keep, sheet, GW, GH, oval, dark, lite, shine, wire, grad, starry, SKINS, human, bank, DAYCLOUD, steam, smooth, span, house, calm, bigFilm, frame } from './bigfilm.js';
-import { beam, arm, captain, eyes, COAT, cut, step, harbour, quay, FOLK, MUM, KID, tilted, cup, pop, onto } from './bigcast.js';
+import { keep, sheet, GW, GH, oval, dark, lite, shine, grad, starry, SKINS, human, bank, DAYCLOUD, steam, smooth, span, house, calm, bigFilm, frame } from './bigfilm.js';
+import { beam, arm, captain, eyes, COAT, cut, step, harbour, quay, FOLK, MUM, KID, tilted, cup, glints, pop, onto } from './bigcast.js';
 
 const N = { zoom: 1.6, in: 2.1, out: 6.4, back: 6.9, end: 9.8 };
 const SX = 352, SY = 128, SW = 168, SH = 94; // l'écran dans la pièce (la proportion du film)
@@ -12,14 +12,13 @@ const scan = () => keep('nw-scan', () => sheet(GW, GH, (q) => { for (let y = 0; 
 function onAir(g, t, d, paint) { // le reportage, le bandeau du direct (des traits, aucun texte à lire)
   g.save(); paint(g, t, d); g.restore(); R(g, 0, 292, GW, 28, '#b8322a'); R(g, 0, 292, GW, 3, '#e8604c'); R(g, 0, 292, 86, 28, '#f4f1e6'); oval(g, 22, 306, 7, 7, Math.floor(t * 2) % 2 ? '#ff3b2f' : '#8a2018'); R(g, 36, 302, 38, 8, '#8a2018'); R(g, 104, 302, 210, 8, '#f8dcd4'); R(g, 326, 302, 120, 8, '#e89c90'); R(g, 0, 320, GW, 16, '#1c1a22'); for (let i = 0; i < 9; i++) R(g, ((i * 90 - t * 46) % 810 + 810) % 810 - 80, 326, 62, 4, '#6c6878'); g.drawImage(scan(), 0, 0); }
 const CASE = '#7a4a2a';
-function telly(g, t, pic, { off = 0, sick = 0 } = {}) { // le poste en bois, ses antennes, le meuble bas ; sick : il se démonte (la contrefaçon)
+function telly(g, t, pic, { off = 0 } = {}) { // le poste en bois, ses antennes, le meuble bas
   R(g, 322, 262, 260, 52, '#3a2418'); R(g, 316, 256, 272, 8, '#6a4228'); R(g, 316, 256, 272, 2, '#a06c40'); for (const x of [330, 456]) { R(g, x, 270, 118, 38, '#4a2e1e'); R(g, x, 270, 118, 2, '#6a4228'); R(g, x + 54, 286, 10, 4, '#d8a840'); } for (const x of [330, 564]) R(g, x, 314, 9, 14, '#241610');
-  const fall = (at) => { const u = Math.max(0, sick - at); return u * u * 420; }, a1 = Math.min(150, fall(0.2)); if (a1 < 150) { beam(g, 452, 106, 418 - a1 * 0.5, 58 + a1, 3, '#c8ccd4'); beam(g, 452, 106, 500 + a1 * 0.3, 52 + a1 * 0.9, 3, '#c8ccd4'); }
+  beam(g, 452, 106, 418, 58, 3, '#c8ccd4'); beam(g, 452, 106, 500, 52, 3, '#c8ccd4');
   R(g, 336, 108, 232, 146, dark(CASE, 0.7)); R(g, 338, 110, 228, 142, CASE); R(g, 338, 110, 228, 3, lite(CASE, 0.35)); for (let i = 0; i < 24; i++) R(g, 342 + hash(i, 1) % 200, 114 + hash(i, 2) % 132, 20 + i, 1, dark(CASE, 0.86)); R(g, SX - 8, SY - 8, SW + 16, SH + 16, '#17151a'); R(g, SX - 8, SY - 8, SW + 16, 2, '#4a4650');
-  for (let i = 0; i < 6; i++) R(g, 534, 196 + i * 6, 26, 2, '#3a2418'); [132, 160].forEach((y, i) => { const f = Math.min(262 - y - 6, fall(0.7 + i * 0.35)); oval(g, 547 + (f > 4 ? 6 + i * 16 : 0), y + 8 + f, 9, 9, '#d8c49c', '#8a7048'); R(g, 546 + (f > 4 ? 6 + i * 16 : 0), y + 1 + f, 2, 8, '#4a3420'); if (f > 4) { R(g, 544, y + 5, 6, 6, '#17151a'); } }); R(g, 546, 240, 5, 5, off ? '#5a2018' : '#ff5a3c');
+  for (let i = 0; i < 6; i++) R(g, 534, 196 + i * 6, 26, 2, '#3a2418'); for (const y of [132, 160]) { oval(g, 547, y + 8, 9, 9, '#d8c49c', '#8a7048'); R(g, 546, y + 1, 2, 8, '#4a3420'); } R(g, 546, 240, 5, 5, off ? '#5a2018' : '#ff5a3c');
   if (off) { R(g, SX, SY, SW, SH, '#0c0d12'); const k = Math.max(0, 1 - off * 1.6); if (k > 0) { R(g, SX + SW / 2 * (1 - k), SY + SH / 2 - 1, SW * k, 3, '#ffffff'); shine(g, SX + SW / 2, SY + SH / 2, 90 * k + 10, 40, '#c8dcff', 0.7 * k); } R(g, SX + 8, SY + 6, 40, 3, '#2a2c36'); R(g, SX + 8, SY + 12, 16, 2, '#22242e'); return; }
-  const tip = Math.max(0, sick - 1.5); if (tip > 0) { R(g, SX, SY, SW, SH, '#08080c'); for (let i = 0; i < 5; i++) wire(g, SX + 30 + i * 24, SY + 40, SX + 34 + i * 25 + Math.sin(i) * 12, SY + SH, ['#d8503c', '#e0b83c', '#4c8cd0'][i % 3]); } const drop = Math.min(80, tip * tip * 340);
-  g.save(); g.imageSmoothingEnabled = true; if (tip > 0) { g.translate(SX + SW / 2, SY + SH + drop); g.rotate(Math.min(0.12, tip * 0.4)); g.drawImage(pic, -SW / 2, -SH, SW, SH); } else g.drawImage(pic, SX, SY, SW, SH); g.restore(); g.globalAlpha = 0.12; if (!tip) for (let i = 0; i < 26; i++) R(g, SX + 100 + i, SY, 1, SH - i * 3, '#ffffff'); g.globalAlpha = 1; if (tip > 0 && Math.floor(t * 9) % 3 === 0) for (let i = 0; i < 6; i++) R(g, SX + 40 + hash(i, Math.floor(t * 9)) % 90, SY + 30 + hash(i, 7) % 40, 3, 3, '#fff0a0');
+  g.save(); g.imageSmoothingEnabled = true; g.drawImage(pic, SX, SY, SW, SH); g.restore(); g.globalAlpha = 0.12; for (let i = 0; i < 26; i++) R(g, SX + 100 + i, SY, 1, SH - i * 3, '#ffffff'); g.globalAlpha = 1;
 }
 // Le bureau du joueur (o.variant.office), le soir, lampes éteintes ; sans lui, une pièce anonyme.
 function evening(g, t, o, glow) {
@@ -112,11 +111,14 @@ function wasteNews(g, t, d) {
 // ---------- Le film ----------
 const REPORT = { armes: armsNews, drogue: drugNews, migrants: dawnNews, contrefacons: fakeNews, cigarettes: smokeNews, dechets: wasteNews };
 function room(g, t, o, key, pic) {
-  const r = t - N.back, off = key === 'armes' || key === 'drogue' ? Math.max(0, r - 1.5) : 0, sick = key === 'contrefacons' ? Math.max(0, r - 0.1) : 0, glow = off || sick > 1.5 ? 0.06 : 0.42 + 0.08 * Math.sin(t * 13) + 0.05 * Math.sin(t * 5.3); evening(g, t, o, glow); telly(g, t, pic, { off, sick }); sideTable(g); const big = (q) => { g.save(); g.translate(55, 254); g.scale(2, 2); g.translate(-55, -254); bowl(g, t, q); g.restore(); };
+  const r = t - N.back, off = key === 'armes' || key === 'drogue' ? Math.max(0, r - 1.5) : 0, glow = off ? 0.06 : 0.42 + 0.08 * Math.sin(t * 13) + 0.05 * Math.sin(t * 5.3); evening(g, t, o, glow); telly(g, t, pic, { off }); sideTable(g); const big = (q) => { g.save(); g.translate(55, 254); g.scale(2, 2); g.translate(-55, -254); bowl(g, t, q); g.restore(); };
   if (r < -0.2) { armchair(g, t, { arms: [[118, 226], 0.3], glow }); cup(g, 112, 226, 3.4); if (key === 'dechets') big(0); return; } // le soir ordinaire : une tasse, les nouvelles
   const down = smooth(span(r, 0.4, 1)); if (key === 'armes' || key === 'drogue') { armchair(g, t, { arms: [0.3, r > 1.1 && r < 1.9 ? [232, 214] : 0.3], glow, dx: r < 0.5 ? 1 : r < 1.1 ? 0.4 : r < 1.8 ? 1 : 0, dy: r < 0.5 ? -0.2 : r > 1.1 && r < 1.8 ? 0 : 1 }); cup(g, 58, 254, 3.4); if (r > 1.1 && r < 1.9) { R(g, 236, 200, 8, 22, '#22242c'); R(g, 238, 202, 4, 3, '#ff5a3c'); } }
   else if (key === 'migrants') { const bare = r > 1.2; armchair(g, t, { arms: [[128, 252], [212, 252]], glow, bare, dx: r < 0.6 ? 1 : 0, dy: r < 0.6 ? -0.2 : 1 }); cup(g, 58, 254, 3.4); teddy(g, 173, 262, 1.5); for (const x of [146, 199]) R(g, x - 7, 246, 14, 13, SKINS[0]); if (bare) capAt(g, 232, 226); void down; }
-  else if (key === 'contrefacons') { armchair(g, t, { arms: r > 1.7 ? [[112, 214], [232, 210]] : [[118, 226], 0.3], glow, dx: 1, dy: r > 0.4 ? 0.3 : -0.2 }); if (r > 1.7) cup(g, 58, 254, 3.4); else cup(g, 112, 226, 3.4); if (r > 1.7 && r < 2.3) pop(g, 176, 172); }
+  else if (key === 'contrefacons') { // la même montre, à son poignet ; un coup d'œil à gauche, à droite… et la main par-dessus
+    const up = smooth(span(r, 0.5, 0.9)), hide = smooth(span(r, 2.1, 2.45)), W = [206 - hide * 4, 236 - up * 22 + hide * 10]; armchair(g, t, { arms: [hide > 0.05 ? [140 + hide * 52, 232 - hide * 6] : 0.3, W], glow, dx: r < 1.5 ? (r < 0.6 ? 1 : 0.7) : r < 1.8 ? 1 : r < 2.1 ? -1 : r < 2.6 ? 1 : 0, dy: r < 0.6 ? -0.2 : r < 1.5 ? 0.9 : -0.1 }); cup(g, 58, 254, 3.4);
+    if (hide < 0.9) { const [x, y] = W; R(g, x - 5, y + 2, 13, 8, '#8a5c34'); oval(g, x + 1, y + 5, 10, 10, '#f2cf4a', '#b8902c'); oval(g, x + 1, y + 5, 7, 7, '#ffffff'); R(g, x + 1, y, 1, 6, '#14161c'); R(g, x + 1, y + 5, 4, 1, '#14161c'); if (r > 0.8 && r < 2) glints(g, t, x + 1, y + 4, 22, 4); } else R(g, 188, 218, 20, 14, SKINS[0]); if (r > 1.5 && r < 1.9) pop(g, 176, 172);
+  }
   else if (key === 'cigarettes') { for (let i = 0; i < 24; i++) { const u = (t * 0.4 + i / 24) % 1, k = smooth(span(r, 0, 0.6)); if (r > u * 1.4) puff(g, 420 - u * 330, 170 + (hash(i, 8) % 40) - u * 50 + Math.sin(t * 1.4 + i) * 7, 8 + u * 24, i % 2 ? '#6c6c7c' : '#7c7c8c', '#a0a4b8', 0.4 + u * 0.55 + (1 - k)); } const c = r > 1, h = c && Math.sin(t * 11) > 0 ? 1 : 0; armchair(g, t, { arms: [0.3, c ? [186, 214 + h * 3] : 0.3], glow, dx: c ? 0 : 1, dy: c ? -0.6 : 0, sing: h, lean: h * -3 }); cup(g, 58, 254, 3.4); }
   else { armchair(g, t, { arms: [0.3, 0.3], glow, dx: r < 0.7 ? 1 : -1, dy: r < 0.7 ? 0 : 0.5 }); big(r); if (r > 0.8 && r < 1.5) pop(g, 176, 172); }
 }

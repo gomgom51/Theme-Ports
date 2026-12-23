@@ -3,8 +3,9 @@
 import { R, hash, puff, clamp01 } from './pixel.js';
 import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
-import { keep, sheet, dark, lite, oval, mine, smooth, span, grad, GW, GH, bank, DAYCLOUD, logoOf, wire, human, bigFilm, crane, vessel, sail, mirror, steam, cloth, bollard, frame, shine, gull, confetti, flock, calm, burst, orb, tint, foam, path } from './bigfilm.js';
-import { SKY, step, perched, harbour, quay, pullBack, captain, augustin, onto, wet, bunting, topHat, WATER, COAT, octopus, fish, HANDS, MATES, loop, rope, sag, roped, SUIT, bankman, folder, far, seated, cup } from './bigcast.js';
+import { keep, sheet, dark, lite, oval, mine, smooth, span, grad, GW, GH, bank, DAYCLOUD, logoOf, wire, human, bigFilm, crane, vessel, sail, mirror, steam, cloth, bollard, frame, shine, gull, confetti, SKINS, calm, burst, orb, tint, foam, GOLDCLOUD, flock, starry, path } from './bigfilm.js';
+import { arm, SKY, step, perched, harbour, quay, pullBack, captain, augustin, eyes, glints, cut, pop, beam, onto, wet, bunting, topHat, WATER, COAT, octopus, fish, tilted, HANDS, rope, sag, loop, MATES, cup, bankman, SUIT, folder, far, seated } from './bigcast.js';
+import { wall } from './bigmob.js';
 
 
 // ---------- Un navire de plus : on repeint la cheminée, et la mouette avec ; puis tout le navire, son pavillon, Augustin ----------
@@ -54,52 +55,61 @@ export const paintBigBought = bigFilm((g, t, o) => {
   if (t > 6.6 && t < 10) confetti(g, t - 6.6, [C, '#f4f0e4', '#f2cf4a'], 50); frame(g, 0.35);
 });
 
-// ---------- Augustin a trouvé votre navire : le Sommelier sert sous cloche ; sous la cloche, le navire de l'annonce ----------
+// ---------- Augustin a trouvé votre navire : le Sommelier dans sa cave ; il choisit une bouteille, la débouche… et voilà le navire ----------
 const TAG = (g, x, y, s, t) => { // l'étiquette de prix, une pièce d'or, sans lettres
   const a = Math.round(Math.sin(t * 2.6) * 2 * s); wire(g, x, y, x + a, y + 6 * s, '#e8dcc0'); R(g, x + a - 5 * s, y + 8 * s, 11 * s, 15 * s, '#f8f2e0'); R(g, x + a - 3 * s, y + 6 * s, 7 * s, 2 * s, '#f8f2e0'); R(g, x + a + 4 * s, y + 8 * s, 2 * s, 15 * s, '#d8ccac'); R(g, x + a, y + 8 * s, s, s, '#6a5a40'); oval(g, x + a, y + 16 * s, 3.4 * s, 3.4 * s, '#f2cf4a', '#b8862a'); R(g, x + a - 0.5 * s, y + 14 * s, s, 4 * s, '#9a6e1c');
 };
-const cloche = (g, x, y, r) => { // la cloche d'argent : ses reflets, son bouton
-  for (let j = 0; j <= r * 0.8; j++) { const w = Math.round(r * Math.sqrt(1 - (j / (r * 0.8)) ** 2)); for (let i = -w; i <= w; i += 2) { const u = i / r, k = Math.max(0, Math.min(5, Math.floor(2.6 - u * 2.4 + Math.sin(u * 9 + j / r * 3) * 0.9 + (j / r) * 1.6 + ((i + j) & 1) * 0.5))); g.fillStyle = ['#5c6670', '#7c8892', '#a4b0b8', '#c8d2d8', '#e8eef0', '#ffffff'][k]; g.fillRect(Math.round(x + i), Math.round(y - j), 2, 1); } }
-  R(g, x - r - 5, y, r * 2 + 10, 4, '#e8eef0'); R(g, x - r - 5, y + 4, r * 2 + 10, 3, '#7c8892'); oval(g, x, y - r * 0.8 - 6, 7, 7, '#e8eef0', '#7c8892'); R(g, x - 3, y - r * 0.8 - 1, 6, 4, '#a4b0b8');
-};
-const SERVE = { set: 2.1, lift: 3, dive: 5, port: 6.7 };
+// Une bouteille couchée, le goulot à droite, de hauteur H, centrée en (x, y) ; paint : le navire, peint dans le verre (niveau de l'eau, largeur utile).
+const bottleHalf = (i, H) => { const r = H * 0.26, B = H * 1.7, S = H * 0.5, N = H * 0.5, e = H / 2, n = H * 0.16; if (i < 0 || i >= B + S + N) return 0; if (i < r) return e - r + r * Math.sqrt(1 - ((r - i) / r) ** 2); if (i < B) return e; if (i < B + S) return e + (n - e) * (1 - Math.cos(Math.PI * (i - B) / S)) / 2; return i > B + S + N - H * 0.09 ? n + H * 0.03 : n; };
+const bottleGlass = (H, over) => keep(`fl-btl${H}${over ? 'o' : ''}`, () => sheet(Math.ceil(H * 2.7), H + 4, (q) => { for (let i = 0; i < H * 2.7; i++) { const h = Math.round(bottleHalf(i, H)); if (!h) continue; const c = H / 2 + 2;
+  if (!over) { for (let y = -h; y < h; y++) { const f = (y + H / 2) / H, sea = f > 0.72; R(q, i, c + y, 1, 1, sea ? ['#7ab4c8', '#4f86a0', '#3d6f86', '#2f5f78'][Math.min(3, Math.floor((f - 0.72) * 14))] : ['#a8d4e8', '#c4e2ee', '#dceff4'][Math.min(2, Math.floor(f * 4 + ((i + y) & 1) * 0.5))]); } }
+  else { const w = Math.max(1, Math.round(H / 60)); R(q, i, c - h, 1, w, '#2f5a48'); R(q, i, c + h - w, 1, w, '#1f4034'); R(q, i, c - h + w, 1, w, '#a8dcc4'); R(q, i, c + h - w * 2, 1, w, '#6cae94'); if (h < H * 0.2) { q.globalAlpha = 0.35; R(q, i, c - h, 1, h * 2, '#5c9c80'); q.globalAlpha = 1; } if (i > H * 0.24 && i < H * 1.2) R(q, i, c - h + H * 0.1, 1, H * 0.05, i > H * 1.02 && i < H * 1.08 ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0.8)'); if (i > H * 0.1 && i < H * 0.15) R(q, i, c - H * 0.3, 1, H * 0.5, 'rgba(255,255,255,0.5)'); if (i > H * 0.4 && i < H * 1.5) R(q, i, c + h - H * 0.1, 1, H * 0.02, 'rgba(255,255,255,0.35)'); } } }));
+function bottled(g, x, y, H, paint, cork = 1) {
+  const X = Math.round(x - H * 1.35), Y = Math.round(y - H / 2 - 2); g.drawImage(bottleGlass(H, 0), X, Y); if (paint) { g.save(); g.beginPath(); g.rect(X + H * 0.06, Y, H * 1.95, H + 4); g.clip(); paint(g, X + H * 0.95, Y + 2 + H * 0.74); g.restore(); } g.drawImage(bottleGlass(H, 1), X, Y);
+  if (cork) { R(g, X + H * 2.62, y - H * 0.13, H * 0.26, H * 0.26, '#b07c48'); R(g, X + H * 2.62, y - H * 0.13, H * 0.26, H * 0.06, '#d8a468'); R(g, X + H * 2.62, y + H * 0.08, H * 0.26, H * 0.05, '#7a5028'); }
+}
+const CELLAR = ['#c0392b', '#2c6fbb', '#e0a020', '#3a8a5a', '#8a5ca0', '#d8dcdc'], tiny = (c) => (q, x, wl) => { R(q, x - 15, wl - 4, 32, 5, '#24344a'); R(q, x - 15, wl, 32, 2, c); R(q, x - 14, wl - 13, 7, 9, '#f0ece0'); R(q, x - 11, wl - 17, 3, 4, c); for (let i = 0; i < 5; i++) R(q, x - 5 + i * 4, wl - 8 + (i % 2), 3, 4 - (i % 2), CELLAR[(i * 2) % 6]); }; // les navires des autres bouteilles
+const cellar = () => keep('fl-cellar', () => sheet(GW, GH, (q) => { // la voûte de pierre, les casiers, les bouteilles couchées
+  R(q, 0, 0, GW, GH, '#2a201c'); for (let r = 0; r < 17; r++) for (let x = (r % 2) * -22; x < GW; x += 44) { const y = r * 15; R(q, x + 1, y + 1, 42, 13, ['#4a3a30', '#544236', '#40322a'][hash(x + 60, r) % 3]); R(q, x + 1, y + 1, 42, 1, '#6a5444'); }
+  for (const cx of [150, 450]) for (let x = -146; x <= 146; x++) { const y = 96 - Math.sqrt(Math.max(0, 1 - (x / 146) ** 2)) * 84; R(q, cx + x, 0, 1, y, '#352820'); R(q, cx + x, y - 9, 1, 9, Math.abs(x) % 26 < 2 ? '#352820' : '#7a604c'); R(q, cx + x, y - 1, 1, 2, '#1c1410'); } R(q, 290, 88, 20, 166, '#5c483a'); R(q, 290, 88, 4, 166, '#7a604c'); R(q, 284, 84, 32, 9, '#7a604c');
+  q.drawImage(grad(['#5c4838', '#40322a', '#241a16'], GW, GH - 252), 0, 252); for (let i = 0; i < 30; i++) R(q, hash(i, 1) % GW, 258 + hash(i, 2) % 74, 20 + i, 1, '#352820');
+  for (const [x0, w] of [[330, 262]]) { R(q, x0, 104, w, 152, '#1c120e'); for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) { const X = x0 + 8 + c * 84, Y = 108 + r * 37; R(q, X - 4, Y + 32, 84, 5, '#7a4e2c'); R(q, X - 4, Y + 32, 84, 1, '#b07c48'); if (r === 1 && c === 1) continue; bottled(q, X + 38, Y + 17, 26, null); q.save(); tiny(CELLAR[(r * 3 + c) % 6])(q, X + 27, Y + 23); q.restore(); } for (let c = 0; c < 4; c++) R(q, x0 + c * 84 + (c ? 0 : 0), 104, 6, 152, '#5c3a20'); R(q, x0 - 4, 98, w + 8, 8, '#8a5a34'); R(q, x0 - 4, 98, w + 8, 2, '#c08a54'); }
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5 - r; c++) { const x = 26 + c * 27 + r * 13, y = 240 - r * 23; oval(q, x, y, 13, 12, '#5c3a20', '#3a2414'); oval(q, x, y, 10, 9, '#2f5a48', '#1f4034'); oval(q, x - 3, y - 3, 3, 3, '#8cc8ac'); } // des culs de bouteilles, en tas
+}));
+const wine = (g, x, y, s) => { R(g, x - 1.6 * s, y - 7 * s, 3.4 * s, 4 * s, '#e8f0f0'); R(g, x - 1.6 * s, y - 5.4 * s, 3.4 * s, 2.4 * s, '#a82c3c'); R(g, x - 0.2 * s, y - 3 * s, 0.6 * s, 3 * s, '#e8f0f0'); R(g, x - 1.2 * s, y, 2.8 * s, 0.6 * s, '#e8f0f0'); };
+const SERVE = { reach: 1.6, show: 2.8, cork: 4.7, dive: 5.5, port: 7, end: 10.8 };
 export const paintBigFound = bigFilm((g, t, o) => {
-  const L = { ...o, color: o.color || '#8a8f96' }, lift = smooth(span(t, SERVE.lift, SERVE.lift + 0.7)), PX = 300, PY = 236;
-  const table = (q, bare) => {
-    if (!bare) { harbour(q, t, 'dawn', 176); quay(q, 214, 'dawn'); flock(q, t, 4, 420, 60, -6, 0, '#fff0e0'); } // une terrasse sur le quai, tôt le matin
-    const inn = smooth(span(t, 0.2, SERVE.set)), ax = 480 + (1 - inn) * 260, bob = inn < 1 ? Math.abs(Math.sin(t * 8)) * 3 : 0;
-    // le capitaine attend, serviette au cou, couverts dressés
-    const wow = lift > 0.3, knock = t < SERVE.set ? Math.abs(Math.sin(t * 7)) * 5 : 0; R(q, 72, 176, 8, 150, '#7a4c28'); R(q, 72, 176, 56, 6, '#a86c38');
-    const tool = (k) => (c, x, y, s) => { R(c, x - 0.5 * s, y - 9 * s, s, 10 * s, '#dce4e8'); if (k) R(c, x - 0.5 * s, y - 12 * s, 1.6 * s, 6 * s, '#f4f8f8'); else for (const d of [-1.4, -0.4, 0.6]) R(c, x + d * s, y - 12 * s, 0.6 * s, 4 * s, '#f4f8f8'); };
-    captain(q, 118, 330, 7, { arms: wow ? [2.4, 2.4] : [0.95, 0.95], hold: wow ? [null, null] : [tool(0), tool(1)], sing: wow ? 1 : 0 }); R(q, 118 - 14, 330 - 17 * 7, 35, 34, '#fbf8f0'); R(q, 118 - 14, 330 - 17 * 7, 35, 4, '#dcd6c8'); for (let i = 0; i < 5; i++) R(q, 118 - 12 + i * 7, 330 - 17 * 7 + 34, 5, 4 - (i % 2) * 2, '#fbf8f0');
-    if (wow) for (const d of [-7, 7]) { R(q, 118 + d - (d < 0 ? 4 : 0), 330 - 154, 11, 11, '#ffffff'); R(q, 118 + d, 330 - 150, 5, 6, '#14161c'); }
-    // Augustin entre, la cloche au bout des doigts, la serviette au bras
-    const down = smooth(span(t, SERVE.set - 0.3, SERVE.set + 0.3)); augustin(q, ax, 330 - bob, 7, { arms: [lift > 0 ? 1.7 + lift * 1 : 1.9 - down * 0.5, 0.75], side: -1, step: step(t, inn < 1) }); const nx = ax + 40; R(q, nx - 6, 330 - 92 - bob, 26, 9, '#fbf8f0'); R(q, nx - 4, 330 - 84 - bob, 22, 38, '#f0ece0'); for (const i of [3, 10, 17]) R(q, nx - 4 + i, 330 - 82 - bob, 2, 34, '#d0c8b8');
-    // la table, sa nappe
-    R(q, 176, 262, 250, 7, '#ffffff'); R(q, 176, 269, 250, 80, '#f0e8dc'); for (let x = 180; x < 424; x += 14) { R(q, x, 272, 3, 80, '#d8ccc0'); R(q, x + 5, 272, 2, 80, '#ffffff'); } R(q, 202, 240, 3, 22, '#e8f0f0'); oval(q, 203, 234, 9, 9, '#e8f0f088'); oval(q, 203, 237, 8, 6, '#a82c3c'); oval(q, 203, 262, 9, 2, '#e8f0f0'); // un verre de rouge
-    // le plat et ce qu'il porte
-    const mx = PX * down + (ax - 86) * (1 - down), my = (262 * down + (330 - 180 - bob) * (1 - down)); oval(q, mx, my - 2, 104, 7, '#e8eef0', '#8c98a2'); oval(q, mx, my - 4, 92, 4, '#c8d2d8');
-    if (lift > 0) { const v = vessel(L, 0, 150, { laden: false, fit: false, name: false }); for (let i = 0; i < 22; i++) { const x = mx - 86 + i * 8, h = 4 + hash(i, 4) % 7; oval(q, x, my - 5 - h / 2, 5, h / 2, ['#4c9a3c', '#6cb84c', '#3a7c30'][i % 3]); } sail(q, v, mx + v.len / 2, my - 9); for (let i = 0; i < 12; i++) { const x = mx - 74 + i * 13; oval(q, x, my - 5, 5, 3, ['#4c9a3c', '#7cc85c'][i % 2]); } oval(q, mx + 84, my - 8, 7, 6, '#f2d84a', '#c89c2a'); TAG(q, mx + v.len / 2 - 14, my - 9 + v.deck(0.9), 1.4, t); }
-    if (lift < 1 || t < SERVE.dive + 2) { const x = mx + lift * 66, y = my - 6 - lift * 118; if (lift < 1 || true) cloche(q, x, y, 84 - lift * 6); }
-    if (lift > 0 && lift < 1) shine(q, mx, my - 40, 210, 130, '#fff4c8', Math.sin(lift * Math.PI)); if (lift > 0.4) for (let i = 0; i < 9; i++) { const a = (t * 1.4 + i / 9) % 1, x = mx - 80 + (hash(i, 9) % 160), y = my - 20 - (hash(i, 10) % 60), r = Math.round(Math.sin(a * Math.PI) * 5); R(q, x - r, y, r * 2 + 1, 1, '#fff8d8'); R(q, x, y - r, 1, r * 2 + 1, '#fff8d8'); }
-    if (lift > 0 && t < 5) for (let i = 0; i < 10; i++) { const a = (t * 0.7 + i / 10) % 1; puff(q, mx - 60 + i * 13 + Math.sin(t * 2 + i) * 5, my - 12 - a * 70, 3 + a * 8, '#fff4e8', null, 0.5 + a * 0.5); }
-    return [PX, PY];
-  };
-  const dive = smooth(span(t, SERVE.dive, SERVE.port));
+  const L = { ...o, color: o.color || '#8a8f96' }, small = (len) => (q, x, wl) => { const v = vessel(L, 0, len, { laden: false, fit: false, name: false }); sail(q, v, x + v.len / 2, wl); };
+  if (t < SERVE.show) { // la cave : il longe ses casiers, la lanterne à la main, et en sort une
+    const inn = smooth(span(t, 0, 1.3)), ax = 640 - inn * 164, got = t > SERVE.reach + 0.35, r = smooth(span(t, SERVE.reach - 0.2, SERVE.reach + 0.3)), out = smooth(span(t, SERVE.reach + 0.35, SERVE.reach + 0.9)), bob = inn < 1 ? Math.abs(Math.sin(t * 8)) * 3 : 0; g.drawImage(cellar(), 0, 0);
+    const bx = 460 - out * 74, by = 162 + out * 44; if (!got) bottled(g, 460, 162, 26, small(34)); oval(g, 118, 252, 38, 8, '#8a5c34', '#5c3a20'); for (let j = 0; j < 62; j++) { const w = 34 + Math.sin(j / 62 * Math.PI) * 8; R(g, 118 - w, 254 + j, w * 2, 1, j % 26 < 5 ? '#6c747e' : '#6a4226'); R(g, 118 - w, 254 + j, w * 0.4, 1, j % 26 < 5 ? '#9aa2ac' : '#8a5a34'); } wine(g, 134, 250, 4); shine(g, 118, 196, 60, 70, '#ffc870', 0.5); R(g, 92, 236, 6, 15, '#f4ecd8'); oval(g, 95, 231, 2, 4, '#ffd860'); shine(g, 95, 230, 80, 70, '#ffb850', 0.55 + 0.08 * Math.sin(t * 13));
+    captain(g, 54, 322, 6, { arms: [0.3, 0.75] }); R(g, 54 - 12, 322 - 17 * 6, 30, 28, '#fbf8f0'); eyes(g, 54, 322, 6, 1, 0);
+    augustin(g, ax, 326 - bob, 6, { arms: [null, 1.1], side: -1, step: step(t, inn < 1), hold: [null, (q, x, y, z) => { R(q, x - 1.6 * z, y, 3.6 * z, 0.8 * z, '#3a2a1a'); R(q, x - 1.2 * z, y + 0.8 * z, 2.8 * z, 4 * z, '#ffd98a'); R(q, x - 1.6 * z, y + 4.8 * z, 3.6 * z, 0.8 * z, '#3a2a1a'); shine(q, x, y + 3 * z, 150, 110, '#ffc060', 0.6); }] }); const hx = ax - 20 - r * 14 - out * 34, hy = 252 - r * 72 + out * 30; arm(g, ax - 18, 326 - 92, hx, hy, 17, '#383d48', SKINS[0]); if (got) { bottled(g, bx - 10, by - 14, 26, small(34)); glints(g, t, bx - 10, by - 14, 34, 5); }
+    cut(g, t, SERVE.show); return void frame(g, 0.55);
+  }
+  // de près : la bouteille sur la serviette blanche ; le bouchon saute, et une mouette en sort
+  const popped = t > SERVE.cork, pu = t - SERVE.cork, bx0 = 300, by0 = 178, table = (q) => {
+    const c = cellar(); q.save(); q.imageSmoothingEnabled = false; q.drawImage(c, 200, 60, 300, 168, 0, 0, GW, GH); q.restore(); R(q, 0, 0, GW, GH, 'rgba(18,10,8,0.5)'); shine(q, 300, 150, 320, 180, '#ffc060', 0.5);
+    captain(q, 66, 402, 9, { arms: [0.3, null] }); eyes(q, 66, 402, 9, 1, popped ? -0.8 : 0.3); if (popped) R(q, 62, 402 - 19 * 9, 19, 14, '#5a1a18'); augustin(q, 562, 404, 10, { arms: [null, 0.3], side: -1 });
+    const turn = Math.sin((t - SERVE.show) * 1.6) * 5; R(q, 196, by0 + 66, 210, 26, '#fbf8f0'); for (let i = 0; i < 9; i++) R(q, 204 + i * 23, by0 + 72, 3, 40 + (i % 3) * 12, '#d8d0c0'); R(q, 196, by0 + 88, 210, 30, '#f0ece0'); for (let i = 0; i < 14; i++) R(q, 196 + i * 15, by0 + 118, 10, 8 + (i % 2) * 8, '#f0ece0'); bottled(q, bx0, by0 + turn * 0.4, 146, (a, x, wl) => { const v = vessel(L, 0, 232, { laden: false, fit: false, name: false }); sail(a, v, x + v.len / 2, wl + Math.sin(t * 3) * 1.5); }, !popped);
+    arm(q, 534, 404 - 146, 424, by0 + 88, 30, '#383d48', SKINS[0]); for (let i = 0; i < 3; i++) R(q, 398 + i * 13, by0 + 70, 10, 12, SKINS[0]); // sa main dessous
+    if (!popped) { const tw = t > SERVE.cork - 0.9 ? Math.sin(t * 24) * 2 : 0; arm(q, 538, 404 - 146, 510, by0 + 8 + tw, 28, '#4c5260', SKINS[0]); R(q, 494, by0 - 14 + tw, 28, 26, SKINS[0]); } else { arm(q, 538, 404 - 146, 516, by0 - 58, 28, '#4c5260', SKINS[0]);
+      if (pu < 0.7) { R(q, 510 + pu * 60, by0 - 16 - pu * 420 + pu * pu * 200, 24, 34, '#c89058'); for (let i = 0; i < 26; i++) { const a = -0.9 + (hash(i, 3) % 100) / 55, d = pu * (120 + hash(i, 4) % 160); R(q, 506 + Math.cos(a) * d, by0 + Math.sin(a) * d + pu * pu * 90, 5, 5, i % 3 ? '#e8f8ff' : '#8ccfe0'); } } gull(q, 500 + pu * 60, by0 - 30 - pu * 150, 5, t * 1.8); }
+    if (t < SERVE.cork) glints(q, t, 240, by0 - 60, 120, 6); };
+  const dive = smooth(span(t, SERVE.dive, SERVE.port)), PX = 270, PY = 196;
   const berth = (q) => {
     harbour(q, t, 'dawn'); crane(q, 60, 200, 0.8, '#a8744c', { up: 0.9, t }); const v = vessel(L, 0, 470, { laden: false }), wl = 242, bx = Math.round(300 + v.len / 2); sail(q, v, bx, wl + Math.round(Math.sin(t) * 0.8)); mirror(q, t, wl, 262, { a: 0.4 });
     quay(q, 262, 'dawn'); bollard(q, 566, 284, '#3a3038', 1.4); wire(q, 560, 270, bx + v.x(0.95), wl + v.deck(0.95) + 8, '#e8d0b0'); TAG(q, bx + v.x(0.62), wl + v.deck(0.62) + 2, 2.4, t);
     const gx = bx + v.x(0.42), gy = wl + v.deck(0.42) + 4; for (let i = 0; i < 2; i++) { wire(q, gx, gy + i * 2, gx + 74, 272 + i * 2, i ? '#7a5a34' : '#d8a868'); wire(q, gx, gy - 16 + i, gx + 74, 256 + i, '#f0e4cc'); } for (let i = 0; i <= 7; i++) R(q, gx + i * 10.5, gy - 16 + i * (272 - gy) / 7, 1, 17, '#f0e4cc'); // la passerelle
     return [300, 236];
   };
-  if (dive < 1) { // on plonge dans l'assiette : son bord d'argent s'ouvre sur le port
-    const s = 1 + dive * 1.9, [c] = onto(0, table), r = 380 * smooth(span(dive, 0.3, 1)); g.drawImage(c, Math.round(300 - PX * s), Math.round(236 - PY * s), Math.round(GW * s), Math.round(GH * s));
-    if (r > 2) { const [b] = onto(1, berth); g.save(); g.beginPath(); g.arc(300, 210, r, 0, 7); g.clip(); g.drawImage(b, 0, 0); g.restore(); const n = Math.ceil(r * 4); for (const [d, w, k] of [[0, 3, '#5c6670'], [3, 8, '#c8d2d8'], [5, 3, '#ffffff'], [11, 3, '#7c8892']]) for (let i = 0; i < n; i++) { const q = i / n * 6.2832; R(g, 300 + Math.cos(q) * (r + d) - w / 2, 210 + Math.sin(q) * (r + d) - w / 2, w, w, k); } } frame(g, 0.35); return;
+  if (dive < 1) { // on plonge dans la bouteille : le verre s'ouvre sur le port
+    const s = 1 + dive * 1.9, [c] = onto(0, table), r = 380 * smooth(span(dive, 0.3, 1)); g.drawImage(c, Math.round(PX * (1 - s)), Math.round(PY * (1 - s)), Math.round(GW * s), Math.round(GH * s));
+    if (r > 2) { const [b] = onto(1, berth); g.save(); g.beginPath(); g.arc(PX, PY, r, 0, 7); g.clip(); g.drawImage(b, 0, 0); g.restore(); const n = Math.ceil(r * 4); for (const [d, w, k] of [[0, 3, '#2f5a48'], [3, 8, '#8cc8ac'], [5, 3, '#e8fff4'], [11, 3, '#1f4034']]) for (let i = 0; i < n; i++) { const q = i / n * 6.2832; R(g, PX + Math.cos(q) * (r + d) - w / 2, PY + Math.sin(q) * (r + d) - w / 2, w, w, k); } } cut(g, t, SERVE.show); frame(g, 0.35); return;
   }
-  berth(g); // en vrai, au quai : il vous attend, la clochette à la main
-  const i = smooth(span(t, SERVE.port - 0.2, SERVE.port + 0.9)), ring = Math.sin(t * 12) * 0.35, bx = 416 + (1 - i) * 260; augustin(g, bx, 328, 5, { arms: [2.5 + ring * 0.5, 0.5], step: step(t, i < 1), hold: [(q, x, y, s) => { const d = Math.round(ring * 6); R(q, x - 0.6 * s, y - 4 * s, 1.4 * s, 4 * s, '#4a2c18'); for (let j = 0; j < 5 * s; j++) { const w = (1 + j / (5 * s) * 1.7) * s + (j > 4 * s ? s * 0.5 : 0); R(q, x - w + d * j / (5 * s), y - 9 * s + j, w * 2, 1, j < s ? '#fff0b8' : j > 4 * s ? '#9a7a34' : '#e3b33b'); } R(q, x - s + d * 1.6, y - 4 * s, 2 * s, 1.4 * s, '#5a4212'); }, null] });
-  R(g, bx + 22, 292, 34, 24, '#6b4320'); R(g, bx + 22, 292, 34, 4, '#a87842'); R(g, bx + 33, 286, 12, 6, '#4a2c13'); for (let k = 0; k < 3; k++) if (Math.floor(t * 6 + k) % 2) { const d = 20 + k * 9; for (const e of [-1, 1]) for (let j = -5; j < 6; j++) R(g, bx - 26 + e * (d - Math.abs(j) * 0.6), 192 + j * 2, 2, 2, '#fff0b8'); }
-  captain(g, 176 - (1 - i) * 260, 330, 5, { arms: [0.3, 1.5 + Math.sin(t * 2) * 0.1], step: step(t, i < 1) }); frame(g, 0.35);
+  berth(g); // en vrai, au quai : à la vôtre !
+  const i = smooth(span(t, SERVE.port - 0.2, SERVE.port + 0.9)), clink = Math.max(0, Math.sin(t * 2.4)) * 0.2, bx = 300 + (1 - i) * 380, H = (q, x, y, z) => wine(q, x, y + z, z * 1.1); augustin(g, bx, 330, 5, { arms: [1.5 + clink, null], step: step(t, i < 1), hold: [H, null] }); arm(g, bx + 20, 254, bx + 40, 274, 15, '#4c5260', SKINS[0]); bottled(g, bx + 46, 264, 30, null, 0);
+  captain(g, 208 - (1 - i) * 290, 332, 5, { arms: [0.3, 1.5 + clink], hold: [null, H], step: step(t, i < 1) }); eyes(g, 208 - (1 - i) * 290, 332, 5, 1, 0); frame(g, 0.35);
 });
 
 // ---------- Baptême : la bouteille rebondit, deux fois ; la marraine s'en charge ; le navire glisse, et la vague est pour l'estrade ----------
@@ -206,50 +216,78 @@ export const paintBigRival = bigFilm((g, t, o) => {
   if (t > RIV.back - 0.5) { g.globalAlpha = span(t, RIV.back - 0.5, RIV.back); R(g, 0, 0, GW, GH, isNew ? '#e8f8ff' : '#1c1816'); g.globalAlpha = 1; }
 });
 
-// ---------- Un équipage progresse : lancer l'amarre, trois essais ; l'eau, le capitaine, la bitte ; puis la médaille ----------
-// Variante : le niveau (0 à 3, CREW_LEVELS) = qui lance ; le dernier niveau, au couchant, sans regarder.
-const TRY = [{ at: 1, len: 0.9, x: 372, y: 292, up: 120 }, { at: 2.9, len: 0.8, x: 540, y: 176, up: 130 }, { at: 5.1, len: 1, x: 446, y: 244, up: 190 }], PIN = 7.6;
-function berthing(g, t, o, lv, dusk) { // à quai : l'étrave à gauche, le capitaine et la bitte à droite
-  const mood = dusk ? 'dusk' : 'day', hero = HANDS[lv], C = mine(o); harbour(g, t, mood, 190); if (dusk) { orb(g, 356, 150, 26, '#ffe8a0', '#ffc070'); shine(g, 356, 150, 170, 120, '#ff9a50', 0.7); }
-  flock(g, t, 3, 340, 60, 12);
-  // l'étrave : la muraille, le pavois, la cheminée derrière, les hublots
-  const hull = '#26364a', edge = (y) => 262 - Math.pow((y - 128) / 150, 1.5) * 70; R(g, 20, 14, 66, 130, C); R(g, 20, 14, 66, 18, '#17181e'); R(g, 20, 14, 8, 130, lite(C, 0.25)); R(g, 74, 14, 12, 130, dark(C, 0.7)); const m = logoMask(logoOf(o), 44); if (m) for (let y = 0; y < m.length; y++) for (let x = 0; x < m[0].length; x++) if (m[y][x]) R(g, 53 - (m[0].length >> 1) + x, 52 + y, 1, 1, isLightColor(C) ? '#1c1a20' : '#ffffff');
-  steam(g, t, 52, 12, { n: 8, rise: 30, drift: 26, r1: 14, k: t > TRY[2].at + 1.2 ? 1.2 : 0.7 }); R(g, 0, 96, 122, 60, '#f0ece0'); R(g, 0, 96, 122, 4, '#ffffff'); R(g, 118, 96, 4, 60, '#c4beb0'); for (let x = 8; x < 116; x += 28) { R(g, x, 108, 20, 14, dusk ? '#ffd27a' : '#5c90ac'); R(g, x, 108, 20, 3, dusk ? '#fff0b8' : '#a8d4e4'); }
-  const late = t - TRY[2].at - TRY[2].len, joy = late > 0.15, look = t > 1.9 && t < 2.6;
-  MATES.forEach((p, i) => human(g, 130 + i * 32 - (i === 2 ? 0 : 6), 184 - (joy ? Math.abs(Math.sin(t * 7 + i * 1.3)) * 10 : 0), { s: 3.4, ...p, arms: joy ? [2.6 + Math.sin(t * 9 + i) * 0.3, 2.6] : look || (t > 3.9 && t < 4.8) ? [0.2, 2.2 - i * 0.2] : [0.15, 0.15], sing: joy ? 1 : 0 }));
-  const cur = TRY.findIndex((q) => t < q.at + q.len), q = cur < 0 ? null : TRY[cur], wind = q ? clamp01((t - q.at + 0.9) / 0.9) : 0, fly = q ? clamp01((t - q.at) / q.len) : 1, blind = lv === 3 && t > 4.6; // l'élan, puis le vol
-  const hx = 238, hy = 186 - (joy ? Math.abs(Math.sin(t * 7)) * 12 : 0), spin = t * 13, arm = joy ? 2.7 : fly > 0 ? 1.7 : wind > 0 ? 2.6 + Math.sin(spin) * 0.3 : t > 4 && t < 4.4 ? 2.9 : 0.4; human(g, hx, hy, { s: 4, ...hero, back: blind && !joy, arms: [joy ? 2.7 : 0.3, arm], sing: joy ? 1 : 0 });
-  if (q && wind > 0 && fly <= 0) { loop(g, hx + 28 + Math.cos(spin) * 6, hy - 104 + Math.sin(spin) * 3, 22, 7); rope(g, sag(hx + 30, hy - 88, hx + 28, hy - 104, 0)); }
-  for (let y = 128; y < 300; y += 2) { const x1 = edge(y) + (y < 150 ? (150 - y) * 1.1 : 0); R(g, 0, y + 18, x1, 2, y > 226 ? '#9c3228' : y < 136 ? '#e8e4d8' : y < 140 ? C : hull); R(g, x1 - 6, y + 18, 5, 2, y > 226 ? '#c85a48' : lite(hull, 0.25)); } for (let x = 24; x < 240; x += 44) R(g, x, 160, 1, 84, '#1c2838'); for (let i = 0; i < 12; i++) R(g, 12 + hash(i, 5) % 190, 164, 1, 12 + hash(i, 6) % 34, i % 2 ? '#3c4c60' : '#7a4a30'); oval(g, 206, 178, 9, 7, '#10161e'); oval(g, 206, 177, 6, 4, '#4a5a6c'); // l'écubier
-  calm(g, t, 262, GH, WATER[mood][0].slice(1), WATER[mood][1], 60); for (let i = 0; i < 22; i++) R(g, i * 9 + Math.sin(t * 2 + i) * 3, 262 + (i % 3), 7, 1, '#f0f8f8');
-  // les ratés : l'amarre dans l'eau
-  const hand = [hx + 26, hy - 66]; if (t > TRY[0].at + TRY[0].len && t < 4.4) { const d = t - TRY[0].at - TRY[0].len; if (t < 2.7) rope(g, sag(hx + 20, 158, 366, 290, 26)); loop(g, 372, 292 + Math.sin(t * 3) * 1.5, 22, 6); if (d < 1) for (let i = 0; i < 40; i++) { const a = -Math.PI * (0.15 + 0.7 * i / 40), v = 60 + hash(i, 7) % 90; R(g, 372 + Math.cos(a) * v * d, 288 + Math.sin(a) * v * d * 1.3 + 160 * d * d, 3, 4, i % 3 ? '#e8f8fc' : '#8ccfe0'); } }
-  g.save(); g.beginPath(); g.rect(398, 0, 300, GH); g.clip(); quay(g, 246, mood); g.restore(); R(g, 392, 246, 8, 90, '#3c3840'); R(g, 392, 246, 8, 4, '#d8cdb4'); for (let y = 262; y < GH; y += 26) { R(g, 386, y, 8, 18, '#1c1c22'); R(g, 387, y + 1, 2, 16, '#3a3a44'); }
-  // la bitte, la mouette dessus ; le troisième essai la fait décoller
-  const got = fly >= 1 && cur < 0, near = t > TRY[2].at + 0.6; bollard(g, 446, 276, '#3a4048', 3); R(g, 432, 236, 30, 3, '#8a929c'); if (!near) perched(g, 446, 238, 3, { d: -1, wide: t > 3.4 && t < 4.4, cry: t > 3.6 && t < 4.4 }); else { const u = span(t, TRY[2].at + 0.6, TRY[2].at + 1.1); perched(g, 446 + u * 36, 238 + u * 44 - Math.sin(u * Math.PI) * 60, 3, { d: -1, wide: true, cry: u < 1 || joy, flap: u < 1 ? 1 : 0 }); }
-  if (got) { loop(g, 446, 252, 21, 6); loop(g, 446, 256, 20, 6, 1); rope(g, sag(hand[0], 158, 426, 254, 14 + Math.sin(t * 20) * 6 * Math.max(0, 1 - late * 2))); }
-  // le capitaine : il montre la bitte ; il est ligoté
-  const cx = 540, tied = t > TRY[1].at + TRY[1].len, hop = tied && t < 4.5 ? Math.abs(Math.sin(t * 11)) * 7 : joy ? Math.abs(Math.sin(t * 6)) * 5 : 0, cy = 300 - hop; if (tied) { if (t < 4.5) rope(g, sag(hand[0], 158, cx - 28, cy - 54, 10)); else rope(g, [[cx - 30, cy - 50], [cx - 44, cy - 20], [cx - 52, 300], [cx - 88, 306], [cx - 70, 312], [cx - 104, 316]]); roped(g, t, cx, cy, 4.2, { sing: t < 5 || joy ? 1 : 0 }); } else captain(g, cx, 300, 4.2, { arms: t < 2.6 ? [1.4 + Math.sin(t * 8) * 0.12, 0.2] : [2.4 + Math.sin(t * 13) * 0.4, 2.4 - Math.sin(t * 13) * 0.4], sing: t < 2.4 ? Math.abs(Math.sin(t * 7)) : 1 });
-  if (q && fly > 0) { const k = fly, X = hand[0] + (q.x - hand[0]) * k, Y = hand[1] + (q.y - hand[1]) * k - Math.sin(k * Math.PI) * q.up; rope(g, Array.from({ length: 17 }, (_, i) => { const u = i / 16 * k; return [hand[0] + (q.x - hand[0]) * u, hand[1] + (q.y - hand[1]) * u - Math.sin(u * Math.PI) * q.up * (0.6 + 0.4 * i / 16)]; })); loop(g, X, Y, 24, 6 + Math.sin(t * 16) * 5); }
+// ---------- Un équipage progresse : en mer, le vent emporte la casquette du capitaine ; on la repêche au lasso ; puis la médaille ----------
+// Variante : le niveau (0 à 3, CREW_LEVELS) = qui lance. Trois essais ; les vieux briscards (3), au couchant, un seul et sans
+// regarder : plus de place sur la poitrine pour la médaille, alors le capitaine leur confie la barre.
+const LASSO = [{ at: 1.9, len: 0.7, x: 250, y: 204, up: 70 }, { at: 3.5, len: 0.7, x: 410, y: 200, up: 80 }, { at: 5.2, len: 0.8, x: 330, y: 188, up: 110 }], BLIND = [{ at: 2.6, len: 0.9, x: 330, y: 188, up: 130 }];
+function openSea(g, t, dusk, hy = 150) { // le large, et la houle
+  const S = dusk ? 'dusk' : 'day', y = Math.round(hy + Math.sin(t * 1.3) * 5); g.drawImage(grad(SKY[S], GW, hy + 6), 0, 0); const C = dusk ? GOLDCLOUD : DAYCLOUD; g.drawImage(bank(541, 430, 74, C, { below: dusk }), Math.round(-70 - t * 5), y - 120); g.drawImage(bank(543, 340, 52, C, { below: dusk }), Math.round(360 - t * 4), y - 86);
+  if (dusk) { orb(g, 452, y - 22, 28, '#ffe8a0', '#ffc070'); shine(g, 452, y - 22, 190, 130, '#ff9a50', 0.7); } calm(g, t, y, GH, WATER[S][0], WATER[S][1], 130); for (let r = 0; r < 5; r++) for (let x = 0; x < GW; x += 3) { const h = Math.sin(x * 0.03 + t * 1.8 + r * 2.1) * 3; if (h > 1.6) R(g, x, y + 12 + r * r * 5 + h, 3, 1, WATER[S][1][0]); } flock(g, t, 3, 330, 50, 12);
 }
-function decorated(g, t, o, lv, dusk) { // sur le pont, de près : le capitaine, toujours ligoté, épingle la médaille
-  const T = t - PIN, mood = dusk ? 'dusk' : 'day', hero = HANDS[lv], C = mine(o), up = smooth(span(T, 0.4, 1.1)), on = T > 1.1, joy = T > 1.3; harbour(g, t, mood, 176); if (dusk) { orb(g, 300, 128, 34, '#ffe8a0', '#ffc070'); shine(g, 300, 128, 220, 150, '#ff9a50', 0.7); }
-  R(g, 0, 206, GW, 6, '#f4f0e4'); R(g, 0, 212, GW, 2, '#a8a498'); for (let x = 20; x < GW; x += 80) { R(g, x, 206, 7, 80, '#f4f0e4'); R(g, x + 5, 210, 2, 76, '#a8a498'); } R(g, 0, 236, GW, 3, '#e0dccc'); bunting(g, -10, 610, 14, 34, t, C);
-  R(g, 0, 282, GW, 60, dusk ? '#7c4c50' : '#b0523c'); for (let i = 0; i < 6; i++) R(g, 0, 284 + i * i * 2, GW, 1, dusk ? '#5c3844' : '#8c3c2c');
-  const jump = (i) => (joy ? Math.abs(Math.sin(t * 7 + i * 1.4)) * 14 : 0); [[60, 0], [128, 1], [486, 2], [556, 0]].forEach(([x, k], i) => { const p = MATES[k]; human(g, x, 300 - jump(i), { s: 5.4, ...p, hat: joy ? 'bare' : p.hat, k: p.k + i, arms: joy ? [2.6, 2.6 + Math.sin(t * 9 + i) * 0.3] : [1.2, 1.2], sing: joy ? 1 : 0.4 }); if (joy) { const h = Math.abs(Math.sin((T - 1.3) * 2.4 + i * 0.5)) * 90; R(g, x - 15 + i * 3, 150 - h, 34, 10, p.hatC); R(g, x - 18 + i * 3, 159 - h, 40, 5, dark(p.hatC, 0.75)); } });
-  const y1 = 330, hx = 366; human(g, hx, y1 - (joy ? jump(9) * 0.4 : 0), { s: 8, ...hero, arms: [0.15, on ? 2.05 : 0.15], sing: joy ? 1 : 0 }); if (on) { const X = hx - 6, Y = y1 - 118 - (joy ? jump(9) * 0.4 : 0); R(g, X - 7, Y, 7, 16, C); R(g, X, Y, 7, 16, '#ffffff'); oval(g, X, Y + 23, 10, 10, '#f2cf4a', '#c8922a'); oval(g, X, Y + 23, 6, 6, '#ffe890', '#e0ac38'); shine(g, X, Y + 23, 40, 40, '#ffe890', 0.6 + Math.sin(t * 6) * 0.3); const z = 6 + Math.abs(Math.sin(t * 4)) * 8; R(g, X + 5 - z, Y + 17, z * 2, 1, '#ffffff'); R(g, X + 5, Y + 17 - z, 1, z * 2, '#ffffff'); }
-  // le capitaine : une main dépasse des cordes
-  const cx = 232, tx = hx - 20, ty = y1 - 100, rx = cx + 34, ry = y1 - 82; roped(g, t, cx, y1, 8, { hat: 'officer', arms: [0, null], sing: joy ? 1 : 0.4 }); const X = rx + (tx - rx) * up * (on ? 1 - 0.5 * smooth(span(T, 1.2, 1.6)) : 1), Y = ry + (ty - ry) * up; for (let i = 0; i <= 30; i++) { const u = i / 30; R(g, rx - 8 + (X - rx + 8) * u - 8, ry - 6 + (Y - ry + 6) * u - 8, 16, 16, u > 0.86 ? '#f0c8a0' : COAT); } if (!on) { R(g, X - 6, Y - 14, 12, 12, C); R(g, X, Y - 14, 6, 12, '#ffffff'); oval(g, X, Y + 5, 10, 10, '#f2cf4a', '#c8922a'); }
-  if (joy) confetti(g, T, [C, '#ffffff', '#f2cf4a'], 70);
+function seaDeck(g, dusk) { // la lisse et le pont
+  R(g, 0, 208, GW, 6, '#f4f0e4'); R(g, 0, 214, GW, 2, '#a8a498'); for (let x = 20; x < GW; x += 80) { R(g, x, 208, 7, 60, '#f4f0e4'); R(g, x + 5, 212, 2, 56, '#a8a498'); } R(g, 0, 236, GW, 3, '#e0dccc'); R(g, 0, 260, GW, 80, dusk ? '#7c4c50' : '#b0523c'); R(g, 0, 260, GW, 3, dusk ? '#a87068' : '#d87c5c'); for (let i = 0; i < 6; i++) R(g, 0, 268 + i * i * 2, GW, 1, dusk ? '#5c3844' : '#8c3c2c');
+}
+const capOff = (g, x, y, s, a = 0) => { const P = (q) => { R(q, x - 3.5 * s, y - 3 * s, 7 * s, 3 * s, '#f0ece0'); R(q, x - 3.5 * s, y, 7 * s, s, '#1a2440'); R(q, x - 0.5 * s, y - 2 * s, s, s, '#f2cf4a'); }; if (a) tilted(g, a, x, y, P); else P(g); };
+function lassoed(g, t, o, lv, dusk) {
+  const T = lv === 3 ? BLIND : LASSO, last = T.at(-1), hero = HANDS[lv], cx = 500, back = last.at + last.len, home = back + 0.75, gust = smooth(span(t, 0.7, 1.5)), joy = t > home + 0.15;
+  openSea(g, t, dusk); const X = 330, Y = 190 + Math.sin(t * 1.3) * 4;
+  // la casquette : sur la tête, au vent, sur l'eau, au bout du cordage, sur la tête
+  if (gust >= 1 && t < back) { capOff(g, X, Y, 4.4, Math.sin(t * 2) * 0.12); for (let i = 0; i < 6; i++) R(g, X - 22 + i * 8, Y + 5 + (i % 2), 6, 2, '#e4fafc'); }
+  const cur = T.findIndex((q) => t < q.at + q.len), q = cur < 0 ? null : T[cur], fly = q ? clamp01((t - q.at) / q.len) : 1, wind = q ? clamp01((t - q.at + 0.8) / 0.8) : 0, hx = 164, hy = 316 - (joy ? Math.abs(Math.sin(t * 7)) * 10 : 0), hand = [hx + 30, hy - 96], miss = cur > 0 ? T[cur - 1] : null, since = miss ? t - miss.at - miss.len : 9;
+  // les ratés : trop court ; puis un poisson, très surpris
+  if (miss && since < 0.85) { rope(g, sag(hand[0], hand[1], miss.x, miss.y, 20)); if (cur === 1) { loop(g, miss.x, miss.y, 20, 5); if (since < 0.6) for (let i = 0; i < 24; i++) { const a = -Math.PI * (0.15 + 0.7 * i / 24), v = 40 + hash(i, 7) % 60; R(g, miss.x + Math.cos(a) * v * since, miss.y + Math.sin(a) * v * since * 1.4 + 130 * since * since, 3, 4, i % 3 ? '#e8f8fc' : '#8ccfe0'); } } }
+  seaDeck(g, dusk);
+  for (let i = 0; i < 2; i++) { const p = MATES[i], x = i ? 562 : 62; human(g, x, 306 - (joy ? Math.abs(Math.sin(t * 7 + i)) * 12 : 0), { s: 4.6, ...p, arms: joy ? [2.6, 2.6 + Math.sin(t * 9 + i) * 0.3] : [0.2, 0.2], sing: joy ? 1 : 0 }); if (!joy) eyes(g, x, 306, 4.6, i ? -0.8 : 0.8, t > 1.5 ? -0.2 : 0); }
+  const blind = lv === 3 && !joy; human(g, hx, hy, { s: 6, ...hero, arms: [lv === 3 ? 0.9 : 0.3, joy ? 2.7 : fly > 0 && q ? 1.9 : wind > 0 ? 2.5 + Math.sin(t * 13) * 0.25 : 0.5], hold: [lv === 3 ? (a, x, y, z) => cup(a, x, y + z, z * 0.9) : null, null], sing: joy ? 1 : 0 }); if (!joy) eyes(g, hx, hy, 6, blind ? -1 : 1, blind ? 0.3 : -0.3); // le vieux boit son café et regarde ailleurs
+  if (q && wind > 0 && fly <= 0) { loop(g, hx + 42 + Math.cos(t * 13) * 6, hy - 150 + Math.sin(t * 13) * 3, 26, 8); rope(g, sag(hand[0], hand[1], hx + 42, hy - 150, 0)); }
+  if (q && fly > 0) { const at = (u) => [hand[0] + (q.x - hand[0]) * u, hand[1] + (q.y - hand[1]) * u - Math.sin(u * Math.PI) * q.up]; rope(g, Array.from({ length: 13 }, (_, i) => at(i / 12 * fly))); const [a, b] = at(fly); loop(g, a, b, 24, 6 + Math.sin(t * 16) * 4); }
+  if (cur === 2 && since < 0.9) { const u = clamp01(since / 0.8), a = 410 + (hx + 46 - 410) * u, b = 200 - Math.sin(u * Math.PI) * 70 + (224 - 200) * u; rope(g, sag(hand[0], hand[1], a - 14, b, 8)); fish(g, t, a, b, 4); wet(g, t, a, b + 14, 1.4, 6); }
+  // elle revient, et retombe pile sur la tête, avec toute l'eau qu'elle contient
+  const ret = clamp01((t - back) / (home - back)); if (t >= back && ret < 1) { const a = X + (cx + 4 - X) * ret, b = 188 + (312 - 24 * 6 - 188) * ret - Math.sin(ret * Math.PI) * 110; if (ret < 0.5) { rope(g, sag(hand[0], hand[1], a - 16, b, 10)); loop(g, a, b, 20, 5); } capOff(g, a, b, 5.6, ret * 6.28); wet(g, t, a, b + 26, 2, 7); }
+  const on = t < 0.7 || t >= home; captain(g, cx, 312, 6, { hat: on ? 'officer' : 'bare', arms: joy ? [0.9, 0.9] : t > 0.75 && !on ? [t < 1.8 ? 2.5 : 1.75, 0.3] : [0.25, 0.25], sing: !on && t < 2 ? 1 : joy ? 0.6 : 0 }); eyes(g, cx, 312, 6, on && t > 1 ? -1 : -0.9, t < 1.5 ? -0.6 : 0); if (gust > 0 && gust < 1) { const a = cx + 4 + (X - cx) * gust, b = 166 + (Y - 166) * gust - Math.sin(gust * Math.PI) * 70; capOff(g, a, b, 5.4, -gust * 9); } if (t > 0.5 && t < 1.6) for (let i = 0; i < 14; i++) R(g, 640 - ((t - 0.5) * 900 + hash(i, 3) % 500) % 900, 60 + hash(i, 4) % 180, 40, 1, '#ffffff'); if (t >= home && t < home + 1.3) wet(g, t, cx, 312, 4.6, 12);
+}
+const medal = (g, X, Y, C, s = 1) => { R(g, X - 7 * s, Y - 23 * s, 7 * s, 16 * s, C); R(g, X, Y - 23 * s, 7 * s, 16 * s, '#ffffff'); oval(g, X, Y, 10 * s, 10 * s, '#f2cf4a', '#c8922a'); oval(g, X, Y, 6 * s, 6 * s, '#ffe890', '#e0ac38'); };
+function decorated(g, T, o, lv, dusk) { // de près : le capitaine, le torse bombé, épingle la médaille, puis salue
+  const t = T + 7, hero = HANDS[lv], C = mine(o), up = smooth(span(T, 0.5, 1.2)), on = T > 1.35, joy = T > 1.6, full = lv === 3; openSea(g, t, dusk, 146); seaDeck(g, dusk); bunting(g, -10, 610, 14, 34, t, C);
+  const jump = (i) => (joy ? Math.abs(Math.sin(t * 7 + i * 1.4)) * 14 : 0); [[60, 0], [128, 1], [486, 2], [556, 0]].forEach(([x, k], i) => { const p = MATES[k]; human(g, x, 300 - jump(i), { s: 5.4, ...p, hat: joy ? 'bare' : p.hat, k: p.k + i, arms: joy ? [2.6, 2.6 + Math.sin(t * 9 + i) * 0.3] : [1.2, 1.2], sing: joy ? 1 : 0.4 }); if (joy) { const h = Math.abs(Math.sin((T - 1.6) * 2.4 + i * 0.5)) * 90; R(g, x - 15 + i * 3, 150 - h, 34, 10, p.hatC); R(g, x - 18 + i * 3, 159 - h, 40, 5, dark(p.hatC, 0.75)); } });
+  const y1 = 330, hx = 372, cx = 226, s = 8, bob = joy ? jump(9) * 0.3 : 0; human(g, hx, y1 - bob, { s, ...hero, arms: [0.15, joy ? 2.05 : 0.15], sing: joy ? 0.6 : 0 }); if (!joy) eyes(g, hx, y1, s, -0.9, T > 0.6 && full ? 0.7 : 0);
+  if (full) for (let i = 0; i < 6; i++) medal(g, hx - 20 + (i % 3) * 23, y1 - 104 + Math.floor(i / 3) * 27 - bob, ['#2c6fbb', '#3a8a5a', '#c0392b', '#e0a020', '#8a5ca0', '#c0392b'][i], 0.85); // plus de place !
+  const mX = full ? hx - 2 : hx - 14, mY = (full ? y1 - 194 : y1 - 96) - bob; if (on) { medal(g, mX, mY, C, 1.15); shine(g, mX, mY, 44, 44, '#ffe890', 0.6 + Math.sin(t * 6) * 0.3); glints(g, t, mX, mY, 26, 5); }
+  // le capitaine : fier comme tout
+  const sal = joy ? smooth(span(T, 1.6, 1.9)) : 0, away = smooth(span(T, 1.35, 1.7)), rx = cx + 34, ry = y1 - 122; captain(g, cx, y1 - Math.sin(clamp01(T / 0.6) * Math.PI) * 4, s, { arms: [0.35, null] }); eyes(g, cx, y1, s, 1, full && T > 0.4 && T < 1.1 ? 0.6 : 0); R(g, cx - 9, y1 - 19 * s + 1, 26, 5, '#ffffff'); R(g, cx - 12, y1 - 19 * s - 2, 4, 4, '#a89c90'); R(g, cx + 16, y1 - 19 * s - 2, 4, 4, '#a89c90'); // le sourire jusqu'aux oreilles
+  const hX = rx + 10 + (mX - rx - 22) * up * (1 - away) + away * (sal ? -16 : 6), hY = ry + 40 + (mY - ry - 40) * up * (1 - away) + sal * -92; if (sal) { arm(g, cx + 30, y1 - 122, cx + 24, y1 - 176, 24, lite(COAT, 0.12), SKINS[2]); } else arm(g, cx + 30, y1 - 122, hX, hY, 24, lite(COAT, 0.12), SKINS[2]); if (!on) medal(g, hX + 12, hY + 4, C, 1.1);
+  if (joy) confetti(g, T, [C, '#ffffff', '#f2cf4a'], 50);
+}
+// Les vieux briscards à la barre : une main, le café dans l'autre ; le navire passe entre les écueils, le capitaine dort.
+function helmed(g, T, o) {
+  const t = T, C = mine(o), sway = Math.sin(t * 1.1) * 22, hero = HANDS[3], turn = Math.sin(t * 1.1 + 0.8) * 0.5; g.drawImage(grad(['#141c44', '#3a3264', '#8a4c70', '#e08a5c'], GW, 176), 0, 0); starry(g, t, 60, GW, 90); orb(g, 300 + sway * 0.4, 160, 22, '#ffe0a0', '#ff9a60'); shine(g, 300, 160, 220, 90, '#ff8a50', 0.6); calm(g, t, 172, GH, ['#a8587a', '#5c3c6c', '#2c2450'], ['#ffc890', '#b0688c'], 120);
+  // les écueils défilent de part et d'autre, l'étrave passe au milieu
+  const rock = (d, u, k) => { const z = u * u, x = 300 + d * (26 + z * 420) + sway * (1 - u) * 2, y = 176 + z * 120, r = 8 + z * 120; for (let j = 0; j < r; j++) { const w = (j / r) ** 0.7 * r * 0.7 + (hash(j >> 2, k) % 7) * z; R(g, x - w, y - r + j, w * 2, 1, j < r * 0.3 ? '#4c4468' : '#2a2440'); R(g, x - w, y - r + j, w * 0.4, 1, '#7a5c78'); } for (let i = 0; i < 8; i++) R(g, x - r * 0.7 + i * r * 0.19, y - 2 + Math.sin(t * 5 + i) * 2, r * 0.14, 2 + z * 3, '#f0d8e0'); }; for (let i = 7; i >= 0; i--) { const u = (t * 0.16 + i / 8) % 1; rock(i % 2 ? 1 : -1, u, i); }
+  const by = 236; for (let j = 0; j < 40; j++) { const w = 10 + j * 5.4; R(g, 300 + sway - w, by + j, w * 2, 1, j < 3 ? C : '#5a4a5c'); } R(g, 298 + sway, by - 46, 4, 48, '#d8d0d8'); R(g, 288 + sway, by - 30, 24, 3, '#d8d0d8'); // le gaillard d'avant
+  const W = '#3a2c3a'; R(g, 0, 0, GW, 30, W); R(g, 0, 28, GW, 3, '#6a5464'); for (const x of [-6, 146, 442, 594]) { R(g, x, 0, 12, 270, W); R(g, x, 0, 2, 270, '#6a5464'); } R(g, 0, 258, GW, 80, '#4a3440'); R(g, 0, 258, GW, 4, '#8a6a74'); for (let i = 0; i < 9; i++) { R(g, 380 + i * 24, 268, 16, 10, '#241c28'); R(g, 383 + i * 24, 271, 5, 4, ['#6cf08c', '#ffb050', '#ff5a4c'][(i + Math.floor(t * 2)) % 3]); }
+  // la barre, le vieux, son café, sa veste de médailles
+  const X = 300, y = 330; human(g, X, y, { s: 8, ...hero, back: false, arms: [null, null] }); eyes(g, X, y, 8, Math.sin(t * 0.8) > 0 ? 0.7 : -0.7, -0.2); for (let i = 0; i < 6; i++) medal(g, X - 18 + (i % 3) * 22, y - 106 + Math.floor(i / 3) * 24, ['#2c6fbb', '#3a8a5a', '#c0392b', '#e0a020', '#8a5ca0', '#c0392b'][i], 0.75); medal(g, X + 4, y - 194, C, 1); const wx = 300, wy = 292, r = 44; for (let i = 0; i < 8; i++) { const a = turn + i * Math.PI / 4; beam(g, wx, wy, wx + Math.cos(a) * (r + 16), wy + Math.sin(a) * (r + 16), 6, '#8a5a30'); } for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283; R(g, wx + Math.cos(a) * r - 4, wy + Math.sin(a) * r - 4, 8, 8, i % 11 < 5 ? '#a8703c' : '#c08a50'); } oval(g, wx, wy, 10, 10, '#f2cf4a', '#b8862a');
+  arm(g, X - 28, y - 122, wx + Math.cos(Math.PI - 0.5 + turn) * r, wy + Math.sin(Math.PI - 0.5 + turn) * r, 24, dark(hero.coat, 0.8), SKINS[2]); const sip = smooth(span(Math.sin(t * 1.4), 0.3, 0.9)); arm(g, X + 34, y - 122, X + 74 - sip * 34, y - 116 - sip * 28, 24, hero.coat, SKINS[2]); cup(g, X + 72 - sip * 38, y - 118 - sip * 30, 5); steam(g, t, X + 72 - sip * 38, y - 144 - sip * 30, { n: 6, rise: 24, drift: 5, r0: 1, r1: 5 });
+  // votre capitaine, à côté, dort sur ses deux oreilles, la casquette sur les yeux
+  const zx = 78; R(g, zx - 44, 214, 92, 104, '#6a3424'); R(g, zx - 44, 214, 92, 5, '#9a5a40'); captain(g, zx, 352, 7, { hat: 'bare', arms: [0.5, 0.5] }); R(g, zx - 24, 352 - 23.5 * 7, 49, 26, '#f0ece0'); R(g, zx - 24, 352 - 23.5 * 7 + 24, 49, 7, '#1a2440'); R(g, zx, 352 - 23.5 * 7 + 10, 7, 7, '#f2cf4a'); R(g, zx - 50, 280, 104, 60, '#7a4030'); R(g, zx - 50, 280, 104, 4, '#a8644c'); for (let i = 0; i < 3; i++) { const u = (t * 0.45 + i / 3) % 1, z = 5 + u * 7, a = zx + 34 + u * 34, b = 186 - u * 70; g.globalAlpha = 1 - u; R(g, a, b, z, 2, '#ffffff'); wire(g, a + z - 1, b + 1, a, b + z, '#ffffff'); wire(g, a + z - 2, b + 1, a - 1, b + z, '#ffffff'); R(g, a, b + z, z, 2, '#ffffff'); g.globalAlpha = 1; }
 }
 export const paintBigCrew = bigFilm((g, t, o) => {
-  const lv = Math.min(3, Math.max(0, +o.variant || 0)), dusk = lv === 3; if (t < PIN) berthing(g, t, o, lv, dusk); else decorated(g, t, o, lv, dusk);
-  if (Math.abs(t - PIN) < 0.22) { g.globalAlpha = 1 - Math.abs(t - PIN) / 0.22; R(g, 0, 0, GW, GH, dusk ? '#ffdca0' : '#ffffff'); g.globalAlpha = 1; } frame(g, 0.35);
+  const lv = Math.min(3, Math.max(0, +o.variant || 0)), dusk = lv === 3, pin = dusk ? 5.2 : 7.7, helm = pin + 3.6; if (t < pin) lassoed(g, t, o, lv, dusk); else if (dusk && t >= helm) helmed(g, t - helm, o); else decorated(g, t - pin, o, lv, dusk);
+  cut(g, t, pin, ...(dusk ? [helm] : [])); frame(g, 0.35);
 });
 
-// ---------- La banque saisit un navire : le café du matin, le quai vide ; au large, votre navire perd ses couleurs ----------
+// ---------- La banque saisit un navire : le banquier, excédé, referme le dossier ; le café du matin, le quai vide ; au large, votre navire perd ses couleurs ----------
 const SZ = { stop: 2.1, drop: 2.6, pan: 3.7, sea: 5, grey0: 5.4, grey1: 7.2, home: 8.6, sit: 9.9 };
-export const paintBigSeized = bigFilm((g, t, o) => {
+const FED = 2.8; // le plan du banquier
+function fedUp(g, t, o) { // devant votre coque : il lit, il soupire, il referme d'un coup sec
+  wall(g, o, 40, { nameX: 560, w: 420 }); const shut = t > 1.5, j = shut && t < 1.72 ? Math.sin(t * 90) * 3 : 0, x = 270, y = 408 + j, s = 11.5, P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c), read = t < 1.1; shine(g, 300, 120, 300, 170, '#ffe0b0', 0.3); bankman(g, x, y, s, { arms: [null, null] });
+  eyes(g, x, y, s, read ? Math.sin(t * 9) * 0.6 : 0.5, read ? 0.8 : 0); for (const e of [-1, 1]) { for (let i = 0; i < 26; i++) R(g, x + 5 + e * (5 + i), y - 23.2 * s + 9 - i * (read ? 0.12 : 0.42), 1, 6, '#5c5c5a'); for (const [a, b, w, h] of [[-2.2, -22, 2.4, 0.35], [-2.2, -19.9, 2.4, 0.35], [-2.2, -22, 0.35, 2.4], [-0.15, -22, 0.35, 2.4]]) P(a + (e > 0 ? 3 : 0), b, w, h, '#20242c'); } P(-1.2, -19.4, 3.4, 0.9, '#a8a8a4'); P(-0.6, -18.4, 2.2, shut ? 0.8 : 0.4, '#7a2a20'); if (!read) for (const [a, b] of [[4.6, -24.4], [5.6, -22.6]]) beam(g, x + a * s, y + b * s, x + (a + 1.8) * s, y + (b - 1.2) * s, 5, '#c8402c'); // les sourcils, la moustache, la bouche pincée
+  const X = x + 118, Y = y - 118; if (!shut) { R(g, X - 74, Y - 40, 74, 92, '#f4f1e6'); R(g, X, Y - 46, 74, 92, '#fffdf4'); R(g, X - 1, Y - 44, 3, 94, '#b8b4a4'); for (let i = 0; i < 6; i++) { R(g, X - 64, Y - 28 + i * 12, 52 - (i % 3) * 9, 3, '#9a9a94'); R(g, X + 12, Y - 34 + i * 12, 48 - (i % 2) * 14, 3, i > 3 ? '#c8402c' : '#9a9a94'); } arm(g, x - 3 * s, y - 14 * s, X - 62, Y + 40, 34, SUIT, SKINS[0]); arm(g, x + 4 * s, y - 14 * s, X + 56, Y + 44, 34, lite(SUIT, 0.12), SKINS[0]); }
+  else { R(g, X - 34, Y - 42, 78, 96, '#d8d4c4'); R(g, X - 40, Y - 46, 78, 96, '#f4f1e6'); R(g, X - 40, Y - 16, 78, 22, '#2c4a6b'); R(g, X - 40, Y - 46, 78, 3, '#ffffff'); arm(g, x - 3 * s, y - 14 * s, X - 40, Y + 40, 34, SUIT, SKINS[0]); arm(g, x + 4 * s, y - 14 * s, X + 40, Y + 30, 34, lite(SUIT, 0.12), SKINS[0]); if (t < 1.9) pop(g, X, Y - 66, 5); }
+}
+export const paintBigSeized = bigFilm((g, at, o) => {
+  if (at < FED) { fedUp(g, at, o); cut(g, at, FED); return void frame(g, 0.45); }
+  const t = at - FED;
   const pan = smooth(span(t, SZ.pan, SZ.sea)) * (1 - smooth(span(t, SZ.home, SZ.sit))), dx = -Math.round(pan * 640), y = 236; harbour(g, t, 'dawn', 196); orb(g, 420 - pan * 60, 150, 24, '#fff0c0', '#ffd898'); shine(g, 420 - pan * 60, 150, 200, 130, '#ffcc88', 0.7); path(g, t, 420 - pan * 60, 198, GH, 16, 70, ['#fff0c8', '#f8c890'], 0.5, 3); flock(g, t, 3, 120, 50, 10);
   const v = vessel(o, 0, 330, { laden: false }), G = tint(tint(v.img, v.key, '#808080', 1, 'saturation'), `${v.key}gr`, '#9aa4b0', 0.25, 'source-atop'), swayY = Math.round(Math.sin(t * 1.5) * 1.5), go = Math.max(0, t - SZ.pan) * 7;
   if (t > SZ.pan) { // au large : le remorqueur de la banque, le banquier et son dossier ; la couleur s'en va, de l'étrave à la poupe
@@ -269,5 +307,5 @@ export const paintBigSeized = bigFilm((g, t, o) => {
       if (walk) for (let i = 0; i < 2; i++) { const q = (t * 0.7 + i / 2) % 1, X = x + 20 + q * 26, Y = 200 - q * 50; g.globalAlpha = 1 - q; R(g, X, Y, 2, 12, '#fff4e0'); oval(g, X - 2, Y + 12, 4, 3, '#fff4e0'); g.globalAlpha = 1; } }
     else { seated(g, 432, 308, 4.6, { who: captain, legs: '#141c30', arms: [0.45, 0.45] }, '#6b4320'); cup(g, 432, 308 - 34, 3.4); steam(g, t, 432, 308 - 50, { n: 6, rise: 20, drift: 3, r0: 1, r1: 5 }); } // un marin lui a donné son café
     g.restore(); }
-  frame(g, 0.4);
+  cut(g, at, FED); frame(g, 0.4);
 });
