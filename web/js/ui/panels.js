@@ -654,7 +654,7 @@ async function orderWindow(app, id, yard) {
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
   const body = h('div', [orderTop(T.name, `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: null, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
 }

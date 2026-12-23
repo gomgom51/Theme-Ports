@@ -28,7 +28,7 @@ const CRANES = [0, 0, 1, 1, 2, 3];
 const NO_CRANE = (ship) => ['tanker', 'spheres', 'cylinders', 'chem', 'box'].some((k) => SHIP_ART[ship.type]?.[k]); // se charge par des tuyaux ou une rampe
 const grabFor = (good) => (HEAPS.includes(good) ? PILES[good] : good === 'cereales' ? '#e9dcb8' : false); // une benne de cette couleur, ou un palonnier
 
-function box(d, x, y, c, al = 1, w = 13) {
+export function box(d, x, y, c, al = 1, w = 13) {
   F(d, x, y, w, 5, c, al); F(d, x, y, w, 1, shade(c, 0.28), al); F(d, x, y + 4, w, 1, shade(c, -0.35), al);
   for (let i = 2; i < w - 1; i += 2) F(d, x + i, y + 1, 1, 3, shade(c, -0.13), al);
   F(d, x, y, 1, 5, shade(c, 0.12), al); F(d, x + w - 1, y, 1, 5, shade(c, -0.28), al);
@@ -143,7 +143,7 @@ export class HarbourScene {
     this.read(st, dt, hourAt);
     const { HZ, WL, Q, E, k, port, ships, own } = this, { W, H, t, env } = st, d = st.scene, n = nightAt(env.hour), lit = clamp01(n + env.rain * 0.4 + this.storm * 0.3), size = PORTS[port].size;
     env.glow = lit;
-    if (this.storm > 0.6) env.flash = rnd(Math.floor(t * 1.4)) > 0.7 ? Math.exp(-((t * 1.4) % 1) * 7) * 0.45 : 0;
+    this.bolt(st);
     st.cam = 0; st.begin();
     d.img(this.back, 0, 0);
     // Un cargo du monde passe au large dans les grands ports (coque neutre, sans nom : ce n'est le navire de personne ici).
@@ -170,18 +170,34 @@ export class HarbourScene {
     });
     if (!own) this.work(st, d, lit);
     st.refl.img(d, 0, 0, { flip: WL + 0.5 });
-    if (this.ice > 0.02) for (let i = 0; i < 40; i++) { const u = R(i * 3), y = WL + 2 + u * (H - WL - 2), w = 5 + R(i) * 22 * (0.4 + u), x = R(i * 7) * (W + 20) - 10 + Math.sin(t * 0.15 + i) * 2; if (R(i * 11) < this.ice) { F(d, x, y, w, 2, '#eaf2f8'); F(d, x + 1, y + 2, w - 1, 1, '#9db8cc'); } }
+    if (this.ice > 0.02) this.floes(d, t, W, H);
     else if (!own) this.tug(st, d, t, lit); // il cacherait le navire de la fiche
-    if (n < 0.7 && env.rain < 0.5) for (let i = 0; i < 6; i++) { const x = ((t * (7 + (i % 3) * 2) + i * 131) % (W + 60)) - 30, y = HZ * (0.18 + rnd(i) * 0.5) + Math.sin(t * 0.8 + i * 2) * 5, f = Math.sin(t * 7 + i * 1.7) > 0 ? 1 : 0; F(d, x, y, 2, 1, '#f4f4ee'); F(d, x - 3, y - f, 3, 1, '#eceee9'); F(d, x + 2, y - f, 3, 1, '#d8dcd8'); }
+    if (n < 0.7 && env.rain < 0.5) this.gulls(d, t, W);
     if (lit > 0.05) {
       if (floodlit(port)) for (const a of [-26, 0, 26]) st.light(this.mark + a * k, HZ - this.high * 0.6, 46 * k, [0.5 * n, 0.4 * n, 0.26 * n], 1);
       for (const [x, y, r] of this.lamps) st.light(x, y, r, [lit, 0.7 * lit, 0.36 * lit], 0);
       const a = Math.max(0, Math.cos(t * 1.1)) ** 10 + 0.25;
       if (!own) st.light(this.beacon[0], this.beacon[1], 12 + a * 30, [1.1 * lit * a, lit * a, 0.7 * lit * a], 1);
     }
-    const h = env.hour, up = clamp01((h - 5.6) / 14.2), q = ((h + 5) % 24) / 11;
-    const sun = h > 5.4 && h < 20.3 ? [W * (0.06 + 0.86 * up), HZ + 6 - Math.sin(up * Math.PI) * HZ * 0.84, 10 * k] : [0, 0, 0], moon = h > 19.6 || h < 5.2 ? [W * (0.95 - 0.55 * q), HZ * 0.75 - Math.sin(clamp01(q) * Math.PI) * HZ * 0.52, 8 * k] : [0, 0, 0];
-    st.end({ HZ, WL, sun, moon });
+    st.end({ HZ, WL, ...this.lights(env.hour, W) });
+  }
+  // Un éclair, sous une vraie tempête.
+  bolt({ t, env }) { if (this.storm > 0.6) env.flash = rnd(Math.floor(t * 1.4)) > 0.7 ? Math.exp(-((t * 1.4) % 1) * 7) * 0.45 : 0; }
+  // Le soleil et la lune à cette heure.
+  lights(h, W) {
+    const { HZ, k } = this, up = clamp01((h - 5.6) / 14.2), q = ((h + 5) % 24) / 11;
+    return {
+      sun: h > 5.4 && h < 20.3 ? [W * (0.06 + 0.86 * up), HZ + 6 - Math.sin(up * Math.PI) * HZ * 0.84, 10 * k] : [0, 0, 0],
+      moon: h > 19.6 || h < 5.2 ? [W * (0.95 - 0.55 * q), HZ * 0.75 - Math.sin(clamp01(q) * Math.PI) * HZ * 0.52, 8 * k] : [0, 0, 0],
+    };
+  }
+  gulls(d, t, W) {
+    for (let i = 0; i < 6; i++) { const x = ((t * (7 + (i % 3) * 2) + i * 131) % (W + 60)) - 30, y = this.HZ * (0.18 + rnd(i) * 0.5) + Math.sin(t * 0.8 + i * 2) * 5, f = Math.sin(t * 7 + i * 1.7) > 0 ? 1 : 0; F(d, x, y, 2, 1, '#f4f4ee'); F(d, x - 3, y - f, 3, 1, '#eceee9'); F(d, x + 2, y - f, 3, 1, '#d8dcd8'); }
+  }
+  // Les glaces d'un port pris, sur la largeur W de l'eau.
+  floes(d, t, W, H) {
+    const { WL } = this;
+    for (let i = 0; i < 40; i++) { const u = R(i * 3), y = WL + 2 + u * (H - WL - 2), w = 5 + R(i) * 22 * (0.4 + u), x = R(i * 7) * (W + 20) - 10 + Math.sin(t * 0.15 + i) * 2; if (R(i * 11) < this.ice) { F(d, x, y, w, 2, '#eaf2f8'); F(d, x + 1, y + 2, w - 1, 1, '#9db8cc'); } }
   }
   // Les grues travaillent : une charge toutes les quelques secondes, tant qu'un navire est dessous. Sur la fiche d'un navire :
   // seulement pendant son chargement (la charge descend) ou son déchargement (elle remonte).

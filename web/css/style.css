@@ -870,12 +870,16 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .order-side { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
 .order-head { font-family: var(--stencil); font-size: 15px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--teal); font-weight: 700; }
 .order-side > .muted.small { margin: -6px 0 2px; }
-.opt-rows { display: flex; flex-direction: column; gap: 6px; }
-.opt-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 18px; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; cursor: var(--cursor-click, pointer); transition: background 0.12s, border-color 0.12s; }
-.opt-row:hover:not(:disabled), .opt-row:focus-visible { border-color: var(--teal); }
-.opt-row.on { background: #e3efee; border-color: var(--teal); }
-.opt-row.closed { opacity: 0.55; cursor: default; }
-.opt-row.gift { cursor: default; } /* option offerte par le chantier (actions.YARDS) : cochée d'office */
+.dialog.order-build { width: min(1300px, 100%); }
+.order-build .order-cols { grid-template-columns: minmax(0, 1fr) auto; }
+/* Les options à cocher : une carte par option, sa scène peinte en haut (ui/tech.js yardPic), trois par rangée. */
+.opt-cards { display: grid; grid-template-columns: repeat(3, 177px); gap: 8px; }
+.opt-card { position: relative; display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; cursor: var(--cursor-click, pointer); transition: background 0.12s, border-color 0.12s; }
+.opt-card:hover:not(:disabled), .opt-card:focus-visible { border-color: var(--teal); }
+.opt-card.on { background: #e3efee; border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+.opt-card.closed { opacity: 0.55; cursor: default; }
+.opt-card.gift { cursor: default; } /* option offerte par le chantier (actions.YARDS) : cochée d'office */
+.yard-pic { flex: none; display: block; width: 165px; height: 108px; image-rendering: pixelated; border: 0; }
 /* Les chantiers comme des marques (ui/yards.js) : bouton avec l'icône de la spécialité, plaque du chantier choisi, ruban
    en haut à droite des fenêtres de commande. --seal : la couleur du sceau du chantier (showroompx.js). */
 .yard-mark { display: inline-flex; vertical-align: -0.2em; margin-right: 5px; }
@@ -895,14 +899,13 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .yard-ribbon-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .yard-ribbon b { font-family: var(--stencil); font-size: 19px; font-weight: 400; color: var(--ink); }
 .yard-ribbon-txt > span { font-size: 14px; font-weight: 700; color: var(--seal); }
-.opt-ico { font-size: 20px; line-height: 1; text-align: center; }
-.opt-txt { display: flex; flex-direction: column; min-width: 0; }
+.opt-txt { display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
 .opt-txt b { font-weight: 700; font-size: 14px; }
 .opt-txt span { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
-.opt-cost { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.opt-cost { display: flex; align-items: baseline; justify-content: space-between; margin-top: auto; padding: 0 4px 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .opt-cost b { font-weight: 700; font-size: 14px; }
 .opt-cost span { font-size: 12px; color: var(--muted); }
-.opt-check { color: var(--teal); font-weight: 800; font-size: 15px; text-align: center; }
+.opt-check { position: absolute; top: 12px; right: 12px; width: 26px; height: 26px; line-height: 26px; border-radius: 50%; background: var(--teal-fill, var(--teal)); color: #fff; font-weight: 800; font-size: 15px; text-align: center; box-shadow: 0 0 0 2px var(--paper), 0 2px 4px rgba(28, 42, 51, 0.4); }
 .order-sum { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 13.5px; }
 .order-total { display: flex; align-items: baseline; justify-content: space-between; }
 .order-total b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -2098,9 +2101,8 @@ label.lb-row { cursor: var(--cursor-click); }
 .buff-name { font-weight: 700; color: var(--ink); }
 .buff-what { color: var(--ink-2); font-size: 12.5px; }
 .buff-side { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
-/* « À installer » : l'image en laiton (web/img/equipement/), ce que ça vaut sur ce navire en barres. */
+/* « À installer » : la scène peinte (.yard-pic), ce que ça vaut sur ce navire en barres. */
 .gear-card { align-items: center; }
-.gear-pic { flex: none; width: 81px; height: 81px; image-rendering: pixelated; border: 0; }
 .gear-worth { display: flex; align-items: center; gap: 4px; color: var(--ink); }
 
 /* Notifications importantes */
