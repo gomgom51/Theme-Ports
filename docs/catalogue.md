@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.101 (23 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.102 (23 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -113,6 +113,7 @@ that the release replaces.
 | v0.061 | 22 Dec | The captain finds his own work, refuel-first chip |
 | v0.100 | 22 Dec | Guided first game, clear cards, new world map, dark mode, big films |
 | v0.101 | 23 Dec | A moving sea and real ship models on the map, every film redrawn, choices with a memory |
+| v0.102 | 23 Dec | A small Christmas update: Santa answers |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -837,6 +838,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.101 | Country names (off at the start) and seasons (on) are options | |
 | v0.101 | Santa's sled over the night side, from 23 to 25 December | |
 | v0.101 | *Fix:* the map stopped for a moment when many ships were first drawn | |
+| v0.102 | Santa answers a click, on him or his reindeer, and comes back into view sooner on most zoomed maps | |
 
 ## 21. Films, pictures, icons
 
@@ -921,6 +923,7 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.052 | « Le Grand Pavois », the waltz of the Salon naval | |
 | v0.060 | An airlock sound for the War room | |
 | v0.061 | A button click in the War room | |
+| v0.102 | A sound for Santa | |
 
 ## 23. Saves, English version, code and test tools
 
