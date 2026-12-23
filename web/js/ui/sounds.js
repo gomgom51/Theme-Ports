@@ -497,6 +497,35 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
   }
 }
 
+// Le télégraphe des mots qui s'écrivent (ui/advisors.js), choix du propriétaire, 2026-12-24 (« something video gamey from the
+// 90s that is in the style of a telegraph ») : une lettre en morse, au bip d'une puce sonore (onde rectangulaire étroite).
+// Rend sa durée (s).
+const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..' };
+const DOT = 0.03; // s : le point ; le trait en vaut trois, le silence entre deux signes un
+const chips = new WeakMap();
+function chipWave(ctx, duty = 0.25, n = 24) {
+  if (!chips.has(ctx)) {
+    const re = new Float32Array(n), im = new Float32Array(n);
+    for (let k = 1; k < n; k++) { const a = 2 * Math.PI * k * duty; re[k] = Math.sin(a) / (k * Math.PI); im[k] = (1 - Math.cos(a)) / (k * Math.PI); }
+    chips.set(ctx, ctx.createPeriodicWave(re, im));
+  }
+  return chips.get(ctx);
+}
+export function telegraph(ctx, out, t, letter, { gain = 0.13, freq = 740 } = {}) {
+  let at = t;
+  for (const sign of MORSE[letter.normalize('NFD')[0].toLowerCase()] || '') {
+    const len = (sign === '-' ? 3 : 1) * DOT, o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.setPeriodicWave(chipWave(ctx)); o.frequency.value = freq;
+    lp.type = 'lowpass'; lp.frequency.value = 3600;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + 0.003); // montée et chute de 3 ms : pas de claquement
+    g.gain.setValueAtTime(gain, at + len - 0.003); g.gain.linearRampToValueAtTime(0, at + len);
+    o.connect(lp).connect(g).connect(out);
+    o.start(at); o.stop(at + len + 0.01);
+    at += len + DOT;
+  }
+  return at - t;
+}
+
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------
 // Sonar : un « ping » clair qui s'éteint dans l'eau, puis son écho.
 export function sonar(ctx, out, t, { gain = 0.22, reverb = null } = {}) {

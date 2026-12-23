@@ -10,7 +10,7 @@ import { shipsOf, hasCargo, portName } from '../sim/core.js';
 import { listingOpen, repairQuote, repair } from '../sim/actions.js';
 import { toast, money, pct, date } from './dom.js';
 import { KEYS, read, write } from './storage.js';
-import { guideFace } from './advisors.js';
+import { guideFace, cardSays } from './advisors.js';
 import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
 import { nearestYard } from './panel-ship.js';
@@ -277,7 +277,10 @@ export function guideTick(app) {
   current = pick;
   const buttons = [...(view.buttons || [])];
   if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : pick.ok === true ? 'Compris' : pick.ok, kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
-  showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(company(app).advisor?.picked ? company(app).advisor.id : 'petruta'), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  const who = company(app).advisor?.picked ? company(app).advisor.id : 'petruta';
+  const card = showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(who), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  // Un chiffre qui change (la caisse, une date) n'est pas une nouvelle parole.
+  if (card) cardSays(app, who, card, [...card.querySelectorAll('.calm-main > p')], `${pick.id}|${view.title}|${view.text.replace(/[\d\s.,]+/g, '')}`);
   ring(view.el);
 }
 

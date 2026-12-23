@@ -139,9 +139,9 @@ export function timeline(id, text) {
   for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
     if (hold > 0) { hold--; out.push({ chars: n, mouth: shut }); continue; }
-    const chunk = text.slice(n, n + 2);
-    n = Math.min(text.length, n + 2);
-    const last = chunk[chunk.length - 1];
+    const from = n;
+    n = Math.min(text.length, n + (/[\uD800-\uDBFF]/.test(text[n + 1]) ? 3 : 2)); // jamais un emoji coupé en deux
+    const chunk = text.slice(from, n), last = chunk[chunk.length - 1];
     shut = T.close;
     let mouth;
     if (T.praise?.test(text.slice(0, n))) { shut = T.praiseMouth; mouth = shut; hold = 6; }
@@ -160,6 +160,8 @@ export function timeline(id, text) {
   });
 }
 export const FRAME_MS = 80;
+// La première lettre d'un mot qui commence entre deux images (de `from` à `to`), pour le télégraphe (ui/audio.js), ou null.
+const letterAt = (text, from, to) => { for (let i = from; i < to; i++) if (/\p{L}/u.test(text[i]) && !/[\p{L}'’]/u.test(text[i - 1] || ' ')) return text[i]; return null; };
 
 // ---------- « Montrez-moi » ----------
 // L'écran dont parle la parole (choix du propriétaire, 2026-12-22 : « ils doivent vous tenir la main »). sim/advisors.js
@@ -283,6 +285,8 @@ function drawStep(app) {
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
   paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
+  const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
+  if (letter) app.audio.play('telegraph', letter);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);
   if (done) { closeAt = performance.now() + 5000 + cur.text.length * 45; return; } // le temps de lire
@@ -473,6 +477,54 @@ export function advisorPanel(app) {
 // Le portrait et le prénom à gauche d'une carte crème (ui/calm.js) : Petruța pendant la première partie (ui/guide.js), puis
 // le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
 export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
+// Sur une carte (la première partie, ui/guide.js ; la lettre du mois, ui/letter.js), il parle comme dans sa boîte : la bouche
+// suit les mots qui s'écrivent, au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
+// and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
+// de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
+// fenêtre. ps : ses paragraphes, dits à la suite. Rend le temps de la parole en ms (0 : tout est déjà écrit).
+let speech = null; // la parole en cours : { end() }
+const told = new Set();
+export function cardSays(app, id, card, ps, key) {
+  speech?.end();
+  if (told.has(key) || !ps.length) return 0;
+  told.add(key);
+  if (!animationsOn()) return 0;
+  const face = card.querySelector('.calm-face .adv-face');
+  let text = '';
+  const parts = ps.map((p) => {
+    const was = [...p.childNodes], words = was.map((n) => shownText(n.textContent)).join(''), on = h('span'), off = h('span.calm-unsaid', words);
+    p.setAttribute('data-no-tr', '');
+    p.replaceChildren(on, off); // ce qui n'est pas encore dit garde sa place : la carte ne grandit pas
+    const from = text ? text.length + 1 : 0;
+    text += (text ? ' ' : '') + words;
+    return { p, was, words, on, off, from };
+  });
+  const tl = timeline(id, text);
+  let i = 0, clock = 0;
+  const end = () => {
+    clearTimeout(clock);
+    card.removeEventListener('click', end);
+    for (const { p, was } of parts) { p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
+    paint(face, id);
+    speech = null;
+  };
+  const step = () => {
+    if (card.hidden || !face.isConnected || i >= tl.length) { end(); return; }
+    const { chars, st } = tl[i], letter = letterAt(text, tl[i - 1]?.chars || 0, chars);
+    paint(face, id, st);
+    for (const { words, on, off, from } of parts) {
+      const n = Math.max(0, Math.min(words.length, chars - from));
+      if (on.textContent.length < n) { on.textContent = words.slice(0, n); off.textContent = words.slice(n); }
+    }
+    if (letter) app.audio.play('telegraph', letter);
+    i++;
+    clock = setTimeout(step, FRAME_MS);
+  };
+  speech = { end };
+  card.addEventListener('click', end);
+  step();
+  return tl.length * FRAME_MS;
+}
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.
-export function resetAdvisors() { queue = []; hideBox(); }
+export function resetAdvisors() { queue = []; hideBox(); speech?.end(); told.clear(); }

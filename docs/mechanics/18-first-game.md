@@ -58,6 +58,12 @@ One card at a time, never over a window, a film, the advisor's box or the letter
 until it is done and rings its button in gold (`.guide-target`, stable markers `data-guide="buy|accept|dest|sail|collect"`,
 `data-tab`, `data-panel`); a card that only explains has « Compris » and the next one waits `GAP` (3 game days).
 
+Petruța talks on her cards as in the advisor's box (owner, 2026-12-24: « i dont see petruta talking during the first experience » ;
+until v0.103 the cards had a still portrait): the words write themselves, her mouth follows, with the telegraph
+([15](15-victories-honours.md)); `cardSays` in `ui/advisors.js`. The buttons work at once, a click on the card writes the rest, the
+card has its final size from the start. A card that comes back after a window, or where only a figure or a date changed, is not said
+again. Animations off: still portrait, whole text.
+
 `navire` (first ship) → `remise` (the first ship's repair) → `contrat` → `temps` (▶) → `mer` → payment window → `porte` (a contract
 closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
 the choice of a goal → `vertu` → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
@@ -104,7 +110,7 @@ delivery, no result and no fact sends nothing.
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
 | tax | taken this month | 2 |
 
-`ui/letter.js` shows it at the top left with the advisor's face, the monthly tip and « Montrez-moi »; the first line's hover
+`ui/letter.js` shows it at the top left with the advisor's face, the monthly tip (said aloud by `cardSays`; the letter stays that much longer) and « Montrez-moi »; the first line's hover
 lists the accounts, « Tous les comptes » opens the office (the very first letter has « Choisir mon but » and « Plus tard » instead), « Le rapport du trimestre » the quarterly report in January,
 April, July and October. Time keeps running and it closes by itself after `SHOWN_MS` (14 s, the mouse keeps it); the first
 letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »

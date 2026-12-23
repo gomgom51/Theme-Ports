@@ -533,6 +533,12 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   no new strike when a line follows the previous one within 1.5 s (`POP_QUIET_MS`); full size (portrait 264) up to
   the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
   slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
+- **The telegraph** (owner's ask 2026-12-24: « the words write themselves, and we need a sound for this […] something video gamey
+  from the 90s that is in the style of a telegraph »; heard first on Lucía, « if it works on her, it works on all »): while the
+  words write themselves, in the box (advisors and computer leaders) and on the cards ([18](18-first-game.md)), each word taps its
+  first letter in real Morse, a narrow square wave like an old sound chip (`telegraph` in `ui/sounds.js`: `DOT` 30 ms, `freq`
+  740 Hz, `gain`; `letterAt` in `ui/advisors.js` finds the letter). A word that starts while the last letter still sounds stays
+  silent. No file; it follows the « effects » volume; none with Animations off, since nothing writes itself.
 - **« Montrez-moi »** (owner's yes 2026-12-22, « hold your hand »): a small button under the line, and on the current
   stage's card, opens the screen the line talks about. The simulation gives a key (`go` on a stage, a tip, a moment, a War
   room hit; kept in the log so the line heard again has it too), `showMe` in `ui/advisors.js` opens it: `SCREENS` (broker,
