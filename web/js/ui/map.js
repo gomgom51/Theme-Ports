@@ -37,6 +37,7 @@ import { realKnots } from '../sim/tech.js';
 import { HURRICANE } from '../sim/hurricanes.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
+import { drawSanta } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
 const SANS = 'PdaIcons, Saira, system-ui, sans-serif';
@@ -892,6 +893,7 @@ export class MapView {
       this.nameFlag(g, x, y - 9 * mapSize().ui, offers.ship.name, state.companies[offers.ship.owner].color);
     } else this.drawTagBadges(g, state, ui.activeCompany, now);
     for (const f of late) f();
+    if (!offers) drawSanta(this, g); // du 23 au 25 décembre, au-dessus des terres dans la nuit
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
       const f = this.flash, el = performance.now() - f.t0;

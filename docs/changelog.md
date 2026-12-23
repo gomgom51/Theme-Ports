@@ -44,6 +44,7 @@ redrawn films still wait for the owner's last look.
   empty, a soft light in the company's colour under the hull, a wake that grows with speed. They gain detail as you zoom in.
 - **Pirate zones:** dark, rough water that fades into the sea, under a waving black flag; blood red during a wave of piracy.
   Zones and risks are the same.
+- **Santa is on his way:** from 23 to 25 December (your computer's calendar), his sled flies over the land where it is night.
 - **Two more map options:** country names (off at the start) and seasons (on at the start). The style called Saisons is now
   « Carte marine ».
 - **Every event film is redrawn** as a big picture: about 45 more events tell a new, clearer story. Five ways to be offered a
