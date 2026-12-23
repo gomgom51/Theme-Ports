@@ -1,5 +1,5 @@
 // Les images vivantes dans les panneaux (choix du propriétaire, 2026-12-22) : la mer d'un navire en route (livingsea.js), son
-// quai quand il est au port, et le port (livingharbour.js), dessinés en continu, 30 images par seconde, sur une seule toile
+// quai quand il est au port, la cale sèche de l'onglet Chantier (livingdock.js) et le port (livingharbour.js), dessinés en continu, 30 images par seconde, sur une seule toile
 // WebGL que le panneau affiché reprend à chaque rafraîchissement. Sans carte graphique (WebGL 2), sur une machine trop lente
 // (SLOW) ou animations coupées (☰ → Animations), le jeu garde ses images fixes.
 import { h } from './dom.js';
@@ -8,6 +8,7 @@ import { nightShown } from './mapambient.js';
 import { Stage } from './livingstage.js';
 import { SeaScene } from './livingsea.js';
 import { HarbourScene } from './livingharbour.js';
+import { DockScene } from './livingdock.js';
 
 const FRAME_MS = 32;
 const DAY_SECONDS = 360; // un jour de l'image dure six minutes : un jour du jeu passe en 1 à 8 s, elle clignoterait
@@ -60,4 +61,10 @@ function living(app, cls, key, title, make) {
 }
 export const livingSea = (app, ship, title) => living(app, 'living-sea', `sea:${ship.id}:${ship.voyage.from}:${ship.voyage.to}`, title, () => new SeaScene(app, ship));
 export const livingBerth = (app, ship, title) => living(app, 'living-sea', `quay:${ship.id}:${ship.port}`, title, () => new HarbourScene(app, ship.port, ship));
+// Le film de l'entrée en cale se joue une fois par escale : un navire ne compte ses heures de mer qu'en mer.
+const docked = new Map();
+export function livingDock(app, ship, title) {
+  const call = `${ship.name}:${ship.port}:${Math.round((ship.hours?.laden || 0) + (ship.hours?.ballast || 0))}`;
+  return living(app, 'living-sea', `dock:${ship.id}:${call}`, title, () => new DockScene(app, ship.port, ship, { docked: docked.get(ship.id) === call, onDry: () => docked.set(ship.id, call) }));
+}
 export const livingHarbour = (app, port, title) => living(app, 'living-harbour', `port:${port}`, title, () => new HarbourScene(app, port));
