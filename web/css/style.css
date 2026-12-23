@@ -2329,6 +2329,16 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .route-chip.compact .route-dest b { font-size: 13px; }
 .status-line + .route-chip { margin: 6px 0 0; }
 
+/* ---------- La fenêtre d'un récif (ui/reefs.js) : son état, les façons de le replanter, ses règles ---------- */
+.reef-icon { flex: none; vertical-align: -4px; }
+.opp-head .reef-icon { margin-right: 6px; }
+.reef-state { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; line-height: 1.4; }
+.reef-way { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 12px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 9px; }
+.reef-way .grow { min-width: 0; }
+.reef-way .sub { display: block; font-size: 12.5px; color: var(--ink-2); }
+.reef-gain { flex: none; font-weight: 800; color: var(--virtue); white-space: nowrap; }
+.reef-rules { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+
 /* ---------- Cartes d'opportunité (en bas à gauche, au-dessus du classement) ---------- */
 .opps { position: fixed; z-index: 9; left: calc(12px + var(--safe-l)); bottom: 46px; display: none; flex-direction: column; gap: 5px; width: 372px; max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 24px); overflow-y: auto; scrollbar-width: thin; }
 .in-game .opps:not([hidden]) { display: flex; }
@@ -2338,6 +2348,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
    le bouton de la colonne repliée, qui prend alors la sorte de la carte). */
 .opp { --kind: #e0b84a; position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--kind); border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
 :is(.opp, .opps-toggle).aid { --kind: #d0607a; }
+:is(.opp, .opps-toggle).reef { --kind: #2e8c4e; } /* le vert du pavillon des récifs et des côtes fragiles (ui/mapflag.js, ui/portmarks.js) */
 :is(.opp, .opps-toggle).tender { --kind: var(--teal); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }

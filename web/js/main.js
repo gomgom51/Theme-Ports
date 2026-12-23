@@ -48,6 +48,7 @@ import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, nextPaid, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/bigboard.js';
 import { hurricaneWindow } from './ui/hurricane.js';
+import { reefWindow, openReef } from './ui/reefs.js';
 import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
 import { EVENT_SCENES } from './ui/scenes-world.js';
@@ -159,6 +160,8 @@ app.map = new MapView($('#map'), {
     card.scrollIntoView({ block: 'center' });
     card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
   },
+  // Le pavillon d'un récif : son état, et de quoi le replanter (ui/reefs.js).
+  onReef: (id) => { if (app.mode === 'game') reefWindow(app, id); },
   onSanta: () => app.audio.play('santa'), // le père Noël des 23, 24 et 25 décembre (ui/mapsanta.js)
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
@@ -1098,6 +1101,7 @@ function handleNotes(notes) {
       if (scenes && n.dark && n.key !== 'vip' && darkNewsOn() && co) playScene('darknews', { variant: { key: n.key, office: officeOf(co, shownTier(co, assetWorth(app.state, co.id))) }, text: n.text, color: co.color }); // les suites d'une affaire noire, au journal du soir, dans votre bureau
       continue;
     }
+    if (n.kind === 'reef') { app.audio.play('cash'); toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; } // jeunes coraux livrés (sim/reefs.js)
     if (n.kind === 'charity') { app.audio.play('cash'); if (scenes) playScene('charity', sceneOpts(n)); else toast(prefixOf(n) + n.text, { kind: 'money', timeout: 9000 }); continue; }
     if (n.kind === 'icecaught') {
       // Navire pris par les glaces : attendre (désarmé pour l'hiver) ou partir avec un brise-glace.
@@ -1126,8 +1130,12 @@ function handleNotes(notes) {
       // Pas de bulle : la pastille « En ce moment » paraît dans la barre du haut (ui/worldnow.js), la nouvelle fait la une du journal.
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
       if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : la pastille et le journal suffisent, pas de pause
-      if (scenes && EVENT_SCENES[n.id]) playScene(EVENT_SCENES[n.id], { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
-      else if (app.state.settings.autoPause) paused = true;
+      const film = EVENT_SCENES[n.reef ? `${n.id}_${n.variant}` : n.id];
+      if (scenes && film) playScene(film, { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
+      else {
+        if (n.reef) toast(`${n.title}. ${n.body}`, { timeout: 12000, action: 'Voir', onAction: () => openReef(app, n.reef) });
+        if (app.state.settings.autoPause) paused = true;
+      }
       continue;
     }
     if (n.kind === 'depart') { app.audio.play('depart', shipById(app.state, n.shipId)); continue; }

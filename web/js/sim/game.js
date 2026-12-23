@@ -33,6 +33,7 @@ import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
 import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
 import { surveyQuote, surveyEstimate } from './survey.js';
 import { spill, isPolluting, endHullBans } from './pollution.js';
+import { reefsDaily } from './reefs.js';
 import { taintShip, checkSanctions, contrabandOnArrival, refreshOffers, isEmbargoed, caseDue } from './shady.js';
 import { equipMod, burnMod, hasEquip, gearOpen, FUTURE_GEAR } from './equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
@@ -110,7 +111,7 @@ export function newGame(opts, ctx) {
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
-    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), coups du QG stratégique (warroom.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js)
   };
   state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
@@ -884,7 +885,8 @@ function deliverContract(state, ship, rng, notes) {
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage), trustWas = company.confidence;
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
-  if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
+  if (c.charity?.reef) note(state, notes, 'reef', ship, penalty > 0 ? `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)}, mais en retard : le récif est replanté, sans gain de vertu.` : `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)} : le récif est replanté, vertu +${numMax1(aidVirtue(state, company, c))}.`);
+  else if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
   if (company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
     notes[notes.length - 1].paymentId = payment.id;
@@ -1021,7 +1023,7 @@ function defectsDaily(state, ship, notes) {
 function daily(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
-  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
+  if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, reef: ev.reef || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
   const emb = embargoDaily(state); // sanctions levées ou revenues (events.js)
   if (emb) notes.push({ kind: 'event', id: emb.id, variant: null, title: emb.title, body: emb.text, you: emb.you, text: `${emb.title} — ${emb.text} Pour vous : ${emb.you}` });
   dailyStorms(state, rng);
@@ -1034,6 +1036,7 @@ function daily(state, ctx, rng, notes) {
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
+  reefsDaily(state, rng); // récifs : guérison, et compagnies vertueuses qui les replantent
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
   mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)

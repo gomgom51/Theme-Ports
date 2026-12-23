@@ -9,6 +9,7 @@ import { mapSize } from './mapships.js';
 import { watersAt } from './waters.js';
 import { inPoly } from '../sim/util.js';
 import { activeZones, fadeReach, flagBoxes, inDarkWater } from './mapzones.js';
+import { flaggedReefs, reefBoxes } from './mapreefs.js';
 
 // Noms des océans et des mers, en italique comme sur une carte marine : nom, longitude, latitude, zoom à partir duquel il
 // s'affiche.
@@ -114,12 +115,17 @@ export function drawCountryNames(map, g, [ink, halo], font, boxes) {
   map.seaBoxes = taken.slice(boxes.length); // les vagues dessinées passent à côté (ui/mapsea.js)
 }
 
-// Un pavillon par zone de piraterie active, planté dans la zone, en mer, là où ni lui ni le nom de la zone ne touchent un
+// Un pavillon par zone de piraterie active et par récif (ui/mapreefs.js), planté dans la zone, en mer, là où ni lui ni le nom de la zone ne touchent un
 // nom de port (boxes), ou le moins possible. Renvoie les places prises. sans : la police des noms.
 export function placeZoneFlags(map, boxes, sans) {
+  if (!map.state) return [];
+  const pirates = placeFlags(map, activeZones(map.state), flagBoxes, boxes, sans);
+  return [...pirates, ...placeFlags(map, flaggedReefs(map), reefBoxes, [...boxes, ...pirates], sans)];
+}
+function placeFlags(map, zones, boxesOf, boxes, sans) {
   const spots = (map.zoneSpots ||= new Map()), out = [], far = 36 * mapSize().ui;
-  for (const z of map.state ? activeZones(map.state) : []) {
-    const own = flagBoxes(map, z, sans), at = (lon, lat) => { const [x, y] = map.toScreen(lon, lat); return own.map(([x1, y1, x2, y2]) => ({ x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2 })); };
+  for (const z of zones) {
+    const own = boxesOf(map, z, sans), at = (lon, lat) => { const [x, y] = map.toScreen(lon, lat); return own.map(([x1, y1, x2, y2]) => ({ x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2 })); };
     const room = (lon, lat) => {
       let d = far;
       for (const b of at(lon, lat)) for (const o of boxes) {

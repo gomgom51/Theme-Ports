@@ -141,10 +141,15 @@ Read the bullet for what you are changing before you start; a change to one of t
   limit is a fade, and the colour must start before the real limit, never after it (rule 1). On the pixel maps it is
   see-through steps, never opaque dark dots on a bright sea (they read as a mesh). Red over the sea belongs to the
   pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
+- Coral reefs (owner's picks 2026-12-23, `ui/mapreefs.js`): a coral lagoon, never a sea animal as its sign (« I fear the turtle
+  would lose the sense from it »). The sign must look « less fun, more "to preserve" »: a reserve flag, one
+  pale coral on green (his pick), no bright bouquet. Nature to protect has one green (#2e8c4e) and one coral (`coral` in
+  `ui/mapflag.js`): reef flag, line and tag of the fragile-coast ports (« harmonize your green flag with their green line »). A bleached reef is grey, lagoon and flag (« should be greyer »). Open water between the corals, with a few atolls (« a bit less reefs »): sand must show
+  between the palms, a plain green ring reads as a pea pod. Corals thin out under a route; turquoise at sea belongs to the reefs.
 - Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the eight grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
-- Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the seven grounds; white lightning; no
+- Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted

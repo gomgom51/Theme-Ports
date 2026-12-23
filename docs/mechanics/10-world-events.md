@@ -95,6 +95,11 @@ adds to the other events without making them rarer. Announced in the news ("Pour
 one of your own tankers on a fragile coast would close it to your unreinforced tankers for a year); scene `pollution`,
 variant `etranger` (a neutral hull, not the player's colours). Controls get tighter: order ▲3 (`ORDER.world`, above).
 
+**A reef bleaches** (`recif`, owner's picks 2026-12-23, [09](09-sea-risks.md)): drawn apart in the same way (`REEF_EVENT` in
+`sim/events.js`, `REEF.perDay` = 1/915 past the 180 days, so about every three years), on a healthy reef: a heat wave (`REEF.heat` 60 %:
+variant `chaleur`, no scene, a message with « Voir ») or a foreign tanker (variant `etranger`, scene `pollution`). Nobody is
+at fault. It opens the replanting card; the order of the seas does not move.
+
 **Events a player sets off** (the blacklisted company's yearly big job, [11](11-grey-black-trade.md), `sim/bigjob.js`):
 on the date announced by the rumour, a delivered big job fires one of three events through the same code as the random
 ones, so screens, scenes and the AI read them as usual: Suez closed 21 days (`closeSuez(state, days, why)`, the
@@ -427,6 +432,10 @@ screens count it from its announcement.
   Per goods type within one call, a company's first delivery gets the full +6, each later one 0.4 times the previous
   (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
   show the value for the next delivery.
+- **Young corals for a grey reef** (`REEF_CARE` « Les Jardiniers du corail », owner's picks 2026-12-23, [09](09-sea-risks.md)): the
+  same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
+  tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
+  card shows it.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an

@@ -52,6 +52,7 @@ export const EVENT_SCENES = {
   chine_relance: 'steelBoom', chine_ralenti: 'steelDown', acier: 'steelPrice',
   boom_conteneurs: 'containers', recession: 'recession', surcapacite: 'overcapacity', reprise: 'recovery',
   suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'strike', maree_noire: 'pollution',
+  recif_etranger: 'pollution', // récif blanchi par un pétrolier étranger ; par une vague de chaleur : pas de film, un message (main.js)
   pirates: 'pirates', // vague de piraterie (sim/events.js)
   brut_vole: 'oilDown', // grosse affaire de l'ombre (sim/bigjob.js) : le fret pétrolier tombe
   embargo_leve: 'embargoLift', embargo_retour: 'embargoBack', // l'ordre des mers lève ou rétablit les sanctions (sim/events.js)

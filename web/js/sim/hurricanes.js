@@ -166,7 +166,8 @@ function detourPath(state, ctx, ship, a) {
   back = Math.min(route.nm, back + HURRICANE.rejoin);
   const pos = pointAlong(route, v.progress), end = pointAlong(route, back);
   const ahead = new Set(route.canals.filter((c) => (route.canalAt?.[c] ?? 0) > v.progress));
-  const way = ctx.router.detour([pos.lon, pos.lat], [end.lon, end.lat], weight, ahead);
+  const shut = v.closed?.includes('recifs') ? new Set([...ahead, 'recifs']) : ahead; // un navire profond ne coupe pas non plus par un récif
+  const way = ctx.router.detour([pos.lon, pos.lat], [end.lon, end.lat], weight, shut);
   if (!way) return null;
   const done = route.points.filter((_, i) => route.cum[i] < v.progress);
   const rest = route.points.filter((_, i) => route.cum[i] > back);

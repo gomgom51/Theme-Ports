@@ -70,6 +70,8 @@
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
 .hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
+/* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
+.port-tag span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
 /* Objets qui restent comme de jour (OBJECTS dans ui/darkmode.js) : l'encre foncée revient sur eux. */
 .office-plate, .office-tag, .war-file, .war-link, .war-chip.on { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }

@@ -204,6 +204,7 @@ function fillDefaults(state) {
   for (const b of state.bids || []) { b.sell ??= []; b.offer ??= 0.2; b.fee ??= 0; b.odds ??= 1; } // offre de rachat : navires de la cible que le racheteur ne garde pas, offre (+20 % à +100 %), frais payés, chance du vote ; une offre d'avant le vote des actionnaires (0.048) passe comme avant (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
+  state.reefs ??= {}; // récifs blanchis (sim/reefs.js)
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const a of state.aidCalls) a.n ??= 0; // contrats de l'appel (servi en entier : « Main tendue » compte double) ; 0 : appel d'avant la 0.051, sans ce compte
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= true; t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
