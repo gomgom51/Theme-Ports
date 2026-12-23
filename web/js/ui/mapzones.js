@@ -26,7 +26,10 @@ const WATER = {
   wisp: 4, // l'encre s'étire vers le large, jusqu'à deux fois cela
   drift: 33, // largeur de ces volutes
   coast: 1.5, // l'eau noire passe un peu sous la côte : un détroit étroit garde sa couleur
-  tile: 154, tile2: 0.71, tilePixel: 250, // côté du motif de houle ; du second, plus serré ; du premier sur les cartes en pixels
+  tile: 154, tile2: 0.71, // côté du motif de houle ; du second, plus serré
+  // Cartes en pixels : marches transparentes du fondu, tramées de l'une à la suivante seulement (des points noirs et pleins sur
+  // une mer claire faisaient un grillage) ; côté du premier motif de houle, et ses tons.
+  pixels: { pixel: { steps: 6, tile: 250, tones: 1 }, fine: { steps: 9, tile: 220, tones: 2 }, hd: { steps: 16, tile: 170, tones: 4 } },
   speed: [[1.65, 1.05], [-1, 1.45]], // px par seconde des deux houles, qui se croisent
   grow: 0.62, most: 3, // tout grandit moins vite que la carte : (zoom / vue du monde) puissance grow, × most au plus
   level: { forte: 1, moyenne: 0.7, faible: 0.5 }, // force des reflets, par niveau de piraterie
@@ -82,16 +85,21 @@ function swell() {
   cg.putImageData(ci, 0, 0); tg.putImageData(ti, 0, 0);
   return (master = { crests, troughs });
 }
-// Un motif prêt à poser, de côté S : les creux (s'il y en a) puis les crêtes, à l'encre donnée. pix : crêtes franches.
+// Un motif prêt à poser, de côté S : les creux (s'il y en a) puis les crêtes, à l'encre donnée. tones : sur les cartes en
+// pixels, crêtes et creux en 1, 2 ou 4 tons francs (0 : lisses).
 const patterns = new Map();
-function pattern(S, ink, crest, trough, pix) {
-  const key = `${S}|${ink.crest}|${crest.toFixed(2)}|${trough}|${pix}`;
+function pattern(S, ink, crest, trough, tones) {
+  const key = `${S}|${ink.crest}|${crest.toFixed(2)}|${trough}|${tones}`;
   if (patterns.has(key)) return patterns.get(key);
   if (patterns.size > 40) patterns.clear();
-  const { crests, troughs } = swell(), [c, g] = sheet(S, S, pix), lay = (src, color, a) => {
-    const [t, tg] = sheet(S, S, pix);
+  const { crests, troughs } = swell(), [c, g] = sheet(S, S, !!tones), lay = (src, color, a) => {
+    const [t, tg] = sheet(S, S, !!tones);
     tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, S, S);
-    if (pix) { const im = tg.getImageData(0, 0, S, S); for (let o = 3; o < im.data.length; o += 4) im.data[o] = im.data[o] > (src === crests ? 60 : 130) ? 255 : 0; tg.putImageData(im, 0, 0); }
+    if (tones) {
+      const im = tg.getImageData(0, 0, S, S), from = src === crests ? 60 : 130;
+      for (let o = 3; o < im.data.length; o += 4) im.data[o] = 255 * Math.max(0, Math.min(1, Math.ceil(((im.data[o] - from) / (215 - from)) * tones) / tones));
+      tg.putImageData(im, 0, 0);
+    }
     tg.globalCompositeOperation = 'source-in'; tg.fillStyle = color; tg.fillRect(0, 0, S, S);
     g.globalAlpha = a; g.drawImage(t, 0, 0);
   };
@@ -133,7 +141,7 @@ function clearings(map, w, h, { x, y, k, q, pix }, coast, dots) {
   return [c, g];
 }
 function paint(map, z, Z, { k, look, dots, heat }) {
-  const pix = pixelStyle(), dpr = map.dpr, s = mapSize().ui * dpr * growth(map, WATER.most), ink = mapInk().pirates; // s : pixels de l'écran par px de WATER
+  const pix = pixelStyle(), { steps, tile, tones } = pix ? WATER.pixels[mapStyle()] : { steps: 0, tile: WATER.tile, tones: 0 }, dpr = map.dpr, s = mapSize().ui * dpr * growth(map, WATER.most), ink = mapInk().pirates; // s : pixels de l'écran par px de WATER
   const X = z.poly.map((p) => p[0] * k), Y = z.poly.map((p) => -p[1] * k), pad = (WATER.out + 2 * WATER.wisp + 4) * s;
   const W = Math.max(...X) - Math.min(...X) + 2 * pad, H = Math.max(...Y) - Math.min(...Y) + 2 * pad;
   const q = pix ? pixelSize(map) : Math.ceil(Math.sqrt((W * H) / WATER.area)); // un point de la toile : q pixels de l'écran
@@ -149,9 +157,9 @@ function paint(map, z, Z, { k, look, dots, heat }) {
     const d = D[n] * e + 2 * wisp * noise(u + v * 0.4, v * 1.25 - u * 0.2); // vers le large seulement : jamais moins que `on` sur la limite
     const near = d < 0 ? WATER.on * smooth(-out, 0, d) : WATER.on + (1 - WATER.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2);
     let a = (near + smooth(-out, inn, d)) / 2, rim = smooth(-out, 1.5, d), heart = smooth(1.5, 27, d) * (1 - 0.3 * heat);
-    if (pix) { const b = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16; a = a > b ? 1 : 0; rim = rim > b ? 1 : 0; heart = heart > b ? 1 : 0; }
+    if (steps) { const b = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16, step = (v) => Math.min(1, Math.floor(v * steps + b) / steps); a = step(a); rim = step(rim); heart = step(heart); }
     for (let m = 0; m < 3; m++) img.data[o + m] = mix(mix(tone[0][m], tone[1][m], rim), tone[2][m], heart);
-    img.data[o + 3] = 255 * a * (pix ? 0.94 : strong * mix(0.9, 1, heart));
+    img.data[o + 3] = 255 * a * (steps ? 0.94 : strong * mix(0.9, 1, heart));
   }
   const [small, sg] = sheet(cw, ch); sg.putImageData(img, 0, 0);
   const [base, bg] = sheet(w, h), [cut, kg] = clearings(map, w, h, { x, y, k, q, pix }, pix ? 0 : (WATER.coast * mapSize().ui * dpr) / q, dots);
@@ -159,9 +167,9 @@ function paint(map, z, Z, { k, look, dots, heat }) {
   bg.imageSmoothingEnabled = !pix; bg.imageSmoothingQuality = 'high';
   bg.drawImage(small, 0, 0, cw * c, ch * c);
   bg.globalCompositeOperation = 'destination-out'; bg.drawImage(cut, 0, 0);
-  const side = Math.round((WATER[pix ? 'tilePixel' : 'tile'] * mapSize().ui * dpr * growth(map, WATER.most) ** 0.7) / q), lit = ink.crestA * mix(0.7, 1, level);
+  const side = Math.round((tile * mapSize().ui * dpr * growth(map, WATER.most) ** 0.7) / q), lit = ink.crestA * mix(0.7, 1, level);
   const [water, wg] = Z?.water?.width === w && Z.water.height === h ? [Z.water, Z.wg] : sheet(w, h);
-  const tiles = [pattern(side, ink, Math.min(1, lit), ink.troughA, pix), pattern(Math.round(side * WATER.tile2), ink, Math.min(1, lit * (pix ? 0.6 : 0.4 + 0.6 * heat)), 0, pix)];
+  const tiles = [pattern(side, ink, Math.min(1, lit), ink.troughA, tones), pattern(Math.round(side * WATER.tile2), ink, Math.min(1, lit * (pix ? 0.6 : 0.4 + 0.6 * heat)), 0, tones)];
   return { k, look, x, y, w, h, q, s, base, water, wg, tiles: tiles.map((t) => wg.createPattern(t, 'repeat')), dots: dots.key, at: null };
 }
 // L'eau d'une zone à l'instant t : le fond, puis les deux houles, qui ne sortent pas de lui.

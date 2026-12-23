@@ -2,12 +2,14 @@
 // touche ni la page ni la carte : il reçoit tout ce qu'il lui faut (zoom, position, taille de l'interface, mois, textures)
 // et rend une toile. Il tourne ainsi dans les travailleurs de fond (ui/maptiles-worker.js), à côté de la boucle du
 // jeu, ou sur la page même quand le navigateur n'a pas de travailleurs (secours). Les cartes au trait (saisons, mode
-// sombre) sont dans ui/tilechart.js, les cartes en pixels dans ui/tilepixel.js, les outils communs dans ui/tilekit.js.
+// sombre) sont dans ui/tilechart.js, les cartes en pixels dans ui/tilepixel.js et ui/tilehd.js, les outils communs dans
+// ui/tilekit.js.
 import { COUNTRIES } from '../data/countries.js';
 import { ALLIANCES, UNALIGNED, DISPUTED } from '../data/alliances.js';
 import { off, frame, flush, shapes, decode, boxed, grain, milieu, snowRow, worldOffsets, dark, HEX, MILIEUX, FOREST, FARM, SNOW } from './tilekit.js';
 import { chartTile } from './tilechart.js';
 import { pixelTile, PIXEL_LAND } from './tilepixel.js';
+import { hdTile } from './tilehd.js';
 
 // Textures du domaine public (NASA, USGS, NOAA) tirées par tools/map/textures.py, et celles qu'il faut à chaque style.
 export const TEX = {
@@ -16,7 +18,7 @@ export const TEX = {
 };
 export const NEED = {
   seasons: ['depth', 'land', 'relief', 'milieux', 'alt'], dark: ['depth', 'land', 'relief', 'lights'],
-  pixel: ['depth', 'milieux', 'shade', 'alt'], fine: ['depth', 'milieux', 'shade', 'alt'],
+  pixel: ['depth', 'milieux', 'shade', 'alt'], fine: ['depth', 'milieux', 'shade', 'alt'], hd: ['depth', 'milieux', 'relief', 'alt'],
   paper: ['depth', 'milieux', 'alt'], political: ['depth', 'shade'],
 };
 
@@ -33,7 +35,7 @@ export function styleData(st) {
 // P (pixel de la carte pixel), tx, ty (rang de la tuile, posée sur le monde), dpr, ui (taille de l'interface),
 // detailed (côtes détaillées), mo (mois de la partie, 0 = janvier : la neige ; −1 : l'été partout) } ; tex = les textures de NEED[st] et
 // waters (images ou ImageBitmap).
-const PAINTERS = { seasons: chartTile, dark: chartTile, pixel: pixelTile, fine: pixelTile, paper: paperTile, political: politicalTile };
+const PAINTERS = { seasons: chartTile, dark: chartTile, pixel: pixelTile, fine: pixelTile, hd: hdTile, paper: paperTile, political: politicalTile };
 export const paintTile = (job, tex) => PAINTERS[job.st](job, tex);
 
 // ---------- Carte en papier découpé ----------
@@ -227,7 +229,7 @@ function politicalTile({ kL, S, tx, ty, dpr, ui, detailed }, tex) {
 
 // Légende des cartes qui en ont une (☰ → Affichage, sous le style de carte) : [couleur, nom, hachures].
 export function mapKey(st) {
-  if (st === 'fine' || st === 'pixel') return PIXEL_LAND.map(([, flat], k) => [flat, MILIEUX[k]]);
+  if (st === 'fine' || st === 'pixel' || st === 'hd') return PIXEL_LAND.map(([, flat], k) => [flat, MILIEUX[k]]);
   if (st === 'paper') return PAPER.cards.map((card, k) => [card, MILIEUX[k]]);
   if (st !== 'political') return [];
   const css = ([h, s, l]) => `hsl(${h} ${s}% ${l}%)`;
