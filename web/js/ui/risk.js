@@ -16,6 +16,8 @@ import { lateGrudge } from '../sim/dark.js';
 import { portName, creditLimit, BANK } from '../sim/core.js';
 import { PARCEL_HOLD } from '../sim/shady.js';
 import { jobLines } from './seajobs.js';
+import { reefsOn, reefName } from '../sim/reefs.js';
+import { reefRisk } from './reefs.js';
 
 // « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
 // Colis et cargaison noire voyagent ensemble (choix du propriétaire 2026-12-09) : la douane fouille chacun à part, et un
@@ -73,12 +75,12 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   // 1 bis. Cargaison polluante : côte fragile au départ ou à l'arrivée, et pire cas (fait connu, comme l'assurance).
   const origin = ship.status === 'sea' ? ship.voyage?.from : ship.port, dest = to ?? ship.voyage?.to ?? null;
   if ((route || dest) && ship.cargo && isPolluting(ship.cargo.good)) {
-    const w = worstCase(ship, origin, dest, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, company);
+    const w = worstCase(ship, origin, dest, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, company, reefsOn(route));
     const cost = w.insured
       ? `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)} : l'assurance paie, il vous resterait ${money(w.due)} de franchise.`
       : `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)}, à vos frais (jusqu'à ${money(w.due)})${w.seaworthy ? ', votre assurance ne couvrant pas la pollution.' : ' car le navire n\'est pas en état, et le pays touché vous fermerait ses ports un an.'}`;
-    const fragile = w.fragile ? fragileText(w.fragile) : null;
-    if (short) out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, { title: fragile ? `${fragile} ${cost}` : cost }, fragile ? `☣ Cargaison polluante · côte fragile à ${PORTS[w.fragile].name}` : w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
+    const fragile = [w.fragile ? fragileText(w.fragile) : null, reefRisk(w.reefs)].filter(Boolean).join(' ') || null;
+    if (short) out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, { title: fragile ? `${fragile} ${cost}` : cost }, w.fragile ? `☣ Cargaison polluante · côte fragile à ${PORTS[w.fragile].name}` : fragile ? `☣ Cargaison polluante · récif sur la route : ${reefName(w.reefs[0])}` : w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
     else out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', fragile ? h('span', fragile) : null, fragile ? ' ' : null, h('span', cost)]));
   }
   // 2. L'avis de l'équipage sur les dangers.
@@ -185,6 +187,7 @@ export function spillReport(s) {
       box('Polluants', `☣ ${num(s.tonnes)} t`),
       box('Vous payez', money(s.due), { sub: s.insured ? `l'assurance paie ${money(s.liability - s.due)}` : 'sans assurance', cls: '.loss' }),
       box('Vertu', `💚 −${s.virtue}`, { cls: '.virtue' }),
+      s.reef ? box('Récif blanchi', reefName(s.reef), { cls: '.loss' }) : null,
       port ? box('Port fermé', port.name, { sub: `jusqu'au ${date(s.until, true)}`, cls: '.loss' }) : null,
     ]),
     port ? h('p', s.yours ? 'Fermé à vos pétroliers sans coque renforcée : une coque renforcée, posée au chantier, vous le rouvre.' : 'Fermé à vos pétroliers sans coque renforcée.') : null,

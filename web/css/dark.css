@@ -40,7 +40,7 @@
    !important : chaque « font: … » remet la palette de base. Les objets qui gardent leur air de jour s'en passent. */
 @font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
 *, ::before, ::after { font-palette: --night !important; }
-:is(.office-plate, .office-tag, .war-file, .war-link), :is(.office-plate, .office-tag, .war-file, .war-link) * { font-palette: normal !important; }
+:is(.office-plate, .office-tag, .war-file, .war-link, .np-page), :is(.office-plate, .office-tag, .war-file, .war-link, .np-page) * { font-palette: normal !important; }
 /* Barre du haut : le creux des nouvelles, bleu nuit comme le reste (le recolorage en faisait du brun). */
 .hud-news { background: #13233a; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -1px 0 rgba(255, 255, 255, 0.06); }
 /* L'ordre des mers : la mer d'orage, de nuit. */
@@ -70,8 +70,14 @@
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
 .hud-pact .hp-what.t2, .pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
+/* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
+.port-tag span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
 /* Objets qui restent comme de jour (OBJECTS dans ui/darkmode.js) : l'encre foncée revient sur eux. */
 .office-plate, .office-tag, .war-file, .war-link, .war-chip.on { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
+/* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */
+.panel.panel-press { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
+.panel-press .panel-head .icon-btn { --ink: #f1ebdc; }
+.np-page .co:not(.mine), .np-rival h4 { color: color-mix(in srgb, var(--co-ink) 82%, black); }
 /* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */
 .pb-tag { background: color-mix(in srgb, var(--pc) 66%, black); }

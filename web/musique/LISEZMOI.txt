@@ -61,6 +61,9 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   rien si la musique est coupée ; SCENE_SONGS dans web/js/ui/audio.js) :
   pirates.mp3      la fête des pirates (vague de piraterie) : « Toast Beneath the Moon » (27,6 s), faite par
                    l'auteur du jeu avec Suno. Pochette et métadonnées retirées, -21 LUFS, jouée au gain 0,7
+  etoile-coree.mp3 la quatrième étoile d'un gang de Corée du Nord (le tatouage) : « The Solemn Vow » (14,7 s), faite
+                   par l'auteur du jeu avec Suno. Pochette et métadonnées retirées sans réencodage, -16,1 LUFS, jouée
+                   au gain 0,4 (au niveau de la fête des pirates). Le film est coupé sur ses temps et suit sa position
   level-up.mp3     « Level Up » (2 min 12), faite par l'auteur du jeu avec Suno : passe une fois au baptême d'un
                    navire ou d'un capitaine au nom secret (œuf de Pâques, `song` dans web/js/data/eggs.js) et se
                    débloque au juke-box. Son tel quel (pochette et métadonnées retirées, sans réencodage), -15,6 LUFS,

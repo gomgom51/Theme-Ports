@@ -16,11 +16,13 @@ import { shipsOf, portName } from '../sim/core.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { holdFor, oilCrisis } from '../sim/economy.js';
 import { ICE_PLACES, ICE_PASSAGES } from '../sim/ice.js';
-import { frontWorthy } from './newspaper.js';
 import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { tr } from '../i18n.js';
+
+// Une nouvelle digne du journal (ui/newspaper.js) : ni une opportunité (sa colonne), ni la date de glace d'un port (sa fiche).
+export const frontWorthy = (n) => n.topic !== 'opp' && n.topic !== 'ice';
 
 const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
@@ -178,11 +180,11 @@ const known = new Set(); // pastilles déjà montrées (une nouvelle entre avec 
 export function initWorldNow(app) {
   root = document.getElementById('hud-news');
   if (!root) return;
-  tag = h('span.hud-news-tag', { 'aria-hidden': 'true' }, '📰');
+  tag = h('span.hud-news-tag', { 'aria-hidden': 'true' }, ['📰', h('i.news-new', { id: 'news-new', hidden: true })]); // le losange : une nouvelle pas encore lue
   row = h('button.now-row', { type: 'button' }); // un vrai bouton : le clavier (Tab, Entrée) ouvre aussi le journal
   root.replaceChildren(tag, row);
   root.title = 'En ce moment · clic : Le Perroquet bourré';
-  root.addEventListener('click', () => { if (app.mode === 'game') app.open('news'); });
+  root.addEventListener('click', () => { if (app.mode !== 'game') return; if (app.ui.panel?.type === 'news') app.close(); else app.open('news'); });
 }
 
 function chipEl(state, c, enter) {

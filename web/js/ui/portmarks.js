@@ -17,6 +17,7 @@ import { portStormOf } from '../sim/hurricanes.js';
 import { stoppedAt } from './sequels.js';
 import { tr } from '../i18n.js';
 import { pixelRatio, toLocal, viewport } from './scale.js';
+import { coral } from './mapflag.js';
 
 const COLOR = { ice: '#2c83c4', embargo: '#b8322a', fragile: '#2e8c4e', grudge: '#2b1d1a', strike: '#c98a12', ban: '#4f6d86', vendetta: '#8a3fa8', works: '#c8327c', storm: '#2424b8', stopped: '#85868a' };
 const CREAM = 'rgba(251,248,241,0.95)';
@@ -112,11 +113,6 @@ const SHAPES = {
       P2((p) => { p.moveTo(5.6, 1.4); p.lineTo(13.4, 1.4); p.arc(9.5, 1.4, 3.9, 0, Math.PI); p.closePath(); }),
       P2((p) => p.arc(0, -8.8, 2, 0, Math.PI * 2))],
   },
-  fragile: { // corail : un tronc et ses branches, bouts arrondis, sur un rocher
-    strokes: [[P2((p) => { p.moveTo(0, 9); p.lineTo(0, -1); p.lineTo(-5, -6); p.lineTo(-6, -10); p.moveTo(-5, -6); p.lineTo(-9, -5);
-      p.moveTo(0, -1); p.lineTo(5, -5); p.lineTo(6, -10); p.moveTo(5, -5); p.lineTo(9.5, -3); p.moveTo(0, 3); p.lineTo(-4, 1); p.moveTo(0, -1); p.lineTo(0.5, -9); }), 3.2]],
-    fills: [P2((p) => p.ellipse(0, 9.5, 8.5, 2.6, 0, 0, Math.PI * 2))],
-  },
   grudge: {
     strokes: [],
     fills: [P2((p) => { p.moveTo(-6.6, 3); p.bezierCurveTo(-7.2, -3.5, -5.6, -8.6, -2.4, -8.8); p.quadraticCurveTo(0, -6.4, 2.4, -8.8); p.bezierCurveTo(5.6, -8.6, 7.2, -3.5, 6.6, 3); p.closePath(); }),
@@ -165,6 +161,7 @@ function drawSquare(g, kind, w) {
   g.fillStyle = COLOR[kind]; g.fillRect(0, 0, w, w);
   g.save(); g.translate(w / 2, w / 2); g.scale((w * 0.78) / 24, (w * 0.78) / 24); g.lineCap = 'round'; g.lineJoin = 'round';
   if (kind === 'ban') { gull(g); g.restore(); return; }
+  if (kind === 'fragile') { coral(g, -0.8, 10.4, 0.48); g.restore(); return; } // le corail du pavillon des récifs, sur le même vert (choix du propriétaire, 2026-12-23)
   const S = SHAPES[kind];
   g.strokeStyle = LIGHT; g.fillStyle = LIGHT;
   for (const [p, lw] of S.strokes) { g.lineWidth = lw + 0.4; g.stroke(p); }

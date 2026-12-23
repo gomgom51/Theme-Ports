@@ -36,10 +36,24 @@ for (let m = 1; m < 1 << ids.length; m++) {
   const closed = ids.filter((_, k) => m & (1 << k));
   closedTables[closed.join(',')] = diff(build(closed));
 }
+// Les navires profonds contournent les récifs (« recifs », data/reefs.js) : pour chaque combinaison, seulement ce que
+// ctx.distanceInfo (sim/context.js) ne retrouve pas dans la même combinaison sans récifs, ou dans « recifs » seul.
+const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+for (const key of ['', ...Object.keys(closedTables)]) {
+  const full = build([...key.split(',').filter(Boolean), 'recifs']), d = {};
+  for (const a of PORT_IDS) for (const b of PORT_IDS) {
+    if (a === b) continue;
+    const shut = closedTables[key]?.[a]?.[b], alone = closedTables.recifs?.[a]?.[b];
+    const guess = shut !== undefined ? shut : key && alone !== undefined ? alone : open[a][b];
+    if (!same(full[a][b], guess)) (d[a] ??= {})[b] = full[a][b];
+  }
+  closedTables[[...key.split(',').filter(Boolean), 'recifs'].sort().join(',')] = d;
+}
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js', 'data', 'distances.js');
 writeFileSync(out, `// Généré par tools/build_distances.mjs. Milles nautiques, ou [milles, passages empruntés].
 // DISTANCES : tout ouvert ; DISTANCES_CLOSED : par passages fermés (« nsr », « panama », « suez »,
-// « nsr,panama »…), seulement les trajets qui changent (null : plus de route).
+// « nsr,panama »…), seulement les trajets qui changent (null : plus de route) ; avec « recifs » (navires profonds qui
+// contournent les récifs), seulement ce que les tables sans récifs, ou « recifs » seule, ne disent pas déjà.
 export const DISTANCES = ${JSON.stringify(open)};
 export const DISTANCES_CLOSED = ${JSON.stringify(closedTables)};
 `);

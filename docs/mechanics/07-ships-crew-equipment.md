@@ -177,8 +177,8 @@ The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam fo
 cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
 or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
 2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
-redrawn on every tick), the build options on the right, one row each to tick (`optionRows` in `ui/tech.js`: icon, name,
-effect, what it adds to this ship's price and delay, ✔ when on; an option the model can't take yet is greyed with the
+redrawn on every tick), the build options on the right, one card each to tick, three to a row (owner's pick 2026-12-23, « Cards with large pictures », over the rows of 2026-12-09 with small ones; `optionRows` in `ui/tech.js`: its
+painted scene `yardPic`, see « Painted scenes » below, name, effect, what it adds to this ship's price and delay, a round ✔ on the picture when on; an option the model can't take yet is greyed with the
 reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
 characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
 The last options ticked stay in `app.form.buildOpts` for the next window.
@@ -339,8 +339,18 @@ behind, the capes passed, the coast ahead, the real weather on the ship and the 
 « Same ship, at its quay »): same size, same pixels, same place in the frame, so it does not change when it arrives. With
 animations off or without a graphics card, both give way to the fixed side view.
 
-**Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Chantier tab (and Désarmé) shows the ship from the
-bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
+**Into the dry dock** (`ui/livingdock.js`, owner's pick 2026-12-23, « A: Into the dry dock », over the camera turning around the
+ship to the bow view): in a port with a shipyard, the Chantier tab goes on from the quay picture, same ship, same size, same
+pixels. The first time the tab is opened during a call, a film of about 4 s plays (`DOCK`): the quay slides by and the dock
+comes in, the gate closes, the water runs out, the ship settles on its keel blocks and shows its red hull, propeller, rudder
+and bulb (a hydrofoil its legs and wings, a hovercraft its skirt). After that, and until the ship calls somewhere else, the tab
+opens straight in the dock. The dock is the port's own: same hour, weather, background and gulls as the quay picture; the
+right side is full of yard equipment (owner's rule). **Workers, scaffolding and welding sparks appear only while the yard works
+on the ship** (`WORKS`: repair, refit, installation, recommissioning), because sparks mean repairs. Without a shipyard in the port, the tab
+keeps the quay picture. With animations off or without a graphics card, it keeps the still bow view below.
+
+**Seen from the bow** (`ui/shipbow.js`, owner's pick 2026-12-13): the Désarmé tab of a laid-up ship (and the Chantier tab when the
+living pictures are off) shows the ship from the bow at about 20° instead of the side view: moored at a terminal quay in port (berth and yard by type: cranes and sheds, gantries
 and container blocks, stockpiles, loading arms and tanks, car park; the quay runs out of the frame and the port fills
 the right side, owner's ask), in open water at sea, so the picture follows the ship's status. The hull sits in the water with its reflection and
 the sea runs to the camera's horizon (owner's ask: nothing floats). Electric ships rest on the water at the quay; at sea
@@ -729,10 +739,19 @@ ship, one line each (`shipBuffs` in `ui/gear.js`): build options (« offert par 
 generation steps, yearly progress, « Construit pour durer »; fitted equipment with Retirer / Annuler and its queue tag;
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
 formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`: Pirates, Vieux navires, Économie,
-Équipage, Discrétion, Pétroliers, Glaces): each card has its brass-framed pixel picture (`web/img/equipement/`,
-`gearPic`), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
+Équipage, Discrétion, Pétroliers, Glaces): each card has its painted scene (`gearPic`, below), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
 fuel price, ✔ from 2 steps up, – below; or a « pour … » line where money is not the point), install days, price and
 Installer (in a port without a yard, the whole list is folded). Cards stay dashed (`.card.lacking`: "not installed").
+
+**Painted scenes** (owner's pick 2026-12-23, « B: Small painted scenes », over the part fitted on the player's own ship): the
+ten « À installer » cards and the six build options of a new ship each show a small moving scene with its own light (a
+welder in the workshop at night, a customs officer above the hidden parcels, a rock that tears the outer hull while the tank
+holds…), the same for every ship; the wind rotors wear the company's colour. `yardPic(id, color)` in `ui/tech.js` shows
+`web/img/options/<id>.webp`, a 2 s loop, or `<id>-fixe.webp` with animations off; ice class has one scene for both lists. The
+scenes are code: `tools/yard-pictures/scenes.js`, drawn with the painter of the living pictures, then
+`node tools/yard-pictures/build.mjs [ids]` writes the files (104 × 66 pixels plus the brass frame, shown at 2 screen pixels each at
+2560 × 1440). **A new piece of equipment or build option needs its scene there.** The small pictures in the ship's header
+(`gearMini`) stay the brass drawings of `web/img/equipement/`: the scenes can't be read at 36 px.
 
 ### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)
 
@@ -772,6 +791,13 @@ above say how the code does it). Keep them up to date with the code like the res
   froze the page while it was drawn; it is now drawn in the background and a harbour mist hides the wait (picked over a
   plain dither sweep and a PowerPoint-style morph, « it feels more that it's being compressed like a sheet of paper »),
   slow on purpose (« apply the mist slowly and uncover it at a slower pace »).
+- Chantier picture and transition (owner's ask 2026-12-23, « Now that we improved the image of the ships, we also need to work on
+  the picture and the transition for the ships image in Chantier »): picked « Into the dry dock », told that it replaces the bow
+  view and the mist on that tab. Same day, « let's rework the images of the ships options »: picked « Small painted scenes »,
+  then « Cards with large pictures » in the order window. After seeing them: whoever is at work in a scene must be seen doing it,
+  close to the part (« we cannot see the guy actually painting. and the other one is quite far from the propeller »), and the
+  onboard AI looks like its film (`ui/biggear.js`: the screen with a face, its arm on the wheel, the old captain asleep), « less skynetty ». Its face
+  is calm and kind, neither beaming nor blank: « it doesnt need to be that happy about everything », « nice, not disney level nice ».
 - Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
   (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
   its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6

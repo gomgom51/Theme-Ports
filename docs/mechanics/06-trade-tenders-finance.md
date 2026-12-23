@@ -121,7 +121,7 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
 ## Open-opportunity cap (`OPPS`, owner's call)
 
 The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + special jobs of the order of the seas ([10](10-world-events.md)) + dubious lots
-+ the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`), prospecting leads excluded
++ the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`) + reefs to replant (35 days, [09](09-sea-risks.md)), prospecting leads excluded
 (`openOpps`, `oppsFull`). When it is full, no tender, lot, dubious lot, auction or disaster appears (each roll is
 skipped), and an event's asks are cut short (only what was created is announced). Not counted: the order that reopens an
 activity and the aid that drives pirates from a port (`relief`, see « Follow-ups »), which have no card. It replaces "+N" and muting in the

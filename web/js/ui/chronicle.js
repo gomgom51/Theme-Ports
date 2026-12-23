@@ -17,6 +17,7 @@ import { officeShot, officeLeft, drawOfficeShot } from './officescene.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { logoBadge, shareCertificate } from './logos.js';
 import { registerShipNames } from './shipnames.js';
+import { mastTitle } from './newspaper.js';
 import { viewport } from './scale.js';
 import { shipsOf, assetWorth } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
@@ -288,7 +289,7 @@ async function sheetOf(state, co) {
   return h('div.une-sheet', [
     h('header.une-mast', [
       h('div.une-ears', [h('span.une-special', 'Édition spéciale'), h('span', 'Prix : 1 $')]),
-      h('h1', 'Le Perroquet bourré'),
+      mastTitle(),
       h('div.une-dateline', [h('span', 'Le journal des armateurs'), h('span.une-day', day(state.over?.t ?? state.t)), h('span', `Depuis le ${day(start)}`)]),
     ]),
     h('section.une-lead', [

@@ -4,6 +4,8 @@ import { TECH_START, TECH_STEPS, TECH_YEARLY, BUILD_OPTIONS, TECH_TRUST } from '
 import { stepsOf, genNow, sealedTransponder, genPriceK, electricRange, optionVisible } from '../sim/tech.js';
 import { electricLead } from '../sim/home.js';
 import { h, pct, money, dialog } from './dom.js';
+import { animationsOn } from './motion.js';
+import { COLORS } from './logos.js';
 import { boatShowResults } from './boatshow.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol). none : dit à la
@@ -89,6 +91,12 @@ const OPTION_TEXT = {
 };
 export const optionName = (id) => OPTION_TEXT[id].name;
 export const optionWhat = (id) => OPTION_TEXT[id].what;
+// L'image d'une option du navire (choix du propriétaire 2026-12-23) : une petite scène peinte, animée (web/img/options/, faites
+// par tools/yard-pictures/), fixe quand les animations sont coupées. Les voiles rotors portent la couleur de la compagnie.
+export function yardPic(id, color) {
+  const own = (COLORS.find((c) => c.id === color) || COLORS[0]).id.slice(1);
+  return h('img.yard-pic', { src: `img/options/${id === 'rotors' ? `rotors-${own}` : id}${animationsOn() ? '' : '-fixe'}.webp`, alt: '', width: 165, height: 108, draggable: 'false' });
+}
 // on : options cochées ; cost(id) → { price, days } : ce que l'option ajoute à ce navire ; closed(id) → raison si le
 // modèle ne la prend pas encore (l'électrique des gros navires) ; toggle(id) : coche ou décoche ; free : { id, text },
 // l'option offerte par le chantier (actions.YARDS), cochée d'office, sans prix ni délai.
@@ -96,14 +104,14 @@ export function optionRows(app, { on, cost, closed, toggle, free = null }) {
   const gen = genNow(app.state), lead = electricLead(app.company()); // ville verte : l'électrique en avance
   // L'électrique : sa batterie de l'année, en jours de mer.
   const what = (id) => (id === 'electrique' ? `batterie de ${electricRange(gen + lead)} jours de mer ; ${OPTION_TEXT[id].what}` : OPTION_TEXT[id].what);
-  return h('div.opt-rows', Object.entries(BUILD_OPTIONS).filter(([id]) => optionVisible(id, gen, lead)).map(([id, O]) => {
+  return h('div.opt-cards', Object.keys(BUILD_OPTIONS).filter((id) => optionVisible(id, gen, lead)).map((id) => {
     const gift = free?.id === id;
     const no = gift ? null : closed(id), sel = !no && on.includes(id), c = no || gift ? null : cost(id);
-    return h('button.opt-row', { class: [sel ? 'on' : '', no ? 'closed' : '', gift ? 'gift' : ''].filter(Boolean).join(' ') || null, disabled: !!no || gift, 'aria-pressed': sel ? 'true' : 'false', onclick: () => toggle(id) }, [
-      h('span.opt-ico', O.icon),
+    return h('button.opt-card', { class: [sel ? 'on' : '', no ? 'closed' : '', gift ? 'gift' : ''].filter(Boolean).join(' ') || null, disabled: !!no || gift, 'aria-pressed': sel ? 'true' : 'false', onclick: () => toggle(id) }, [
+      yardPic(id),
       h('span.opt-txt', [h('b', OPTION_TEXT[id].name), h('span', no || (gift ? `${what(id)} ; ${free.text}` : what(id)))]),
       gift ? h('span.opt-cost', [h('b', 'Offert')]) : c ? h('span.opt-cost', [h('b', `+${money(c.price)}`), h('span', `+${c.days} j`)]) : null,
-      h('span.opt-check', sel ? '✔' : ''),
+      sel ? h('span.opt-check', '✔') : null,
     ]);
   }));
 }

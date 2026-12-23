@@ -119,14 +119,16 @@ function honoured(g, t, f) { // la lumière revient : la main sur le cœur, le p
 export const paintBigOath = bigFilm((g, t, o) => { const f = landOf(o.variant); (t < OA.prick ? gather : t < OA.burn ? drop : t < OA.vow ? soaked : honoured)(g, t, f); cut(g, t, OA.prick, OA.burn, OA.vow); });
 
 // ---------- C. Le tatouage : ils vous jugent ; l'aiguille enroule le serpent autour de votre vieille ancre ; chacun ouvre sa chemise, et porte le même ----------
-const IN = { ink: 3.2, show: 8.3, all: 9.6, end: 13.2 };
+// Coupé sur « The Solemn Vow » (musique/etoile-coree.mp3, un temps toutes les 0,547 s) : l'aiguille quand la caisse claire entre, la salle
+// quand le chœur éclate, une chemise par demi-temps, l'étoile sur le dernier coup.
+const IN = { ink: 4.08, show: 8.97, all: 10.07, each: 0.2735, star: 12.25, end: 14.6 };
 const tugging = (g, x, y, s, c, S, k) => { for (const e of [-1, 1]) arm(g, x + (0.5 + e * 3.8) * s, y - 15 * s, x + (0.5 + e * (1.6 + 2 * k)) * s, y - 12.4 * s, 2.6 * s, c, S); }; // les deux mains tirent la chemise
 const shirtOpen = (g, x, y, s, S, k, r) => { if (k <= 0) return; const w = 6 * k; R(g, x + 0.5 * s - w / 2 * s, y - 16.6 * s, w * s, 7.4 * s, S); R(g, x + 0.5 * s - w / 2 * s - s * 0.8, y - 16.8 * s, 0.9 * s, 7.8 * s, '#f0ece0'); R(g, x + 0.5 * s + w / 2 * s, y - 16.8 * s, 0.9 * s, 7.8 * s, '#f0ece0'); if (k > 0.8) stamp(g, 'coil', x + 0.5 * s, y - 13 * s, r * 2.3, 'tattoo'); };
 function tribunal(g, t, f) { // la longue table ; vous, debout devant, de dos
-  parlour(g, t, f); g.drawImage(veil('trib', 300, 190, 120, 360, 0.88), 0, 0); [[96, 1], [178, 3], [424, 4], [506, 0]].forEach(([x, k]) => goon(g, x, 292, 4.8, { k, arms: [0.3, 0.3] })); const say = smooth(span(t, 1.6, 2)); chief(g, t, 300, 292, 5.2, f, { arms: [0.3, say > 0 ? null : 0.3], look: 0 }); boss(g, t, 364, 290, 4.9, { arms: [0.3, 0.3], side: -1 }); lids(g, 364, 290, 4.9, -0.5, 0.4);
+  parlour(g, t, f); g.drawImage(veil('trib', 300, 190, 120, 360, 0.88), 0, 0); [[96, 1], [178, 3], [424, 4], [506, 0]].forEach(([x, k]) => goon(g, x, 292, 4.8, { k, arms: [0.3, 0.3] })); const say = smooth(span(t, 2.4, 2.8)); chief(g, t, 300, 292, 5.2, f, { arms: [0.3, say > 0 ? null : 0.3], look: 0 }); boss(g, t, 364, 290, 4.9, { arms: [0.3, 0.3], side: -1 }); lids(g, 364, 290, 4.9, -0.5, 0.4);
   g.drawImage(keep('md-bench', () => sheet(GW, 110, (q) => { q.drawImage(grad(['#6a4228', '#4a2c1a', '#241409'], GW, 110), 0, 0); R(q, 0, 0, GW, 4, '#a87040'); for (let x = 20; x < GW; x += 96) { R(q, x, 22, 80, 70, '#3a2214'); R(q, x, 22, 80, 2, '#7a4c2c'); } })), 0, 232); shine(g, 300, 236, 220, 30, '#ffd890', 0.5);
   if (say > 0) { arm(g, 320, 214, 336 + say * 14, 222, 15, coatOf(f), skinOf(f)); const X = 356 + (1 - say) * 26; R(g, X, 224, 30, 9, '#b8bcc4'); R(g, X + 30, 221, 14, 13, '#5a6270'); R(g, X - 13, 227, 13, 3, '#e8ecf0'); R(g, X + 2, 214, 10, 11, '#3c2c74'); glints(g, t, X - 12, 228, 10, 3, '#ffffff'); } // il pousse l'aiguille et l'encre
-  captain(g, 236, 372, 7.6, { back: true, arms: [0.2, 0.2] }); if (t > 1.9) pop(g, 242, 150, 3); frame(g, 0.55);
+  captain(g, 236, 372, 7.6, { back: true, arms: [0.2, 0.2] }); if (t > 2.7) pop(g, 242, 150, 3); frame(g, 0.55);
 }
 function inkShot(g, t, f) { // votre poitrine : la vieille ancre, et le serpent qui l'enserre, de la queue à la tête
   const d = t - IN.ink, S = ME, D = dark(S, 0.84), buzz = d > 0.5 && d < 3.9 ? (Math.floor(t * 40) % 2) * 2 : 0, X = 300, Y = 158, N = 196, top = Y - N / 2 - 2, k = span(d, 0.5, 3.8), row = Math.round(Y + N / 2 - k * N * 0.99);
@@ -137,11 +139,11 @@ function inkShot(g, t, f) { // votre poitrine : la vieille ancre, et le serpent 
   if (d > 4) glints(g, t, X, Y - 20, 90, 6, '#ffffff'); frame(g, 0.5);
 }
 function sameStar(g, t, f) { // un par un, ils ouvrent leur chemise
-  const d = t - IN.show, on = (i) => smooth(span(t, IN.all + i * 0.28, IN.all + i * 0.28 + 0.2)); parlour(g, t, f); g.drawImage(veil('same', 300, 190, 220, 400, 0.6), 0, 0);
+  const d = t - IN.show, on = (i) => smooth(span(t, IN.all + i * IN.each, IN.all + i * IN.each + 0.2)); parlour(g, t, f); g.drawImage(veil('same', 300, 190, 220, 400, 0.6), 0, 0);
   const row = [[204, 3, 1, 288], [122, 1, 3, 294], [48, 5, 5, 300], [474, 4, 2, 288], [552, 0, 4, 294]]; row.forEach(([x, k, i, y]) => { const q = on(i), a = q > 0 ? null : 0.2; goon(g, x, y, 4.8, { k, arms: [a, a] }); shirtOpen(g, x, y, 4.8, SKINS[k], q, 10); if (q > 0) tugging(g, x, y, 4.8, '#1a1a20', SKINS[k], q); });
   const h = on(1), c = on(0); boss(g, t, 402, 290, 5, { arms: h > 0 ? [null, null] : [0.2, 0.2], side: -1, grin: h > 0.9, smoke: false }); lids(g, 402, 290, 5, -1, 0); shirtOpen(g, 402, 290, 5, BOSS, h, 11); if (h > 0) tugging(g, 402, 290, 5, BOSS_COAT, BOSS, h);
   const cx = 322, y = 324, s = 6.2; { chief(g, t, 250, 296, 5.4, f, { arms: c > 0 ? [null, null] : [0.2, 0.2], look: 1, smile: c > 0.5 }); shirtOpen(g, 250, 296, 5.4, skinOf(f), c, 12); if (c > 0) tugging(g, 250, 296, 5.4, coatOf(f), skinOf(f), c); }
-  captain(g, cx, y, s, { arms: [0.2, d > 0.4 ? 2.2 : 0.2] }); eyes(g, cx, y, s, t > IN.all && t < IN.all + 1.8 ? (Math.floor(t * 2.6) % 2 ? 1 : -1) : 0, 0); shirtOpen(g, cx, y, s, ME, 1, 15); if (d < 0.9) glints(g, t, cx + 3, y - 80, 26, 5, '#ffffff'); if (t > IN.all) starTop(g, t, IN.all + 1.8, 300, 58, 44); frame(g, 0.5);
+  captain(g, cx, y, s, { arms: [0.2, d > 0.4 ? 2.2 : 0.2] }); eyes(g, cx, y, s, t > IN.all && t < IN.star ? (Math.floor(t * 2.6) % 2 ? 1 : -1) : 0, 0); shirtOpen(g, cx, y, s, ME, 1, 15); if (d < 0.9) glints(g, t, cx + 3, y - 80, 26, 5, '#ffffff'); if (t > IN.all) starTop(g, t, IN.star, 300, 58, 44); frame(g, 0.5);
 }
 export const paintBigInk = bigFilm((g, t, o) => { const f = landOf(o.variant); (t < IN.ink ? tribunal : t < IN.show ? inkShot : sameStar)(g, t, f); cut(g, t, IN.ink, IN.show); });
 

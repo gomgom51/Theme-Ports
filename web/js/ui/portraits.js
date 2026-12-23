@@ -66,3 +66,10 @@ function pixelsOf(id, st) {
 // Dans son cadre de bois (88 × 88), ou nu (80 × 80) pour qui a un autre cadre : le courtier et son laiton.
 export const portraitImage = (id, st = {}) => framed(pixelsOf(id, st));
 export const bareImage = (id, st = {}) => new ImageData(new Uint8ClampedArray(pixelsOf(id, st).buffer), W, W);
+// La personne seule, sans son fond (`cut` dans portraitdata.js) : le bouton « Conseil » du panneau de commande (ui/railart.js).
+export function cutImage(id) {
+  const px = pixelsOf(id, {});
+  let at = 0;
+  PORTRAITS[id].cut.split(' ').forEach((n, k) => { if (k % 2 === 0) px.fill(0, at, at + +n); at += +n; });
+  return new ImageData(new Uint8ClampedArray(px.buffer), W, W);
+}

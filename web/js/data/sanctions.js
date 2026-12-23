@@ -43,7 +43,7 @@ export const CONCEALMENT = {
 // monde se souvienne de qui vous avez fâché (rancune, saisie, refus). « La Mafia » reste le service de
 // coups bas loué partout (plots.js), une autre affaire.
 export const GANGS = {
-  colon: 'la Hermandad de las Esclusas', cartagena: 'la Cofradía de Bocachica', puerto_la_cruz: 'la Cofradía del Faro Rojo',
+  colon: 'la Hermandad de las Esclusas', cartagena: 'la Cofradía de Bocachica', puerto_la_cruz: 'la Cofradía del Jaguar',
   lagos: 'la Confrérie de la Lagune', tema: 'la Bande du Brise-lames', abidjan: 'la Clique de Treichville', luanda: 'la Fraternité de l\'Île',
   djibouti: 'la Confrérie du Sel', bandar_abbas: 'la Fraternité des Dhows', karachi: 'la Confrérie de Manora', mombasa: 'la Bande du Vieux-Port',
   manille: 'la Hermandad del Galeón', veracruz: 'la Cofradía de Ulúa', alexandrie: 'la Confrérie du Phare', nampo: 'la Maison du Barrage',

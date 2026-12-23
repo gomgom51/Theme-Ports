@@ -5,14 +5,16 @@
 import { off, frame, shapes, milieu, snowRow, dark, HEX, BAYER, FOREST, FARM, DESERT, SNOW } from './tilekit.js';
 
 const pal = (list) => list.map(HEX);
-// Par milieu (ordre de MILIEUX) : éclairé, plat, à l'ombre.
+// Par milieu (ordre de MILIEUX) : éclairé, plat, à l'ombre. « Pixel HD » (ui/tilehd.js) part des mêmes.
 export const PIXEL_LAND = [['#7fb765', '#69a457', '#548a47'], ['#c3df8f', '#b0d27c', '#95ba65'], ['#e6dfa1', '#d9cf8d', '#c0b576'],
   ['#f8e9c0', '#f1dda9', '#dfc78f'], ['#d9decb', '#c8cdb8', '#aeb59d'], ['#ffffff', '#f3f7f9', '#dbe7ed']];
 const LAND = PIXEL_LAND.map(pal), FOAM = HEX('#f2faf5'), SHALLOW = HEX('#b3e3dc'), NATIONAL = HEX('#b4e0e0');
 const DEPTHS = [0.66, 0.5, 0.34, 0.2]; // du haut-fond au grand large
+// La mer de « Pixel fin », du haut-fond au grand large ; « Pixel HD » (ui/tilehd.js) la reprend.
+export const PIXEL_SEA = ['#94d7d4', '#79c3ca', '#63adbf', '#5298b0', '#44819d'];
 // grid : la place d'un dessin, en pixels de la carte ; border : opacité du trait de frontière, un pixel sur combien il saute
 const KINDS = {
-  fine: { sea: pal(['#94d7d4', '#79c3ca', '#63adbf', '#5298b0', '#44819d']), grid: [13, 10], line: 0.7, border: 0.8, skip: 3 },
+  fine: { sea: pal(PIXEL_SEA), grid: [13, 10], line: 0.7, border: 0.8, skip: 3 },
   pixel: { sea: pal(['#8fd3d6', '#70bdc9', '#5da8ba', '#4d95ad', '#417f99']), grid: [11, 9], line: 0.8, border: 0.88, skip: 2 },
 };
 // Les dessins : # trait, l face éclairée, d face à l'ombre, w neige du sommet, g feuillage, t tronc, s ombre du sable.

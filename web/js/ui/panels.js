@@ -654,7 +654,7 @@ async function orderWindow(app, id, yard) {
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
   const body = h('div', [orderTop(T.name, `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: null, body, cls: 'order', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
 }
@@ -1168,7 +1168,7 @@ export function helpPanel(app) {
       p('Rien ne convient au port ? « Démarcher les chargeurs » (onglet Contrats) : vos commerciaux proposent le navire pendant un à deux jours. Les chances sont annoncées (taille du port, confiance, chargeurs fidèles, niveau du bureau, beaux parleurs à bord) ; en cas de succès, un contrat taillé pour ce navire, ou une piste dans un port proche, réservée le temps d\'y aller. Une fois par escale.'),
       h('h3', 'Commandes'),
       p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer (rien d\'ouvert : le menu ☰), Retour arrière = panneau précédent, Tab = navire suivant qui attend vos ordres (sur la fiche d\'un navire : le navire suivant de la flotte, comme le bouton ❯ après son nom ; Maj+Tab ou ❮ avant le nom : le précédent), M = musique, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),
-      p('Ports, dans le rail à droite : choisissez des filtres (marchandise exportée ou importée, chantier, taille, terminaux, navire, statut) et les ports qui conviennent s\'allument sur la carte.'),
+      p('Ports, sur le panneau de commande à droite : choisissez des filtres (marchandise exportée ou importée, chantier, taille, terminaux, navire, statut) et les ports qui conviennent s\'allument sur la carte.'),
       p('Les navires à quai ne sont pas dessinés sur l\'eau : au bout du nom de leur port, une étiquette 🚢 par compagnie, à ses couleurs, avec leur nombre. La vôtre, plus grande, porte la pastille de ce que fait le plus pressé (! = en attente d\'ordres). Touchez une étiquette : le navire s\'ouvre, ou la liste du port s\'ils sont plusieurs.'),
       h('h3', 'Pour aller plus loin'),
       fold('aide-revenus', 'Autres revenus', [

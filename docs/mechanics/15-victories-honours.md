@@ -440,9 +440,9 @@ balance-measured.
   words, today's jobs, next dates, ✓ once its country is done); the map lights the eight gang ports while it is open
   (`mapPorts` in `victoryPanel`).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
-  everyone's progress on the four medal buttons under the side rail (`.vic-rail`, `data-victory`; 🚩 domination,
-  🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): a progress ring
-  (halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
+  everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
+  🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): eight lamps around each
+  medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
   panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The three family moves stay one
@@ -454,7 +454,7 @@ balance-measured.
 
 The end of a game is unchanged: the end film of the song plays first, then the results (ranking, net worth curve). The
 results screen has one more button, « 📰 La une de la partie », next to « 🎬 Revoir le film »: it opens the special
-edition of « Le Perroquet bourré » about the player's company (the active one in a hot-seat game). The lead story is its
+edition of « Le Perroquet bourré » (same gothic title and parrot as the daily, 2026-12-23) about the player's company (the active one in a hot-seat game). The lead story is its
 finish (its victory, first place, its place in words, bought out or bankrupt) over its office; under it, up to four dated
 stories (first ship, a ship lost, the day it took the lead for good, its best voyage, a buyout won or fought off), its
 deeds, records and misdeeds held with their dates, five figures (tonnes carried, ports served, best on-time streak,
@@ -473,8 +473,10 @@ advisors `data-vic`): domination red, reputation white (dark text; the ★ score
 2026-12-07): domination flag cloth (fine weave, one soft fold), black iron outline; reputation marble, gold outline;
 legend waves, greyed verdigris outline (owner's pick 2026-12-21: the lemon yellow « is not pretty », and every ring is a metal; bronze sat too close to the gold and the brown); shadow fleet shadows, silver outline; le plus riche banknote stacks, brown outline. The
 textures are SVG tiles in `web/css/vic/`, set with the outline through CSS variables in `style.css` (`[data-vic]`,
-`.vic-btn[data-victory]`: `--vic`, `--vic-bg`, `--vic-edge`, `--vic-line`, `--vic-ink`, `--vic-text`); the rail rings and
-the advisors' medal rings show the texture as the progress fills (`--vic-rest` for the part to come), outlined. The
+`.vic-btn[data-victory]`: `--vic`, `--vic-bg`, `--vic-edge`, `--vic-line`, `--vic-ink`, `--vic-text`); the advisors'
+medal rings show the texture as the progress fills (`--vic-rest` for the part to come), outlined. On the control panel the
+enamel is dark until the medal's page is open, then lit from inside in the victory's colour (owner's pick 2026-12-23: `--hot`,
+`--halo`, `--off` in `style.css`; respect, already white, gets a darker « off »). The
 medal drawings take the outline as their metal rim and the texture on the enamel (`medal(dark, light, metal, tex)`,
 `GOLD`, `VERDIGRIS`, `SILVER`, `IRON`, `TEX`). Flat shapes only (smooth icon style, COLR font: no gradient, no grain).
 
@@ -511,8 +513,8 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 - **Change:** free once per calendar month of the game (`canChange`, `changed`; the first pick does not count); the
   card shows the next date (`nextChange`). Switching starts the new advisor's road at its first stage not done yet
   and skips its lines already earned, silently.
-- **Where:** the « Conseil » rail button under Journal (same shape as the other rail buttons, so it doesn't read as a
-  fifth victory medal), with the advisor's smooth icon, a small disc of its victory at the face's right (`.rail-goal`,
+- **Where:** the « Conseil » button of the control panel (same shape as the other buttons, so it doesn't read as a
+  fifth victory medal), with the advisor's portrait cut out of its background, a small disc of its victory at the face's right (`.rail-goal`,
   clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
   opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
   « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
@@ -834,7 +836,7 @@ above say how the code does it). Keep them up to date with the code like the res
   and holds there 6 months (owner's pick 2026-12-10, « leaves room for players to react, tension »: one world clock,
   everyone warned, restarts above 10); the eligible company that pulled it down the most over 12 months wins, `pullOf` in
   `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
-  per victory under the side rail, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
+  per victory on the control panel, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
   (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
   (night outside, velvet, chandelier, gold bust, full safe: `paintOffice` option `shadow` in `ui/officepx.js`). The office is
   the Office panel's background on every tab, in the ships' fine pixel style (owner's pick): level on a brass plate, clickable jukebox, the

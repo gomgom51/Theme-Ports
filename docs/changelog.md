@@ -4,6 +4,61 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.103
+
+The coral reefs come back and matter, the storms are seen from space, a new « Pixel HD » map, a control panel for the side bar,
+a real newspaper, and a dry dock for your ships. **Not balance-tested**: the reefs. The price of replanting ($4M), its virtue
+and how often the world hurts a reef are first guesses. **Not seen in Firefox yet**: the reefs, the newspaper, the dry dock, the
+option pictures and the films. The new storms were not timed on a real graphics card; on a computer that is too slow, or has
+none, the clouds from before come back by themselves.
+
+### Changes
+
+- **Six coral reefs on the map:** Red Sea, Great Barrier Reef, Bahamas, Mayan reef, Maldives, Coral Triangle. Clear lagoons with
+  coral and a few atolls, a green reserve flag on each once you zoom in.
+  - **Ships deeper than 12 m go around by themselves,** except in the Red Sea, where there is no other way. The departure box
+    says how many extra miles, already counted in the days and the fuel. Ships of 12 m or less keep their routes.
+  - **An oil spill on a reef** costs what it costs on a fragile coast (clean-up × 3, 30 virtue) and leaves the reef grey for two
+    years. The contract and the departure box say so before you commit.
+  - **About every three years the world hurts one,** a heat wave or a foreign tanker. Nobody is punished.
+  - **Replant it:** the first company to do so gains virtue and the reef has its colours back in six months. Pay $4M (+8), or
+    carry young corals to the port next to it (+6). An opportunity card says so for 35 days; after that, click the grey flag.
+- **Fragile-coast ports** share the reefs' green and coral: one sign for nature to protect.
+- **Storms seen from space:** clouds that turn slowly round a dark eye, over a darker sea, with white lightning. A storm gathers
+  and tears apart instead of popping in and out.
+- **New map style « Pixel HD »** (☰ → Affichage → Style de carte): Pixel fin, drawn twice as fine.
+- **The side bar is a control panel:** riveted steel, seven push buttons that light up while their page is open (Alertes also
+  while an alert waits), your advisor's face on theirs, and the music switch, moved from the top bar (key M still works). Eight
+  lamps around each victory medal show your progress. Three new clicks.
+- **The newspaper opens from the 📰 of the top bar;** its button on the side is gone.
+- **« Le Perroquet bourré » is a classical daily, in colour:** one big headline with its picture and what it means for you, then
+  three columns of short lines, rivals (with their portraits), markets, in brief. The whole sentence is on hover, and all the news
+  unfolds at the foot of the page.
+- **Shipyard tab:** the first time you open it during a call, your ship glides into the dry dock, the gate closes and the water
+  drains down to the red hull. Workers and sparks only while the yard works on it.
+- **Painted moving scenes** for the ten pieces of equipment and the six build options of a new ship, which are now cards you
+  tick. No price, effect or delay changes.
+- **Fourth star in North Korea:** its own song, « The Solemn Vow », with the film cut on its beats. It joins the jukebox.
+- **The gang of Puerto La Cruz** is now « la Cofradía del Jaguar », after its emblem.
+- **Films redrawn after the owner's look:** three endings follow their song. « On chantera votre nom »: a violin, and three
+  memories in the smoke. « Ni foi ni loi »: the banker under his desk, the toast in the bar, the black flag. « Au soleil
+  couchant »: the crowd round the chests, then a party on the quay until morning. Four new pirates at the pirates' party, and
+  maps and portraits on the walls of the maritime council.
+- **Docs:** [catalogue.md](catalogue.md) covers every release up to this one.
+
+### Bug fixes
+
+- **A ship could be in force 8 wind outside the storm drawn on the map.** Cause: a storm was drawn as a circle, and the map
+  stretches east and west away from the equator (1.5 times at 49°). It is now drawn as wide as the zone where its wind blows.
+- **On the pixel maps the pirates' dark water looked like a mesh.** Cause: its fade was made of opaque dark dots on a bright sea.
+  It now goes down in see-through steps.
+- **The newspaper led with events that were over.** Cause: it kept every event of the last 90 days. Only what is still going on
+  leads the page now, and a storm warning goes once the port has reopened.
+- **The words on a port's status tags were hard to read in dark mode.** They now take a light colour.
+- **In the storm film the ship bent like rubber.** Cause: its columns slid up and down one by one. It now tilts in one block, in
+  the sinking and in the pirates' wave too.
+- **At the maritime council the delegates looked like they were standing.** They now sit at a table at chest height.
+
 ## v0.102
 
 A small Christmas update.

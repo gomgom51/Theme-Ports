@@ -114,7 +114,7 @@ function sceneRows() {
 function panes(app, act) {
   const st = app.state.settings, key = mapKeyBox();
   const style = choice('Style de carte', MAP_STYLES, pickedStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); wait(); }, true);
-  // La neige suit le mois de la partie, sur les quatre styles qui la dessinent ; sur les autres, la ligne le dit et attend.
+  // La neige suit le mois de la partie, sur les cinq styles qui la dessinent ; sur les autres, la ligne le dit et attend.
   const seasons = choice('Saisons', YES_NO, seasonsOn, (v) => { setSeasonsOn(v); app.map.dirty = true; });
   const why = h('span.small.muted', 'pas sur cette carte');
   seasons.firstChild.after(why);

@@ -37,9 +37,9 @@ export async function applyDarkMode() {
 // ---------- La feuille recolorée ----------
 const TEXT = /^(color|fill|caret-color|-webkit-text-fill-color|text-decoration-color|text-decoration)$/;
 const LINE = /^(border|outline|column-rule)/;
-// Des objets dessinés (plaques et poignée de laiton, chemises cartonnées), pas du papier d'interface : ils restent comme de jour
-// (css/dark.css leur rend l'encre foncée).
-const OBJECTS = /\.(office-plate|office-tag|war-file|war-link|panel-grip|panel-pull)\b/;
+// Des objets dessinés (plaques et poignée de laiton, chemises cartonnées, panneau de commande, page du journal), pas du papier d'interface :
+// ils restent comme de jour (css/dark.css leur rend l'encre foncée).
+const OBJECTS = /\.(office-plate|office-tag|war-file|war-link|panel-grip|panel-pull|rail|rail-label|panel-press|np-[a-z]+)\b/;
 const NAVY_HUE = 0.585, CREAM_HUE = 0.11;
 
 // La copie sombre d'une feuille : mêmes règles, mêmes priorités (elle se pose après l'originale), autres couleurs.

@@ -24,12 +24,13 @@ import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
+import { canHelp } from './reefs.js';
 
 const D = HOURS_PER_DAY;
 
 // ---------- Opportunités du monde ----------
-// Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée, appels à l'aide d'urgence et missions
-// spéciales de l'ordre des mers (sim/seajobs.js) : au plus
+// Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée, appels à l'aide d'urgence, récifs à
+// replanter (sim/reefs.js) et missions spéciales de l'ordre des mers (sim/seajobs.js) : au plus
 // OPPS.max ouverts en même temps dans le monde, pour que la colonne des opportunités reste lisible. Le
 // compte plein, rien de nouveau n'apparaît (pas même ce qu'un événement aurait amené) avant qu'une ferme.
 // Les commandes qui rouvrent une activité et l'aide qui chasse les pirates (relief, sim/sequels.js) ne comptent pas : elles
@@ -37,11 +38,12 @@ const D = HOURS_PER_DAY;
 export const OPPS = { max: 5 };
 export function openOpps(state) {
   const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t && !x.relief).length;
-  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
+  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && !c.charity.reef && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
   const jobs = state.contracts.filter((c) => c.special && c.takenBy === null && c.expires > state.t).length;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
   const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
-  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid + jobs;
+  const reefs = Object.keys(state.reefs).filter((id) => state.reefs[id].call > state.t && canHelp(state, id)).length; // récif à replanter (reefs.js)
+  return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid + jobs + reefs;
 }
 export const oppsFull = (state) => openOpps(state) >= OPPS.max;
 // Une suite ouverte (sim/sequels.js) prend la place de la prochaine opportunité tirée au hasard : celle-ci passe son tour.

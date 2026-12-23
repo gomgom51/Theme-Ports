@@ -50,6 +50,9 @@ const TRACKS = {
   lawless: { src: 'musique/sans-loi.mp3', volume: 0.27, loop: true }, // au niveau de « La flotte fantôme » (ombre, −15,4 LUFS à 0,24)
   // Chanson d'une scène (SCENE_SONGS) : jouée une fois en entier à la place de la musique de la partie.
   pirates: { src: 'musique/pirates.mp3', volume: 0.7, loop: false }, // « Toast Beneath the Moon », −21 LUFS
+  // La quatrième étoile d'un gang en Corée du Nord (le tatouage, bigmade.js, coupé sur ses temps) : « The Solemn Vow »
+  // (Suno, faite par l'auteur), 14,7 s, −16,1 LUFS : au niveau de la fête des pirates.
+  familyKP: { src: 'musique/etoile-coree.mp3', volume: 0.4, loop: false },
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
   // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
@@ -61,7 +64,9 @@ const TRACKS = {
 };
 // Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
-const SCENE_SONGS = { pirates: 'pirates' };
+// « scène:variante » : la chanson d'une seule variante (la quatrième étoile, une par pays, son choix du 2026-12-23) ;
+// sans musique, elle garde le projecteur des autres.
+const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };
@@ -96,6 +101,10 @@ const SAMPLES = {
   // On appuie sur un des cinq boutons-poussoirs des coups du QG stratégique : le déclic d'une touche stop de magnétophone
   // (« cassette recorder stop button mechanical click sound », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-21).
   press: 'sons/qg-bouton.mp3',
+  // Le panneau de commande à droite (ui/rail.js), trois fichiers fournis par le propriétaire le 2026-12-23 (Pixabay) : ses boutons
+  // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
+  // de la musique (« click button », universfield).
+  railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
@@ -313,11 +322,20 @@ export class AudioManager {
   // (caisse du nouveau niveau, coup de la liste noire).
   hasSceneSound(kind) { return SCENE_SOUNDS.has(kind); }
 
+  // La chanson d'une scène, ou de cette variante si la musique est allumée ; null sinon.
+  sceneSong(kind, variant = null) { return SCENE_SONGS[kind] || (this.settings.music && SCENE_SONGS[`${kind}:${variant}`]) || null; }
+  // Où en est la chanson d'une scène (s), pour que le film la suive ; null si elle ne joue pas.
+  songAt(id) {
+    const el = this.music;
+    return this.song === id && this.musicName === id && el && !el.paused ? el.currentTime : null;
+  }
+
   // Son d'une scène d'événement, chargé à la demande. Choix du propriétaire (2026-12-11) : chaque petite scène a son
   // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, main.js). Gardent le
   // leur : celles de SCENE_SOUNDS (l'ascenseur du bureau, le tableau de la liste noire) et la fête des pirates (sa chanson).
-  async playScene(kind) {
-    if (SCENE_SONGS[kind]) { this.playSong(SCENE_SONGS[kind]); return; }
+  async playScene(kind, variant = null) {
+    const song = this.sceneSong(kind, variant);
+    if (song) { this.playSong(song); return; }
     const c = this.ctx, name = `scene-${kind}`;
     if (!c || !this.settings.sfx || c.state !== 'running') return;
     if (!SCENE_SOUNDS.has(kind)) { this.playProjector(); return; }
@@ -500,6 +518,9 @@ export class AudioManager {
     } else if (name === 'press') {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
+    } else if (name === 'railKey' || name === 'railMedal' || name === 'railSwitch') {
+      // Le panneau de commande (ui/rail.js) ; le déclic des boutons, enregistré plus bas, est joué plus fort.
+      this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });
     } else if (name === 'santa') {
       // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
       if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);

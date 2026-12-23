@@ -10,10 +10,10 @@ import { promisify } from 'node:util';
 
 const HERE = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('../../web/js/ui/portraitdata.js', import.meta.url));
 const TALK = ['close', 'half', 'open', 'oh'];
-// mouths : en plus de 'rest' ; lift : ses sourcils se lèvent ; hand : son geste (gy = -1).
+// mouths : en plus de 'rest' ; lift : ses sourcils se lèvent ; hand : son geste (gy = -1) ; cut : aussi détouré (les conseillers, sur le bouton « Conseil » du panneau de commande).
 const PEOPLE = {
   lucia: { mouths: TALK, lift: true, hand: true }, hector: { mouths: TALK, lift: true }, akinyi: { mouths: TALK, lift: true }, zafir: { mouths: TALK, lift: true, hand: true },
-  max: { mouths: TALK, lift: true, hand: true }, petruta: { mouths: [...TALK, 'bine'], lift: true }, grace: { mouths: TALK, lift: true }, leo: { mouths: TALK, lift: true }, viktor: { mouths: ['close', 'half', 'open'] },
+  max: { mouths: TALK, lift: true, hand: true, cut: true }, petruta: { mouths: [...TALK, 'bine'], lift: true, cut: true }, grace: { mouths: TALK, lift: true, cut: true }, leo: { mouths: TALK, lift: true, cut: true }, viktor: { mouths: ['close', 'half', 'open'], cut: true },
   augustin: { mouths: TALK, lift: true },
 };
 const EYES = [['half', 0], ['closed', 0], [undefined, 1], ['half', 1], ['closed', 1]];
@@ -21,6 +21,18 @@ const eyesKey = (blink, lift) => `${blink || 'open'}${lift ? 'Up' : ''}`;
 // Un signe par couleur (ni chiffre, ni guillemet, ni \) ; « signe + nombre » = le signe répété ; l'espace = rien ici.
 const SIGNS = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}~àâäçèéêëîïôöùûüÀÂÄÇÈÉÊËÎÏÔÖÙÛÜ'];
 const pack = (px) => px.join('').replace(/(.)\1+/gu, (run, c) => (run.length > 2 ? c + run.length : run)).replace(/ \d*$/, '');
+
+// Le contour d'une personne : ce qui n'est pas son fond (trous compris, sans les flocons de Viktor), en longueurs alternées dehors, dedans.
+function cutout({ c, back }) {
+  const N = Math.sqrt(c.length), near = (i) => [i % N ? i - 1 : -1, i % N < N - 1 ? i + 1 : -1, i - N, i + N].filter((j) => j >= 0 && j < c.length);
+  const flood = (from, ok) => { const seen = new Set(from.filter(ok)), todo = [...seen]; while (todo.length) for (const j of near(todo.pop())) if (!seen.has(j) && ok(j)) { seen.add(j); todo.push(j); } return seen; };
+  const all = c.map((_, i) => i), out = flood(all.filter((i) => near(i).length < 4), (i) => c[i] === back[i]);
+  let who = new Set();
+  for (const i of all) if (!out.has(i) && !who.has(i)) { const part = flood([i], (j) => !out.has(j)); if (part.size > who.size) who = part; }
+  const runs = [];
+  for (let i = 0, inside = false; i < c.length; inside = !inside) { const a = i; while (i < c.length && who.has(i) === inside) i++; runs.push(i - a); }
+  return runs.join(' ');
+}
 
 async function bakeOne(id) {
   const who = PEOPLE[id], paint = (await import(`./people/${id}.mjs`))[id], pal = [];
@@ -45,7 +57,7 @@ async function bakeOne(id) {
   }
   if (bad) process.exit(1);
   const all = layers.map((L) => ({ still: code(L.still), mouth: Object.fromEntries(Object.entries(L.mouth).map(([k, d]) => [k, code(d)])), eyes: Object.fromEntries(Object.entries(L.eyes).map(([k, d]) => [k, code(d)])), ...(L.hand ? { hand: code(L.hand) } : {}) }));
-  return { n, data: { pal: pal.map((c) => c.slice(1)).join(''), at: all } };
+  return { n, data: { pal: pal.map((c) => c.slice(1)).join(''), ...(who.cut ? { cut: cutout(paint({})) } : {}), at: all } };
 }
 
 if (process.argv[2] === '--one') process.stdout.write(JSON.stringify(await bakeOne(process.argv[3])));
@@ -53,9 +65,10 @@ else {
   const run = promisify(execFile), ids = Object.keys(PEOPLE);
   const got = await Promise.all(ids.map((id) => run(process.execPath, [HERE, '--one', id], { maxBuffer: 1 << 26 }).then((r) => JSON.parse(r.stdout))));
   const js = (v) => (typeof v === 'string' ? `'${v}'` : `{ ${Object.entries(v).map(([k, w]) => `${k}: ${js(w)}`).join(', ')} }`);
-  const body = got.map(({ data }, i) => `  ${ids[i]}: {\n    pal: '${data.pal}',\n    at: [\n${data.at.map((L) => `      { still: ${js(L.still)},\n        mouth: ${js(L.mouth)},\n        eyes: ${js(L.eyes)}${L.hand ? `,\n        hand: ${js(L.hand)}` : ''} },`).join('\n')}\n    ],\n  },`).join('\n');
+  const body = got.map(({ data }, i) => `  ${ids[i]}: {\n    pal: '${data.pal}',\n${data.cut ? `    cut: '${data.cut}',\n` : ''}    at: [\n${data.at.map((L) => `      { still: ${js(L.still)},\n        mouth: ${js(L.mouth)},\n        eyes: ${js(L.eyes)}${L.hand ? `,\n        hand: ${js(L.hand)}` : ''} },`).join('\n')}\n    ],\n  },`).join('\n');
   writeFileSync(OUT, `// Écrit par tools/portraits/bake.mjs, ne pas retoucher à la main : les portraits sont peints dans tools/portraits/people/.
 // Par personne : pal = les couleurs (rrggbb à la suite) ; at[0] tête droite, at[1] tête baissée d'un pixel (le hochement).
+// cut (les conseillers) = la personne sans son fond : longueurs alternées dehors, dedans, sur les 80 × 80 pixels.
 // Un calque se lit de gauche à droite et de haut en bas sur 80 × 80 : un signe de SIGNS par pixel, suivi du nombre de
 // répétitions s'il y en a ; l'espace laisse voir le calque du dessous.
 export const SIGNS = '${SIGNS.join('')}';

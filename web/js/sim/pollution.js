@@ -4,6 +4,7 @@
 // Côtes fragiles (PORTS.fragile) : une marée noire à l'approche d'un de ces ports coûte bien plus cher, en argent
 // et en vertu ; la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur (lui seul : choix du
 // propriétaire, 2026-12-01), et le pays du port ferme les siens un an à un pollueur négligent (navire inapte).
+// Récifs de corail (data/reefs.js, 2026-12-23) : le même prix qu'une côte fragile, sans port fermé, et le récif blanchit.
 import { GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -13,6 +14,8 @@ import { coverage } from './insurance.js';
 import { equipMod, hasEquip } from './equipment.js';
 import { onSpill } from './honours.js';
 import { money, num } from './format.js';
+import { reefAt, reefName, hurtReef } from './reefs.js';
+import { REEF } from '../data/reefs.js';
 
 export const CLEANUP_RATE = 600;    // $ par tonne de « pollution équivalent brut »
 export const OPEN_SEA_FACTOR = 0.15; // déversement au large, loin des côtes
@@ -68,11 +71,12 @@ export function spillCost(ship, pollutionT, factor, startCond, company) {
 }
 
 // Pire cas d'un voyage (affiché avant le départ) : naufrage à l'approche du port le plus fragile du trajet.
-export function worstCase(ship, from, to, startCond = ship.condition, company = null) {
+// reefs : les récifs que sa route traverse (sim/reefs.js reefsOn).
+export function worstCase(ship, from, to, startCond = ship.condition, company = null, reefs = []) {
   const fragile = [from, to].find(isFragile) || null;
-  const factor = fragile ? FRAGILE.factor : COAST_FACTOR;
+  const factor = fragile || reefs.length ? FRAGILE.factor : COAST_FACTOR;
   const pollutionT = cargoPollution(ship.cargo) * equipMod(ship, 'spill') + ship.fuel * FUEL_POLLUTION;
-  return { fragile, factor, pollutionT, ...spillCost(ship, pollutionT, factor, startCond, company) };
+  return { fragile, reefs, factor, pollutionT, ...spillCost(ship, pollutionT, factor, startCond, company) };
 }
 
 // Déversement réel : share = part de la cargaison perdue (1 au naufrage) ; coastPort = port dont le navire est
@@ -83,19 +87,23 @@ export function spill(state, ship, company, pos, share, { sinking = false, coast
   const pollutionT = cargoT + fuelT;
   if (pollutionT < 50) return null;
   const fragile = isFragile(coastPort) ? coastPort : null;
-  const factor = fragile ? FRAGILE.factor : coastPort ? COAST_FACTOR : OPEN_SEA_FACTOR;
+  const reef = reefAt(pos.lon, pos.lat);
+  const factor = fragile || reef ? FRAGILE.factor : coastPort ? COAST_FACTOR : OPEN_SEA_FACTOR;
   const startCond = ship.voyage?.startCond ?? ship.condition;
   const c = spillCost(ship, pollutionT, factor, startCond, company);
   book(state, company, -c.due, 'sinistres', ship);
   costStat(state, 'pollution', c.due);
-  const virtue = fragile ? FRAGILE.virtue : Math.min(20, 2 + c.liability / 10e6);
+  const virtue = fragile || reef ? FRAGILE.virtue : Math.min(20, 2 + c.liability / 10e6);
   changeVirtue(company, -virtue, 'marées noires');
   onSpill(state, company);
+  if (reef) hurtReef(state, reef, 'maree', company.id);
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
   st.spills = (st.spills || 0) + 1;
   (state.spills ??= []).push({ lon: pos.lon, lat: pos.lat, t: state.t, tonnes: Math.round(pollutionT), port: fragile, company: company.id });
   if (state.spills.length > 40) state.spills.shift();
-  const where = fragile ? `au large de ${PORTS[fragile].name}, côte fragile` : coastPort ? 'près des côtes' : 'au large';
+  const where = fragile ? `au large de ${PORTS[fragile].name}, côte fragile` : reef ? 'sur un récif de corail' : coastPort ? 'près des côtes' : 'au large';
+  // Le récif touché (choix du propriétaire, 2026-12-23) : il reste gris, à replanter (ui/reefs.js).
+  const coral = reef ? ` Un récif blanchit pour ${REEF.years} ans : ${reefName(reef)}.` : '';
   let ban = '', yourBan = '', untilT = 0, yoursToo = false;
   if (fragile) {
     // La ville ferme son port aux pétroliers sans coque renforcée du pollueur ; un pollueur négligent (navire inapte)
@@ -113,18 +121,18 @@ export function spill(state, ship, company, pos, share, { sinking = false, coast
     const country = c.seaworthy ? '' : ` Vos navires sont aussi interdits dans tous les ports du pays (${FLAGS[flag].name}) pendant un an.`;
     yourBan = `${closed}${country}`;
   }
-  const text = `Marée noire ${where} : ${num(pollutionT)} t de polluants échappés du ${ship.name}. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, franchise de ${money(c.due)}` : `entièrement à la charge de ${company.name} (${money(c.due)}), ${c.seaworthy ? 'son assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}.${ban}`;
+  const text = `Marée noire ${where} : ${num(pollutionT)} t de polluants échappés du ${ship.name}. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, franchise de ${money(c.due)}` : `entièrement à la charge de ${company.name} (${money(c.due)}), ${c.seaworthy ? 'son assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}.${coral}${ban}`;
   news(state, text, { company: company.id, kind: 'disaster' });
-  const yourWhere = fragile ? `au large de ${PORTS[fragile].name}, une côte fragile (${PORTS[fragile].fragile})` : coastPort ? 'près des côtes' : 'au large';
-  const yours = `Votre ${ship.name} a causé une marée noire ${yourWhere} : ${num(pollutionT)} t de polluants. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, il vous reste une franchise de ${money(c.due)}` : `entièrement à votre charge (${money(c.due)}), ${c.seaworthy ? 'votre assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}. Vertu −${Math.round(virtue)}.${yourBan}`;
+  const yourWhere = fragile ? `au large de ${PORTS[fragile].name}, une côte fragile (${PORTS[fragile].fragile})` : reef ? 'sur un récif de corail' : coastPort ? 'près des côtes' : 'au large';
+  const yours = `Votre ${ship.name} a causé une marée noire ${yourWhere} : ${num(pollutionT)} t de polluants. Nettoyage : ${money(c.liability)}, ${c.insured ? `l'assurance paie, il vous reste une franchise de ${money(c.due)}` : `entièrement à votre charge (${money(c.due)}), ${c.seaworthy ? 'votre assurance ne couvrant pas la pollution' : 'le navire n\'étant pas en état de naviguer'}`}. Vertu −${Math.round(virtue)}.${coral}${yourBan}`;
   // Les chiffres à part, pour la scène (ui/risk.js spillReport) : ils y ressortent en cases.
   const n0 = notes?.length ?? 0;
   if (note) note(state, notes, 'pollution', ship, yours);
   if (notes && notes.length > n0) {
     notes[n0].spill = { ship: ship.name, where: yourWhere, tonnes: Math.round(pollutionT), liability: c.liability, due: c.due, insured: c.insured,
-      seaworthy: c.seaworthy, virtue: Math.round(virtue), port: fragile, until: untilT, yours: yoursToo, flag: fragile && !c.seaworthy ? PORTS[fragile].flag : null };
+      seaworthy: c.seaworthy, virtue: Math.round(virtue), port: fragile, until: untilT, yours: yoursToo, reef, flag: fragile && !c.seaworthy ? PORTS[fragile].flag : null };
   }
-  return { ...c, pollutionT, fragile };
+  return { ...c, pollutionT, fragile, reef };
 }
 
 export const bannedUntil = (company, flag) => (company?.bans?.[flag] || 0);

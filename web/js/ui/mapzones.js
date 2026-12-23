@@ -5,7 +5,8 @@
 // paraît sûre l'est (règle n° 1). La côte découpe l'eau noire, les ports y restent visibles. Une vague de piraterie rougit la zone.
 // Chaque zone a deux toiles accrochées au monde : le fond (couleur, fondu, côte, ports), peint une fois le zoom posé et
 // étiré en attendant, et l'eau, repeinte seulement quand la houle avance d'un pixel. Sur les cartes en pixels, le fondu
-// est tramé, sur la grille de la carte. La simulation ne lit jamais ce dessin.
+// est tramé, sur la grille de la carte. La simulation ne lit jamais ce dessin. Les récifs (ui/mapreefs.js) se peignent avec les
+// mêmes outils : contour, fondu, toiles.
 import { tr } from '../i18n.js';
 import { PIRACY, piracyNow, zonesNow } from '../sim/piracy.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
@@ -26,7 +27,10 @@ const WATER = {
   wisp: 4, // l'encre s'étire vers le large, jusqu'à deux fois cela
   drift: 33, // largeur de ces volutes
   coast: 1.5, // l'eau noire passe un peu sous la côte : un détroit étroit garde sa couleur
-  tile: 154, tile2: 0.71, tilePixel: 250, // côté du motif de houle ; du second, plus serré ; du premier sur les cartes en pixels
+  tile: 154, tile2: 0.71, // côté du motif de houle ; du second, plus serré
+  // Cartes en pixels : marches transparentes du fondu, tramées de l'une à la suivante seulement (des points noirs et pleins sur
+  // une mer claire faisaient un grillage) ; côté du premier motif de houle, et ses tons.
+  pixels: { pixel: { steps: 6, tile: 250, tones: 1 }, fine: { steps: 9, tile: 220, tones: 2 }, hd: { steps: 16, tile: 170, tones: 4 } },
   speed: [[1.65, 1.05], [-1, 1.45]], // px par seconde des deux houles, qui se croisent
   grow: 0.62, most: 3, // tout grandit moins vite que la carte : (zoom / vue du monde) puissance grow, × most au plus
   level: { forte: 1, moyenne: 0.7, faible: 0.5 }, // force des reflets, par niveau de piraterie
@@ -36,8 +40,8 @@ const FLAG = { w: 32, step: 0.25, most: 1.75, name: 12, nameFrom: 1.7 }; // larg
 
 const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, k) => a + (b - a) * k;
-const sheet = (w, h, read = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: read })]; };
-const growth = (map, most) => Math.min(most, Math.max(1, map.view.scale / map.minScale) ** WATER.grow);
+export const sheet = (w, h, read = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: read })]; };
+export const growth = (map, most) => Math.min(most, Math.max(1, map.view.scale / map.minScale) ** WATER.grow);
 
 // Les zones où l'on risque une attaque aujourd'hui (les endormies, seulement réveillées ; les abords d'un port que personne
 // n'a aidé), et la poussée de chacune (0 à 1 : une vague de piraterie).
@@ -82,16 +86,21 @@ function swell() {
   cg.putImageData(ci, 0, 0); tg.putImageData(ti, 0, 0);
   return (master = { crests, troughs });
 }
-// Un motif prêt à poser, de côté S : les creux (s'il y en a) puis les crêtes, à l'encre donnée. pix : crêtes franches.
+// Un motif prêt à poser, de côté S : les creux (s'il y en a) puis les crêtes, à l'encre donnée. tones : sur les cartes en
+// pixels, crêtes et creux en 1, 2 ou 4 tons francs (0 : lisses).
 const patterns = new Map();
-function pattern(S, ink, crest, trough, pix) {
-  const key = `${S}|${ink.crest}|${crest.toFixed(2)}|${trough}|${pix}`;
+function pattern(S, ink, crest, trough, tones) {
+  const key = `${S}|${ink.crest}|${crest.toFixed(2)}|${trough}|${tones}`;
   if (patterns.has(key)) return patterns.get(key);
   if (patterns.size > 40) patterns.clear();
-  const { crests, troughs } = swell(), [c, g] = sheet(S, S, pix), lay = (src, color, a) => {
-    const [t, tg] = sheet(S, S, pix);
+  const { crests, troughs } = swell(), [c, g] = sheet(S, S, !!tones), lay = (src, color, a) => {
+    const [t, tg] = sheet(S, S, !!tones);
     tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, S, S);
-    if (pix) { const im = tg.getImageData(0, 0, S, S); for (let o = 3; o < im.data.length; o += 4) im.data[o] = im.data[o] > (src === crests ? 60 : 130) ? 255 : 0; tg.putImageData(im, 0, 0); }
+    if (tones) {
+      const im = tg.getImageData(0, 0, S, S), from = src === crests ? 60 : 130;
+      for (let o = 3; o < im.data.length; o += 4) im.data[o] = 255 * Math.max(0, Math.min(1, Math.ceil(((im.data[o] - from) / (215 - from)) * tones) / tones));
+      tg.putImageData(im, 0, 0);
+    }
     tg.globalCompositeOperation = 'source-in'; tg.fillStyle = color; tg.fillRect(0, 0, S, S);
     g.globalAlpha = a; g.drawImage(t, 0, 0);
   };
@@ -103,7 +112,7 @@ function pattern(S, ink, crest, trough, pix) {
 
 // ---------- Le fond d'une zone ----------
 // Distance signée à la limite (positive dedans), en cellules : le contour rempli, puis deux passes dans chaque sens.
-function distances(w, h, pts) {
+export function distances(w, h, pts) {
   const [, g] = sheet(w, h, true);
   g.beginPath(); ring(g, pts); g.fill();
   const px = g.getImageData(0, 0, w, h).data, n = w * h;
@@ -124,7 +133,7 @@ function distances(w, h, pts) {
   return d;
 }
 // Ce que l'eau noire laisse voir : la terre (moins coast points sur ses bords) et les ports.
-function clearings(map, w, h, { x, y, k, q, pix }, coast, dots) {
+export function clearings(map, w, h, { x, y, k, q, pix }, coast, dots) {
   const [c, g] = sheet(w, h, pix), { rings, coast: shore } = shapes(map.landPath === map.paths.detailed);
   const near = (items, closed) => tilePath(items, [x / k, x / k + (w * q) / k, y / k, y / k + (h * q) / k, 1], k / q, x / q, y / q, closed);
   g.fill(near(rings, true));
@@ -133,7 +142,7 @@ function clearings(map, w, h, { x, y, k, q, pix }, coast, dots) {
   return [c, g];
 }
 function paint(map, z, Z, { k, look, dots, heat }) {
-  const pix = pixelStyle(), dpr = map.dpr, s = mapSize().ui * dpr * growth(map, WATER.most), ink = mapInk().pirates; // s : pixels de l'écran par px de WATER
+  const pix = pixelStyle(), { steps, tile, tones } = pix ? WATER.pixels[mapStyle()] : { steps: 0, tile: WATER.tile, tones: 0 }, dpr = map.dpr, s = mapSize().ui * dpr * growth(map, WATER.most), ink = mapInk().pirates; // s : pixels de l'écran par px de WATER
   const X = z.poly.map((p) => p[0] * k), Y = z.poly.map((p) => -p[1] * k), pad = (WATER.out + 2 * WATER.wisp + 4) * s;
   const W = Math.max(...X) - Math.min(...X) + 2 * pad, H = Math.max(...Y) - Math.min(...Y) + 2 * pad;
   const q = pix ? pixelSize(map) : Math.ceil(Math.sqrt((W * H) / WATER.area)); // un point de la toile : q pixels de l'écran
@@ -149,9 +158,9 @@ function paint(map, z, Z, { k, look, dots, heat }) {
     const d = D[n] * e + 2 * wisp * noise(u + v * 0.4, v * 1.25 - u * 0.2); // vers le large seulement : jamais moins que `on` sur la limite
     const near = d < 0 ? WATER.on * smooth(-out, 0, d) : WATER.on + (1 - WATER.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2);
     let a = (near + smooth(-out, inn, d)) / 2, rim = smooth(-out, 1.5, d), heart = smooth(1.5, 27, d) * (1 - 0.3 * heat);
-    if (pix) { const b = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16; a = a > b ? 1 : 0; rim = rim > b ? 1 : 0; heart = heart > b ? 1 : 0; }
+    if (steps) { const b = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16, step = (v) => Math.min(1, Math.floor(v * steps + b) / steps); a = step(a); rim = step(rim); heart = step(heart); }
     for (let m = 0; m < 3; m++) img.data[o + m] = mix(mix(tone[0][m], tone[1][m], rim), tone[2][m], heart);
-    img.data[o + 3] = 255 * a * (pix ? 0.94 : strong * mix(0.9, 1, heart));
+    img.data[o + 3] = 255 * a * (steps ? 0.94 : strong * mix(0.9, 1, heart));
   }
   const [small, sg] = sheet(cw, ch); sg.putImageData(img, 0, 0);
   const [base, bg] = sheet(w, h), [cut, kg] = clearings(map, w, h, { x, y, k, q, pix }, pix ? 0 : (WATER.coast * mapSize().ui * dpr) / q, dots);
@@ -159,9 +168,9 @@ function paint(map, z, Z, { k, look, dots, heat }) {
   bg.imageSmoothingEnabled = !pix; bg.imageSmoothingQuality = 'high';
   bg.drawImage(small, 0, 0, cw * c, ch * c);
   bg.globalCompositeOperation = 'destination-out'; bg.drawImage(cut, 0, 0);
-  const side = Math.round((WATER[pix ? 'tilePixel' : 'tile'] * mapSize().ui * dpr * growth(map, WATER.most) ** 0.7) / q), lit = ink.crestA * mix(0.7, 1, level);
+  const side = Math.round((tile * mapSize().ui * dpr * growth(map, WATER.most) ** 0.7) / q), lit = ink.crestA * mix(0.7, 1, level);
   const [water, wg] = Z?.water?.width === w && Z.water.height === h ? [Z.water, Z.wg] : sheet(w, h);
-  const tiles = [pattern(side, ink, Math.min(1, lit), ink.troughA, pix), pattern(Math.round(side * WATER.tile2), ink, Math.min(1, lit * (pix ? 0.6 : 0.4 + 0.6 * heat)), 0, pix)];
+  const tiles = [pattern(side, ink, Math.min(1, lit), ink.troughA, tones), pattern(Math.round(side * WATER.tile2), ink, Math.min(1, lit * (pix ? 0.6 : 0.4 + 0.6 * heat)), 0, tones)];
   return { k, look, x, y, w, h, q, s, base, water, wg, tiles: tiles.map((t) => wg.createPattern(t, 'repeat')), dots: dots.key, at: null };
 }
 // L'eau d'une zone à l'instant t : le fond, puis les deux houles, qui ne sortent pas de lui.
@@ -179,7 +188,16 @@ function ripple(Z, t) {
 // L'eau noire des zones (zones : activeZones) sur la toile g. t : secondes (0 : immobile) ; pale : opacité (la carte pâlit
 // quand un navire montre ses contrats).
 export function drawDarkWater(map, g, zones, t, pale = 1) {
-  const dpr = map.dpr, k = map.view.scale * dpr, rest = zoomRests(map, k), old = map.darkWater, now = (map.darkWater = new Map());
+  drawZoneSheets(map, g, 'darkWater', zones, {
+    look: (z) => `${mapStyle()}|${map.dpr}|${mapSize().ui}|${surge(map.state, z)}`,
+    paint: (z, Z, o) => paint(map, z, Z, { ...o, heat: surge(map.state, z) }),
+    ripple: (Z) => ripple(Z, t),
+  }, pale);
+}
+// Les toiles de ces zones, accrochées au monde et gardées dans map[kept] : peintes une fois le zoom posé, étirées en attendant.
+// look(z) : ce qui oblige à repeindre ; paint(z, toile d'avant, { k, look, dots }) ; ripple(toile) : ce qui bouge.
+export function drawZoneSheets(map, g, kept, zones, { look: lookOf, paint: paintZone, ripple: move }, pale) {
+  const dpr = map.dpr, k = map.view.scale * dpr, rest = zoomRests(map, k), old = map[kept], now = (map[kept] = new Map());
   const X0 = Math.round((dpr * map.w) / 2 - map.view.cx * k), Y0 = Math.round((dpr * map.h) / 2 - map.view.cy * k), pad = 60 * mapSize().ui * dpr; // le point (0°, 0°) à l'écran
   let late = true; // une zone étirée se repeint par image : le zoom se pose sans à-coup
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = pale;
@@ -189,13 +207,13 @@ export function drawDarkWater(map, g, zones, t, pale = 1) {
     const lon = z.poly.map((p) => p[0]), lat = z.poly.map((p) => -p[1]), x0 = Math.min(...lon), x1 = Math.max(...lon), y0 = Math.min(...lat), y1 = Math.max(...lat);
     const seen = [0, -360, 360].map((off) => X0 + off * k).filter((X) => X + x1 * k > -pad && X + x0 * k < g.canvas.width + pad);
     if (!seen.length || Y0 + y1 * k < -pad || Y0 + y0 * k > g.canvas.height + pad) continue;
-    const heat = surge(map.state, z), look = `${mapStyle()}|${dpr}|${mapSize().ui}|${heat}`;
+    const look = lookOf(z);
     const dots = PORT_IDS.filter((id) => { const P = PORTS[id]; return map.portR?.has(id) && P.lon > x0 - 4 && P.lon < x1 + 4 && -P.lat > y0 - 4 && -P.lat < y1 + 4; }).map((id) => [PORTS[id].lon, PORTS[id].lat, map.portR.get(id) * dpr]);
     dots.key = dots.map((d) => d[2].toFixed(1)).join();
     const stale = rest && Z && (Z.k !== k || Z.dots !== dots.key);
-    if (!Z || Z.look !== look || (stale && late)) now.set(z.id, (Z = paint(map, z, Z, { k, look, dots, heat })));
+    if (!Z || Z.look !== look || (stale && late)) now.set(z.id, (Z = paintZone(z, Z, { k, look, dots })));
     if (stale) late = false;
-    ripple(Z, t);
+    move(Z);
     const f = k / Z.k;
     g.imageSmoothingEnabled = !pixelStyle();
     for (const X of seen) g.drawImage(Z.water, X + Z.x * f, Y0 + Z.y * f, Z.w * Z.q * f, Z.h * Z.q * f);
@@ -206,17 +224,18 @@ export function drawDarkWater(map, g, zones, t, pale = 1) {
 // ---------- Le pavillon et le nom ----------
 const flagW = (map) => Math.round(FLAG.w * mapSize().ui * map.dpr * Math.round(growth(map, FLAG.most) / FLAG.step) * FLAG.step); // pixels de l'écran
 const named = (map) => map.view.scale > FLAG.nameFrom * map.minScale; // vue de loin, le pavillon suffit
-const label = (map, sans) => { const u = mapSize().ui; return { font: `700 ${Math.round(FLAG.name * u * 2) / 2}px ${sans}`, dy: FLAG.name * 1.45 * u }; };
+// Le nom d'une zone sous son pavillon : police, décalage vers le bas, et place prise ([gauche, haut, droite, bas]) autour de dx.
+export function zoneLabel(map, z, size, dx, sans) {
+  const u = mapSize().ui, font = `700 ${Math.round(size * u * 2) / 2}px ${sans}`, dy = size * 1.45 * u, g = map.octx, h = size * 0.7 * u;
+  g.save(); g.font = font;
+  const half = g.measureText(tr(z.name)).width / 2 + 4;
+  g.restore();
+  return { font, dy, box: [dx - half, dy - h, dx + half, dy + h] };
+}
 // Ce que prennent, autour du pied du mât, le pavillon et le nom de la zone z : [gauche, haut, droite, bas], en px d'écran.
 export function flagBoxes(map, z, sans) {
   const w = flagW(map) / map.dpr, out = [flagReach(w)];
-  if (named(map)) {
-    const g = map.octx, { font, dy } = label(map, sans);
-    g.save(); g.font = font;
-    const half = g.measureText(tr(z.name)).width / 2 + 4, h = FLAG.name * 0.7 * mapSize().ui;
-    g.restore();
-    out.push([w * 0.15 - half, dy - h, w * 0.15 + half, dy + h]);
-  }
+  if (named(map)) out.push(zoneLabel(map, z, FLAG.name, w * 0.15, sans).box);
   return out;
 }
 // Sur la copie du monde en cours de dessin (map.eachCopy).
@@ -229,7 +248,7 @@ export function drawZoneFlags(map, g, zones, t, sans) {
     drawPirateFlag(g, x * dpr, y * dpr, w, t && t + i * 0.37);
     g.restore();
     if (!named(map)) continue;
-    const { font, dy } = label(map, sans), X = x + (w / dpr) * 0.15;
+    const { font, dy } = zoneLabel(map, z, FLAG.name, 0, sans), X = x + (w / dpr) * 0.15;
     g.save();
     g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.lineWidth = 3.5; g.strokeStyle = C.zoneNameHalo; g.strokeText(tr(z.name), X, y + dy);

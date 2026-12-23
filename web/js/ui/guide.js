@@ -226,8 +226,8 @@ const STEPS = [
   },
   {
     id: 'monde', ok: true, info: true,
-    when: (app) => isOpen(app, 'world') && !!rail('news'),
-    show: () => ({ title: 'Le monde bouge', text: 'Le journal 📰 raconte ce qui change les prix et les routes : tempêtes, grèves, pirates, embargos.', el: rail('news') }),
+    when: (app) => isOpen(app, 'world') && !!shown($('.hud-news-tag')),
+    show: () => ({ title: 'Le monde bouge', text: 'Le journal 📰 raconte ce qui change les prix et les routes : tempêtes, grèves, pirates, embargos.', el: shown($('.hud-news-tag')) }),
   },
   {
     id: 'fin', ok: true, last: true,

@@ -6,7 +6,7 @@
 import { clamp01, hash } from './pixel.js';
 import { mix, shipLayer, WINDOWS } from './pixelship.js';
 import { pixelRatio } from './scale.js';
-import { SHIP_ART } from './shipshapes.js';
+import { artOf } from './futureships.js';
 
 const VERT = `#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`;
@@ -323,7 +323,8 @@ export class Stage {
 }
 
 // Un navire du jeu, tel que le jeu le dessine (shipLayer de pixelship.js) à `len` pixels, avec ses fenêtres allumées :
-// elles viennent du dessin lui-même (WINDOWS), jamais devinées d'une couleur. bow, stern : la flottaison ; fun : la cheminée.
+// elles viennent du dessin lui-même (WINDOWS), jamais devinées d'une couleur. bow, stern : la flottaison ; fun : la cheminée ;
+// lay : le dessin d'origine (sa carène, livingdock.js).
 const lit = new WeakMap();
 export function shipOf(typeId, o) {
   const lay = shipLayer(typeId, o);
@@ -331,9 +332,9 @@ export function shipOf(typeId, o) {
   if (s) return s;
   // Un navire vide montre une fine bande rouge, pas toute sa carène : sur l'eau, il aurait l'air de flotter au-dessus.
   const { canvas, S, x0, y0 } = lay,
-    A = SHIP_ART[typeId],
+    A = artOf(typeId),
     w = canvas.width,
-    h = canvas.height - (o.laden || !A ? 0 : Math.round(((A.T - A.Tb) * 0.75) / S.mpp)),
+    h = canvas.height - (o.laden ? 0 : Math.round(((A.T - A.Tb) * 0.75) / S.mpp)),
     d = new Duo(w, h),
     em = d.k.createImageData(w, h),
     q = em.data;
@@ -357,6 +358,7 @@ export function shipOf(typeId, o) {
     stern: S.sternX - x0,
     fun: S.funnelTop && !S.lift ? [S.funnelTop[0] - x0, S.funnelTop[1] - y0] : null,
     top: b ? [(b.x1 + b.x2) / 2 - x0, b.top - y0] : [w / 2, 0],
+    lay,
   };
   lit.set(lay, s);
   return s;

@@ -44,10 +44,11 @@ Read the bullet for what you are changing before you start; a change to one of t
   like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
-- Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`). Rules: a
+- Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`; dry dock of the Chantier tab, owner's pick 2026-12-23, `ui/livingdock.js`; the small painted scenes of
+  the ship's options use the same painter, `tools/yard-pictures/`). Rules: a
   ship in a picture is cut at its waterline and its reflection starts there (« the boat is litterally floating above the
   water »); against the light, everything is a dark shape and the colours are few; a picture never invents a risk: rain and
-  lightning only in a real storm, ice and northern lights only when the ice is really there, welding sparks mean repairs, no
+  lightning only in a real storm, ice and northern lights only when the ice is really there, welding sparks and workers in the dock mean the yard is at work on the ship, no
   fog banks (fog = collision film); a company's colour stays readable at sunset; both ship styles work; a ship keeps the same
   size and the same pixels from one picture of its sheet to the next (« not the same size and resolutions … making the boat look
   weird when on the docks », owner 2026-12-22: `sheetShip` in `ui/livingsea.js`); the fixed picture
@@ -58,7 +59,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
   drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
   empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading (16), three-quarter or from above, rendered from small 3D models of the same `SHIP_ART` (`ui/shipmesh.js`, `ui/shiprender.js`, `ui/mapheading.js`; owner's pick 2026-12-23): the ship keeps its own livery, the company shows only on the funnel and in the neon light under the hull, a livery colour seen from above stays away from the seven company colours (`TONES`), empty = rides high on its red belly with no boxes; the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
-  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Chantier tab (and the Désarmé tab of a laid-up ship) shows the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
+  fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Désarmé tab of a laid-up ship (and the Chantier tab when the dry dock can't be shown: animations off, no graphics card) shows the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
   the camera's own horizon, so nothing floats (owner's ask). Event scenes
   are films in big picture (owner's picks 2026-12-22 and 23, `ui/bigfilm.js`, `ui/bigcast.js`): 600 × 336, the ship in its fine drawing
@@ -107,10 +108,16 @@ Read the bullet for what you are changing before you start; a change to one of t
   2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
   2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
   the victory they aim at instead, reputation white). Each victory has a
-  medal button under the side rail (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; progress ring around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
+  medal button on the control panel (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; eight progress lamps around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
   records; shadow → the shadow road and misdeeds.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
+- Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
+  object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize ») and no brass
+  (« the brass is loading the interface »): brushed steel, a line of rivets, lit industrial push buttons. The drawing sits on the coloured
+  glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
+  grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
+  big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.
@@ -120,7 +127,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
-  object that must stay as by day (brass, cardboard) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
+  object that must stay as by day (brass, cardboard, the control panel, the newspaper) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there. An almost black icon gets a thin light edge outside its
@@ -128,14 +135,23 @@ Read the bullet for what you are changing before you start; a change to one of t
   `EDGED` in `tools/icons/build_colr.py` and rebuild the font.
 - Map (owner's rule 2026-12-22, « You added things... »): clearer means taking away. No country names unless the player turns them on (☰ → Affichage), nothing new at a port or a
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
-  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
-  (Classique, Carte marine, Pixel, Pixel fin, Papier découpé, Politique, dark), with the seasons on and off.
+  carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the eight grounds
+  (Classique, Carte marine, Pixel, Pixel fin, Pixel HD, Papier découpé, Politique, dark), with the seasons on and off.
 - Pirate zones (owner's picks 2026-12-23, `ui/mapzones.js`): dark water and a black cloth flag, never a tint with an outline; the
-  limit is a fade, and the colour must start before the real limit, never after it (rule 1). Red over the sea belongs to the
+  limit is a fade, and the colour must start before the real limit, never after it (rule 1). On the pixel maps it is
+  see-through steps, never opaque dark dots on a bright sea (they read as a mesh). Red over the sea belongs to the
   pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
-- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the seven grounds, with its
+- Coral reefs (owner's picks 2026-12-23, `ui/mapreefs.js`): a coral lagoon, never a sea animal as its sign (« I fear the turtle
+  would lose the sense from it »). The sign must look « less fun, more "to preserve" »: a reserve flag, one
+  pale coral on green (his pick), no bright bouquet. Nature to protect has one green (#2e8c4e) and one coral (`coral` in
+  `ui/mapflag.js`): reef flag, line and tag of the fragile-coast ports (« harmonize your green flag with their green line »). A bleached reef is grey, lagoon and flag (« should be greyer »). Open water between the corals, with a few atolls (« a bit less reefs »): sand must show
+  between the palms, a plain green ring reads as a pea pod. Corals thin out under a route; turquoise at sea belongs to the reefs.
+- Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the eight grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
+- Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
+  ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
+  comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
@@ -152,6 +168,10 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
+- Newspaper (owner's pick 2026-12-23, « a more classical style »): its page alone has its own type, `--gothic` (Manufacturing Consent) for the title and
+  `--press` (Old Standard TT) for everything else, ship names included; black ink on cream, thin rules, double rules under the title and at the
+  foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
+  teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
   `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.

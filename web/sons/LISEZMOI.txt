@@ -212,6 +212,15 @@ qg-bouton.mp3  on appuie sur un des cinq boutons-poussoirs des coups, au QG stra
             arunangshubanerjee, Pixabay n° 359987 : utilisation libre), fourni par l'auteur du jeu le 2026-12-21.
             Extrait de 0,095 à 0,59 s (le premier déclic tombe aussitôt), fondus d'entrée (5 ms) et de sortie (80 ms),
             ≈ -21 LUFS (-20,7 mesurés), 0,5 s, joué au gain 0,7.
+bouton-panneau.mp3  on appuie sur un des sept boutons du panneau de commande, à droite (ui/rail.js) : le bouton s'enfonce et
+            revient (« button click vintage sound fx », thepixelguymaker, Pixabay n° 541135 : utilisation libre), fourni par
+            l'auteur du jeu le 2026-12-23. Silence de tête coupé (24 ms), 0,22 s, joué au gain 1
+bouton-victoire.mp3  on appuie sur une des quatre médailles du même panneau (« toggle button on », milanwulf, Pixabay
+            n° 166329 : utilisation libre), fourni par l'auteur du jeu le 2026-12-23. Extrait de 0,12 à 0,62 s, fondu de
+            sortie de 80 ms, joué au gain 0,7
+interrupteur-musique.mp3  l'interrupteur de la musique bascule (« click button », universfield, Pixabay n° 140881 :
+            utilisation libre), fourni par l'auteur du jeu le 2026-12-23. Extrait de 0,018 à 0,175 s, fondu de sortie de
+            30 ms, joué au gain 0,7
 pere-noel.mp3  on clique sur le père Noël de la carte, du 23 au 25 décembre (ui/mapsanta.js) : « Ho ho ho, Merry
             Christmas! » avec ses grelots. La voix : « Ho Ho Ho, Merry Christmas! » (Cloud-10, Freesound n° 536245, CC0 :
             domaine public, vérifié sur sa page le 2026-12-23), fournie par l'auteur du jeu le 2026-12-23, entière, sans ses
