@@ -1,7 +1,7 @@
 // La confiance du gang en grand écran : le partenariat (le bar, le partage, le sourire), les étoiles gagnées et perdues (gangLevel), les
 // contacts qui reviennent. Le patron est celui de bigmob.js, la ville est celle du port (bigabroad.js).
 import { R, clamp01, hash } from './pixel.js';
-import { shine, vessel, sail, mirror, smooth, keep, sheet, GW, GH, grad, lite, wire, SKINS, span, oval, dark, frame, bigFilm, human } from './bigfilm.js';
+import { shine, vessel, sail, mirror, smooth, keep, sheet, GW, GH, grad, lite, wire, SKINS, span, oval, dark, frame, bigFilm, steam } from './bigfilm.js';
 import { notes, captain, arm, eyes, beam, COAT, pop, wet, cut, step, glints, onto } from './bigcast.js';
 import { AMBER, nightShip, goon, boss, lids, BOSS_COAT, BOSS, streetLamp, sedan } from './bigmob.js';
 import { lampOf, abroad, landOf, snowing, tea, starBadge, parlour, chief, pot, brew } from './bigabroad.js';
@@ -37,29 +37,20 @@ function split(g, t, o, f) { // d : depuis le début du plan ; il ramène tout, 
   else { const nx = 372 - give * 160; oneNote(g, nx, 286, 2.6); arm(g, 452, 214, nx + 30 + back * 130, 280 - back * 6, 24, BOSS_COAT, BOSS); if (back < 0.4) R(g, nx + 10, 276, 16, 7, BOSS); } // un seul billet
   arm(g, 152, 214, 168, 276, 23, COAT, S);
 }
-function bossFace(g, t, { s = 0, tip = 0, hand = 0, shut = 0, blow = 0, sink = 0 }) { // son visage de tout près ; s : le sourire, tip : il salue, shut : les yeux se ferment, blow : il souffle
-  const S = BOSS, D = '#b88a66', K = '#16161c'; R(g, 0, 0, GW, GH, '#17131e'); for (const [x, y, r, c] of [[84, 84, 46, '#ffb858'], [470, 60, 34, '#ffb858'], [548, 214, 52, '#ff6fae'], [150, 250, 30, '#ffb858'], [30, 220, 26, '#8ac0ff']]) { shine(g, x, y, r * 1.5, r * 1.5, c, 0.35); oval(g, x, y, r * 0.55, r * 0.55, dark(c, 0.42)); }
-  g.save(); g.translate(0, Math.round(sink));
+function grinShot(g, t) { // son visage de tout près : le sourire s'ouvre, la dent en or brille ; deux doigts au bord du feutre, il salue
+  const s = smooth(span(t, 0.3, 1.1)), tip = smooth(span(t, 1.4, 1.7)) * (1 - smooth(span(t, 1.9, 2.2))), hand = smooth(span(t, 1.12, 1.4)) * (1 - smooth(span(t, 2.25, 2.6))), S = BOSS, D = '#b88a66', K = '#16161c'; R(g, 0, 0, GW, GH, '#17131e'); for (const [x, y, r, c] of [[84, 84, 46, '#ffb858'], [470, 60, 34, '#ffb858'], [548, 214, 52, '#ff6fae'], [150, 250, 30, '#ffb858'], [30, 220, 26, '#8ac0ff']]) { shine(g, x, y, r * 1.5, r * 1.5, c, 0.35); oval(g, x, y, r * 0.55, r * 0.55, dark(c, 0.42)); }
   for (let j = 0; j < 96; j++) R(g, 300 - 118 - Math.min(74, j * 1.6), 250 + j, 236 + Math.min(148, j * 3.2), 1, BOSS_COAT); for (const e of [-1, 1]) for (let j = 0; j < 62; j++) R(g, 300 + e * (62 + j * 0.5) - 20, 226 + j, 40, 1, e < 0 ? '#3c3c48' : '#4a4a58'); for (let j = 0; j < 60; j++) R(g, 300 - 44 + j * 0.6, 238 + j, 88 - j * 1.2, 1, '#f0ece0'); for (let j = 0; j < 70; j++) R(g, 300 - 9 - (j < 14 ? 5 - j * 0.35 : j * 0.08), 252 + j, 18 + (j < 14 ? 10 - j * 0.7 : j * 0.16), 1, K); R(g, 262, 214, 76, 34, D);
   for (let j = 0; j < 132; j++) { const w = j < 92 ? 128 : 128 - (j - 92) * 1.15; R(g, 300 - w / 2, 104 + j, w, 1, S); R(g, 300 - w / 2, 104 + j, 12, 1, D); } for (const e of [-1, 1]) { R(g, 300 + e * 70 - 7, 146, 14, 32, S); R(g, 300 + e * 70 - 4, 152, 8, 18, D); }
   R(g, 236, 88, 128, 40, '#8c6446'); for (let x = 236; x < 364; x += 2) R(g, x, 128 + (x % 4 ? 0 : 2), 1, 3, '#8c6446'); // l'ombre du bord du feutre
   for (let i = 0; i < 460; i++) { const x = 240 + hash(i, 41) % 120, y = 190 + hash(i, 42) % 44; if (y < 206 && x > 268 && x < 332) continue; if (Math.abs(x - 300) < 64 - Math.max(0, y - 196) * 1.1) R(g, x, y, 2, 1, i % 3 ? '#a07450' : '#86603f'); } // la barbe de trois jours
-  for (const e of [-1, 1]) { const x = 300 + e * 32, lid = Math.round(shut * 12); R(g, x - 16, 140, 32, 17, '#ffffff'); R(g, x - 7, 143, 13, 14, '#4a3020'); R(g, x - 4, 146, 7, 9, '#120c0a'); R(g, x - 2, 146, 3, 3, '#ffffff'); R(g, x - 18, 134, 36, 12 + lid, D); if (lid > 2) R(g, x - 14, 141, 28, lid + 1, S); R(g, x - 18, 145 + lid, 36, 2, '#4a2e1e'); if (shut > 0.9) for (let i = 0; i < 6; i++) R(g, x - 16 + i * 6, 159, 2, 3, '#4a2e1e'); R(g, x - 19, 126 - shut * 3, 38, 6, '#2a1a12'); R(g, x - 14, 160, 28, 2, D); }
+  for (const e of [-1, 1]) { const x = 300 + e * 32; { R(g, x - 16, 140, 32, 17, '#ffffff'); R(g, x - 7, 143, 13, 14, '#4a3020'); R(g, x - 4, 146, 7, 9, '#120c0a'); R(g, x - 2, 146, 3, 3, '#ffffff'); R(g, x - 18, 134, 36, 12, D); R(g, x - 18, 145, 36, 2, '#4a2e1e'); } R(g, x - 19, 126, 38, 6, '#2a1a12'); R(g, x - 14, 160, 28, 2, D); }
   R(g, 292, 150, 7, 34, lite(S, 0.25)); R(g, 299, 150, 10, 36, D); R(g, 286, 182, 28, 6, D); R(g, 288, 186, 6, 3, '#6a4630'); R(g, 306, 186, 6, 3, '#6a4630');
   const w = 26 + s * 26, my = 204, lift = (x) => (x / w) ** 2 * 11 * s; for (let x = -w; x <= w; x += 2) { const h = 2 + s * 17 * Math.sqrt(Math.max(0, 1 - (x / w) ** 2)); R(g, 300 + x, my - lift(x), 2, h + 3, '#4a1a16'); if (s > 0.3 && h > 5) { const n = Math.floor((x + 60) / 11), gold = n === 7; R(g, 300 + x, my + 2 - lift(x), 2, h - 3, (Math.round(x + 60) % 11) < 2 ? '#c8bca0' : gold ? '#ffc830' : '#fbf6e6'); } } for (const e of [-1, 1]) for (let i = 0; i < 16 * s; i++) R(g, 300 + e * (w + 4 + Math.sin(i / 16 * 3) * 4), my - 20 * s + i * 1.6, 3, 2, D);
-  if (blow > 0) { const h = 2 + blow * 4; oval(g, 300, my + 3, 15, h + 2, '#a87050'); oval(g, 300, my + 3, 11, h, '#3a1614'); }
   if (s > 0.95) { const k = Math.max(0, Math.sin((t - 0.95) * 3.2)); shine(g, 323, 210, 40, 34, '#ffe070', 0.7 * k); for (const [a, b] of [[1, 0], [0, 1]]) R(g, 323 - a * 17 * k - 1, 209 - b * 17 * k - 1, 2 + a * 34 * k, 2 + b * 34 * k, '#ffffff'); }
   const H = '#1c1c24'; g.save(); g.translate(0, -Math.round(tip * 13)); for (let j = 0; j < 86; j++) { const x = 60 + j * 0.16 + (j < 8 ? -(8 - j) * 2.5 : 0); R(g, 300 - x, 14 + j, x * 2, 1, H); } for (let j = 0; j < 46; j++) R(g, 300 - 11 + j * 0.2, 14 + j, 22 - j * 0.4, 1, '#0c0c12'); for (const e of [-1, 1]) for (let j = 0; j < 40; j++) R(g, 300 + e * (40 - j * 0.1) - 3, 24 + j, 6, 1, '#2c2c38'); R(g, 227, 74, 146, 25, AMBER); R(g, 227, 74, 146, 3, '#f0bc58'); R(g, 227, 95, 146, 4, '#a8701e');
   for (let x = -122; x <= 122; x++) { const u = Math.abs(x) / 122; R(g, 300 + x, 99 - (u > 0.72 ? (u - 0.72) * 34 : 0), 1, 13 - u * 5, x % 3 ? '#14141b' : H); } R(g, 180, 100, 240, 1, '#3c3c4a');
   if (hand > 0) { const q = 1 - hand, hx = 396 + q * 90, hy = 104 + q * 250; beam(g, hx + 74, hy + 210, hx + 22, hy + 44, 58, '#4a4a58'); beam(g, hx + 56, hy + 214, hx + 6, hy + 50, 10, BOSS_COAT); R(g, hx - 8, hy + 10, 44, 36, S); R(g, hx - 8, hy + 40, 44, 6, D); for (let i = 0; i < 4; i++) { R(g, hx - 14 + i * 12, hy - 14 - (i < 2 ? 7 : 0), 11, 28 + (i < 2 ? 7 : 0), S); R(g, hx - 4 + i * 12, hy - 12, 1, 26, D); } R(g, hx - 22, hy + 12, 24, 11, S); R(g, hx - 22, hy + 21, 24, 2, D); R(g, hx + 10, hy + 4, 12, 7, '#ffd040'); }
-  g.restore(); g.restore();
-}
-function grinShot(g, t) { // le sourire s'ouvre, la dent en or brille ; deux doigts au bord du feutre, il salue
-  bossFace(g, t, { s: smooth(span(t, 0.3, 1.1)), tip: smooth(span(t, 1.4, 1.7)) * (1 - smooth(span(t, 1.9, 2.2))), hand: smooth(span(t, 1.12, 1.4)) * (1 - smooth(span(t, 2.25, 2.6))) }); frame(g, 0.55);
-}
-function sighShot(g, t) { // votre numéro ? il inspire, ferme les yeux, et soupire
-  const up = smooth(span(t, 0.25, 0.85)), out = smooth(span(t, 1, 1.9)), blow = smooth(span(t, 0.95, 1.15)) * (1 - smooth(span(t, 1.9, 2.2)));
-  bossFace(g, t, { shut: smooth(span(t, 0.45, 0.8)), blow, sink: out * 14 - up * 7 }); for (let i = 0; i < 16; i++) { const q = (t - 1 - i * 0.06) / 1.5; if (q <= 0 || q >= 1) continue; const k = Math.sqrt(q), r = 5 + k * 30; g.globalAlpha = 0.46 * (1 - q); oval(g, 300 + (hash(i, 7) % 40 - 20) * k * 2.4, 218 + k * 92 + (hash(i, 8) % 14), r, r * 0.72, i % 2 ? '#c8ccd8' : '#a4a8b8'); g.globalAlpha = 1; } frame(g, 0.55);
+  g.restore(); frame(g, 0.55);
 }
 export const paintBigRacket = bigFilm((g, t, o) => { // o.variant : le pays du gang
   const f = landOf(o.variant); if (t >= PA.grin) { grinShot(g, t - PA.grin); cut(g, t, PA.grin); return; }
@@ -73,8 +64,8 @@ export const paintBigRacket = bigFilm((g, t, o) => { // o.variant : le pays du g
 
 // ---------- Une étoile gagnée : le téléphone (★2), le thé du grand patron (★3), la photo de famille (★4) ; ou perdue ----------
 const starAt = (g, t, v, at, x = 300, y = 46, r = 34) => starBadge(g, t, x, y, r, t < at ? v.from : v.to, { new: at, dim: v.down && t > at });
-// ★2 : vous sortez votre téléphone pour prendre son numéro ; il ferme les yeux, soupire, et vous en confie un. À l'écran : son feutre.
-const PH = { ask: 1.7, sigh: 3.4, give: 5.9, close: 8.3, star: 9.2, end: 11.8 };
+// ★2 : vous sortez votre téléphone pour prendre son numéro ; il retire sa cigarette, ferme les yeux, soupire, et vous en confie un. À l'écran : son feutre.
+const PH = { ask: 1.7, sigh: 3.4, give: 4.9, close: 6.9, star: 7.8, end: 10.4 };
 const handset = (g, x, y, s, t, on = true) => { R(g, x - 2.4 * s, y - 9 * s, 5 * s, 11 * s, '#2a2f38'); R(g, x - 2.4 * s, y - 9 * s, 5 * s, 0.6 * s, '#5a6270'); R(g, x + 1.2 * s, y - 13 * s, s, 4.4 * s, '#2a2f38'); R(g, x - 1.6 * s, y - 8 * s, 3.4 * s, 3 * s, on ? '#8ce078' : '#4c5a4c'); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) R(g, x + (-1.6 + i * 1.3) * s, y + (-4 + j * 1.8) * s, 0.9 * s, s, '#b8bcc4'); };
 function phoneShot(g, t, f) { // l'appareil de tout près, dans votre main ; en fond d'écran, un feutre
   const x = 250, S = SKINS[2], D = dark(S, 0.8), glow = 0.5 + 0.06 * Math.sin(t * 2.2); bokeh(g, [[70, 84, 44, lampOf(f)], [548, 214, 52, lampOf(f)], [404, 286, 36, '#ff6fae'], [48, 236, 30, '#8ac0ff']]);
@@ -98,27 +89,28 @@ function askShot(g, t, f) { // l'écran de votre téléphone : une fiche vide, l
   const tap = Math.max(0, Math.sin(d * 7)) * 8; beam(g, x + 118, 250, x + 62, 226 + tap, 28, S); beam(g, x + 62, 226 + tap, x + 34, 214 + tap, 24, S); R(g, x + 24, 206 + tap, 12, 14, lite(S, 0.4)); for (let i = 0; i < 4; i++) { R(g, x - 98, 150 + i * 26, 30, 22, S); R(g, x - 98, 170 + i * 26, 30, 2, D); }
 }
 function trusted(g, t, o, f, v) {
-  const cuts = () => cut(g, t, PH.ask, PH.sigh, PH.give, PH.close);
+  const cuts = () => cut(g, t, PH.ask, PH.sigh, PH.close);
   if (t >= PH.ask && t < PH.sigh) { askShot(g, t, f); cuts(); return void frame(g, 0.55); }
-  if (t >= PH.sigh && t < PH.give) { sighShot(g, t - PH.sigh); return void cuts(); }
   if (t >= PH.close) { phoneShot(g, t, f); starAt(g, t, v, PH.star, 450, 112, 52); cuts(); return void frame(g, 0.5); }
   const s = 5, K = s + 0.4, C = 228, B = 382, S = SKINS[2]; mooredAbroad(g, t, o, f, 560); goon(g, 520, 312, s, { k: 3 });
   if (t < PH.ask) { // il sort son téléphone, tout sourire : votre numéro ?
     const q = smooth(span(t, 0.45, 0.85)); captain(g, C, 312, s, { arms: [0.3, null] }); eyes(g, C, 312, s, 1, 0); boss(g, t, B, 314, K, { arms: [0.3, 0.3], side: -1 }); lids(g, B, 314, K, -1, q > 0.5 ? 0.8 : 0); arm(g, C + 18, 238, C + 22 + q * 30, 262 - q * 34, 16, COAT, S); if (q > 0.3) slab(g, C + 56, 228, 3.2);
-  } else { // le sien, sorti du manteau
-    const d = t - PH.give, low = smooth(span(d, 0.1, 0.7)), dig = smooth(span(d, 0.2, 0.6)), give = smooth(span(d, 0.7, 1.2)), take = smooth(span(d, 1.4, 1.8));
-    captain(g, C, 312, s, { arms: [take > 0 ? null : 0.3, d < 1 ? null : 0.3] }); eyes(g, C, 312, s, 1, 0.6); if (d < 1) { arm(g, C + 18, 238, C + 52 - low * 26, 228 + low * 36, 16, COAT, S); if (low < 1) slab(g, C + 56 - low * 26, 228 + low * 36, 3.2); }
-    boss(g, t, B, 314, K, { arms: [null, 0.3], side: -1 }); lids(g, B, 314, K, -1, 0.4); if (give <= 0) arm(g, B - 18, 240, B - 4 - dig * 2, 256, 17, BOSS_COAT, BOSS); else { const hx = B - 14 - give * 58, hy = 258 - give * 24; if (take < 1) handset(g, hx - 4 - take * 20, hy - 4, 3.2, t); arm(g, B - 18, 240, hx + take * 40, hy, 17, BOSS_COAT, BOSS); }
+  } else { // la cigarette à la main, un soupir, les yeux fermés ; déjà l'autre main fouille ses poches
+    const q = t - PH.sigh, d = t - PH.give, low = smooth(span(d, 0.1, 0.6)), give = smooth(span(d, 0.25, 0.7)), take = smooth(span(d, 0.9, 1.3)), up = smooth(span(q, 0, 0.22)), dn = smooth(span(q, 0.32, 0.7)), sigh = smooth(span(q, 0.35, 0.8)) * (1 - smooth(span(q, 1.4, 1.65))), shut = q > 0.32 && q < 1.5, dig = smooth(span(q, 1, 1.2));
+    captain(g, C, 312, s, { arms: [take > 0 ? null : 0.3, low >= 1 && take <= 0 ? 0.3 : low >= 1 ? 0.3 : null] }); eyes(g, C, 312, s, 1, d > 0 ? 0.6 : 0); if (low < 1) { arm(g, C + 18, 238, C + 52 - low * 26, 228 + low * 36, 16, COAT, S); slab(g, C + 56 - low * 26, 228 + low * 36, 3.2); }
+    nodding(g, 314 - 8 * K, sigh * 4, (h) => nodding(h, 314 - 16.6 * K, sigh * 4, (m) => { boss(m, t, B, 314, K, { arms: [null, null], side: -1, smoke: up < 1 }); lids(m, B, 314, K, -1, 0.4); if (shut) for (const e of [-1.7, 0.8]) { R(m, B + e * K, 314 - 22.2 * K, 2 * K, 2.2 * K, '#c8966e'); R(m, B + e * K, 314 - 20.6 * K, 2 * K, 2, '#3a2418'); } }));
+    const cx = B + 46 - up * 22 + dn * 22, cy = 268 - up * 52 + dn * 44 + sigh * 3; if (up >= 1) { R(g, cx + 5, cy - 3, 14, 4, '#f4f0e4'); R(g, cx + 19, cy - 3, 4, 4, '#ff8a3a'); steam(g, t, cx + 21, cy - 5, { n: 5, rise: 22, drift: 5, r0: 1, r1: 5, c: '#8c94a4' }); } arm(g, B + 20, 240 + sigh * 4, cx, cy, 16, BOSS_COAT, BOSS);
+    if (give <= 0) { const rum = q > 1.1 ? Math.sin(q * 22) * 4 : 0; arm(g, B - 18, 240 + sigh * 4, B - 34 + dig * 30 + rum, 272 - dig * 14 + Math.abs(rum), 17, BOSS_COAT, BOSS); if (dig > 0.8) R(g, B - 14, 250, 20, 18, dark(BOSS_COAT, 0.8)); } else { const hx = B - 14 - give * 58, hy = 258 - give * 24; if (take < 1) handset(g, hx - 4 - take * 20, hy - 4, 3.2, t); arm(g, B - 18, 240, hx + take * 40, hy, 17, BOSS_COAT, BOSS); }
     if (take > 0) { const hx = C + 40 + 30 * (1 - Math.abs(take * 2 - 1)); arm(g, C - 8, 242, hx, 236, 16, COAT, S); if (take >= 1) handset(g, C + 44, 232, 3.2, t); }
   }
   snowing(g, t, f); starAt(g, t, v, PH.star); cuts(); frame(g, 0.5);
 }
 // ★3 : le grand patron du pays vous sert lui-même. Vous goûtez : en deux secondes la lumière tombe, deux hommes à pelle s'approchent.
 // Vous hochez la tête ; il hoche la sienne : l'affaire est faite. Alors les pelles se lèvent, de joie.
-const TE = { pour: 1.7, up: 3.5, sip: 4.2, dark: 6.2, nod: 7, look: 8, yes: 8.6, ok: 9.6, star: 10.4, end: 13 };
+const TE = { pour: 1.7, up: 3.5, sip: 4.2, dark: 6.2, nod: 6.9, look: 8.2, yes: 8.9, ok: 10.2, star: 11, end: 13.6 };
 // Hocher la tête : la tête (au-dessus de ny) redescend de dip sur le corps, qui ne bouge pas.
-const nodding = (g, ny, dip, paint) => { if (dip < 0.5) return void paint(g); g.save(); g.beginPath(); g.rect(-GW, ny, GW * 3, GH * 2); g.clip(); paint(g); g.restore(); g.save(); g.beginPath(); g.rect(-GW, -GH, GW * 3, ny + GH + dip + 1); g.clip(); g.translate(0, dip); paint(g, 1); g.restore(); };
-const nodAt = (t, a) => 0.35 * Math.sin(smooth(span(t, a - 0.25, a)) * Math.PI) * -1 + smooth(span(t, a, a + 0.32)) * (1 - smooth(span(t, a + 0.5, a + 0.9))); // un peu de recul, puis la tête descend, et remonte
+const nodding = (g, ny, dip, paint) => { dip = Math.round(dip * 2) / 2; if (dip < 0.5) return void paint(g); g.save(); g.beginPath(); g.rect(-GW, ny, GW * 3, GH * 2); g.clip(); paint(g); g.restore(); g.save(); g.beginPath(); g.rect(-GW, -GH, GW * 3, ny + GH + dip + 1); g.clip(); g.translate(0, dip); paint(g, 1); g.restore(); };
+const nodAt = (t, a) => 5 * smooth(span(t, a, a + 0.55)) * (1 - smooth(span(t, a + 0.65, a + 1.2))); // à peine, et lentement
 const shovel = (g, x, y, s, a = 0) => { const X = x + Math.sin(a) * 26 * s, Y = y - Math.cos(a) * 26 * s; beam(g, x, y, X, Y, 1.4 * s, '#8a5c34'); beam(g, X, Y, X + Math.sin(a) * 6.4 * s, Y - Math.cos(a) * 6.4 * s, 4.6 * s, '#9aa4b0'); beam(g, X - Math.cos(a) * 1.2 * s, Y - Math.sin(a) * 1.2 * s, X - Math.cos(a) * 1.2 * s + Math.sin(a) * 6 * s, Y - Math.sin(a) * 1.2 * s - Math.cos(a) * 6 * s, 1.2 * s, '#dce4ec'); };
 function honoured(g, t, o, f, v) {
   const back = smooth(span(t, TE.ok, TE.ok + 0.6)), dim = smooth(span(t, TE.sip, TE.dark)) * (1 - smooth(span(t, TE.ok - 0.1, TE.ok + 0.25))), Z = 1 + smooth(span(t, TE.sip, TE.dark + 0.3)) * (1 - back) * 0.95, near = smooth(span(t, TE.sip + 0.7, TE.dark)), joy = t > TE.ok;
@@ -129,8 +121,8 @@ function honoured(g, t, o, f, v) {
   // les pelles : menaçantes, puis brandies
   [[264, 1, -1], [312, 3, 1]].forEach(([x, k, d], i) => { const X = x + near * (d < 0 ? -170 : -52 * (1 - 0.35 * back)), Y = 292 - bob(i); if (near > 0.02) { if (joy) shovel(g, X + d * 25, Y - 92, 2.9, d * 0.3 + Math.sin(t * 9 + i * 2) * 0.22); else shovel(g, X + d * 22, Y - 34 + (1 - near) * 46, 3.1, d * 0.16); } const a = joy ? 2.6 : 0.3, h = joy ? 2.75 : 0.55; goon(g, X, Y, s, { k, step: step(t, near > 0 && near < 1, 5), arms: d < 0 ? [h, a] : [a, h] }); });
   boss(g, t, 456 + (hold ? -10 : 0), 292 - bob(5), s + 0.3, { arms: joy ? [0.3, 2.7] : [0.3, 0.3], grin: joy, smoke: !hold }); lids(g, 456 + (hold ? -10 : 0), 292 - bob(5), s + 0.3, -1, 0.4);
-  const y = 316, C = 5.2; R(g, 336, 226, 84, 100, { IR: '#2c4a7a', VE: '#c0903a', RU: '#6a1f2a', KP: '#8a3a3a' }[f]); R(g, 336, 226, 84, 5, '#d9b45a'); const pour = t > TE.pour && t < TE.up - 0.3, lift = pour ? smooth(span(t, TE.pour, TE.pour + 1)) * (1 - smooth(span(t, 3, 3.2))) : 0; const his = nodAt(t, TE.yes) * 15, mine2 = nodAt(t, TE.nod) * 15; nodding(g, y - 16.6 * C, his, (h) => chief(h, t, 378, y, C, f, { arms: [null, 0.3], side: -1, smile: joy, look: -1 })); // il verse de plus en plus haut
-  if (w >= 1) { R(g, cx - 40, 240, 78, 90, dark({ IR: '#2c4a7a', VE: '#c0903a', RU: '#6a1f2a', KP: '#3a5a8a' }[f], 0.85)); R(g, cx - 40, 240, 78, 4, '#d9b45a'); } const raise = smooth(span(t, TE.up, TE.sip)), dn = smooth(span(t, 6.2, 6.7)), hy = 270 - raise * 50 + dn * 46, look = t < TE.up ? 1 : t > 6.3 ? 1 : near > 0.6 && t < 6.1 ? (Math.floor(t * 3) % 2 ? -1 : 1) : 0; nodding(g, 318 - 16.6 * C, mine2, (h) => { captain(h, cx, 318, C, { arms: [0.3, null], step: step(t, w < 1, 7) }); eyes(h, cx, 318, C, look, t > TE.up && t < 5 ? 1 : mine2 > 4 ? 0.9 : 0.2); });
+  const y = 316, C = 5.2; R(g, 336, 226, 84, 100, { IR: '#2c4a7a', VE: '#c0903a', RU: '#6a1f2a', KP: '#8a3a3a' }[f]); R(g, 336, 226, 84, 5, '#d9b45a'); const pour = t > TE.pour && t < TE.up - 0.3, lift = pour ? smooth(span(t, TE.pour, TE.pour + 1)) * (1 - smooth(span(t, 3, 3.2))) : 0; const his = nodAt(t, TE.yes), yours = nodAt(t, TE.nod); nodding(g, y - 16.6 * C, his, (h) => chief(h, t, 378, y, C, f, { arms: [null, 0.3], side: -1, smile: joy, look: -1 })); // il verse de plus en plus haut
+  if (w >= 1) { R(g, cx - 40, 240, 78, 90, dark({ IR: '#2c4a7a', VE: '#c0903a', RU: '#6a1f2a', KP: '#3a5a8a' }[f], 0.85)); R(g, cx - 40, 240, 78, 4, '#d9b45a'); } const raise = smooth(span(t, TE.up, TE.sip)), dn = smooth(span(t, 6.2, 6.7)), hy = 270 - raise * 50 + dn * 46, look = t < TE.up ? 1 : t > 6.3 ? 1 : near > 0.6 && t < 6.1 ? (Math.floor(t * 3) % 2 ? -1 : 1) : 0; nodding(g, 318 - 16.6 * C, yours, (h) => { captain(h, cx, 318, C, { arms: [0.3, null], step: step(t, w < 1, 7) }); eyes(h, cx, 318, C, look, t > TE.up && t < 5 ? 1 : yours > 2 ? 0.7 : 0.2); });
   g.drawImage(keep(`gg-low${f}`, () => sheet(210, 60, (q) => { const c = { IR: '#5a3a22', VE: '#6a3a1e', RU: '#4a2e1c', KP: '#5a3a22' }[f]; R(q, 0, 0, 210, 9, lite(c, 0.25)); R(q, 0, 9, 210, 7, dark(c, 0.8)); for (const x of [12, 184]) R(q, x, 16, 14, 44, dark(c, 0.7)); R(q, 0, 0, 210, 2, '#d8a870'); })), 172, 282); if (f === 'RU') { oval(g, 330, 262, 14, 17, '#d8a840', '#a8762a'); R(g, 324, 276, 13, 7, '#a8762a'); R(g, 326, 240, 9, 6, '#a8762a'); R(g, 312, 264, 6, 4, '#a8762a'); }
   const px = 246, tipX = px - 2; if (lift > 0) { const py = 262 - lift * 112; pot(g, px + 34, py, 2.7, f, 0.62); const top = py - 14; for (let j = 0; j < 270 - top - 8; j++) R(g, tipX + Math.sin(j * 0.12 + t * 16) * 0.8, top + 6 + j, 3, 1, brew(f)); arm(g, 358, 244, px + 56, py - 12, 17, dark({ IR: '#e6dcc3', VE: '#f0ece0', RU: '#26262c', KP: '#6a6e66' }[f], 0.92), SKINS[{ IR: 4, VE: 1, RU: 2, KP: 5 }[f]]); } else pot(g, 300, 282, 2.4, f);
   tea(g, raise > 0 ? cx + 40 - raise * 26 + dn * 26 : 244, raise > 0 ? hy + 12 : 282, 2.8, f); if (raise > 0 || t > 3.3) arm(g, cx + 19, 246, raise > 0 ? cx + 46 - raise * 22 + dn * 22 : 232, hy + (raise > 0 ? 4 : 6), 16, COAT, SKINS[2]); else arm(g, cx + 19, 246, cx + 32, 282, 16, COAT, SKINS[2]); tea(g, 338, 282, 2.8, f);
