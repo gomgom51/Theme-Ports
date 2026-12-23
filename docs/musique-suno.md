@@ -774,9 +774,10 @@ musique ; une fois par an au plus avec le même gang (`darkSong`, `ui/dark.js`).
 ### `etoile-venezuela.mp3` — Venezuela, le jaguar dans le soleil (en jeu depuis le 2026-12-24)
 
 « Dawn Call », 17,6 s, −15,6 LUFS, gain 0,38. Mesurée, pas écoutée : un temps toutes les 0,4205 s à partir de 0,46 s. Le film est
-coupé dessus (`SU`) : les basses se taisent à 5,5 s et le doigt approche ; elles reviennent à 6,76 s, un trait sur votre visage par
-temps ; elles s'effacent à 9,28 s et vos yeux s'ouvrent ; les machettes montent à 10,55, 10,97 et 11,39 s ; le soleil sort vers 12 s ;
-l'étoile vient à 14,33 s avec les derniers tambours, qui finissent à 15,17 s. Faite à partir du film muet et de ces indications :
+coupé dessus (`SU`) : les tambours se taisent à 5,5 s et le doigt touche votre visage, un trait par temps ; vos yeux s'ouvrent à
+8,02 s ; les voix ressortent à 9,28 s, quand les basses s'effacent, et toutes les machettes se lèvent là (demande du propriétaire :
+« so the voices start when they raise the sword ») ; le soleil perce sur le second cri, vers 12,1 s ; l'étoile vient à 14,33 s avec
+les derniers tambours, qui finissent à 15,17 s. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep hand drums, low wordless male chant, ominous, then sunrise: fast joropo harp, cuatro and maracas burst in over the drums, men shouting, fierce and triumphant, 6/8, acoustic
