@@ -49,16 +49,26 @@ const crate = (d, x, y, w, h, c) => { F(d, x, y - h, w, h, shade(c, -0.45)); F(d
 // scene(st, d, t, co) peint l'image à l'instant t et rend l'horizon, la ligne d'eau et l'astre. co : la couleur de la compagnie.
 export const SCENES = {
   // Équipement à installer.
-  economiseur(st, d, t) { // la poupe vue de l'arrière, en cale : la grande hélice neuve
+  economiseur(st, d, t) { // la poupe en cale : l'un passe la peinture neuve au rouleau, l'autre lustre une pale
     st.env = env({ hour: 21.5 });
     F(d, 0, 0, W, H, '#6d6b66'); for (let i = 0; i < 5; i++) { F(d, 0, i * 11, W, 11, shade('#7d7a72', -0.1 - (4 - i) * 0.05)); F(d, 0, i * 11, W, 1, '#94918a'); }
-    F(d, 0, 54, W, 12, '#7f7c74'); F(d, 0, 54, W, 1, '#a19e94'); for (let i = 0; i < 30; i++) F(d, R(i * 9) * W, 55 + R(i * 4) * 11, 4, 1, R(i) > 0.5 ? '#6a675f' : '#8fa0a6');
-    const B = ramp('#a93427'), G = ramp('#244233');
-    for (let y = 0; y < 50; y++) { const w = y < 12 ? 50 : 50 * Math.max(0, 1 - (y - 12) / 40) ** 1.7 + 4; for (let x = -w; x <= w; x++) { const e = x / w, k = e < -0.75 ? 1 : e < -0.2 ? 3 : e < 0.35 ? 2 : e < 0.75 ? 1 : 0; F(d, 52 + x, y, 1, 1, y === 10 ? '#f2efe6' : (y < 10 ? G : B)[(x * 7 + y * 3) % 9 === 0 && k > 1 ? k - 1 : Math.max(0, k - (bay(Math.round(x) & 3, y) > 0.8 ? 1 : 0))]); } }
-    F(d, 50, 34, 4, 22, B[1]); propeller(d, 52, 33, 23, 5, -1.2); disc(d, 52, 33, 5, 5, BRONZE[2]); disc(d, 51, 32, 3, 3, BRONZE[4]); F(d, 50, 31, 1, 1, '#fff6cf');
-    man(d, 12, 63, '#e07b2c', { hat: '#e9c13c' }); L(d, 16, 54, 27, 46 + Math.sin(turn(t)) * 1.4, '#c9c4b4'); man(d, 88, 64, '#3c6788');
-    weld(st, d, 84, 50, t, { n: 14, dir: -0.2 });
-    st.light(20, 8, 74, [1.7, 1.45, 1], 0); st.light(52, 30, 40, [0.9, 0.7, 0.4], 1); st.light(92, 6, 46, [0.8, 0.7, 0.5], 0);
+    F(d, 0, 57, W, 9, '#7f7c74'); F(d, 0, 57, W, 1, '#a19e94'); for (let i = 0; i < 26; i++) F(d, R(i * 9) * W, 58 + R(i * 4) * 8, 4, 1, R(i) > 0.5 ? '#6a675f' : '#8fa0a6');
+    // La coque : à gauche la peinture neuve, à droite l'ancienne, ternie, avec ses algues et ses coquillages.
+    const NEW = ramp('#cc3f2c'), OLD = ramp('#7c4e40'), cx = 67, up = 0.5 - 0.5 * Math.cos(turn(t)), ry = 25 - up * 15, edge = (y) => 37 + Math.sin(y * 0.9) * 1.6 + R(y * 5) * 2;
+    for (let y = 0; y < 52; y++) { const w = y < 8 ? 74 : 74 * Math.max(0, 1 - (y - 8) / 44) ** 1.25 + 4; for (let X = Math.max(0, Math.ceil(cx - w)); X < Math.min(W, cx + w); X++) { const e = (X - cx) / w, k = e < -0.55 ? 3 : e < 0.1 ? 2 : e < 0.6 ? 1 : 0, fresh = X < edge(y), g = R(X * 7 + y * 57); F(d, X, y, 1, 1, y < 5 ? (y === 4 ? '#f2efe6' : '#244233') : fresh ? NEW[k + (bay(X & 3, y) > 0.8 ? 0 : 1)] : g > 0.985 ? '#b5ad98' : R((X >> 1) * 7 + (y >> 2) * 57) > 0.84 && g > 0.3 ? '#56683f' : OLD[k]); } }
+    for (let y = Math.round(ry); y < 27; y++) F(d, 30, y, 9, 1, NEW[4]); // la bande encore mouillée, sous le rouleau
+    for (const x of [31, 34, 37]) F(d, x, 27, 1, 1 + R(x) * 4, NEW[3]);
+    F(d, cx - 2, 40, 4, 17, OLD[1]); propeller(d, cx, 38, 19, 5, -1.2); disc(d, cx, 38, 4, 4, BRONZE[2]); disc(d, cx - 1, 37, 2, 2, BRONZE[4]);
+    // L'échafaudage du peintre, son seau, son rouleau au bout du manche.
+    F(d, 0, 50, 41, 2, '#b98250'); F(d, 0, 50, 41, 1, '#e0ac74'); F(d, 0, 52, 41, 1, '#573519'); for (const x of [4, 36]) { F(d, x, 53, 2, 11, '#aab5ba'); } L(d, 6, 63, 36, 53, '#8d999f');
+    F(d, 3, 44, 7, 6, '#c9d2d6'); F(d, 3, 44, 7, 2, NEW[3]); F(d, 5, 46, 1, 3, NEW[3]);
+    F(d, 29, ry - 3, 12, 5, '#7d2318'); F(d, 30, ry - 2, 10, 3, '#f2efe6'); F(d, 30, ry, 10, 1, NEW[3]); F(d, 41, ry - 1, 1, 5, '#22282c'); F(d, 33, ry + 4, 9, 1, '#22282c'); L(d, 33, ry + 4, 24, 38 - up * 4, '#f0dfb0'); L(d, 34, ry + 4, 25, 38 - up * 4, '#6b5630');
+    man(d, 16, 50, '#f2efe6', { h: 21, hat: '#e9c13c', legs: '#dcd6c4' }); L(d, 20, 37, 25, 38 - up * 4, '#c99a72'); L(d, 20, 38, 25, 39 - up * 4, '#f2efe6'); F(d, 17, 41, 2, 2, NEW[3]); F(d, 20, 46, 1, 2, NEW[3]); // taché de peinture
+    // Le mécanicien, contre l'hélice : son chiffon va et vient sur la pale, qui brille derrière lui.
+    const rub = Math.sin(turn(t, 2)), hx = 80 + rub * 2.4, hy = 42 + rub * 2;
+    man(d, 88, 63, '#2f6fb0', { h: 21, hat: '#e07b2c', face: -1 }); for (const q of [0, 1, 2]) L(d, 88, 49 + q, hx + 2, hy + q, q ? '#2f6fb0' : '#5a96d0'); F(d, hx - 1, hy - 1, 5, 4, '#ffffff'); F(d, hx - 1, hy + 2, 5, 1, '#b8c2c6');
+    for (const [a, b, q] of [[77, 33, 0], [73, 27, 0.35], [59, 26, 0.6], [80, 36, 0.8]]) { const u = (t / LOOP + q) % 1; if (u < 0.22) { F(d, a - 2, b, 5, 1, '#fff6cf', 1, '#fff0b0'); F(d, a, b - 2, 1, 5, '#fff6cf', 1, '#fff0b0'); } }
+    st.light(8, -8, 80, [1.0, 0.86, 0.66], 1); st.light(34, 14, 22, [0.35, 0.22, 0.16], 1); st.light(30, 30, 50, [0.5, 0.45, 0.38], 1); st.light(64, 34, 44, [0.85, 0.68, 0.4], 1); st.light(100, 34, 50, [0.8, 0.74, 0.62], 1); st.light(20, 42, 26, [0.35, 0.3, 0.25], 1);
     return INSIDE;
   },
   protection(st, d, t) { // de nuit, l'échelle des pirates sous les lances à eau et les barbelés
@@ -151,19 +161,29 @@ export const SCENES = {
     for (const [i, y] of [[0, 34], [1, 40], [2, 46]]) { const x = 78 + ((i * 9 + Math.sin(turn(t) + i) * 3) % 22); F(d, x, y, 5, 2, '#d8a12a'); F(d, x - 2, y - 1, 2, 1, '#d8a12a'); F(d, x - 2, y + 2, 2, 1, '#d8a12a'); F(d, x + 4, y, 1, 1, '#1b2329'); }
     st.light(34, 38, 26, [0.9, 0.55, 0.35], 1); st.light(24, 10, 34, [0.35, 0.22, 0.05], 1); return INSIDE;
   },
-  ia(st, d, t) { // la passerelle de nuit, l'intelligence du bord au-dessus de la table des cartes
-    st.env = env({ hour: 22.6 });
-    F(d, 0, 0, W, H, '#1d262d'); F(d, 0, 5, W, 28, '#0c1730'); for (let i = 0; i < 26; i++) F(d, R(i) * W, 6 + R(i * 3) * 13, 1, 1, '#9fb4d8', 1, R(i * 5) > 0.5 ? '#8ea6d0' : '#46587c'); F(d, 0, 22, W, 11, '#0b2338'); for (let i = 0; i < 12; i++) F(d, 66 + R(i) * 14, 23 + i * 0.8, 3 + R(i * 3) * 5, 1, '#7f9cc0', 1, '#5a7aa4'); disc(d, 74, 11, 3, 3, '#e6ecf4', '#cfdcf0');
-    for (const x of [0, 25, 52, 79, 102]) { F(d, x, 5, 3, 28, '#39464f'); F(d, x, 5, 1, 28, '#5d6d77'); } F(d, 0, 3, W, 3, '#39464f'); F(d, 0, 32, W, 3, '#4a5963'); F(d, 0, 32, W, 1, '#7a8b95');
-    F(d, 0, 35, W, 31, '#2a353c'); for (let x = 4; x < W; x += 24) { F(d, x, 38, 17, 9, '#10181d'); F(d, x + 1, 39, 15, 7, '#0f2a2e', 1, '#0d3a44'); for (let i = 0; i < 5; i++) F(d, x + 2 + i * 3, 45 - R(x + i + Math.floor(t * 4) * 7) * 5, 2, 1, '#5affc8', 1, x % 48 ? '#ffb347' : '#3affc0'); }
-    disc(d, 52, 59, 27, 6, '#11191e'); disc(d, 52, 57, 26, 5, '#33424b'); disc(d, 52, 57, 19, 3, '#0d3a44', '#1595ac'); disc(d, 52, 57, 11, 2, '#5ae8ff', '#5ae8ff');
-    for (let y = 44; y < 56; y++) for (let x = -1; x < 2; x++) if ((x * 9 + y) % 3) F(d, 52 + x * (y - 36) * 0.5, y, 1, 1, '#2ab4d0', 1, '#1a7f98'); // le faisceau
-    // Le cerveau : une sphère de méridiens qui tourne, un noyau clair, des étincelles en orbite.
-    const cy = 27 + Math.sin(turn(t)) * 0.8, r = 15; for (let m = 0; m < 6; m++) { const a0 = (m / 6) * Math.PI + (t / LOOP) * (Math.PI / 6) * 2; for (let b = -1.5; b < 1.5; b += 0.05) { const x = Math.cos(b) * Math.sin(a0) * r, z = Math.cos(b) * Math.cos(a0); F(d, 52 + x, cy + Math.sin(b) * r, 1, 1, '#4adcf6', 1, z > 0 ? '#3ad4f2' : '#14728c'); F(d, 52 - x, cy + Math.sin(b) * r, 1, 1, '#4adcf6', 1, z > 0 ? '#1b93b0' : '#14728c'); } }
-    for (const b of [-0.7, 0, 0.7]) for (let a = 0; a < TAU; a += 0.09) F(d, 52 + Math.cos(b) * Math.cos(a) * r, cy + Math.sin(b) * r + Math.sin(a) * 2, 1, 1, '#4adcf6', 1, Math.sin(a) > 0 ? '#35c8e6' : '#125f76');
-    disc(d, 52, cy, 5, 5, '#8ff2ff', '#7feaff'); disc(d, 52, cy, 3, 3, '#ffffff', '#ffffff'); for (let i = 0; i < 9; i++) { const a = turn(t) + (i / 9) * TAU, k = 18 + (i % 3) * 3; F(d, 52 + Math.cos(a) * k, cy + Math.sin(a * 1) * k * 0.4, 1, 1, '#d8fbff', 1, '#aef4ff'); }
-    const crew = (x, f, c) => { F(d, x, 36, 9, 3, '#f2efe6'); F(d, f > 0 ? x : x - 2, 38, 11, 1, '#141c26'); F(d, x + 1, 39, 7, 5, '#c99a72'); F(d, x - 2, 44, 13, 22, c); F(d, f > 0 ? x + 9 : x - 2, 44, 2, 22, shade(c, 0.35)); F(d, f > 0 ? x + 11 : x - 8, 48, 6, 3, c); }; crew(12, 1, '#2c4470'); crew(84, -1, '#a85a2a');
-    st.light(52, cy, 58, [0.2, 1.05, 1.3], 1); st.light(52, 56, 34, [0.1, 0.6, 0.75], 1); for (const x of [20, 86]) st.light(x, 44, 22, [0.35, 0.75, 0.85], 1); return INSIDE;
+  ia(st, d, t, co) { // comme dans son film (biggear.js) : elle tient la barre, tout sourire, et le vieux capitaine dort dans son fauteuil
+    st.env = env({ hour: 6.7, cover: 0.25, wave: 0.6, glow: 0.8 });
+    const roll = Math.round(Math.sin(turn(t)) * 0.8), C = '#8af6ff', CE = '#5cf0ff';
+    F(d, 36, 32 + roll, 34, 9, '#7a3b2c'); F(d, 36, 32 + roll, 34, 1, '#f2efe6'); F(d, 52, 21 + roll, 2, 12, '#e8e2d2'); F(d, 49, 25 + roll, 8, 1, '#e8e2d2'); // le pont devant, son mât
+    F(d, 0, 0, W, 6, '#4a5a66'); F(d, 0, 5, W, 1, '#8b9aa4'); for (const x of [0, 33, 68, 101]) { F(d, x, 6, 3, 36, '#4a5a66'); F(d, x, 6, 1, 36, '#8b9aa4'); }
+    F(d, 0, 41, W, 25, '#55646e'); F(d, 0, 41, W, 1, '#9fb0ba'); F(d, 0, 50, W, 16, '#3f4b54'); for (let i = 0; i < 6; i++) F(d, 74 + i * 5, 45, 3, 2, '#ffb347', 1, (i + Math.floor(t * 3)) % 3 ? '#ffa030' : '#5a3a10');
+    // L'écran et sa bonne tête : deux grands yeux, un sourire, un clin d'œil par boucle.
+    F(d, 78, 40, 10, 3, '#33404a'); F(d, 64, 11, 38, 29, '#2b363f'); F(d, 65, 12, 36, 27, '#b8c6ce'); F(d, 65, 12, 36, 1, '#eef4f6'); F(d, 67, 14, 32, 23, '#0e3a4c', 1, '#0c3444'); for (let y = 15; y < 37; y += 3) F(d, 67, y, 32, 1, '#134658', 1, '#104050');
+    const wink = t > 1.35 && t < 1.65; for (const x of [73, 87]) { if (wink && x > 80) { F(d, x, 23, 6, 1, C, 1, CE); F(d, x + 1, 22, 4, 1, C, 1, CE); continue; } F(d, x, 18, 6, 8, C, 1, CE); F(d, x + 1, 17, 4, 10, C, 1, CE); F(d, x + 1, 21, 3, 4, '#0c2838', 1, '#0c2838'); F(d, x + 1, 21, 1, 1, '#ffffff', 1, '#ffffff'); }
+    for (let i = -7; i <= 7; i++) F(d, 82.5 + i, 33.6 - (i / 7) ** 2 * 3.4, 1, 2, C, 1, CE); for (const x of [69, 94]) F(d, x, 28, 3, 1, '#e87a98', 1, '#8a3c54'); // le rose aux joues
+    // La barre à roue, menée par son bras articulé.
+    const a0 = Math.sin(turn(t)) * 0.45, wx = 50, wy = 48; for (let i = 0; i < 8; i++) { const a = a0 + i / 8 * TAU; for (let q = 0; q < 14; q += 0.5) F(d, wx + Math.cos(a) * q, wy + Math.sin(a) * q, q > 11 ? 2 : 1, q > 11 ? 2 : 1, i % 2 ? '#a86c3c' : '#d8945a'); } for (let a = 0; a < TAU; a += 0.05) { F(d, wx + Math.cos(a) * 10, wy + Math.sin(a) * 10, 2, 2, Math.sin(a) < 0 ? '#c47c48' : '#7c4a28'); } disc(d, wx, wy, 2, 2, '#f0c860'); F(d, wx - 2, 61, 5, 5, '#5c3422');
+    const ga = a0 - 0.75, gx = wx + Math.cos(ga) * 11, gy = wy + Math.sin(ga) * 11, thick = (x0, y0, x1, y1, w, c, hi) => { for (let q = 0; q < w; q++) L(d, x0, y0 + q, x1, y1 + q, q ? c : hi); };
+    thick(76, 46, 68, 32, 4, '#c4ccd4', '#ffffff'); thick(68, 32, gx + 1, gy - 2, 3, '#a8b4c0', '#f4f8fa'); for (const [x, y] of [[76, 48], [68, 33]]) { disc(d, x, y, 3, 3, '#4c5866'); disc(d, x, y, 1, 1, C, CE); } F(d, gx - 2, gy - 3, 5, 2, '#4c5866'); F(d, gx - 2, gy - 1, 1, 4, '#dce4ea'); F(d, gx + 2, gy - 1, 1, 4, '#dce4ea');
+    // Le vieux capitaine, casquette sur les yeux, sa tasse qui fume.
+    const br = Math.sin(turn(t)) > 0 ? 0 : 1; F(d, 2, 28, 7, 34, '#6e3a26'); F(d, 2, 28, 7, 1, '#b06a48'); F(d, 3, 29, 1, 32, '#8f5236'); F(d, 2, 55, 29, 7, '#6e3a26'); F(d, 2, 55, 29, 1, '#a05c3e'); F(d, 4, 62, 3, 4, '#3a2016'); F(d, 26, 62, 3, 4, '#3a2016');
+    F(d, 9, 40 + br, 14, 16 - br, '#24407a'); F(d, 9, 40 + br, 14, 1, '#5474b4'); F(d, 18, 44, 1, 1, '#f0c860'); F(d, 18, 48, 1, 1, '#f0c860'); F(d, 20, 53, 16, 5, '#1c2c50'); F(d, 20, 53, 16, 1, '#3c5488'); F(d, 33, 55, 4, 9, '#1c2c50'); F(d, 33, 63, 7, 3, '#14161c');
+    F(d, 10, 31 + br, 11, 6, '#d8a47c'); F(d, 20, 33 + br, 2, 2, '#e8b890'); F(d, 10, 36 + br, 11, 6, '#c9ccd0'); F(d, 12, 41 + br, 8, 2, '#a9aeb4'); F(d, 15, 37 + br, 4, 1, '#8a5a44'); F(d, 9, 26 + br, 12, 5, '#f4f0e8'); F(d, 9, 26 + br, 12, 1, '#ffffff'); F(d, 9, 30 + br, 15, 2, '#16203a'); F(d, 14, 28 + br, 3, 2, '#f0c860');
+    F(d, 14, 46 + br, 12, 4, '#2f5094'); F(d, 14, 46 + br, 12, 1, '#6484c4'); F(d, 25, 45 + br, 3, 4, '#d8a47c'); F(d, 27, 42 + br, 6, 6, '#f4f0e8'); F(d, 27, 44 + br, 6, 2, co); F(d, 33, 43 + br, 1, 3, '#d8d2c4');
+    for (let i = 0; i < 9; i++) { const u = (t / LOOP + i / 9) % 1; if (bay(i, Math.floor(u * 8)) > u - 0.15) F(d, 29.5 + Math.sin(u * 7) * 1.6, 40 - u * 12, 1, 2, '#ffffff', 0.8); }
+    for (let i = 0; i < 2; i++) { const u = (t / LOOP + i / 2) % 1, x = Math.round(20 + u * 7), y = Math.round(23 - u * 14), n = u < 0.5 ? 3 : 4; if (u < 0.92) { F(d, x, y, n, 1, '#ffffff', 1, '#c8d8e8'); F(d, x, y + n, n, 1, '#ffffff', 1, '#c8d8e8'); for (let q = 1; q < n; q++) F(d, x + n - 1 - q, y + q, 1, 1, '#ffffff', 1, '#c8d8e8'); } }
+    st.light(50, 24, 74, [0.62, 0.5, 0.4], 1); st.light(82, 26, 34, [0.12, 0.42, 0.5], 1); st.light(18, 40, 30, [0.42, 0.34, 0.26], 1); st.light(52, 52, 34, [0.4, 0.33, 0.26], 1);
+    return { HZ: 29, WL: 30, sun: [44, 25, 5], moon: [0, 0, 0] };
   },
   nanos(st, d, t) { // tout près de la coque : l'essaim recoud la fissure
     st.env = env({ hour: 22.2 });

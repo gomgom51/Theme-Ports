@@ -177,7 +177,7 @@ The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam fo
 cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
 or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
 2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
-redrawn on every tick), the build options on the right, one card each to tick, three to a row (rows in the owner's pick; the cards came with the painted scenes of 2026-12-23, `optionRows` in `ui/tech.js`: its
+redrawn on every tick), the build options on the right, one card each to tick, three to a row (owner's pick 2026-12-23, « Cards with large pictures », over the rows of 2026-12-09 with small ones; `optionRows` in `ui/tech.js`: its
 painted scene `yardPic`, see « Painted scenes » below, name, effect, what it adds to this ship's price and delay, a round ✔ on the picture when on; an option the model can't take yet is greyed with the
 reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
 characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
@@ -793,7 +793,10 @@ above say how the code does it). Keep them up to date with the code like the res
   slow on purpose (« apply the mist slowly and uncover it at a slower pace »).
 - Chantier picture and transition (owner's ask 2026-12-23, « Now that we improved the image of the ships, we also need to work on
   the picture and the transition for the ships image in Chantier »): picked « Into the dry dock », told that it replaces the bow
-  view and the mist on that tab. Same day, « let's rework the images of the ships options »: picked « Small painted scenes ».
+  view and the mist on that tab. Same day, « let's rework the images of the ships options »: picked « Small painted scenes »,
+  then « Cards with large pictures » in the order window. After seeing them: whoever is at work in a scene must be seen doing it,
+  close to the part (« we cannot see the guy actually painting. and the other one is quite far from the propeller »), and the
+  onboard AI looks like its film (`ui/biggear.js`: the smiling screen, its arm on the wheel, the old captain asleep), « less skynetty ».
 - Defects logbook (owner's picks 2026-12-19, « Carnet d'avaries » doc): stacked issues per part rather than % bars
   (« a list of different issues that stack up on each category »); each defect has its own effect and, where it fits,
   its own incident; the condition stays one number (100 − 3 per minor, 6 per serious, a minor turns serious after 6
