@@ -39,8 +39,10 @@ stolen ship at anchor under a black flag. Two musicians on the left (a fiddler
 with a parrot on his shoulder, an accordion player) and, since 2026-12-23, four pirates on the right (`ui/pirateshades.js`)
 who bring to mind the pirates everybody knows without copying one (owner: « look like famous pirates without taking any legal
 risks »): a barefoot youth tosses a straw hat and spins it on his finger; a captain with a hook, a plumed hat, long black curls and
-two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a spotted headscarf, beaded braids, gold drop
-earrings and a sabre; a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
+two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a battered cocked hat over his headscarf, long
+hair, a sabre, limp wrists and a bottle, who loses his balance every six seconds and catches himself (owner, 2026-12-23: « a bit
+sparrowy safely »: the gait and the hands do it; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
+bird tattoo); a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
 things every pirate story shares, never a known costume, scar, emblem or weapon.
 Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and an open chest,
 or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can

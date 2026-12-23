@@ -85,23 +85,38 @@ export function hookCaptain(g, x, y, t) {
   L(Array.from({ length: n }, (_, i) => [...q(i / n), 1 - i * 0.02])); L([[9, -157, 1.8]], GOLD);
 }
 
-// ---------- 3. Le forban au foulard : tresses à perles, pendants d'or, sabre au côté ; il tangue, la bouteille aussi ----------
+// ---------- 3. Le forban qui tangue : tricorne de travers sur son foulard, longues mèches, veste fendue, poignets mous, bouteille ----------
+// Plus proche du forban de cinéma, à la demande du propriétaire (2026-12-23 : « a bit sparrowy safely ») : par la démarche et les mains
+// surtout. Ne pas ajouter ce qui n'appartient qu'à lui : bandana rouge, perles et breloques dans les cheveux, barbiche à deux tresses, boussole, hirondelle, nom.
 export function scarfRover(g, x, y, t) {
-  const s = 1.12, roll = Math.sin(t * 1.5 + 2.4), sway = roll * 8, at = stand(x, y, s, sway, 140), L = (p, c) => limb(g, at, s, p, c), S = (p, c) => shape(g, at, p, c), swing = Math.cos(t * 1.5 + 2.1);
-  L([[-5, -70, 7], [-13, -46, 5.6]]); L([[6, -70, 7], [13, -46, 5.6]]); for (const [a, b, d] of [[-13, -14, -1], [13, 17, 1]]) { S([[a - 9.5, -43], [a, -41], [a + 9.5, -43], [a + 8, -34], [a + 5.5, -29], [b + 4, -10], [b + 5, 0, 1], [b - 5, 0, 1], [b - 4, -10], [a - 5.5, -29], [a - 8, -34]]); L([[b, -2.5, 2.6], [b + d * 9, -2, 2.1]]); L([[a - 8, -41, 0.7], [a, -39, 0.7], [a + 8, -41, 0.7]], SEAM); } // bottes à revers
-  // le sabre, sous la ceinture, qui bat la cuisse
-  L(Array.from({ length: 11 }, (_, i) => [-11 - i * 3.1 - swing * i * 0.35, -78 + i * 3.7 - i * i * 0.15, 2.2 - i * 0.08])); L([[-8, -81, 1.6], [-2, -88, 1.6]]); L([[-12, -86, 1.2], [-5, -78, 1.2], [0, -82, 1.2], [-1, -89, 1.2]], SEAM);
-  S([[-11, -67], [-12, -80], [-15, -96], [-18, -110], [-9, -117], [9, -117], [18, -110], [15, -96], [12, -80], [11, -67]], CLOTH); S([[-13, -83, 1], [0, -80], [13, -83, 1], [13, -72, 1], [0, -70], [-13, -72, 1]], FOLD); L([[-12, -78, 0.6], [0, -75, 0.6], [12, -78, 0.6]], SEAM); // chemise ample, écharpe de taille
-  for (const [i, dx] of [[0, 0.8], [1, 2]]) L(wave(11, -75, dx, 3.4, 9, 2.4, 1.6, t, i * 2, 3), i ? CLOTH : FOLD);
-  // la main qui pend, l'autre qui promène la bouteille
-  L([[-16, -109, 4.6], [-29, -100, 6.2], [-39, -108, 4.4]], CLOTH); L([[-39, -108, 2.8], [-43, -114, 2.2]]); for (let i = 0; i < 4; i++) L([[-43, -115, 1.7], [-48 - i, -112 + i * 2 + swing, 0.9]]);
-  const by = -121 + roll * 4, bx = 42; L([[16, -109, 4.6], [31, -101, 6.2], [bx - 3, by + 11, 4.2]], CLOTH); L([[bx - 3, by + 10, 2.6], [bx, by + 2, 2.8]]); const tip = 0.12 + roll * 0.5, C = Math.cos(tip), Z = Math.sin(tip), bo = (a, b) => at(bx + a * C - b * Z, by + a * Z + b * C); shape(g, bo, [[-5, 5, 1], [-5, -10], [-2, -15], [-2, -23, 1], [2, -23, 1], [2, -15], [5, -10], [5, 5, 1]]); limb(g, bo, s, [[3, -9, 0.6], [3, 2, 0.6]], EMBER); if (roll > 0.75) for (let i = 0; i < 4; i++) { const u = (t * 2 + i / 4) % 1, [px, py] = bo(0, -25); box(g, px + 2 + u * 8, py + u * u * 34, 2, 2, '#f6aa4c'); }
-  L([[0, -113, 3.6], [0, -124, 3.6]]); L([[0, -130, 8]]); L([[0, -134, 8.2]]);
-  // les tresses, en retard sur le corps, et leurs perles
-  for (let i = 0; i < 9; i++) { const k = i - 4, n = 8 + (i * 5) % 4, p = Array.from({ length: n + 1 }, (_, j) => [k * 1.9 + k * j * 0.24 - swing * j * j * 0.09, -130 + j * 3.4, 1.55 - j * 0.05]); L(p); const [mx, my] = at(p[n][0], p[n][1]); if (i % 2 === 0) box(g, mx - 1, my, 3, 3, i % 4 ? '#e0783c' : GOLD); }
-  S([[-9, -128], [-10, -137], [-6, -144], [0, -146], [6, -144], [10, -137], [9, -128], [0, -125]], CLOTH); L([[-9, -131, 0.9], [0, -127.5, 0.9], [9, -131, 0.9]], SEAM); for (const [a, b] of [[-5, -138], [0, -141], [5, -137], [-2, -134], [3, -132]]) box(g, ...at(a, b), 2, 2, SEAM); // le foulard à pois
-  L([[6, -129, 2.8]], CLOTH); L(wave(8, -131, 2.6, -0.7, 9, 2.6, 1.3, t, 0, 4), CLOTH); L(wave(8, -128, 2.4, 0.9, 7, 2.2, 1.1, t, 1.6, 3), CLOTH); // son nœud, ses deux pans
-  for (const d of [-1, 1]) { const o = -swing * 1.2, a = d * 10; L([[a, -128, 1.4], [a + o * 0.5, -123, 2.4], [a + o, -118.5, 2.9]]); glow(g, at, a - 0.5, -127, 1, 4, GOLD); glow(g, at, a - 1 + o * 0.5, -123.5, 2, 2, GOLD); glow(g, at, a - 1.6 + o, -120.5, 4, 5, GOLD); glow(g, at, a - 0.8 + o, -121.5, 2, 1, GOLD); if (Math.floor(t * 2 + d) % 3 === 0) glow(g, at, a - 0.8 + o, -119.5, 2, 2, '#ffffff'); } // pendants d'or
+  const s = 1.12, roll = Math.sin(t * 1.5 + 2.4), swing = Math.cos(t * 1.5 + 2.1), c = (t + 2.2) % 6.2, trip = c < 1.7 ? Math.sin(c / 1.7 * Math.PI) ** 2 : 0; // toutes les six secondes, il perd l'équilibre et se rattrape
+  const flap = trip * Math.sin(t * 15), sway = roll * 5 - 7 - trip * 15, hip = 6 + trip * 5 - roll * 1.5, base = stand(x, y, s, sway, 140), at = (a, b) => base(a + hip * Math.sin(Math.min(1, Math.max(0, -b / 128)) * Math.PI), b), L = (p, k) => limb(g, at, s, p, k), S = (p, k) => shape(g, at, p, k);
+  // une jambe porte tout, l'autre traîne, genou ouvert ; elle se lève quand il trébuche ; bottes à revers
+  const lift = trip * 13, out = trip * 9;
+  L([[-5, -68, 7], [-9, -34, 5.4]]); S([[-19, -34], [-9, -32], [1, -34], [-1, -26], [-4, -21], [-5, -8], [-4, 0, 1], [-14, 0, 1], [-13, -8], [-14, -21], [-17, -26]]); L([[-9, -2.5, 2.6], [-20, -2, 2.1]]); L([[-17.5, -32, 0.7], [-9, -30, 0.7], [-0.5, -32, 0.7]], SEAM);
+  const kx = 21 + out * 0.6, ky = -37 - lift * 0.7, fx = 16 + out, fy = -1 - lift; L([[6, -68, 7], [kx, ky - 3, 5.6]]); S([[kx - 10, ky - 1], [kx, ky + 3], [kx + 10, ky + 2], [kx + 7, ky + 10], [kx + 4, ky + 15], [fx + 5, fy - 9], [fx + 5, fy, 1], [fx - 5, fy, 1], [fx - 4, fy - 9], [kx - 6, ky + 14], [kx - 9, ky + 8]]); L([[fx, fy - 2, 2.6], [fx + 11, fy - 2.4 - lift * 0.35, 2]]); L([[kx - 8.5, ky + 1.5, 0.7], [kx, ky + 5, 0.7], [kx + 8.5, ky + 4, 0.7]], SEAM);
+  // le sabre qui bat la cuisse
+  L(Array.from({ length: 11 }, (_, i) => [-13 - i * 3 - swing * i * 0.35 - trip * i * 0.8, -76 + i * 3.7 - i * i * 0.15, 2.2 - i * 0.08])); L([[-12, -84, 1.2], [-5, -76, 1.2], [0, -80, 1.2], [-1, -87, 1.2]], SEAM);
+  // la veste : taille prise, deux pans fendus qui balancent en retard
+  const h = -swing * 4 + trip * 9;
+  S([[-9, -117], [-17, -111], [-15, -96], [-11, -82], [-15, -68], [-20 + h * 0.6, -56], [-26 + h, -43, 1], [-15 + h, -41], [-4 + h * 0.8, -45, 1], [0, -66, 1], [5 + h * 0.8, -44, 1], [16 + h, -39], [29 + h, -43, 1], [22 + h * 0.6, -56], [15, -68], [11, -82], [15, -96], [17, -111], [9, -117]], CLOTH);
+  for (const d of [-1, 1]) L([[d * 6, -72, 0.7], [d * 10 + h * 0.4, -58, 0.7], [d * 15 + h * 0.9, -44, 0.7]]); L([[-25 + h, -45, 0.6], [-15 + h, -43, 0.6], [-5 + h * 0.8, -47, 0.6]], SEAM); L([[28 + h, -45, 0.6], [16 + h, -41, 0.6], [6 + h * 0.8, -46, 0.6]], SEAM);
+  S([[-12, -84, 1], [0, -81], [12, -84, 1], [13, -74, 1], [0, -71], [-13, -74, 1]], FOLD); L([[-12, -79, 0.6], [0, -76, 0.6], [12, -79, 0.6]], SEAM); for (const [i, dx] of [[0, 0.7], [1, 1.9]]) L(wave(11, -76, dx, 3.2, 8, 2.4, 1.5, t, i * 2, 3), i ? SHADOW : FOLD); // l'écharpe de taille
+  // coudes au corps, avant-bras levés, poignets mous : une main pend du bout des doigts, l'autre oublie la bouteille
+  const lw = -124 + roll * 2 - trip * 6 + flap * 3, lx = -29 - trip * 6; L([[-15, -109, 4.6], [-29, -96, 5.8], [lx + 3, lw + 7, 4.8]], CLOTH); L([[lx + 5, lw + 7, 1.2], [lx - 4, lw + 8, 1.2]], FOLD); L([[lx + 2, lw + 4, 2.6], [lx, lw - 2, 2.3], [lx - 4, lw - 3, 2.6]]);
+  for (let i = 0; i < 4; i++) { const w = Math.sin(t * 3.1 + i * 0.8) * 1.6 + flap * 2; L([[lx - 4 - i * 0.4, lw - 3 + i * 0.5, 1.5], [lx - 10 + i * 1.7, lw - 2.5 + i * 1.5 + w * 0.5, 1.2], [lx - 13.5 + i * 2.9, lw + 2 + i * 1.7 + w, 0.8]]); }
+  const by = -116 - roll * 3 - trip * 8 - flap * 2, bx = 38 + trip * 3; L([[15, -109, 4.6], [27, -95, 5.8], [bx - 4, by + 9, 4.8]], CLOTH); L([[bx - 7, by + 8, 1.4], [bx, by + 11, 1.4]], FOLD); L([[bx - 3, by + 7, 2.6], [bx, by, 2.8]]);
+  const tip = 0.28 + roll * 0.3 + trip * 0.75, C = Math.cos(tip), Z = Math.sin(tip), bo = (a, b) => at(bx + a * C - b * Z, by + a * Z + b * C); shape(g, bo, [[-5, 9, 1], [-5, -5], [-2, -10], [-2, -18, 1], [2, -18, 1], [2, -10], [5, -5], [5, 9, 1]]); limb(g, bo, s, [[3, -4, 0.6], [3, 6, 0.6]], EMBER); L([[bx + 2, by + 1, 1.2], [bx + 9, by - 3, 0.8]]);
+  if (trip > 0.35) for (let i = 0; i < 6; i++) { const u = (t * 1.7 + i / 6) % 1, [px, py] = bo(0, -20); box(g, px + 2 + u * 12 + (i % 3) * 2, py + u * u * 44, 2, 2, '#f6aa4c'); }
+  // la tête penche à l'inverse du corps ; les mèches en retard, de longueurs inégales
+  const nod = -roll * 0.1 + 0.13 + trip * 0.2, hd = (a, b) => at(a - (b + 122) * nod, b + a * nod), H = (p, k) => limb(g, hd, s, p, k), K = (p, k) => shape(g, hd, p, k);
+  L([[0, -113, 3.6], [0, -122, 3.6]]); H([[0, -129, 8]]); H([[0, -133, 8]]);
+  for (let i = 0; i < 11; i++) { const k = i - 5, n = 8 + (i * 7) % 5, p = Array.from({ length: n + 1 }, (_, j) => [k * 1.7 + k * j * 0.3 + Math.sin(i * 2.3 + j * 0.9) * 0.8 + (trip * 0.13 - swing * 0.07) * j * j, -130 + j * 3.3 - Math.abs(k) * j * 0.12, 1.9 - j * 0.09]); H(p); }
+  K([[-9.5, -128], [-10, -139], [10, -139], [9.5, -128], [0, -125]], CLOTH); for (const d of [0, 3.4, 6.8]) H([[-9.5, -136.5 + d, 0.6], [-1, -133.5 + d * 0.75, 0.6], [7, -130.5 + d * 0.3, 0.6]], d ? FOLD : SEAM); // le foulard sous le chapeau, ses plis tirés vers le nœud
+  H([[7, -129, 2.6]], CLOTH); H(wave(9, -130, 2.4, -0.4, 8, 2.4, 1.2, t, 0, 4), CLOTH); H(wave(9, -127, 2.1, 1.1, 6, 2, 1.1, t, 1.6, 3), CLOTH);
+  // le tricorne de cuir fatigué, vu de dos : deux cornes basses, le bord relevé, la calotte derrière
+  K([[-9, -142], [-9, -152], [-4, -156.5], [4, -156.5], [9, -152], [9, -142]]); K([[-25, -134.5, 1], [-19, -143], [-11, -149], [-3, -147.5], [5, -149], [13, -149.5], [20, -143.5], [25, -136, 1], [13, -137.5], [0, -136], [-13, -136.5]]); H([[-22, -138, 0.7], [-11, -147, 0.7], [-3, -145.5, 0.7], [12, -147.5, 0.7], [22, -138.5, 0.7]], SEAM); H([[-10, -139.5, 0.6], [0, -138.5, 0.6], [11, -140, 0.6]], FOLD);
+  for (const d of [-1, 1]) { const o = -swing * 1.2 + trip * 3, a = d * 10; glow(g, hd, a - 0.5, -127, 1, 3, GOLD); glow(g, hd, a - 1.4 + o, -123.5, 3, 4, GOLD); if (Math.floor(t * 2 + d) % 3 === 0) glow(g, hd, a - 0.8 + o, -122.5, 2, 2, '#ffffff'); } // pendants d'or
 }
 
 // ---------- 4. Le grand capitaine : jambes interminables, taille fine, cape au vent, col relevé, cheveux longs ; il lève sa coupe ----------

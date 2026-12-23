@@ -82,7 +82,7 @@ function figures(g, t, y0) {
   layer ||= sheet(FW, FH, () => {}); edge ||= sheet(FW, FH, () => {});
   const l = layer.getContext('2d'); l.clearRect(0, 0, FW, FH);
   const [m] = onto(1, (q) => { q.clearRect(0, 0, FW, FH); fiddler(q, 166, y0 + 1, t); squeezeMan(q, 212, y0 + 3, t); }); l.imageSmoothingEnabled = false; l.drawImage(m, SUN * (1 - K), y0 * (1 - K), FW * K, FH * K); // les musiciens
-  strawHat(l, 240, y0 + 1, t); hookCaptain(l, 316, y0, t); scarfRover(l, 401, y0 + 1, t); tallCaptain(l, 482, y0 + 4, t);
+  strawHat(l, 240, y0 + 1, t); hookCaptain(l, 316, y0, t); scarfRover(l, 406, y0 + 1, t); tallCaptain(l, 482, y0 + 4, t);
   const e = edge.getContext('2d'); e.globalCompositeOperation = 'copy'; e.drawImage(layer, 0, 0); e.globalCompositeOperation = 'source-in';
   e.drawImage(keep('pir-rim', () => sheet(FW, FH, (q) => {
     const sun = q.createRadialGradient(SUN, 180, 30, SUN, 180, 260); sun.addColorStop(0, '#fff0b0'); sun.addColorStop(0.45, '#ffb050'); sun.addColorStop(1, '#c8585c'); q.fillStyle = sun; q.fillRect(0, 0, FW, FH);
