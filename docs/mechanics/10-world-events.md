@@ -356,7 +356,11 @@ delegates find something to do (`WAIT`: one checks his watch, one builds a house
 falls asleep, a yawn goes round, a beard grows). They vote (`vote`: the cards' colour): two knocks of the gavel, the cards rise in a
 wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the captain turns round. Another company's measure (view
 `table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
-captain's hands while its banner unrolls. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
+captain's hands while its banner unrolls. Its room (`ui/councilwalls.js`; owner, 2026-12-23: « multiple world maps about different
+subjects, or portraits of important people that were key to make the sea safe »): on the left wall three maps (winds and cyclones, the
+polar ice, the lighthouses at night), on the right four portraits: Samuel Plimsoll (the load line), Grace Darling (the rescue of 1838),
+John Harrison (the marine watch), Augustin Fresnel (the lighthouse lens). Walls, floor and frames share one vanishing point (300, 130):
+hang a new picture with `hang`, never flat. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
 and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
 | Measure | Effect | Where |
