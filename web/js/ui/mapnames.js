@@ -7,7 +7,8 @@ import { COUNTRIES } from '../data/countries.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { mapSize } from './mapships.js';
 import { watersAt } from './waters.js';
-import { piracyNow, zonesNow } from '../sim/piracy.js';
+import { inPoly } from '../sim/util.js';
+import { activeZones, fadeReach, flagBoxes, inDarkWater } from './mapzones.js';
 
 // Noms des océans et des mers, en italique comme sur une carte marine : nom, longitude, latitude, zoom à partir duquel il
 // s'affiche.
@@ -43,8 +44,9 @@ function settle(kept, key, fits, reach, u, scale) {
 }
 
 // Les noms des mers sur le fond g, à l'encre donnée, là où ni un nom de port ou un pavillon (boxes) ni la terre ne les
-// touche. Rend toutes les places prises, les leurs comprises.
+// touche, ni l'eau noire des pirates (elle porte son propre nom). Rend toutes les places prises, les leurs comprises.
 export function drawSeaNames(map, g, ink, boxes) {
+  const zones = map.state && !map.bare ? activeZones(map.state) : [], m = fadeReach(map);
   const { scale } = map.view, u = mapSize().ui, taken = [...boxes], kept = (map.seaSpots ||= new Map());
   g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
   map.eachCopy(() => {
@@ -60,6 +62,7 @@ export function drawSeaNames(map, g, ink, boxes) {
         const b = { x1: x0 + dx - w, x2: x0 + dx + w, y1: y0 + dy - h, y2: y0 + dy + h };
         if (clash(b, taken)) return null;
         for (let k = 0; k <= 8; k++) for (const y of [b.y1, y0 + dy, b.y2]) if (!map.atSea(b.x1 + ((b.x2 - b.x1) * k) / 8, y)) return null;
+        for (let k = 0; k <= 8; k++) for (const y of [b.y1 - m, y0 + dy, b.y2 + m]) if (inDarkWater(zones, ...map.toWorld(b.x1 - m + ((b.x2 - b.x1 + 2 * m) * k) / 8, y))) return null;
         return b;
       };
       const spot = settle(kept, i, fits, (ocean ? REACH.ocean : REACH.sea) * u, u, scale);
@@ -110,46 +113,38 @@ export function drawCountryNames(map, g, [ink, halo], font, boxes) {
   g.textAlign = 'left';
 }
 
-// Un pavillon par zone de piraterie active : dans la zone, en mer, aussi loin que possible des noms des ports (boxes).
-// Renvoie la place de chacun.
-export function placeZoneFlags(map, boxes, size) {
-  const spots = (map.zoneSpots ||= new Map()), pir = map.state ? piracyNow(map.state) : null, R = 17 * size, out = [];
-  const room = (lon, lat) => {
-    const [x, y] = map.toScreen(lon, lat);
-    let d = 3 * R;
-    for (const o of boxes) {
-      const dx = Math.max(o.x1 - x - R, x - R - o.x2), dy = Math.max(o.y1 - y - R, y - R - o.y2);
-      d = Math.min(d, dx < 0 && dy < 0 ? Math.max(dx, dy) : Math.hypot(Math.max(dx, 0), Math.max(dy, 0))); // négatif : ce qui déborde sur le nom
-    }
-    return d;
-  };
-  for (const z of zonesNow(pir)) {
-    const take = (lon, lat) => { const [x, y] = map.toScreen(lon, lat); out.push({ x1: x - R, x2: x + R, y1: y - R, y2: y + R }); };
+// Un pavillon par zone de piraterie active, planté dans la zone, en mer, là où ni lui ni le nom de la zone ne touchent un
+// nom de port (boxes), ou le moins possible. Renvoie les places prises. sans : la police des noms.
+export function placeZoneFlags(map, boxes, sans) {
+  const spots = (map.zoneSpots ||= new Map()), out = [], far = 36 * mapSize().ui;
+  for (const z of map.state ? activeZones(map.state) : []) {
+    const own = flagBoxes(map, z, sans), at = (lon, lat) => { const [x, y] = map.toScreen(lon, lat); return own.map(([x1, y1, x2, y2]) => ({ x1: x + x1, y1: y + y1, x2: x + x2, y2: y + y2 })); };
+    const room = (lon, lat) => {
+      let d = far;
+      for (const b of at(lon, lat)) for (const o of boxes) {
+        const dx = Math.max(o.x1 - b.x2, b.x1 - o.x2), dy = Math.max(o.y1 - b.y2, b.y1 - o.y2);
+        d = Math.min(d, dx < 0 && dy < 0 ? Math.max(dx, dy) : Math.hypot(Math.max(dx, 0), Math.max(dy, 0))); // négatif : ce qui déborde sur le nom
+      }
+      return d;
+    };
     const old = spots.get(z.id);
-    if (old && old.scale === map.view.scale && old.room <= room(old.lon, old.lat) + 1) { take(old.lon, old.lat); continue; }
+    if (old && old.scale === map.view.scale && old.room <= room(old.lon, old.lat) + 1) { out.push(...at(old.lon, old.lat)); continue; }
     const [x, y] = map.toScreen(z.lon, z.lat);
     if (x < -300 || x > map.w + 300 || y < -300 || y > map.h + 300) { spots.delete(z.id); continue; }
     const lons = z.poly.map((p) => p[0]), lats = z.poly.map((p) => p[1]);
     const lon0 = Math.min(...lons), lat0 = Math.min(...lats), dLon = Math.max(...lons) - lon0, dLat = Math.max(...lats) - lat0;
+    const [l, t, r, b] = own[0].map((v) => v / map.view.scale / 2), lonAt = z.lon - l - r, latAt = z.lat + t + b; // le milieu du pavillon, pas son pied, au point prévu
     let best = [z.lon, z.lat], score = -Infinity;
-    for (let a = 0; a <= 16; a++) for (let b = 0; b <= 16; b++) {
-      const lon = lon0 + (dLon * a) / 16, lat = lat0 + (dLat * b) / 16;
-      if (!inside(z.poly, lon, lat) || !map.atSea(...map.toScreen(lon, lat))) continue;
-      const s = room(lon, lat) - Math.hypot(lon - z.lon, lat - z.lat) * 0.8;
+    for (let i = 0; i <= 16; i++) for (let j = 0; j <= 16; j++) {
+      const lon = lon0 + (dLon * i) / 16, lat = lat0 + (dLat * j) / 16;
+      if (!inPoly(lon, lat, z.poly) || !map.atSea(...map.toScreen(lon, lat))) continue;
+      const s = room(lon, lat) - Math.hypot(lon - lonAt, lat - latAt) * 0.8;
       if (s > score) { score = s; best = [lon, lat]; }
     }
     spots.set(z.id, { lon: best[0], lat: best[1], scale: map.view.scale, room: Math.min(0, room(...best)) });
-    take(...best);
+    out.push(...at(...best));
   }
   return out;
-}
-function inside(poly, x, y) {
-  let r = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
-  }
-  return r;
 }
 
 // Où poser l'étiquette d'une tempête (demi-largeur w, demi-hauteur h) : la première des places proposées qu'aucun nom ne prend.

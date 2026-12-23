@@ -83,15 +83,15 @@ export function iceSheet(ice, shore) {
   return { cells, row0: r0, rows: r1 - r0 + 1, edge };
 }
 
-// Bruit lissé qui se répète sur un motif de côté N : des grilles de valeurs (n × n, période N), interpolées en
-// douceur et additionnées (octaves [n, poids]).
-function tiledNoise(rng, N, octaves) {
-  const oct = octaves.map(([n, w]) => [n, Float32Array.from({ length: n * n }, () => rng.next()), w]);
+// Bruit lissé qui se répète sur un motif de côté N : des grilles de valeurs (n × m, période N), interpolées en
+// douceur et additionnées (octaves [n, poids, m] ; m = n par défaut).
+export function tiledNoise(rng, N, octaves) {
+  const oct = octaves.map(([n, w, m = n]) => [n, Float32Array.from({ length: n * m }, () => rng.next()), w, m]);
   return (x, y) => {
     let v = 0;
-    for (const [n, g, w] of oct) {
-      const fx = (x / N) * n, fy = (y / N) * n, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
-      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), at = (a, b) => g[(((b % n) + n) % n) * n + ((a % n) + n) % n];
+    for (const [n, g, w, m] of oct) {
+      const fx = (x / N) * n, fy = (y / N) * m, i = Math.floor(fx), j = Math.floor(fy), tx = fx - i, ty = fy - j;
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), at = (a, b) => g[(((b % m) + m) % m) * n + ((a % n) + n) % n];
       v += w * ((at(i, j) * (1 - sx) + at(i + 1, j) * sx) * (1 - sy) + (at(i, j + 1) * (1 - sx) + at(i + 1, j + 1) * sx) * sy);
     }
     return v;

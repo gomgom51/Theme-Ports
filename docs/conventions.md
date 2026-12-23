@@ -133,6 +133,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   destination; what is added shows only when asked for (a ship's contracts, while its Contrats tab is open). A ground style never
   carries a rule: zones, ice, embargo rings and port statuses are drawn over it and must read on each of the seven grounds
   (Classique, Carte marine, Pixel, Pixel fin, Papier découpé, Politique, dark), with the seasons on and off.
+- Pirate zones (owner's picks 2026-12-23, `ui/mapzones.js`): dark water and a black cloth flag, never a tint with an outline; the
+  limit is a fade, and the colour must start before the real limit, never after it (rule 1). Red over the sea belongs to the
+  pirates. Anything new drawn on the map at sea is looked at once on dark water too (by day it takes `nightInk` there).
 - Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
   version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
   pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
