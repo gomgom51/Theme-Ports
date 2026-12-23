@@ -528,11 +528,11 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   It never pauses the game and waits behind windows and scenes (`blocked`). Owner's pick 2026-12-12 (« pop up on the
   left side, and talk over the opportunities. Not behind the ships »): it pops in on the left, over the opportunities
   column (left edge on the column's, top just under the « Opportunités (n) » button so the count stays readable, never
-  down onto the ranking), slides in from the left (`.pop`) with the character's call sign
-  (`play('advisor', initial)` → `callSign` in `ui/sounds.js`: their initial in fast Morse, higher than the words, with a light echo;
-  it replaced a strike of the ship's bell, owner 2026-12-24: « i don't need the bell, let's pick another sound for when a character
-  starts speaking »; the cards of [18](18-first-game.md) have it too), not when a line follows the previous one within 1.5 s
-  (`POP_QUIET_MS`); full size (portrait 264) up to
+  down onto the ranking), slides in from the left (`.pop`) with two round notes going up
+  (`play('advisor')` → `greeting` in `ui/sounds.js`; owner 2026-12-24: « i don't need the bell, let's pick another sound for when a
+  character starts speaking », then of three « 1 is good, but you need to leave a bit more spaces between the 2 sounds »), then a
+  pause before the first word (`GREET_FRAMES`, 0.9 s in all); the cards of [18](18-first-game.md) have it too. No notes and no pause
+  when a line follows the previous one within 1.5 s (`POP_QUIET_MS`); full size (portrait 264) up to
   the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
   slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
 - **The telegraph** (owner's ask 2026-12-24: « the words write themselves, and we need a sound for this […] something video gamey

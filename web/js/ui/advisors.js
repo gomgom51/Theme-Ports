@@ -1,7 +1,7 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : portraits parlants, à la manière des instructeurs des vieux jeux
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
 // la carte du conseiller ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
-// propriétaire, 2026-12-12 : « pas derrière les navires »), avec son indicatif, sans arrêter le temps, sans couvrir
+// propriétaire, 2026-12-12 : « pas derrière les navires »), avec deux notes qui montent, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
@@ -133,10 +133,11 @@ function gesture(id, i, prog) {
 }
 // La parole image par image (FRAME_MS chacune) : combien de lettres sont écrites, dans quel état est le portrait. Le courtier
 // parle de la même façon (ui/broker.js).
-export function timeline(id, text) {
+// lead : les images avant le premier mot.
+export function timeline(id, text, lead = 4) {
   const T = MOUTHS[id] || TALK, out = [];
   let n = 0, hold = 0, k = 0, shut = T.close;
-  for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
+  for (let i = 0; i < lead; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
     if (hold > 0) { hold--; out.push({ chars: n, mouth: shut }); continue; }
     const from = n;
@@ -192,7 +193,9 @@ export function showMe(app, go) {
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
-const POP_QUIET_MS = 1500;
+const POP_QUIET_MS = 1500, GREET_FRAMES = 11; // les deux notes, puis un temps, avant le premier mot (images)
+const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
+const leadIn = () => (greets() ? GREET_FRAMES : 4);
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
 const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
@@ -238,7 +241,7 @@ function start(app, line) {
   if (line.leader) return startLeader(app, line);
   const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
-  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
+  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.remove('leader');
   box.querySelector('.adv-show').hidden = !cur.go;
@@ -253,10 +256,10 @@ function start(app, line) {
   place(app);
   pop(app);
 }
-// Il surgit de la gauche, avec son indicatif (pas quand une parole enchaîne sur la précédente).
+// Il surgit de la gauche, avec ses deux notes (pas quand une parole enchaîne sur la précédente).
 function pop(app) {
-  if (performance.now() - hiddenAt > POP_QUIET_MS) {
-    app.audio.play('advisor', (cur.leader || cur.id)[0]);
+  if (greets()) {
+    app.audio.play('advisor');
     box.classList.remove('pop');
     if (animationsOn()) { void box.offsetWidth; box.classList.add('pop'); }
   }
@@ -266,7 +269,7 @@ function pop(app) {
 // qu'il vise.
 function startLeader(app, line) {
   const L = LEADER_ROSTER[line.leader], text = shownText(line.text);
-  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text), i: animationsOn() ? 0 : Infinity };
+  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
   box.querySelector('.adv-show').hidden = true;
@@ -478,7 +481,7 @@ export function advisorPanel(app) {
 // le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
 export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
 // Sur une carte (la première partie, ui/guide.js ; la lettre du mois, ui/letter.js), il parle comme dans sa boîte : la bouche
-// suit les mots qui s'écrivent, après son indicatif et au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
+// suit les mots qui s'écrivent, après deux notes et au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
 // and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
 // de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
 // fenêtre. ps : ses paragraphes, dits à la suite. Rend le temps de la parole en ms (0 : tout est déjà écrit).
@@ -499,7 +502,7 @@ export function cardSays(app, id, card, ps, key) {
     text += (text ? ' ' : '') + words;
     return { p, was, words, on, off, from };
   });
-  const tl = timeline(id, text);
+  const tl = timeline(id, text, leadIn());
   let i = 0, clock = 0;
   const end = () => {
     clearTimeout(clock);
@@ -521,7 +524,7 @@ export function cardSays(app, id, card, ps, key) {
     i++;
     clock = setTimeout(step, FRAME_MS);
   };
-  if (performance.now() - hiddenAt > POP_QUIET_MS) app.audio.play('advisor', id[0]);
+  if (greets()) app.audio.play('advisor');
   speech = { end };
   card.addEventListener('click', end);
   step();

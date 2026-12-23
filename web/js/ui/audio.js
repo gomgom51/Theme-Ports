@@ -491,8 +491,8 @@ export class AudioManager {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
       if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
     } else if (name === 'advisor') {
-      // Un personnage prend la parole (ui/advisors.js) : son indicatif (arg : son initiale) ; ses mots attendent qu'il finisse.
-      this.keyEnd = t + S.callSign(c, out, t, arg);
+      // Un personnage prend la parole (ui/advisors.js) : deux notes qui montent ; ses mots attendent qu'elles finissent.
+      this.keyEnd = t + S.greeting(c, out, t);
     } else if (name === 'telegraph') {
       // Les mots qui s'écrivent (ui/advisors.js) : la première lettre du mot en morse ; si la précédente n'est pas finie, rien.
       if (t >= (this.keyEnd || 0)) this.keyEnd = t + S.telegraph(c, out, t, arg);

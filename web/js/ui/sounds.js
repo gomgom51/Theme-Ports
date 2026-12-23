@@ -503,8 +503,8 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
 const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..' };
 const KEYING = { dot: 0.042, up: 0.022, down: 0.026, freq: 500 }; // s : le point (le trait en vaut trois, le silence un), la montée, la chute ; Hz
 const swell = (peak, up) => Float32Array.from({ length: 32 }, (_, i) => { const x = 0.5 - 0.5 * Math.cos((Math.PI * i) / 31); return peak * (up ? x : 1 - x); });
-export function telegraph(ctx, out, t, letter, { gain = 0.12, freq = KEYING.freq, dot = KEYING.dot, up = KEYING.up, down = KEYING.down } = {}) {
-  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()];
+export function telegraph(ctx, out, t, letter, { gain = 0.12 } = {}) {
+  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()], { dot, up, down, freq } = KEYING;
   if (!code) return 0;
   const o = ctx.createOscillator(), key = ctx.createGain();
   o.type = 'sine'; o.frequency.value = freq;
@@ -521,12 +521,19 @@ export function telegraph(ctx, out, t, letter, { gain = 0.12, freq = KEYING.freq
   return at - t;
 }
 
-// Un personnage prend la parole : son indicatif, son initiale en morse, plus vite et une quinte plus haut que ses mots, avec un
-// écho léger (à la place de la cloche : « i don't need the bell, let's pick another sound for when a character starts speaking »).
-export function callSign(ctx, out, t, letter, { gain = 0.1 } = {}) {
-  const sign = { freq: 750, dot: 0.03, up: 0.014, down: 0.018 };
-  telegraph(ctx, out, t + 0.13, letter, { ...sign, gain: gain * 0.22 });
-  return telegraph(ctx, out, t, letter, { ...sign, gain });
+// Un personnage prend la parole : deux notes rondes qui montent (sol, ré), bien séparées, à la place de la cloche (choix du
+// propriétaire, 2026-12-24 : « 1 is good, but you need to leave a bit more spaces between the 2 sounds »). Rend sa durée (s).
+export function greeting(ctx, out, t, { gain = 0.12, gap = 0.19 } = {}) {
+  for (const [dt, freq, peak, hold, fade] of [[0, 392, 0.85, 0.03, 0.09], [gap, 587.3, 1, 0.05, 0.22], [gap, 1174.6, 0.18, 0.02, 0.14]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), at = t + dt;
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.setValueCurveAtTime(swell(gain * peak, true), at, 0.025);
+    g.gain.setValueCurveAtTime(swell(gain * peak, false), at + 0.025 + hold, fade);
+    o.connect(g).connect(out);
+    o.start(at); o.stop(at + 0.025 + hold + fade + 0.02);
+  }
+  return gap + 0.3;
 }
 
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------
