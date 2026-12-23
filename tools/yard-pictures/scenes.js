@@ -99,14 +99,14 @@ export const SCENES = {
     F(d, 20, 0, 1, 6, '#20262a'); F(d, 16, 6, 9, 2, '#2f6d62'); F(d, 18, 8, 5, 1, '#fff2c0', 1, '#ffe7a0'); st.light(20, 8, 62, [1.5, 1.2, 0.75], 0); st.light(12, 34, 26, [0.5, 0.35, 0.25], 1); st.light(84, 28, 26, [0.75, 0.6, 0.45], 1);
     return INSIDE;
   },
-  cachettes(st, d, t) { // sous les pieds du douanier : la cale en coupe, les colis et leur gardien
+  cachettes(st, d, t) { // sous les pieds du douanier : la cale en coupe et ses colis
     st.env = env({ hour: 22.8 });
     panel(d, 0, 0, W, 34, '#4d5a62'); F(d, 0, 31, W, 5, '#6b4a2f'); F(d, 0, 31, W, 1, '#a87a4a'); for (let x = 7; x < W; x += 15) F(d, x, 32, 1, 3, '#4a3220'); F(d, 0, 36, W, 1, '#1b1510');
     crate(d, 60, 31, 20, 17, '#a9733f'); crate(d, 81, 31, 19, 21, '#96622f'); crate(d, 64, 14, 15, 12, '#b98250');
     F(d, 0, 37, W, H, '#241d1a'); for (let x = 4; x < W; x += 20) { F(d, x, 37, 3, 29, '#43342a'); F(d, x, 37, 1, 29, '#6b5240'); } F(d, 0, 62, W, 4, '#3a2c22'); F(d, 0, 62, W, 1, '#7a5a3c');
     [[62, 62, 15, 10], [78, 62, 13, 9], [66, 52, 14, 9], [81, 53, 9, 8], [92, 62, 11, 12]].forEach(([x, y, w, h], i) => { F(d, x, y - h, w, h, '#3a2414'); F(d, x + 1, y - h + 1, w - 2, h - 2, i % 2 ? '#c89a5c' : '#b8874a'); F(d, x + w / 2 - 1, y - h + 1, 2, h - 2, '#7d5530'); F(d, x + 1, y - h / 2 - 1, w - 2, 1, '#7d5530'); F(d, x + 1, y - h + 1, w - 2, 1, '#eac58a'); });
-    // Accroupi, un doigt sur la bouche ; sa lanterne éclaire les colis.
-    F(d, 36, 43, 9, 3, '#2b3a48'); F(d, 37, 46, 7, 6, '#c99a72'); F(d, 41, 48, 1, 1, '#1b1510'); F(d, 43, 50, 1, 3, '#d9ab82'); F(d, 33, 52, 12, 7, '#3d5a50'); F(d, 33, 52, 12, 1, '#6d9080'); F(d, 41, 52, 3, 4, '#3d5a50'); F(d, 31, 58, 16, 4, '#2b3440');
+    // Que des colis, personne : quelqu'un dans cette cale se lirait comme un passager clandestin, un sujet que le jeu traite sobrement.
+    [[8, 62, 15, 10], [24, 62, 12, 8], [38, 62, 11, 11], [11, 52, 13, 8], [27, 54, 10, 7]].forEach(([x, y, w, h], i) => { F(d, x, y - h, w, h, '#3a2414'); F(d, x + 1, y - h + 1, w - 2, h - 2, i % 2 ? '#b8874a' : '#c89a5c'); F(d, x + w / 2 - 1, y - h + 1, 2, h - 2, '#7d5530'); F(d, x + 1, y - h / 2 - 1, w - 2, 1, '#7d5530'); F(d, x + 1, y - h + 1, w - 2, 1, '#eac58a'); });
     const flick = 0.9 + 0.1 * Math.sin(turn(t, 3)); F(d, 52, 53, 5, 9, '#3a2a18'); F(d, 53, 55, 3, 5, '#ffe9a0', 1, '#ffd070'); F(d, 53, 51, 3, 1, '#a87a4a'); st.light(54, 57, 46, [1.9 * flick, 1.25 * flick, 0.55 * flick], 1);
     // Le douanier passe sa lampe sur les caisses.
     F(d, 12, 7, 9, 3, '#f2efe6'); F(d, 12, 9, 12, 1, '#1d2b45'); F(d, 13, 10, 7, 5, '#c99a72'); F(d, 10, 15, 11, 10, '#2c4470'); F(d, 10, 15, 2, 10, '#4d6a9c'); F(d, 15, 17, 2, 2, '#e3b23c'); F(d, 19, 17, 9, 3, '#2c4470'); F(d, 28, 16, 5, 4, '#22282c'); F(d, 33, 16, 1, 4, '#fff6cf', 1, '#fff2c0'); F(d, 11, 25, 4, 6, '#1d2b45'); F(d, 17, 25, 4, 6, '#172238');

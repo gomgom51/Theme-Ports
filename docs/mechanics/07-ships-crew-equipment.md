@@ -177,7 +177,7 @@ The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam fo
 cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
 or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
 2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
-redrawn on every tick), the build options on the right, one card each to tick, three to a row (`optionRows` in `ui/tech.js`: its
+redrawn on every tick), the build options on the right, one card each to tick, three to a row (rows in the owner's pick; the cards came with the painted scenes of 2026-12-23, `optionRows` in `ui/tech.js`: its
 painted scene `yardPic`, see « Painted scenes » below, name, effect, what it adds to this ship's price and delay, a round ✔ on the picture when on; an option the model can't take yet is greyed with the
 reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
 characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
