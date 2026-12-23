@@ -21,12 +21,13 @@ import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
+import { moveBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { firstGame, isOpen } from './firstgame.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, BLOCK_HOW, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
@@ -421,6 +422,8 @@ export function advisorPanel(app) {
   const course = A.course?.path === path ? A.course.word : null;
   // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
   const lead = threatTo(state, c);
+  // De quoi payer le coup qui le freine sans gêner sa propre victoire (sim/warroom.js sparePays), quand ce coup sert déjà.
+  const pay = lead && moveBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
@@ -457,9 +460,11 @@ export function advisorPanel(app) {
       lead ? h('h4.adv-h', 'En tête') : null,
       lead ? h('div.adv-lead', [lead.c.ai?.leader ? leaderPortrait(lead.c.ai.leader.id, 56) : h('span.adv-lead-dot', { style: { background: lead.c.color } }),
         h('div', [h('div', [h('b', { 'data-no-tr': '' }, lead.c.name), ' · ', h('span', VICTORY_INFO[lead.kind].name)]),
-          h('div.small', leadWhy(state, lead).flatMap((s, i) => (i ? [' ', h('span', s)] : [h('span', s)])))])]) : null,
+          h('div.small', leadWhy(state, lead).flatMap((s, i) => (i ? [' ', h('span', s)] : [h('span', s)]))),
+          pay?.kinds.length ? h('div.small', [h('span', pay.route === 'under' ? 'Au QG stratégique, sous la table, payez avec ce que votre victoire ne demande pas :' : 'Au QG stratégique, payez avec ce que votre victoire ne demande pas :'), ' ',
+            ...pay.kinds.flatMap((id, i) => (i ? [' · ', h('span', RES[id].name)] : [h('span', RES[id].name)]))]) : null])]) : null,
       block.length ? h('h4.adv-h', 'À freiner') : null,
-      ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', BLOCK_HOW[b.kind])])),
+      ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pctOf(b.frac))]), h('div.small', blockHow(state, b.rival, b.kind))])),
       A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text)])))) : null,
       h('div.adv-change', [
         h('span.small.muted', !A.picked || canChange(state, c) ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
