@@ -2289,7 +2289,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
    le bouton de la colonne repliée, qui prend alors la sorte de la carte). */
 .opp { --kind: #e0b84a; position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--kind); border-radius: 10px; padding: 6px 7px 6px 10px; font-size: 13px; line-height: 1.32; box-shadow: var(--shadow); }
 :is(.opp, .opps-toggle).aid { --kind: #d0607a; }
-:is(.opp, .opps-toggle).reef { --kind: #3f9a8c; } /* le vert d'eau du pavillon des récifs (ui/mapflag.js) */
+:is(.opp, .opps-toggle).reef { --kind: #2e8c4e; } /* le vert du pavillon des récifs et des côtes fragiles (ui/mapflag.js, ui/portmarks.js) */
 :is(.opp, .opps-toggle).tender { --kind: var(--teal); }
 :is(.opp, .opps-toggle).lot { --kind: #5f9a4e; }
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }

@@ -130,7 +130,7 @@ red like every loss) and the closed port with its end date; the toast keeps the 
 Shown before the decision: the contract card (`fragileLine`), the departure line (`riskLines`, worst case at the most
 fragile end of the trip), the port card (a "Côte fragile" line; a 🐦 line during a ban: the oiled seagull, owner's idea, drawn in the icon font), the important notifications of the company at fault while it owns a tanker that could be turned away (🐦), and on
 its map a thin slate-grey line under the city's name during its ban (other companies see none), the gull and "Marée noire" on a slate tag on hover
-(`ui/portmarks.js`); every fragile-coast port always has a thin green line there, a coral and "Côte fragile" on a green tag on hover. Gas carriers and bulk carriers are never turned away (fertiliser still
+(`ui/portmarks.js`); every fragile-coast port always has a thin green line there, and on hover a green tag with "Côte fragile" and a coral: the green and the coral of the reefs' reserve flag (owner's ask 2026-12-23, `coral` in `ui/mapflag.js`). Gas carriers and bulk carriers are never turned away (fertiliser still
 counts for the spill itself).
 
 **Coral reefs** (owner's picks 2026-12-23, `data/reefs.js`, `sim/reefs.js`; they had left the game on 2026-11-30 because they

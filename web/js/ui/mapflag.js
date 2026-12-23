@@ -1,8 +1,9 @@
 // Le pavillon noir des zones de piraterie sur la carte (choix du propriétaire, 2026-12-23) : une vraie étoffe en pixels nets,
 // qui ondule de la hampe vers son bord déchiré, éclairée du nord-ouest, tête de mort et tibias croisés. Un fil clair la
 // borde : elle se lit sur l'eau noire comme sur la terre. Le mât sort de l'eau, deux ronds d'écume à son pied.
-// La même étoffe porte le pavillon des récifs (choix du propriétaire, 2026-12-23) : vert d'eau, bord droit, un corail ivoire,
-// comme une réserve naturelle ; gris et en berne quand le récif est blanchi.
+// La même étoffe porte le pavillon des récifs (choix du propriétaire, 2026-12-23) : bord droit, un corail ivoire, comme une
+// réserve naturelle, sur le vert du trait des ports de côte fragile (« harmonize your green flag with their green line, and the
+// symbol should be similar ») ; gris et en berne quand le récif est blanchi.
 import { clamp01 } from './pixel.js';
 
 const CLOTH = {
@@ -48,7 +49,7 @@ function skull(g) {
 const CORAL = [[0, 1, 0, -13, 7.4], [0, -13, -8, -22, 6], [0, -13, 7.5, -21, 6], [0, -8, -13, -14, 4.8], [-13, -14, -18, -22, 4.4], [-13, -14, -21, -14, 4.2],
   [-8, -22, -14, -32, 4.8], [-8, -22, -4, -35, 4.8], [-14, -32, -20, -36, 4.2], [-14, -32, -13, -42, 4.2], [-4, -35, -6, -45, 4.2], [-4, -35, 1.5, -42, 4.2],
   [7.5, -21, 7, -33, 4.8], [7.5, -21, 17, -27, 4.8], [7, -33, 9.5, -43, 4.2], [17, -27, 16.5, -37, 4.2], [17, -27, 24.5, -30, 4.2], [0, -6, 12, -11, 4.6], [12, -11, 20, -15, 4.2]];
-function coral(g, x, y, k) {
+export function coral(g, x, y, k) { // aussi sur l'étiquette « Côte fragile » d'un port (ui/portmarks.js)
   g.save(); g.translate(x, y); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = '#f6efdd';
   for (const [x1, y1, x2, y2, w] of CORAL) { g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
   g.beginPath(); g.ellipse(0, 2.5, 17, 3.6, 0, 0, Math.PI * 2); g.fill(); g.restore();
@@ -59,7 +60,7 @@ const reefArt = (g) => coral(g, 118, 131, 2.55);
 const torn = (v) => 0.965 - 0.05 * Math.abs(Math.sin(v * 9.4 + 0.6)) - 0.07 * Math.max(0, Math.sin(v * 23 + 1)) ** 3 - 0.12 * Math.max(0, 1 - Math.abs(v - 0.67) / 0.05);
 // Les étoffes : le dessin, le bord libre, et la couleur à l'ombre, ce que la lumière y ajoute, et la force du contraste.
 const PIRATE = { id: 'pirate', art: skull, edge: torn, dark: [12, 9, 10], light: [62, 54, 52], pow: 1.6, half: 0 };
-const REEF = { id: 'reef', art: reefArt, edge: () => 0.985, dark: [14, 72, 66], light: [44, 78, 66], pow: 1.2, half: 0 };
+const REEF = { id: 'reef', art: reefArt, edge: () => 0.985, dark: [22, 88, 48], light: [36, 76, 44], pow: 1.2, half: 0 };
 const GREY = { ...REEF, id: 'grey', dark: [74, 82, 86], light: [70, 70, 68], half: 0.3 }; // half : en berne, en part de la largeur
 // Une image de l'étoffe, large de w pixels : { c, padX, padY } (marges autour d'elle).
 function sheet(w, frame, F) {
