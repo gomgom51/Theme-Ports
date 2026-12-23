@@ -195,7 +195,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   phone, you both nod, and the last picture is the phone with a hat for wallpaper; ★3 he brings you to a bigger boss (types, never real
   people) who pours your drink and nods, eyes closed (« subtle works better »); ★4 a rite per country around the gang's emblem (owner's
   picks 2026-12-23, `ui/bigmade.js`, `ui/bigmarks.js`): Russia, the ring with a wolf's head to kiss; Iran, blood on a small ship whose
-  sail is a sabre; North Korea, the snake tattooed round your anchor; Venezuela, blood from the machete and the jaguar in the sun; a star
+  sail is a sabre; North Korea, the snake tattooed round your anchor, cut on the beats of Clement's song « The Solemn Vow » (`IN` in
+  `bigmade.js`, `musique/etoile-coree.mp3`: it plays instead of the projector and the cash register, doc [01](01-architecture.md)); Venezuela, blood from the machete and the jaguar in the sun; a star
   lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
   (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs

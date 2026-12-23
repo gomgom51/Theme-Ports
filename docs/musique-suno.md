@@ -1,6 +1,6 @@
 # Musiques à générer avec Suno
 
-Les morceaux du jeu (23 aujourd'hui, liste dans `web/musique/LISEZMOI.txt`), à déposer dans `web/musique/` sous les noms indiqués. L'esprit
+Les morceaux du jeu (liste dans `web/musique/LISEZMOI.txt`), à déposer dans `web/musique/` sous les noms indiqués. L'esprit
 recherché : la chanson de marins française des années 80, avec accordéon, guitare
 et voix chaleureuse, entre la ballade de port et la valse qu'on chante en chœur au
 comptoir.
@@ -688,6 +688,87 @@ La prise fait 46,8 s et finit sur la foule qui acclame : gardée entière, à la
 cérémonie reste ouverte, la valse boucle de 37,36 s à 11,26 s (28 mesures, `TRACKS.salon.loopEnd` / `loopTo`) ; à la
 parade des vainqueurs, elle saute au final (`finaleAt` 37,36 s) et finit sur la foule, comme l'a demandé l'auteur, puis
 se tait jusqu'à la fermeture.
+
+---
+
+## 6. La quatrième étoile d'un gang : une chanson par pays
+
+Choix du propriétaire, 2026-12-23 (« 4th star is a big deal indeed ») : un rite par pays (`ui/bigmade.js`), une chanson par
+rite, à la durée du film plus environ 2 s pour la dernière note. Des voix d'hommes, sans paroles. Suno 6.1 : la durée exacte
+se règle, et les indications entre crochets sont mieux suivies. Case Instrumental décochée. **Exclude Styles** pour les quatre :
+
+```
+lyrics, spoken word, rap, female lead vocals, children choir, bells, church organ, christmas, gospel, EDM, trap beat, electric guitar, brass fanfare
+```
+
+Quand une prise arrive : la mesurer (temps, entrées, dernier coup), couper le film dessus plutôt que l'inverse, l'ajouter à
+`TRACKS` et `SCENE_SONGS` (« gangLevel:<pays>-4 ») dans `ui/audio.js`, au juke-box, à `en.js` et à `LISEZMOI.txt`.
+
+### `etoile-coree.mp3` — Corée du Nord, le tatouage (en jeu depuis le 2026-12-23)
+
+« The Solemn Vow », 14,7 s, −16,1 LUFS, gain 0,4. Mesurée, pas écoutée : un temps toutes les 0,547 s (110 à la minute) à partir
+de 0,22 s ; la caisse et les basses entrent à 4,08 s, tout s'ouvre à 8,97 s, dernier coup à 12,25 s, puis la résonance. Le film
+est coupé dessus (`IN`) : l'aiguille à 4,08 s, la salle à 8,97 s, une chemise par demi-temps dès 10,07 s, l'étoile à 12,25 s.
+Prompt proposé :
+
+```
+short film score cue, dark ceremonial march, 84 bpm, minor key, solo accordion over a cold low drone, slow military snare, deep male choir humming, then strong unison wordless singing with full strings and heavy drums, threatening, then grand and proud, large hall
+```
+
+### Russie, l'anneau au loup (à faire, 19 s)
+
+```
+short film score cue, very low basso profondo male voices, a cappella at first, wordless, slow 66 bpm, minor key, smoky back room, dangerous and brotherly, then bayan accordion, heavy low drum and dark cellos, winter night
+```
+
+```
+[0 to 3.5 seconds, the queue: one very low male voice alone]
+(Ohhh...)
+[3.5 to 7.5 seconds, the embrace: more low voices join, warm but dangerous]
+(Mmm... ohhh...)
+[7.5 to 11 seconds, the ring: soft bayan tremolo, voices hold]
+[11 to 14 seconds, they kiss your ring: choir and cellos swell]
+(Ohhh...)
+[14.4 seconds: one huge drum hit like a heavy door slamming, then a short silence]
+[15 to 19 seconds, big moment: bayan, cellos, drum and full male choir, last chord rings]
+(Oh ohhh!)
+[End]
+```
+
+### Iran, le sang sur la voile (à faire, 17 s)
+
+```
+short film score cue, Persian ritual music, breathy solo ney flute, daf frame drum like a slow heartbeat, santur, low string drone, candlelit cellar, tense and noble, minor key, then the daf gallops with deep wordless male voices, proud, acoustic
+```
+
+```
+[0 to 3 seconds, the cellar: solo ney flute, audible breath]
+[3 to 6 seconds, the knife: daf like a slow heart, one single santur note at 5 seconds, a drop falling]
+[6 to 9.5 seconds, the sail turns red: daf roll faster and louder, low voices rise]
+(Mmm... aaah...)
+[9.5 to 12 seconds, they bow: daf gallops, warm santur, noble]
+[12 to 17 seconds, big moment: full daf, santur, ney and deep male voices, last note rings]
+(Aaah!)
+[End]
+```
+
+### Venezuela, le jaguar dans le soleil (à faire, 18 s)
+
+```
+short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep hand drums, low wordless male chant, ominous, then sunrise: fast joropo harp, cuatro and maracas burst in over the drums, men shouting, fierce and triumphant, 6/8, acoustic
+```
+
+```
+[0 to 3.5 seconds, torches at night: conch shell call, slow deep hand drums]
+[3.5 to 5 seconds, the machete: drums stop, one dry maraca shake]
+[5 to 9 seconds, blood on your face: slow drums return, very low male chant]
+(Ohhh... ohhh...)
+[9 to 11.5 seconds, first light, machetes rise: drums faster, voices rising]
+(Oh! Oh! Oh!)
+[11.5 to 18 seconds, sunrise, big moment: harp, cuatro and maracas burst in, men shout, last chord rings]
+(Eeeh! Aaah!)
+[End]
+```
 
 ---
 

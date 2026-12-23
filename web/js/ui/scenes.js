@@ -208,12 +208,15 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     ]);
     document.getElementById('dialogs').append(wrap);
     document.addEventListener('keydown', onKey, true);
-    const t0 = performance.now();
-    let heard = false;
+    let t0 = performance.now(), heard = false, last = null;
+    const song = app.audio?.sceneSong?.(kind, variant);
     const frame = (now) => {
       if (!wrap.isConnected) { close(null); return; } // retirée autrement (bouton retour Android)
       // L'heure de l'image peut précéder t0 de quelques ms : un temps négatif donnait une bouffée de fumée au rayon NaN, et l'erreur
       // figeait le film sur sa première image (vu sur « Grève sur les quais »).
+      // Une scène à chanson la suit (comme les films de fin) : recalée quand la chanson avance et s'écarte de plus de 0,08 s.
+      const at = song ? app.audio.songAt(song) : null;
+      if (at && at !== last) { last = at; if (Math.abs((now - t0) / 1000 - at) > 0.08) t0 = now - at * 1000; }
       const t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // le film est fini : place à la fenêtre qui suit
       if (S.sound && !heard && t >= S.sound[1]) { heard = true; app.audio?.playEgg?.({ id: kind }, 0, { file: S.sound[0] }); }
@@ -223,7 +226,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    app.audio?.playScene?.(kind);
+    app.audio?.playScene?.(kind, variant);
   });
 }
 

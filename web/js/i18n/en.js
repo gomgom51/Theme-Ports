@@ -2932,6 +2932,8 @@ export default {
   "Voir un concurrent tout près d'une victoire": "See a rival close to a victory",
   "La fête des pirates": "The pirate party",
   "Voir une vague de piraterie": "See a pirate wave",
+  "De la famille en Corée du Nord": "Family in North Korea",
+  "Gagner la quatrième étoile d'un gang de Corée du Nord": "Earn a North Korean gang's fourth star",
   "Seul maître à bord en vue": "Sole Master on Board in sight",
   "La plus respectée en vue": "The Most Respected in sight",
   "Compagnie légendaire en vue": "Legendary Company in sight",
