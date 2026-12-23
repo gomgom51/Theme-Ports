@@ -159,6 +159,7 @@ app.map = new MapView($('#map'), {
     card.scrollIntoView({ block: 'center' });
     card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
   },
+  onSanta: () => app.audio.play('santa'), // le père Noël des 23, 24 et 25 décembre (ui/mapsanta.js)
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
