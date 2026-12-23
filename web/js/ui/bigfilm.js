@@ -96,15 +96,21 @@ export function path(g, t, x, y0, y1, w0, w1, cols, dens = 0.6, seed = 0) {
   }
 }
 // Le reflet : l'image au-dessus de wl, retournée ligne à ligne dans l'eau, hachée par les rides. À appeler avant le premier plan.
+let still = null; // copie de ce qui se reflète : lire le canvas ligne à ligne pendant qu'on y peint le recopierait en entier à chaque ligne
 export function mirror(g, t, wl, y1, { a = 0.5, squash = 1, amp = 1, x0 = 0, x1 = GW, skip = 6 } = {}) {
-  const c = g.canvas, w = x1 - x0;
+  const c = g.canvas, w = x1 - x0, n = Math.min(wl, Math.ceil((y1 - wl) * squash) + 1);
+  if (n < 1 || w < 1) return;
+  still ||= document.createElement('canvas');
+  if (still.width < w || still.height < n) { still.width = Math.max(still.width, Math.ceil(w)); still.height = Math.max(still.height, n); }
+  const q = still.getContext('2d'); q.imageSmoothingEnabled = false;
+  q.clearRect(0, 0, still.width, still.height); q.drawImage(c, x0, wl - n, w, n, 0, 0, w, n);
   g.save();
   for (let y = wl; y < y1; y++) {
     const k = y - wl, sy = Math.round(wl - 1 - k * squash); if (sy < 0) break;
     if (hash(y, Math.floor(t * 4 + y * 0.31)) % skip === 0) continue;
     const off = Math.round(Math.sin(y * 0.55 + t * 2.6) * (0.8 + k * 0.05) * amp + Math.sin(y * 0.21 - t * 1.7) * k * 0.03 * amp);
     g.globalAlpha = a * (1 - k / (y1 - wl) * 0.75);
-    g.drawImage(c, x0, sy, w, 1, x0 + off, y, w, 1);
+    g.drawImage(still, 0, sy - wl + n, w, 1, x0 + off, y, w, 1);
   }
   g.restore();
 }
