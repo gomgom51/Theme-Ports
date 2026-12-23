@@ -228,14 +228,16 @@ const sheetOf = (g, x, y, w, h, c, logo, k = 1) => { // l'ordre du conseil : l'e
   R(g, x - w / 2 + 3, y + 4, w, h, '#142c28'); R(g, x - w / 2, y, w, h, '#f8f4e6'); R(g, x - w / 2, y, w, h * 0.1, '#1e3264'); R(g, x - w / 2, y + h * 0.1, w, Math.max(1, h * 0.02), BRASS); for (let i = 0; i < 3; i++) R(g, x - w * 0.38, y + h * (0.18 + i * 0.08), w * (i === 2 ? 0.44 : 0.76), Math.max(1, h * 0.022), '#a8a498');
   if (k <= 0) return; const r = h * 0.24, cy = y + h * 0.69; oval(g, x, cy, r * 1.16, r * 1.16, c); oval(g, x, cy, r * 1.02, r * 1.02, '#f8f4e6'); oval(g, x, cy, r * 0.92, r * 0.92, c); const m = logo && r > 6 ? logoMask(logo, Math.round(r * 1.16)) : null, ink = isLightColor(c) ? '#1c1a20' : '#ffffff'; if (m) m.forEach((row, j) => row.forEach((v, i) => { if (v) R(g, Math.round(x - row.length / 2) + i, Math.round(cy - m.length / 2) + j, 1, 1, ink); }));
 };
-// Un délégué de profil, assis au bord de la table ; d : 1 vers la droite ; turn : il suit la feuille des yeux.
+// Un délégué de profil, assis dans son fauteuil (y : ses pieds) ; d : 1 vers la droite ; toUs : il se tourne vers nous. La table, peinte
+// par-dessus, cache ses genoux ; ses avant-bras viennent après elle, posés sur le tapis.
+const SIT = 10.6; // de combien le plateau est au-dessus des pieds : à mi-buste, donc des gens assis
+const forearm = (g, x, y, s, d, L) => { const P = (a, b, w, h, c) => R(g, Math.round(d > 0 ? x + a * s : x - (a + w) * s), Math.round(y + b * s), Math.round(w * s), Math.round(h * s), c); P(0.4, -13.4, 2.6, 3.4, lite(L.coat, 0.06)); P(1.6, -12.4, 5.6, 2.4, lite(L.coat, 0.12)); P(1.6, -10.4, 7, 0.5, '#1c4038'); P(6.6, -12.2, 0.7, 2, '#f4f1ea'); P(7.2, -12, 2, 1.7, SKINS[L.k]); };
 function sideOn(g, x, y, s, d, L, t, id, toUs) {
   const P = (a, b, w, h, c) => R(g, Math.round(d > 0 ? x + a * s : x - (a + w) * s), Math.round(y + b * s), Math.round(w * s), Math.round(h * s), c), H = L.hair, S = SKINS[L.k];
-  P(-6.4, -19, 3, 30, '#1d4a4c'); P(-6.4, -19, 3, 1, BRASS); P(-6.4, -19, 0.8, 30, '#2f6a6c');
-  if (toUs) { const X = x + d * 0.4 * s, Y = y + 1; g.save(); g.beginPath(); g.rect(0, 0, GW, y - 7 * s); g.clip(); delegate(g, X, Y, s, L, { look: [d * 0.6, 0.5], shut: hash(id, Math.floor(t * 3)) % 19 === 0, arms: [0.25, 0.25] }); g.restore(); P(-3.8, -7.4, 8.6, 5, dark(L.coat, 0.82)); P(-3.8, -7.4, 8.6, 0.8, lite(L.coat, 0.1)); P(-3.4, -2.6, 8, 12, '#1d3a3c'); return; }
-  P(-3.6, -16.6, 7, 27, L.coat); P(-3.6, -16.6, 1.6, 27, dark(L.coat, 0.75)); P(1.8, -16.8, 1.6, 2.6, '#f4f1ea'); P(-1.4, -17.6, 3, 1.4, S); profile(g, x, y, s, d, S, 0);
+  P(-7, -18.4, 3, 13, '#1d4a4c'); P(-7, -18.4, 3, 1, BRASS); P(-7, -18.4, 0.8, 13, '#2f6a6c'); P(-7, -6, 11, 2, '#2f6a6c'); P(-7, -4.2, 11, 0.8, BRASS); P(-6.6, -3.4, 1.2, 4, '#3a2416'); P(2.4, -3.4, 1.2, 4, '#3a2416'); // le fauteuil : dossier, assise, pieds
+  if (toUs) { const X = x + d * 0.4 * s, Y = y + 1; g.save(); g.beginPath(); g.rect(0, 0, GW, y - 8 * s); g.clip(); delegate(g, X, Y, s, L, { look: [d * 0.6, 0.5], shut: hash(id, Math.floor(t * 3)) % 19 === 0, arms: [0.25, 0.25] }); g.restore(); P(-3.8, -8.4, 8.6, 3.6, dark(L.coat, 0.8)); P(-3.8, -8.4, 8.6, 0.7, lite(L.coat, 0.1)); return; }
+  P(-3.6, -16.6, 7, 11, L.coat); P(-3.6, -16.6, 1.6, 11, dark(L.coat, 0.75)); P(-3.2, -9, 9.6, 3.2, dark(L.coat, 0.8)); P(4, -6.4, 2.4, 6, dark(L.coat, 0.7)); P(1.8, -16.8, 1.6, 2.6, '#f4f1ea'); P(-1.4, -17.6, 3, 1.4, S); profile(g, x, y, s, d, S, 0);
   P(-2.9, -24.8, 5.4, 1.9, H); P(-3.2, -24, 1.8, L.long || L.veil ? 8 : 5, H); if (L.afro) { P(-4, -26, 6.6, 3.4, H); P(-4.4, -24.6, 2.6, 5.6, H); } if (L.bun) P(-4.8, -24.6, 2.4, 2.6, H); if (L.turban) { P(-3.2, -25.8, 6.4, 3.4, L.turban); P(-3.2, -23.4, 6.4, 0.7, dark(L.turban, 0.75)); } if (L.kufi) P(-2.8, -25.6, 5.6, 2.8, L.kufi); if (L.veil) { P(-3.4, -25.4, 6, 2.8, L.veil); P(-3.6, -24, 2.8, 8.4, L.veil); P(-2, -18.4, 4, 2.4, L.veil); } if (L.beard) P(-0.4, -19, 3, 2.4, L.beard); if (L.stache) P(1.4, -19.6, 1.9, 0.8, L.stache);
-  P(0, -12, 5.4, 2.6, lite(L.coat, 0.12)); P(5, -11.6, 1.8, 1.8, S);
 }
 function chamber(g, t, o) {
   const c = o.color || '#c0392b', edgeAt = (y) => 26 + (y - 168) * 1.32;
@@ -247,10 +249,11 @@ function chamber(g, t, o) {
   })), 0, 0);
   const k = smooth(span(t, TB.flag, TB.flag + 0.7)); R(g, 262, 14, 76, 4, BRASS); hanging(g, 266, 18, 68, Math.max(8, Math.round(78 * Math.max(0.1, k))), c, t, { logo: k > 0.9 ? o.logo : null, trim: BRASSL }); // la tenture de la compagnie qui a eu sa voix
   delegate(g, 300, 190, 2.6, CAST[7], { look: [0, 0.6], arms: [0.3, t > TB.stop && t < TB.stop + 2.4 ? 2.6 + Math.sin(t * 11) * 0.3 : 0.3] });
+  const u = span(t, TB.slide, TB.stop), z = 1 - (1 - u) ** 2, yp = 172 + z * z * 40, hp = 7 + z * z * 104, seats = [[186, 1.9], [208, 2.7], [242, 3.9], [296, 5.7]], CX = [[0, 8, 5, 3], [10, 2, 9, 6]], each = (f) => seats.forEach(([y, s], i) => { for (const d of [1, -1]) f(300 - d * (edgeAt(y) + 4.4 * s), y, s, d, CAST[CX[d > 0 ? 0 : 1][i]], i * 2 + (d > 0 ? 0 : 1)); });
+  each((x, y, s, d, L, id) => sideOn(g, x, y + SIT * s, s, d, L, t, id, t > TB.slide && yp > y - 6));
   g.drawImage(keep('co-table', () => sheet(GW, GH, (q) => { for (let y = 166; y < GH; y++) { const w = edgeAt(y), b = 2 + (y - 166) * 0.05; R(q, 300 - w, y, w * 2, 1, '#6c4028'); R(q, 300 - w, y, 1 + b * 0.4, 1, BRASSL); R(q, 300 + w - b * 0.4, y, b * 0.4 + 1, 1, BRASS); R(q, 300 - w + b * 2, y, (w - b * 2) * 2, 1, y % 4 ? '#2a5a4e' : '#265246'); } R(q, 274, 166, 52, 2, BRASSL); })), 0, 0); shine(g, 300, 214, 170, 60, '#d8f0ff', 0.22);
-  const u = span(t, TB.slide, TB.stop), z = 1 - (1 - u) ** 2, yp = 172 + z * z * 40, hp = 7 + z * z * 104, seats = [[186, 1.9], [208, 2.7], [242, 3.9], [296, 5.7]], CX = [[0, 8, 5, 3], [10, 2, 9, 6]];
   if (t >= TB.slide) sheetOf(g, 300, yp, hp * 0.98, hp * 0.96, c, o.logo);
-  seats.forEach(([y, s], i) => { for (const d of [1, -1]) { const x = 300 - d * (edgeAt(y) + 4.4 * s), L = CAST[CX[d > 0 ? 0 : 1][i]], passed = t > TB.slide && yp > y - 6; sideOn(g, x, y + 6 * s, s, d, L, t, i * 2 + (d > 0 ? 0 : 1), passed); } });
+  each((x, y, s, d, L) => forearm(g, x, y + SIT * s, s, d, L));
   const hold = smooth(span(t, TB.grab, TB.grab + 0.4)); if (hold > 0) for (const d of [-1, 1]) { const x = 300 + d * (60 + (1 - hold) * 40), y = 304 + (1 - hold) * 70; beam(g, x + d * 34, GH + 30, x + d * 6, y + 16, 34, COAT); beam(g, x + d * 13, y + 30, x + d * 7, y + 18, 34, '#f2cf4a'); beam(g, x + d * 11, y + 24, x + d * 6, y + 13, 33, COAT); R(g, x - 13, y - 12, 26, 22, SKINS[2]); R(g, x - (d > 0 ? 24 : -8), y - 12, 16, 8, lite(SKINS[2], 0.15)); for (let j = 0; j < 3; j++) R(g, x - (d > 0 ? 13 : 13), y - 6 + j * 6, 26, 1, dark(SKINS[2], 0.82)); }
 }
 function stamping(g, t, o) { // le tampon tombe : BAM

@@ -35,11 +35,15 @@ the news note of an event plays its scene. The pirate wave (id `pirates`, « Vag
 plays the `pirates` scene (`ui/piratescene.js`, redrawn 2026-12-23, three shots): the lookout of a merchant ship (nobody's in the
 game) hears a rumble, his coffee shakes, he takes his spyglass; a real wave rolls in, boats full of pirates surfing down it, and
 lifts the ship; the foam draws back over the party: the band seen from behind as pure shadows, singing in front of the sunset, the
-stolen ship at anchor under a black flag. The owner's hints say pirates without a named character: a thin one spins a round hat, one
-with long hair raises a hook, one wears a knotted headscarf with gold drop earrings, a very tall captain with broad
-shoulders, long legs, long hair and a high-collared cape raises a bottle, a fiddler has a parrot on his shoulder; an
-accordion keeps the beat. Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and
-an open chest, or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
+stolen ship at anchor under a black flag. Two musicians on the left (a fiddler
+with a parrot on his shoulder, an accordion player) and, since 2026-12-23, four pirates on the right (`ui/pirateshades.js`)
+who bring to mind the pirates everybody knows without copying one (owner: « look like famous pirates without taking any legal
+risks »): a barefoot youth tosses a straw hat and spins it on his finger; a captain with a hook, a plumed hat, long black curls and
+two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a spotted headscarf, beaded braids, gold drop
+earrings and a sabre; a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
+things every pirate story shares, never a known costume, scar, emblem or weapon.
+Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and an open chest,
+or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
 force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
 **Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two

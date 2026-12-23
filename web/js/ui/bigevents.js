@@ -1,7 +1,7 @@
 // Quelques événements en grand écran (bigfilm.js, choix du propriétaire 2026-12-22) : la tempête, le naufrage ; et les annonces
 // du monde refaites de zéro : panne de raffineries, récession, grève.
 import { hash, clamp01, ease, R, puff } from './pixel.js';
-import { GW, GH, smooth, span, keep, sheet, bigFilm, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, rim, sail, human, cloth, downpour, lattice, wire, crane, crateBox, bollard, frame } from './bigfilm.js';
+import { GW, GH, smooth, span, keep, sheet, bigFilm, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, rim, sail, human, cloth, downpour, lattice, wire, crane, crateBox, bollard, frame, onHull } from './bigfilm.js';
 import { blaze, plume, embers } from './fireart.js';
 
 // Un navire du monde (à personne de la partie) : coque sans couleur de compagnie, sans emblème.
@@ -12,6 +12,7 @@ const strike = (t, times) => { let f = 0; for (const s of times) { const d = t -
 
 // ---------- La tempête : le navire gravit des vagues plus hautes que lui ----------
 const BOLTS = [1.6, 4.9, 8.3];
+const lamps = (g, v, on) => { for (let x = v.bridge.x1 + 2; x < v.bridge.x2 - 2; x++) R(g, ...on(x, v.bridge.y + 5), 1, 2, '#ffe6a0'); }; // les vitres de la passerelle, sur un navire qui bascule
 export const paintBigStorm = bigFilm((g, t, o) => {
   const f = clamp01(((o.force ?? 12) - 8) / 4), fl = f >= 0.5 ? strike(t % 10, BOLTS) : 0, amp = 22 + 20 * f, w = 1.05; // la boucle tombe juste : tout tourne en 6 ou 12 s
   g.drawImage(grad(f >= 0.5 ? ['#080c18', '#101828', '#1c283c', '#2c3c50', '#44566a'] : ['#39434f', '#4a5662', '#5e6a74', '#76828a', '#8e989c'], GW, 230), 0, 0); if (fl) { g.globalAlpha = fl * 0.8; g.drawImage(grad(['#4a5a90', '#7484b8', '#a8b4dc', '#d4dcf4'], GW, 230), 0, 0); g.globalAlpha = 1; }
@@ -26,10 +27,10 @@ export const paintBigStorm = bigFilm((g, t, o) => {
   const caps = (y, k, len, sp, seed, i, n) => { const S = wave(len, sp, seed), at = (x) => y - S(x) * amp * k; for (let x = -10; x < GW + 10; x += 2) { const a = S(x); if (a < 0.5) continue; const q = (a - 0.5) * 2, h = 1 + Math.round(q * (3 + (hash(x >> 2, Math.floor(t * 5)) % 5))); R(g, x, at(x) - 1, 2, h, crest); if (hash(x, Math.floor(t * 9)) % 5 === 0) R(g, x + 3 + hash(x, 4) % 14, at(x) - 3 - hash(x, 5) % 7, 2, 1, crest); } for (let j = 0; j < n; j++) { const x = (((hash(j, seed * 9 + 1) % 720) - t * sp * len * (0.8 + (j % 3) * 0.1)) % 720 + 720) % 720 - 60, d = 7 + hash(j, seed * 9 + 2) % 60, L = 10 + hash(j, 3) % 26, c = j % 3 ? col[i * 2 + 1] : j % 2 ? '#5c7a90' : '#7c98ac'; for (let z = 0; z < L; z += 2) R(g, x + z, at(x + z) + d + z * 0.12, 2, 1, c); } };
   lay(196, 0.6, 58, w * 1, 0.4, 0, 0.34); caps(196, 0.6, 58, w, 0.4, 0, 30); lay(214, 0.85, 82, w, 2.2, 1, 0.3); caps(214, 0.85, 82, w, 2.2, 1, 40);
   // le navire se pose sur sa vague : droite des moindres carrés sous la coque
-  const v = vessel(o, 0, 330), cx = 292, half = v.len / 2, S = wave(112, w, 4), y0 = 246, surf = (x) => y0 - S(x) * amp * 1.15; let n = 0, su = 0, sv = 0, suu = 0, suv = 0; for (let u = -half; u <= half; u += 4) { const q = surf(cx + u); n++; su += u; sv += q; suu += u * u; suv += u * q; } const slope = (suv - su * sv / n) / (suu - su * su / n), wl = sv / n + 7, pit = Math.atan(slope), bx = cx + half;
-  const im = f >= 0.5 ? tint(v.img, v.key, fl > 0.4 ? '#c0ccf4' : '#5c6e94', fl > 0.4 ? 0.4 : 0.82) : tint(v.img, v.key, '#a8b4bc', 0.5); sail(g, v, bx, wl, { img: im, pitch: pit });
-  const at = (f0, h = 0) => [bx + v.x(f0), wl + v.deck(f0) + Math.round(Math.tan(pit) * (v.x(f0) + half)) - h];
-  if (v.bridge && f >= 0.5) { const lx = bx + v.bridge.x, ly = wl + v.bridge.y + Math.tan(pit) * (v.bridge.x + half); R(g, bx + v.bridge.x1 + 2, ly + 5, v.bridge.x2 - v.bridge.x1 - 4, 2, '#ffe6a0'); shine(g, lx, ly + 5, 40, 26, '#ffc860', 0.6); const [ax, ay] = [bx + v.bridge.x2, ly + 2]; g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 240; i += 2) { g.globalAlpha = 0.14 * (1 - i / 240); R(g, ax + i, ay + i * (Math.tan(pit) + 0.1) - i * 0.07, 2, 3 + i * 0.16, '#fff0c0'); } g.restore(); } // le projecteur fouille la nuit
+  const v = vessel(o, 0, 330), cx = 292 + Math.sin(t * w + 2.6) * 16, half = v.len / 2, S = wave(112, w, 4), y0 = 246, surf = (x) => y0 - S(x) * amp * 1.15; let n = 0, su = 0, sv = 0, suu = 0, suv = 0; for (let u = -half; u <= half; u += 4) { const q = surf(cx + u); n++; su += u; sv += q; suu += u * u; suv += u * q; } const slope = (suv - su * sv / n) / (suu - su * su / n), wl = sv / n + 15, pit = Math.atan(slope), bx = cx + half;
+  const im = f >= 0.5 ? tint(v.img, v.key, fl > 0.4 ? '#c0ccf4' : '#5c6e94', fl > 0.4 ? 0.4 : 0.82) : tint(v.img, v.key, '#a8b4bc', 0.5); sail(g, v, bx, wl, { img: im, pitch: pit, turn: true });
+  const on = onHull(v, bx, wl, pit), at = (f0, h = 0) => on(v.x(f0), v.deck(f0) - h);
+  if (v.bridge && f >= 0.5) { lamps(g, v, on); shine(g, ...on(v.bridge.x, v.bridge.y + 5), 40, 26, '#ffc860', 0.6); const [ax, ay] = on(v.bridge.x2, v.bridge.y + 2); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 240; i += 2) { g.globalAlpha = 0.14 * (1 - i / 240); R(g, ax + i, ay + i * (Math.tan(pit) + 0.1) - i * 0.07, 2, 3 + i * 0.16, '#fff0c0'); } g.restore(); } // le projecteur fouille la nuit
   const [fx, fy] = at(0.98, 6); R(g, fx, fy - 6, 2, 2, '#ffffff'); if (f >= 0.5) shine(g, fx, fy - 5, 16, 16, '#fff4d0', 0.7);
   if (o.variant === 'boxes' && t < 3) for (let i = 0; i < 4; i++) { const k = span(t, 0.7 + i * 0.3, 2.2 + i * 0.3); if (k <= 0 || k >= 1) continue; const [x, y] = at(0.5 - i * 0.06, 34); crateBox(g, x - k * (50 + i * 16), y - Math.sin(k * Math.PI) * 26 + k * k * 78, 20, 9, ['#c0392b', '#d4ac0d', '#2e86c1', '#3d8b4a'][i]); } // des conteneurs arrachés
   if (o.variant === 'cargo' && t > 0.5 && t < 3.6) { // cargaison avariée : une lame s'abat sur le pont et le balaie
@@ -40,8 +41,8 @@ export const paintBigStorm = bigFilm((g, t, o) => {
   }
   lay(y0 + 12, 1.15, 112, w, 4, 2, 0.28); caps(y0 + 12, 1.15, 112, w, 4, 2, 70);
   // l'étrave qui plonge soulève une gerbe
-  const hit = smooth(span(slope, -0.02, 0.16)); for (let i = 0; i < 170; i++) { const q = (t * 1.1 + i / 170) % 1, h = (hash(i, 61) % 100) / 100, dir = i % 3 ? 1 : -1, x = bx - 6 + dir * q * (22 + h * 56) - q * 30, y = wl + Math.tan(pit) * half - 2 - Math.sin(q * Math.PI * 0.9) * (18 + h * 74) * (0.25 + hit); if (h < 0.3 + hit) R(g, x, y, 1 + (i % 3 === 0) + (h > 0.8), 1 + i % 2, i % 4 ? '#dce8f0' : '#ffffff'); } for (let i = 0; i < 9; i++) { const q = (t * 0.9 + i / 9) % 1; puff(g, bx - 10 + (i % 3 - 1) * 26 * q - q * 24, wl + Math.tan(pit) * half - q * 46 * (0.3 + hit), 4 + q * 13, '#c8d8e4', null, 0.45 + q * 0.5 + (1 - hit) * 0.3); }
-  for (let i = 0; i < 46; i++) { const q = (t * 0.8 + i / 46) % 1; R(g, bx - q * v.len * 0.9, at(1 - q * 0.9)[1] + 1 + (i % 3) * 3, 5 - q * 3, 1, q < 0.3 + hit * 0.5 ? '#e4eef4' : 'rgba(0,0,0,0)'); } // l'eau court sur le pont
+  const hit = smooth(span(slope, -0.02, 0.16)), nose = on(0, 0); for (let i = 0; i < 170; i++) { const q = (t * 1.1 + i / 170) % 1, h = (hash(i, 61) % 100) / 100, dir = i % 3 ? 1 : -1, x = nose[0] - 6 + dir * q * (22 + h * 56) - q * 30, y = nose[1] - 2 - Math.sin(q * Math.PI * 0.9) * (18 + h * 74) * (0.25 + hit); if (h < 0.3 + hit) R(g, x, y, 1 + (i % 3 === 0) + (h > 0.8), 1 + i % 2, i % 4 ? '#dce8f0' : '#ffffff'); } for (let i = 0; i < 9; i++) { const q = (t * 0.9 + i / 9) % 1; puff(g, bx - 10 + (i % 3 - 1) * 26 * q - q * 24, wl + Math.tan(pit) * half - q * 46 * (0.3 + hit), 4 + q * 13, '#c8d8e4', null, 0.45 + q * 0.5 + (1 - hit) * 0.3); }
+  for (let i = 0; i < 46; i++) { const q = (t * 0.8 + i / 46) % 1; const [x, y] = at(1 - q * 0.9); R(g, x, y + 1 + (i % 3) * 3, 5 - q * 3, 1, q < 0.3 + hit * 0.5 ? '#e4eef4' : 'rgba(0,0,0,0)'); } // l'eau court sur le pont
   lay(292, 1.3, 150, w, 0.8, 3, 0.24); caps(292, 1.3, 150, w, 0.8, 3, 60);
   for (let i = 0; i < 90; i++) { const x = ((hash(i, 81) % 700) - t * 210 * (1 + i % 3 * 0.2) + 7e4) % 700 - 50, y = 190 + hash(i, 82) % 130; R(g, x, y, 4 + i % 5, 1, 'rgba(210,224,236,0.5)'); } // les embruns arrachés aux crêtes
   downpour(g, t + 3, 190, { a: 0.5, c: '#c8d8e8', slant: 0.8, speed: 720, len: 17 }); if (fl > 0.6) { g.globalAlpha = (fl - 0.6) * 0.5; R(g, 0, 0, GW, GH, '#dfe6ff'); g.globalAlpha = 1; }
@@ -58,13 +59,13 @@ export const paintBigSunk = bigFilm((g, t, o) => {
   g.drawImage(grad(['#070a16', '#0d1426', '#182238', '#26324a', '#3a465c'], GW, 250), 0, 0); g.save(); g.translate(0, cam);
   const NC = ['#5a6884', '#303c54', '#1e283c', '#141b2a']; g.drawImage(bank(151, 520, 100, NC, { n: 36 }), Math.round(-60 - t * 4), -30); g.drawImage(bank(153, 480, 90, NC, { n: 36 }), Math.round(260 - t * 5), -14); shine(g, 470, 60, 120, 70, '#8a9cc8', 0.4);
   const sw = { crest: '#a8bcd4', foam: 0.22 }; swell(g, t, 206, { ...sw, amp: 5, len: 60, seed: 1, body: '#1c2c44', top: '#34496a', deep: 60 });
-  const v = vessel(o, 0, 340), pit = -Math.atan(0.46 * ease(span(t, 0.6, 7))), bx = 500 - p * 26, half = v.len / 2, wl = 232 + 6 * p + 40 * smooth(span(t, 1, 7)) + 170 * span(t, 6.6, 12.5) ** 1.6, im = tint(v.img, v.key, '#5a6a94', 0.84), flick = !dead && !(t > 2.8 && Math.floor(t * 13) % 3 === 0);
+  const v = vessel(o, 0, 340), pit = -Math.atan(0.46 * ease(span(t, 0.6, 7))), bx = 500 - p * 26, wl = 232 + 6 * p + 40 * smooth(span(t, 1, 7)) + 170 * span(t, 6.6, 12.5) ** 1.6, im = tint(v.img, v.key, '#5a6a94', 0.84), flick = !dead && !(t > 2.8 && Math.floor(t * 13) % 3 === 0);
   swell(g, t, 222, { ...sw, amp: 6, len: 74, seed: 2, body: '#18263c', top: '#2e4260', deep: 60 });
   if (t < 12.4) {
-    sail(g, v, bx, wl, { img: im, pitch: pit }); const lift = (x) => wl + Math.tan(pit) * (x + half);
-    if (flick) { if (v.bridge) { R(g, bx + v.bridge.x1 + 2, lift(v.bridge.x) + v.bridge.y + 5, v.bridge.x2 - v.bridge.x1 - 4, 2, '#ffe6a0'); shine(g, bx + v.bridge.x, lift(v.bridge.x) + v.bridge.y + 6, 44, 30, '#ffc860', 0.7); } for (let i = 0; i < 12; i++) { const x = v.x(0.08 + i * 0.08); R(g, bx + x, lift(x) + v.deck(0.08 + i * 0.08) + 4, 2, 2, '#ffd98a'); } }
-    const [ex, ey] = [bx + v.x(0.99), lift(v.x(0.99)) + v.deck(0.99)]; if (Math.floor(t * 1.6) % 2) { R(g, ex, ey - 9, 2, 2, '#ff6a50'); shine(g, ex, ey - 8, 26, 26, '#ff3a28', 0.7); } // le feu de détresse, à l'étrave
-    for (let i = 0; i < 40; i++) { const f = (hash(i, 7) % 100) / 100, x = v.x(f), q = (t * 1.2 + i / 40) % 1, y = lift(x) + v.deck(f) + 4 + q * 30; if (p > 0.15 && y < 240) R(g, bx + x, y, 1, 3, 'rgba(190,212,236,0.6)'); } // l'eau ruisselle des dalots
+    sail(g, v, bx, wl, { img: im, pitch: pit, turn: true }); const on = onHull(v, bx, wl, pit);
+    if (flick) { if (v.bridge) { lamps(g, v, on); shine(g, ...on(v.bridge.x, v.bridge.y + 6), 44, 30, '#ffc860', 0.7); } for (let i = 0; i < 12; i++) { const u = 0.08 + i * 0.08; R(g, ...on(v.x(u), v.deck(u) + 4), 2, 2, '#ffd98a'); } }
+    const [ex, ey] = on(v.x(0.99), v.deck(0.99)); if (Math.floor(t * 1.6) % 2) { R(g, ex, ey - 9, 2, 2, '#ff6a50'); shine(g, ex, ey - 8, 26, 26, '#ff3a28', 0.7); } // le feu de détresse, à l'étrave
+    for (let i = 0; i < 40; i++) { const f = (hash(i, 7) % 100) / 100, q = (t * 1.2 + i / 40) % 1, [x, y0] = on(v.x(f), v.deck(f) + 4), y = y0 + q * 30; if (p > 0.15 && y < 240) R(g, x, y, 1, 3, 'rgba(190,212,236,0.6)'); } // l'eau ruisselle des dalots
   }
   swell(g, t, 240, { ...sw, amp: 7, len: 88, seed: 3, body: '#142136', top: '#283c58', deep: 110 });
   // là où la coque disparaît, la mer bout
