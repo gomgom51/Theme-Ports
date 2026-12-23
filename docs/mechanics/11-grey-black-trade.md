@@ -199,7 +199,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   silent film, then the film is recut to follow the music exactly); Iran, blood on a small ship whose
   sail is a sabre, cut on « Ceremonial Resolve » (`OA`, `musique/etoile-iran.mp3`); North Korea, the snake tattooed round your anchor, cut on the beats of Clement's song « The Solemn Vow » (`IN`,
   `musique/etoile-coree.mp3`); these songs play instead of the projector and the cash register (doc [01](01-architecture.md));
-  Venezuela, blood from the machete and the jaguar in the sun (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
+  Venezuela, blood from the machete and the jaguar in the sun, cut on « Dawn Call » (`SU`, `musique/etoile-venezuela.mp3`) (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
   v0.102: « Latinos will rarely take a building as an emblem »); a star
   lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere

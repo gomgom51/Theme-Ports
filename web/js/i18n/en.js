@@ -2944,6 +2944,8 @@ export default {
   "Gagner la quatrième étoile d'un gang de Russie": "Earn a Russian gang's fourth star",
   "De la famille en Iran": "Family in Iran",
   "Gagner la quatrième étoile d'un gang d'Iran": "Earn an Iranian gang's fourth star",
+  "De la famille au Venezuela": "Family in Venezuela",
+  "Gagner la quatrième étoile d'un gang du Venezuela": "Earn a Venezuelan gang's fourth star",
   "Une affaire noire": "A dark job",
   "Prendre une affaire noire": "Take a dark job",
   "Seul maître à bord en vue": "Sole Master on Board in sight",

@@ -57,6 +57,8 @@ const TRACKS = {
   familyRU: { src: 'musique/etoile-russe.mp3', volume: 0.46, loop: false },
   // En Iran (le sang sur la voile) : « Ceremonial Resolve » (Suno, faite par l'auteur), 17,6 s, −16,3 LUFS.
   familyIR: { src: 'musique/etoile-iran.mp3', volume: 0.41, loop: false },
+  // Au Venezuela (le jaguar dans le soleil) : « Dawn Call » (Suno, faite par l'auteur), 17,6 s, −15,6 LUFS.
+  familyVE: { src: 'musique/etoile-venezuela.mp3', volume: 0.38, loop: false },
   // On prend une affaire noire (darkSong, ui/dark.js) : « The Ring and the Star » (Suno, faite par l'auteur), 1 min 49, −15,6 LUFS :
   // jouée une fois en entier par-dessus la partie, un peu plus bas que les chansons de scène.
   darkJob: { src: 'musique/affaire-noire.mp3', volume: 0.3, loop: false },
@@ -73,7 +75,7 @@ const TRACKS = {
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
 // « scène:variante » : la chanson d'une seule variante (la quatrième étoile, une par pays, son choix du 2026-12-23) ;
 // sans musique, elle garde le projecteur des autres.
-const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR' };
+const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };

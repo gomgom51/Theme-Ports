@@ -68,6 +68,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    avec Suno. Pochette et métadonnées retirées sans réencodage, -17,3 LUFS, jouée au gain 0,46
   etoile-iran.mp3  la même en Iran (le sang sur la voile) : « Ceremonial Resolve » (17,6 s), même origine, même
                    traitement, -16,3 LUFS, jouée au gain 0,41
+  etoile-venezuela.mp3 la même au Venezuela (le jaguar dans le soleil) : « Dawn Call » (17,6 s), même origine,
+                   même traitement, -15,6 LUFS, jouée au gain 0,38
   affaire-noire.mp3 on prend une affaire noire : « The Ring and the Star » (1 min 49), même origine, même traitement,
                    -15,6 LUFS, jouée au gain 0,3, une fois par an au plus avec le même gang (darkSong, web/js/ui/dark.js)
   level-up.mp3     « Level Up » (2 min 12), faite par l'auteur du jeu avec Suno : passe une fois au baptême d'un
