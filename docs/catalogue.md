@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.102 (23 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.103 (23 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -114,6 +114,7 @@ that the release replaces.
 | v0.100 | 22 Dec | Guided first game, clear cards, new world map, dark mode, big films |
 | v0.101 | 23 Dec | A moving sea and real ship models on the map, every film redrawn, choices with a memory |
 | v0.102 | 23 Dec | A small Christmas update: Santa answers |
+| v0.103 | 23 Dec | Living coral reefs, storms from space, Pixel HD, a control panel, a real newspaper, the dry dock |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -143,7 +144,7 @@ The short history of the rules that moved the most. If you remember an old versi
 | News in the top bar | Start: a pill on the map<br>v0.016: a scrolling line | « En ce moment » chips and « Le Perroquet bourré » (v0.027) |
 | Ships on the map | v0.006: larger<br>v0.026: three-quarter view by default<br>v0.027: side view by default | Seen from above by default since v0.031, the two others in the menu |
 | Customs bribe | Start: one price, 35 % of the fine, where officers can be bought | Three envelopes, a chance that follows the world, and an officer who remembers for a year (v0.101) |
-| Look of the map | Start: Classic<br>v0.018: Painted and Pixel<br>v0.025: Fine pixel, Cut paper, Political<br>v0.100: Seasons replaces Painted and becomes the default; dark mode | The same style, named « Carte marine » since v0.101, and five others. Seasons and country names are switches of their own |
+| Look of the map | Start: Classic<br>v0.018: Painted and Pixel<br>v0.025: Fine pixel, Cut paper, Political<br>v0.100: Seasons replaces Painted and becomes the default; dark mode<br>v0.103: Pixel HD | The same style, named « Carte marine » since v0.101, and six others. Seasons and country names are switches of their own |
 | Waves on the map | v0.016: small waves | Four looks to pick, « Eau vivante » by default (v0.101) |
 | Sound that opens a scene | Start: the pause bells<br>v0.037: a projector's click | An 8 mm film camera (v0.041) |
 | Sound of trust | Start: heartbeat up, slammed door down<br>v0.017: cello plucks down<br>v0.022: eagle up, crows down<br>v0.025: longer caws | Bowling strike up (v0.036), a man's cartoon crow down (v0.041) |
@@ -162,7 +163,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | Start | A « how far am I » bar on every victory | |
 | v0.001 | One icon per victory on the main screen, one page per victory | Medals since v0.005 |
 | v0.002 | The icons become tiles in one colour per path, with a glow at 75 and 90 % | Medals since v0.005 |
-| v0.005 | Four victory medals with a progress ring: 🚩 domination, 🌟 reputation, 🏆 legend, 🗡 shadow | |
+| v0.005 | Four victory medals with a progress ring: 🚩 domination, 🌟 reputation, 🏆 legend, 🗡 shadow | Lamps instead of the ring since v0.103 |
 | v0.026 | « Seul maître à bord » in three steps: buy or ruin one rival, outweigh all the others together, keep that lead 24 months | Gone in v0.046 |
 | v0.029 | « Compagnie légendaire » asks for five records kept 6 months, with a warning to all when the countdown starts | |
 | v0.030 | Each victory gets its own colour, texture and outline | |
@@ -187,6 +188,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.059 | *Fix:* sole master read 80 % with no rival bought, legend read 0 % for years, shadow read 20 % with no infamy | |
 | v0.061 | The legend medal's outline turns from yellow to greyed verdigris | |
 | v0.100 | Victory percentage in fixed points: 0 to 75 % is getting ready, 75 to 100 % is the last stage. It only falls when something is really lost | |
+| v0.103 | Eight lamps around each medal show the progress, one lamp for 12.5 % | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -262,6 +264,7 @@ How it works today: [13-reputation.md](mechanics/13-reputation.md).
 | v0.058 | Virtue can go above 100 with « Mers propres » | |
 | v0.100 | Everyone starts at trust 50, whatever the flag (35 to 68 before) | |
 | v0.100 | The payment window says what the delivery did to your trust | |
+| v0.103 | The first company to replant a hurt coral reef gains virtue: +8 for $4M, +6 for carrying young corals | |
 
 ## 6. Order of the seas and maritime council
 
@@ -487,6 +490,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.100 | Augustin redrawn, and he speaks his line aloud | |
 | v0.100 | *Fix:* a ship on a dark job could be sold or laid up | |
 | v0.100 | *Fix:* the shallow-draught option did not count for canals | |
+| v0.103 | The build options of a new ship are cards with a moving picture | |
 
 ## 12. Condition, repairs, equipment
 
@@ -521,6 +525,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.100 | 2030 ships refuel by themselves under a price limit you set | |
 | v0.100 | *Fix:* the fuel gauge promised more days at sea than the ship had | |
 | v0.101 | Repairs are advised only where the yard can do them; elsewhere the nearest yard is named | |
+| v0.103 | A moving scene on each piece of equipment to install | |
 
 ## 13. Crew and captains
 
@@ -587,6 +592,8 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.061 | *Fix:* a captain whose limits left nothing to carry called every five days for ever | |
 | v0.101 | A ship short of fuel money gets « Ralentir à N nœuds » | |
 | v0.101 | A port left without aid draws pirates within 100 nm for up to a year, then in its whole region | |
+| v0.103 | Ships deeper than 12 m go around the coral reefs by themselves, except in the Red Sea. The departure box says the extra miles | |
+| v0.103 | An oil spill on a reef: clean-up × 3, 30 virtue, and a grey reef for two years. Said before you sign and before you leave | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -629,6 +636,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.100 | Gang partnership: keep selling at a profit in a gang city under embargo and it wants its share, with a warning first | |
 | v0.100 | *Fix:* a customs window left unanswered held the ship 60 days | |
 | v0.101 | The customs bribe: three envelopes (20, 35 or 65 % of the fine), a chance between 5 and 90 % with its reasons. Accepted, that port searches you half as often for a year and the next price rises by 25 %; refused, nobody there takes your money for a year | |
+| v0.103 | The gang of Puerto La Cruz is « la Cofradía del Jaguar » (it was « del Faro Rojo ») | |
 
 ## 16. Ports, home ports, goods, world events
 
@@ -660,6 +668,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.051 | Mombasa becomes a green city, Djibouti a Mafia home port | |
 | v0.100 | Your home port can no longer be moved, except by a forced expulsion | |
 | v0.101 | A shortage nobody answers can reach the whole world. At most 3 closures and 2 pirate ports at once, never a home port | |
+| v0.103 | About every three years a heat wave or a foreign tanker hurts a reef. An opportunity to replant it for 35 days, then a click on its flag | |
 
 ## 17. Computer players
 
@@ -794,6 +803,9 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.101 | You are the old captain: eight moods to pick for a new game, seen in the ranking and the War room | |
 | v0.101 | *Fix:* side panels lost their width in dark mode, and black outlines of icons turned pale | |
 | v0.101 | *Fix:* small texts: worn engines named in the alerts, trust points a late contract costs, the Panama drought | |
+| v0.103 | The side bar is a steel control panel: seven lit push buttons, the music switch, the four medals. The newspaper opens from the top bar only | |
+| v0.103 | « Le Perroquet bourré » becomes a classical daily, in colour: one headline, three columns of short lines | |
+| v0.103 | *Fix:* the newspaper led with events that were over | |
 
 ## 20. Map
 
@@ -826,8 +838,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.040 | Vert and Turquoise easier to tell apart | |
 | v0.044 | Hurricanes stand out, with their forecast track; a name flag for the selected ship | The ring around the danger zone went in v0.045 |
 | v0.044 | *Fix:* the top bar hid the Arctic routes | |
-| v0.047 | Storms seen from above, with real spiral arms and lightning | |
-| v0.048 | Storms turn half as fast | |
+| v0.047 | Storms seen from above, with real spiral arms and lightning | Seen from space since v0.103; these clouds stay for computers without a graphics card |
+| v0.048 | Storms turn half as fast | Slower still since v0.103 |
 | v0.050 | Click a ship's name to centre the map on it | |
 | v0.100 | New map: broken ice, small arrows on the routes, a waiting ship's contracts, no country names | Country names are an option since v0.101 |
 | v0.100 | Seasons is the default style: the snow follows the month. Six styles in all | Named « Carte marine » since v0.101, with a switch for the seasons |
@@ -839,6 +851,11 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.101 | Santa's sled over the night side, from 23 to 25 December | |
 | v0.101 | *Fix:* the map stopped for a moment when many ships were first drawn | |
 | v0.102 | Santa answers a click, on him or his reindeer, and comes back into view sooner on most zoomed maps | |
+| v0.103 | Six coral reefs with atolls and a reserve flag, grey when they are hurt | |
+| v0.103 | Storms seen from space, that gather, turn slowly and tear apart | |
+| v0.103 | A seventh style, Pixel HD | |
+| v0.103 | Fragile-coast ports share the green and the coral of the reefs | |
+| v0.103 | *Fix:* a storm was drawn narrower than its wind far from the equator; the pirates' water read as a mesh on the pixel maps; port tags were hard to read in dark mode | |
 
 ## 21. Films, pictures, icons
 
@@ -869,7 +886,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.035 | Films for the pirate wave and for sanctions lifted or back | |
 | v0.037 | Films for the Mafia's stars | |
 | v0.041 | *Fix:* ship names were crossed by the lines of the hull | |
-| v0.043 | Ships seen from the bow at the quay and at the yard | |
+| v0.043 | Ships seen from the bow at the quay and at the yard | At the quay of the port since v0.101, in the dry dock since v0.103. The bow view stays for a laid-up ship |
 | v0.044 | Films for hurricanes and crew brawls; a calmer opening | |
 | v0.045 | One film per ending, with your own ships | |
 | v0.048 | Two films for the shareholders' vote | |
@@ -885,6 +902,9 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.101 | A ship keeps its size and its picture in port, at the quay of the port it is in. The cranes work only while it loads or unloads | |
 | v0.101 | Petruța's portrait redrawn | |
 | v0.101 | *Fix:* a film could freeze on its first picture; the first misdeed landed in mid-air; the heavy-lift ship's cranes were cut off | |
+| v0.103 | The ship goes into the dry dock on the Shipyard tab | |
+| v0.103 | Three endings follow their song (legend, shadow, the richest), four new pirates, maps and portraits at the council | |
+| v0.103 | *Fix:* the ship bent like rubber in the storm film; the council's delegates looked like they were standing | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -924,6 +944,8 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.060 | An airlock sound for the War room | |
 | v0.061 | A button click in the War room | |
 | v0.102 | A sound for Santa | |
+| v0.103 | « The Solemn Vow » for the fourth star in North Korea | |
+| v0.103 | Three clicks for the control panel | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1006,3 +1028,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | How far a captain sails empty, the profit promise's new count | v0.061 |
 | Special jobs, the gang partnership, the collections, crew experience in new ports, trust 50 at the start | v0.100 |
 | Consequences of opportunities, the customs bribe, the ship the board sells, the computer players' War room, the easier first hour | v0.101 |
+| Coral reefs: the detour, the price and virtue of replanting, how often one is hurt | v0.103 |
