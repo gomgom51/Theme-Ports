@@ -34,7 +34,7 @@ import { sanctionRisk, sanctionFine, markedValue, SANCTION_VIRTUE } from '../sha
 import { orderK } from '../order.js';
 import { loanRoom, lenderTerms, quoteSellAt, buysHere, FINANCE } from '../trade.js';
 import { canProspect, startProspect } from '../prospect.js';
-import { TAKEOVER } from '../takeover.js';
+import { TAKEOVER, takeoverOdds } from '../takeover.js';
 import { hireGuards } from '../seajobs.js';
 import { tankOf, realKnots, genNow } from '../tech.js';
 import { burnMod } from '../equipment.js';
@@ -53,8 +53,9 @@ export const PLAN = {
   visits: 1.2,         // escales par an, en moyenne, d'un navire marqué dans un pays qui applique l'embargo malgré le détour
   keepEmpty: 1.1,      // partir à vide seulement si c'est au moins 10 % mieux que le meilleur chargement d'ici
   exact: 8,            // les meilleurs trajets de négoce repassés par les devis exacts du jeu
-  share: [0.08, 0.65], // la part du bénéfice du mois qui va à la victoire : au moins, au plus (month)
+  share: [0.08, 0.65], // la part du bénéfice du mois qui va à la victoire : au moins, au plus (jusqu'à 95 % quand l'argent ne manque plus, enough)
   price: [0.001, 0.04], // le prix d'un point de route sur cent, en part de la valeur nette : au moins, au plus (purseMonth)
+  near: 5,             // les derniers points avant le compte à rebours valent jusqu'à 1 + near fois plus
   years: 2,            // les années sur lesquelles la part du bénéfice paie les points qui manquent
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
@@ -177,7 +178,7 @@ export class Planner extends Expert {
     // elle attend le reste (réputation, hauts faits, records, étoiles) : elle y met plus.
     const cal = this.calendar(), money = this.road.money?.(this, cal) ?? cal.level?.left ?? 0;
     const other = Math.max(0, ...Object.entries(cal).filter(([k]) => k !== 'level' && k !== 'hold').map(([, v]) => v.left));
-    const [lo, hi] = PLAN.share, grow = this.growth() * (1 - this.enough()), share = this.road.share?.(this, cal) ?? lo + (hi - lo) * (other / Math.max(1, other + money * 2)) * (1 - grow);
+    const E = this.enough(), lo = PLAN.share[0], hi = PLAN.share[1] + (0.95 - PLAN.share[1]) * E, grow = this.growth() * (1 - E), share = this.road.share?.(this, cal) ?? lo + (hi - lo) * (other / Math.max(1, other + money * 2)) * (1 - grow);
     M.share = share;
     const was = M.purse || 0;
     M.purse = Math.max(0, Math.min(was + Math.max(0, result) * share, spare, Math.max(0, result) * share * 6 + was, this.road.purseCap?.(this) ?? Infinity));
@@ -186,7 +187,9 @@ export class Planner extends Expert {
     const flow = Math.max(1, Math.max(0, result) * share), w = netWorth(st, this.cid);
     const left = Math.max(8, Object.entries(cal).reduce((a, [k, v]) => a + (k === 'level' || k === 'hold' ? 0 : v.pts * (1 - v.done)), 0));
     M.rate = Math.max(0.5, Math.min(3, (M.rate ?? 1) * (was > flow * 3 ? 1.25 : was < flow * 0.2 ? 0.85 : 1)));
-    M.pi = Math.max(20000, w * PLAN.price[0], Math.min(w * PLAN.price[1], (M.rate * share * Math.max(0, this.yearProfit()) * PLAN.years) / left));
+    M.pi = Math.max(20000, w * PLAN.price[0], Math.min(w * PLAN.price[1], (M.rate * share * Math.max(0, this.yearProfit()) * PLAN.years * (1 + E)) / left));
+    const road = Object.entries(cal).filter(([k]) => k !== 'hold').map(([, v]) => v), done = road.reduce((a, v) => a + v.pts * v.done, 0) / Math.max(1, road.reduce((a, v) => a + v.pts, 0));
+    M.near = 1 + PLAN.near * Math.max(0, (done - 0.6) / 0.4) ** 2;
     const past = (M.past ??= []);
     past.push({ t: st.t, v: Object.fromEntries(Object.entries(cal).map(([k, r]) => [k, Math.round(r.done * 1e4) / 1e4])) });
     if (past.length > 13) past.shift();
@@ -198,17 +201,18 @@ export class Planner extends Expert {
     return Math.max(0, Math.min(1, Math.max(roi, P.short * P.back * 365 * this.trueK) / PLAN.grow));
   }
   // De quoi tenir la route sans plus d'argent, de 0 à 1 : les actifs vers ce qu'elle demande (road.needs), et assez gros pour
-  // qu'aucun concurrent ne puisse le racheter (sim/takeover.js TAKEOVER.size). Au-delà, grandir ne sert plus la victoire.
+  // qu'aucun concurrent dont ses actionnaires accepteraient l'offre ne puisse le racheter (sim/takeover.js). Au-delà, grandir ne sert plus la victoire.
   enough() {
     const need = this.road.needs;
     if (!need) return 0;
     const start = Math.min(8e6, need / 4), mine = Math.max(start, this.assets());
     const rich = Math.max(0, Math.min(1, Math.log(mine / start) / Math.log(need / start))) ** 2;
-    const top = Math.max(1, ...this.st.companies.filter((r) => r.id !== this.cid && !r.bankrupt).map((r) => assetWorth(this.st, r.id)));
+    const top = Math.max(1, ...this.st.companies.filter((r) => r.id !== this.cid && !r.bankrupt && takeoverOdds(this.st, r, this.c, TAKEOVER.offerMax).p > 0.15).map((r) => assetWorth(this.st, r.id)));
     return Math.min(rich, Math.max(0, Math.min(1, (TAKEOVER.size * mine) / top - 0.5)));
   }
   // Ce que vaut une part de route (0 à 1), en dollars. Pendant un compte à rebours (le sien ou celui d'un autre), trois fois plus.
-  worthOfGain(g) { return g > 0 ? g * 100 * (this.mind.pi ?? 30000) * (this.sprint() ? 3 : 1) : 0; }
+  // Près du but, chaque point vaut de plus en plus (near) : le dernier donne la partie.
+  worthOfGain(g) { return g > 0 ? g * 100 * (this.mind.pi ?? 30000) * Math.max(this.mind.near ?? 1, this.sprint() ? 3 : 1) : 0; }
 
   // ---------- Les risques ----------
   virtueCost() {
