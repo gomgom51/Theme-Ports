@@ -28,11 +28,11 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge). Par-dessus le sillage : 'glint' (poudre d'or et
 //             reflets, une affaire en or à bord), 'speed' (coups de pinceau à pleine vitesse), 'sway' (il titube).
 //             Autour du navire : 'stelmo' (feux aux mâts la nuit), 'flag' (pavillon pirate), 'whale' (baleine blanche),
-//             'clone' (jusqu'à quatre doubles pendant 4 s), 'fishing' (il pêche à la poupe), 'gleam' (si propre
-//             qu'il brille : petites étoiles sur le dessus), 'rings' (ronds de fumée au lieu de sa fumée, lumière à l'étrave), 'notes' (notes de musique), 'doves', 'parrot'
-//             (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil), 'iceberg' (il le suit, plus près chaque
-//             année), 'dragon' (un voyage sur `breathEvery`, des flammes jaillissent de l'étrave 3 s ; sa voix
-//             `breathFile`, un fichier pour les deux langues, part avec elles)
+//             'clone' (jusqu'à quatre doubles pendant 4 s), 'fishing' (il pêche à la poupe), 'gleam' (si propre qu'il
+//             brille : petites étoiles sur le dessus), 'rings' (ronds au lieu de sa fumée, lumière à l'étrave), 'notes'
+//             (notes de musique), 'doves', 'parrot' (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil),
+//             'iceberg' (il le suit, plus près chaque année), 'dragon' (un voyage sur `breathEvery`, des flammes
+//             jaillissent de l'étrave 3 s ; sa voix `breathFile`, un fichier pour les deux langues, part avec elles)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
