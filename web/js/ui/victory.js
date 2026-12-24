@@ -278,7 +278,8 @@ export function deedsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const H = hon(me), n = deedCount(me);
   const box = h('div.trophies');
-  box.append(h('h3.deeds-head', `Hauts faits · ${n} / ${DEED_IDS.length}`));
+  // Cinq suffisent, à choisir parmi neuf (« 0 / 9 » se lisait « il en faut neuf » ; choix du propriétaire 2026-12-24).
+  box.append(h('h3.deeds-head', n < VICTORY.repDeeds ? `Hauts faits · ${n} sur ${VICTORY.repDeeds} nécessaires, ${DEED_IDS.length} au choix` : `Hauts faits · ${n} sur ${DEED_IDS.length}, les ${VICTORY.repDeeds} nécessaires sont là`));
   // En une ligne (choix du propriétaire 2026-12-20) ; la règle entière au survol.
   box.append(h('p.small.muted', { title: `La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}. ${PERK_RULE.deed}` }, 'Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum.'));
   // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.

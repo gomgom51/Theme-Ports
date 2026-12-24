@@ -157,7 +157,7 @@ export function computeAlerts(state, ctx, companyId) {
       { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
   }
   // Impôt du 1er plus gros que la trésorerie, dans la semaine qui précède (règle n° 1 ; sim/home.js taxDue, game.taxWarn).
-  const taxT = taxDue(company), taxAt = taxDay(state);
+  const taxT = taxDue(state, company), taxAt = taxDay(state);
   if (taxAt - state.t <= TAX.warnDays * 24 && taxT.tax > Math.max(0, company.cash)) {
     add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.`,
       { panel: 'office' }, [`Impôts le ${taxDateText(state)}`, `environ ${money(taxT.tax)} · trésorerie ${money(company.cash)}`]);

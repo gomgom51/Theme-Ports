@@ -28,7 +28,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
@@ -526,7 +526,7 @@ export class Expert {
     const { st, c } = this, day = Math.floor(st.t / D);
     if (this._pending?.day === day) return this._pending.v;
     const res = (b) => (b ? Math.max(0, bookTotal(b) - (b.rachats || 0)) : 0);
-    const v = this.growing() ? 0 : res(c.month) + (dateOf(st.t).getUTCDate() === 1 ? 0 : res(c.lastMonth));
+    const v = this.growing() ? 0 : res(bookNow(st, c)) + (dateOf(st.t).getUTCDate() === 1 ? 0 : res(c.lastMonth));
     this._pending = { day, v };
     return v;
   }

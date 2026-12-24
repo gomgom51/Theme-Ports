@@ -172,10 +172,11 @@ const SCREENS = {
   misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'],
 };
 const SHIP_TABS = { yard: 'chantier', load: 'contrats', ship: null };
+const QUAY_TABS = { sail: 'depart', parcels: 'discret' }; // à quai, sinon Contrats (les colis aussi, quand le port n'en offre pas)
 // Le navire où regarder les contrats ou la destination : à quai d'abord, cales vides d'abord, sinon le prochain à arriver ;
 // pour les colis et les gangs, dans un port louche d'abord.
 function shipFor(app, go) {
-  const score = (s) => (s.status === 'port' ? 4 : 0) + (go === 'parcels' && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
+  const score = (s) => (s.status === 'port' ? 4 : 0) + ((go === 'parcels' || go === 'gangship') && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
   return shipsOf(app.state, app.ui.activeCompany).sort((a, b) => score(b) - score(a))[0] || null;
 }
 export function showMe(app, go) {
@@ -185,7 +186,7 @@ export function showMe(app, go) {
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
   const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
   if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
-  app.open('ship', ship.id, id ? SHIP_TABS[word] : ship.status === 'port' ? (word === 'sail' ? 'depart' : 'contrats') : null);
+  app.open('ship', ship.id, id ? SHIP_TABS[word] : ship.status === 'port' ? (QUAY_TABS[word] ?? 'contrats') : null);
   app.focusShip(ship.id);
 }
 

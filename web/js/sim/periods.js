@@ -3,8 +3,7 @@
 // le total ; un repère (company.marks) garde les totaux au 1er du mois (m), du trimestre (q) et de l'année (y), et la
 // période est la différence. p : le repère de l'année d'avant, pour lire un navire en janvier. Joueurs seulement.
 // Lus par sim/letter.js (les lettres), ui/recap.js (journal de bord d'un navire) et ui/panels.js (résultats par an).
-import { bookTotal, shipStock, shipsOf } from './core.js';
-import { depotStock } from '../data/depot.js';
+import { bookTotal, bookNow, shipStock, shipsOf } from './core.js';
 import { dateOf } from './util.js';
 
 export const PERIOD = {
@@ -13,8 +12,6 @@ export const PERIOD = {
 };
 const D = 24;
 const rounded = (b) => Object.fromEntries(Object.entries(b || {}).filter(([, v]) => Math.abs(v) >= 1).map(([k, v]) => [k, Math.round(v)]));
-// La marchandise pas encore vendue, à son prix d'achat : dans les cales et à l'entrepôt.
-const stockOf = (state, c) => Math.round(shipsOf(state, c.id).reduce((a, s) => a + shipStock(s), 0) + depotStock(c));
 
 // Un navire : son résultat (marchandise à bord comprise), ses voyages, ses milles chargés et à vide, ses heures
 // immobilisé et sans ordres, ses réparations et ses sinistres.
@@ -23,7 +20,7 @@ function shipMark(ship) {
   return { r: Math.round(bookTotal(b) + shipStock(ship)), n: s.n || 0, laden: Math.round(s.nmL || 0), empty: Math.round(s.nmB || 0), held: H.immobile || 0, wait: H.attente || 0, fix: Math.round(-(b.reparations || 0)), harm: Math.round(-(b.sinistres || 0)) };
 }
 // extra : ce que la lettre compare d'une période à l'autre (rank, goal, prev ; sim/letter.js).
-const markNow = (state, c, extra = {}) => ({ t: state.t, total: rounded(c.total), delivered: c.delivered || 0, stock: stockOf(state, c), ships: Object.fromEntries(shipsOf(state, c.id).map((s) => [s.id, shipMark(s)])), ...extra });
+const markNow = (state, c, extra = {}) => ({ t: state.t, total: rounded(bookNow(state, c, 'total')), delivered: c.delivered || 0, ships: Object.fromEntries(shipsOf(state, c.id).map((s) => [s.id, shipMark(s)])), ...extra });
 export const newMarks = (state, c) => ({ m: markNow(state, c), q: markNow(state, c), y: markNow(state, c), p: null });
 
 // Ce qu'un navire a fait depuis le repère. Acheté depuis (bought) : depuis son achat. Repris avec une compagnie rachetée :
@@ -34,11 +31,11 @@ function shipSince(ship, M) {
   if (m) for (const k of Object.keys(x)) x[k] -= m[k];
   return { id: ship.id, name: ship.name, bought: !m, from: m ? M.t : since, ...x };
 }
-// Ce que la compagnie a fait depuis le repère.
+// Ce que la compagnie a fait depuis le repère ; la marchandise pas encore vendue y vaut son prix d'achat (core.bookNow).
 export function periodOf(state, c, M) {
   const book = {};
-  for (const [k, v] of Object.entries(c.total)) { const d = v - (M.total[k] || 0); if (Math.abs(d) >= 1) book[k] = d; }
-  return { book, result: bookTotal(book), runs: Math.max(0, (c.delivered || 0) - M.delivered), stock: stockOf(state, c) - M.stock, ships: shipsOf(state, c.id).map((s) => shipSince(s, M)).filter(Boolean) };
+  for (const [k, v] of Object.entries(bookNow(state, c, 'total'))) { const d = v - (M.total[k] || 0); if (Math.abs(d) >= 1) book[k] = d; }
+  return { book, result: bookTotal(book), runs: Math.max(0, (c.delivered || 0) - M.delivered), ships: shipsOf(state, c.id).map((s) => shipSince(s, M)).filter(Boolean) };
 }
 // Le mois, le trimestre et l'année se ferment le 1er (sim/letter.js, après les lettres) : le repère repart d'aujourd'hui.
 // extra : ce que la prochaine lettre comparera (rang, victoire) ; done : la période qui finit, gardée comme « d'avant ».

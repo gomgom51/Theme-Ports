@@ -84,7 +84,7 @@ export function contactsCard(app, ship) {
   if (!port || ship.status !== 'port' || !darkPort(port) || !company?.human) return null;
   const lv = starAt(company, port);
   const box = h('div.mafia-card.contacts', [gangHead(company, port), perkChips(lv)]);
-  if (!lv) { box.append(h('p.small.mafia-dim', 'Ce gang ne vous connaît pas. Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas).')); return box; }
+  if (!lv) { box.append(h('p.small.mafia-dim', 'Ce gang ne vous connaît pas. Livrez un colis discret parti d\'ici (onglet « Offres discrètes »).')); return box; }
   box.append(ladderRow(company, port));
   const v = vendettaOf(state, company, port);
   // L'attente en cours : les contacts, ou la planque (l'arrêter ne coûte rien, mais la planque ne compte pas).

@@ -578,7 +578,7 @@ function routeOf(state, c, id) {
   return [
     B.time,
     stage('parcels', 'Les colis', home ? `Livrer ${two} colis discrets` : `✮2 avec un gang : ${two} colis partis de sa ville`, 'parcels',
-      () => 'Onglet Contrats des ports louches, « Propositions discrètes ». Plus la douane d\'arrivée est sévère, plus le colis paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo le cache mieux.',
+      () => 'Onglet « Offres discrètes » d\'un navire à quai dans un port louche. Plus la douane d\'arrivée est sévère, plus le colis paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo le cache mieux.',
       say(home ? 'parcelsHome' : 'parcels', { n: two }),
       () => {
         if (home) return `Colis livrés : ${Math.min(H.parcels, two)} / ${two}`;
@@ -586,12 +586,12 @@ function routeOf(state, c, id) {
       },
       () => (home ? H.parcels >= two : !!p2), { wait: ADVISE.wait.basic }),
     B.places, B.june,
-    stage('services', 'Les services', '✮3 avec un gang', 'parcels',
+    stage('services', 'Les services', '✮3 avec un gang', 'gangship',
       () => 'À ✮2, un gang demande des services : un prêt, une enveloppe, une planque. Peu payés, peu risqués, sans infamie. À quai chez lui, cales vides, vos contacts mettent un à six jours à chercher.',
       () => (p2 ? sayOf(id, 'services', { p: portName(p2) }) : sayOf(id, 'servicesNone', { n: two })),
       () => (p2 ? `${portName(p2)} : ✮${starAt(c, p2)} ${STAR_NAMES[starAt(c, p2)]}` : 'Aucun gang à ✮2'),
       () => !!p3),
-    stage('dark', 'La première affaire noire', 'Livrer une affaire noire', 'parcels',
+    stage('dark', 'La première affaire noire', 'Livrer une affaire noire', 'gangship',
       () => 'Un navire à quai chez eux, cales vides, et vous voyez ce qu\'ils proposent. La paie, la date limite et le risque de fouille sont écrits avant de prendre. En retard, elle ne paie rien et coûte une mission.',
       () => (p3 ? sayOf(id, 'dark', { p: portName(p3) }) : sayOf(id, 'darkNone')),
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),

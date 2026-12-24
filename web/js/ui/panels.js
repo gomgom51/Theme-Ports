@@ -18,7 +18,7 @@ import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
-  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, cargoLoans,
+  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, bookNow, cargoLoans,
   standing, repLimit, trustCap, virtueCap, creditShare,
 } from '../sim/core.js';
 import { netCash } from '../sim/takeover.js';
@@ -873,8 +873,8 @@ function rivalShippers(app) {
 // L'impôt du 1er qui vient (sim/home.js taxDue, le calcul même du prélèvement), sur la page Argent. En couleur
 // d'alerte s'il dépasse la trésorerie ; la règle au survol.
 function taxLine(state, c) {
-  const T = taxDue(c), when = taxDateText(state);
-  const rule = `Le 1er de chaque mois, l'impôt prend ${pctOf(T.rate)} du bénéfice du mois écoulé (les comptes plus bas, sans les rachats de compagnies ; les achats et ventes de navires n'y sont pas). Un mois en perte ne paie rien, et sa perte se déduit des bénéfices suivants : une cargaison achetée un mois et vendue le suivant n'est imposée que sur sa marge.`;
+  const T = taxDue(state, c), when = taxDateText(state);
+  const rule = `Le 1er de chaque mois, l'impôt prend ${pctOf(T.rate)} du bénéfice du mois écoulé (les comptes plus bas, sans les rachats de compagnies ; les achats et ventes de navires n'y sont pas). Un mois en perte ne paie rien, et sa perte se déduit des bénéfices suivants. Une marchandise pas encore vendue compte à son prix d'achat : l'impôt ne prend que sur votre marge, le mois de la vente.`;
   const text = T.tax > 0
     ? (T.used ? `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}) moins ${money(T.used)} de pertes reportées.` : `Impôts du ${when} : environ ${money(T.tax)}, ${pctOf(T.rate)} du bénéfice de ce mois (${money(T.result)}).`)
     : T.result > 0 ? `Pas d'impôt le ${when} pour l'instant : ${money(T.used)} de pertes reportées couvrent le bénéfice de ce mois.`
@@ -893,7 +893,7 @@ function lenderCard(app, c) {
     h('div.card-sub', { title: `Pays sous embargo : la banque prête à ${num1(bank * 100)} % de base. Un prêteur de l'ombre prête de ${num1(shadowRateAt(1) * 100)} % (✮1) à ${num1(shadowRateAt(4) * 100)} % (✮4) selon vos étoiles auprès du gang de votre ville, sans regarder la confiance, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois ; sinon, le taux de la banque jusqu'à ce que vous rattrapiez le quota.` },
       `Banque à ${num1(bank * 100)} % · prêteur de l'ombre à ${num1(rate * 100)} % contre ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois.`),
     L ? h('div.card-sub', [h('span', 'Colis livrés :'), ' ', h('b', `${L.done} / ${SHADOW_LENDER.quota}`), ' ', h('span', `avant le ${date(L.due, true)}`), ' · ', h('span', { class: L.good ? 'pos' : 'neg' }, L.good ? `taux de ${num1(rate * 100)} %` : `quota manqué : taux de la banque, ${num1(bank * 100)} %`)]) : null,
-    L ? h('div.card-sub.muted', { title: 'Les colis se trouvent dans les ports louches (onglet Contrats, propositions discrètes) : la douane peut les trouver, et ils coûtent de la vertu.' }, 'Colis dans les ports louches · risque de douane, coûte de la vertu.') : null,
+    L ? h('div.card-sub.muted', { title: 'Les colis se trouvent dans les ports louches (onglet Offres discrètes du navire) : la douane peut les trouver, et ils coûtent de la vertu.' }, 'Colis dans les ports louches · risque de douane, coûte de la vertu.') : null,
   ]), h('div.card-side', [h('button.btn.small', { onclick: () => app.act(() => setLender(state, c, !L)) }, L ? 'Revenir à la banque' : 'Passer au prêteur')])]);
 }
 
@@ -954,8 +954,8 @@ function moneyTab(app) {
 
 // Les comptes de la compagnie, par mois ou par an : les mêmes trois colonnes, un seul des deux à la fois.
 function accounts(app, c) {
-  const byYear = app.form.resultsBy === 'an' && !!c.marks, Y = byYear ? periodOf(app.state, c, c.marks.y).book : null;
-  const cols = byYear ? [['Cette année', Y], ['L\'an dernier', c.marks.y.prev?.book || {}], ['Depuis le début', c.total]] : [['Ce mois', c.month], ['Mois dernier', c.lastMonth], ['Depuis le début', c.total]];
+  const byYear = app.form.resultsBy === 'an' && !!c.marks, Y = byYear ? periodOf(app.state, c, c.marks.y).book : null, all = bookNow(app.state, c, 'total');
+  const cols = byYear ? [['Cette année', Y], ['L\'an dernier', c.marks.y.prev?.book || {}], ['Depuis le début', all]] : [['Ce mois', bookNow(app.state, c)], ['Mois dernier', c.lastMonth], ['Depuis le début', all]];
   const rows = Object.entries(BOOK_LABELS).filter(([k]) => cols.some(([, b]) => b[k]));
   const cell = (v) => h('td', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted' }, v ? money(v, true) : '—');
   return [
@@ -968,7 +968,7 @@ function accounts(app, c) {
         h('tr.total', [h('td', 'Résultat'), ...cols.map(([, b]) => cell(bookTotal(b)))]),
       ]),
     ]),
-    h('p.hint', 'Les achats et ventes de navires n\'apparaissent pas ici : ils changent la valeur de la flotte, pas le résultat.'),
+    h('p.hint', 'Une marchandise achetée et pas encore vendue compte à son prix d\'achat : seule la vente change le résultat, de votre marge. Les achats et ventes de navires n\'apparaissent pas ici : ils changent la valeur de la flotte.'),
   ].filter(Boolean);
 }
 

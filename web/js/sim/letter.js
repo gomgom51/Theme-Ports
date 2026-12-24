@@ -68,8 +68,9 @@ function monthFacts(state, c, P, tax) {
     if (cost < LETTER.cost * Math.max(earned, 1) || cost < 50000 || (!ALWAYS.has(k) && months > 2 && cost < LETTER.costUsual * usual)) continue;
     facts.push({ k: 'cost', book: k, w: 2 + 10 * (cost / Math.max(earned, cost)), amount: cost });
   }
-  // Acheté et pas encore revendu (ou l'inverse) : le résultat du mois le compte comme une perte (ou un gain), et c'est faux.
-  if (Math.abs(P.stock) >= Math.max(100000, LETTER.stock * Math.max(earned, Math.abs(P.result)))) facts.push({ k: P.stock > 0 ? 'bought' : 'sold', w: 11, amount: Math.abs(P.stock) });
+  // Acheté et pas encore revendu : l'argent est parti, le résultat compte la marchandise à son prix d'achat (core.closeStock).
+  const bought = P.book.stock || 0;
+  if (bought >= Math.max(100000, LETTER.stock * Math.max(earned, Math.abs(P.result)))) facts.push({ k: 'bought', w: 11, amount: bought });
   const due = state.payments.filter((p) => p.company === c.id).reduce((a, p) => a + p.pay * (1 - p.penalty), 0);
   if (due > LETTER.unpaid * Math.max(earned, 1)) facts.push({ k: 'due', w: 6, amount: due }); // livré, pas encore encaissé : le résultat du mois ne le compte pas
   const owed = owedFact(state, c, earned);
@@ -85,14 +86,14 @@ function monthFacts(state, c, P, tax) {
 function spanFacts(state, c, span, P, M, goal, rank) {
   const earned = Math.max(0, P.book.fret || 0) + Math.max(0, P.book.negoce || 0);
   const facts = [P.result < 0 ? owedFact(state, c, earned) : null, bestFact(state, P, M.t)];
-  const [book, spent] = COSTS.map((k) => [k, -(P.book[k] || 0)]).sort((a, b) => b[1] - a[1])[0], flow = Object.values(P.book).reduce((a, v) => a + Math.abs(v), 0) / 2;
+  const [book, spent] = COSTS.map((k) => [k, -(P.book[k] || 0)]).sort((a, b) => b[1] - a[1])[0], flow = Object.entries(P.book).reduce((a, [k, v]) => a + (k === 'stock' ? 0 : Math.abs(v)), 0) / 2;
   if (spent >= 50000 && spent >= LETTER.spanCost * flow) facts.push({ k: 'big', book, amount: spent, ship: SHIP_COST[book] ? mainShip(P.ships, SHIP_COST[book], spent) : null, was: M.prev ? Math.max(0, -(M.prev.book[book] || 0)) : null });
   if (span === 'year') facts.push({ k: 'place', now: rank, was: M.rank ?? null, of: activeCompanies(state).length });
   else {
     const R = state.trustReport?.rows.find((x) => x.id === c.id);
     if (R) {
       const step = (now, by) => Math.floor(now) - Math.floor(now - by);
-      facts.push({ k: 'trustQ', now: Math.floor(R.trust), delta: step(R.trust, R.delta), onTime: R.onTime, late: R.late }, { k: 'virtueQ', now: Math.floor(R.virtue), delta: step(R.virtue, R.vDelta), why: R.vWhy || null });
+      facts.push({ k: 'trustQ', now: Math.floor(R.trust), delta: step(R.trust, R.delta), onTime: R.onTime, late: R.late }, { k: 'virtueQ', now: Math.floor(R.virtue), delta: step(R.virtue, R.vDelta), why: R.vWhy || null, pay: R.vPay || 0 });
     }
     if (goal) facts.push({ k: 'goal', ...goal, was: M.goal?.path === goal.path ? M.goal.at : null });
   }
@@ -123,7 +124,7 @@ export function closeLetter(state, c, { runs, tax = null } = {}) {
   const best = bestFact(state, P, c.marks.m.t), said = facts.slice(0, best ? LETTER.office - 1 : LETTER.office);
   c.lastLetter = { ...when, runs, result, facts: best ? [...said, best] : said };
   const rank = rankNow(state, c), goal = goalNow(state, c, rank), M = span === 'year' ? c.marks.y : c.marks.q, S = span === 'month' ? null : periodOf(state, c, M);
-  const letter = S ? { ...when, span, runs: S.runs, result: S.result, stock: S.stock, book: S.book, was: M.prev?.result ?? null, facts: spanFacts(state, c, span, S, M, goal, rank), loser: span === 'year' ? loserOf(state, S) : null }
+  const letter = S ? { ...when, span, runs: S.runs, result: S.result, book: S.book, was: M.prev?.result ?? null, facts: spanFacts(state, c, span, S, M, goal, rank), loser: span === 'year' ? loserOf(state, S) : null }
     : { ...when, span, runs, result, facts: facts.slice(0, LETTER.rows) };
   turnMarks(state, c, { extra: { rank, goal }, quarter: span === 'month' ? null : span === 'quarter' ? S : periodOf(state, c, c.marks.q), year: span === 'year' ? S : null });
   return letter.runs || letter.result || (!S && letter.facts.length) ? letter : null;

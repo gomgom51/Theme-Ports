@@ -156,8 +156,8 @@ export function rolesEl(typeId, opts = {}) {
 
 // La discrétion d'un navire face à la douane, et d'où elle vient : coque, cachettes, équipage,
 // savoir-faire. Montrée avec chaque proposition de colis ou d'affaire noire.
-// steps : crans du méfait « Le passeur » qui valent pour cette offre (sim/shady.js cargoSteps).
-export function concealEl(ship, steps = 0) {
+// short : une ligne, d'où elle vient au survol. steps : crans du méfait « Le passeur » qui valent pour cette offre (sim/shady.js cargoSteps).
+export function concealEl(ship, steps = 0, { short = false } = {}) {
   const lv = concealLevel(concealFactor(ship, steps));
   const T = SHIP_TYPES[ship.type];
   const hull = typeConcealLevel(ship.type);
@@ -169,8 +169,9 @@ export function concealEl(ship, steps = 0) {
   const r = rank(ship, 'contrebande');
   if (r) parts.push(`contrebande rang ${r}`);
   if (steps) parts.push('méfait « Le passeur » : un cran de plus');
-  return h('div.conceal', { class: `lv${lv}` }, [
+  const why = `${parts.join(' · ')}. Plus il est discret, moins la douane trouve le colis.`;
+  return h('div.conceal', { class: `lv${lv}`, title: short ? why : null }, [
     h('div', [`🕵 Discrétion du ${ship.name} : `, gradeEl(lv, { cls: lv <= 2 ? 'warn' : '', title: `Discrétion : ${CONCEAL_WORDS[lv]}` }), ' ', h('b', CONCEAL_WORDS[lv])]),
-    h('div.muted.small', `${parts.join(' · ')}. Plus il est discret, moins la douane trouve le colis.`),
+    short ? null : h('div.muted.small', why),
   ]);
 }

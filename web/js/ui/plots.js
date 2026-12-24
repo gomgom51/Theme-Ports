@@ -31,8 +31,8 @@ export function portServicesLink(app, ship) {
   const port = ship.port;
   return h('button.services-link', { type: 'button', title: 'Qui joue sous la table contre vous au QG stratégique, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '🐀'),
-    h('span.grow', h('b', 'Un informateur dans ce port')),
-    h('span.services-go', 'Voir →'),
+    h('b.grow', 'Un informateur dans ce port'),
+    h('span.services-go', '→'),
   ]);
 }
 

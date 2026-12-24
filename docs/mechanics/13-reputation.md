@@ -109,7 +109,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 of each quarter `monthly` calls `closeTrustQuarter`, which stores `state.trustReport = { t, rows }`: per company the
 trust, its change over the quarter, reliability vs the market, the shipper with the most on-time deliveries, its
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
-(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
+(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`; `vPay`, the dollars virtue
+added to or took from the freight of image-minded shippers, `imageK`, booked at each payment: the quarterly letter says « elle vous a
+rapporté 120 k$ de fret »).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
 virtue columns. `vWhy` is the cause going the same way as the change (the quarterly letter's line). The letters of April, July and October link to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
@@ -179,10 +181,11 @@ printed, never on the black tiles of the rest of the bar (owner 2026-12-24, on t
 looks better than the original »). The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
-`STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / a man doing the Japanese cartoon crow, « ahô… ahô »
+`STANDING_DRIFT` = clean conduct, forgetting) is queued by cause in `company.standingPings` (`{confidence: {cause: v}, virtue: {…}}`, humans
+only) and shown at once on a small pill under the gauge, the figure and the cause that weighed most (« −2,3 🤝 retards », 4.6 s;
+owner's pick 2026-12-24: the scores moved and nobody saw why), with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / a man doing the Japanese cartoon crow, « ahô… ahô »
 `sons/confiance-moins.mp3` (4 s, ElevenLabs sound effect; owner's pick 2026-12-12, in place of the real crow's caws), levelled together and played at the same gain; virtue: harp up / down),
-even under one point. The daily drift stays silent and only floats a number per whole point. These sounds never overlap the
+even under one point. The daily drift stays silent and only shows its pill (and cause) per whole point. These sounds never overlap the
 bell (owner's pick 2026-12-09): the bell, trust and virtue sounds that arrive together play one after the other, in that
 order (`SEQ_ORDER` queue in `ui/audio.js`, below).
 

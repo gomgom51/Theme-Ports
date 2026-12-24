@@ -15,6 +15,7 @@ export const BOOK_LABELS = {
   fret: 'Recettes de fret',
   negoce: 'Ventes de marchandises',
   achats: 'Achats de marchandises',
+  stock: 'Stock de marchandises (variation)', // pas un mouvement d'argent : closeStock plus bas
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
@@ -33,6 +34,22 @@ export const BOOK_LABELS = {
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
 export const bookTotal = (b) => Object.values(b).reduce((s, v) => s + v, 0);
+// La marchandise de négoce achetée et pas encore vendue vaut son prix d'achat dans tous les comptes de la compagnie (choix
+// du propriétaire 2026-12-24 : « It doesn't make sense that your goods are not valued » ; depuis le 2026-12-21, la promesse
+// aux actionnaires était seule à la compter). Ligne « stock » : de combien ce stock (tradeStock) a changé depuis le dernier
+// 1er du mois (company.stockMark). Un achat ne change donc plus le résultat, une vente y met sa marge, une cargaison perdue
+// son prix. Écrite à la clôture du mois (closeStock, game.monthly) ; d'ici là, le mois en cours et le total depuis le début
+// se lisent par bookNow, avec la marchandise d'aujourd'hui, jamais company.month ou company.total nus.
+const stockMove = (state, company) => tradeStock(state, company.id) - (company.stockMark || 0);
+export const bookNow = (state, company, which = 'month') => ({ ...company[which], stock: (company[which].stock || 0) + stockMove(state, company) });
+export function closeStock(state, company) {
+  const move = stockMove(state, company);
+  for (const b of [company.month, company.total]) b.stock = (b.stock || 0) + move;
+  company.stockMark = (company.stockMark || 0) + move;
+}
+// Marchandise reçue sans achat aux comptes (la flotte d'une compagnie rachetée, sim/takeover.js : son prix va aux rachats) :
+// comptée comme déjà là, elle ne fait que sa marge à la vente.
+export function stockIn(company, amount) { company.stockMark = (company.stockMark || 0) + amount; }
 
 // `ship` : le navire concerné, s'il y en a un (ses comptes à lui, pour le juger seul).
 export function book(state, company, amount, category, ship = null) {
@@ -149,7 +166,7 @@ export function cargoValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + (sh.cargo && sh.cargo.cost ? sh.cargo.cost : 0), 0);
 }
 // La marchandise de négoce achetée et pas encore vendue, à son prix d'achat : en cale (une cargaison de contrat n'a pas
-// de prix d'achat) et à l'entrepôt. Le bénéfice de la promesse aux actionnaires la compte (sim/pact.js).
+// de prix d'achat) et à l'entrepôt. Tous les comptes de la compagnie la comptent (closeStock, plus haut).
 export const tradeStock = (state, companyId) => cargoValue(state, companyId) + depotStock(state.companies[companyId]);
 export function ordersValue(state, companyId) {
   return state.orders.filter((o) => o.owner === companyId).reduce((s, o) => s + o.paid, 0);
@@ -299,11 +316,11 @@ function logStanding(company, key, src, applied) {
   const L = (company.standingMonth ??= { confidence: {}, virtue: {} });
   (L[key] ??= {})[src] = (L[key][src] || 0) + applied;
   if (key === 'virtue' && company.trustQ) (company.trustQ.vBy ??= {})[src] = (company.trustQ.vBy[src] || 0) + applied; // rapport du trimestre
-  // Événement ponctuel chez un joueur : la barre du haut le montre aussitôt (chiffre et son),
-  // même pour moins d'un point (ex. pétrole : −0,7 vertu au départ).
-  if (company.human && !STANDING_DRIFT.has(src)) {
-    const P = (company.standingPings ??= { confidence: 0, virtue: 0 });
-    P[key] = (P[key] || 0) + applied;
+  // Chez un joueur, par cause depuis la dernière image : la barre du haut montre aussitôt un événement ponctuel (chiffre,
+  // cause et son), même pour moins d'un point (ex. pétrole : −0,7 vertu au départ) ; la lente dérive, à chaque point.
+  if (company.human) {
+    const P = ((company.standingPings ??= {})[key] ??= {});
+    P[src] = (P[src] || 0) + applied;
   }
 }
 export function changeTrust(company, delta, src) {

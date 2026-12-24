@@ -16,8 +16,21 @@ ship's own book (`money` in `sim/format.js` only writes amounts, see [code-healt
 insurance), siege (large-fleet costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
 shippers' funds received, 0.053 and 0.054 only: the seas were removed in 0.055, the label stays for those saves' books),
-actionnaires (the shareholders' cut, a make-good), divers`. Some flows bypass books on purpose
+actionnaires (the shareholders' cut, a make-good), stock (unsold trade goods, below), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
+
+**Goods not sold yet are worth what they cost, in every account** (owner 2026-12-24: « It doesn't make sense that your goods
+are not valued. We already had a fix about that. I don't understand why it was not across the whole game »; since 2026-12-21
+only the shareholders' promise counted them). The line `stock` (« Stock de marchandises (variation) ») is not cash: it is the change of
+`tradeStock` (trade cargo in the holds, warehouse lots, at the price paid) since the last 1st of the month, kept in
+`company.stockMark`. So a purchase leaves the result unchanged, a sale brings its margin, a lost cargo costs its price.
+`closeStock` writes it when the month closes (`game.monthly`, before the tax and the shareholders' cut); until then the running month and
+the total are read through `bookNow(state, company, 'month' | 'total')`, **never** `company.month` or `company.total` bare. Read by
+Office → Résultats and Money, the tax and its warning, the shareholders' monthly cut, the profit promise, `perShip`, the
+letters and yearly results, and the computer players' pace. Goods that come with a bought-out company (`stockIn`) raise the
+mark, since their price went to the buyout: only their margin counts. A save from before is converted once
+(`fillDefaults`): the total, the fiscal year and the losses carried forward take back the goods held on the last 1st; the promised
+profit stays the same to the dollar. Contract cargo is not concerned (no purchase price). Not measured.
 
 ## Net worth
 
@@ -102,7 +115,7 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
 
 ## Taxes
 
-On the 1st of each month (`game.monthly`), `taxDue(company)` in `sim/home.js` (the same function the screens read):
+On the 1st of each month (`game.monthly`), `taxDue(state, company)` in `sim/home.js` (the same function the screens read):
 tax = `taxRate(company)` × (the month's result − losses carried forward), never below 0. `taxRate` = `FLAGS[flag].tax`
 (6 % … 21 %), less the green-city cut for a company based in Auckland, Vancouver or Sydney (`greenTaxCut`,
 [03](03-home-ports.md)).
@@ -110,7 +123,8 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
 - **Result** = the sum of the month's books, without `rachats` (a company buyout is a purchase, like a ship, which is
   off the books anyway; counted as a loss it would wipe out years of tax).
 - **Losses carried forward** (owner's pick 2026-12-10, `company.taxLoss`): a month with a negative result pays nothing
-  and adds its loss to `taxLoss`; the next profitable months deduct it first. Before this, a cargo bought one month
+  and adds its loss to `taxLoss`; the next profitable months deduct it first. Since 2026-12-24 unsold goods count at their price
+  (Books, above), so buying alone no longer makes such a loss. Before this, a cargo bought one month
   (`achats`) and sold the next (`negoce`) was taxed on the whole sale: the owner's save lost 4.84 M$ on 1 March 2029
   (Jan −14.1 M$ untaxed, Feb +32.3 M$ taxed in full) instead of 2.72 M$. A save from before the rule starts with last
   month's loss, if any (`fillDefaults`).
@@ -184,7 +198,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
   grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`), stored in `pact.buys`
   on top of those left, and kept until used (owner's pick 2026-12-24; they were lost at the next meeting before). Each takeover offer or claim on a rival uses one, won
-  or lost ([14](14-rivalry-takeovers.md)). The tab shows « Tentatives de rachat », the promise card and the options table
+  or lost ([14](14-rivalry-takeovers.md)). At the meeting, the verdict says they are handed over when the next promise is
+  signed (`grantLine`), and until then the companies page counts them as waiting (`grantedNext`; owner 2026-12-24, « Keep it at the
+  signature »: only the words changed). The tab shows « Tentatives de rachat », the promise card and the options table
   show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
   without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
   brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
@@ -199,21 +215,12 @@ master): the promises are shares of the company's own assets, or reputation poin
   `sim/honours.js`: a deed or misdeed 1, a record 2).
 - **The profit the board reads** (`promiseProfit` in `sim/pact.js`; owner 2026-12-21: « make the benefit estimate,
   taking into account the value of traded goods », at the price paid, picked over today's selling price): the booked
-  months (`P.profit`, buyouts left out) plus the trade goods bought and not sold yet, at what they cost (`tradeStock` in
-  `sim/core.js`: trade cargo in the holds, contract cargo has no purchase price, and the warehouse lots, `depotStock` in
-  `data/depot.js`), minus the goods already there at the start of the year (`P.start.stock`, taken by `snap`). A
-  purchase is booked as « achats » the day it is made and the sale as « négoce » the day it is sold, so before this a
-  ship full of cargo made a profit promise look behind; now buying is neutral and the margin shows at the sale, and a
-  cargo bought in June and sold in July counts once (its cost on the closed year, its sale on the new one, its price
-  taken off the new one). Live readings (the card, the top-bar pill, the alert, the Office preview at the start of a
-  year) take the current month and today's goods; booked readings (the March letter's pace, the meeting's verdict and
-  grid, `yearStats`, what computer players read) take the booked months and the goods at the end of the last booked
-  month (`P.stock`, set each 1st of the month in `pactDaily`). Goods that come with a bought-out company's ships
-  (`stockIn`, called by `executeTakeover`) count as already there at the start of the year, since their price went to
-  the buyout, so they only bring their margin. The promise card says what it counts in (« Compté dedans : la
-  marchandise achetée et pas encore vendue… », `stockLine` in `ui/pact.js`). Saves from before: both stocks start at 0
-  (goods already held count as before, goods bought from then on no longer count as a loss; the month-end figure is set
-  at the next 1st). Damaged cargo still counts at its full price until sold. Not measured.
+  months (`P.profit`, buyouts left out), where unsold goods count at the price paid like in every account since
+  2026-12-24 (`stock` line, « Books » above). A cargo bought in June and sold in July only puts its margin on the new year.
+  Live readings (the card, the top-bar pill, the alert, the Office preview at the start of a year) add the current month
+  (`bookNow`); booked readings (the March letter's pace, the meeting's verdict and grid, `yearStats`, what computer players
+  read) take the closed months. The promise card says what it counts in (« Compté dedans : la marchandise achetée et pas
+  encore vendue… », `stockLine` in `ui/pact.js`). Damaged cargo still counts at its full price until sold.
 - **Verdicts** (`gradeOf`, `outcome`; on screen `GRADE_NAMES` « tenue », « à la limite », « rompue »: « à la limite »
   since 2026-12-21, owner: « "juste" in french is not the best term. What you mean is "a la limite" »; English
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
@@ -383,8 +390,8 @@ above say how the code does it). Keep them up to date with the code like the res
   (« what did i chose? and how far from it I am »).
 - The profit promise counts unsold trade goods (owner 2026-12-21, « please make the benefit estimate, taking into
   account the value of traded goods », « It is the shareholder promise »): at the price paid (picked over today's selling
-  price: buying is neutral, no margin counted before the sale), in the holds and the warehouse, minus what was already
-  there at the start of the year (section above, « The profit the board reads »).
+  price: buying is neutral, no margin counted before the sale), in the holds and the warehouse. Every account of the company
+  since 2026-12-24 (owner, on the playtest: « change the way goods bought and sold are counted »; « Books » above).
 - Harder goals and a broken promise that costs what it promised (owner 2026-12-22, « share holder promises. it's not
   balanced at all »; he picked « Harder goals and both fixes »): in 8 recorded games between computer leaders (v0.058
   rules, 312 company-years, no human) a year's profit reached the old 10 / 25 / 45 % in 88 / 79 / 58 % of years, the

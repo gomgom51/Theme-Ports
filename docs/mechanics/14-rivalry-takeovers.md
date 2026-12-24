@@ -272,7 +272,9 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   shareholders' pact, [12](12-finance-bank.md)): every offer (`makeBid`, won or lost) and every claim (`fileBreak`)
   uses one attempt (`pact.buys`). Attempts come from a « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by
   tier, one less if short, none if broken) and stay until used (lost at the next meeting until 2026-12-24). A company without a pact has no limit
-  (`buysLeft` = Infinity). A blocked try says why (`noBuysWhy`).
+  (`buysLeft` = Infinity). A blocked try says why (`noBuysWhy`). Earned but the next promise not signed yet: the companies page
+  says how many are waiting and where to sign (`grantedNext` in `sim/pact.js`). In the buyout window, the warning about a finance
+  hub's fine follows the offer on the slider.
 - **The vote comes a week later** (owner's pick 2026-12-17, "could it take 7 days for them to actually gather and vote
   (so the player has to wait a bit)"). `makeBid(state, buyer, target, notes, { offer, sell })` books the fee and lays a
   pending bid with the offer, the fee and the odds frozen on it (`bid.offer`, `bid.fee`, `bid.odds`, rule 1); the news
