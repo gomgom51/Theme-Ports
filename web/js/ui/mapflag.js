@@ -111,22 +111,22 @@ function sheetFor(w, frame, F) {
 }
 
 // Le pavillon, large de w pixels de l'écran, le pied de son mât à (x, y) (pixels de l'écran, toile g sans transformation).
-// t : secondes (0 : immobile).
-function drawFlag(g, x, y, w, t, F) {
-  const z = Math.max(1, Math.round(w / 21) / 2), mast = Math.round(w * CLOTH.mast), top = Math.round(y) - mast, X = Math.round(x);
+// t : secondes (0 : immobile) ; aboard : à bord d'un navire, un mât court et pas d'écume.
+function drawFlag(g, x, y, w, t, F, aboard) {
+  const z = Math.max(1, Math.round(w / 21) / 2), mast = Math.round(w * (aboard ? 0.85 : CLOTH.mast)), top = Math.round(y) - mast, X = Math.round(x);
   const s = sheetFor(w, Math.floor(t * CLOTH.fps) % CLOTH.frames, F);
-  for (const p of [(t * 0.35) % 1, (t * 0.35 + 0.5) % 1]) { // l'écume au pied du mât
+  if (!aboard) for (const p of [(t * 0.35) % 1, (t * 0.35 + 0.5) % 1]) { // l'écume au pied du mât
     g.beginPath(); g.ellipse(x, y, (4 + p * 9) * z, (2 + p * 5) * z, 0, 0, Math.PI * 2);
     g.lineWidth = 1.3 * z; g.strokeStyle = `rgba(255,255,255,${0.7 * (1 - p)})`; g.stroke();
   }
-  g.beginPath(); g.ellipse(x, y, 4 * z, 2 * z, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fill();
+  if (!aboard) { g.beginPath(); g.ellipse(x, y, 4 * z, 2 * z, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.7)'; g.fill(); }
   g.fillStyle = 'rgba(244,236,216,0.9)'; g.fillRect(X - 2 * z, top - 3 * z, 4 * z, mast + 3 * z);
   g.fillStyle = '#5a3d24'; g.fillRect(X - z, top - 2 * z, 2 * z, mast + 2 * z);
   g.fillStyle = '#8a6238'; g.fillRect(X - z, top - 2 * z, z, mast + 2 * z);
   g.fillStyle = '#e0b64f'; g.fillRect(X - 2 * z, top - 4 * z, 4 * z, 2 * z); // la pomme du mât
   g.drawImage(s.c, X + z - s.padX, top - s.padY + Math.round(w * F.half));
 }
-export const drawPirateFlag = (g, x, y, w, t) => drawFlag(g, x, y, w, t, PIRATE);
+export const drawPirateFlag = (g, x, y, w, t, aboard) => drawFlag(g, x, y, w, t, PIRATE, aboard);
 export const drawReefFlag = (g, x, y, w, t, hurt) => drawFlag(g, x, y, w, t, hurt ? GREY : REEF);
 // Le corail du pavillon sur un carré arrondi de sa couleur, pour les cartes et les fenêtres (ui/reefs.js) : côté w.
 export function reefEmblem(g, w, hurt) {
