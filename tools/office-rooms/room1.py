@@ -53,7 +53,7 @@ def build(o, W, H):
     def cal(w=40, h=46): a = np.ones((h, w, 3)) * np.array([246, 242, 230]) / 255; a[:12] = np.array([196, 50, 44]) / 255; a[3:8, 8:32] = np.array([246, 220, 210]) / 255; [a.__setitem__((slice(16 + r_ * 6, 19 + r_ * 6), slice(4 + c * 5, 7 + c * 5)), np.array([110, 110, 116]) / 255 if (r_, c) != (2, 4) else np.array([210, 40, 40]) / 255) for r_ in range(5) for c in range(7)]; return a
     def tide(w=40, h=54): a = np.ones((h, w, 3)) * np.array([240, 238, 226]) / 255; a[3:7, 4:36] = np.array([60, 90, 130]) / 255; [a.__setitem__((slice(11 + r_ * 5, 13 + r_ * 5), slice(4 + c * 12, 13 + c * 12 - (r_ * 3 + c) % 4)), np.array([130, 136, 146]) / 255) for r_ in range(8) for c in range(3)]; return a
     paper(-3.55, 1.98, .5, .56, cal(), 'cal', rot=.03, id=42); paper(-3.52, 1.36, .48, .58, tide(), 'tide', rot=-.03, id=43)
-    if B: framed(-2.62, 1.86, .84, 1.03, portraitpic(), id=44)
+    if B: framed(-2.62, 1.86, .84, 1.03, portraitpic(1), id=44)
     else:
         def affiche(w=78, h=100):
             a = np.ones((h, w, 3)) * np.array([242, 236, 220]) / 255; y, x = np.mgrid[0:h, 0:w]; pic = (x > 6) & (x < w - 7) & (y > 6) & (y < 66); a[pic] = (np.array([150, 206, 226]) / 255 + ((y / 66)[..., None] * np.array([80, 40, 10]) / 255))[pic]; a[pic & (y > 52)] = np.array([62, 120, 150]) / 255; a[pic & (y > 52) & ((x + y * 3) % 17 < 4)] = np.array([120, 176, 196]) / 255

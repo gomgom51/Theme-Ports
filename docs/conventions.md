@@ -72,7 +72,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
   The office is ten pre-painted rooms (`tools/office-rooms/`, Blender then dither and ink; owner's pick 2026-12-24, « Repainted in depth »): one fixed moment
-  per level (1 rain, 2 morning, 3 sunset, 4 clear day, 5 above the clouds), night when blacklisted, the light never follows the game's hour; the
+  per level (1 rain, 2 morning, 3 sunset, 4 clear day, 5 above the clouds), night when blacklisted (little red in those rooms, and other furniture at levels 2 and 3, owner's pick 2026-12-24), the light never follows the game's hour; the
   level-up, record, misdeed, buyout, evening-news and ruined-ending films show the same rooms (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole steps
   (owner's pick: ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`; bigger pixels from the side, finer detail in the turned views); port names are drawn over the ships,
