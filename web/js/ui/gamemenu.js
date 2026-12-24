@@ -144,7 +144,7 @@ function panes(app, act) {
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Plume et papier en haut', YES_NO, penOn, setPenOn), // la trésorerie à l'encre et ce qui vient (ui/hudpen.js)
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
-      choice('Portraits', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], faceStyle, setFaceStyle), // ui/portraits.js
+      choice('Portraits', [['comic', 'Bande dessinée'], ['fine', 'Anime'], ['chunky', 'Anime, gros pixels']], faceStyle, setFaceStyle), // ui/portraits.js
       // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, une étiquette au bout du
       // nom du port (ui/map.js), quelle que soit la vue.
       choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),

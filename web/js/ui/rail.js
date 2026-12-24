@@ -5,6 +5,7 @@
 import { HALO, KEY, PANEL_W, RING, SWITCH, key, lamps, musicSwitch, panel } from './railart.js';
 import { animationsOn } from './motion.js';
 import { localRect, pixelRatio } from './scale.js';
+import { shownStyle } from './portraits.js';
 
 const DOT = 1.5, STEP = 54, MEDAL = 57; // la taille d'un point ; d'un bouton au suivant ; d'une médaille à la suivante
 const HEIGHT = 678; // ce que tout demande, en points : un écran 16:9
@@ -73,7 +74,7 @@ export function paintRail(app) {
     b.classList.toggle('lit', lit);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.style.setProperty('--halo', HALO[k]);
-    show(b, 'rail-art', [layout, down, lit, k === 'fleet' || k === 'office' ? c.color : '', k === 'advisor' ? look.advisor : ''].join('|'), () => key(k, look));
+    show(b, 'rail-art', [layout, down, lit, k === 'fleet' || k === 'office' ? c.color : '', k === 'advisor' ? `${look.advisor} ${shownStyle()}` : ''].join('|'), () => key(k, look));
   }
   for (const b of rail.querySelectorAll('.vic-btn')) {
     const k = b.dataset.victory, on = open?.type === 'victory' && open.id === k, p = b.classList.contains('off') ? 0 : +b.dataset.p || 0;

@@ -7,6 +7,7 @@ import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { GW, GH, bigFilm, keep, sheet, grad, smooth, span, shine, oval, zed, human, SKINS, dark, lite, cloth, hanging, mine, logoOf, frame } from './bigfilm.js';
 import { landMask, room, graceShut } from './councilwalls.js';
+import { shownStyle } from './portraits.js';
 import { arm, beam, captain, COAT, eyes, shutEyes, harbour, onto, pop, profile, fade, cut } from './bigcast.js';
 
 // ---------- Les murs : la carte marine, les fenêtres ----------
@@ -213,7 +214,7 @@ function sideOn(g, x, y, s, d, L, t, id, toUs) {
   P(-3.6, -16.6, 7, 11, L.coat); P(-3.6, -16.6, 1.6, 11, dark(L.coat, 0.75)); P(-3.2, -9, 9.6, 3.2, dark(L.coat, 0.8)); P(4, -6.4, 2.4, 6, dark(L.coat, 0.7)); P(1.8, -16.8, 1.6, 2.6, '#f4f1ea'); P(-1.4, -17.6, 3, 1.4, S); profile(g, x, y, s, d, S, 0);
   P(-2.9, -24.8, 5.4, 1.9, H); P(-3.2, -24, 1.8, L.long || L.veil ? 8 : 5, H); if (L.afro) { P(-4, -26, 6.6, 3.4, H); P(-4.4, -24.6, 2.6, 5.6, H); } if (L.bun) P(-4.8, -24.6, 2.4, 2.6, H); if (L.turban) { P(-3.2, -25.8, 6.4, 3.4, L.turban); P(-3.2, -23.4, 6.4, 0.7, dark(L.turban, 0.75)); } if (L.kufi) P(-2.8, -25.6, 5.6, 2.8, L.kufi); if (L.veil) { P(-3.4, -25.4, 6, 2.8, L.veil); P(-3.6, -24, 2.8, 8.4, L.veil); P(-2, -18.4, 4, 2.4, L.veil); } if (L.beard) P(-0.4, -19, 3, 2.4, L.beard); if (L.stache) P(1.4, -19.6, 1.9, 0.8, L.stache);
 }
-const roomSheet = () => keep('co-room', () => sheet(GW, GH, room)), shutSheet = () => keep('co-grace', () => sheet(80, 130, (q) => { q.translate(80 - GW, 0); graceShut(q); }));
+const roomSheet = () => keep(`co-room ${shownStyle()}`, () => sheet(GW, GH, room)), shutSheet = () => keep(`co-grace ${shownStyle()}`, () => sheet(80, 130, (q) => { q.translate(80 - GW, 0); graceShut(q); }));
 function chamber(g, t, o) {
   const c = o.color || '#c0392b', edgeAt = (y) => 26 + (y - 168) * 1.32;
   g.save(); g.beginPath(); g.rect(178, 30, 244, 134); g.clip(); g.translate(0, -56); harbour(g, t, 'day'); g.restore();

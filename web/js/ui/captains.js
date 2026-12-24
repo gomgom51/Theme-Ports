@@ -4,7 +4,7 @@
 // QG stratégique (ui/figures.js) ; l'humeur se choisit à l'écran « Nouvelle partie » (ui/screens.js). Dessins : tools/portraits/captains.py.
 import { hex } from './advisorkit.js';
 import { badgeAt } from './capbadge.js';
-import { framed, inks, palette, sheet, unpack } from './portraits.js';
+import { drawing, framed, inks, palette, unpack } from './portraits.js';
 
 // Le nom de chaque humeur, au survol de l'écran « Nouvelle partie » ; la clé est gardée dans la partie (company.mood).
 export const CAPTAIN_MOODS = { jolly: 'Jovial', angry: 'En colère', sleepy: 'Endormi', afraid: 'Effrayé' };
@@ -18,10 +18,10 @@ function tinted(blue, color) {
   return hex(color).map((v) => Math.floor(t <= 1 ? v * t : v + (255 - v) * Math.min(1, (t - 1) * 0.5)));
 }
 export function captainImage(mood, color, logo, side) {
-  return framed((grain) => {
-    const { pal, tint, badge: [x0, y0], px } = sheet(grain).CAPTAINS[OLD_MOODS[mood] || mood] || sheet(grain).CAPTAINS.jolly, n = 80 * grain;
+  const id = OLD_MOODS[mood] || (CAPTAIN_MOODS[mood] ? mood : 'jolly');
+  return framed((grain) => drawing('CAPTAINS', id, grain, ({ pal, tint, badge: [x0, y0], px }, n) => {
     const colors = palette(pal), out = unpack(inks(colors.map((c, i) => (i < colors.length - tint ? c : tinted(c, color)))), px, n);
     badgeAt({ set: (x, y, c) => { out[y * n + x] = inks([hex(c)])[0]; } }, logo, x0 + 0.5, y0 + 0.5);
     return out;
-  }, side);
+  }), side);
 }
