@@ -648,7 +648,9 @@ Petruța: a ship bought with a debt of `creditShare` (half) of its price or more
 still unused while a rival can be bought today (`canTakeover`; attempts no longer expire since v0.104). Grace: an embargo or grey deal (« Le Juste » restarts its two years), once
 a year. Leo: an on-time streak of 5 or more broken. Petruța and Leo wait `offDays` (90) days before saying it again. Viktor: a first ship with a sealed
 transponder, once per game. Viktor also says once per game that a customs officer now knows the company, and that one refused its money
-(`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`).
+(`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`), and that the gangs' shell companies sign honest sales, once
+reputation is under 40 and a silver star makes up for it (end of `viktorDark`, `A.done.fronts`, title « Les sociétés-écrans »,
+[11](11-grey-black-trade.md)).
 
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
 only when a check fires, most useful first, never the same one two months in a row, and none when the advisor spoke in

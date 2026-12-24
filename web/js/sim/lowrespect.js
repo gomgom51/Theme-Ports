@@ -5,7 +5,9 @@
 // l'ombre, les lots louches et les contrats n'y perdent rien.
 // La sortie de l'ombre (« Shadow should have a way out, provided they play their path », puis « What if we just counted the sum
 // of their silver stars (after all, it's their own reputation system) ») : chaque étoile d'argent (✮, toutes villes de gang
-// additionnées) compte pour perStar points de réputation aux yeux des acheteurs.
+// additionnées) compte pour perStar points de réputation aux yeux des acheteurs, dans tous les ports. L'histoire (« I'm tempted
+// to say A, but we need something to explain it ») : les gangs prêtent leurs sociétés-écrans, qui signent les papiers ; l'acheteur
+// de Shanghai lit un autre nom.
 // Vaut pour toutes les compagnies. Dit avant d'acheter (règle n° 1, ui/lowrespect.js).
 import { PORTS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';

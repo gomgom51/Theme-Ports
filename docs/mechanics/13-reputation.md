@@ -236,7 +236,9 @@ above say how the code does it). Keep them up to date with the code like the res
   have low respect. Let's make sure that legal trade is not interesting if you have low respect. (illegal trade doesnt care) ». He
   picked « under 40, −5 % per 10 points » among three scales, then: « I like your A, but i think Shadow should have a way out,
   provided they play their path », and « What if we just counted the sum of their silver stars (after all, it's their own
-  reputation system) ». On the sale price only: reading reputation for the whole economy once crushed every risk-taker (see
+  reputation system) ». Asked whether the stars also count in the 22 ports without a gang (24 of the shadow players' 35 best honest
+  trades were sold there): « I'm tempted to say A [yes, everywhere], but we need something to explain it », hence the gangs' shell
+  companies ([11](11-grey-black-trade.md)). On the sale price only: reading reputation for the whole economy once crushed every risk-taker (see
   above), so contracts and the bank do not move. Replayed on the playtesters' own honest trades, the profit of a run of trades
   fell by half to three quarters at 30, to about nothing or a loss at 20, to a clear loss at 10. The value of a star (3 points)
   comes from 52 computer games on the v0.103 rules: shadow players spend nearly all their time under 40 (median 5) with a

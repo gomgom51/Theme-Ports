@@ -9,6 +9,7 @@ import { h, money, num, date, dialog, toast, pctOf } from './dom.js';
 import { starEl } from './mafiastar.js';
 import { risk } from './tile.js';
 import { riskWords } from './shady.js';
+import { RESPECT_TIP, frontsText } from './lowrespect.js';
 import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, partnerKeep, payOffPartner, refusePartner } from '../sim/mafia.js';
 import { darkPort, vendettaOf, DARK } from '../sim/dark.js';
 import { gangName } from '../data/sanctions.js';
@@ -50,6 +51,7 @@ export function gangCard(state, company, port, extra = [], { compact = false } =
     gangHead(company, port),
     perkChips(lv),
     lv < MAFIA.contactsFrom ? h('p.small.mafia-dim', 'Livrez des colis discrets partis d\'ici pour ouvrir vos contacts.') : null,
+    lv ? h('p.small.mafia-dim', { title: RESPECT_TIP }, frontsText(lv)) : null, // partout : ses sociétés-écrans (sim/lowrespect.js)
     ...extra,
   ]);
 }

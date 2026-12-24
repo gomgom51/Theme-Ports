@@ -74,13 +74,16 @@ embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 **Low reputation costs honest trade** (owner's picks 2026-12-24, `LOW_RESPECT` in `sim/lowrespect.js`): under 40 of reputation
 ★ (the lower of trust and virtue, rounded down as on screen), buyers pay 0.5 % less per missing point (5 % per 10 points, 20 %
 at 0), tenders included. Each silver star the company holds with a gang, all gang cities added up (`silverStars` in
-`sim/gangstars.js`), counts as 3 points of reputation in the buyers' eyes: the way out of a shadow company. Only goods bought
+`sim/gangstars.js`), counts as 3 points of reputation in the buyers' eyes, in every port: the way out of a shadow company. The
+story told to the player: the gangs lend their shell companies (« sociétés-écrans »), which sign the papers, and the buyer reads
+another name. Only goods bought
 **and** sold in ports without an embargo (`honestTrade`; a lifted embargo makes its ports honest again): embargo trade, dubious
 lots, buy-backs and old guaranteed prices lose nothing, contracts neither. Same rule for every company. Counted in `quoteSale`
 (`cut`, `lost`), in `sellQuote` (so the outlets, the slider, the buy window, the captain and the AI), in `sim/intel.js` and in the
 warehouse sale (`quoteDepotSale`). On screen (`ui/lowrespect.js`): a reason on the buy card (« Réputation 22 : vos acheteurs
 paient 9 % de moins »), a line with the sum in the buy window, on the cargo card and in the trade report, a tag in the
-warehouse, the Reputation tab and the Shadow Fleet page. The trade report's prices and verdict leave it out
+warehouse, the Reputation tab and the Shadow Fleet page. When the stars make up for the whole loss, the buy window and the cargo
+card say so too (« Les sociétés-écrans des gangs signent pour vous : vos acheteurs paient le plein prix »). The trade report's prices and verdict leave it out
 (`courseOf` in `sim/trade.js`): they judge the player's flair, the line under them says what the reputation took.
 
 **The gang's share in an embargoed gang city** (owner's picks 2026-12-21, `partnerQuote` in `sim/mafia.js`, rules in

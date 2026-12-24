@@ -615,4 +615,7 @@ above say how the code does it). Keep them up to date with the code like the res
   (`docs/balance/history.md`).
 - Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum
   of a company's gang stars, 3 points each, makes up for a low reputation when it sells honest goods ([06](06-trade-tenders-finance.md)
-  « Selling », `sim/lowrespect.js`). The Shadow Fleet page says so under the perks (`starsLine` in `ui/lowrespect.js`).
+  « Selling », `sim/lowrespect.js`). They count in every port, gang or no gang: « I'm tempted to say A, but we need something to
+  explain it ». The explanation: **the gangs' shell companies sign the honest sales in the company's place**, the buyer in Shanghai
+  reads another name. Said when a star is gained (`told` in `sim/mafia.js`), on the gang's card (`frontsText`), on the Shadow Fleet
+  page (`starsLine`, both in `ui/lowrespect.js`), beside the sale prices and once per game by Viktor ([15](15-victories-honours.md)).
