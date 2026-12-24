@@ -155,8 +155,6 @@ Read the bullet for what you are changing before you start; a change to one of t
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
   effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
   (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
-- The dog and the parrot (`ui/pets.js`, owner's pick 2026-12-24): the brown quay dog without a collar is trust, the red macaw with the teal cap and the
-  press card is virtue. They are the ones of the ending « Le quai désert » (`bigend-quai.js`) and of the newspaper: the same look everywhere.
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.

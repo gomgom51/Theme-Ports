@@ -1,15 +1,14 @@
 // La réputation dans la barre du haut (choix du propriétaire, 2026-12-24 : « D », « could we have the star bigger? »). On doit
 // comprendre sans explication : deux barres nommées, Confiance et Vertu, et l'étoile ★ de la réputation arrêtée au bout de la
 // plus courte ; ce que l'autre a de plus est pâle, il ne compte pas. Dessous, la phrase du milieu.
-// Au survol (ou d'un appui long) : une carte, le chien des quais pour la confiance, le perroquet du journal pour la vertu
-// (ui/pets.js), chacun dans l'humeur de sa note, avec ce que la note change aujourd'hui et ce qui l'a fait bouger ce mois-ci.
+// Au survol (ou d'un appui long) : une carte, une colonne par note, avec ce que la note change aujourd'hui et ce qui l'a fait bouger
+// ce mois-ci. Ni animal ni personnage (essayés, refusés par le propriétaire le 2026-12-24).
 // Un clic ouvre Bureau → Réputation (main.js). Règles du dessin : docs/conventions.md « Top ribbon ».
 import { h, num, numMax1, pct } from './dom.js';
-import { localRect, viewport, crispSide } from './scale.js';
+import { localRect, viewport } from './scale.js';
 import { longPress } from './tooltip.js';
 import { standingCauses } from './standing.js';
 import { repQuote, standingEffects } from './reputation.js';
-import { drawPet, moodOf, PET } from './pets.js';
 import { standing, repLimit, trustCap, virtueCap } from '../sim/core.js';
 import { clientRefusal, TRUSTED } from '../sim/clients.js';
 import { lowRespect } from '../sim/lowrespect.js';
@@ -17,9 +16,9 @@ import { lowRespect } from '../sim/lowrespect.js';
 const CELL = 12, GAP = 2; // dix cases, une par dizaine (mêmes nombres dans style.css, .hud-seg)
 const xOf = (v) => { const k = Math.min(9, Math.floor(v / 10)); return k * (CELL + GAP) + ((v - k * 10) / 10) * CELL; };
 const SIDES = {
-  trust: { el: 'hud-trust', key: 'confidence', icon: '🤝', name: 'Confiance', cap: trustCap, pet: 'dog',
+  trust: { el: 'hud-trust', key: 'confidence', icon: '🤝', name: 'Confiance', cap: trustCap,
     words: [[20, 'Évitée'], [40, 'Douteuse'], [55, 'À l\'essai'], [70, 'Fiable'], [85, 'Sûre'], [Infinity, 'Solide comme un roc']] },
-  virtue: { el: 'hud-virtue', key: 'virtue', icon: '💚', name: 'Vertu', cap: virtueCap, pet: 'parrot',
+  virtue: { el: 'hud-virtue', key: 'virtue', icon: '💚', name: 'Vertu', cap: virtueCap,
     words: [[20, 'Honnie'], [40, 'Trouble'], [55, 'Ignorée'], [70, 'Honorable'], [85, 'Admirée'], [Infinity, 'Adorée']] },
 };
 const repOf = (c) => Math.floor(Math.min(c.confidence, c.virtue)); // la plus basse des deux, comme à l'écran
@@ -111,12 +110,9 @@ function starText(c, rep) {
   return rep >= TRUSTED.rep ? `Chaque chargeur vous paie ${pct(TRUSTED.pay * 100)} de plus` : `À ${TRUSTED.rep}, chaque chargeur vous paie ${pct(TRUSTED.pay * 100)} de plus`;
 }
 function column(app, c, side) {
-  const S = SIDES[side], v = Math.floor(c[S.key]), pet = document.createElement('canvas'), px = crispSide(104, PET);
-  drawPet(pet, S.pet, moodOf(v));
-  pet.style.width = pet.style.height = `${px}px`;
-  const causes = standingCauses(c.standingMonth, S.key).slice(0, 2);
+  const S = SIDES[side], v = Math.floor(c[S.key]), causes = standingCauses(c.standingMonth, S.key).slice(0, 2);
   return h('div.rep-tip-col', { class: side }, [
-    h('div.rep-tip-head', [pet, h('div', [
+    h('div.rep-tip-head', [h('span.rep-tip-icon', { 'aria-hidden': 'true' }, S.icon), h('div', [
       h('strong', S.name),
       h('div', [h('b', { class: repLimit(c) === side ? 'low' : '' }, `${v}`), ' ', h('span', S.words.find(([max]) => v < max)[1])]),
       h('small', [h('em'), h('span', `plafond ${num(Math.floor(S.cap(c)))}`)]),

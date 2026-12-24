@@ -181,11 +181,10 @@ change (sum of `company.standingMonth`, drift included). Under them, the reputat
 The star is as big as the sentence below allows (« could we have the star bigger? »: radius `R`, room for half a star kept on both
 sides of the cells so it never covers a name or a score from 0 to 100). The zone has a fixed width (318 px, 340 in French), so
 the news beside it never move. This part is printed, never on the black tiles of the rest of the bar.
-Hover (or long press): a card (`.rep-tip`), one column per score. The quay dog stands for trust (you can be counted on), the
-newspaper's drunk parrot for virtue (the press talks), each in the mood of its score (`moodOf`: under 25, 50, 75, above; `ui/pets.js`),
-with one word per score (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
+Hover (or long press): a card (`.rep-tip`), one column per score, with one word for it (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
 image-minded shippers, inspections), the two causes that weighed most this month, and a last line for the reputation itself
-(honest buyers under `LOW_RESPECT.from`, trusted carrier at `TRUSTED.rep`). Every figure is read from the rules, none is typed.
+(honest buyers under `LOW_RESPECT.from`, trusted carrier at `TRUSTED.rep`). No animal and no character there: a dog for trust and the
+newspaper's parrot for virtue were tried and refused (« i dont like your dog and parrot thing »). Every figure is read from the rules, none is typed.
 A click opens Office → Compagnie. The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
