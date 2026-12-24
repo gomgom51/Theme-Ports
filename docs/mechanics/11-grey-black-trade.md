@@ -125,11 +125,19 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   a cardboard tag, the search odds and the customs' severity, the pay, what a catch costs, the deadline and the button
   « Cacher à bord », a wooden plank with a hatch; the parcel is lifted out of the picture (`STOW_MS`). Taken: that card shows it in
   the hold, tagged « ✓ caché à bord », and the others are greyed but for their 🔒 line, « Un seul colis à la fois ».
-  The films still draw one same brown box, whatever the parcel (`parcel` in `ui/bigmob.js`).
+  The films show that same parcel, from the offer to the handover or the customs find (owner's pick 2026-12-24, next point).
 - **The parcels** (`ui/parcelart.js`, pixel art): eight packages (box, crate, trunk, suitcase, bag, keg, rug, gift), three sizes
   that follow the pay (under 450 k$, under 800 k$, more) and three colours, in front of an alley, a quay or a shed at night,
   then the hold. Package and colour come from the destination and the deadline, which the offer keeps once on board. The
   picture never reads `nature`: nothing on screen may tell what is inside.
+- **The parcel in the films** (`ui/bigparcel.js`; owner, 2026-12-24: « you cannot keep a barrel in hand. these are not all at the
+  same scale »): every package has its real size next to a man of 1.75 m (`REAL`, per kind and size) and its way of travelling
+  (`wayOf`): box, crate, trunk, suitcase, bag and keg stand on the ground (a hand on the lid, a hand truck, a café trolley under
+  its cloth, a scooter's trailer, the taxi's door), the rug goes on a shoulder, only the gift fits in a hand. It holds for the five
+  offers, the five handovers and the three searches (`customs`, `patrol`, `searched`). The notes `paid`, `customs`, `detention`
+  and the patrol's `report` carry `offer` (`parcelTrace` in `sim/shady.js`: destination, deadline, pay, never `nature`), from which
+  `parcelLook` finds the package again. A note without it (older save, a ship confiscated by the courts) plays the film with the
+  plain brown box (`parcel` in `ui/bigmob.js`).
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off

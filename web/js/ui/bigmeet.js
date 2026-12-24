@@ -4,7 +4,7 @@ import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror } from './bigfilm.js';
 import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched, shutEyes, kraft, glints } from './bigcast.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, parcel } from './bigmob.js';
-import { wayOf, goods, paintGoods, setDown } from './bigparcel.js';
+import { wayOf, goods, paintGoods, setDown, restOn } from './bigparcel.js';
 import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
 
@@ -104,7 +104,6 @@ export const stood = (g, t, x, y, s, lit, hold) => { // debout, la capuche sur l
 const GY = 321, roomFor = (b, way) => (way === 'ground' ? Math.max(0, b.w - 64) / 2 : 0);
 const onBack = (b) => 12 + Math.max(0, 110 - b.w) / 2; // un petit tapis dépasse quand même de la capuche
 const spotOf = (b) => 323 + Math.min(8, Math.max(0, 70 - b.w) / 3);
-const restOn = (g, sx, sy, hx, top, w, c, skin) => { const hy = top - w * 0.4, ex = sx + (hx - sx) * 0.55, ey = Math.min(sy + (hy - sy) * 0.4, top - w * 0.6); beam(g, sx, sy, ex, ey, w, c); beam(g, ex, ey, hx, hy, w * 0.86, c); R(g, hx - w * 0.42, top - w * 0.8, w * 0.84, w * 0.84, skin); }; // la main posée à plat sur le couvercle
 const inHand = (b) => (q, X, Y) => paintGoods(q, b, X, Y - 2);
 const lays = (g, x, way, X, b, pat = 0) => { const s = 5.4, y = 312; if (way === 'shoulder') arm(g, x - 4 * s, y - 13 * s, x - 8 * s, y - 16.6 * s, 3 * s, HOOD[0], SKINS[4]); else if (way === 'ground') restOn(g, x - 4 * s, y - 14 * s, Math.min(X + (b.grip ? 5 : b.w * 0.3), x - 7.4 * s), GY - b.h - pat, 3 * s, HOOD[0], SKINS[4]); }; // le bras du passeur, sur ce qui est à lui
 const lampQuay = (g, t, o, off) => { // le quai de nuit et son réverbère, qui s'éteint quand il arrive

@@ -8,7 +8,7 @@ import { haversineNm } from './routing.js';
 import { book, news, changeVirtue, shipLog, companyOf } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { equipMod, hasEquip } from './equipment.js';
-import { seizureFine, crewDiscretion } from './shady.js';
+import { seizureFine, crewDiscretion, parcelTrace } from './shady.js';
 import { onStain } from './honours.js';
 import { money } from './format.js';
 
@@ -68,7 +68,7 @@ export function patrolHour(state, rng, ship, pos) {
   const steps = [];
   const evaded = rng.chance(p.evade);
   steps.push({ label: 'Repérage', ok: evaded, text: evaded ? 'Le navire file sans répondre aux appels et se perd dans le trafic.' : 'Une vedette rattrape le navire et monte à bord.' });
-  const report = { zone: z.name, phases: steps, outcome: 'evaded' };
+  const report = { zone: z.name, phases: steps, outcome: 'evaded', offer: parcelTrace(ship.contraband) }; // offer : le colis du film
   if (evaded) { shipLog(state, ship, `Contrôle des ${z.name} évité`); return report; }
   const hidden = rng.chance(p.hidden);
   steps.push({ label: 'Fouille', ok: hidden, text: hidden ? 'Les agents fouillent les cales sans rien trouver.' : 'Les agents trouvent le colis.' });
