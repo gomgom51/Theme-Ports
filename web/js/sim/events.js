@@ -328,7 +328,7 @@ export function dailyEvents(state, rng, spawn = null) {
     const ports = ev.asks && spawn ? spawn(r.why ? ev.asks.map((a) => ({ ...a, why: r.why })) : ev.asks) : [];
     // Un coup dur ou une embellie bouscule l'ordre des mers, en Équilibre seulement (sim/order.js ORDER.world).
     const pushed = worldPush(state, ev.id, r.variant);
-    if (pushed) r.you = `${r.you} ${pushed < 0 ? 'L\'ordre des mers recule un peu.' : 'L\'ordre des mers se raffermit un peu.'}`;
+    if (pushed) r.you = `${r.you} ${pushed < 0 ? 'La boussole morale recule un peu.' : 'La boussole morale se raffermit un peu.'}`;
     if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
     if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: r.after || ev.after.text, ev: ev.id });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
@@ -433,10 +433,10 @@ export function embargoMonthly(state) {
     E.high = v >= L.at ? E.high + 1 : 0;
     if (E.high < L.months) return;
     E.next = { kind: 'lift', at: state.t + L.notice * D };
-    news(state, `Levée des sanctions annoncée — L'ordre des mers tient depuis ${L.months} mois : l'Iran et le Venezuela sortent de l'embargo le ${formatDate(E.next.at)}. Pour vous : plus de tampon ni d'amende pour y commercer, des marchés ordinaires ; les gangs, eux, restent.`, { kind: 'event' });
+    news(state, `Levée des sanctions annoncée — La boussole morale tient depuis ${L.months} mois : l'Iran et le Venezuela sortent de l'embargo le ${formatDate(E.next.at)}. Pour vous : plus de tampon ni d'amende pour y commercer, des marchés ordinaires ; les gangs, eux, restent.`, { kind: 'event' });
   } else if (v < L.back) {
     E.next = { kind: 'back', at: state.t + L.notice * D };
-    news(state, `Retour des sanctions annoncé — L'ordre des mers s'effondre : l'embargo sur l'Iran et le Venezuela revient le ${formatDate(E.next.at)}. Pour vous : après cette date, y commercer marquera vos navires ; les contrats signés avant gardent leurs conditions.`, { kind: 'event' });
+    news(state, `Retour des sanctions annoncé — La boussole morale s'effondre : l'embargo sur l'Iran et le Venezuela revient le ${formatDate(E.next.at)}. Pour vous : après cette date, y commercer marquera vos navires ; les contrats signés avant gardent leurs conditions.`, { kind: 'event' });
   }
 }
 // Le jour dit : l'embargo change, et l'illustration de l'événement (ui/scenes-world.js, `embargo_leve` / `embargo_retour`).

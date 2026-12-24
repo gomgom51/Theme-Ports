@@ -76,7 +76,7 @@ const pathRule = (path) => ({
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
-  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
+  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis la boussole morale à ${VICTORY.shadowOrder}, tenue ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 // Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
 const pathPlain = (path) => ({

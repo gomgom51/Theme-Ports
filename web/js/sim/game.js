@@ -1124,15 +1124,15 @@ function daily(state, ctx, rng, notes) {
 const CONVOYS = () => `Des convois de danger s'ouvrent à tous, payés ${pctOf(ORDER.jobs.convoy.pay - 1)} de plus.`;
 const CARGOES = () => `Des cargaisons d'État s'ouvrent à tous, payées ${pctOf(ORDER.jobs.state.pay - 1)} de plus.`;
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
+  '-2': (v) => `Boussole morale à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
   '-1': (v, up) => (up
-    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
-    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
+    ? `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
+    : `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
   0: (v, up) => (up
-    ? `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
-    : `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
-  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
-  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
+    ? `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
+    : `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
+  1: (v) => `Boussole morale à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
+  2: (v) => `Boussole morale à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);

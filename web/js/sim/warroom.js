@@ -344,7 +344,7 @@ export function effectText(state, f, move, tg) {
   if (move === 'contact') {
     const names = f.flags.map(countryName);
     const stars = names.length > 1 ? `une étoile de moins auprès de ${names[0]} et de ${names[1]}` : `une étoile de moins auprès de ${names[0]}`;
-    return f.order ? `${stars}, et l'ordre des mers +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.`;
+    return f.order ? `${stars}, et la boussole morale +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.`;
   }
   return `Il perd ≈ ${money(f.loss)} sur ses navires, en deux coups d'ici le ${formatDate(f.until, true)}.`;
 }

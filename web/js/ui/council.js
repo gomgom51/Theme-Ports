@@ -18,8 +18,8 @@ export async function councilDialog(app) {
   const ids = canBack(state, cid) ? [...MEASURE_IDS, 'soutien'] : MEASURE_IDS;
   const body = h('div', [
     h('p', urgent
-      ? `L'ordre des mers est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence, et votre réputation vous donne sa voix. Choisissez une mesure : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points. Votre séance de l'année ne change pas.`
-      : `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte l'ordre des mers de ${COUNCIL.order} points.`),
+      ? `La boussole morale est tombée sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence, et votre réputation vous donne sa voix. Choisissez une mesure : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte la boussole morale de ${COUNCIL.order} points. Votre séance de l'année ne change pas.`
+      : `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte la boussole morale de ${COUNCIL.order} points.`),
     ...ids.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
   ]);
   const buttons = [
@@ -32,7 +32,7 @@ export async function councilDialog(app) {
   // En scène : une ligne d'introduction, les trois mesures en cartes à cliquer (nom, effet en une ligne) ; sous l'image,
   // seulement « Plus tard » et « Passer mon tour ».
   const cards = (close) => h('div', [
-    h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. L'ordre des mers monte de ${COUNCIL.order} points.`),
+    h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. La boussole morale monte de ${COUNCIL.order} points.`),
     h('div.council-cards', { class: ids.length > 3 ? 'four' : '' }, ids.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
   ]);
   const v = scene
@@ -55,7 +55,7 @@ export async function councilDialog(app) {
 // Lignes des notifications importantes : le siège qui attend votre mesure, la mesure annoncée ou en cours.
 export function councilAlerts(state, cid, add) {
   if (councilWaits(state, cid)) {
-    if (councilSession(state).urgent) add('info', '★', `L'ordre des mers est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence et vous donne sa voix. Choisissez une mesure, ou passez votre tour.`, { council: true }, ['Conseil d\'urgence', 'à vous de choisir']);
+    if (councilSession(state).urgent) add('info', '★', `La boussole morale est tombée sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence et vous donne sa voix. Choisissez une mesure, ou passez votre tour.`, { council: true }, ['Conseil d\'urgence', 'à vous de choisir']);
     else add('info', '★', 'Vous siégez au conseil maritime : choisissez sa mesure de l\'année, ou passez votre tour.', { council: true }, ['Conseil maritime', 'à vous de choisir']);
   }
   const m = councilMeasure(state);

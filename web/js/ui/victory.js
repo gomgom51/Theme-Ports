@@ -46,7 +46,7 @@ function missing(state, c, kind) {
   }
   if (kind === 'shadow') return [c.blacklisted ? null : 'la liste noire',
     count(DARK_FLAGS.length - familyIn(c).length, '✮4 dans un pays', (n) => `✮4 dans ${n} pays`),
-    orderOf(state) > V.shadowOrder ? `l'ordre des mers à ${V.shadowOrder} (aujourd'hui ${Math.round(orderOf(state))})` : null];
+    orderOf(state) > V.shadowOrder ? `la boussole morale à ${V.shadowOrder} (aujourd'hui ${Math.round(orderOf(state))})` : null];
   return closeness(state, c, kind)?.stuck?.why === 'level' ? [`le niveau ${TAKEOVER.minLevel + 1}`] : [];
 }
 // « Seul maître à bord » : le prochain concurrent à sortir, et ce qui retient la compagnie (sim/closeness.js stuckOn).
@@ -73,7 +73,7 @@ function roadLine(state, c, kind, p) {
   if (kind === 'legend' && legendFrozen(state, c)) return 'Compte à rebours en attente : la preuve d\'un record contesté.';
   const x = kind === 'domination' ? closeness(state, c, kind)?.stuck : null;
   if (x) return NEXT_RIVAL[x.why](state.companies[x.id]?.name, x);
-  if (p.eta == null) return kind === 'shadow' && shadowReady(c) && state.shadowHold ? 'Une autre compagnie tire plus fort sur l\'ordre des mers : la victoire serait la sienne.' : null;
+  if (p.eta == null) return kind === 'shadow' && shadowReady(c) && state.shadowHold ? 'Une autre compagnie tire plus fort sur la boussole morale : la victoire serait la sienne.' : null;
   const end = state.settings.duration ? state.settings.duration * 365 * D : Infinity, on = state.t + p.eta * D;
   return on > end ? 'Son compte à rebours finirait après la fin de la partie.' : `Victoire le ${date(on, true)} si rien ne l'arrête.`;
 }
@@ -118,7 +118,7 @@ export function raceTab(app, kind) {
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} ${doublesNote()} ${firstsNote()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire plus que le détenteur lui prend un record, sauf une collection · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. L'ordre des mers baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis l'ordre des mers à ${VICTORY.shadowOrder} tenu ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes le font remonter, et il remonte seul chaque mois.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. La boussole morale baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; elle remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois toute seule vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis la boussole morale à ${VICTORY.shadowOrder} tenue ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes la font remonter, et elle remonte seule chaque mois.`));
   } else if (!on) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais le reste de la page reste utile.'));
   }
@@ -134,10 +134,10 @@ function shadowStatus(app, state, c) {
   const lead = shadowLead(state, c), w = shadyWeight(state, c.id);
   return h('div.vic-shadow-status', [
     h('h3', 'La route de l\'ombre'),
-    h('p.small', [`Votre traction sur l'ordre des mers (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
+    h('p.small', [`Votre traction sur la boussole morale (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
     // Poids de la répétition (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
-    h('p.small', { title: `Une affaire de l'ombre fait descendre l'ordre des mers d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.` },
-      `Votre poids sur l'ordre des mers : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`),
+    h('p.small', { title: `Une affaire de l'ombre fait descendre la boussole morale d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.` },
+      `Votre poids sur la boussole morale : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`),
     // Les quatre pays, et leurs gangs : la victoire demande ✮4 dans chacun (n'importe quelle ville de Russie). Les avantages
     // des étoiles, une fois en tête (les mêmes dans chaque ville).
     h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
@@ -165,7 +165,7 @@ function familyBlock(app, state, c) {
     return h('div.family-moves', [
       h('h3', 'Les coups de la famille'),
       h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [
-        h('span', '🔒'), ' ', h('span', `Trois coups contre l'ordre des mers s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`), ' ',
+        h('span', '🔒'), ' ', h('span', `Trois coups contre la boussole morale s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`), ' ',
         h('span', c.blacklisted ? `Vous : sur la liste noire, ✮4 dans ${stars} pays.` : `Vous : pas encore sur la liste noire, ✮4 dans ${stars} pays.`),
       ]),
     ]);
@@ -179,7 +179,7 @@ function familyBlock(app, state, c) {
     const council = id === 'conseil' && !on ? h('div.small.muted', councilAhead(state)
       ? 'Le conseil maritime peut se réunir dans les six mois : ce coup servirait.'
       : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
-        : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si l'ordre des mers passe sous ${ORDER.low[0]}.`) : null;
+        : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si la boussole morale passe sous ${ORDER.low[0]}.`) : null;
     return h('div.row.family-move', [h('span.family-icon', M.icon), h('div.grow', [h('b', M.name), h('div.small', M.text),
       on ? h('div.small.good', `En cours jusqu'au ${date(c.family.until[id], true)}.`) : why ? h('div.small.muted', why) : null, council]), btn]);
   };

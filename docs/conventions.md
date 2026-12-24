@@ -118,6 +118,19 @@ Read the bullet for what you are changing before you start; a change to one of t
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
   grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
+- Top ribbon (`ui/ribbon.js`, `ui/flap.js`, owner's picks 2026-12-23 and 24): its own design, about time, never an extension of the
+  control panel. A white ribbon; everything that moves or changes is written in ivory on a black flip tile, like a departure board; names
+  that never change are printed on the white. No gold and no green on the tiles. One piece of information = one tile: icon, words, arrows
+  and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
+  zone is not (it stays as it was). Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
+  Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
+  animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
+  (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
+  Whatever has a date can ride on the pen's paper, which the player can switch off: nothing may be told there only.
+- Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
+  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
+  effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
+  (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.
@@ -127,7 +140,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
-  object that must stay as by day (brass, cardboard, the control panel, the newspaper) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
+  object that must stay as by day (brass, cardboard, the control panel, the newspaper, the top ribbon's tiles and paper) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there. An almost black icon gets a thin light edge outside its

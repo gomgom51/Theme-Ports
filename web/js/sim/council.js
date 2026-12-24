@@ -25,7 +25,7 @@ export const MEASURES = {
   // tient (« La plus respectée ») peut se la choisir : dès aujourd'hui et pour COUNCIL.backDays jours, sa réputation compte
   // COUNCIL.backBoost points de plus pour la tenue (sim/victory.js). En échange, pas de mesure cette année, et l'ordre des
   // mers ne monte pas.
-  soutien: { name: 'Le conseil vous soutient', self: true, get text() { return `Pendant ${COUNCIL.backDays} jours, dès aujourd'hui, votre réputation compte ${COUNCIL.backBoost} points de plus pour tenir « ${VICTORY_INFO.reputation.name} » (jamais plus de 100). En échange, pas de mesure pour le monde cette année, et l'ordre des mers ne monte pas.`; } },
+  soutien: { name: 'Le conseil vous soutient', self: true, get text() { return `Pendant ${COUNCIL.backDays} jours, dès aujourd'hui, votre réputation compte ${COUNCIL.backBoost} points de plus pour tenir « ${VICTORY_INFO.reputation.name} » (jamais plus de 100). En échange, pas de mesure pour le monde cette année, et la boussole morale ne monte pas.`; } },
 };
 // Les mesures pour le monde (le soutien du conseil à part : il ne s'offre qu'au siège qui tient sa réputation parfaite).
 export const MEASURE_IDS = Object.keys(MEASURES).filter((id) => !MEASURES[id].self);
@@ -96,7 +96,7 @@ export function pickMeasure(state, cid, id, notes = null) {
   C.m = { id, by: cid, at: state.t, start, end: start + COUNCIL.lasts * D, begun: false, urgent };
   held(state, C, urgent);
   const text = urgent
-    ? `Conseil maritime d'urgence, l'ordre des mers sous ${ORDER.low[0]}, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`
+    ? `Conseil maritime d'urgence, la boussole morale sous ${ORDER.low[0]}, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`
     : `Conseil maritime, à l'appel de ${by.name} : « ${MEASURES[id].name} » du ${formatDate(start)} au ${formatDate(C.m.end)}. ${MEASURES[id].text}`;
   news(state, text, { company: cid, kind: 'event' });
   if (notes) for (const c of state.companies) if (c.human && !c.bankrupt) notes.push({ kind: 'council', company: c.id, text });
@@ -148,6 +148,6 @@ export function councilDaily(state, notes) {
   if (C.asked?.cid === seat.id && state.t - C.asked.t < COUNCIL.ask * D) return;
   C.asked = { cid: seat.id, t: state.t };
   notes.push({ kind: 'councilSeat', company: seat.id, text: urgent
-    ? `L'ordre des mers est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence et vous donne sa voix. Choisissez une mesure, ou passez votre tour.`
+    ? `La boussole morale est tombée sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence et vous donne sa voix. Choisissez une mesure, ou passez votre tour.`
     : 'Vous siégez au conseil maritime : choisissez sa mesure de l\'année, ou passez votre tour.' });
 }

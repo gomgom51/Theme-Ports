@@ -3,7 +3,7 @@ import { startPort } from './sim/home.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
-import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap, cargoLoans } from './sim/core.js';
+import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap } from './sim/core.js';
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
@@ -23,11 +23,8 @@ import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/
 import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
 import { adoptGuide, quietNote } from './ui/firstgame.js';
 import { logoBadge, shareCertificate, emblemInk } from './ui/logos.js';
-import { flagSVG } from './ui/flags.js';
 import * as eco from './sim/economy.js';
 import * as act from './sim/actions.js';
-import { SHIP_TYPES } from './data/ships.js';
-import { etaOf } from './ui/panel-ship.js';
 import { openPayment } from './ui/payment.js';
 import { markGameFinished } from './ui/profile.js';
 import { unreadCounts, markSeen, seenOf } from './ui/alerts.js';
@@ -41,6 +38,9 @@ import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.
 import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initRail, paintMusic, paintRail } from './ui/rail.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
+import { paintRibbon } from './ui/ribbon.js';
+import { stepPen, penOut } from './ui/hudpen.js';
+import { paintTimeKeys } from './ui/timekeys.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
@@ -593,19 +593,7 @@ function updateHud() {
   const logoEl = $('#hud-company-logo');
   if (logoEl.dataset.key !== logoKey) { logoEl.innerHTML = logoBadge(c.logo, c.color, 42); logoEl.dataset.key = logoKey; }
   $('#hud-company-name').textContent = c.name;
-  updateContext();
-  const cash = $('#hud-cash');
-  cash.textContent = money(c.cash);
-  cash.classList.toggle('neg', c.cash < 0);
-  // Dessous : ce qui est emprunté (banque + prêts sur cargaison), caché sans dette.
-  const loans = cargoLoans(s, c.id), owed = c.debt + loans, debtEl = $('#hud-debt');
-  debtEl.hidden = owed < 1000;
-  const debtKey = `${money(owed)}|${money(c.debt)}`;
-  if (!debtEl.hidden && debtEl.dataset.key !== debtKey) {
-    debtEl.dataset.key = debtKey;
-    debtEl.replaceChildren('emprunté ', h('b', money(owed)));
-    debtEl.title = `Banque : ${money(c.debt)} · prêts sur cargaison : ${money(loans)}`;
-  }
+  paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs plaques (ui/ribbon.js)
   // Réputation : la plus basse des deux notes, celle qui la retient en rouge.
   standing(c);
   const R = Math.floor(c.reputation), T = Math.floor(c.confidence), V = Math.floor(c.virtue), lim = repLimit(c);
@@ -622,14 +610,9 @@ function updateHud() {
   $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
     : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
     : `Réputation ${R} : confiance et vertu à égalité.`;
-  $('#hud-date').textContent = formatDate(s.t);
-  paintHudPact(app, c); // la promesse aux actionnaires sous la date (ui/pact.js)
+  paintHudPact(app, c); // la promesse aux actionnaires, dans son cadre (ui/pact.js)
   paintMusic(app); // aussi coupée ou remise par ☰ → Son ou le juke-box
-  const defSpeed = defaultSpeed();
-  document.querySelectorAll('[data-speed]').forEach((b) => {
-    b.classList.toggle('active', +b.dataset.speed === app.speed);
-    b.classList.toggle('default', +b.dataset.speed === defSpeed);
-  });
+  paintTimeKeys($('#hud .speed'), app.speed, defaultSpeed());
   // Compteurs rouges (comme des courriels non lus), notifications importantes et standing
   // (musique) : recalculés au plus deux fois par seconde.
   const now = performance.now();
@@ -668,32 +651,6 @@ function updateHud() {
   paintRail(app); // le panneau de commande : boutons allumés, lampes, interrupteur
   const humans = s.companies.filter((x) => x.human);
   $('#hud-company').classList.toggle('switchable', humans.length > 1);
-}
-
-// Informations du navire sélectionné dans la barre du haut : port, plein, réparations.
-function updateContext() {
-  const el = $('#hud-context');
-  const s = app.state;
-  const ship = app.ui.selectedShip != null ? shipById(s, app.ui.selectedShip) : null;
-  if (!ship) { if (el.dataset.key) { el.replaceChildren(); el.dataset.key = ''; } return; }
-  const T = SHIP_TYPES[ship.type];
-  const mine = ship.owner === app.ui.activeCompany;
-  const company = s.companies[ship.owner];
-  const key = [ship.id, ship.status, ship.port, ship.busyWhat, Math.round(ship.fuel), Math.round(ship.condition), Math.floor(s.t / 6), company.cash > 0, mine].join('|');
-  if (el.dataset.key === key) return;
-  el.dataset.key = key;
-  const kids = [];
-  if (ship.status === 'sea') {
-    const v = ship.voyage, P = PORTS[v.to];
-    kids.push(h('div.ctx-ship', [h('b', ship.name), h('span', { html: `→ ${P.name} <span class="flag" style="width:15px;height:10px">${flagSVG(P.flag)}</span> · arrivée le ${formatDate(etaOf(s, ctx, ship), true)}` })]));
-    const need = act.fuelToFinish(s, ctx, ship, v.speed);
-    kids.push(h('div.ctx-btn', { title: 'Carburant à bord / nécessaire pour finir le voyage' }, [h('span', 'Fuel à bord / à prévoir'), h('b', { class: need > ship.fuel ? 'neg' : '' }, `⛽ ${Math.round(ship.fuel)} t / ${Math.round(need)} t`)]));
-  } else {
-    const P = PORTS[ship.port];
-    kids.push(h('div.ctx-ship', [h('b', ship.name), h('span', { html: `⚓ ${P.name} <span class="flag" style="width:15px;height:10px">${flagSVG(P.flag)}</span>${mine ? '' : ' · ' + company.name}` })]));
-    // (Plein : la cuve de la fiche du navire ; réparations : son onglet Chantier ; la barre du haut garde la place pour l'essentiel.)
-  }
-  el.replaceChildren(...kids);
 }
 
 app.defaultSpeed = defaultSpeed; // lue par les boutons du temps sous une scène (ui/scenes.js)
@@ -1127,9 +1084,9 @@ function handleNotes(notes) {
     }
     if (n.kind === 'over') { app.speed = 0; unlockEarned(app.state); markGameFinished(); autoSave(app.state); endScreen(app); app.mode = 'end'; app.audio.setScene('end', endSong(app.state)); return true; }
     if (n.kind === 'event') {
-      // Pas de bulle : la pastille « En ce moment » paraît dans la barre du haut (ui/worldnow.js), la nouvelle fait la une du journal.
+      // Pas de bulle : la plaque « En ce moment » paraît dans la barre du haut (ui/worldnow.js), la nouvelle fait la une du journal.
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
-      if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : la pastille et le journal suffisent, pas de pause
+      if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : la plaque et le journal suffisent, pas de pause
       const film = EVENT_SCENES[n.reef ? `${n.id}_${n.variant}` : n.id];
       if (scenes && film) playScene(film, { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else {
@@ -1569,7 +1526,7 @@ function loop(now) {
   timeSounds();
   app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
   updateHud();
-  stepWorldNow(app, now);
+  stepPen(app, now, app.speed > 0 ? acc : 0, stepWorldNow(app, now, penOut())); // les nouvelles, puis la plume qui en prend sa part
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   if (app.mode === 'game') guideTick(app);

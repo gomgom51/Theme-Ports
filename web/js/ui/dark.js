@@ -184,7 +184,7 @@ const rivalLine = (state, company, port) => (gangRivals(state, company, port) ? 
 // Ce qu'il reste avant la liste noire, en affaires plutôt qu'en points d'infamie.
 export const listLine = (company) => {
   const n = jobsToList(company);
-  return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
+  return !n ? 'Sur la liste noire : chaque affaire use la boussole morale.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
 // Le gang, vu de loin (page du port, page de la flotte fantôme) : son étoile et ses avantages, et la rivalité ; jamais les
 // affaires ni les missions (choix du propriétaire 2026-12-10 : elles ne se voient qu'à quai, en activant vos contacts).

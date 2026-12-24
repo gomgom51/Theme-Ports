@@ -210,7 +210,7 @@ function momentsOf(state, c, id) {
     step('listed', 'Sur la liste', () => !!c.blacklisted && state.t - (c.blacklisted.t ?? 0) >= ADVISE.listedDays * D,
       () => 'Sur la liste, on vous vise sans remords. Vos affaires noires, dans un vieux petit cargo discret. Et au QG stratégique, prenez la sûreté.', { go: 'war' }),
     step('rival', 'Un autre tire plus fort', () => shadowSet(c) && !!lead.best && lead.best.pull > lead.mine,
-      () => `${lead.best.c.name} fait plus descendre l'ordre des mers que vous : la victoire serait pour ${lead.best.c.name}. Plus d'affaires, plus souvent.`), // une fois (la page de la flotte fantôme suit la course)
+      () => `${lead.best.c.name} fait plus descendre la boussole morale que vous : la victoire serait pour ${lead.best.c.name}. Plus d'affaires, plus souvent.`), // une fois (la page de la flotte fantôme suit la course)
   ];
 }
 
@@ -220,7 +220,7 @@ function momentsOf(state, c, id) {
 function councilAdvice(state, c) {
   const rivals = activeCompanies(state).filter((r) => r.id !== c.id);
   const puller = rivals.map((r) => ({ r, p: pullOf(state, r.id) })).filter((x) => x.p >= ADVISE.pullMin).sort((a, b) => b.p - a.p)[0];
-  if (puller) return `Le Conseil vous donne sa voix ! La « Chasse aux trafics » ferait fouiller partout les cales de ${puller.r.name}, qui tire l'ordre des mers vers le bas.`;
+  if (puller) return `Le Conseil vous donne sa voix ! La « Chasse aux trafics » ferait fouiller partout les cales de ${puller.r.name}, qui tire la boussole morale vers le bas.`;
   const kinds = Object.keys(VICTORY_INFO).filter((k) => victoryOn(state, k));
   const lead = rivals.map((r) => ({ r, f: Math.max(0, ...kinds.map((k) => victoryProgress(state, r, k).frac)) })).sort((a, b) => b.f - a.f)[0];
   const fleet = lead && shipsOf(state, lead.r.id), worn = fleet ? fleet.filter((s) => s.condition < inspectionThreshold((state.t - s.builtT) / (365 * D))).length : 0;
@@ -571,10 +571,10 @@ function routeOf(state, c, id) {
       () => 'À ✮4, vous êtes de la famille : personne ne fouille plus vos navires dans la ville. Sur la liste noire, la grosse affaire de l\'année vous y attend. Prise par la douane, une affaire noire coûte une étoile.',
       () => 'Maintenant, les quatrièmes étoiles, un gang à la fois. Trois affaires, un service, un colis. Pris une seule fois, vous perdez une étoile.',
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted),
-    stage('order', 'Tenir le désordre', `L'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months} mois`, 'shadow',
-      () => `Chaque affaire noire livrée fait descendre l'ordre des mers, et il remonte seul chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
-      () => `Les quatre. Continuez à livrer, petits risques seulement : l'ordre des mers doit rester à ${VICTORY.shadowOrder} pendant ${months} mois, une seule prise peut tout recommencer.`,
-      () => (shadowSet(c) ? `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Ordre des mers : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
+    stage('order', 'Tenir le désordre', `La boussole morale à ${VICTORY.shadowOrder}, tenue ${months} mois`, 'shadow',
+      () => `Chaque affaire noire livrée fait descendre la boussole morale, et elle remonte seule chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
+      () => `Les quatre. Continuez à livrer, petits risques seulement : la boussole morale doit rester à ${VICTORY.shadowOrder} pendant ${months} mois, une seule prise peut tout recommencer.`,
+      () => (shadowSet(c) ? `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
   ];
 }
 
@@ -875,7 +875,7 @@ const LAG_MOVE = {
   shadow: {
     'Sur la liste noire': () => `Enchaînez les affaires noires : à ${BLACKLIST.infamy} d'infamie, c'est la liste noire.`,
     'De la famille (✮4)': () => 'Montez vos étoiles, un gang à la fois : trois affaires, un service, un colis.',
-    'Ordre des mers': () => 'Enchaînez les affaires noires : l\'ordre des mers remonte seul chaque mois.',
+    'Boussole morale': () => 'Enchaînez les affaires noires : la boussole morale remonte seule chaque mois.',
     'Traction sur 12 mois': () => `Enchaînez les affaires noires : celle qui tire le plus en ${ORDER.pullMonths} mois gagne.`,
   },
 };
@@ -954,7 +954,7 @@ function pathTip(state, c) {
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
-    if (orderOf(state) < ORDER.low[0]) return { key: 'order', go: 'shadow', text: 'Remontons l\'ordre des mers ! Une aide d\'urgence livrée à temps ou un tricheur dénoncé, et les pirates rôdent moins, les contrats premium reviennent.' };
+    if (orderOf(state) < ORDER.low[0]) return { key: 'order', go: 'shadow', text: 'Remontons la boussole morale ! Une aide d\'urgence livrée à temps ou un tricheur dénoncé, et les pirates rôdent moins, les contrats premium reviennent.' };
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) return { key: 'oil', go: 'contracts', text: 'Préférez les céréales, le café, les fruits ou le bois : ils font monter la vertu 💚. Chaque départ chargé de pétrole en coûte, laissez-le aux autres !' };
   } else if (id === 'leo') {

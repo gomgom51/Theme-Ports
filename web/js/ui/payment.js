@@ -93,7 +93,7 @@ async function incidentDialog(app, company, incident) {
       h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${DENOUNCE_REP} points de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
       h('p', [h('b', 'Rester discret : '), `votre fidélité auprès de lui augmente. ${reward}`]),
       // Loi du silence (sim/family.js) : la dénonciation ne fait plus remonter l'ordre des mers ; le dire avant le choix.
-      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter l'ordre des mers.`) : null,
+      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter la boussole morale.`) : null,
     ]),
     buttons: [{ label: 'Dénoncer publiquement', value: 'denoncer', kind: 'ghost' }, { label: 'Rester discret', value: 'discret', kind: 'primary' }],
   });
