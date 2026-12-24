@@ -147,7 +147,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
   zone is not (it stays as it was). Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
   Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
-  animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
+  animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
+  (cash register, pump), then the tiles turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
   only takes the room the news leave, and nothing may be told there only.

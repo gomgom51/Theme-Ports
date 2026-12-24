@@ -42,6 +42,7 @@ export async function auctionDialog(app) {
     if (!r?.ok) return;
     say(`Vous : ${money(r.price - (r.outcome === 'raised' ? a.step : 0))}`, 'mine');
     busy = true; draw();
+    app.audio.expect(ANSWER_MS); // la salle répond d'abord, la caisse sonne, puis la somme change en haut
     setTimeout(() => {
       for (const who of r.dropped) say(`Se retire : ${who}.`, 'muted');
       if (r.outcome === 'won') {

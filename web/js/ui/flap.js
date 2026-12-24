@@ -72,14 +72,17 @@ function fitCells(row, text, cls = '') {
   return live;
 }
 // Une grosse somme : les chiffres défilent et s'arrêtent de gauche à droite. clack : le bruit d'un chiffre qui s'arrête.
+// Rend combien défilent, et en combien de ms le dernier s'arrête.
 export function spin(row, text, clack, cls = '') {
-  if (row.flapText === `${cls}${text}`) return;
-  if (row.flapText == null || !moving()) { if (row.flapText != null) clack(); cells(row, text, cls); return; }
-  let k = 0;
+  if (row.flapText === `${cls}${text}`) return { n: 0, ms: 0 };
+  if (row.flapText == null || !moving()) { if (row.flapText != null) clack(); cells(row, text, cls); return { n: 0, ms: 0 }; }
+  let k = 0, ms = 0;
   fitCells(row, text, cls).forEach((e, i) => {
     const f = FACES.get(e), c = text[i];
     if (!/\d/.test(c) || f.busy) { flap(e, c, { cls }); return; }
-    const turns = FLAP.spin[0] + FLAP.spin[1] * k++;
+    const turns = FLAP.spin[0] + FLAP.spin[1] * k++, pause = (n) => FLAP.step[0] + n * n * FLAP.step[1];
+    ms = k * 18;
+    for (let n = 1; n < turns; n++) ms += pause(n);
     let a = f.shown, j = 0;
     f.busy = true;
     f.want = { key: c, build: null, cls };
@@ -89,12 +92,13 @@ export function spin(row, text, clack, cls = '') {
       const b = j === turns ? f.want : { key: String((+a.key + 1 + Math.floor(Math.random() * 8)) % 10 || 0), build: null, cls };
       e.replaceChildren(...halves(a, b));
       a = b;
-      if (j < turns) { setTimeout(step, FLAP.step[0] + j * j * FLAP.step[1]); return; }
+      if (j < turns) { setTimeout(step, pause(j)); return; }
       clack();
       setTimeout(() => { e.classList.remove('quick'); land(e, f, b); }, 110);
     };
     setTimeout(step, k * 18);
   });
+  return { n: k, ms };
 }
 
 // Un cadre de la barre entre ou sort : il se déroule en poussant ses voisins, ou s'enroule. quiet : tout de suite (une partie s'ouvre).
