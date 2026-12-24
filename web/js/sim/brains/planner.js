@@ -62,6 +62,7 @@ export const PLAN = {
   years: 2,            // les années sur lesquelles la part du bénéfice paie les points qui manquent
   regain: 6,           // les mois qu'il faut pour regagner un point de vertu perdu, quand il coûte à chaque vente (saleCost)
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
+  steps: [2e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
 const monthKey = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -92,16 +93,14 @@ export class Planner extends Expert {
   floor() { return PLAN.floor + this.monthlyFixed() * PLAN.floorMonth + this.dividendDue(); }
   // Ce que chaque navire vaut plein (full) et sans argent pour des cargaisons (bare), et la situation de la bourse aujourd'hui :
   // need : un plein de toute la flotte sur ses meilleurs trajets, en argent à soi ; have : ce que la compagnie peut y mettre
-  // (caisse, crédit qu'elle s'autorise, argent déjà dans les cales) ; back : ce que rapporte par jour un dollar de cargaison ;
+  // (caisse, crédit qu'elle s'autorise, argent déjà dans les cales) ; back : ce que rapporterait par jour un dollar de plus en cargaison ;
   // lambda : le prix d'un dollar bloqué un jour.
   purse() {
     const day = Math.floor(this.st.t / D);
     if (this._purse?.day === day) return this._purse;
     const { st, c } = this, have = Math.max(0, Math.max(0, c.cash - this.floor()) + tradeStock(st, this.cid) + this.credit());
-    let need = 0, extra = 0;
-    for (const s of this.ships) { const f = this.sight(s, 'full'), b = this.sight(s, 'bare'); need += f.need; extra += Math.max(0, f.rate - b.rate); }
-    const back = need > 0 ? extra / need : 0, bank = interestRate(c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
-    this._purse = { day, have, need, back, short, bank, lambda: Math.max(c.debt > 0 || short > 0 ? bank : 0, back * short) };
+    const { need, back } = this.spread(this.ships, have), bank = interestRate(c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
+    this._purse = { day, have, need, back, short, bank, lambda: Math.max(c.debt > 0 || short > 0 ? bank : 0, back) };
     return this._purse;
   }
   // Le crédit qu'on s'autorise pour des cargaisons, banque et prêteurs ensemble (core.js creditRoom), comme base.js room ; en
@@ -111,12 +110,14 @@ export class Planner extends Expert {
     if (this.reserved() > 0) return -owed;
     return Math.min(L * (1 - R.free) - c.debt - owed, fleetValue(st, this.cid) * R.debt - c.debt);
   }
-  // La table d'un navire (ahead.js). mode : 'share' (sa part de la bourse), 'full' (toutes les cales pleines), 'bare' (aucun argent).
+  // La table d'un navire (ahead.js). mode : 'share' (sa part de la bourse), 'full' (toutes les cales pleines), 'bare' (aucun
+  // argent), ou une somme (PLAN.steps).
   sight(ship, mode) {
     const { st, c } = this, day = Math.floor(st.t / D), age = Math.round(eco.ageYears(st, ship) / 6);
     const mark = Math.round(markedValue(st, ship) / 2e6);
     let own = 0, room = 0, key = `${mode}|${ship.type}|${age}|${mark}|${ship.gen || 0}|${ship.cert ? 1 : 0}${ship.equip?.length || 0}`;
     if (mode === 'full') own = Infinity;
+    else if (mode > 0) own = mode;
     if (mode === 'share') {
       const n = Math.max(1, this.ships.length), P = this.purse();
       own = Math.min(P.have, (P.have / n) * 1.25); room = (creditLimit(st, c) * this.R.free) / n; // la part gardée libre peut servir à un prêt sur cargaison, vite rendu
@@ -124,18 +125,38 @@ export class Planner extends Expert {
       key += `|${step}`; own = (Math.exp(step / 2.5) - 1) * 250000;
     }
     const hit = this.sights.get(key);
-    if (hit && day - hit.day < PLAN.every[mode]) return hit.v;
+    if (hit && day - hit.day < (PLAN.every[mode] ?? PLAN.every.full)) return hit.v;
     const v = worthOfPorts(this, ship, { own, room, lambda: 0, worth: Math.max(3e6, netWorth(st, this.cid)) });
     this.sights.set(key, { day, v });
-    if (this.sights.size > 120) for (const [k, h] of this.sights) if (day - h.day > 8) this.sights.delete(k);
+    if (this.sights.size > 240) for (const [k, h] of this.sights) if (day - h.day > 8) this.sights.delete(k);
     return v;
   }
-  // Ce que rapporte une flotte par jour avec `have` dollars à mettre dans ses cales.
-  earn(ships, have) {
-    let need = 0, bare = 0, extra = 0;
-    for (const s of ships) { const f = this.sight(s, 'full'), b = this.sight(s, 'bare'); need += f.need; bare += b.rate; extra += Math.max(0, f.rate - b.rate); }
-    return bare + extra * (need > 0 ? Math.max(0, Math.min(1, have / need)) : 0);
+  // Ce que gagne un navire selon l'argent de sa cargaison : les premiers dollars (du grain, du ciment) rapportent bien plus que
+  // les derniers (une cale pleine d'électronique). { bare : sans argent, need : un plein, segs : [argent, gain par jour et par
+  // dollar], de moins en moins }.
+  curve(s) {
+    const f = this.sight(s, 'full'), b = this.sight(s, 'bare'), pts = [[0, b.rate]];
+    for (const x of PLAN.steps) if (x < f.need * 0.9) pts.push([x, this.sight(s, x).rate]);
+    pts.push([f.need, f.rate]);
+    const segs = [];
+    for (let i = 0; i < pts.length - 1;) { // toujours la pente la plus forte qui reste
+      let k = i + 1, top = -Infinity;
+      for (let j = i + 1; j < pts.length; j++) { const v = (pts[j][1] - pts[i][1]) / Math.max(1, pts[j][0] - pts[i][0]); if (v >= top) { top = v; k = j; } }
+      if (!(top > 0)) break;
+      segs.push([pts[k][0] - pts[i][0], top]); i = k;
+    }
+    return { bare: b.rate, need: f.need, segs };
   }
+  // `have` dollars répartis au mieux entre les cales de ces navires : { rate (le gain par jour), need, back (le dollar suivant) }.
+  spread(ships, have) {
+    let rate = 0, need = 0, left = Math.max(0, have), back = 0;
+    const segs = [];
+    for (const s of ships) { const q = this.curve(s); rate += q.bare; need += q.need; segs.push(...q.segs); }
+    for (const [w, v] of segs.sort((a, b) => b[1] - a[1])) { const n = Math.min(w, left); rate += n * v; left -= n; if (n < w) { back = v; break; } }
+    return { rate, need, back };
+  }
+  // Ce que rapporte une flotte par jour avec `have` dollars à mettre dans ses cales.
+  earn(ships, have) { return this.spread(ships, have).rate; }
   // Ce que la compagnie gagne vraiment, rapporté à ce que promettaient ces tables (relu chaque mois) : les prix d'un jour sont
   // trop beaux pour durer.
   get trueK() { return this.mind.k ?? 0.6; }
@@ -204,7 +225,7 @@ export class Planner extends Expert {
   // tant que grandir rapporte beaucoup, la victoire attend, et un même dollar y vaudra bien plus dans deux ans.
   growth() {
     const P = this.purse(), roi = this.fleetCount() < this.shipTarget() ? this.mind.roi || 0 : 0;
-    return Math.max(0, Math.min(1, Math.max(roi, P.short * P.back * 365 * this.trueK) / PLAN.grow));
+    return Math.max(0, Math.min(1, Math.max(roi, P.back * 365 * this.trueK) / PLAN.grow));
   }
   // De quoi tenir la route sans plus d'argent, de 0 à 1 : les actifs vers ce qu'elle demande (road.needs), et assez gros pour
   // qu'aucun concurrent dont ses actionnaires accepteraient l'offre ne puisse le racheter (sim/takeover.js). Au-delà, grandir ne sert plus la victoire.
