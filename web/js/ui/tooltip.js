@@ -44,7 +44,7 @@ function place(el) {
   // La touche du clavier qui fait la même chose (data-tip-key), dessinée après le texte ; jamais au doigt, il n'y a pas de clavier.
   if (el.dataset.tipKey && !press) { const k = document.createElement('kbd'); k.textContent = tr(el.dataset.tipKey); b.append(' ', k); }
   b.classList.add('show');
-  const r = localRect(el); // en px de l'interface (zoom de ui/scale.js)
+  const r = localRect(el.closest('[data-tip-box]') || el); // en px de l'interface (zoom de ui/scale.js) ; data-tip-box : la bulle évite toute la carte
   const { w: W, h: H } = viewport();
   const w = b.offsetWidth, hgt = b.offsetHeight, m = 8;
   let x = r.left + r.width / 2 - w / 2;

@@ -127,6 +127,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
   Whatever has a date can ride on the pen's paper, which the player can switch off: nothing may be told there only.
+- Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
+  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
+  effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
+  (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.

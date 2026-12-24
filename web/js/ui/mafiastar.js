@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { tr } from '../i18n.js';
 import { STAR_NAMES } from '../sim/mafia.js';
 
-const STAR = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
+export const STAR = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
 const SHADE = 'M32 30L58.6 23.3L48.5 54.6L32 44.8Z';
 const LIGHT = 'M32 9L27 22.5L12 24L22 25L32 12Z';
 export const STAR_COL = { fill: '#b4bdc2', shade: '#8a959b', light: '#f1f4f5', edge: '#5b3a8c', ink: '#4a2d75', white: '#fbf8f1' };

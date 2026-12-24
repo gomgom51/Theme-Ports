@@ -29,7 +29,7 @@ export const JUKEBOX = [
   { id: 'shadow', title: 'La flotte fantôme', role: 'La flotte de l\'ombre en vue', hint: 'Approcher de la victoire « La flotte fantôme »' },
   { id: 'blacklist', title: 'Pavillon noir', role: 'Sur la liste noire', hint: 'Finir sur la liste noire internationale' },
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
-  { id: 'lawless', title: 'The Harbour March', role: 'L\'ordre des mers s\'effondre', get hint() { return `Voir l'ordre des mers tomber sous ${LAWLESS_SONG_ORDER}`; } },
+  { id: 'lawless', title: 'The Harbour March', role: 'La boussole morale s\'effondre', get hint() { return `Voir la boussole morale tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
   { id: 'familyKP', title: 'The Solemn Vow', role: 'De la famille en Corée du Nord', hint: 'Gagner la quatrième étoile d\'un gang de Corée du Nord' },
   { id: 'end', title: 'Au soleil couchant', role: 'Fin à la date limite', hint: 'Voir une partie finir à la date limite, sans victoire' },

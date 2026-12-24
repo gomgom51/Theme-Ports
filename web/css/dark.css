@@ -48,9 +48,6 @@
 .hud-key:hover { background: linear-gradient(#34537a, #284360); }
 .hud-key:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px #0f1d2d, 0 1px 0 1px #0f1d2d; }
 .news-new { box-shadow: 0 0 0 2px #1f344b; }
-/* L'ordre des mers : la mer d'orage, de nuit. */
-.sea-order { background: var(--rays, none) 0 0 / 100% 100% no-repeat, linear-gradient(#21394c, #15283a); border-color: var(--line-2); }
-.so-cut, .so-win, .so-rim { --ink: #1c2a33; } /* la barre garde ses traits d'encre : elle va du violet au marbre blanc */
 /* Encre des chemins de victoire et du « plus riche » (médailles inchangées). */
 [data-vic="domination"] { --vic-text: #f18d83; }
 [data-vic="reputation"] { --vic-text: #f1ebdc; }

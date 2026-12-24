@@ -36,7 +36,7 @@ the moments follow the company at the helm.
 | `trade` | the first delivery after `rivals`, or 30 days; the delivery after that one when it already opened `crew` | markets, trading, equipment, Fleet → Earnings and resale |
 | `opps` | an opportunity one of the ships can reach, once `trade` is open and its card read (or 30 days) | the opportunities column, only the cards within reach |
 | `world` | third month | news and the pen's paper in the top bar, ports |
-| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card |
+| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card (« Moral compass ») |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
 | `victory` | the « Choisir mon but » button of the first monthly letter; put off, or without letters: the second month without letters, else the third | the choice of a victory, the chosen medal, the advisor's button |
@@ -48,7 +48,7 @@ The guided game ends `END_DAYS` after its start (196 days: mid-July, after the J
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
 banners, pirates on the map. Only announcements of deals wait for their corner to open (`QUIET`, `quietNote`): tenders,
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
-The order of the seas card (owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
+The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
 first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it).
 After the choice only its medal (and a rival's that gets close) stays on the control panel until the end of the first year. A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
 

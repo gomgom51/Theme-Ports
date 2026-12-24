@@ -216,7 +216,7 @@ export function portShadyInfo(id, state, company) {
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
   lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${SHADY_PORTS.includes(id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
   const known = memoryText(company, id);
-  if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['🤫 ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si l'ordre des mers dépasse ${BRIBE.lostAt}.`) : null]));
+  if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['🤫 ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si la boussole morale dépasse ${BRIBE.lostAt}.`) : null]));
   if (SHADY_PORTS.includes(id) && state) lines.push(h('p.hint', `🕴 Papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
   return lines;
 }
