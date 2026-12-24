@@ -331,6 +331,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     The new ones promise something at 77 of 96 yearly meetings, the old at 51 of 95.
   - Buyouts: 6, five by the new sole master (one of them the new respect expert), one by the old. The earliest at 2.6 years, for 5 M$. No bankruptcy.
   - The old shadow expert was close: 95, 95 and 99 % when its counterpart won three of the games.
-  - **Weak spot: respect.** The new expert is far richer but not nearer its victory: at the end, 34, 44, 50 and 54 % against 54, 72, 74 and
-    43 % for the old one in the four games where both were still there. It reaches level 4 or 5 (level 3 is enough) with trust and
-    virtue around 80, the old one has both near 100 but stays at level 1 to 3. Neither has ever won against these rivals.
+  - **Weak spot: respect.** The new expert is far richer but not nearer its victory: at the end of the four games where both were
+    still there, 44, 50, 57 and 54 % against 72, 74, 68 and 43 % for the old one. It ends at level 3 to 5 (level 3 is enough) with
+    trust 80 to 90 and virtue 66 to 90; the old one has both close to 100 in three of the four but stays at level 1 to 3. Neither won any
+    of its six games.
