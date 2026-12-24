@@ -1,3 +1,5 @@
+import { TECH_START } from './tech.js';
+
 // Types de navires. Valeurs inspirées de navires réels, arrondies pour le jeu.
 //  dwt        : capacité de chargement (tonnes)
 //  holds      : cales disponibles (voir goods.js)
@@ -150,11 +152,31 @@ export const SHIP_TYPES = {
   },
   frigorifique: {
     name: 'Navire frigorifique', category: 'Spécialisé', dwt: 12000, holds: ['frigo'],
-    speed: 20, maxSpeed: 22, burn: 45, idleBurn: 4, draft: 9.5, crew: 20,
+    speed: 20, maxSpeed: 22, burn: 45, idleBurn: 4, draft: 9.5, crew: 20, gear: true,
     opex: 7000, price: 40, life: 25, tank: 1500, gt: 11000,
     blurb: 'Coque blanche et cales à −25 °C : fruits et viandes, à toute vitesse.',
   },
 };
+
+// Allures : les modèles que l'on croise le plus ont plusieurs dessins (choix du propriétaire, 2026-12-23), sans effet sur
+// le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de
+// construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
+export const SHIP_LOOKS = {
+  caboteur: [{}, { from: 2010 }, { to: 2012 }, { from: 2000 }],
+  polyvalent: [{}, { from: 2008 }, { to: 2012 }, { from: 2004 }],
+  cargo_ancien: [{}, {}, {}, {}],
+};
+/** L'allure d'un navire construit telle année. seed : numéro de l'annonce, ou chantier d'un navire neuf (sans tirage au sort). */
+export function pickLook(typeId, year, seed) {
+  const all = SHIP_LOOKS[typeId];
+  if (!all) return 0;
+  const fit = all.map((_, i) => i).filter((i) => !(all[i].from > year) && !(all[i].to < year));
+  let n = 7;
+  for (const ch of String(seed)) n = (Math.imul(n, 31) + ch.charCodeAt(0)) >>> 0;
+  return fit[(Math.imul(n, 2654435761) >>> 16) % fit.length];
+}
+/** Celle d'un navire neuf : chaque chantier a la sienne, l'image de la fenêtre de commande la montre. gen : l'année de la commande. */
+export const yardLook = (typeId, gen, yard) => pickLook(typeId, gen || TECH_START, `${typeId}/${yard}`);
 
 // Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js),
 // avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert).

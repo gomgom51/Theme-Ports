@@ -105,7 +105,8 @@ A new build costs the same index as the value it is delivered at, and keeps its 
 ## Handling time
 
 `handlingRate = HANDLING[hold] × size^0.8 × max(1, qty/20000)^0.6` t/day; `handlingHours ≥ 6`.
-**Ship cranes** (`SHIP_TYPES.gear`: caboteur, vieux cargo, polyvalent, colis lourds, Handysize, Supramax):
+**Ship cranes** (`SHIP_TYPES.gear`: caboteur, vieux cargo, polyvalent, colis lourds, Handysize, Supramax,
+frigorifique since 2026-12-23):
 the ship handles itself, so `size` counts as at least `GEAR_SIZE` 3 (14 size-1/2 ports load 1.4–2.4× faster).
 Contract pay is priced with port cranes (`voyageEstimate(..., gear: false)` in `makeContract`), so a geared
 ship keeps the time it saves in small ports; the player's and the AI's own estimates count the cranes.

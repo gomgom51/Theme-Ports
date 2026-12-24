@@ -8,9 +8,9 @@
 // Le prix suit la valeur du navire (shipValue) : les acheteurs s'arrêtent entre 75 % et 102 % de cette valeur,
 // autour de ce qu'on en tirerait en le revendant (95 %) ; une affaire reste possible quand ils sont peu nombreux.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES, SURVEY } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY, pickLook } from '../data/ships.js';
 import { embargoOn } from '../data/sanctions.js';
-import { HOURS_PER_DAY, formatDate } from './util.js';
+import { HOURS_PER_DAY, formatDate, yearOf } from './util.js';
 import * as eco from './economy.js';
 import { news, portName, createShip, pickShipName, shipLog } from './core.js';
 import { isSeasonal } from './ice.js';
@@ -59,8 +59,9 @@ function newAuction(state, rng) {
       const who = names.splice(rng.int(0, names.length - 1), 1)[0];
       return { who, max: round(value * rng.range(AUCTION.max[0], AUCTION.max[1])) };
     });
+    const id = state.nextId++;
     return {
-      id: state.nextId++, port, type, age, condition, name: pickShipName(state, rng, PORTS[port].flag), why: rng.pick(WHY),
+      id, port, type, look: pickLook(type, yearOf(state.t - age * 365 * D), id), age, condition, name: pickShipName(state, rng, PORTS[port].flag), why: rng.pick(WHY),
       value: round(value), start: round(value * AUCTION.start), step: round(value * AUCTION.step),
       price: 0, leader: null, bidders, out: [], closed: false,
       until: Math.round(state.t + rng.int(AUCTION.days[0], AUCTION.days[1]) * D),
@@ -114,7 +115,7 @@ export function auctionBid(state, rng, companyId) {
   }
   // Adjugé : payé comptant, livré à quai dans l'état annoncé.
   company.cash -= bid;
-  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name, grace: SURVEY.graceBuy, seed: a.id });
+  const ship = createShip(state, rng, companyId, a.type, { port: a.port, age: a.age, condition: a.condition, name: a.name, grace: SURVEY.graceBuy, seed: a.id, look: a.look });
   ship.paid = bid;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   a.closed = true;
