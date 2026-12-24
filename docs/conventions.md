@@ -119,7 +119,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   flag; QG stratégique: the War room in its own room, a tactical-screen table seen at an
   angle, entered through airlock doors from another Office tab; buyouts and claims live on the 🚩 medal's page, owner's asks
   2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
-  2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
+  2026-12-21), navy with white text in the War room too since 2026-12-24 (amber before); its push buttons light in the colour of
   the victory they aim at instead, reputation white). Each victory has a
   medal button on the control panel (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; eight progress lamps around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →

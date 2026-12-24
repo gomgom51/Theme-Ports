@@ -62,7 +62,7 @@ export function logoMask(id, size) { // aussi pour le fauteuil du joueur au cons
 }
 // Les pièces, leurs vues et le juke-box découpé (web/img/office/).
 const files = new Map(); // nom → Image, 'loading' ou null
-function file(name) {
+export function officeFile(name) {
   let v = files.get(name);
   if (v === undefined) {
     v = 'loading'; files.set(name, v);
@@ -78,11 +78,11 @@ const hasTable = (held) => !!held && ((held.evil || []).length > 0 || !!held.tab
 /** Charge d'avance les images d'un bureau : il s'ouvre alors sans attendre. */
 export function warmOffice(tier, shadow, held = null) {
   const key = keyOf(tier, shadow), t = hasTable(held) ? 't' : '';
-  return [file(key + t), file(`vue-${key}`), file(`juke-${key}${t}`)];
+  return [officeFile(key + t), officeFile(`vue-${key}`), officeFile(`juke-${key}${t}`)];
 }
 
 /** La pièce lampes éteintes (o.off), chargée d'avance elle aussi ; null tant qu'elle n'est pas là. */
-export const darkRoom = (tier, shadow, held = null) => file(`noir-${keyOf(tier, shadow)}${hasTable(held) ? 't' : ''}`);
+export const darkRoom = (tier, shadow, held = null) => officeFile(`noir-${keyOf(tier, shadow)}${hasTable(held) ? 't' : ''}`);
 
 // ---------- Ce qui est au joueur ----------
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };

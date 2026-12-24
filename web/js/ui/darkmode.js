@@ -40,7 +40,7 @@ const LINE = /^(border|outline|column-rule)/;
 // Des objets dessinés (plaques et poignée de laiton, chemises cartonnées, panneau de commande, page du journal, plaques et papier de
 // la barre du haut), pas du papier d'interface :
 // ils restent comme de jour (css/dark.css leur rend l'encre foncée).
-const OBJECTS = /\.(office-plate|office-tag|war-file|war-link|panel-grip|panel-pull|rail|rail-label|panel-press|np-[a-z]+|flap|speed|hud-pact|hud-paper|pen-[a-z]+|now-[a-z]+|hud-context)\b/;
+const OBJECTS = /\.(office-plate|office-tag|war-file|war-card|war-launch|war-link|panel-grip|panel-pull|rail|rail-label|panel-press|np-[a-z]+|flap|speed|hud-pact|hud-paper|pen-[a-z]+|now-[a-z]+|hud-context)\b/;
 const NAVY_HUE = 0.585, CREAM_HUE = 0.11;
 
 // La copie sombre d'une feuille : mêmes règles, mêmes priorités (elle se pose après l'originale), autres couleurs.

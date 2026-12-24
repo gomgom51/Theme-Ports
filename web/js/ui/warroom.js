@@ -1,8 +1,8 @@
 // QG stratégique (« War room » en anglais ; sim/warroom.js) : l'onglet du Bureau où l'on dérange le plan des autres, dans
-// sa propre pièce : une grande table-écran tactique vue en biais (ui/warroompx.js), où sont posés vos défenses d'un an, un télégramme
-// par coup qui vous vise, le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
+// sa propre pièce : une grande table-écran tactique vue en biais (ui/wartable.js), où sont posés vos trois défenses d'un an (le coup
+// qui vous vise s'y annonce en rouge), le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
 // chacun un chemin de victoire, le cinquième son argent), la voie (officiel ou sous la table), les ressources payées
-// (une, deux ou trois sortes : ×1, ×1,5, ×2), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1).
+// (une, deux ou trois sortes : 1x, 1,5x, 2x), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1).
 // Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
@@ -14,14 +14,16 @@ import { EMBARGOED } from '../data/sanctions.js';
 import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
 import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
-import { paintWarRoom } from './warroompx.js';
+import { ROOM, paintTable, tableUnits } from './wartable.js';
+import { officeFile } from './officepx.js';
+import { sized } from './officeroom.js';
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { reducedMotion, MOTION } from './motion.js';
 
 const RIVALS = { panel: 'office', id: null, tab: 'concurrents' }; // l'onglet du QG stratégique (Bureau)
-const mult = (level) => `×${dec(W.WAR.mult[level] || 0, level === 2 ? 1 : 0)}`;
+const mult = (level) => `${dec(W.WAR.mult[level] || 0, level === 2 ? 1 : 0)}x`; // 1x, 1,5x, 2x, comme le propriétaire l'écrit
 const routeName = (route) => (route === 'official' ? 'officiel' : 'sous la table');
 // Qui joue ce coup, quand on le sait : un nom, ou deux (une associée).
 function whoOf(state, m) {
@@ -47,33 +49,89 @@ function moveState(state, m) {
   return `${money(m.dealt || 0)} perdus sur ≈ ${money(m.loss || 0)} · ${M.name.toLowerCase()} jusqu'au ${date(m.until, true)}.`;
 }
 
-// ---------- La pièce : la grande table vue en biais, son plateau un écran tactique (ui/warroompx.js) ----------
-// La pièce peinte au fond du corps du panneau (comme celle du Bureau : elle ne défile pas) ; les papiers de l'onglet se
-// posent sur le plateau, du bord d'en face jusqu'en bas (variables --war-x, --war-top), légèrement couchés (CSS).
-const roomCache = new Map();
+// ---------- La pièce : la grande table vue en biais, son plateau un écran tactique vivant (ui/wartable.js) ----------
+// La pièce (web/img/office/qg-*.webp, peinte d'avance comme celles du Bureau) est le fond du corps du panneau, et les copies du
+// panneau (tiroir qui rentre, sas qui s'ouvre) la gardent. Sur l'écran de la table, un canevas repeint la carte du monde, les navires
+// et le radar quinze fois par seconde ; animations coupées, une image fixe. Les papiers de l'onglet se posent sur le plateau,
+// légèrement couchés (CSS), et le bord proche de la table les suit : `stage` coupe la pièce en deux tranches (le mur, les fauteuils et
+// le bord d'en face ; notre bord, le sol et nos fauteuils) et allonge l'écran entre elles. La place qui reste dans un panneau haut
+// montre plus de mur en haut et plus de sol en bas ; quand il en manque, la pièce défile avec ses papiers.
+const FRAME = 66; // ms entre deux images de la table
+const STAGE = { side: 17, gap: 9, rim: 14, up: 0.4, tilt: 20, eye: 1.4 }; // marge des papiers, écart avec le bord, ce qu'on voit toujours de notre côté (pixels du dessin) ; part de la place en trop donnée au mur ; tilt : l'inclinaison des papiers, comme dans style.css ; eye : la distance de l'œil, en part de leur hauteur (plus près : ils fuient plus fort, comme la table)
+const sheet = (w, hgt) => Object.assign(document.createElement('canvas'), { width: w, height: hgt });
+const table = { art: null, data: null, buf: null, live: null, o: null, edge: ROOM.edge, units: [], at: 0, last: 0, raf: 0 };
+function paintLive(t) {
+  table.art ||= sheet(ROOM.w, ROOM.h);
+  const g = table.art.getContext('2d');
+  if (!table.data) { table.data = g.createImageData(ROOM.w, ROOM.h); table.buf = new Uint32Array(table.data.data.buffer); }
+  paintTable(table.buf, table.o.state.companies[table.o.me].homePort, table.units, t, table.edge);
+  g.putImageData(table.data, 0, 0);
+}
+function showLive() {
+  const g = table.live.getContext('2d'), { width, height } = table.live;
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, width, height); g.drawImage(table.art, 0, 0, ROOM.w, height / ROOM.k, 0, 0, width, height);
+}
+function step(now) {
+  if (!table.live?.isConnected || reducedMotion()) { table.raf = 0; return; }
+  table.raf = requestAnimationFrame(step);
+  if (document.hidden || now - table.last < FRAME) return;
+  table.last = now;
+  if (now - table.at > 250) { table.at = now; table.units = tableUnits(table.o); }
+  paintLive(now / 1000); showLive();
+}
+/** L'image de la pièce pour ce niveau de bureau (web/img/office/). */
+export const warFile = (tier, shadow) => `qg-${tier + 1}${shadow ? 'b' : ''}`;
+// Où tombe chaque chose, en pixels du dessin, pour un panneau de bw × bh et des papiers hauts de `papers` : k, la taille d'un pixel du
+// dessin ; up, les lignes de mur en plus ; edge, la ligne où finit l'écran ; rows, la hauteur de la pièce.
+function stage(bw, bh, papers) {
+  const a = (STAGE.tilt * Math.PI) / 180, seen = (papers * Math.cos(a) * STAGE.eye) / (STAGE.eye + Math.sin(a)); // la hauteur des papiers couchés
+  const k = Math.max(bw / ROOM.w, (seen + STAGE.gap) / (ROOM.h - ROOM.far)); // une table trop longue pour l'image : la pièce s'agrandit, ses côtés sortent
+  const need = ROOM.far + Math.ceil(seen / k) + STAGE.gap, rows = Math.max(Math.ceil(bh / k), need + STAGE.rim), spare = rows - need - STAGE.rim;
+  const floor = ROOM.end - ROOM.edge, up = Math.min(ROOM.up, Math.round(spare * STAGE.up)), edge = Math.max(need, rows - up - floor);
+  return { k, up, edge, rows, eye: papers * STAGE.eye };
+}
+const rooms = new Map(); // pièces à la taille de l'écran, avec la table telle qu'on l'a vue la première fois
+function roomArt(o, img, at, w, hgt) {
+  const key = [o.tier, !!o.shadow, w, hgt, at.up, at.edge].join(':');
+  let a = rooms.get(key);
+  if (a) return a;
+  const p = sheet(ROOM.w, at.rows), g = p.getContext('2d'), cut = Math.min(at.edge, ROOM.edge - 6);
+  g.drawImage(table.art, 0, at.up);
+  g.drawImage(img, 0, ROOM.up - at.up, ROOM.w, at.up + cut, 0, 0, ROOM.w, at.up + cut);
+  g.drawImage(img, 0, ROOM.up + ROOM.edge, ROOM.w, ROOM.end - ROOM.edge, 0, at.up + at.edge, ROOM.w, ROOM.end - ROOM.edge);
+  a = { still: sized(p, w, hgt), url: null };
+  a.ready = new Promise((ok) => a.still.toBlob((b) => { a.url = b && URL.createObjectURL(b); ok(a); }, 'image/png'));
+  rooms.set(key, a);
+  if (rooms.size > 4) { const old = rooms.keys().next().value, dead = rooms.get(old); rooms.delete(old); if (dead.url) setTimeout(() => URL.revokeObjectURL(dead.url), 5000); }
+  return a;
+}
+/** o : tier, shadow, state, ctx, me (votre compagnie), target (celle du dossier choisi). Renvoie { top, mount } comme officeRoom. */
 export function warRoomBackdrop(o) {
+  const top = h('div.war-room', { 'aria-hidden': 'true' });
   const mount = (body) => {
-    const bw = body.clientWidth, bh = body.clientHeight;
-    if (!bw || !bh) return;
-    const pr = pixelRatio(), dev = Math.max(1, Math.round(2 * pr)), k = dev / pr;
-    const W = Math.ceil(Math.ceil((bw * pr) / dev) / 16) * 16, H = Math.ceil(Math.ceil((bh * pr) / dev) / 16) * 16;
-    const key = JSON.stringify([o.tier, o.shadow, o.pawns, W, H]);
-    let a = roomCache.get(key);
-    if (!a) {
-      const r = paintWarRoom({ ...o, W, H });
-      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(r.img, 0, 0);
-      a = { url: c.toDataURL('image/png'), quad: r.quad };
-      roomCache.set(key, a);
-      if (roomCache.size > 6) roomCache.delete(roomCache.keys().next().value);
+    const bw = body.clientWidth, tab = body.querySelector('.war-table'), img = officeFile(warFile(o.tier, o.shadow));
+    if (!bw || !tab?.lastElementChild) return;
+    tab.classList.toggle('narrow', bw < 860);
+    const last = tab.lastElementChild, at = stage(bw, body.clientHeight, last.offsetTop + last.offsetHeight - tab.firstElementChild.offsetTop);
+    const pr = pixelRatio(), wide = Math.round(at.k * ROOM.w * pr), W = ROOM.w * ROOM.k, w = Math.abs(wide - W) <= 6 ? W : wide, k = w / ROOM.w / pr, hgt = Math.round(at.rows * k * pr), left = Math.round((bw * pr - w) / 2) / pr;
+    for (const [n, v] of [['x', bw / ROOM.w * STAGE.side], ['foot', (at.rows - at.up - at.edge + STAGE.gap) * k], ['rows', Math.abs(at.rows * k - body.clientHeight) < 3 * k ? body.clientHeight : at.rows * k], ['eye', at.eye]]) body.style.setProperty(`--war-${n}`, `${Math.round(v)}px`);
+    if (!img) return; // la pièce charge : le panneau se redessine à son arrivée
+    table.o = o; table.edge = at.edge; table.units = tableUnits(o); table.at = performance.now();
+    paintLive(performance.now() / 1000);
+    const a = roomArt(o, img, at, w, hgt), box = (y, rows) => ({ left: `${left}px`, top: `${y * k}px`, width: `${w / pr}px`, height: `${rows * k}px` });
+    const hang = () => Object.assign(body.style, { backgroundImage: `url(${a.url})`, backgroundSize: `${w / pr}px ${hgt / pr}px`, backgroundPosition: `${left}px 0px`, backgroundRepeat: 'no-repeat', backgroundAttachment: 'local' });
+    const view = h('div.war-view');
+    top.replaceChildren(view);
+    if (a.url) hang();
+    else { // la première fois, le fond demande un instant : la pièce se peint tout de suite
+      const first = sheet(w, hgt); first.getContext('2d').drawImage(a.still, 0, 0); Object.assign(first.style, box(0, at.rows)); view.append(first);
+      a.ready.then(() => { if (!a.url || !body.isConnected) return; hang(); requestAnimationFrame(() => requestAnimationFrame(() => first.remove())); });
     }
-    const left = Math.round(((bw - W * k) / 2) * pr) / pr;
-    Object.assign(body.style, { backgroundImage: `url(${a.url})`, backgroundSize: `${W * k}px ${H * k}px`, backgroundPosition: `${left}px 0px`, backgroundRepeat: 'no-repeat' });
-    // Les papiers : depuis le bord d'en face, entre les bords du plateau pris à mi-hauteur de ce qu'on en voit.
-    const { nl, fl } = a.quad, yb = (fl[1] + Math.min(H, nl[1])) / 2, xb = fl[0] + ((nl[0] - fl[0]) * (yb - fl[1])) / (nl[1] - fl[1]);
-    body.style.setProperty('--war-x', `${Math.round(left + (Math.max(8, xb) + 14) * k)}px`);
-    body.style.setProperty('--war-top', `${Math.round((fl[1] + 4) * k)}px`);
+    if (table.live?.height !== at.edge * ROOM.k) table.live = sheet(W, at.edge * ROOM.k);
+    Object.assign(table.live.style, box(at.up, at.edge)); view.append(table.live); showLive();
+    if (!table.raf) table.raf = requestAnimationFrame(step);
   };
-  return { mount };
+  return { top, mount };
 }
 
 // ---------- L'onglet : les papiers sur la table ----------
@@ -81,24 +139,17 @@ const pathOf = (state, c) => W.bestPath(state, c);
 function portraitOf(c, size) {
   return c.ai?.leader ? leaderPortrait(c.ai.leader.id, size) : companyFigure(c, size);
 }
+/** La cible : celle du dossier choisi, sinon le concurrent le plus près d'une victoire. */
+export function warTarget(app) {
+  const rivals = rivalsOf(app.state, app.ui.activeCompany);
+  return rivals.find((c) => c.id === app.ui.warTarget) || [...rivals].sort((a, b) => pathOf(app.state, b).f - pathOf(app.state, a).f)[0] || null;
+}
 export function warRoomTab(app) {
   const { state } = app, me = state.companies[app.ui.activeCompany];
   const rivals = rivalsOf(state, me.id);
-  // La cible : celle choisie, sinon le concurrent le plus près d'une victoire.
-  let tg = rivals.find((c) => c.id === app.ui.warTarget);
-  if (!tg) tg = [...rivals].sort((a, b) => pathOf(state, b).f - pathOf(state, a).f)[0];
-  const top = h('div.war-top', [
-    h('div.war-defs', [h('span.war-lbl', 'Vos défenses'), ...defenceChits(app, me)]),
-    h('span.grow'),
-    h('button.war-link', { type: 'button', title: 'Classement des compagnies, rachats et créances (médaille 🚩)', onclick: () => app.open('victory', 'domination', 'classement') }, [h('span', '🚩'), h('span', 'Classement · rachats')]),
-  ]);
-  const against = W.movesAgainst(state, me.id);
-  const slips = against.length ? h('div.war-slips', against.map((m) => h('div.war-slip', [
-    h('b', [W.MOVES[m.move].icon, ' ', W.MOVES[m.move].name, ' contre vous']),
-    h('div', m.known.includes(me.id) ? ['par ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ` · ${routeName(m.route)} · ${mult(m.level)}`] : `${routeName(m.route)} · qui ? un informateur le dit`),
-    h('div.small', moveState(state, m)),
-  ]))) : null;
-  const files = h('div.war-files', rivals.map((c) => {
+  const tg = warTarget(app);
+  const top = h('div.war-defs', W.DEFENCE_IDS.map((id) => defenceCard(app, me, id)));
+  const files = h('div.war-files', [...rivals.map((c) => {
     const p = pathOf(state, c), on = c === tg, busy = W.movesBy(state, me.id).some((m) => m.target === c.id);
     return h('button.war-file', { type: 'button', class: on ? 'on' : null, 'aria-pressed': on ? 'true' : 'false', onclick: () => { app.ui.warTarget = c.id; app.refresh(); } }, [
       h('span.war-clip', { 'aria-hidden': 'true' }),
@@ -106,24 +157,38 @@ export function warRoomTab(app) {
       h('span.war-file-txt', [
         h('b', { 'data-no-tr': '' }, c.name),
         c.ai?.leader ? h('small', LEADER_ROSTER[c.ai.leader.id].name) : h('small', c.human ? 'joueur' : 'ordinateur'),
-        p.kind ? h('small', `${VICTORY_INFO[p.kind].icon} ${VICTORY_INFO[p.kind].name} · ${pctOf(p.f)}`) : null,
+        p.kind ? h('small', [`${VICTORY_INFO[p.kind].icon} `, h('span', VICTORY_INFO[p.kind].name), h('span.war-pct', ` · ${pctOf(p.f)}`)]) : null,
       ]),
       busy ? h('span.war-stamp', 'coup en cours') : null,
     ]);
-  }));
-  return h('div.war-table', [top, slips, rivals.length ? files : h('p.war-paper', 'Plus aucun concurrent en lice.'), tg ? warDesk(app, tg) : null]);
+  }),
+    h('button.war-link', { type: 'button', title: 'Classement des compagnies, rachats et créances (médaille 🚩)', onclick: () => app.open('victory', 'domination', 'classement') }, [h('span', '🚩'), h('span', 'Classement · rachats')]),
+  ]);
+  return h('div.war-table', [top, rivals.length ? files : h('p.war-paper', 'Plus aucun concurrent en lice.'), tg ? warDesk(app, tg) : null]);
 }
-function defenceChits(app, me) {
-  const { state } = app, price = W.defencePrice(state, me.id);
-  return W.DEFENCE_IDS.map((id) => {
-    const D = W.DEFENCES[id], on = W.defenceOn(state, me, id), why = W.defenceCheck(state, me.id, id);
-    return h('button.war-def', { type: 'button', class: on ? 'on' : null, disabled: on || !!why, title: on ? `${D.line} En place jusqu'au ${date(me.defences[id], true)}.` : why || `${D.line} Un an : ${money(price)} (${pctOf(W.WAR.defence)} de votre valeur nette).`,
-      onclick: async () => {
-        if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`))) return;
-        const r = app.act(() => W.buyDefence(state, me.id, id), { sound: 'pay' });
-        if (r?.ok) toast(`${D.name} : en place jusqu'au ${date(r.until, true)}.`, { timeout: 4000 });
-      } }, [h('span', D.icon), h('span', D.name), h('small', on ? `jusqu'au ${date(me.defences[id], true)}` : money(price))]);
-  });
+// Une défense : son papier sur la table, ce qu'elle fait, son prix ou sa date. Un coup qui vous vise s'annonce en rouge sur celle qui
+// peut l'affaiblir : les avocats pour l'officiel, la sûreté pour ce qui vient sous la table.
+const YOURS = { avocats: 'Vos avocats', presse: 'Votre service de presse', surete: 'Votre sûreté' };
+const GUARD = { official: 'avocats', under: 'surete' };
+function defenceCard(app, me, id) {
+  const { state } = app, D = W.DEFENCES[id], on = W.defenceOn(state, me, id), why = W.defenceCheck(state, me.id, id), price = W.defencePrice(state, me.id);
+  const hits = W.movesAgainst(state, me.id).filter((m) => GUARD[m.route] === id);
+  // L'objet sur la table : là quand la défense est en place, dessiné par l'écran en traits de lumière tant qu'elle ne l'est pas.
+  return h('div.war-guard', { class: on ? 'on' : null }, [h('img.war-guard-art', { src: `img/office/qg-${id}${on ? '' : '-0'}.webp`, alt: '', draggable: 'false' }), h('div.war-guard-paper', [
+    ...hits.map((m) => h('div.war-against', { title: moveState(state, m) }, [
+      h('b', [W.MOVES[m.move].icon, ' ', W.MOVES[m.move].name, ' contre vous']),
+      h('span', m.known.includes(me.id) ? ['par ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ` · ${mult(m.level)}`] : `qui ? un informateur le dit · ${mult(m.level)}`),
+    ])),
+    h('div.war-guard-in', [
+      h('div.war-guard-top', [h('b', YOURS[id]), on ? h('span.war-guard-ok', [h('i'), h('span', `jusqu'au ${date(me.defences[id], true)}`)])
+        : h('button.btn.small', { type: 'button', disabled: !!why, title: why || null, onclick: async () => {
+          if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`))) return;
+          const r = app.act(() => W.buyDefence(state, me.id, id), { sound: 'pay' });
+          if (r?.ok) toast(`${D.name} : en place jusqu'au ${date(r.until, true)}.`, { timeout: 4000 });
+        } }, `Un an · ${money(price)}`)]),
+      h('span.war-guard-line', D.line),
+    ]),
+  ])]);
 }
 
 // ---------- Contre la cible choisie : les cinq cartes, puis la feuille d'ordre ----------
@@ -145,13 +210,13 @@ function warDesk(app, c) {
   const best = W.bestPath(state, c);
   // Les cinq coups, en cartes : le chemin visé, où il en est, et pourquoi pas aujourd'hui.
   const cards = Object.keys(W.MOVES).map((id) => {
-    const M = W.MOVES[id], on = k.move === id, why = W.moveWhy(state, me.id, c.id, id);
-    const aim = M.path ? `${VICTORY_INFO[M.path].icon} ${VICTORY_INFO[M.path].name} · ${pctOf(W.pathFrac(state, c, M.path))}` : 'Tous les chemins : son argent';
+    const M = W.MOVES[id], on = k.move === id, run = mine.find((m) => m.move === id), why = W.moveWhy(state, me.id, c.id, id);
+    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pctOf(W.pathFrac(state, c, M.path))}`)] : 'Tous les chemins : son argent';
     // Un bouton-poussoir ivoire ; enfoncé, il s'allume de l'intérieur à la couleur du chemin visé (data-vic ; l'argent :
     // le vert du « plus riche »), choix du propriétaire 2026-12-21, avec le déclic d'une touche de magnétophone (play('press')).
     return h('button.war-card', { type: 'button', class: [on ? 'on' : '', M.path && M.path === best.kind ? 'aim' : ''].join(' ').trim() || null,
       'data-vic': M.path || 'riche', 'aria-pressed': on ? 'true' : 'false', title: why || M.line, onclick: () => { app.audio?.play('press'); k.move = id; redraw(); } },
-    [h('span.war-card-head', [h('span.war-card-ic', M.icon), h('b', M.name)]), h('small', aim), why ? h('small.war-why', why) : null]);
+    [h('span.war-card-head', [h('span.war-card-ic', M.icon), h('b', M.name)]), h('small', aim), run ? h('small.war-why', `En cours · ${routeName(run.route)} · ${mult(run.level)}`) : why ? h('small.war-why', why) : null]);
   });
   const M = W.MOVES[k.move], list = M[k.route];
   const routes = Object.keys(W.ROUTES).map((r) => h('button.war-chip', { type: 'button', class: k.route === r ? 'on' : null, 'aria-pressed': k.route === r ? 'true' : 'false',
@@ -160,6 +225,14 @@ function warDesk(app, c) {
     onclick: () => { k.route = r; redraw(); } }, W.ROUTES[r]));
   const price = W.warPrice(state, c.id);
   // Les ressources de ce coup par cette voie : cochées, avec leur choix (navire, honneur, ville) et leur coût.
+  // Une associée (une compagnie de l'ordinateur) peut payer l'argent à votre place : la sorte « argent », sans votre argent.
+  const others = list.includes('argent') ? rivalsOf(state, me.id).filter((o) => o.id !== c.id && !o.human) : [];
+  const payer = others.length ? h('label.war-payer', [h('span', 'payé par'), h('select', { title: 'Une associée peut payer l\'argent à votre place.', onchange: (e) => {
+    k.kinds = k.kinds.filter((x) => x !== 'argent').slice(0, 2);
+    k.partner = e.target.value === '' ? null : Number(e.target.value);
+    if (k.partner == null && !W.resWhy(state, me, 'argent', price)) k.kinds.push('argent');
+    redraw();
+  } }, [h('option', { value: '', selected: k.partner == null ? true : null }, 'vous'), ...others.map((o) => h('option', { value: String(o.id), selected: k.partner === o.id ? true : null }, o.name))])]) : null;
   const res = list.map((id) => {
     const R = W.RES[id], on = k.kinds.includes(id), byPartner = k.partner != null && id === 'argent';
     const why = byPartner ? null : W.resWhy(state, me, id, price);
@@ -167,30 +240,19 @@ function warDesk(app, c) {
     const pick = ch?.length ? (ch.some((o) => o.v === k.picks[id]) ? k.picks[id] : ch[0].v) : null;
     const sel = ch?.length > 1 && on ? h('select.war-pick', { onchange: (e) => { const o = ch[e.target.selectedIndex]; k.picks[id] = o.v; redraw(); } },
       ch.map((o) => h('option', { selected: o.v === pick ? true : null }, o.label))) : null;
-    return h('div.war-res', { class: byPartner ? 'partner' : null }, [
-      h('button.war-chip', { type: 'button', class: on || byPartner ? 'on' : null, disabled: !!why || byPartner, 'aria-pressed': on ? 'true' : 'false', title: why || null,
-        onclick: () => { if (on) k.kinds = k.kinds.filter((x) => x !== id); else if (k.kinds.length + (k.partner != null ? 1 : 0) < 3) k.kinds.push(id); redraw(); } },
+    return h('div.war-res', [
+      h('button.war-chip', { type: 'button', class: on || byPartner ? 'on' : null, disabled: !!why, 'aria-pressed': on || byPartner ? 'true' : 'false', title: why || null,
+        onclick: () => { if (byPartner) k.partner = null; else if (on) k.kinds = k.kinds.filter((x) => x !== id); else if (k.kinds.length + (k.partner != null ? 1 : 0) < 3) k.kinds.push(id); redraw(); } },
       [h('span', R.icon), h('span', R.name)]),
-      h('span.small', { class: why ? 'muted' : null }, byPartner ? `payé par ${companyName(state, k.partner)}` : why || W.resCost(state, me, id, price, pick)),
-      sel,
+      sel, h('span.small', { class: why ? 'muted' : null }, why || W.resCost(state, me, id, price, pick, !!sel)), id === 'argent' ? payer : null,
     ]);
   });
-  // Une associée (une compagnie de l'ordinateur) paie l'argent : une sorte de plus.
-  const others = rivalsOf(state, me.id).filter((o) => o.id !== c.id && !o.human);
-  const partner = list.includes('argent') && others.length ? h('div.war-partner', [
-    h('span.war-lbl', 'Avec une associée (elle paie l\'argent)'),
-    h('select', { onchange: (e) => { k.partner = e.target.value === '' ? null : Number(e.target.value); if (k.partner != null) k.kinds = k.kinds.filter((x) => x !== 'argent').slice(0, 2); redraw(); } }, [
-      h('option', { value: '', selected: k.partner == null ? true : null }, 'Personne'),
-      ...others.map((o) => h('option', { value: String(o.id), selected: k.partner === o.id ? true : null }, o.name)),
-    ]),
-    k.partner != null ? h('span.small', { class: W.partnerAnswer(state, k.partner, c.id, me.id, k.move).ok ? 'good' : 'warn-text' }, W.partnerAnswer(state, k.partner, c.id, me.id, k.move).why) : null,
-  ]) : null;
   const plan = { target: c.id, move: k.move, route: k.route, kinds: [...k.kinds], picks: { ...k.picks }, partner: k.partner, record: k.record };
   for (const id of plan.kinds) { const ch = W.resChoices(state, me, id); if (ch?.length && !ch.some((o) => o.v === plan.picks[id])) plan.picks[id] = ch[0].v; }
   const f = W.warForecast(state, me.id, plan);
-  const why = W.warCheck(state, me.id, plan);
-  const ladder = [1, 2, 3].map((n) => h('span.war-chip.war-lvl', { class: f.level === n ? 'on' : null }, [h('span', ['1 sorte', '2 sortes', '3 sortes'][n - 1]), h('small', mult(n))]));
-  const records = k.move === 'contester' && W.contestable(state, c).length > 1 ? h('select', { onchange: (e) => { k.record = W.contestable(state, c)[e.target.selectedIndex]; redraw(); } },
+  const why = W.warCheck(state, me.id, plan), run = mine.find((m) => m.move === k.move);
+  const ladder = [1, 2, 3].map((n) => h('span.war-chip.war-lvl', { class: f.level === n ? 'on' : null }, [h('b', mult(n)), h('small', ['1 sorte', '2 sortes', '3 sortes'][n - 1])]));
+  const records = k.move === 'contester' && W.contestable(state, c).length > 1 ? h('select.war-record', { onchange: (e) => { k.record = W.contestable(state, c)[e.target.selectedIndex]; redraw(); } },
     W.contestable(state, c).map((id) => h('option', { selected: id === k.record ? true : null }, RECORDS[id].name))) : null;
   const risk = k.route === 'official' ? `Public : ${c.name} saura que c'est vous.`
     : f.clean ? 'Liste noire : pas de fuite, pas un coup bas.'
@@ -198,26 +260,24 @@ function warDesk(app, c) {
   return h('div.war-desk', [
     h('div.war-cards', cards),
     h('div.war-order', [
-      h('div.war-order-head', [h('b', [M.icon, ' ', M.name, ' · contre ', h('span', { 'data-no-tr': '' }, c.name)]), h('span.small.muted', M.line)]),
-      ...mine.map((m) => h('div.war-run', [
-        h('b', `${W.MOVES[m.move].icon} ${W.MOVES[m.move].name} · en cours`), h('span.small.muted', ` ${routeName(m.route)} · ${mult(m.level)}`),
-        h('div.small', moveState(state, m)),
-        ...(m.hits || []).filter((x) => x.v).map((x) => h('div.small', [h('span.muted', date(x.t, true)), ' · ', h('span', x.text)])),
-      ])),
-      h('div.war-row', [h('span.war-lbl', 'Par quelle voie'), h('div.war-chips', routes)]),
-      h('div.war-row', [h('span.war-lbl', 'Ce que vous payez'), h('div.war-res-list', res)]),
-      partner,
-      h('div.war-row', [h('span.war-lbl', 'Force du coup'), h('div.war-chips', ladder), f.shield ? h('span.small.warn-text', `Sa défense « ${W.DEFENCES[f.shield].name} » : un cran de moins.`) : null]),
-      records,
-      h('div.war-go', [
-        h('div.grow', [
-          h('div', [h('span', 'Effet : '), h('b', W.effectText(state, f, k.move, c))]),
-          h('div.small.muted', risk),
-          why && f.n ? h('div.small.warn-text', why) : null,
-        ]),
-        h('button.btn.war-launch', { disabled: !!why || !f.level, onclick: () => launch(app, c, plan, f) }, f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer'),
+      h('div.war-plan', [
+        h('div.war-row', [h('span.war-lbl', 'Par quelle voie'), h('div.war-chips', [...routes, h('span.war-risk', risk)])]),
+        h('div.war-row', [h('span.war-lbl', 'Ce que vous payez'), h('div.war-res-list', res)]),
+        h('div.war-row', [h('span.war-lbl', 'Force du coup'), h('div.war-chips', [...ladder, f.shield ? h('span.war-risk.warn-text', `Sa défense « ${W.DEFENCES[f.shield].name} » : un cran de moins.`) : null])]),
       ]),
-      h('div.small.muted.war-foot', 'Un coup par levier, un même coup tous les six mois. Une, deux ou trois sortes de ressources : ×1, ×1,5, ×2.'),
+      // Ce que le coup fera (ou fait déjà), et le bouton : toujours à droite, sans avoir à défiler.
+      h('div.war-go', [
+        run ? h('div', [h('b', 'En cours'), ' · ', h('span', moveState(state, run))])
+          : h('div', [f.n ? null : h('div.war-line', M.line), records, h('b', W.effectText(state, f, k.move, c))]),
+        ...(run?.hits || []).filter((x) => x.v).map((x) => h('div.small', [h('span.muted', date(x.t, true)), ' · ', h('span', x.text)])),
+        why && (f.n || run) ? h('div.small', { class: run ? 'muted' : 'warn-text' }, why) : null,
+        // Le même bouton-poussoir que les cinq coups, seul dans son boîtier : la lampe rouge s'allume quand le coup est prêt.
+        h('div.war-cards.war-fire', [h('button.war-card.war-launch', { type: 'button', disabled: !!why || !f.level, onclick: async (e) => {
+          const b = e.currentTarget; app.audio?.play('press'); b.classList.add('on');
+          try { await launch(app, c, plan, f); } finally { b.classList.remove('on'); }
+        } }, [h('span.war-card-head', [h('span.war-card-ic'), h('b', f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer')])])]),
+      ]),
+      h('div.small.muted.war-foot', 'Un coup par levier, un même coup tous les six mois.'),
     ]),
   ]);
 }

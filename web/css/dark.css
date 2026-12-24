@@ -41,7 +41,7 @@
    !important : chaque « font: … » remet la palette de base. Les objets qui gardent leur air de jour s'en passent. */
 @font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
 *, ::before, ::after { font-palette: --night !important; }
-:is(.office-plate, .office-tag, .war-file, .war-link, .np-page), :is(.office-plate, .office-tag, .war-file, .war-link, .np-page) * { font-palette: normal !important; }
+:is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page), :is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page) * { font-palette: normal !important; }
 /* Barre du haut : le ruban devient bleu nuit, les plaques noires restent ; le papier de la plume, sous une lampe, est moins blanc. */
 :root { --flap-lip: rgba(255, 255, 255, 0.07); --flap-rim: #48617b; }
 .hud-paper { filter: brightness(0.82); }
@@ -59,7 +59,7 @@
 [data-fam] { --fam-bg: color-mix(in srgb, var(--fam) 26%, #182a3f); --fam-line: color-mix(in srgb, var(--fam) 55%, #30465e); }
 /* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
 .co:not(.mine) { color: var(--co-light); }
-:is(.office-plate, .office-tag, .war-file) .co:not(.mine) { color: var(--co-ink); }
+:is(.office-plate, .office-tag, .war-file, .war-card) .co:not(.mine) { color: var(--co-ink); }
 /* La promesse aux actionnaires : le fond de sa carte (Bureau → Actionnaires). Ces variables
    locales gardaient leur pastel de jour, sous un texte devenu crème (illisible, vu par le propriétaire le 2026-12-22). */
 .pact-track { --pb: #17342f; --pl: #2f6b50; }
@@ -80,7 +80,8 @@
 .rail-steel { filter: brightness(0.36) saturate(1.3); }
 .rail-label { color: #efe8d6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
 /* Objets qui restent comme de jour (OBJECTS dans ui/darkmode.js) : l'encre foncée revient sur eux. */
-.office-plate, .office-tag, .war-file, .war-link, .war-chip.on { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
+.office-plate, .office-tag, .war-file, .war-link, .war-card { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
+.war-card { --navy: #1e3a55; }
 /* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */
 .panel.panel-press { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
 .panel-press .panel-head .icon-btn { --ink: #f1ebdc; }

@@ -178,10 +178,11 @@ export function resWhy(state, c, id, price) {
   return null;
 }
 // Ce que la ressource coûte, en clair (avant de payer).
-export function resCost(state, c, id, price, pick = null) {
+export function resCost(state, c, id, price, pick = null, bare = false) { // bare : sans le nom de ce qu'on donne (le choix est écrit à côté)
   const ch = resChoices(state, c, id), x = ch?.find((o) => o.v === pick) ?? ch?.[0];
   const R = RES[id];
-  if (R.pawn) return x ? `« ${x.label} » en gage : son avantage coupé ${Math.round(WAR.pawnDays / 30)} mois` : R.name;
+  const months = Math.round(WAR.pawnDays / 30);
+  if (R.pawn) return !x ? R.name : bare ? `son avantage coupé ${months} mois` : `« ${x.label} » en gage : son avantage coupé ${months} mois`;
   switch (id) {
     case 'argent': return money(price);
     case 'confiance': return `confiance −${WAR.trust}`;
@@ -189,11 +190,11 @@ export function resCost(state, c, id, price, pick = null) {
     case 'infamie': return crossesLine(c, WAR.infamy) ? `infamie +${WAR.infamy} : la liste noire, pour toujours` : `infamie +${WAR.infamy} au dossier secret`;
     case 'tentative': return 'une tentative de rachat de moins';
     case 'place': return `limite de navires ${c.pact?.limit} → ${(c.pact?.limit || 1) - 1} jusqu'à la réunion de fin juin`;
-    case 'navire': return x ? `${x.label} : hors service ${WAR.shipDays} jours` : R.name;
+    case 'navire': return !x ? R.name : bare ? `hors service ${WAR.shipDays} jours` : `${x.label} : hors service ${WAR.shipDays} jours`;
     case 'fidelite': { const t = topShipper(c); return t ? `${CLIENTS[t[0]].name} : fidélité −${WAR.loyalty}` : R.name; }
-    case 'etoile': return x ? `${x.label} → ✮${starAt(c, x.v) - 1}` : R.name;
-    case 'usure': return x ? `${x.label} : état −${WAR.wear}` : R.name;
-    case 'equipage': return x ? `${x.label} : un point de moins` : R.name;
+    case 'etoile': return !x ? R.name : bare ? `→ ✮${starAt(c, x.v) - 1}` : `${x.label} → ✮${starAt(c, x.v) - 1}`;
+    case 'usure': return !x ? R.name : bare ? `état −${WAR.wear}` : `${x.label} : état −${WAR.wear}`;
+    case 'equipage': return !x ? R.name : bare ? 'un point de moins' : `${x.label} : un point de moins`;
     default: return R.name;
   }
 }

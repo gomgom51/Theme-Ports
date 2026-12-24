@@ -20,7 +20,7 @@ const TAG_H = 10; // hauteur d'une plaque, en pixels du dessin
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, w), height: Math.max(1, h) });
 // Une image à la taille de l'écran : agrandie sans lissage, puis réduite en douceur, pour garder des pixels nets.
-function sized(img, w, h) {
+export function sized(img, w, h) {
   if (Math.abs(img.width - w) < 1 && Math.abs(img.height - h) < 1) return img;
   let src = img;
   if (w > img.width) { src = canvas(img.width * 2, img.height * 2); const q = src.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(img, 0, 0, src.width, src.height); }

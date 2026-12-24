@@ -6,7 +6,7 @@ Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, com
 ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
-`ui/warroompx.js` (the table room's pixel painting), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+`ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
@@ -116,8 +116,9 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 
 The target gets a `threat` note the same day (`warId`; toast with « QG stratégique », auto-pause): official, the
 attacker's name, the effect and what to do; under the table, a rumour (an informant tells who). Both sides see open
-moves in the important notifications (`warAlerts`; urgent when a countdown waits) and on the table: a telegram per
-move against you under your defences, « coup en cours » stamped on the rival's file and your running moves on its
+moves in the important notifications (`warAlerts`; urgent when a countdown waits) and on the table: a red strip per
+move against you on the defence that can weaken it (`GUARD`: lawyers for an official move, security for one under the
+table; the effect on hover), « coup en cours » stamped on the rival's file and your running moves on its
 order sheet. The honour cards say « En gage … » and, for a contested record, the inquiry and its
 proof (`honourWarLine`). The victory pages say « en attente » while a countdown waits.
 
@@ -136,29 +137,45 @@ whispers to the queue and the coins drop off its price board. `press` (a caricat
 plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
 
 **The room** (owner's asks 2026-12-21: « it should animate the office image towards a specific room, where we can see
-the options on a big table. The POV should change »; then « not perpendicular from above », « a strategic table that is
-like a screen having a deep blue background with a few displayed tactical representations (a bit military style) »):
-the « QG stratégique » tab of the Office (`officePanel`, `def.table`) paints, instead of the office, its own room seen
-at an angle from the table's long side (`paintWarRoom` in `ui/warroompx.js`, a per-pixel ray cast at the drawing's
-size, enlarged without smoothing like the office; through `warRoomBackdrop`, cached per size, level, night and company
-colours): the far wall with four big-port clocks, the chairs facing you and one at each end, and the table whose top is
-a deep-blue tactical screen (grid, graduated rule, radar rings and sweep, your units in cyan, each rival as a diamond in
-its company colour, headings, an amber front line, a red hatched zone, data blocks, scanlines; it lights the room a
-little). Floor, panelling and chairs follow the office level (`LOOKS`, `shownTier`: concrete and pine, planks and red
-chairs, herringbone and dark green chairs, burgundy carpet and mahogany, white marble and black steel), never blue next to
-the screen (owner's ask: « switch the floor's color … too close from the table color »); the room goes dark while
-blacklisted. On the table (`warRoomTab`), papers laid down and tilted with it: « Vos défenses » as chits, a « 🚩
-Classement · rachats » brass plate, one telegram per move against you, one file per rival (paper clip, the leader's
-portrait or the company's picture, its best path and %, « coup en cours » stamp), the five moves for the picked file
-(`app.ui.warTarget`, by default the rival furthest on a path) as ivory push buttons in a steel console strip, and the
-order sheet (way, what you pay, partner, strength, effect, risk, the red stamp « Lancer »). Each button carries a round
-lamp in the colour and texture of the victory it aims at (`data-vic`: legend, reputation, domination, shadow; money =
-« le plus riche » green); pushed, it sinks and lights from inside in that colour, its glow spilling on the console
-(`--lit`, `--lit-hot`, `--lit-glow` per path; reputation lights white with a gold rim), and it clicks like a cassette recorder's stop
-key (`press` in `SAMPLES`, `ui/audio.js`: the owner's Pixabay file, `web/sons/qg-bouton.mp3`). Selected files, chips and defences fill
-amber with dark ink (owner's asks 2026-12-21: « colored rather than just being contoured », then not navy, « too close
-from the table color »; `--war-pick` in `style.css`); the effect stays navy, never red, on the attacker's side. Styles
-`.war-*`.
+the options on a big table. The POV should change »; then « not perpendicular from above », « a strategic table that
+is like a screen having a deep blue background with a few displayed tactical representations (a bit military style)
+»): the « QG stratégique » tab of the Office (`officePanel`, `def.table`) shows, instead of the office, its own room
+seen at an angle from the table's long side: the far wall with four big-port clocks under their lamps, four chairs,
+the table whose top is a deep-blue tactical screen, its near edge and our side of the room (table legs, foot rail,
+floor; no seats: we are standing there). `stage` in `ui/warroom.js` frames it for the panel (`STAGE`): the papers lie
+against the near edge, all inside the screen (`ROOM.far`, the first row they may reach), tilted so that their sides
+run towards the table's vanishing point (`tilt`, `eye`: the eye's distance as a share of their height, so the farthest
+one is always a fifth smaller), and the height left over goes to the wall above (`up`, 40 %) and to our side below,
+never to bare screen; the room scrolls with the papers when they do not fit. Redrawn finer in the same place, view and
+darkness on 2026-12-24 (« just a bit fancier »). The room is painted in advance like the office's
+(`tools/office-rooms/war.py`, Blender, then dither and ink; files `web/img/office/qg-<level>[b].webp`, the screen left
+transparent, `b` while blacklisted), its floor, panelling and chairs following the office level (`LOOK`: concrete and
+painted blocks with plain green chairs; planks and red tufted chairs; herringbone and green chairs; burgundy carpet,
+mahogany and cream chairs; marble, black wood and white chairs), never blue next to the screen (owner's ask: « switch
+the floor's color … too close from the table color »). In the hole, `ui/wartable.js` paints the live screen
+(`paintTable`, 15 pictures a second, 1.2 ms each; one still picture with animations off): the world map in lines of
+light (Mercator, seen at the table's angle), the ports, the game's real ships at sea (`tableUnits`: yours cyan arrows,
+each rival's as diamonds in its company colour) and a radar that turns from your home port and lights each ship as it
+passes; the ships and home port of the rival whose file is picked are locked in amber brackets. `warRoomBackdrop` lays
+the two together. On the table (`warRoomTab`), papers laid down and tilted with it: your three defences
+(`defenceCard`), an object and its paper each: scales on law books for the lawyers, a typewriter for the press office,
+a brass padlock for security (`tools/office-rooms/warobj.py`, `web/img/office/qg-<defence>.webp`), really there once
+hired and only drawn in light by the screen before (`…-0.webp`), with what it does and its price or its end date; one
+file per rival (paper clip, the leader's portrait or the company's picture, its best path and %, « coup en cours »
+stamp), then a « 🚩 Classement · rachats » link; the five moves for the picked file (`app.ui.warTarget`, by default the
+rival furthest on a path: `warTarget`) as ivory push buttons in a steel console strip, and the order sheet (way, what
+you pay, partner, strength, effect, risk) beside « Lancer », a sixth push button of the same make with a red lamp,
+alone in its own steel box. The sheet keeps the height of its longest text (`.war-order` `min-height`, measured over
+every move, way, partner and record in both languages: measure again when a text grows), so « Lancer » never leaves
+the lower right. Who pays the money (« payé par … ») is chosen on the money's own line; the strength reads 1x, 1,5x,
+2x in bold, the kinds in small. Each button carries a round lamp in the colour and texture of the victory it aims at
+(`data-vic`: legend, reputation, domination, shadow; money = « le plus riche » green); pushed, it sinks and lights
+from inside in that colour, its glow spilling on the console (`--lit`, `--lit-hot`, `--lit-glow` per path; reputation
+lights white with a gold rim, « Lancer » red while its question is open), and it clicks like a cassette recorder's
+stop key (`press` in `SAMPLES`, `ui/audio.js`: the owner's Pixabay file, `web/sons/qg-bouton.mp3`); the others stay
+up. A chosen file, way or resource fills navy with white text like everywhere else, the file edged in white to stand
+off the blue screen (`--war-pick` in `style.css`; owner, 2026-12-24: « The menus using yellow for selected elements is
+kindof bothering me »); the effect stays navy, never red, on the attacker's side. Styles `.war-*`.
 
 **Entering** (owner's ask 2026-12-21, « not when opened directly »; airlock sound picked by the owner): from another
 Office tab, the office splits down the middle like airlock doors, which jolt as they unlock and slide apart on the
@@ -324,7 +341,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
+`breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » link comes
 back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
 seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
@@ -500,6 +517,21 @@ above say how the code does it). Keep them up to date with the code like the res
   that is like a screen having a deep blue baground with a few displayed tactical represenstations (a bit military
   style)? » → the screen top; then « we need to switch the floor's color, and the menu selection's color as well (too
   close from the table color) » → warm floors per level, amber selection.
+- The same room, finer (owner's asks 2026-12-24): « can you make it fancier? just a bit fancier […] Make a launch
+  button similar to the others already here. Make the chairs and the wall and the floor just a bit fancier. Make the
+  table cooler. Make new nice drawings for lawyers, press office, and security. Maybe an item showing this could go on
+  the table? ». Three other rooms were refused first: no yellow for what is selected, no flags, nothing there only to
+  look cool (« too many things on the screen that are actually not helpfull »), nobody sitting at the table (« Why do
+  i have 3d models of people that i want to hit with an operation SITTING IN MY HQ? »), no writing again on the sheet
+  what a button says, buttons that stay up (« a button sinking is perfectly normal when you press it »), defences one
+  can read. Keep the dark room: it is what makes the table glow. Then, on the finer room in a tall window: « what's
+  going on at the bottom of the table? what's this blue rectangle? […] draw more of the room at the top […] draw the
+  other edge of the table, and we see under the table? » → near edge, our side, more wall; « Security: i dont
+  understand what's drawn » (a cap on a radio) → a padlock, readable at once; « the launch button moves because of the
+  text changes […] fix the window size to max so it stays at the lower right »; « Strenght of the move: should be 1x
+  1,5x 2x in bold, and the kind in small »; then « the window goes over the edge of the table. (see the lawyer) can
+  you move it back lower? also, no need to draw seats. we are standing here », « make the windows a bit closer to the
+  thing in terms of perspective ».
 - Move buttons (owner's picks 2026-12-21): the five move cards looked like « small class paper sheets » (red margin,
   blue ruled lines; « the tactical map can work with papers »); after cards and steel plates: « How about buttons? good
   old press buttons? », then « Ivory buttons, but pushing them is actually showing the color of the business, with
