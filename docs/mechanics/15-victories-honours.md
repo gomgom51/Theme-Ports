@@ -4,7 +4,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, office art `ui/officepx.js` (the painted room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
-films `ui/bighonours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
+films `ui/bighonours.js` (records, misdeeds), `ui/bigoffice.js` (new level) and `ui/scenes-office.js` (blacklist).
 Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
@@ -20,9 +20,9 @@ the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
 Sticky (`company.level` never goes down). Gates: takeovers and claims (they open at level 3 since v0.055, level 5 before, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
 (+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
-A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
-down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
-lights the new level, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
+A new level plays the elevator film (`office`, `ui/bigoffice.js`, owner's pick 2026-11-30, redone 2026-12-24): the old
+captain rides up with his box, one floor slab per level gained (and the rooms in between), a brass floor dial lights the new
+level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
 (`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own

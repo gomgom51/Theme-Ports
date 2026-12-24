@@ -81,6 +81,9 @@ export function warmOffice(tier, shadow, held = null) {
   return [file(key + t), file(`vue-${key}`), file(`juke-${key}${t}`)];
 }
 
+/** La pièce lampes éteintes (o.off), chargée d'avance elle aussi ; null tant qu'elle n'est pas là. */
+export const darkRoom = (tier, shadow, held = null) => file(`noir-${keyOf(tier, shadow)}${hasTable(held) ? 't' : ''}`);
+
 // ---------- Ce qui est au joueur ----------
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 // Trophées, preuves et médailles : les dessins vectoriels (trophyart.js), réduits à leur taille dans la pièce.
@@ -216,7 +219,8 @@ export const honourSpot = (tier, shadow, kind, id, held = []) => placeOf(tier, s
 const TAG_LOOK = { deeds: ['brass', 'brass', 'brass', 'brass', 'steel'], trophies: ['paper', 'brass', 'brass', 'brass', 'steel'] };
 /**
  * Le bureau d'une compagnie. o : tier (0..4), shadow (liste noire), watch (sous surveillance du pacte : l'auditeur), color, logo,
- * model { typeId, color, logo, name }, held { record: [ids], evil: [ids], deed: [ids], table }.
+ * model { typeId, color, logo, name }, held { record: [ids], evil: [ids], deed: [ids], table }, off (lampes éteintes, pour le film
+ * d'un nouveau bureau, bigoffice.js : la pièce dans le noir, et front, la découpe de ce qui est devant qui s'assoit au bureau).
  * Rend null tant que la pièce n'est pas chargée (onOfficeArt prévient), sinon { room (canevas, fenêtres transparentes), view (la
  * photo de la vue), at (sa place), juke { x, y, w, h, sprite }, spots (où survoler chaque distinction), plates (les plaques) } ;
  * places en pixels du dessin.
@@ -224,10 +228,11 @@ const TAG_LOOK = { deeds: ['brass', 'brass', 'brass', 'brass', 'steel'], trophie
 export function officePicture(o) {
   const { tier, shadow = false, color = '#1e3a55', logo = 'ancre', model = null, held = null } = o, { w, h, k } = OFFICE;
   const key = keyOf(tier, shadow), A = OFFICE_ROOMS[key], [base, view, box] = warmOffice(tier, shadow, held);
-  if (!base || !view || !box) return null;
+  const night = o.off ? darkRoom(tier, shadow, held) : null;
+  if (!base || !view || !box || (o.off && !night)) return null;
   const light = LIGHT[shadow ? 'b' : tier + 1], room = canvas(w * k, h * k), g = room.getContext('2d'), spots = [], plates = [];
   g.imageSmoothingEnabled = false;
-  g.drawImage(base, 0, 0, w * k, h * k);
+  if (!night) g.drawImage(base, 0, 0, w * k, h * k); // sinon la pièce noire passe derrière, à la fin
   if (tier === 0) drips(g, A);
   for (const [x, y, size, crest] of A.badges || []) badge(g, x, y, size, color, logo, !!crest);
   if (model && A.ship) {
@@ -250,11 +255,23 @@ export function officePicture(o) {
   }
   plates.push({ kind: 'deed', x: A.deedTag[0], y: A.deedTag[1], look: shadow ? 'brass' : TAG_LOOK.deeds[tier] }, { kind: 'record', x: A.trophyTag[0], y: A.trophyTag[1], look: shadow && tier ? 'brass' : TAG_LOOK.trophies[tier] });
   if (hasTable(held)) plates.push({ kind: 'evil', x: A.evilTag[0], y: A.evilTag[1], look: 'evil' });
+  if (night) return unlit(room, night, model && A.ship);
   const [x, y] = A.juke, sprite = canvas(box.width, box.height), q = sprite.getContext('2d');
   q.drawImage(box, 0, 0);
   q.globalCompositeOperation = 'destination-out'; // un méfait posé devant le juke-box reste devant
   for (const s of spots) if (s.img) q.drawImage(s.img, s.x - x, s.y - y, s.w, s.h);
   return { room, view, at: A.view, spots, plates, juke: { x, y, w: box.width, h: box.height, sprite } };
+}
+// Lampes éteintes : ce que le jeu a posé (things) s'assombrit, la pièce noire vient dessous. noir-*.webp : la pièce, et sous elle
+// la découpe du bureau ; la maquette (ship : sa place), posée devant lui, s'y ajoute.
+const DIM = [0.2, 0.25, 0.4];
+function unlit(things, img, ship) {
+  const { w, h, k } = OFFICE, room = lit(things, DIM), g = room.getContext('2d'), front = canvas(w * k, h * k), q = front.getContext('2d');
+  g.imageSmoothingEnabled = q.imageSmoothingEnabled = false;
+  g.globalCompositeOperation = 'destination-over'; g.drawImage(img, 0, 0, w, h, 0, 0, w * k, h * k);
+  q.drawImage(img, 0, h, w, h, 0, 0, w * k, h * k);
+  if (ship) { const [x, y, len] = ship, X = (x - len / 2 - 4) * k, W = (len + 8) * k; q.drawImage(things, X, 0, W, y * k, X, 0, W, y * k); }
+  return { room, front };
 }
 // Le cagibi : la bouilloire fume, le ciré goutte, le toit fuit dans le seau.
 function drips(g, A) {
