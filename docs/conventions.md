@@ -152,19 +152,23 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop).
-- Portraits (owner's picks 2026-12-22: « a "flatter" rendering provided it improves readability », after refusing a sculpted
-  version for its 3D feel and heavy shadows): leaders, advisors, the ship broker and company pictures share one style. 80 × 80
-  pixels in a wooden frame (brass for the broker: he keeps a shop, he does not advise), three-quarter view, three tones per material (shade, tone, light), an ink outline, a backdrop in plain bands
-  that says something about the person; no dithering, no cast shadow except under the chin. Everyone who speaks is animated.
-  Doña Lucía keeps her bare shoulders and neckline (« a daring shadow fleet leader ») and a silhouette that reads at a glance
-  (seen from a little further than the others, hand on hip, hair off the shoulders, dress darker than the sea behind), a
-  knife at the edge of the frame (blade up, only the blade and the top of the guard show; tilted and curved, or it reads as a
-  candle; it moves a little while she talks, like Zafir's falcon); Petruța keeps a poker face, eyes open and on the player (wide pupils, set toward us although her head is turned), a long straight nose only slightly bigger than the others', an oval face turned almost to the front with a small round chin, a plain closed mouth with pale lips, a rounded hairline under smooth chestnut hair (never a pointed one, which made her forehead a triangle) that covers the side of her forehead and hugs her cheek, thin brows darker than the hair, and a scarf in two crossed turns, never symmetrical; Prince Zafir a full beard, stern brows, no smile; Max shows the bracelet of his watch, not its face. The style is approved: a new person or emblem follows it, and he sees the picture before it ships. How
-  they are made: `docs/mechanics/01-architecture.md`.
-- The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». His
-  portrait is a flat caricature in the same frame: simple exaggerated shapes placed by hand, one clear mood per picture, charisma (a hero, never
-  an extra), a ship, cargo or port work in sight, the emblem on his cap (it can be small), the company colour on something he wears or holds.
-  Realistic faces were refused (« stuck in an uncanny valley »), and so was a cast of different people. Eight moods: `ui/captains.js`.
+- Portraits (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
+  flat faces of 2026-12-22): leaders, advisors, the ship broker and the player's captain share one style: the face of a 1990s anime (own
+  proportions, sharp jaws, real ages, never everyone young and pretty), black outline, flat tones, a backdrop with the light and the
+  place of the person, brought down to pixels. Two sizes of each, both good enough to stand alone: 160 × 160 and 80 × 80 (« We'll propose 80x80
+  or 160x160 each »); in 80, eyes and mouths are redrawn by hand, never left to the reduction. Wooden frame (brass for the broker: he keeps a
+  shop, he does not advise). No soft « 3D » shading (refused 2026-12-22). Everyone who speaks is animated.
+  Doña Lucía keeps her bare shoulders, her neckline and all her drawn lines (« dont correct lucia's lines. what a prude »), a knife at
+  the edge of the frame (blade up, tilted and curved, or it reads as a candle; it moves a little while she talks, like Zafir's falcon) and
+  the sunset on her hair; Petruța keeps a poker face, level gaze, flat brows, no smile, no teeth, clear BLUE eyes that show from afar (« Petruta
+  has blue eyes »), blinks rarely; Prince Zafir a full beard, stern brows, no smile; Viktor's brows never move; Max shows the bracelet of his
+  watch, not its face, and is an archetype, never an actor's likeness. A new person follows the style, and he sees the picture before it
+  ships. The stills are painted by ElevenLabs from a text description, on his credits: **ask him before every generation**; pixels, corrections
+  and animation are done by code, for free. How they are made: `docs/mechanics/01-architecture.md`.
+- The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
+  as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
+  the company colour on something he wears or holds. A cast of different people was refused. Four moods (`ui/captains.js`): happy, angry,
+  sleepy, scared, « for now ».
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.

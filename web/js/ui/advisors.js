@@ -6,11 +6,11 @@
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
-import { portraitImage, FRAMED } from './portraits.js';
+import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { h, dialog, fold } from './dom.js';
-import { localRect, viewport, crispSide } from './scale.js';
+import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
@@ -101,14 +101,11 @@ const MOUTHS = {
   petruta: { ...TALK, silence: 10, blink: [33, 60], praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
   viktor: { ...TALK, open: ['open', 'half'] },
 };
-const paint = (cv, id, st) => cv.getContext('2d').putImageData(portraitImage(id, st), 0, 0);
-// Taille à l'écran : un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms).
-const sideFor = (want) => crispSide(want, FRAMED);
+const paint = (cv, id, st) => drawFace(cv, (side) => portraitImage(id, st, side));
 // Le portrait au repos, à peu près `want` pixels de l'interface de côté.
 export function advisorPortrait(id, want = 176, cls = '') {
-  const cv = h('canvas.adv-face', { width: FRAMED, height: FRAMED, class: cls || null, 'aria-hidden': 'true' });
-  const px = sideFor(want);
-  cv.style.width = `${px}px`; cv.style.height = `${px}px`;
+  const cv = h('canvas.adv-face', { class: cls || null, 'aria-hidden': 'true' });
+  fitFace(cv, want);
   paint(cv, id);
   return cv;
 }
@@ -205,7 +202,7 @@ export function advisorSay(app, line) {
 function buildBox(app) {
   box = h('div.adv-box', { role: 'status', 'aria-live': 'polite', hidden: true, onclick: () => skip(app),
     onpointerenter: () => { hover = true; }, onpointerleave: () => { hover = false; } }, [
-    h('canvas.adv-face', { width: FRAMED, height: FRAMED, 'aria-hidden': 'true' }),
+    h('canvas.adv-face', { 'aria-hidden': 'true' }),
     h('div.adv-talk', [
       h('div.adv-name', { 'data-no-tr': '' }),
       h('div.adv-nick'),
@@ -309,8 +306,7 @@ function place(app) {
   const room = Math.max(320, right - left);
   const compact = room < 700;
   box.classList.toggle('compact', compact);
-  const face = box.querySelector('.adv-face'), px = sideFor(compact ? 176 : 264);
-  face.style.width = `${px}px`; face.style.height = `${px}px`;
+  fitFace(box.querySelector('.adv-face'), compact ? 176 : 264);
   box.style.width = `${Math.min(compact ? 600 : 760, room)}px`;
   box.style.left = `${Math.round(left)}px`;
   box.style.top = `${Math.round(top)}px`;
@@ -407,6 +403,7 @@ export function advisorPanel(app) {
   A.unread = false; // ouvrir la carte, c'est la lire
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
   const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
+  fitFace(hero, 176); // gardé : le réglage « Portraits » ou la taille ont pu changer
   const last = A.log[A.log.length - 1];
   const route = advisorRoute(state, c);
   const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text, go: last.go })

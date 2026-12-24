@@ -501,6 +501,6 @@ above say how the code does it). Keep them up to date with the code like the res
 - Pictures for the players (owner's ask 2026-12-22): « an art rework is also necessary for the icons of the players,
   especially since they have to be also a place holder for a portrait on the ranking tab ». Of a brass crest and a painted
   scene per emblem, he found the scenes « way cooler than the portraits », so the leaders and advisors were repainted in the
-  same style (rules in `docs/conventions.md`, « Portraits »). No rule or number changed.
+  same style, then again on 2026-12-24 as 1990s anime faces (rules in `docs/conventions.md`, « Portraits »). No rule or number changed.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.

@@ -1,4 +1,4 @@
-// Le petit atelier des dessins de 80 × 80 (portraits, images des compagnies) : la grille de pixels, le mélange de deux
+// Le petit atelier des dessins de 80 × 80 (images des compagnies, cadre des portraits) : la grille de pixels, le mélange de deux
 // couleurs, un bruit qui redonne toujours le même dessin. Les formes à plat : ui/flatkit.js.
 export const W = 80, H = 80;
 
@@ -10,7 +10,6 @@ export class Pix {
   in(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
   set(x, y, col, mat) { x |= 0; y |= 0; if (!this.in(x, y) || !col) return; this.c[y * this.w + x] = col; if (mat !== undefined) this.m[y * this.w + x] = mat; }
   get(x, y) { return this.in(x, y) ? this.c[y * this.w + x] : null; }
-  mat(x, y) { return this.in(x, y) ? this.m[y * this.w + x] : 0; }
   // Pixels → entiers RGBA petit-boutistes (ImageData) ou tableau RGB plat.
   rgba() { const out = new Uint8ClampedArray(this.w * this.h * 4); this.c.forEach((h, i) => { const [r, g, b] = hex(h); out.set([r, g, b, 255], i * 4); }); return out; }
 }
