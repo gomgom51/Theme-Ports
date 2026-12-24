@@ -224,35 +224,66 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .float-delta span { color: var(--ink); }
 .float-delta.pos { color: var(--good); }
 .float-delta.neg { color: var(--bad); }
+/* La première pastille montre d'où elle vient : la zone de la réputation, juste au-dessus. */
+.float-delta:not(.float-delta ~ .float-delta)::before { content: ''; position: absolute; left: calc(50% - 5px); top: -6px; width: 9px; height: 9px; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 2px 0 0; transform: rotate(45deg); }
 @keyframes float-delta { 0% { opacity: 0; transform: translate(-50%, -6px); } 6% { opacity: 1; transform: translate(-50%, 0); } 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 10px); } }
-/* Réputation (la plus basse de la confiance 🤝 et de la vertu 💚), à côté de la trésorerie : ★ en grand,
-   puis une jauge de dix cases par note, un trait doré à son plafond et la variation du mois ; dessous,
-   la phrase du milieu sur une ligne (coupée par « … », entière au survol). */
-.hud-rep { display: flex; flex-direction: column; gap: 2px; flex: 0 1 370px; min-width: 222px; line-height: 1.15; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
-.hud-rep-top { display: flex; align-items: center; gap: 9px; }
-.hud-rep-main { display: flex; align-items: baseline; gap: 3px; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hud-rep-main > span { color: var(--star); font-size: 20px; }
+/* La réputation (ui/respect.js, choix du propriétaire 2026-12-24), à côté de la trésorerie : une barre nommée par note, l'étoile
+   au bout de la plus courte, ce que l'autre a de plus en pâle, un trait doré au plafond, la variation du mois ; dessous, la phrase
+   du milieu sur une ligne (coupée par « … », entière dans la carte du survol). Largeur fixe : les nouvelles ne bougent pas. */
+@property --rep-v { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --rep-low { syntax: '<number>'; inherits: true; initial-value: 0; }
+.hud-rep { display: flex; flex-direction: column; justify-content: flex-end; flex: none; height: 60px; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
 .star { color: var(--star); }
-.hud-rep-sub { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hud-rep-sub > span { display: flex; align-items: center; gap: 5px; line-height: 1; }
-.hud-rep-sub b { min-width: 20px; text-align: right; color: var(--ink); }
-.hud-rep-sub .low b { color: var(--bad); }
-.hud-ico { font-size: 14px; line-height: 1; }
-.hud-trust { --seg: #2f6c90; }
-.hud-virtue { --seg: var(--virtue); }
-.hud-seg { position: relative; display: flex; gap: 2px; }
-.hud-seg i { width: 9px; height: 9px; border-radius: 2px; background: var(--paper-3); box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.12); }
-.hud-trust .hud-seg i.on { background: linear-gradient(#3d7fa3, #24597a); }
-.hud-virtue .hud-seg i.on { background: linear-gradient(#4fae6a, #2f8048); }
-.hud-seg i.part { background: linear-gradient(90deg, var(--seg) var(--p), var(--paper-3) var(--p)); }
-/* Plafond : 11 px par dizaine (case de 9 px + 2 px d'écart). */
-.hud-seg em { position: absolute; top: -3px; bottom: -3px; left: calc(var(--cap) * 1.1px - 1px); width: 2px; border-radius: 1px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
-.hud-delta { min-width: 22px; font-size: 10.5px; font-weight: 700; }
+/* Icône, nom, dix cases (12 px, 2 px d'écart), note, variation. De part et d'autre des cases, la place d'une demi-étoile. */
+.hud-lanes { position: relative; display: grid; grid-template-columns: 22px auto 138px 53px 30px; row-gap: 4px; margin-bottom: 1px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-lane { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; transition: --rep-v 0.8s ease-in-out, --rep-low 0.8s ease-in-out; }
+.hud-ico { font-size: 15px; line-height: 1; }
+.hud-lane-name { padding-right: 26px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.hud-lane b { grid-column: 4; text-align: right; font-size: 15px; font-weight: 800; color: var(--ink); }
+.hud-lane.low b { color: var(--bad); }
+#hud-trust { grid-row: 1; --seg: #2f6c90; --pale: #a9c6d6; }
+#hud-virtue { grid-row: 2; --seg: #3a9558; --pale: #acd6b4; }
+.hud-seg { grid-column: 3; position: relative; display: flex; gap: 2px; }
+.hud-seg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.17);
+  background: linear-gradient(90deg, var(--seg) calc((var(--rep-low) - var(--i)) * 10%), var(--pale) 0 calc((var(--rep-v) - var(--i)) * 10%), var(--paper-3) 0); }
+.hud-seg em { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.hud-delta { grid-column: 5; padding-left: 6px; font-size: 10.5px; font-weight: 700; }
 .hud-delta.up { color: var(--good); }
 .hud-delta.down { color: var(--bad); }
-.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 1.3; color: var(--ink-2);
-  width: 0; min-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-star { grid-area: 1 / 3 / 3 / 4; align-self: center; justify-self: start; width: 0; height: 0; transition: transform 0.8s ease-in-out; }
+.hud-star svg { position: absolute; width: 54px; height: 54px; margin: -27.5px 0 0 -27px; pointer-events: none; }
+.hud-star text { font-weight: 800; }
+html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
+.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 14px; color: var(--ink-2);
+  width: 0; min-width: 100%; margin-bottom: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-quote:empty { display: none; }
+/* La carte du survol : une colonne par note, l'animal dans l'humeur de la note, ce qu'elle change aujourd'hui, ses causes du mois. */
+.rep-tip { position: fixed; z-index: 200; width: 590px; max-width: calc(100 * var(--vw) - 16px); overflow: hidden; pointer-events: none; background: var(--paper); color: var(--ink); border: 1px solid #c3b79c; border-radius: 12px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.3; }
+.rep-tip-two { display: flex; }
+.rep-tip-col { flex: 1 1 0; min-width: 0; padding: 0 16px 12px; }
+.rep-tip-col.virtue { border-left: 1px solid var(--line); }
+.rep-tip-head { position: relative; display: flex; align-items: center; height: 104px; margin: 0 -16px 8px; padding-left: 132px; overflow: hidden; }
+.rep-tip-col.trust .rep-tip-head { background: #cfe0f6; }
+.rep-tip-col.virtue .rep-tip-head { background: #d3ecd2; }
+.rep-tip-head canvas { position: absolute; left: 8px; top: 100%; transform: translateY(max(-100%, -112px)); image-rendering: pixelated; }
+.rep-tip-head strong { display: block; font: 700 20px/1.1 var(--stencil); letter-spacing: 0.03em; }
+.rep-tip-head b { font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rep-tip-head b.low { color: var(--bad); }
+.rep-tip-head span { font-weight: 700; }
+.rep-tip-head small { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.rep-tip-head small span { font-weight: 500; }
+.rep-tip-head em { width: 2px; height: 13px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.rep-tip-col > p { display: grid; grid-template-columns: 20px 1fr; gap: 6px; margin: 0; padding: 4px 0; font-weight: 600; }
+.rep-tip-col > p > span { text-wrap: balance; }
+.rep-tip-col > p > i { font-style: normal; font-weight: 800; text-align: center; }
+.rep-tip-col > p > .so { color: var(--muted); }
+.rep-tip-col ul { list-style: none; margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.rep-tip-col li { display: flex; gap: 8px; color: var(--ink-2); }
+.rep-tip-col li b { min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+.rep-tip-foot { display: flex; align-items: center; gap: 9px; padding: 8px 16px; background: #fbe7ae; font-weight: 700; }
+.rep-tip-foot b { font-size: 21px; font-weight: 800; }
+.rep-tip-foot .star { font-size: 20px; line-height: 1; }
+.rep-tip-quote { padding: 9px 16px; border-top: 1px solid var(--line); font-family: var(--serif); font-style: italic; color: var(--ink-2); }
 .hud-switch { display: none; color: var(--teal); font-weight: 800; }
 .hud-company.switchable .hud-switch { display: inline; }
 /* Le navire sélectionné (ui/ribbon.js) : une plaque à deux lignes, la charnière entre les deux. */
@@ -2017,7 +2048,10 @@ html.no-motion .slot .input.refused { animation: none; }
 @media (max-width: 900px) {
   /* Tablette : le nom de la compagnie s'abrège pour laisser la place au navire sélectionné. */
   .hud-company-name { max-width: 92px; }
-  .hud-quote { display: none; }
+  .hud-quote, .hud-lane-name { display: none; }
+  .hud-rep { justify-content: center; }
+  .hud-lanes { grid-template-columns: 42px 0 138px 44px 24px; }
+  .hud-delta { padding-left: 3px; }
 }
 @media (max-width: 520px) {
   /* Téléphone : la barre doit tout faire tenir, menu ☰ compris. */
@@ -2028,8 +2062,13 @@ html.no-motion .slot .input.refused { animation: none; }
   .hud-company .badge-wrap { grid-row: 1 / span 2; }
   .hud-company .badge-wrap svg { width: 32px; height: 32px; }
   .hud-company-name { display: none; }
-  .hud-rep { grid-column: 2; flex-direction: row; gap: 5px; padding-left: 0; border-left: 0; }
-  .hud-rep-main, .hud-rep-sub { font-size: 10.5px; }
+  .hud-rep { grid-column: 2; height: auto; padding-left: 0; border-left: 0; }
+  .hud-lanes { grid-template-columns: 24px 15px 0 20px; row-gap: 0; line-height: 12px; }
+  .hud-lane :is(.hud-seg, .hud-delta) { display: none; }
+  .hud-lane b, .hud-ico { grid-column: 4; font-size: 10.5px; }
+  .hud-ico { grid-column: 2; }
+  .hud-star { grid-area: 1 / 1 / 3 / 2; transform: none !important; }
+  .hud-star svg { width: 24px; height: 24px; margin: -12px 0 0; }
   .hud-switch { grid-row: 1 / span 2; grid-column: 3; }
   .hud-time { gap: 5px; }
   .hud-date { display: none; }
@@ -2041,8 +2080,6 @@ html.no-motion .slot .input.refused { animation: none; }
   /* Petits téléphones : chaque pixel compte pour garder le menu ☰ à l'écran. */
   .hud { gap: 4px; padding-left: calc(5px + var(--safe-l)); padding-right: calc(5px + var(--safe-r)); }
   .hud-company { padding-right: 6px; column-gap: 5px; }
-  .hud-rep { gap: 3px; }
-  .hud-rep-main, .hud-rep-sub { font-size: 10px; }
   .hud-time { gap: 3px; }
 }
 .client { font-weight: 600; }
@@ -2282,13 +2319,19 @@ body.first:not(.o-world) :is(.rail [data-panel="ports"], #hud-news),
 body.first:not(.o-world, .o-victory) .rail [data-panel="advisor"],
 body.no-order #sea-order,
 body.first:not(.o-victory) .rail .vic-rail,
-body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(.hud-rep-main, #hud-virtue, #hud-quote),
+body.first:not(.o-trust) #hud-rep, body.first:not(.o-virtue) :is(#hud-star, #hud-virtue, #hud-quote, .rep-tip-col.virtue, .rep-tip-foot, .rep-tip-quote),
 body.first:not(.o-port) #hud-context, body.first:not(.o-rivals) .standings, body.first:not(.o-opps) .opps,
 body.first:not(.o-office) #hud-pact { display: none !important; }
 /* Une zone de la barre du haut qui s'ouvre se déroule de gauche à droite (choix du propriétaire, 2026-12-24 : rien ne paraît d'un coup). */
-body.first :is(#hud-news, .hud-rep-main, #hud-virtue, #hud-quote) { animation: hud-draw 0.6s ease-in-out; }
+/* Avant la vertu : la barre de la confiance seule, pleine, au milieu du ruban. L'étoile grandit à sa place quand la vertu s'ouvre. */
+body.first:not(.o-virtue) .hud-rep { justify-content: center; }
+body.first:not(.o-virtue) .rep-tip { width: 320px; }
+body.first:not(.o-virtue) #hud-trust { --rep-low: var(--rep-v) !important; }
+body.first #hud-star svg { animation: star-in 0.6s ease-in-out; }
+@keyframes star-in { from { transform: scale(0); } }
+body.first :is(#hud-news, #hud-virtue, #hud-quote) { animation: hud-draw 0.6s ease-in-out; }
 body.first :is(#hud-rep, #hud-pact) { animation: hud-push 0.6s ease-in-out; }
-html.no-motion body.first :is(#hud-news, .hud-rep-main, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
+html.no-motion body.first :is(#hud-news, #hud-star svg, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
 @keyframes hud-draw { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px); } }
 @keyframes hud-push { from { max-width: 0; min-width: 0; padding-left: 0; overflow: hidden; } to { max-width: 400px; overflow: hidden; } }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]):not(:has([data-tab="discret"].active)), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,

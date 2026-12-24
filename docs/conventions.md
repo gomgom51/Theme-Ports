@@ -145,11 +145,14 @@ Read the bullet for what you are changing before you start; a change to one of t
   control panel. A white ribbon; everything that moves or changes is written in ivory on a black flip tile, like a departure board; names
   that never change are printed on the white. No gold and no green on the tiles. One piece of information = one tile: icon, words, arrows
   and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
-  zone is not (it stays as it was). Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
+  zone is not: it is printed, two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its
+  width is fixed and it may not push the news. Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
   Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
   animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
   Whatever has a date can ride on the pen's paper, which the player can switch off: nothing may be told there only.
+- The dog and the parrot (`ui/pets.js`, owner's pick 2026-12-24): the brown quay dog without a collar is trust, the red macaw with the teal cap and the
+  press card is virtue. They are the ones of the ending « Le quai désert » (`bigend-quai.js`) and of the newspaper: the same look everywhere.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
   effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects

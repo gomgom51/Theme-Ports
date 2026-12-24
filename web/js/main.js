@@ -3,8 +3,8 @@ import { startPort } from './sim/home.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
-import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap, STANDING_DRIFT } from './sim/core.js';
-import { repQuote } from './ui/reputation.js';
+import { shipsOf, shipById, netWorth, assetWorth, repLimit, portName, STANDING_DRIFT } from './sim/core.js';
+import { paintRespect } from './ui/respect.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
@@ -543,12 +543,12 @@ function levelUp(co, from, to) {
   playScene('office', { title: several ? `Un nouveau bureau pour ${co.name} !` : 'Un nouveau bureau !', text: `Niveau ${to + 1}/${n} atteint : ${T.name}. ${T.text}`, color: co.color, variant: { rooms, from, to, levels: n } });
 }
 
-// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait descendre sous la note un
+// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait descendre sous la réputation un
 // chiffre et sa cause (choix du propriétaire 2026-12-24 : la note bougeait sans qu'on sache pourquoi), avec son son (hausse
 // ou baisse), même sous un point. La lente dérive quotidienne (conduite propre, oubli) reste muette : son chiffre et sa
 // cause n'apparaissent qu'à chaque point cumulé.
 const standingSeen = new WeakMap();
-function standingFloats(c, trEl, viEl) {
+function standingFloats(c) {
   const pings = c.standingPings || {};
   c.standingPings = null;
   const prev = standingSeen.get(c);
@@ -556,51 +556,30 @@ function standingFloats(c, trEl, viEl) {
   // La cause qui a le plus pesé dans le sens du chiffre montré (« Bureau → Réputation » les donne toutes).
   const why = (by, d) => Object.entries(by).filter(([, v]) => v * d > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
   let delay = 0;
-  const float = (el, d, icon, cause) => {
-    const r = localRect(el); // en px de l'interface (zoom de ui/scale.js)
+  const float = (d, icon, cause) => {
+    const r = localRect($('#hud-rep')); // en px de l'interface (zoom de ui/scale.js)
     const f = h('span.float-delta', { class: d > 0 ? 'pos' : 'neg', style: { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.bottom + 6 + (delay / 180) * 34)}px` } }, [h('b', `${d > 0 ? '+' : '−'}${num1(Math.abs(d))} ${icon}`), cause ? h('span', cause) : null]);
     document.body.append(f);
     setTimeout(() => f.remove(), 4600);
     delay += 180;
   };
-  for (const [k, key, el, icon, up, down] of [['t', 'confidence', trEl, '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', viEl, '💚', 'virtueUp', 'virtueDown']]) {
+  for (const [k, key, icon, up, down] of [['t', 'confidence', '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', '💚', 'virtueUp', 'virtueDown']]) {
     const all = Object.entries(pings[key] || {}), now = Object.fromEntries(all.filter(([src]) => !STANDING_DRIFT.has(src)));
     for (const [src, v] of all) if (STANDING_DRIFT.has(src)) prev.slow[k][src] = (prev.slow[k][src] || 0) + v;
     const e = Object.values(now).reduce((a, v) => a + v, 0);
     if (Math.abs(e) >= 0.05) {
-      float(el, e, icon, why(now, e));
+      float(e, icon, why(now, e));
       app.audio.play(e > 0 ? up : down); // la file de ui/audio.js joue cloche, puis confiance, puis vertu
     }
     prev[k] += e;
     const d = c[key] - prev[k]; // dérive lente, sans son
     if (Math.abs(d) < 1) continue;
     prev[k] += d;
-    float(el, d, icon, why(prev.slow[k], d));
+    float(d, icon, why(prev.slow[k], d));
     prev.slow[k] = {};
   }
 }
-// Jauge de la barre du haut : dix cases (une par dizaine), un trait doré au plafond, la note et la
-// variation du mois (bilan de company.standingMonth, dérive lente comprise).
-const monthDelta = (c, key) => Object.values(c.standingMonth?.[key] || {}).reduce((a, b) => a + b, 0);
-function hudGauge(el, icon, v, cap, delta, low, title) {
-  el.classList.toggle('low', low);
-  const d = Math.round(delta), top = Math.floor(cap);
-  const key = `${v}|${top}|${d}`;
-  if (el.dataset.key === key) return;
-  el.dataset.key = key;
-  const cells = [];
-  for (let i = 0; i < 10; i++) {
-    const f = Math.max(0, Math.min(1, (v - i * 10) / 10));
-    cells.push(f >= 1 ? h('i.on') : f > 0 ? h('i.part', { style: `--p:${Math.round(f * 100)}%` }) : h('i'));
-  }
-  el.replaceChildren(
-    h('span.hud-ico', { 'aria-hidden': 'true' }, icon),
-    h('span.hud-seg', { style: `--cap:${Math.min(100, top)}` }, [...cells, h('em')]), // « Mers propres » : plafond 110, le repère reste au bout
-    h('b', `${v}`),
-    h('small.hud-delta', { class: d > 0 ? 'up' : d < 0 ? 'down' : '' }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ''),
-  );
-  el.title = title(top, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
-}
+
 function updateHud() {
   if (app.mode !== 'game') return;
   const s = app.state, c = app.company();
@@ -609,22 +588,8 @@ function updateHud() {
   if (logoEl.dataset.key !== logoKey) { logoEl.innerHTML = logoBadge(c.logo, c.color, 42); logoEl.dataset.key = logoKey; }
   $('#hud-company-name').textContent = c.name;
   paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs plaques (ui/ribbon.js)
-  // Réputation : la plus basse des deux notes, celle qui la retient en rouge.
-  standing(c);
-  const R = Math.floor(c.reputation), T = Math.floor(c.confidence), V = Math.floor(c.virtue), lim = repLimit(c);
-  $('#hud-rep-val').textContent = R;
-  const tr = $('#hud-trust'), vi = $('#hud-virtue');
-  hudGauge(tr, '🤝', T, trustCap(c), monthDelta(c, 'confidence'), lim === 'trust',
-    (cap, d) => `Confiance : on peut compter sur vous (chargeurs, banques, acheteurs) · plafond ${cap} · ce mois ${d}`);
-  hudGauge(vi, '💚', V, virtueCap(c), monthDelta(c, 'virtue'), lim === 'virtue',
-    (cap, d) => `Vertu : votre image dans la presse · plafond ${cap} · ce mois ${d}`);
-  standingFloats(c, tr, vi);
-  // La phrase du milieu (celle du Bureau → Réputation) ; la clé évite de réécrire le texte une fois traduit.
-  const quote = $('#hud-quote'), qt = repQuote(c).main;
-  if (quote.dataset.key !== qt) { quote.dataset.key = qt; quote.textContent = qt; quote.title = qt; }
-  $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
-    : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
-    : `Réputation ${R} : confiance et vertu à égalité.`;
+  paintRespect(app, c); // la confiance, la vertu et l'étoile de la réputation (ui/respect.js)
+  standingFloats(c);
   paintHudPact(app, c); // la promesse aux actionnaires, dans son cadre (ui/pact.js)
   paintMusic(app); // aussi coupée ou remise par ☰ → Son ou le juke-box
   paintTimeKeys($('#hud .speed'), app.speed, defaultSpeed());

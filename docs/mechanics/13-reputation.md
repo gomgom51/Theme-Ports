@@ -173,16 +173,24 @@ oil fleet cannot win the reputation victory. Forgetting below 50 keeps risk-take
 Icon: 🤝 is drawn as a handshake with blue sleeves (owner's pick 2026-12-22; the blue chain before it was « only readable when
 you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`). It means trust only: buyouts use 🚩.
 
-Top bar (`main.js` `hudGauge`, owner's pick): ★ reputation in large, then one 10-cell gauge per score (🤝 trust,
-💚 virtue) with a gold tick at its cap (`trustCap` / `virtueCap`), the score (the limiting one in red) and this
-month's change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`)
-on one line, cut with "…" and shown whole in the hover bubble when cut; a click opens Office → Compagnie. This part is
-printed, never on the black tiles of the rest of the bar (owner 2026-12-24, on two redrawn versions: « I'm not sure it
-looks better than the original »). The rest of the bar: [01](01-architecture.md), `ribbon.js`.
+Top bar (`ui/respect.js` `paintRespect`, owner's pick 2026-12-24; his ask: « help players understand how respect works from the
+first sight, without explaining it. i also want those values to be understood »): two named bars, 🤝 Confiance and 💚 Vertu, ten
+cells each, and the gold ★ with the reputation at the end of the **shorter** one; what the other score has beyond the star is pale,
+it does not count. A gold tick stands at each cap (`trustCap` / `virtueCap`), then the score (the limiting one in red) and this month's
+change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`) on one line, cut with « … ».
+The star is as big as the sentence below allows (« could we have the star bigger? »: radius `R`, room for half a star kept on both
+sides of the cells so it never covers a name or a score from 0 to 100). The zone has a fixed width (318 px, 340 in French), so
+the news beside it never move. This part is printed, never on the black tiles of the rest of the bar.
+Hover (or long press): a card (`.rep-tip`), one column per score. The quay dog stands for trust (you can be counted on), the
+newspaper's drunk parrot for virtue (the press talks), each in the mood of its score (`moodOf`: under 25, 50, 75, above; `ui/pets.js`),
+with one word per score (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
+image-minded shippers, inspections), the two causes that weighed most this month, and a last line for the reputation itself
+(honest buyers under `LOW_RESPECT.from`, trusted carrier at `TRUSTED.rep`). Every figure is read from the rules, none is typed.
+A click opens Office → Compagnie. The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued by cause in `company.standingPings` (`{confidence: {cause: v}, virtue: {…}}`, humans
-only) and shown at once on a small pill under the gauge, the figure and the cause that weighed most (« −2,3 🤝 retards », 4.6 s;
+only) and shown at once on a small pill under the reputation zone, the figure and the cause that weighed most (« −2,3 🤝 retards », 4.6 s;
 owner's pick 2026-12-24: the scores moved and nobody saw why), with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / a man doing the Japanese cartoon crow, « ahô… ahô »
 `sons/confiance-moins.mp3` (4 s, ElevenLabs sound effect; owner's pick 2026-12-12, in place of the real crow's caws), levelled together and played at the same gain; virtue: harp up / down),
 even under one point. The daily drift stays silent and only shows its pill (and cause) per whole point. These sounds never overlap the
