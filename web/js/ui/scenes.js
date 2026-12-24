@@ -23,6 +23,7 @@ import { paintBigOffer, paintBigContacts, paintBigPaidHood } from './bigmeet.js'
 import { paintBigOfferPaper, paintBigOfferFish, paintBigOfferPram, paintBigOfferPort } from './bigoffers.js';
 import { paintBigPaidQuay, paintBigPaidCafe, paintBigPaidScooter, paintBigPaidTaxi, paintBigArms, paintBigDrugs, paintBigPassengers, paintBigFakes, paintBigSmokes, paintBigWaste } from './bigdark.js';
 import { paintBigNews } from './bignews.js';
+import { paintBigHushed } from './bighush.js';
 import { paintBigRacket, paintBigTrust } from './biggang.js';
 import { paintBigBanker, paintBigScandal, paintBigSanction, paintBigBrawl } from './bigpower.js';
 import { paintBigPrice, paintBigSabotage, paintBigSugar, paintBigHired, paintBigRedTape } from './bigplots.js';
@@ -84,6 +85,9 @@ export const SCENES = {
   // ---------- Contrôles, banque, justice ----------
   customs: { title: 'La douane a trouvé le colis', mood: 'bad', wait: 8, draw: paintBigCustoms },
   patrol: { title: 'Colis saisi par les garde-côtes', mood: 'bad', draw: paintBigPatrol },
+  // La première prise étouffée par la Mafia (note `hushed`, choix du propriétaire, 2026-12-24 : « this calls for a video »). variant : le
+  // pays du gang ; o.parcel : le colis trouvé, ou o.cargo : le genre de l'affaire noire.
+  hushed: { title: 'L\'affaire est étouffée', mood: 'info', draw: paintBigHushed },
   // Fouille sans résultat : l'inspecteur regarde sous la casquette du capitaine ; le casque qui cache le colis ne bouge qu'à la fin.
   searched: { title: 'Fouillé, rien trouvé !', mood: 'good', draw: paintBigSearched },
   detention: { title: 'Navire immobilisé par les inspecteurs', mood: 'bad', draw: paintBigDetention },

@@ -138,6 +138,11 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   and the patrol's `report` carry `offer` (`parcelTrace` in `sim/shady.js`: destination, deadline, pay, never `nature`), from which
   `parcelLook` finds the package again. A note without it (older save, a ship confiscated by the courts) plays the film with the
   plain brown box (`parcel` in `ui/bigmob.js`).
+- **« It never happened »** (`hushed` in `ui/scenes.js`, `ui/bighush.js`; owner, 2026-12-24: « this calls for a video », then « The phone
+  call »): the film of a first catch that the Mafia hushes up, wherever it was made (quay, patrol, drop at sea). The officer is about to
+  stamp the fine, the red phone rings, one word (the gang's emblem, `variant` = its country), he eats the report and keeps the goods:
+  the price of his silence, they never go back to the gang. Then the debt: your cap in the hat man's black book, one pencil stroke.
+  `o.parcel` shows the parcel found, `o.cargo` (the dark job's kind) a package that fits it (`CARGO`); people and a strike show none.
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
