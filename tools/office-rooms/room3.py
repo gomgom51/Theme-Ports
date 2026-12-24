@@ -4,11 +4,11 @@ def build(o, W, H):
     SH = o.b; AN = {}; EMPTY = True; rng = np.random.default_rng(3)
     cam(W, H, 2.02, 7.2, 14.3, 126 - .062 * 784)
     # Matières
-    nut = '#8a5230' if not SH else '#6a3a24'
+    nut = '#8a5230' if not SH else '#50362f'
     WD = {a: mat('nut' + a, nut, .42, wood=a, coat=.25) for a in 'xyz'}
-    WDd = {a: mat('nutd' + a, '#6a3c20' if not SH else '#4a2618', .45, wood=a, coat=.2) for a in 'xyz'}
-    leather = mat('leather', '#b8602c' if not SH else '#7e1c2e', .42, spec=.5, coat=.15); leatherd = mat('leatherd', '#8c4824' if not SH else '#561220', .5)
-    felt = mat('felt', '#2f6a48' if not SH else '#7a1428', .95, sheen=.3); cream = mat('cream', '#efe4c8', .8); black = mat('black', '#1a1a1e', .4); white = mat('white', '#e8e4da', .6)
+    WDd = {a: mat('nutd' + a, '#6a3c20' if not SH else '#362422', .45, wood=a, coat=.2) for a in 'xyz'}
+    leather = mat('leather', '#b8602c' if not SH else '#bfae8e', .42, spec=.5, coat=.15); leatherd = mat('leatherd', '#8c4824' if not SH else '#94856a', .5)
+    felt = mat('felt', '#2f6a48' if not SH else '#4c2c78', .95, sheen=.3); cream = mat('cream', '#efe4c8', .8); black = mat('black', '#1a1a1e', .4); white = mat('white', '#e8e4da', .6)
     glass = mat('glass', '#cfe4ea', .1)
     RW, RH, YF = 5.9, 3.02, -7.6 # demi-largeur, hauteur, avant
     # Tenture bleu marine rayée, petites ancres
@@ -18,7 +18,7 @@ def build(o, W, H):
         for x in range(96):
             if x % 24 < 12: a[:, x] = hi
         return a
-    wp = image('wp', wallpaper() if not SH else damask('#5a1c2c', '#8a6432'))
+    wp = image('wp', wallpaper() if not SH else damask('#452884', '#a8843e'))
     def papered(name, sx, sy):
         m = mat(name, '#243a5a', .85, img=wp, nofilter=not SH); t = m.node_tree; n = [x for x in t.nodes if x.type == 'TEX_IMAGE'][0]; uv = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (sx, sy, 1); t.links.new(uv.outputs['UV'], mp.inputs['Vector']); t.links.new(mp.outputs['Vector'], n.inputs['Vector']); return m
     WX, WZ0, WZ1 = 3.25, .98, 2.66 # la baie
@@ -35,8 +35,8 @@ def build(o, W, H):
         a = base * t[..., None]; a[(e == 0) | (fx == 0)] *= .55; return np.clip(a, 0, 1)
     mfl = mat('floor', '#7a5434', .32, img=image('pq', parquet() if not SH else marbletex('#23222a', '#8a6a3a', '#5a5a66')), coat=.35, nofilter=not SH); t = mfl.node_tree; n = [x for x in t.nodes if x.type == 'TEX_IMAGE'][0]; uv = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (4.6, 2.8, 1); t.links.new(uv.outputs['UV'], mp.inputs['Vector']); t.links.new(mp.outputs['Vector'], n.inputs['Vector'])
     quad((-RW, YF, 0), (RW, YF, 0), (RW, .3, 0), (-RW, .3, 0), mfl, id=5)
-    quad((-RW, .3, RH), (RW, .3, RH), (RW, YF, RH), (-RW, YF, RH), mat('ceil', '#e8dcbc', .9), id=6)
-    for x in np.linspace(-RW + .1, RW - .1, 9): box(x - .09, YF, RH - .2, x + .09, 0, RH, mat('beam', '#6a3c20', .8, wood='y', spec=.1), id=7)
+    quad((-RW, .3, RH), (RW, .3, RH), (RW, YF, RH), (-RW, YF, RH), mat('ceil', '#e8dcbc' if not SH else '#3c2c50', .9), id=6)
+    for x in np.linspace(-RW + .1, RW - .1, 9): box(x - .09, YF, RH - .2, x + .09, 0, RH, mat('beam', '#6a3c20' if not SH else '#3a2826', .8, wood='y', spec=.1), id=7)
     box(-RW, -.22, RH - .26, RW, 0, RH, WD['x'], id=8) # corniche
     # Boiseries basses
     def wains(x0, x1, y, ax='x', side=0):
@@ -118,7 +118,7 @@ def build(o, W, H):
     box(rx0 + .02, ry + .2, .8, rx1 - .02, ry + .23, 1.04, WD['x'], .012, rot=(math.radians(-16), 0, 0), id=87)
     box(rx0 + .1, ry - .2, .8, rx1 - .1, ry + .16, .806, WDd['x'], 0, id=88); cyl(rx0 + .5, ry - .02, .806, .83, .17, black, id=89, seg=28); cyl(rx0 + .5, ry - .02, .83, .836, .06, mat('label', '#d83a2e'), id=91); rod((rx0 + .84, ry + .08, .87), (rx0 + .6, ry - .08, .85), .012, brass, id=92)
     # Demi-coque sur sa planche, deux appliques, trois horloges
-    if SH: framed(-4.56, 2.1, .74, .84, portraitpic(3), id=177)
+    if SH: framed(-4.72, 1.86, .74, .84, portraitpic(3), id=177)
     else: box(-5.42, -.06, 1.78, -3.7, 0, 2.3, WD['x'], .03, id=100); box(-5.36, -.07, 1.84, -3.76, -.01, 2.24, WDd['x'], .02, id=101)
     def halfhull(x0, x1, z, dep=.16, hh=.26):
         bm = bmesh.new(); n, m = 48, 12; g = []
@@ -136,11 +136,11 @@ def build(o, W, H):
     def sconce(x, z):
         lathe([(.05, 0), (.05, .02), (.012, .03)], brass, (x, -.0, z), (math.pi / 2, 0, 0), id=103); tube([(x, -.02, z), (x, -.12, z - .02), (x, -.14, z + .06)], .012, brass, id=104)
         lathe([(.085, 0), (.055, .15)], mat('shade', '#ffe9b8', .8, emit=3.4, ecol='#ffc878'), (x, -.14, z + .07), id=105); point(x, -.17, z + .28, 3.4, '#ffb45e', .05); point(x, -.17, z + .02, 3.4, '#ffb45e', .05)
-    for x in ((-5.62, -3.5, 3.52) if not SH else (-5.62,)): sconce(x, 1.98)
+    for x in ((-5.62, -3.5, 3.52) if not SH else (-5.52, -3.92)): sconce(x, 1.98 if not SH else 1.8)
     def clock(x, z, a, b, r=.15):
         cyl(x, -.03, z - .03, z + .03, r, brass, rot=(math.pi / 2, 0, 0), id=106, seg=28); cyl(x, -.064, z - .004, z + .004, r * .84, cream, rot=(math.pi / 2, 0, 0), id=107, seg=28)
         for ang, l in ((a, .5), (b, .74)): rod((x, -.075, z), (x + math.sin(ang) * r * l, -.075, z + math.cos(ang) * r * l), .009, black, id=108)
-    for i, (a, b) in enumerate(((.9, 0), (-1.2, .6), (2.6, 3.6))): clock(-5.02 + i * .46, 1.52 if not SH else 1.36, a, b)
+    for i, (a, b) in enumerate(((.9, 0), (-1.2, .6), (2.6, 3.6)) if not SH else ()): clock(-5.02 + i * .46, 1.52, a, b)
     # Bibliothèque sur le mur de gauche, bustes et livres
     bx = -RW + .1; by0, by1 = -4.7, -1.15
     box(bx, by0, .0, bx + .42, by1, .75, WD['y'], .02, id=110)
@@ -189,7 +189,7 @@ def build(o, W, H):
     tx0, tx1 = 3.86, 5.5; ty = -.62
     box(tx0, ty, 0, tx1, -.02, .92, WD['x'], .02, id=140); box(tx0, ty, 2.36, tx1, -.02, 2.5, WD['x'], .03, id=141)
     for x in (tx0, tx1 - .07): box(x, ty, .9, x + .07, -.02, 2.38, WD['z'], .012, id=142)
-    box(tx0, -.06, .9, tx1, -.02, 2.4, mat('cabback', '#7a2a2c' if not SH else '#4a2a1c', .9), 0, id=143)
+    box(tx0, -.06, .9, tx1, -.02, 2.4, mat('cabback', '#7a2a2c' if not SH else '#4a3070', .9), 0, id=143)
     for a in (0, 1): box(tx0 + .08 + a * .76, ty - .02, .1, tx0 + .78 + a * .76 + .02, ty + .02, .84, WDd['z'], .025, id=145); ball(tx0 + .74 + a * .16, ty - .03, .5, .02, brass, id=146, seg=8)
     for z in (1.38, 1.84): box(tx0 + .06, ty + .06, z, tx1 - .06, -.06, z + .02, mat('shelf', '#bcd6d8', .1, spec=.8), 0, id=147)
     for z in (1.34, 1.8, 2.33): area((tx0 + tx1) / 2, ty + .16, z, tx1 - tx0 - .3, .04, 3.2, '#ffd59a'); box(tx0 + .1, ty + .05, z + .01, tx1 - .1, ty + .08, z + .03, mat('strip', '#fff0c8', .5, emit=3, ecol='#ffd59a'), 0, id=148)
@@ -225,10 +225,12 @@ def build(o, W, H):
     frame_r(-3.4, -1.95, 1.35, 2.2, mat('paint1', '#ffffff', .5, img=image('pt', painting())))
     rod((RW - .08, -2.68, 2.36), (RW - .3, -2.68, 2.44), .01, brass, id=172); box(RW - .36, -2.95, 2.4, RW - .28, -2.4, 2.45, brass, .01, id=173); area(RW - .34, -2.68, 2.38, .1, .5, 6, '#ffcf8a', (0, math.radians(35), 0))
     # Longue-vue sur trépied
-    ax, ay = 2.55, -1.15
-    for a in (0, 2.1, 4.2): rod((ax, ay, 1.02), (ax + .3 * math.cos(a + .4), ay + .3 * math.sin(a + .4), 0), .018, WD['z'], id=180)
-    ball(ax, ay, 1.05, .05, brass, id=181); P0, P1 = Vector((ax + .28, ay - .3, .98)), Vector((ax - .3, ay + .42, 1.3)); dd = P1 - P0
-    rod(P0, P0 + dd * .35, .035, brass, id=182); rod(P0 + dd * .33, P0 + dd * .68, .046, mat('scope', '#5a2a1a', .4, coat=.4), id=183); rod(P0 + dd * .66, P1, .058, brass, id=184)
+    if SH: panther(2.5, -1.2, .5, 1.3)
+    else:
+        ax, ay = 2.55, -1.15
+        for a in (0, 2.1, 4.2): rod((ax, ay, 1.02), (ax + .3 * math.cos(a + .4), ay + .3 * math.sin(a + .4), 0), .018, WD['z'], id=180)
+        ball(ax, ay, 1.05, .05, brass, id=181); P0, P1 = Vector((ax + .28, ay - .3, .98)), Vector((ax - .3, ay + .42, 1.3)); dd = P1 - P0
+        rod(P0, P0 + dd * .35, .035, brass, id=182); rod(P0 + dd * .33, P0 + dd * .68, .046, mat('scope', '#5a2a1a', .4, coat=.4), id=183); rod(P0 + dd * .66, P1, .058, brass, id=184)
     # Fauteuil club au premier plan, vu de trois quarts dos
     def club(x, y, a):
         M = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z'); L = []
@@ -241,7 +243,7 @@ def build(o, W, H):
         rod((x, y, z + .3), (x, y, RH - .18), .008, brassd, id=195); lathe([(.05, .0), (.12, .02), (.12, .04)], brass, (x, y, z), id=196); lathe([(.1, .04), (.1, .2)], mat('lglass', '#ffe9b8', .4, emit=5, ecol='#ffc070'), (x, y, z), id=197); lathe([(.13, .2), (.12, .22), (.04, .3), (.02, .32)], brass, (x, y, z), id=196)
         for a in range(6): q = a * math.pi / 3; rod((x + .108 * math.cos(q), y + .108 * math.sin(q), z + .04), (x + .108 * math.cos(q), y + .108 * math.sin(q), z + .2), .006, brass, id=198)
         point(x, y, z - .08, 26, '#ffb868', .12)
-    if SH: chandelier(0, -2.0, RH, 2.42, .85, 90); curtain(-WX - .34, .95, -.14, .1, WZ1 + .06, 1); curtain(WX + .34, .95, -.14, .1, WZ1 + .06, -1); valance(-WX - .4, WX + .4, -.22, WZ1 + .24, .24); bust(-2.5, -.75, 0, 1.15, .92); point(4.2, -3.0, 2.8, 30, '#ffc070', .15); point(-4.2, -3.0, 2.8, 30, '#ffc070', .15)
+    if SH: chandelier(0, -2.0, RH, 2.42, .85, 90); vio = mat('viovel', '#5a2f96', .8, sheen=.8, spec=.2); curtain(-WX - .34, .95, -.14, .1, WZ1 + .15, 1, m=vio); curtain(WX + .34, .95, -.14, .1, WZ1 + .15, -1, m=vio); curtainrod(-WX - .42, WX + .42, -.21, WZ1 + .19, .95); bust(-2.5, -.75, 0, 1.15, .92); point(4.2, -3.0, 2.8, 32, '#ffd2a0', .15); point(-4.2, -3.0, 2.8, 32, '#ffd2a0', .15)
     else: lantern(-2.75, -2.3, 2.34); lantern(2.75, -2.3, 2.34)
     # ---------- Lumières ----------
     area(0, .9, 1.9, 7.4, 2.6, 260, '#ffffff', (math.radians(-90), 0, 0), 'sky') # le jour par la baie

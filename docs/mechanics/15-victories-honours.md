@@ -19,7 +19,10 @@ the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 | 5 | 300 M$ | La tour de verre |
 
 Sticky (`company.level` never goes down). Gates: takeovers and claims (they open at level 3 since v0.055, level 5 before, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
-(+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
+(+0.04 per level). A blacklisted company's office turns ostentatious (rooms `Nb`). At levels 2
+and 3 it is a different room, not the honest one recoloured (owner's pick 2026-12-24: « do things a bit different for level 2 and 3?
+maybe less red »): level 2 in bottle green (blinds, billiard lamp, swordfish, bottles in the bookcase, smuggled crates), level 3 in violet and
+ebony (velvet curtains, black panther, the hat man's portrait between two sconces); the desk and the honours stay in the same place.
 A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
 down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
 lights the new level, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
