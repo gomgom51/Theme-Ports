@@ -280,7 +280,15 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   half of the one before, customs leave ✮3, a contact falls only with ✮4 everywhere and once per country, infamy stops at
   100 in the vote, attempts stay until used and twice the size is enough. In the trial of all five, the shadow fleet
   finished twice (about 9 and 10.5 years, both after respect), and the sole master bought 6 rivals instead of 2 but never
-  won: it needs a second round. The trial is a patched copy of v0.103; the rules as built were not replayed.
+  won. The trial is a patched copy of v0.103; the rules as built were not replayed.
+  **Read the zero of sole master with care:** the same day, two blind playtesters won it on 15 July and 7 August 2028, nineteen
+  months in, against two computer leaders (v0.103, Normal; records in `/mnt/project-files/playtest-full-game-v103/`). On
+  1 July 2028 they weighed 5.0 and 6.9 times their strongest rival, itself worth about what a leader is worth at that date
+  here (20 to 23 M$ against 16 to 18 in the middle case). The gap is goods trade: +113 and +142 M$ in 18 months, more than
+  two fifths of it through embargoed ports (the playtest's count), against about 3 M$ in two full years for a sole master expert in the middle case, and 54 M$
+  for the best of the 236 companies. They also promised buyouts at the first meeting (attempts in July 2028); no computer
+  player had an attempt before July 2029. None of the three takeover changes above would have moved those two wins: size,
+  infamy and unused attempts stopped neither of them.
   What held up: starting trust 50 (gap gone in about two years), special jobs (three to seven a year, a third taken), crew
   XP in new ports, reefs, the four collections (none changed hands), the starting cities (a city's first result said nothing
   about its second). To watch: the compensation for a broken promise was offered 64 times and paid none (about 40 M$ in the

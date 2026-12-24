@@ -524,5 +524,6 @@ above say how the code does it). Keep them up to date with the code like the res
     stood near 940: about 2,000 points of odds against any offer, so it could never be bought and blocked « Seul maître à
     bord » for everybody.
   - **Twice the size is enough** to make an offer (2.5 times before), and the attempts wait ([12](12-finance-bank.md)).
-  Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. It needs a second
-  round of its own.
+  Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. That zero is
+  the computer players', not the path's: two blind playtesters won it in nineteen months the same day
+  (`docs/balance/history.md`), so it should not be made easier before goods trade is measured.
