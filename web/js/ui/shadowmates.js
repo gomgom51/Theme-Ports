@@ -11,14 +11,15 @@ const DRUM = [3.86, 5.6, 7.29, 9.02, 10.73, 12.43, 14.15, 15.9, 17.6, 19.3, 21.0
 export const kick = (T, L = DRUM) => L.reduce((m, h) => (T >= h && T < h + 1.4 ? Math.max(m, Math.exp((h - T) * 4.2)) : m), 0); // l'éclat d'un coup : 1 à l'instant du coup, puis il retombe
 export const struck = (T) => DRUM.filter((h) => T >= h).length; // combien de coups déjà
 export const swing = (T) => { const i = struck(T); return i && i < DRUM.length && DRUM[i] - DRUM[i - 1] < 2 ? Math.abs(Math.cos(Math.PI * (T - DRUM[i - 1]) / (DRUM[i] - DRUM[i - 1]))) : 0; }; // 1 à chaque coup, 0 entre deux : les chopes se cognent en mesure
-export const BANQUE = 15.9, BAR = 19.3; // les deux scènes, chacune sur un coup
+export const BANQUE = 15.9, BAR = 21.01; // les deux scènes, chacune sur un coup : trois coups pour le banquier, deux pour le bar (demande du propriétaire, 2026-12-24)
+const CLINK = 22.72; // au bar, le coup où les billets pleuvent et où la capuche sourit
 const VIOLET = '#b48aff';
 export const tin = (g, x, y, s) => { R(g, x - 3 * s, y - 6 * s, 6 * s, 7 * s, '#8a8698'); R(g, x - 3 * s, y - 6 * s, s, 7 * s, '#d8d4e8'); R(g, x + 2 * s, y - 6 * s, s, 7 * s, '#54506a'); R(g, x - 3 * s, y - 7 * s, 6 * s, 2 * s, '#f8f0e0'); R(g, x + 3 * s, y - 4 * s, s, 4 * s, '#6e6a80'); };
 
 // ---------- Le banquier : trois heures du matin, sous son bureau, sa tirelire dans les bras ----------
 const piggy = (g, x, y, s) => { const P = (a, b, w, h, c) => R(g, x + a * s, y + b * s, w * s, h * s, c), C = '#e88a9c', L = '#f8b4c0', D = '#b85c70'; oval(g, x, y, 7 * s, 5 * s, C, D); oval(g, x - s, y - 1.6 * s, 4.6 * s, 2.4 * s, L); P(-9, -2, 4, 4, L); P(-9, -2, 1, 4, D); P(-8.4, -0.8, 0.8, 1.6, '#6a2c3c'); P(-5, -6.4, 2, 2.6, D); P(-1.6, -5.4, 3.6, 0.8, '#6a2c3c'); P(-5.4, -2.2, 1, 1.2, '#2a1018'); P(-5, 3.6, 2, 2.4, D); P(3, 3.6, 2, 2.4, D); };
 export function shaBanker(g, t, o) {
-  const T = t + BANQUE, k = kick(T), who = kick(T, [17.6]), jolt = Math.round(k * 5), shake = Math.round(Math.sin(t * 46) * 1.4), look = T > 17.5, z = smooth(span(T, 17.9, 19)); // who : l'ombre du feutre derrière la porte vitrée
+  const T = t + BANQUE, k = kick(T), who = kick(T, [17.6]), jolt = Math.round(k * 5), shake = Math.round(Math.sin(t * 46) * 1.4), look = T > 17.5, z = smooth(span(T, 17.9, 19)), hide = smooth(span(T, 19.3, 19.6)); // who : l'ombre du feutre derrière la porte vitrée ; hide : au troisième coup, il se cache derrière sa tirelire
   g.save(); g.translate(300, 168); g.scale(1 + z * 0.9, 1 + z * 0.9); g.translate(-300 + z * 20, -168 - z * 76);
   g.drawImage(keep('sha-bank', () => sheet(GW, GH, (q) => {
     q.drawImage(grad(['#1e1826', '#2c2230', '#241a26'], GW, 252), 0, 0); for (let x = 0; x < GW; x += 75) { R(q, x + 8, 16, 59, 214, '#30242e'); R(q, x + 8, 16, 59, 1, '#4c3a48'); R(q, x + 8, 16, 1, 214, '#4c3a48'); R(q, x + 66, 16, 1, 214, '#181018'); } R(q, 0, 238, GW, 14, '#1a1218'); R(q, 0, 238, GW, 1, '#4c3a48');
@@ -35,7 +36,7 @@ export function shaBanker(g, t, o) {
   R(g, 192, 186, 172, 110, '#0c070c'); g.save(); g.beginPath(); g.rect(192, 196, 172, 100); g.clip(); { const s = 6.4, x = 276 + shake, y = 366 + jolt * 0.6, S = '#e8c4a4'; bankman(g, x, y, s, { skin: S, arms: [null, null] }); const dx = look ? -0.9 : T < 16.5 ? 0.9 : Math.floor(t * 4) % 2 ? 0.9 : -0.9;
     R(g, x - 2 * s, y - 23.1 * s, 5 * s, 4.2 * s, S); for (const e of [-1.7, 1.5]) { oval(g, x + (e + 0.6) * s, y - 21.6 * s, 1.4 * s, 1.45 * s, '#fbfbff', '#fbfbff'); R(g, x + (e + 0.3 + dx * 0.9) * s, y - 22 * s, 0.7 * s, 0.9 * s, '#14161c'); } // des yeux ronds, la pupille en tête d'épingle
         for (const e of [-1, 1]) for (let j = 0; j < 12; j++) R(g, x + 0.5 * s + e * (4 + j) - 1, y - 24.3 * s + j * 0.45, 2, 3, '#7a7a74'); R(g, x - 1.2 * s, y - 19.9 * s, 3.4 * s, 0.7 * s, '#b0b0aa'); { const b = Math.floor(t * 18) % 2; R(g, x - 1.1 * s, y - 19.2 * s, 3.2 * s, 1.4 * s, '#4a1418'); R(g, x - 1.1 * s, y - 19.2 * s, 3.2 * s, 0.4 * s, '#ffffff'); R(g, x - 1.1 * s, y - 18.2 * s - b * 2, 3.2 * s, 0.4 * s, '#ffffff'); R(g, x - 2 * s, y - 17.6 * s, 5 * s, 0.8 * s, S); } // les sourcils en accent circonflexe, les dents qui claquent
-    for (const e of [-1, 1]) { R(g, x + e * 44 - 17, 268, 34, 40, '#18202c'); R(g, x + e * 44 - 17, 268, 34, 3, '#2c3c52'); } const px = x + 2, py = 276; piggy(g, px, py, 3.5); for (const e of [-1, 1]) { beam(g, x + e * 30, 266, px + e * 24, py + 8, 15, '#2c3c52'); R(g, px + e * 18 - 7, py + 2, 14, 11, S); } }
+    for (const e of [-1, 1]) { R(g, x + e * 44 - 17, 268, 34, 40, '#18202c'); R(g, x + e * 44 - 17, 268, 34, 3, '#2c3c52'); } const px = x + 2, py = 276 - hide * 21; piggy(g, px, py, 3.5); for (const e of [-1, 1]) { beam(g, x + e * 30, 266, px + e * 24, py + 8, 15, '#2c3c52'); R(g, px + e * 18 - 7, py + 2, 14, 11, S); } }
   for (let i = 0; i < 4; i++) { const u = (t * 1.1 + i / 4) % 1, e = i % 2 ? 1 : -1; R(g, 279 + e * (22 + u * 16), 224 - Math.sin(u * 2.6) * 10 + u * 34, 3, 5, '#c8ecf8'); } g.restore(); // il sue à grosses gouttes
   shine(g, 278, 240, 90, 60, '#a070ff', 0.18 + k * 0.5);
   // le bureau, qui saute à chaque coup : la lampe verte, le téléphone décroché, les papiers
@@ -48,7 +49,7 @@ export function shaBanker(g, t, o) {
 
 // ---------- Le bar : le feutre et la capuche. L'un hurle de rire, l'autre sourit pour la première fois ----------
 export function shaBar(g, t, o) {
-  const T = t + BAR, k = kick(T), c = swing(T), rain = smooth(span(T, 21, 21.3)), smile = smooth(span(T, 21.4, 21.9)), pump = Math.abs(Math.sin(t * 9)) * 4;
+  const T = t + BAR, k = kick(T), c = swing(T), rain = smooth(span(T, CLINK - 0.1, CLINK + 0.2)), smile = smooth(span(T, CLINK - 0.2, CLINK + 0.2)), pump = Math.abs(Math.sin(t * 9)) * 4;
   g.drawImage(keep('sha-bar', () => sheet(GW, GH, (q) => {
     q.drawImage(grad(['#1a1024', '#2a1a32', '#1e1226'], GW, GH), 0, 0); for (let x = 0; x < GW; x += 50) { R(q, x, 0, 2, 262, '#120a18'); R(q, x + 2, 0, 1, 262, '#3e2a4a'); }
     for (const y of [70, 118]) { R(q, 206, y, 188, 5, '#4a3040'); R(q, 206, y, 188, 1, '#7a5468'); for (let i = 0; i < 18; i++) { const C = ['#6a3a5c', '#4c5a7c', '#8a6a3c', '#5c3c6c', '#3a5464'][(i * 3 + y) % 5], h = 20 + hash(i, y) % 13; R(q, 212 + i * 10, y - h, 7, h, C); R(q, 214 + i * 10, y - h - 6, 3, 6, C); R(q, 213 + i * 10, y - h + 3, 1, h - 6, '#e0ccff'); } }
@@ -67,7 +68,7 @@ export function shaBar(g, t, o) {
   arm(g, bx + 4.4 * s, by - 14.4 * s, mx - gap, my + 18, 3 * s, BOSS_COAT, BOSS); arm(g, hx - 4 * 6.6, hy - 14 * 6.6, mx + gap, my + 18, 3 * 6.6, HOOD[0], SKINS[4]); tin(g, mx - gap, my + 14, 4.4); tin(g, mx + gap, my + 14, 4.4);
   if (k > 0.22) for (let i = 0; i < 46; i++) { const q = 1 - k, a = -Math.PI * (0.08 + (hash(i, 5) % 84) / 100), r = q * (30 + hash(i, 6) % 80); R(g, mx + Math.cos(a) * r, my - 14 + Math.sin(a) * r + q * q * 80, 3, 3, i % 3 ? '#f4ecff' : '#c8a8f0'); }
   // les billets de la banque pleuvent
-  if (rain > 0) for (let i = 0; i < 40; i++) { const u = t - (21 - BAR) - (hash(i, 8) % 100) / 100 * 1.6; if (u < 0) continue; const y = -14 + u * (70 + hash(i, 9) % 60), x = hash(i, 10) % GW + Math.sin(u * 4 + i) * 12, f = Math.abs(Math.cos(u * 5 + i)); if (y > 252) continue; R(g, x, y, 13, 2 + f * 5, i % 2 ? '#8cc88c' : '#6cb070'); R(g, x + 5, y + 0.5, 3, 1 + f * 4, '#f0ece0'); }
+  if (rain > 0) for (let i = 0; i < 40; i++) { const u = T - CLINK - (hash(i, 8) % 100) / 100 * 1.1; if (u < 0) continue; const y = -14 + u * (110 + hash(i, 9) % 70), x = hash(i, 10) % GW + Math.sin(u * 4 + i) * 12, f = Math.abs(Math.cos(u * 5 + i)); if (y > 252) continue; R(g, x, y, 13, 2 + f * 5, i % 2 ? '#8cc88c' : '#6cb070'); R(g, x + 5, y + 0.5, 3, 1 + f * 4, '#f0ece0'); }
   // la table : le sac de la banque, les liasses, une bougie
   g.drawImage(keep('sha-bartop', () => sheet(GW, 84, (q) => { q.drawImage(grad(['#5c3828', '#442818', '#2a180e'], GW, 84), 0, 0); R(q, 0, 0, GW, 3, '#a87050'); for (let i = 0; i < 46; i++) R(q, hash(i, 1) % GW, 6 + hash(i, 2) % 74, 24 + i, 1, i % 2 ? '#6e4430' : '#341c10'); })), 0, 252); shine(g, 300, 268, 280, 60, '#a070f0', 0.25 + 0.55 * k);
   for (const [x, y, n] of [[96, 292, 6], [132, 304, 9], [170, 294, 5], [470, 300, 8], [506, 290, 5]]) notes(g, x, y, 2, n);
