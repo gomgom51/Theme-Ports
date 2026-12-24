@@ -43,8 +43,8 @@ function neonOf(color) {
 /**
  * Un navire vers le cap theta (0 : haut de l'écran, sens horaire), sous une caméra à pitch radians au-dessus de l'horizon.
  * len : longueur en points ; ss : échantillons par côté de point ; ink : contour encré (gros pixels) ; u : points par point
- * de base (vue du monde) ; skin : 'snow', enneigé, ou 'ghost', un vaisseau fantôme sans ombre (ui/mapeggs.js). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du
- * navire comprise ; plus les repères (center, funnel, mast : son plus haut point, beam), en points du dessin.
+ * de base (vue du monde) ; skin : 'snow', enneigé, ou 'ghost', un vaisseau fantôme sans ombre (ui/mapeggs.js). Renvoie
+ * { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du navire comprise ; plus les repères (center, funnel, mast : son plus haut point, beam), en points du dessin.
  */
 export function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u, skin }) {
   const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[(own ? 'own' : 'rival') + (isBlue(color) ? 'Blue' : '')];

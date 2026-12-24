@@ -70,35 +70,38 @@ function keep(key, out) {
   }
 }
 
-// Le travailleur, une commande à la fois ; les navires passent avant les sillages, et une commande qui n'est plus à l'écran
-// est oubliée. Sans travailleur (navigateur ancien, erreur), la page peint elle-même, une commande par image.
-let worker = null, busy = null;
+// Deux travailleurs, une commande à la fois chacun : l'un pour les navires, qui passent avant les sillages, l'autre pour les
+// effets des œufs de Pâques (rang EGG), plus longs à peindre : ils ne font jamais attendre un navire. Une commande qui n'est
+// plus à l'écran est oubliée. Sans travailleur (navigateur ancien, erreur), la page peint elle-même, une commande par image.
+const EGG = 3;
+const desks = [{ worker: null, busy: null }, { worker: null, busy: null }], deskOf = (rank) => desks[+(rank >= EGG)];
 const failed = new Set();
-function hire() {
-  if (worker !== null) return worker;
+function hire(desk) {
+  if (desk.worker !== null) return desk.worker;
+  const fire = () => { if (desk.worker) desk.worker.terminate(); desk.worker = false; desk.busy = null; };
   try {
-    worker = new Worker(new URL('./mapship-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
-      busy = null;
+    desk.worker = new Worker(new URL('./mapship-worker.js', import.meta.url), { type: 'module' });
+    desk.worker.onmessage = ({ data }) => {
+      desk.busy = null;
       if (data.out) { asked.delete(data.id); keep(data.id, data.out); } else fire();
-      next();
+      next(desk);
     };
-    worker.onerror = fire;
-  } catch { worker = false; }
-  return worker;
+    desk.worker.onerror = fire;
+  } catch { desk.worker = false; }
+  return desk.worker;
 }
-function fire() { if (worker) worker.terminate(); worker = false; busy = null; }
-function next() {
-  if (busy || !asked.size) return;
+function next(desk) {
+  if (desk.busy || !asked.size) return;
   const now = performance.now();
   let first = null;
   for (const [id, j] of asked) {
+    if (deskOf(j.rank) !== desk) continue;
     if (now - j.at > 1000) { asked.delete(id); continue; }
     if (!first || j.rank < first[1].rank) first = [id, j];
   }
   if (!first) return;
   const [id, { job }] = first;
-  if (hire()) { busy = id; worker.postMessage({ id, job }); return; }
+  if (hire(desk)) { desk.busy = id; desk.worker.postMessage({ id, job }); return; }
   asked.delete(id);
   try { keep(id, paintJob(job)); } catch (e) { failed.add(id); console.error(e); } // il garde sa coque simple, la carte continue
 }
@@ -109,7 +112,7 @@ function want(key, rank, job) {
   if (failed.has(key)) return null;
   const j = asked.get(key);
   if (j) j.at = now; else asked.set(key, { job: job(), rank, at: now });
-  next();
+  next(deskOf(rank));
   return null;
 }
 
@@ -143,7 +146,7 @@ function wantOr(name, key, rank, job) {
 /** Le manteau d'un œuf de Pâques (ui/eggpaint.js) autour du navire : part 0, derrière lui ; part 1, devant lui. */
 export function drawCoat(g, dpr, x, y, spr, egg, part, { pace = 'service', t = 0, seed = 0, alpha = 1, tint = null } = {}) {
   const half = Math.max(1, Math.ceil(spr.len / EGG_FINE));
-  const e = want(`coat|${egg}|${tint}|${pace === 'full'}|${spr.id}${spr.len.toFixed(1)}`, 2, () => ({ kind: 'coat', egg, tint, pace, ship: spr.job(half) }));
+  const e = want(`coat|${egg}|${tint}|${pace === 'full'}|${spr.id}${spr.len.toFixed(1)}`, EGG, () => ({ kind: 'coat', egg, tint, pace, ship: spr.job(half) }));
   if (!e || alpha <= 0) return;
   const p = e.parts[part], z = spr.k * half;
   g.save();
@@ -155,7 +158,7 @@ export function drawCoat(g, dpr, x, y, spr, egg, part, { pace = 'service', t = 0
 /** Un nuage de fumée (les doubles d'un capitaine) à l'instant a (0 à 1), son milieu à (X, Y), en pixels de l'écran ; a < 0 : le préparer. */
 export function drawPuff(g, X, Y, spr, a, night) {
   const half = Math.max(1, Math.ceil(spr.len / EGG_FINE)), len = Math.round(spr.len / half), z = spr.k * half;
-  const e = want(`puff|${len}|${+night}`, 2, () => ({ kind: 'puff', len, u: Math.max(0.6, spr.u / half), night }));
+  const e = want(`puff|${len}|${+night}`, EGG, () => ({ kind: 'puff', len, u: Math.max(0.6, spr.u / half), night }));
   if (!e || a < 0) return;
   const [p] = e.parts;
   g.drawImage(p.c, 0, shot(p, Math.min(0.999, a) * p.frames), p.w, p.h, Math.round(X - (p.w * z) / 2), Math.round(Y - (p.h * z) / 2), p.w * z, p.h * z);
@@ -167,12 +170,13 @@ const shot = (p, t) => (Math.floor(t) % p.frames) * p.h;
 /**
  * Le sillage d'un navire en marche, sous tous les navires. run : longueur d'eau libre derrière son milieu (pixels CSS), pour
  * qu'il ne passe jamais sur une côte. egg, color : la traîne d'un œuf de Pâques à sa place (ui/eggpaint.js) ; bend : son écart
- * de l'axe, en longueurs de navire, à tant de longueurs derrière son milieu (il zigzague). Un seul dessin par modèle, allure et zoom, tourné ici sans lissage : des points nets.
+ * de l'axe, en longueurs de navire, à tant de longueurs derrière son milieu (il zigzague). Un seul dessin par modèle, allure
+ * et zoom, tourné ici sans lissage : des points nets.
  */
 export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run = Infinity, egg = null, color = null, bend = null }) {
   if (!spr.art) return;
   const half = Math.max(1, Math.ceil(spr.len / (egg ? EGG_FINE : 330))), len = Math.round(spr.len / half), hb = Math.max(2, Math.round(spr.art.beam * spr.scale) / half), k = spr.k * half, u = Math.max(0.6, spr.u / half);
-  const w = egg ? wantOr(`trail|${egg}|${color}|${seed}`, `trail|${egg}|${color}|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, 2, () => ({ kind: 'trail', egg, color, len, hb, pace, night: spr.night, u }))
+  const w = egg ? wantOr(`trail|${egg}|${color}|${seed}`, `trail|${egg}|${color}|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, EGG, () => ({ kind: 'trail', egg, color, len, hb, pace, night: spr.night, u }))
     : want(`wake|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, 2, () => ({ kind: 'wake', len, hb, pace, night: spr.night, u, loops: len > 150 ? 2 : 3 }));
   if (!w) return;
   const [p] = w.parts, wide = Math.min(p.w, Math.round((run * dpr) / k - w.a0));

@@ -34,7 +34,7 @@ const TRAIL = {
 };
 const FOAM = new Set(['glint', 'speed']); // ceux qui se posent sur le sillage habituel
 const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt', gleam: 'gleam' };
-const AURA_WATER = { gold: '#ffd040', blue: '#4f8cff', white: '#cfe0ff' };
+const AURA_WATER = { gold: '#ffd040', blue: '#4f8cff', white: '#ffffff' };
 // Il plonge de temps en temps : toutes les `every` s de jeu animé, pour `len` s ; la mer le recouvre en `fade` s.
 const DIVE = { bubbles: { every: 34, len: 8 }, silent: { every: 26, len: 13 }, fade: 1.2, early: 4 };
 const GHOST = [0.34, 0.6]; // le Hollandais volant : son opacité, qui respire entre les deux

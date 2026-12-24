@@ -20,13 +20,19 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             jamais « Elsass » ni « Kelsa ») ; un nom exact d'un autre œuf passe avant (eggFor)
 //   toast   : un petit mot affiché au baptême (texte français, entrée anglaise dans i18n/en.js)
 //   news    : (navire ou compagnie, compagnie) → une brève du journal au baptême (Le Perroquet bourré)
-//   map     : touche(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste : 'bubbles', 'stelmo', 'halo', 'sway',
-//             'whale', 'glint', 'flag' (pavillon pirate), 'cola' (bulles brunes à pleine vitesse), 'reactor' (lueur de
-//             réacteur à la poupe, couleur `glow`), 'snow' (flocons quand il navigue), 'aura' (halo doré à pleine vitesse),
-//             'clone' (de temps en temps, un double du navire surgit dans la fumée, navigue 4 s à côté, puis disparaît),
-//             'speed' (traits de vitesse à pleine vitesse), 'fishing' (une ligne à la poupe, un petit poisson qui saute),
-//             'dragon' (un voyage sur `breathEvery`, des flammes jaillissent de l'étrave 3 s ; sa voix `breathFile`, un
-//             fichier pour les deux langues, part avec elles)
+//   map     : effet(s) sur la carte, en mer (ui/mapeggs.js), un nom ou une liste.
+//             Le sillage devient autre chose : 'reactor' (réacteurs, couleur `glow`), 'snow' (banquise, cristaux de neige,
+//             navire enneigé), 'halo' (vaisseau fantôme : coque transparente, brume verte), 'aura' (voile de lumière à pleine
+//             vitesse, couleur `aura` : 'gold' sans rien dire, 'blue', 'white'), 'bubbles' (bulles, fanal devant l'étrave, il
+//             plonge de temps en temps), 'cola' (à bulles), 'tide' (eau turquoise et fleurs), 'ribbon' (deux rubans),
+//             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge). Par-dessus le sillage : 'glint' (poudre d'or et
+//             reflets, une affaire en or à bord), 'speed' (coups de pinceau à pleine vitesse), 'sway' (il titube).
+//             Autour du navire : 'stelmo' (feux aux mâts la nuit), 'flag' (pavillon pirate), 'whale' (baleine blanche),
+//             'clone' (jusqu'à quatre doubles pendant 4 s), 'fishing' (il pêche à la poupe), 'gleam' (il brille de
+//             propreté), 'rings' (ronds de fumée, lumière à l'étrave), 'notes' (notes de musique), 'doves', 'parrot'
+//             (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil), 'iceberg' (il le suit, plus près chaque
+//             année), 'dragon' (un voyage sur `breathEvery`, des flammes jaillissent de l'étrave 3 s ; sa voix
+//             `breathFile`, un fichier pour les deux langues, part avec elles)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur

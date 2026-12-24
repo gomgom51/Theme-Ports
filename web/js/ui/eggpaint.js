@@ -136,7 +136,8 @@ function bolts(data, f, w, h, D, u) {
 
 // Une couleur de lueur, plus vive : une lueur pâle se perd sur la mer du jour. [bord, milieu]
 function ionTones(color) {
-  const c = rgb(color), M = Math.max(...c), m = Math.min(...c), k = M - m || 1;
+  const c = rgb(color), M = Math.max(...c), m = Math.min(...c), k = M - m;
+  if (!k) return [[206, 222, 242], [242, 248, 255]]; // blanc : il reste blanc
   const deep = c.map((v) => 235 * ((v - m) / k) ** 0.9 + 18 * (1 - (v - m) / k)), mid = c.map((v, j) => lerp(deep[j], 255, 0.45));
   return [deep, mid];
 }
@@ -370,19 +371,23 @@ export function paintPuff({ len, u, night }) {
   const balls = [...Array(13)].map((_, i) => { const a = i * 2.4, r = Math.sqrt((i + 0.4) / 13); return [Math.cos(a) * r * len * 0.44, Math.sin(a) * r * len * 0.22, R * (0.66 + 0.36 * h2(i, 3)), h2(i, 8) * 0.12]; });
   const TONE = night ? [[236, 242, 250], [206, 217, 232], [126, 142, 168], [174, 188, 208]] : [[255, 255, 253], [228, 235, 242], [150, 164, 182], [202, 212, 224]];
   for (let f = 0; f < N; f++) {
-    const t = f / (N - 1), rise = t * t * 7 * u;
+    const t = f / (N - 1), rise = t * t * 7 * u, out = [];
+    for (const [bx, by, br, late] of balls) { // des boules rondes, qui gonflent l'une après l'autre
+      const k = clamp((t - late) / 0.3), grow = 1 - (1 - k) ** 3;
+      if (k) out.push([w / 2 + bx * (0.35 + 0.65 * grow), h / 2 + by * (0.35 + 0.65 * grow) - rise, br * (0.25 + 0.75 * grow) * (1 + 0.15 * t), by * 0.9]);
+    }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       let best = 0, top = 0, lit = 0;
-      for (const [bx, by, br, late] of balls) { // des boules rondes, la plus proche du joueur devant
-        const k = clamp((t - late) / 0.3), grow = 1 - (1 - k) ** 3, r = br * (0.25 + 0.75 * grow) * (1 + 0.15 * t), dx = x - w / 2 - bx * (0.35 + 0.65 * grow), dy = y - h / 2 - by * (0.35 + 0.65 * grow) + rise, d = r - Math.hypot(dx, dy);
-        if (!k || d <= 0) continue;
-        const z = Math.sqrt(r * r - dx * dx - dy * dy), front = z + by * 0.9;
-        best = Math.max(best, d);
+      for (const [bx, by, r, fore] of out) { // la plus proche du joueur devant
+        const dx = x - bx, dy = y - by, q = dx * dx + dy * dy;
+        if (q >= r * r) continue;
+        const z = Math.sqrt(r * r - q), front = z + fore;
+        best = Math.max(best, r - Math.sqrt(q));
         if (!top || front > top) { top = front; lit = (-0.5 * dx - 0.62 * dy + 0.6 * z) / r; }
       }
       if (!best) continue;
-      const tear = noise(x / (7 * u) + 5, y / (6 * u) + 30) * 0.7 + noise(x / (3.4 * u) + 9, y / (3 * u) + 60) * 0.3; // il se déchire en lambeaux, de ses creux vers ses bords
-      if (t > 0.42 && tear < ((t - 0.42) / 0.58) * 0.95) continue;
+      // Il se déchire en lambeaux, de ses creux vers ses bords.
+      if (t > 0.42 && noise(x / (7 * u) + 5, y / (6 * u) + 30) * 0.7 + noise(x / (3.4 * u) + 9, y / (3 * u) + 60) * 0.3 < ((t - 0.42) / 0.58) * 0.95) continue;
       put(data, ((f * h + y) * w + x) * 4, best < 1.1 ? TONE[2] : lit > 0.36 ? TONE[0] : lit > 0.02 ? TONE[1] : TONE[3], best < 1.1 ? 0.9 : 1);
     }
   }
