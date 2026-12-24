@@ -1,5 +1,5 @@
 // Œufs de Pâques sur la carte (data/eggs.js, champ `map`) : une touche autour d'un navire du joueur en mer, posée sur
-// la même grille de pixels que lui (k : pixels d'écran par pixel du dessin, rendu par drawMapShip / drawHeadingShip),
+// la même grille de pixels que lui (k : pixels d'écran par pixel du dessin, rendu par drawHeadingShip),
 // donc juste dans les trois vues et les deux styles. Rien qui compte, rien qui ressemble à un signal du jeu (avis de
 // Design coordination, 2026-12-05) : pas d'anneau qui pulse, pas de coque pâlie. Animations coupées (☰) : rien ne
 // bouge, il ne reste que les touches fixes (feux de Saint-Elme, étincelle d'or).

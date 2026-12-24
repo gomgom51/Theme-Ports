@@ -28,9 +28,10 @@ export const mapLength = (key) => { const { L } = artOf(key); return 3.1 * L ** 
 
 /**
  * Le volume d'un navire : { T : triangles { a, b, c, col, n }, L, B, H : hauteur du pont, funnel : bouche de la cheminée,
- * foot : contour à la flottaison }. Repère en mètres, centré : x de la poupe à l'étrave, y en travers, z en hauteur (0 : l'eau).
+ * foot : contour à la flottaison }. profile : pour la vue de profil, des ailerons de passerelle plus courts, qui laissent
+ * voir ses vitres. Repère en mètres, centré : x de la poupe à l'étrave, y en travers, z en hauteur (0 : l'eau).
  */
-export function shipMesh(key, color, laden = true) {
+export function shipMesh(key, color, laden = true, profile = false) {
   const A = artOf(key), { L, B } = A, V = A.livery, T = [], model = key.split(/[~@#]/)[0], r = rng(key.split('#')[0]), next = key.includes('@');
   const PM = V.map || null; // peinture d'un chantier (data/paints.js) : ses tons vus d'en haut
   // Un peu plus large et plus haut que nature, pour se lire à cinquante points de long.
@@ -109,7 +110,10 @@ export function shipMesh(key, color, laden = true) {
       box(x0 + back, b, -w, w, zz + dh * 0.8, zz + dh, house0, ROOF);
       zz += dh;
     }
-    if (bridge) { // ailerons de passerelle, d'un bord à l'autre
+    if (bridge && profile) { // de profil : une rangée de vitres tout le long, l'aileron seulement à l'avant
+      box(x0 + (classic ? (b - x0) * 0.3 : 0) + 0.4, b + 0.4, -w - 0.4, w + 0.4, zz - dh * 0.95, zz - dh * 0.3, GLASS);
+      box(b - (b - x0) * 0.2, b + 1.4, -side, side, zz - dh * 0.4, zz + 0.4, house0, ROOF);
+    } else if (bridge) { // ailerons de passerelle, d'un bord à l'autre
       box(b - (b - x0) * 0.42, b + 1, -side, side, zz - dh * 0.95, zz - dh * 0.55, GLASS);
       box(b - (b - x0) * 0.46, b + 1.4, -side - 0.6, side + 0.6, zz - dh * 0.55, zz + 0.6, house0, ROOF);
     }

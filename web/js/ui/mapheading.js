@@ -1,5 +1,5 @@
-// Navires de la carte tournés vers leur cap (choix du propriétaire, 2026-12-04 : « les deux, au choix du joueur ») :
-// ☰ → Affichage → Navires sur la carte : de profil (mapships.js), trois quarts ou du dessus.
+// Navires de la carte (choix du propriétaire, 2026-12-04 : « les deux, au choix du joueur ») : ☰ → Affichage → Navires sur la
+// carte : de profil (vers l'est ou l'ouest seulement), trois quarts ou du dessus (tournés vers leur cap).
 // Chaque navire est un vrai volume dans sa propre livrée (ui/shipmesh.js), rendu point par point pour son cap ; sa compagnie
 // se lit à sa cheminée et à la lumière sous sa coque, et son allure à son sillage (choix du propriétaire, 2026-12-23 :
 // des navires plus vrais, moins de couleur du joueur, « lights under it », un sillage qui dit la vitesse). Peinture :
@@ -17,10 +17,11 @@ import { reducedMotion } from './motion.js';
 
 export const MAP_SHIP_VIEWS = [['side', 'De profil'], ['three', 'Trois quarts'], ['top', 'Du dessus']];
 // Angle de la caméra au-dessus de l'horizon (radians) de chaque vue, et nombre de caps dessinés.
-const PITCH = { three: (30 * Math.PI) / 180, top: (52 * Math.PI) / 180 }, HEADINGS = 16, STEP = (Math.PI * 2) / HEADINGS;
+const PITCH = { side: (14 * Math.PI) / 180, three: (30 * Math.PI) / 180, top: (52 * Math.PI) / 180 }, HEADINGS = 16, STEP = (Math.PI * 2) / HEADINGS;
 // Vue par défaut : du dessus (choix du propriétaire, 2026-12-07, à la place du profil choisi le 2026-12-04). Un choix
 // déjà fait dans le menu ☰ reste le sien : seuls les joueurs qui n'ont jamais choisi changent de vue.
 const DEFAULT_VIEW = 'top';
+const SIDE_WAKE = 0.34; // le sillage de profil, un peu moins couché que le navire : sinon il ne resterait qu'un trait
 
 let view = null;
 export function mapShipView() {
@@ -32,16 +33,26 @@ export function setMapShipView(v) {
   write(KEYS.mapShipView, view);
 }
 
-// Direction de l'étrave à l'écran ([x, y], y vers le bas, non normée) pour le cap theta dans la vue v ('three' ou
-// 'top') : le cap dessiné le plus proche, écrasé en hauteur par l'angle de la caméra (touches de ui/mapeggs.js).
+// Direction de l'étrave à l'écran ([x, y], y vers le bas, non normée) pour le cap theta dans la vue v : le cap dessiné le plus
+// proche, écrasé en hauteur par l'angle de la caméra (touches de ui/mapeggs.js). De profil, y vaut exactement 0.
 export function headingDir(theta, v = mapShipView()) {
   const a = nearest(theta);
-  return [Math.sin(a), -Math.cos(a) * Math.sin(PITCH[v] || PITCH.top)];
+  return v === 'side' ? [Math.sign(Math.sin(a)), 0] : [Math.sin(a), -Math.cos(a) * Math.sin(PITCH[v] || PITCH.top)];
 }
 
 // Cap à l'écran (0 = haut, sens horaire) d'un cap vrai à la latitude lat : la carte étire les longitudes (1/cos lat).
 export function screenHeading(heading, lat) {
   return Math.atan2(Math.sin(heading) / Math.max(0.2, Math.cos((lat * Math.PI) / 180)), Math.cos(heading));
+}
+
+// Le cap à dessiner pour ce navire. De profil, il ne regarde que l'est ou l'ouest ; vers le nord ou le sud, il garde le sens
+// d'avant, pour ne pas se retourner sans cesse.
+const facing = new Map();
+export function drawnHeading(id, theta) {
+  if (mapShipView() !== 'side') return theta;
+  const s = Math.sin(theta);
+  if (!facing.has(id) || Math.abs(s) > 0.25) facing.set(id, s < 0 ? -Math.PI / 2 : Math.PI / 2);
+  return facing.get(id);
 }
 
 // Le cap dessiné le plus proche d'un cap à l'écran.
@@ -124,11 +135,11 @@ export function headingSprite({ key, color, laden, own, theta, view: v = mapShip
   const k = fine ? Math.max(1, Math.floor(dpr)) : Math.max(1, Math.round(dpr * chunkPx(size))); // pixels d'écran par point
   const u = ((size / 2) * dpr * zoom) / k, len = mapLength(key) * u; // points par point de base (vue du monde, 2560 × 1440)
   const id = `${key}|${color}|${+laden}|${+own}|${+night}|${v}|${fine ? 1 : 0}|${th.toFixed(2)}|`, full = id + len.toFixed(1);
-  const art = want(full, own ? 0 : 1, () => ({ kind: 'ship', key, color, laden, own, night, theta: th, pitch, len, ss: len > 300 ? 2 : len > 150 ? 3 : 4, ink: !fine, u: Math.max(0.6, u) }));
+  const art = want(full, own ? 0 : 1, () => ({ kind: 'ship', side: v === 'side', key, color, laden, own, night, theta: th, pitch, len, ss: len > 300 ? 2 : len > 150 ? 3 : 4, ink: !fine, u: Math.max(0.6, u) }));
   // Pas encore peint : le même navire à un autre zoom, étiré, le temps que le bon arrive.
   if (art) last.set(id, full);
   const old = art ? null : kept.get(last.get(id));
-  return { art: art || old, scale: art || !old ? 1 : len / old.len, k, len, u, th, pitch, night, unit: Math.max(1, Math.round(dpr * (fine ? 1 : chunkPx(size)) * zoom)), beam: len * 0.09 };
+  return { side: v === 'side', art: art || old, scale: art || !old ? 1 : len / old.len, k, len, u, th, pitch, night, unit: Math.max(1, Math.round(dpr * (fine ? 1 : chunkPx(size)) * zoom)), beam: len * 0.09 };
 }
 
 // Une image d'un dessin animé (les images sont les unes sous les autres).
@@ -141,11 +152,12 @@ const shot = (p, t) => (Math.floor(t) % p.frames) * p.h;
 export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run = Infinity }) {
   if (!spr.art) return;
   const half = Math.max(1, Math.ceil(spr.len / 330)), len = Math.round(spr.len / half), hb = Math.max(2, Math.round(spr.art.beam * spr.scale) / half), k = spr.k * half, u = Math.max(0.6, spr.u / half);
-  const w = want(`wake|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, 2, () => ({ kind: 'wake', len, hb, pace, night: spr.night, u, loops: len > 150 ? 2 : 3 }));
+  const flat = spr.side ? SIDE_WAKE : 1; // de profil, le sillage est déjà peint couché
+  const w = want(`wake|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}|${flat}`, 2, () => ({ kind: 'wake', len, hb, pace, night: spr.night, u, flat, loops: len > 150 ? 2 : 3 }));
   if (!w) return;
   const [p] = w.parts, wide = Math.min(p.w, Math.round((run * dpr) / k - w.a0));
   if (wide < 2) return;
-  const bx = -Math.sin(spr.th), by = Math.cos(spr.th), sp = Math.sin(spr.pitch), T = reducedMotion() ? seed : t;
+  const bx = -Math.sin(spr.th), by = Math.cos(spr.th), sp = spr.side ? 1 : Math.sin(spr.pitch), T = reducedMotion() ? seed : t;
   g.save();
   g.imageSmoothingEnabled = false;
   g.setTransform(k * bx, k * by * sp, -k * by, k * bx * sp, Math.round(x * dpr), Math.round(y * dpr)); // l'axe du sillage, puis son travers, couchés sur l'eau
