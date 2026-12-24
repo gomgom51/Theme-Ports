@@ -44,6 +44,7 @@ import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { guideBottom } from './calm.js';
+import { backOpen, closeBack } from './letter.js';
 
 const D = 24;
 
@@ -560,7 +561,12 @@ let openKey = null, openTimer = 0;
 
 const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
+// « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
+// (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
+let aside = false;
+export function oppsTick(app) { if (aside !== backOpen()) renderOpps(app); }
 export function renderOpps(app) {
+  aside = backOpen();
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
@@ -582,14 +588,14 @@ export function renderOpps(app) {
   const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut
   root.style.top = `${above != null ? Math.round(above + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
-  const collapsed = readFlag(KEYS.oppsCollapsed, false);
+  const collapsed = aside || readFlag(KEYS.oppsCollapsed, false);
   const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
   root.hidden = !list.length;
   if (key === lastKey) return;
   lastKey = key;
   if (!list.length) { root.replaceChildren(); return; }
   const redraw = () => { lastKey = ''; renderOpps(app); };
-  const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
+  const toggle = () => { if (aside) closeBack(); writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),

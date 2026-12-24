@@ -16,9 +16,9 @@ SIDE = 71           # 1 px de marge de chaque côté à 14 px
 ADV = BOX + 2 * SIDE
 BOTTOM = -214       # 3 px sous la ligne de base à 14 px : le dessin est centré sur les minuscules et capitales
 # Les icônes presque noires se perdent sur les panneaux du mode sombre : un fin liseré clair suit leur contour, à l'extérieur
-# (choix du propriétaire, 2026-12-23 ; le contour noir et les couleurs du dessin ne changent pas). C'est un calque sous le
+# (choix du propriétaire, 2026-12-23, la balance de l'embargo et la banque le 24 ; le contour noir et les couleurs du dessin ne changent pas). C'est un calque sous le
 # dessin, à la couleur 0 de la palette : transparente le jour, allumée la nuit (web/css/dark.css, @font-palette-values).
-EDGED = ('musique', 'ancre', 'charbon', 'brut', 'bombe', 'gardes', 'louche', 'generique')
+EDGED = ('musique', 'ancre', 'charbon', 'brut', 'bombe', 'gardes', 'louche', 'generique', 'embargo', 'banque')
 EDGE = 2.2          # largeur du liseré, en unités de la grille de 64
 CLEAR = (195 / 255, 208 / 255, 218 / 255, 0)
 

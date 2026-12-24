@@ -547,6 +547,10 @@ promised an arrival the ship could not make.
 year, how much it sailed laden, what held it back and its serious defects (`shipRecap` in `ui/recap.js`, [18](18-first-game.md)),
 then its sheet, what it earned since bought, what makes it different, lay up or sell, and the list of events, folded.
 
+**Head of the ship sheet** (owner's pick 2026-12-24), the same on the six tabs: the picture across the whole panel with a black edge, then
+condition and fuel side by side under it, « Faire le plein » at the right of the tank (under it in a narrow panel). The ships of the Fleet
+list stay bare, without sea or sky (« I think the ships without the sea and sky is better »).
+
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"); its hover gives the logbook counts and
@@ -555,7 +559,7 @@ about how many new defects the voyage adds. Ships that lost a knot or more to en
 vertical tank: the blue line and arrow are what the current leg needs (at sea: `fuelToFinish`; in port with a planned
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
 mer". Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
-short). Used in the ship sheet header (beside the picture), every fleet row, and the Port call pump, where the tank
+short). Used in the ship sheet header (under the picture), every fleet row, and the Port call pump, where the tank
 replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
 automatic refuel's margin, `fuelForLeg`).
 

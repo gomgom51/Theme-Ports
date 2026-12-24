@@ -12,10 +12,10 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 
 ## Buttons (owner's picks, button review 2026-12-07)
 
-- A button that spends or earns money reads « Verbe · montant » (« Vendre · 6,14 M$ », « Payer la rançon · 2 M$ »). A chip
+- A button that spends or earns money reads « Verbe · montant » (« Vendre · 6,14 M$ », « Payer la rançon · 2 M$ »). A button
   under a heading that already gives the verb (fuel, repairs, loans) keeps its short text and gets a hover text with the verb.
-- An action with consequences (sell, lay up, reactivate) is a `.btn.small`, red with `.danger` for a sale; `.chip` is for
-  quick amounts and picks.
+- An action with consequences (sell, lay up, reactivate) is a `.btn.small`, red with `.danger` for a sale; so is a quick
+  amount that pays, borrows or repays on the click (owner's pick 2026-12-24). `.chip` only sets, picks or filters.
 - One close sign, ✕, with a click area of at least 28 px (`.opp-close`, `.toast-close`, `.ba-del`, `.dialog-close`).
 - One choice among several is a `.seg` bar (☰ menu, new game); several at once are toggle `.chip`s (victory conditions).
 - Every key is written in « Comment jouer » → Commandes and in the hover text of the button it stands for.

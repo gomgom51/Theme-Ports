@@ -238,6 +238,6 @@ export function fuelTipLine(app, ship, a) {
   const head = h('span.pos', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher ici qu'à ${portName(a.to)}.`);
   if (fuelDealOn(ship)) return h('div.card-sub', [head, ' ', h('span', 'Plein complet automatique au départ.')]);
   const want = tankOf(ship) - ship.fuel;
-  return h('div.card-sub', [head, ' ', h('button.chip', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
+  return h('div.card-sub', [head, ' ', h('button.btn.small', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
     [`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, ' ', advisedTag()])]);
 }

@@ -995,13 +995,13 @@ function refuelChip(app, ship, cashFor, full, setQty) {
   const want = tankOf(ship) - ship.fuel;
   if (want < 1) return null;
   const bill = want * eco.fuelPrice(state, ship.port, ship);
-  if (bill > company.cash) return h('button.chip', { disabled: true, title: `Il faut ${money(bill)} pour ce plein.` }, `${icon} Plein + max comptant`);
+  if (bill > company.cash) return h('button.btn.small', { disabled: true, title: `Il faut ${money(bill)} pour ce plein.` }, `${icon} Plein + max comptant`);
   const after = cashFor(company.cash - bill);
   const label = after >= full ? `${icon} Plein + cale pleine · ${tonnes(full)}` : after >= 100 ? `${icon} Plein + max comptant · ${tonnes(after)}` : `${icon} Plein d'abord · ${money(bill)}`;
   const title = after >= 100
     ? (electric ? `Charge la batterie ici pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.`)
     : (electric ? `Charge la batterie ici pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.`);
-  return h('button.chip', { title, onclick: () => {
+  return h('button.btn.small', { title, onclick: () => {
     const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
     if (!r?.ok) return;
     app.audio.play('fuel');
@@ -1451,7 +1451,7 @@ function surveySection(app, ship) {
   if (!open) return out;
   if (ship.busyWhat) { out.push(h('p.muted', 'Impossible pendant une opération en cours.')); return out; }
   const chips = [];
-  if (q) chips.push(h('button.chip', { onclick: () => app.act(() => act.survey(state, ship.id), { sound: 'pay' }) }, refit ? `Refondre · ${money(q.cost)} · ${duration(q.hours)}` : `Faire l'inspection · ${money(q.cost)} · ${duration(q.hours)}`));
+  if (q) chips.push(h('button.btn.small', { onclick: () => app.act(() => act.survey(state, ship.id), { sound: 'pay' }) }, refit ? `Refondre · ${money(q.cost)} · ${duration(q.hours)}` : `Faire l'inspection · ${money(q.cost)} · ${duration(q.hours)}`));
   else out.push(h('p.muted', refit ? 'Une refonte demande un grand chantier.' : `Pas de chantier à ${PORTS[ship.port].name}.`));
   // Pays sous embargo : un certificat de complaisance, en un jour (le risque est dit avant de payer).
   const fq = fakeQuote(state, ship);
@@ -1459,7 +1459,7 @@ function surveySection(app, ship) {
     const odds = pctOf(certOdds()), fine = money(certFine(ship)), virtue = -SURVEY.fake.virtue;
     const risk = refit ? `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie refonte au prix fort, amende de ${fine} et confiance en baisse. Il ne répare rien.`
       : `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie inspection au prix fort, amende de ${fine} et confiance en baisse.`;
-    chips.push(h('button.chip', { title: risk, onclick: async () => {
+    chips.push(h('button.btn.small', { title: risk, onclick: async () => {
       if (await confirmBox('Certificat de complaisance ?', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk)], 'Payer')) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
     } }, `🤫 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
   }
@@ -1486,7 +1486,7 @@ const heldRepairText = (ship) => (ship.repairJobs?.length || ship.repairTo != nu
 function busyTab(app, ship) {
   const { state, ctx } = app;
   const left = Math.max(0, ship.busyUntil - state.t);
-  if (ship.seized) return h('div', [h('p', shipStatusText(state, ctx, ship) + '.'), h('div.chips', [h('button.chip.danger', { onclick: () => seizedDialog(app, ship.id) }, 'Décider')])]);
+  if (ship.seized) return h('div', [h('p', shipStatusText(state, ctx, ship) + '.'), h('div.chips', [h('button.btn.small.danger', { onclick: () => seizedDialog(app, ship.id) }, 'Décider')])]);
   const box = h('div', [h('p', `${cap(ship.busyWhat)} : encore ${duration(left)} (fin le ${date(ship.busyUntil, true)}).`)]);
   if (act.heldForRepair(ship)) {
     // Le joueur garde la main : les travaux exigés sont en cours, il peut en demander plus (le carnet) ou vendre le navire
@@ -1497,7 +1497,7 @@ function busyTab(app, ship) {
     if (detained) {
       const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
       const value = eco.salePrice(state, ship);
-      box.append(h('div.chips', [h('button.chip.danger', { disabled: hasCargo(ship), onclick: async () => {
+      box.append(h('div.chips', [h('button.btn.small.danger', { disabled: hasCargo(ship), onclick: async () => {
         if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, h('div', [h('p', `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, `Vendre en l'état · ${money(value + refund)}`)]));
     }
@@ -1640,7 +1640,7 @@ const ABANDON_WAIT = 3;
 function abandonRow(app, ship, contract) {
   return h('div.abandon-row', [
     h('span.muted.small', 'Urgence seulement : coûte plus cher qu\'un retard.'),
-    h('button.chip.danger', { onclick: () => abandonFlow(app, ship, contract) }, '⚠ Abandonner le contrat…'),
+    h('button.btn.small.danger', { onclick: () => abandonFlow(app, ship, contract) }, '⚠ Abandonner le contrat…'),
   ]);
 }
 async function abandonFlow(app, ship, c) {

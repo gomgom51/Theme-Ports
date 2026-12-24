@@ -126,7 +126,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 |---|---|---|
 | Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; after a loss, the invoice still to come; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
 | Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
-| « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts |
+| « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts. The opportunities are folded while it is there (`ui/opps.js`) |
 | A ship's year | top of its Navire tab (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
 | The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
 

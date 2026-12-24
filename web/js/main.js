@@ -14,10 +14,11 @@ import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js'
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
+import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
+import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
 import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
@@ -1499,7 +1500,7 @@ function autoResume() {
 }
 
 // ---------- Boucle principale ----------
-let last = performance.now(), acc = 0, lastRefresh = 0, lastNames = 0;
+let last = performance.now(), acc = 0, lastRefresh = 0, lastNames = 0, lastMap = 0;
 function loop(now) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
@@ -1534,11 +1535,13 @@ function loop(now) {
   if (app.mode === 'game' && app.speed === 0) acc = 0;
   autoResume();
   timeSounds();
-  app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0);
+  // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
+  if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0); }
   updateHud();
   stepPen(app, now, app.speed > 0 ? acc : 0, stepWorldNow(app, now, penOut())); // les nouvelles, puis la plume qui en prend sa part
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
+  oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guideTick(app);
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);

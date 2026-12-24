@@ -95,7 +95,7 @@ export function depotSection(app) {
       const sizes = [...new Set([1000, 10000, max].filter((q) => q >= 100 && q <= max))];
       const chips = why ? [h('span.muted.small', why)] : sizes.map((q) => {
         const quote = dep.quoteDepotBuy(state, c, g, q);
-        return h('button.chip', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, `${tonnes(q)} · ${money(quote.total)}`);
+        return h('button.btn.small', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, `${tonnes(q)} · ${money(quote.total)}`);
       });
       return h('div.row', [h('span.goods-icon', G.icon), h('span.grow', [h('b', G.name), h('span.muted.small', ` ${money(eco.buyPrice(state, d.port, g))}/t`)]), ...chips]);
     })));

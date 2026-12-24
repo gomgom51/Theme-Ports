@@ -917,14 +917,14 @@ function moneyTab(app) {
   box.append(h('h3', 'Emprunter'));
   const borrowAmounts = [1e6, 5e6, 20e6].filter((a) => a <= room);
   box.append(room >= 10000 ? h('div.chips', [
-    ...borrowAmounts.map((a) => h('button.chip', { title: `Emprunter ${money(a)}`, onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
-    h('button.chip', { title: `Emprunter ${money(room)}, tout votre crédit libre`, onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum · ${money(room)}`),
+    ...borrowAmounts.map((a) => h('button.btn.small', { title: `Emprunter ${money(a)}`, onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
+    h('button.btn.small', { title: `Emprunter ${money(room)}, tout votre crédit libre`, onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum · ${money(room)}`),
   ]) : h('p.muted', 'Plafond atteint.'));
   box.append(h('h3', 'Rembourser'));
   const repayable = Math.min(c.debt, Math.max(0, c.cash));
   box.append(repayable >= 10000 ? h('div.chips', [
-    ...[1e6, 5e6].filter((a) => a <= repayable).map((a) => h('button.chip', { title: `Rembourser ${money(a)}`, onclick: () => app.act(() => act.repay(state, c.id, a)) }, `− ${money(a)}`)),
-    h('button.chip', { title: `Rembourser ${money(repayable)}`, onclick: () => app.act(() => act.repay(state, c.id, repayable)) }, `Tout · ${money(repayable)}`),
+    ...[1e6, 5e6].filter((a) => a <= repayable).map((a) => h('button.btn.small', { title: `Rembourser ${money(a)}`, onclick: () => app.act(() => act.repay(state, c.id, a)) }, `− ${money(a)}`)),
+    h('button.btn.small', { title: `Rembourser ${money(repayable)}`, onclick: () => app.act(() => act.repay(state, c.id, repayable)) }, `Tout · ${money(repayable)}`),
   ]) : h('p.muted', c.debt ? 'Pas assez de trésorerie.' : 'Aucune dette.'));
   box.append(insuranceSection(app), ...accounts(app, c));
   return box;
