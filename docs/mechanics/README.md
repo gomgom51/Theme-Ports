@@ -89,6 +89,7 @@ Key cross-links (each is explained in the target file):
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
 | How often the dark jobs' song may play again with the same gang | `SONG_EVERY` in `web/js/ui/dark.js` |
+| What a low reputation costs honest trade, what a gang star makes up for | `LOW_RESPECT` in `web/js/sim/lowrespect.js` |
 | How many profitable sales a gang city lets pass before its partnership, the loads, the cut kept, the star cap | `PARTNER` in `web/js/sim/mafia.js` |
 | Ship names by language, AI company names, trading houses of bargain lots | `web/js/data/names.js` |
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `YARD_DEAL` in `sim/yarddeal.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS`, `GOLDEN_LEAD` (golden deals' lead over the port's other contracts) in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
@@ -221,6 +222,8 @@ A new knob gets its line here in the PR that adds it.
   embargoed city (`PARTNER`: profitable sales let pass `free` in `window` days, the warning sale `warn`, loads `loads` and
   `more` per repeat within `again` days, days to run them `days`, share kept `keep` (`homeKeep` at the company's own home port), a load's minimum value `loadMin`,
   star cap `starCap`, the refusal grudge `grudgeDays`, AI pay-off cash `ai.payCash`) in `web/js/sim/mafia.js`,
+  low reputation on honest trade (`LOW_RESPECT`: reputation it starts under `from`, price lost per missing point `perPoint`,
+  points a silver star is worth `perStar`) in `web/js/sim/lowrespect.js`,
   the family's moves of a shadow company on the blacklist and ✮4 in all four countries (`FAMILY`: days each lasts, days
   between two buys; `FAMILY_MOVES`: price of the code of silence 30 M$, the bought council 40 M$, customs on the payroll
   20 M$) in `web/js/sim/family.js`,

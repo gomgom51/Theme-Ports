@@ -9,6 +9,7 @@ import { surveyEstimate, refitDue } from '../sim/survey.js';
 import { tr } from '../i18n.js';
 import { jukeboxDialog } from './jukebox.js';
 import { trustEffects, virtueEffects, repQuote, reputationGuide, trustReportBox } from './reputation.js';
+import { respectSummary } from './lowrespect.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
 import { startPort } from '../sim/home.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, yardLook } from '../data/ships.js';
@@ -1038,6 +1039,7 @@ function reputationTab(app) {
     h('div.bar-star', bar(R / 100)),
     h('p.rep-quote', q.main),
     q.gap ? h('p.rep-gap', q.gap) : null,
+    respectSummary(c), // sous LOW_RESPECT.from : ce qu'elle coûte au négoce (ui/lowrespect.js)
     h('div.rep-cols', [
       scoreCol('🤝', 'Confiance', c.confidence, trustCap(c), lim === 'trust', trustEffects(c, state)),
       scoreCol('💚', 'Vertu', c.virtue, virtueCap(c), lim === 'virtue', virtueEffects(c)),
@@ -1223,7 +1225,7 @@ export function helpPanel(app) {
         p('En haut à gauche, sous votre trésorerie, trois chiffres. Chacun répond à une question.'),
         p('🤝 La confiance : peut-on compter sur vous ? C\'est elle qui fait tourner vos affaires : contrats premium, exigences des chargeurs, litiges, taux et plafond de la banque, prêts sur cargaison, démarchage ; elle retient aussi vos actionnaires face à une offre de rachat. Elle monte quand vous livrez à l\'heure et tenez parole.'),
         p('💚 La vertu : que dit la presse de vous ? Votre image, qui compte pour la victoire « La plus respectée », pour quelques chargeurs soucieux de leur image et dans quelques ports (moins d\'inspections). Elle monte avec l\'aide d\'urgence, les marchandises utiles et une conduite propre ; elle baisse avec le pétrole, les marées noires, la contrebande et les coups bas.'),
-        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle mène à la victoire « La plus respectée », et à 90 ou plus chaque chargeur paie un peu plus. Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
+        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle mène à la victoire « La plus respectée », et à 90 ou plus chaque chargeur paie un peu plus. Trop basse, elle coûte cher au négoce honnête : vos acheteurs paient moins. Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
         h('button.btn.small', { onclick: () => app.open('office', null, 'reputation') }, 'Comprendre la réputation, avec vos chiffres'),
       ]),
       fold('aide-banque', 'La banque', [

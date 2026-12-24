@@ -613,3 +613,6 @@ above say how the code does it). Keep them up to date with the code like the res
   The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md). Tried in 12
   expert games with the four other changes of that day: the shadow fleet finished twice, after a respect win
   (`docs/balance/history.md`).
+- Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum
+  of a company's gang stars, 3 points each, makes up for a low reputation when it sells honest goods ([06](06-trade-tenders-finance.md)
+  « Selling », `sim/lowrespect.js`). The Shadow Fleet page says so under the perks (`starsLine` in `ui/lowrespect.js`).

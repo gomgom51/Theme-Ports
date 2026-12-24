@@ -32,6 +32,7 @@ import { money, num, num1 } from './format.js';
 import { orderOf } from './order.js';
 import { piracyNow, guardQuote, piracyAlong, convoyOf } from './piracy.js';
 import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
+import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { syncCondition, handlingK } from './defects.js';
 
@@ -698,6 +699,10 @@ export function quoteSale(state, ship) {
   // Premier choix : la marchandise phare achetée au port d'attache se paie plus cher (marché comme appel d'offres).
   // Record « L'ami des villes » : la part livrée à l'appel d'offres payée PERKS.tenderPay de plus (sim/perks.js).
   let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + (ship.cargo.grade || 0));
+  // Mauvaise réputation : les acheteurs honnêtes paient moins (sim/lowrespect.js). Ni reprise, ni lot louche, ni prix garanti.
+  const cut = buyBack || ship.cargo.dubious || q.guaranteed ? 0 : respectCut(state.companies[ship.owner], ship.cargo.boughtAt, ship.port);
+  const lost = total * cut;
+  total -= lost;
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
   const paid = Math.max(0, ship.cargo.cost - handling); // la marchandise seule, sans la manutention de l'achat
   if (buyBack && total > paid) total = paid;
@@ -711,7 +716,7 @@ export function quoteSale(state, ship) {
   const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - interest - fee);
   const taken = gang?.taken || 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0,
+    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0, cut, lost,
     loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - interest - fee - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.

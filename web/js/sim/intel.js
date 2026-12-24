@@ -17,6 +17,7 @@ import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock, buysHer
 import { shipperK } from './clients.js';
 import { contractK } from './perks.js';
 import { familyDiscount, winterPayK, gradeBonus } from './home.js';
+import { respectCut } from './lowrespect.js';
 import { bannedUntil, hullBanned } from './pollution.js';
 import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
@@ -130,7 +131,7 @@ export function bestSources(state, ctx, cid, good, port, n = 3, opts = {}) {
       const toSource = at.wait + rep.days, days = toSource + leg.days;
       if (tender && state.t + days * D > tender.until) continue;
       const unit = buyUnit(state, company, p, good, qty, hold, toSource, ship.id);
-      const sale = (tender ? tender.unit : eco.quoteTrade(state, port, good, qty, 'sell').avg) * (1 + gradeBonus(company, p, good)); // premier choix
+      const sale = (tender ? tender.unit : eco.quoteTrade(state, port, good, qty, 'sell').avg) * (1 + gradeBonus(company, p, good)) * (1 - respectCut(company, p, port)); // premier choix, mauvaise réputation
       const sell = sale - (eco.HANDLING_COST[hold] || 0);
       const marginPerT = sell - unit;
       if (marginPerT <= 0) continue;
@@ -160,7 +161,7 @@ export function bestOutlets(state, ctx, ship, good, qty, n = 3) {
     const days = at.wait + leg.days;
     const t = tenderAt(state, p, good, company), part = t && state.t + days * D <= t.until ? Math.min(qty, tenderRoom(t, ship.id)) : 0;
     const rest = qty - part;
-    const unit = ((part ? part * t.unit : 0) + (rest ? eco.quoteTrade(state, p, good, rest, 'sell').total : 0)) / qty * (1 + gradeBonus(company, at.port, good)); // premier choix
+    const unit = ((part ? part * t.unit : 0) + (rest ? eco.quoteTrade(state, p, good, rest, 'sell').total : 0)) / qty * (1 + gradeBonus(company, at.port, good)) * (1 - respectCut(company, at.port, p)); // premier choix, mauvaise réputation
     const tq = part;
     const net = (unit - (eco.HANDLING_COST[hold] || 0)) * qty - cost - leg.cost;
     out.push({ port: p, unit, days, net, perDay: net / Math.max(1, days), tender: tq });

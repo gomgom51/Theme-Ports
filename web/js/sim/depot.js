@@ -16,6 +16,7 @@ import { book, shipById, companyOf, portName, shipLog, news } from './core.js';
 import { notReady, startBusy } from './actions.js';
 import { boardHeld, HELD_WHY } from './pact.js';
 import { familyDiscount, gradeBonus } from './home.js';
+import { respectCut } from './lowrespect.js';
 import { taintShip, isEmbargoed } from './shady.js';
 import { shipDwt } from './tech.js';
 import { money, tonnes } from './format.js';
@@ -176,9 +177,11 @@ export function quoteDepotSale(state, company, i, qty = null) {
   const handling = qty * (eco.HANDLING_COST[l.hold] || 0);
   const cost = l.cost * share;
   const buyBack = l.from === d.port;
+  const lost = buyBack ? 0 : total * respectCut(company, l.from, d.port); // mauvaise réputation (sim/lowrespect.js)
+  total -= lost;
   if (buyBack) total = Math.min(total, Math.max(0, cost - handling));
   const net = total - handling;
-  return { qty, total, handling, net, cost, profit: net - cost, buyBack, unit: qty ? net / qty : 0 };
+  return { qty, total, handling, net, cost, profit: net - cost, buyBack, lost, unit: qty ? net / qty : 0 };
 }
 export function sellFromDepot(state, companyId, i, qty = null) {
   const c = state.companies[companyId], d = depotOf(c), l = d?.lots[i];

@@ -47,6 +47,7 @@ import { isSeasonal, iceRisk, forecastText, escortText, iceClass } from '../sim/
 import { darkLines, seizedDialog, boardCard, vendettaAsk } from './dark.js';
 import { contactsCard, partnerLine, partnerTag, partnerReason, gangCutLine } from './mafia.js';
 import { partnerCut } from '../sim/mafia.js';
+import { respectLine, respectReason } from './lowrespect.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
@@ -704,6 +705,7 @@ function tradeTab(app, ship) {
           q.possible ? stat('Résultat', h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, `${money(q.profit, true)}`), h('div.stat-sub', q.profit >= 0 ? `bénéfice de ${pct(q.profit / ship.cargo.cost * 100)}` : `perte de ${pct(-q.profit / ship.cargo.cost * 100)}`)) : null,
         ]),
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
+        q.possible && q.cut ? respectLine(company, ship.cargo.boughtAt, here, { lost: q.lost }) : null, // mauvaise réputation (ui/lowrespect.js)
         // Le gang de la ville (sim/mafia.js PARTNER) : sa part sur cette vente, ou les ventes qu'il a déjà vues.
         q.possible ? gangCutLine(state, ship, q) : null,
         q.possible && q.gang?.kind !== 'racket' ? partnerLine(state, company, here) : null,
@@ -757,6 +759,8 @@ function tradeTab(app, ship) {
     outlets.sort((a, b) => b.net - a.net);
     box.append(h('h3', 'Meilleurs débouchés (après frais de voyage, au cours d\'aujourd\'hui)'));
     box.append(swingHint(state, ship, ship.cargo.good));
+    const lowRep = q.cut || dub ? null : respectLine(company, ship.cargo.boughtAt, null); // déjà dite sur la carte si l'on peut vendre ici
+    if (lowRep) box.append(lowRep);
     box.append(embargoFilter(app));
     box.append(h('div.list.compact', outlets.slice(0, 6).map((o) => pressRoute(app, h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
       h('span.grow', [portName(o.p), isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, partnerTag(state, company, o.p) ? [' ', partnerTag(state, company, o.p)] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
@@ -956,6 +960,7 @@ function tradeSlider(app, ship, g, full, dests) {
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
+      respectReason(company, ship.port, d.p),
       partnerReason(state, company, d.p),
       oil ? virtueLine({ good: g }) : null,
     ], oil ? 4 : 3) || '');
@@ -1037,7 +1042,7 @@ async function buyDialog(app, ship, g, q, dests) {
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id), sell = fq.total - q * eco.HANDLING_COST[quote.hold];
-    return { d, sell, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
+    return { d, sell, lost: fq.total / (1 - fq.cut) * fq.cut, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
   };
   let dest = dests[0].p, mode = null, buyBtn = null, reveal = false, short = null;
   const body = h('div.buy-dialog');
@@ -1115,6 +1120,7 @@ async function buyDialog(app, ship, g, q, dests) {
         e.gang ? ` (${money(e.gang)} pour ${gangName(dest)})` : null,
         '.',
       ]),
+      respectLine(company, ship.port, dest, { lost: e.lost }),
       partnerLine(state, company, dest),
       e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
         : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
@@ -2041,5 +2047,6 @@ function tradeAtSea(state, ship) {
       stat('Visé au départ', `${money(aim.unit)}/t`, h('div.stat-sub', portName(aim.port))),
       stat(`${portName(aim.port)} aujourd'hui`, `${money(now)}/t`, h('div.stat-sub', move)),
     ]),
+    c.dubious ? null : respectLine(state.companies[ship.owner], c.boughtAt, aim.port, { counted: false }), // mauvaise réputation, en plus du cours
   ])]);
 }
