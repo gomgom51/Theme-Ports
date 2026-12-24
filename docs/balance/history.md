@@ -319,3 +319,18 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   respect stuck at 50 to 60 %. No win and no buyout in the first two years. Very hard is worth 1.3 to 2 times Hard from year
   three on. Before the brakes the new experts were worth 93 M$ after 18 months ($8M start), the first ones 19: the brakes took most of that
   gap. Not balance-tested: no population, strategies or victories run.
+- **New experts against the first ones, at the same table** (2026-12-24, owner's ask « Make games against their old counterparts »;
+  `node tools/experts/play.mjs --versus A,B --seed N [--swap] --difficulty tresdifficile --years 10`; the code of PR #408, trade
+  brakes and Mafia's cover included). 12 games, the six pairs of victories (domination,reputation 1; legend,shadow 2;
+  domination,legend 3; reputation,shadow 4; domination,shadow 5; reputation,legend 6), each played twice with old and new swapping
+  seats; one old and one new expert per victory, $5M start, no miss on either side, stopped at the first win.
+  - First wins: new 10, old 0, nobody in ten years twice. Shadow 5 (4.7 to 7.5 years), legend 4 (5.7 to 8.4), sole master 1 (5.1), respect 0.
+  - Worth, middle company, new against old: 11 and 7 M$ after one year, 30 and 12 after two, 63 and 18 after three, 207 and 35 after five
+    (companies still there). Same victory, same game: the new one is ahead 17 times of 24 after one year, 20 of 21 after five.
+  - Where it comes from, first three years, average per company: goods trade earns 64 M$ net against 5, freight 105 against 76; 8.5 ships against 5.
+    The new ones promise something at 77 of 96 yearly meetings, the old at 51 of 95.
+  - Buyouts: 6, five by the new sole master (one of them the new respect expert), one by the old. The earliest at 2.6 years, for 5 M$. No bankruptcy.
+  - The old shadow expert was close: 95, 95 and 99 % when its counterpart won three of the games.
+  - **Weak spot: respect.** The new expert is far richer but not nearer its victory: at the end, 34, 44, 50 and 54 % against 54, 72, 74 and
+    43 % for the old one in the four games where both were still there. It reaches level 4 or 5 (level 3 is enough) with trust and
+    virtue around 80, the old one has both near 100 but stays at level 1 to 3. Neither has ever won against these rivals.

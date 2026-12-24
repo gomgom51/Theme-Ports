@@ -26,6 +26,9 @@ node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leade
   leaders, not an expert game.
 - `--new`: the new experts (owner's ask 2026-12-24; `web/js/sim/brains/planner.js` and `roads/`, mechanics doc 16 « The
   new experts ») instead of the first ones described below.
+- `--versus A,B`: for two victories, the first expert and the new one in the same game (four seats, no misses; owner's ask
+  2026-12-25 « Make games against their old counterparts »). `--swap` swaps old and new (home port and seat order): play both, so
+  that the seat favours nobody. The legend, which has only Hamburg, shares with Gdańsk.
 - `--difficulty`: the game's level (default Normal). With `--path leaders`, `difficile` and `tresdifficile` seat the new
   experts in the leaders' chairs, with 20 % of misses or none, as in a real game.
 - `--home`: the expert's home port (default: one of its brain's `homes`, picked by the seed).

@@ -2,12 +2,14 @@
 // Outil d'équilibrage (pas en CI). Guide : docs/balance/experts.md.
 //
 //   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
-//        [--home port] [--new] [--difficulty normal] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
+//        [--versus legend,shadow [--swap]] [--home port] [--new] [--difficulty normal] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
 //
 // --path X       : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
 // --path all     : les quatre experts entre eux, sans IA ;
 // --path leaders : les quatre dirigeants de l'ordinateur entre eux (data/leaders.js), comme dans une partie : leur plan
 //                  tiré au sort, leurs ratés (Normal), leurs changements de cap (sim/leaders.js).
+// --versus A,B   : pour deux victoires, le premier expert et le nouveau à la même table (quatre sièges, aucun raté) ; --swap
+//                  échange l'ancien et le nouveau (port d'attache et ordre à la table) : jouer les deux efface l'avantage du siège.
 // --new      : les nouveaux experts (sim/brains/planner.js et ses routes, rivaux des niveaux Difficile et Très difficile)
 //              à la place des anciens, sans raté.
 // --difficulty : le niveau de la partie (sim/game.js DIFFICULTIES) ; avec --path leaders, il choisit les cerveaux et leurs ratés.
@@ -35,7 +37,7 @@ import { ROADS } from '../../web/js/sim/brains/roads/index.js';
 import { attachRecorder } from '../analysis/recorder.mjs';
 
 const fresh = process.argv.includes('--new');
-const BRAINS = fresh ? ROADS : { domination, reputation, legend, shadow }, Seat = fresh ? Planner : Expert;
+const FIRST = { domination, reputation, legend, shadow }, BRAINS = fresh ? ROADS : FIRST;
 const LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
 // Ports d'attache des IA en face (ceux des tournois du 2026-12-09) : place financière, ville verte, port de l'ombre ; le
 // bâtisseur à Gdańsk (chantier national).
@@ -50,8 +52,13 @@ if (path !== 'all' && path !== 'leaders' && !BRAINS[path]) { console.error(`--pa
 const leaders = path === 'leaders';
 
 const experts = leaders ? [] : path === 'all' ? Object.keys(BRAINS) : [path];
+const versus = arg('--versus', '').split(',').filter(Boolean);
+if (versus.some((k) => !FIRST[k])) { console.error(`--versus : deux victoires parmi ${Object.keys(FIRST).join(', ')}`); process.exit(1); }
+// Deux ports de la même liste par victoire ; la légende n'en a qu'un (Hambourg) : Gdańsk pour l'autre siège.
+const pairOf = (k) => { const H = FIRST[k].homes.length > 1 ? FIRST[k].homes : [...FIRST[k].homes, 'gdansk'], n = H.length; return [H[seed % n], H[(seed + 1) % n]]; };
 const homeOf = (k, i) => (path !== 'all' && arg('--home', null)) || BRAINS[k].homes[(seed + i) % BRAINS[k].homes.length];
-const seats = leaders ? LEADER_IDS.map((id) => ({ name: LEADER_ROSTER[id].company, human: false, homePort: LEADER_ROSTER[id].home, leader: id }))
+const seats = versus.length ? versus.flatMap((k) => pairOf(k).map((homePort, i) => { const first = (i === 1) !== flag('--swap'); return { name: `${first ? 'Ancien' : 'Nouveau'} ${k}`, human: true, homePort, expert: k, first }; }))
+  : leaders ? LEADER_IDS.map((id) => ({ name: LEADER_ROSTER[id].company, human: false, homePort: LEADER_ROSTER[id].home, leader: id }))
   : path === 'all'
   ? experts.map((k, i) => ({ name: `Expert ${k}`, human: true, homePort: homeOf(k, i), expert: k }))
   : [{ name: `Expert ${path}`, human: true, homePort: homeOf(path, 0), expert: path },
@@ -65,7 +72,11 @@ const st = newGame({ seed, duration: 0, difficulty: arg('--difficulty', 'normal'
 // Les dirigeants : leur plan de départ et chaque changement de cap.
 const plans = st.companies.map((c) => c.ai?.leader?.plan ?? null), turns = [];
 if (leaders) console.log(`plans : ${st.companies.map((c) => `${c.name} ${plans[c.id]}`).join(' · ')}`);
-const xs = seats.map((s, i) => (s.expert ? new Seat(st, ctx, i, BRAINS[s.expert], { log, report: true }) : null)).filter(Boolean);
+const xs = seats.map((s, i) => {
+  if (!s.expert) return null;
+  const old = versus.length ? s.first : !fresh;
+  return new (old ? Expert : Planner)(st, ctx, i, (old ? FIRST : ROADS)[s.expert], { log, report: true });
+}).filter(Boolean);
 const rec = recordTo ? attachRecorder(st, ctx, { experts: xs, meta: { seed, path, years } }) : null;
 
 const t0 = Date.now(), wins = [];
@@ -116,7 +127,7 @@ for (const c of st.companies) if (!c.bankrupt) console.log(`  ${c.name} : hauts 
 console.log(wins.length ? wins.map((w) => `victoire ${w.kind} : ${w.winner} (${w.y} ans)`).join('\n') : 'aucune victoire');
 for (const x of xs) console.log(`${x.brain.id} : étapes ${JSON.stringify(x.marks)} · ouragans contournés ${x.storms.avoid}, traversés ${x.storms.cross}`);
 if (out) {
-  writeFileSync(out, JSON.stringify({ seed, path, years, wins, turns, seats: seats.map(({ name, homePort, expert, leaning, leader }) => ({ name, homePort, expert, leaning, leader })),
+  writeFileSync(out, JSON.stringify({ seed, path, years, wins, turns, versus, seats: seats.map(({ name, homePort, expert, leaning, leader }) => ({ name, homePort, expert, leaning, leader })),
     experts: xs.map((x) => ({ id: x.brain.id, marks: x.marks, storms: x.storms, sheet: x.sheet, events: x.events, sales: x.sales })) }, null, 1));
   console.log(`écrit : ${out}`);
 }
