@@ -335,3 +335,15 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     still there, 44, 50, 57 and 54 % against 72, 74, 68 and 43 % for the old one. It ends at level 3 to 5 (level 3 is enough) with
     trust 80 to 90 and virtue 66 to 90; the old one has both close to 100 in three of the four but stays at level 1 to 3. Neither won any
     of its six games.
+  - **Shadow against respect** (owner's remark on these games, 2026-12-25: « there's probably an imbalance between the 2 »; the records above and
+    four of the same games replayed with a count of who moves the order of the seas).
+    - Reports wear out for good: `denouncedLately` counts every report of the last 365 days, also those worth nothing, so a company that
+      keeps reporting never gets its first one back. 343 reports in the two games with both paths moved the order by 8.6 points in all,
+      7.9 of them in the first year. On v0.103 each was worth a whole point (about 14 a year), and 2 of virtue.
+    - In the year it falls, one shadow expert pulls the order down by 25 to 40 points; the old respect expert pushes it up by 8 to 10 a year,
+      the new one by 3, the drift by 12. One shadow player is enough: in the six earlier games that started with one shadow and one respect
+      leader (`--path leaders`, new experts), the order was at 10 or less by year five in five.
+    - But respect did not win the four games without a shadow player either. The new expert loses 45 to 135 points of virtue a game to
+      oil cargoes and fines, and has one or two deeds of five after five years. The old one had five deeds and 100 at 5.4 years in one game,
+      too poor for level 3 (the shadow won at 6.5); in the other its countdown began at 7.1 and the shadow won at 7.2.
+    - Not measured: the race with a respect expert that plays its path well.
