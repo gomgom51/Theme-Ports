@@ -1,0 +1,123 @@
+// « Seul maître à bord », nouvel expert (sim/brains/planner.js) : racheter ou briser tout le monde (règles : sim/takeover.js,
+// sim/victory.js). Le chemin de l'argent : les navires et les cargaisons d'abord, un rachat dès qu'il est payable.
+// - À la réunion des actionnaires, il regarde un an devant (les tentatives n'arrivent qu'à la réunion d'après) : ce qu'il
+//   pèsera et ce que pèsera chaque concurrent, au rythme de l'année écoulée. Il demande des tentatives dès qu'un rachat
+//   sera à sa portée, des navires sinon.
+// - Une tentative est rare, l'argent d'une offre refusée revient (les frais seuls sont perdus) : il offre ce qui donne la
+//   meilleure chance pour ce que vaut la cible, pas le moins cher.
+// - Il ne garde de l'argent pour un rachat que lorsqu'il le paiera dans les mois qui viennent.
+import * as eco from '../../economy.js';
+import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, cargoLoans } from '../../core.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf } from '../../takeover.js';
+import { buysLeft } from '../../pact.js';
+import { warPrice, WAR } from '../../warroom.js';
+import { dominationRivals } from '../../victory.js';
+import { OFFICE_TIERS } from '../../../data/offices.js';
+import { imageDefects } from '../../defects.js';
+import { domination } from '../domination.js';
+import { m, D, YEAR } from '../base.js';
+
+const LEVEL = OFFICE_TIERS[TAKEOVER.minLevel].min, KEEP = TAKEOVER.aiReserve;
+const PRIZE = 4;      // ce que vaut un concurrent sorti de la course, en fois sa valeur nette (le choix de l'offre)
+const EARLY = 0.75;   // une tentative accordée se garde : il la demande dès que la cible sera aux trois quarts de la portée
+const SOON = 0.35;    // un rachat « en vue » : payable en moins de cette part d'une année de bénéfice
+// Ce que pesait une compagnie il y a un an (relevés hebdomadaires), ou à son plus ancien relevé, rapporté à un an.
+function growthOf(st, c) {
+  const H = c.history || [], old = H.find((e) => e.t >= st.t - YEAR) || H[0], now = netWorth(st, c.id);
+  if (!old || st.t - old.t < 60 * D) return 1;
+  return Math.max(0.6, Math.min(4, (now / Math.max(TAKEOVER.minWorth, old.nw)) ** (YEAR / (st.t - old.t))));
+}
+
+export const master = {
+  id: 'maitre', kind: 'domination', homes: ['singapour', 'rotterdam', 'dubai', 'hong_kong', 'shanghai', 'houston', 'new_york', 'los_angeles'],
+  avoidEmbargo: () => false, // l'embargo se paie à son vrai prix (planner.js taxOf)
+  finance: true,
+  init(x) { x.mem = {}; },
+  denounce: () => false,
+  mustFix: (x, ship) => imageDefects(ship),
+  share: () => 0.1, // rien à acheter sur la route que des rachats, payés en trésorerie nette ; un dixième pour le QG stratégique
+  purseCap(x) { const { st, cid } = x; return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, warPrice(st, r.id) * (365 / WAR.aiEvery)), 0); },
+  rivals(x) { return x.st.companies.filter((r) => r.id !== x.cid && !r.bankrupt); },
+  // L'offre : la chance d'être acceptée × ce que vaut la cible, moins son prix ; null si aucune ne passe ou ne se paie.
+  offerFor(x, r, cash) {
+    const { st, c } = x;
+    let best = null;
+    for (const offer of OFFERS) {
+      const p = takeoverOdds(st, c, r, offer).p, price = takeoverPrice(st, r, c, offer), fee = takeoverFee(st, r);
+      const fine = canTakeover(st, x.cid, r.id, { offer }).embargo?.fine || 0;
+      if (p < 0.25 || (price + fee + fine) * KEEP > cash) continue;
+      const v = p * (PRIZE * Math.max(TAKEOVER.minWorth, netWorth(st, r.id)) - price - fine) - fee;
+      if (!best || v > best.v) best = { offer, p, price, fee, fine, v };
+    }
+    return best;
+  },
+  // Le rachat en vue : la cible la plus vite payable parmi celles qui ont la taille, à une offre qui a au moins une chance
+  // sur deux (la plus haute sinon).
+  target(x) {
+    const { st, c } = x;
+    if (levelOf(c) < TAKEOVER.minLevel || c.blacklisted) return null;
+    let best = null;
+    // La marchandise en mer redevient de l'argent en quelques semaines dès qu'il cesse d'en racheter (reserve).
+    const holds = 0.95 * Math.max(0, tradeStock(st, x.cid) - cargoLoans(st, x.cid));
+    for (const r of this.rivals(x)) {
+      if (sizeRatio(st, c, r) < TAKEOVER.size * 0.95) continue;
+      const offer = OFFERS.find((k) => takeoverOdds(st, c, r, k).p >= 0.5) ?? TAKEOVER.offerMax, o = takeoverOdds(st, c, r, offer);
+      const chk = canTakeover(st, x.cid, r.id, { offer });
+      if (o.p <= 0 || chk.reprieve || chk.wait) continue;
+      const price = (chk.price || 0) + (chk.fee || 0) + (chk.embargo?.fine || 0), need = price * KEEP - netCash(st, c) - holds;
+      if (!best || need < best.need) best = { id: r.id, price, need };
+    }
+    return best;
+  },
+  reserve(x) {
+    const { st, cid, c } = x;
+    const bid = ownBid(st, cid);
+    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * KEEP; }
+    const claim = ownBreak(st, cid);
+    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * KEEP; }
+    const t = x.mem.target;
+    return t && buysLeft(c) > 0 && t.need <= x.yearProfit() * SOON ? t.price * KEEP : 0;
+  },
+  // Combien de rachats seront à portée dans l'année des tentatives : la taille, le niveau et la caisse projetés d'un an.
+  within(x) {
+    const { st, c } = x, year = Math.max(x.yearProfit(), 0), mine = netWorth(st, c.id) + year;
+    if (assetWorth(st, c.id) + year < LEVEL) return 0;
+    let cash = netCash(st, c) + year + 0.8 * Math.max(0, assetWorth(st, c.id) - netCash(st, c) - x.ships.reduce((a, s) => a + eco.shipValue(st, s), 0)), n = 0;
+    for (const w of this.rivals(x).map((r) => Math.max(TAKEOVER.minWorth, netWorth(st, r.id) * growthOf(st, r))).sort((a, b) => a - b)) {
+      if (mine / w < TAKEOVER.size * EARLY || cash < w * 1.6 * EARLY) break;
+      cash -= w * 1.6 * 0.6; n++; // une bonne part du prix revient avec les navires de la cible
+    }
+    return n;
+  },
+  reward(x) {
+    const { st, c } = x, broken = this.rivals(x).some((r) => overLimit(st, r) && breakerOf(st, r)?.c === c);
+    return this.within(x) + (broken ? 1 : 0) > buysLeft(c) ? 'buys' : 'ships';
+  },
+  day(x) {
+    const { st, cid, c } = x;
+    x.mem.target = this.target(x);
+    domination.pushDebt(x); // pousser dans la dette celui qu'il ne pourra pas racheter (choix du propriétaire 2026-12-20)
+    if (levelOf(c) < TAKEOVER.minLevel || buysLeft(c) <= 0) return;
+    for (const r of this.rivals(x)) {
+      const chk = canBreak(st, cid, r.id);
+      if (!chk.ok || chk.cash < (chk.price + (chk.embargo?.fine || 0)) * KEEP) continue;
+      const k = fileBreak(st, cid, r.id);
+      if (k.ok) { x.note(`créance déposée sur ${r.name} (${m(k.claim.price)})`); return; }
+    }
+    let best = null;
+    for (const r of this.rivals(x)) {
+      if (!canTakeover(st, cid, r.id).ok) continue;
+      const o = this.offerFor(x, r, netCash(st, c));
+      if (!o) continue;
+      const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
+      const s = (o.p * (1 + 2 * threat)) / o.price;
+      if (!best || s > best.s) best = { r, s, ...o };
+    }
+    if (!best || x.slip()) return;
+    // Il garde les navires qui gagnent le plus tant qu'il a des places, et vend les autres.
+    const room = Math.max(0, x.shipTarget() - x.fleetCount()), theirs = shipsOf(st, best.r.id).map((s) => ({ s, y: x.shipYearly(s) })).sort((a, b) => b.y - a.y);
+    const sell = theirs.slice(room).map((t) => t.s.id), r = makeBid(st, cid, best.r.id, null, { sell, offer: best.offer });
+    if (r.ok) x.note(`offre de rachat à ${best.r.name} pour ${m(best.price)} (+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances ; frais ${m(r.fee)})`);
+  },
+  marks(x) { const n = dominationRivals(x.st, x.c).out; for (let i = 1; i <= n; i++) x.mark(`out${i}`); },
+};

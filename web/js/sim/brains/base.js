@@ -105,7 +105,7 @@ export class Expert {
   // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA), risk
   // (son appétit pour le risque, data/leaders.js ; neutre sans lui).
   constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false, risk = null } = {}) {
-    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log; this.report = report; this.leader = leader;
+    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = this.road = brain; this.log = log; this.report = report; this.leader = leader;
     this.K = { ...BASE, ...(brain.knobs || {}) };
     this.R = { ...RISK_NEUTRAL, ...(risk || {}) };
     this.spent = {}; // ce que le plan a payé ce mois-ci, par poste (le relevé)
