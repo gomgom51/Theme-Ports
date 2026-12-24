@@ -370,9 +370,11 @@ wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the 
 `table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
 captain's hands while its banner unrolls. Its room (`ui/councilwalls.js`; owner, 2026-12-23: « multiple world maps about different
 subjects, or portraits of important people that were key to make the sea safe »): on the left wall three maps (winds and cyclones, the
-polar ice, the lighthouses at night), on the right four portraits: Grace Darling (the rescue of 1838; the nearest and largest, with her oar
-and her lighthouse, since the owner could not find her, 2026-12-24), Samuel Plimsoll (the load line), John Harrison (the marine watch),
-Augustin Fresnel (the lighthouse lens), each with a brass name plate (`plate`; only the two nearest are readable). Walls, floor and frames share one vanishing point (300, 130):
+polar ice, the lighthouses at night), on the right four portraits, each with a brass name plate
+(`plate`; only the two nearest are readable): Grace Hautecœur, the advisor who sits on the council, nearest and largest (owner,
+2026-12-24: « shouldn't there be Grace on those portraits? », « Grace, the advisor »; her real portrait from `ui/portraits.js`, and she
+blinks), Grace Darling (the rescue of 1838, with her oar and her lighthouse), Samuel Plimsoll (the load line), John Harrison (the
+marine watch). Walls, floor and frames share one vanishing point (300, 130):
 hang a new picture with `hang`, never flat. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
 and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 

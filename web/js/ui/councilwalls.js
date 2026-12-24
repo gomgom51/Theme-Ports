@@ -1,13 +1,14 @@
 // La salle du conseil, côté grande table (ui/councilscene.js) : les murs, le sol et ce qui y est accroché. Demande du propriétaire
 // (2026-12-23) : plus quatre fois la même carte à plat, mais « multiple world maps about different subjects, or portraits of important
 // people that were key to make the sea safe ». À gauche trois cartes (les vents et les cyclones, les glaces du pôle, les phares la
-// nuit) ; à droite quatre portraits, chacun sa plaque : Grace Darling, au premier rang et bien reconnaissable (2026-12-24 : « shouldn't
-// there be Grace on those portraits? »), Samuel Plimsoll et sa ligne de charge, John Harrison et sa montre marine, Augustin Fresnel
-// et sa lentille de phare. Tout fuit vers le même point que la table.
+// nuit) ; à droite quatre portraits, chacun sa plaque : au premier rang Grace Hautecœur, la conseillère, qui siège au conseil (2026-12-24 :
+// « shouldn't there be Grace on those portraits? », « Grace, the advisor »), puis Grace Darling et son phare, Samuel Plimsoll et sa
+// ligne de charge, John Harrison et sa montre marine. Tout fuit vers le même point que la table.
 import { LAND_COARSE } from '../data/world.js';
 import { hash, R } from './pixel.js';
 import { GW, GH, keep, sheet, shine, oval } from './bigfilm.js';
 import { FONT, beam } from './bigcast.js';
+import { bareImage } from './portraits.js';
 
 // ---------- Planisphère (masque des terres, rendu une fois) ----------
 export function landMask(w, h, lat0 = 78, lat1 = -58) {
@@ -103,10 +104,8 @@ const harrison = (g) => { // l'horloger dont la montre donna la longitude en mer
   R(g, 22, 54, 11, 18, '#f4f0e4'); R(g, 24, 58, 7, 2, D); R(g, 23, 64, 9, 2, D); oval(g, 27, 21, 14, 8, W); for (const e of [-1, 1]) for (let j = 0; j < 4; j++) { oval(g, 27 + e * 14, 27 + j * 7, 4, 4, e < 0 ? W : D); R(g, 27 + e * 14 - 2, 28 + j * 7, 4, 1, D); } R(g, 20, 29, 6, 2, D); R(g, 29, 29, 6, 2, D);
   oval(g, 46, 66, 12, 12, '#8a6a2a'); oval(g, 46, 66, 11, 11, '#e0b84c'); oval(g, 46, 66, 8, 8, '#faf6e8'); R(g, 45, 52, 3, 4, '#e0b84c'); R(g, 45, 60, 2, 7, '#22181a'); R(g, 45, 66, 6, 2, '#22181a'); for (const [a, b] of [[45, 59], [45, 72], [39, 65], [52, 65]]) R(g, a, b, 2, 1, '#22181a');
 };
-const fresnel = (g) => { // la lentille à échelons, qui porta la lumière des phares jusqu'à l'horizon
-  bust(g, ['#20243c', '#2a3050'], ['#26402f', '#34543f'], ['#f0caa8', '#cc9a78'], 34); const H = '#2e1c14', S = '#4c3020';
-  for (const [a, b] of [[60, 2], [60, 16], [34, 0], [0, 40], [0, 56]]) beam(g, 10, 14, a, b, 3, '#8c7c3c'); oval(g, 10, 14, 10, 12, '#c9a24a'); oval(g, 10, 14, 8, 10, '#9ad0d8'); oval(g, 10, 14, 5, 7, '#d8f4f0'); oval(g, 10, 14, 2, 3, '#fff6c0'); for (const j of [6, 10, 18, 22]) R(g, 3, j, 15, 1, '#4a8c96');
-  oval(g, 34, 84, 24, 25, '#26402f'); oval(g, 25, 86, 12, 22, '#34543f'); R(g, 26, 52, 6, 12, '#f4f0e4'); R(g, 36, 52, 6, 12, '#dcd6c8'); R(g, 28, 58, 13, 6, '#16161c'); R(g, 31, 64, 7, 5, '#16161c'); for (let i = 0; i < 13; i++) oval(g, 22 + i * 2, 21 - Math.sin(i / 12 * Math.PI) * 6 + (i % 2) * 2, 4, 4, i % 3 ? H : S); for (const e of [22, 44]) R(g, e, 24, 4, 18, H); R(g, 27, 29, 6, 2, H); R(g, 37, 29, 6, 2, H);
+const GRACE = [5, 67, 1, 54, 80], grace = (st) => (g) => { // la Grande Dame du Conseil : son vrai portrait (ui/portraits.js), recadré, à sa taille : presque un pixel pour un pixel
+  g.drawImage(sheet(80, 80, (q) => q.putImageData(bareImage('grace', st), 0, 0)), -11, 0);
 };
 
 // ---------- La perspective : un mur de côté file vers (300, 130), la hauteur de nos yeux ----------
@@ -114,17 +113,18 @@ const EYE = 130, deep = (x) => 1 / (300 - x); // x : la distance au milieu, à g
 const at = (x, h) => EYE + h * (300 - x) / 120; // h : la hauteur par rapport à nos yeux, telle qu'on la voit au fond de la salle (x = 180)
 const TOP = -47, LOW = -9, FRAME = 6;
 // La plaque de laiton sous un portrait : le nom, qu'on lit sur les deux plus proches ; plus loin, un trait.
+const LETTERS = { ...FONT, Œ: ['01111', '10100', '10110', '10100', '01111'] };
 function plate(g, x0, x1, side, name) {
-  const wide = (w) => [...w].reduce((n, c) => n + FONT[c][0].length + 1, -1), W = Math.round(Math.max(...name.map(wide), (x1 - x0) * 0.4)) + 6, H = name.length * 6 + 3, mid = (x0 + x1) / 2, a = Math.round((side < 0 ? mid : GW - 1 - mid) - W / 2);
+  const wide = (w) => [...w].reduce((n, c) => n + LETTERS[c][0].length + 1, -1), W = Math.round(Math.max(...name.map(wide), (x1 - x0) * 0.4)) + 6, H = name.length * 6 + 3, mid = (x0 + x1) / 2, a = Math.round((side < 0 ? mid : GW - 1 - mid) - W / 2);
   const Y = (X) => Math.round(at(side < 0 ? X : GW - 1 - X, LOW)) + 5;
   for (let X = a; X < a + W; X++) { const y = Y(X); R(g, X, y + 1, 1, H, '#1a2c3c'); R(g, X, y, 1, H, '#e0b850'); R(g, X, y, 1, 1, '#f8e09a'); R(g, X, y + H - 1, 1, 1, '#8a6420'); }
-  name.forEach((w, j) => { let X = Math.round(a + (W - wide(w)) / 2); if (!w) R(g, a + 3, Y(Math.round(a + W / 2)) + 4, W - 6, 2, '#6a4a18'); for (const c of w) { const L = FONT[c], y = Y(X + 1) + 2 + j * 6; L.forEach((row, v) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') R(g, X + i, y + v, 1, 1, '#3a2408'); }); X += L[0].length + 1; } }); // chaque lettre d'un bloc
+  name.forEach((w, j) => { let X = Math.round(a + (W - wide(w)) / 2); if (!w) R(g, a + 3, Y(Math.round(a + W / 2)) + 4, W - 6, 2, '#6a4a18'); for (const c of w) { const L = LETTERS[c], y = Y(X + 1) + 2 + j * 6; L.forEach((row, v) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') R(g, X + i, y + v, 1, 1, '#3a2408'); }); X += L[0].length + 1; } }); // chaque lettre d'un bloc
 }
 // Un tableau w × h dans son cadre, accroché de x0 (près de nous) à x1 : colonne par colonne, chacune à sa taille.
-function hang(g, x0, x1, side, w, h, paint, wood, name = null) {
+function hang(g, x0, x1, side, w, h, paint, wood, name = null, lit = true) {
   const W = w + FRAME * 2, H = h + FRAME * 2, pic = sheet(W, H, (q) => { R(q, 0, 0, W, H, wood[0]); R(q, 0, 0, W, 2, wood[1]); R(q, 0, 0, 2, H, wood[1]); R(q, FRAME - 2, FRAME - 2, w + 4, h + 4, wood[2]); q.drawImage(sheet(w, h, paint), FRAME, FRAME); });
   const a = deep(x0), b = deep(x1 + 1), lay = (f) => { for (let x = x0; x <= x1; x++) f(x, side < 0 ? x : GW - 1 - x); };
-  shine(g, side < 0 ? (x0 + x1) / 2 : GW - (x0 + x1) / 2, at((x0 + x1) / 2, -30), (x1 - x0) * 0.95, at(x0, LOW) - at(x0, TOP) - 14, '#ffd890', 0.2); // la petite lampe de laiton au-dessus, et sa lumière sur le mur
+  if (lit) shine(g, side < 0 ? (x0 + x1) / 2 : GW - (x0 + x1) / 2, at((x0 + x1) / 2, -30), (x1 - x0) * 0.95, at(x0, LOW) - at(x0, TOP) - 14, '#ffd890', 0.2); // la petite lampe de laiton au-dessus, et sa lumière sur le mur
   lay((x, X) => { R(g, X, at(x, LOW), 1, Math.max(2, (300 - x) / 60), '#1a2c3c'); });
   lay((x, X) => { let u = (deep(x + 0.5) - a) / (b - a); if (side > 0) u = 1 - u; const y0 = Math.round(at(x, TOP)), y1 = Math.round(at(x, LOW)); g.drawImage(pic, Math.min(W - 1, Math.floor(u * W)), 0, 1, H, X, y0, 1, y1 - y0); });
   const m0 = Math.round(x0 + (x1 - x0) * 0.3), m1 = Math.round(x0 + (x1 - x0) * 0.74); for (let x = m0; x <= m1; x++) R(g, side < 0 ? x : GW - 1 - x, at(x, TOP - 3.4), 1, Math.max(2, (300 - x) / 64), '#e8c868');
@@ -145,5 +145,7 @@ export function room(g) {
     R(q, 180, 174, 240, 5, '#24394c'); R(q, 180, 177, 240, 2, '#c9a24a');
   }), 0, 0);
   hang(g, 14, 84, -1, MW, MH, winds, WALNUT); hang(g, 97, 138, -1, MW, MH, ice, WALNUT); hang(g, 147, 172, -1, MW, MH, lights, WALNUT);
-  hang(g, 12, 62, 1, PW, PH, darling, GILT, ['GRACE', 'DARLING']); hang(g, 75, 107, 1, PW, PH, plimsoll, GILT, ['PLIMSOLL']); hang(g, 116, 138, 1, PW, PH, harrison, GILT, ['']); hang(g, 145, 160, 1, PW, PH, fresnel, GILT, ['']);
+  hang(g, ...GRACE, grace(), GILT, ['GRACE', 'HAUTECŒUR']); hang(g, 78, 109, 1, PW, PH, darling, GILT, ['DARLING']); hang(g, 116, 138, 1, PW, PH, plimsoll, GILT, ['']); hang(g, 145, 160, 1, PW, PH, harrison, GILT, ['']);
 }
+// Grace cligne des yeux, comme si elle suivait la séance (par-dessus la salle déjà peinte).
+export const graceShut = (g) => hang(g, ...GRACE, grace({ blink: 'closed' }), GILT, null, false);
