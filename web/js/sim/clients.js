@@ -15,13 +15,17 @@ import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
 import { reserveK } from './perks.js';
-import { moveOrder, familyOn } from './order.js';
+import { moveOrder, familyOn, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire fidèle »
 export const MAX_LOYALTY = 10;
 export const GRUDGE_DAYS = 120;
-export const DENOUNCE_REP = 2; // réputation gagnée par la compagnie qui dénonce
+export const DENOUNCE_REP = 2; // vertu gagnée par la compagnie qui dénonce (la première fois de l'année : DENOUNCE_WEAR)
+// Une dénonciation compte moitié moins (k) que la précédente des douze derniers mois (days), pour la vertu comme pour
+// l'ordre des mers (choix du propriétaire 2026-12-24) : sans limite, la compagnie la plus respectée en faisait 14 par an, sa
+// première source de vertu, et effaçait à elle seule toutes les affaires noires d'une compagnie de l'ombre.
+export const DENOUNCE_WEAR = { k: 0.5, days: 365 };
 export const RESERVE_DAYS = 3;
 export const RESERVE_BONUS = 0.04;
 export const RESERVE_LOYALTY = 6; // fidélité qui vaut la priorité sur une partie des contrats
@@ -148,6 +152,10 @@ export function clientBankrupt(state, rng, id) {
   cs.rel = Math.max(FLOOR, cs.rel - 10);
 }
 
+// Les dénonciations de cette compagnie sur les douze derniers mois, et ce que compte la prochaine (1 : tout).
+export const denouncedLately = (state, company) => (company.denounceT || []).filter((t) => t > state.t - DENOUNCE_WEAR.days * D).length;
+export const denounceK = (state, company) => DENOUNCE_WEAR.k ** denouncedLately(state, company);
+
 // Choix de la compagnie après un mauvais procédé : 'denoncer' ou 'discret'.
 // incident : { client, kind: 'faillite' | 'contestation' | 'differe', loss, invoice }.
 const WHAT = {
@@ -166,9 +174,11 @@ export function reportClient(state, rng, company, incident, choice) {
     r.loyalty = 0;
     r.grudgeUntil = Math.max(r.grudgeUntil, state.t + GRUDGE_DAYS * D);
     r.grudgeWhy = 'denonce';
-    changeVirtue(company, DENOUNCE_REP, 'dénonciations');
+    const k = denounceK(state, company);
+    company.denounceT = [...(company.denounceT || []).filter((t) => t > state.t - DENOUNCE_WEAR.days * D), state.t];
+    changeVirtue(company, DENOUNCE_REP * k, 'dénonciations');
     onDenounce(company);
-    if (!familyOn(state, 'silence')) moveOrder(state, 'denounce', company.id); // l'ordre des mers remonte (sim/order.js), sauf sous la loi du silence (sim/family.js)
+    if (!familyOn(state, 'silence')) moveOrder(state, 'denounce', company.id, ORDER.moves.denounce * k); // l'ordre des mers remonte (sim/order.js), sauf sous la loi du silence (sim/family.js)
     news(state, `${company.name} dénonce publiquement ${C.name} : ${incident.talked ? 'une tentative de retenue injustifiée sur le fret' : WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });
     return { denounced: true };
   }

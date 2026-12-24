@@ -25,14 +25,14 @@ rule: never slow a victory with waiting time).
 
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
 |---|---|---|---|
-| 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits (`legendFrozen`, `victory.js`), never restarts |
+| 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts |
 | 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
-| 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
+| 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
 
-A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, no gang star
-to lose, no ship) shows why on its card (`moveWhy`). With no resource ticked, the effect line reads « Rien pour
+A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, a company
+without ✮4 in all four countries or whose four contacts have already fallen, no ship) shows why on its card (`moveWhy`). With no resource ticked, the effect line reads « Rien pour
 l'instant : choisissez ce que vous payez. » (`effectText`, before « Rien : sa défense l'arrête. »).
 
 **Contest proofs** (`PROOF`, about a quarter of each record's bar, named targets where a count would be too easy;
@@ -56,6 +56,11 @@ plain field `company.contests`). Once proved the record cannot be contested agai
 « You cannot have one record contested more than once »; read as once per holder, a new holder can be contested); an
 inquiry ends with the record if it changes hands. Not struck off, never a deadline (owner's pick: « The count down
 should be suspended by contesting. If he really wants to tick back, he needs to perform the required action »).
+Since 2026-12-24 (owner's pick) the countdown only waits for a record it needs: with five record places free of any inquiry
+left, an open one changes nothing (a double record is two places). `contestStops` says before the move whether it would stop
+it, and so do the effect line, the target's note and the honour card; the war room opens on a record whose inquiry stops the
+countdown, and the advisor names the move only when one does (`blockBites`). One attacker per lever still holds, so an
+inquiry that stops nothing also keeps the other rivals from contesting until it is proved.
 
 ### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
 
@@ -82,7 +87,7 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 | Trust / virtue | −4 / −6 (`'QG stratégique'`, not a trust slip) |
 | Infamy | +10 into the secret file (the forecast says when it would cross the blacklist line) |
 | An honour in pawn (deed, record, misdeed) | its perk off for 6 months (`pawnDays` 180; `company.pawned`, read by `hasDeed`, `holdsRecord`, `holdsEvil` in `perks.js`); it still counts for victories, image and the council |
-| A buyout attempt | one less until the June meeting (`pact.buys`) |
+| A buyout attempt | one less (`pact.buys`) |
 | A ship slot | the pact limit −1 until the June meeting (`pact.lent`, given back by `pact.js outcome`) |
 | A ship on loan | a free docked ship out of service 60 days (`busyWhat 'mission'`, map status « En mission pour le QG stratégique ») |
 | A shipper's loyalty | the most loyal shipper −3 |
@@ -178,7 +183,8 @@ reduced motion.
 - **Only when the move stops something** (`moveBites`, owner's go 2026-12-23): `warMove` waits for it, so the quarter and
   the one contest per record are not spent early. A doubt from the target's fifth deed (before, its reputation is capped
   under 100, `trustCap`) or during its hold; a contest from five record places or during the countdown; a bar when its
-  offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in a country. « Frapper
+  offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in all four countries and one
+  has not been hit yet (`contactFlags`; from a single country until 2026-12-24). « Frapper
   ses affaires » always counts.
 - **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
   all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
@@ -224,22 +230,23 @@ drawbacks"): the buyer picks an offer, pays a fee on every try, and the target's
 before the try. Not balance-measured.
 
 Net worth here is assets plus image (honours held, owner's pick 2026-12-09, [12](12-finance-bank.md)): a company with
-4 deeds needs a buyer worth 3.3 times its assets, 3.75 times from 5 honours, and costs that much more.
+4 deeds needs a buyer worth 2.6 times its assets, 3 times from 5 honours, and costs that much more.
 
 ```
-size   : netWorth(buyer) ≥ 2.5 × max(1 M$, netWorth(target))                    (size, sizeRatio)
+size   : netWorth(buyer) ≥ 2 × max(1 M$, netWorth(target))                      (size, sizeRatio; 2.5 until 2026-12-24)
 offer  : k from +20 % to +100 % above net worth, steps of 10 % (offerMin, offerMax, offerStep; OFFERS, offerOf)
 price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never below net worth   (takeoverPrice)
          paid in cash only if the shareholders accept
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
 odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
+         both infamies count up to 100 (odds.infamyMax, 2026-12-24)
          (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
          only once revealed; shield = repShield: 0.3 point per point up to 85, 2.3 per point above; the target's infamy
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
-         target (infamy 80, ★20): +100 % → 58 %
+         target (infamy 80, ★20): +100 % → 58 %; the same at infamy 100 or more: 22 %
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
-gauge  : (sizeRatio − 1) / (2.5 − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
+gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
 
 Conditions (`canTakeover`, in this order): the buyer not on the blacklist (`outOfTakeovers`); a computer buyer must be a
@@ -264,7 +271,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   holder meeting… The board will give you either boat slots, or buying attempts for next year. Not both. »; the
   shareholders' pact, [12](12-finance-bank.md)): every offer (`makeBid`, won or lost) and every claim (`fileBreak`)
   uses one attempt (`pact.buys`). Attempts come from a « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by
-  tier, one less if short, none if broken), valid until the next meeting. A company without a pact has no limit
+  tier, one less if short, none if broken) and stay until used (lost at the next meeting until 2026-12-24). A company without a pact has no limit
   (`buysLeft` = Infinity). A blocked try says why (`noBuysWhy`).
 - **The vote comes a week later** (owner's pick 2026-12-17, "could it take 7 days for them to actually gather and vote
   (so the player has to wait a bit)"). `makeBid(state, buyer, target, notes, { offer, sell })` books the fee and lays a
@@ -320,10 +327,10 @@ the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full r
 `breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » plate comes
 back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
 seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
-taille : ×1,9 la sienne · il faut ×2,5", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
+taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
-Under the rules, one line: « Tentatives de rachat : N, jusqu'à la réunion de fin juin » (or none, and how to earn them;
+Under the rules, one line: « Tentatives de rachat : N, à utiliser quand vous voulez » (or none, and how to earn them;
 the use rule on hover). A blacklisted rival adds one line on what dismantling it would give today
 (`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
 net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
@@ -434,8 +441,8 @@ above say how the code does it). Keep them up to date with the code like the res
 
 - Takeovers, the size rule (owner's pick 2026-12-01, kept as built 2026-12-04 after two measured builds; the share
   slices before it were judged "too complicated and too central, you have to care about who buys who"; mechanics
-  doc 14): one move, once the buyer's net worth (assets + image of the honours held, owner's pick 2026-12-09) is 2.5 times
-  the target's; from office level 3 (level 5 until 2026-12-20), with a buyout attempt earned at the shareholders' meeting
+  doc 14): one move, once the buyer's net worth (assets + image of the honours held, owner's pick 2026-12-09) is 2 times
+  the target's (2.5 until 2026-12-24); from office level 3 (level 5 until 2026-12-20), with a buyout attempt earned at the shareholders' meeting
   (one successful buyout a year until 2026-12-20). Shareholders' vote (owner's design 2026-12-17, « we
   need to nerf the buying of competitors », « why would shareholders sell you if you just offer the value they hold? »,
   « high infamy is like almost impossible to buy out »): the buyer offers +20 to +100 % above net worth (paid from net
@@ -504,3 +511,18 @@ above say how the code does it). Keep them up to date with the code like the res
   same style (rules in `docs/conventions.md`, « Portraits »). No rule or number changed.
 - Mafia ties (owner's pick 2026-12-07, from the gangs' stars since 2026-12-10): on Frapper under the table, +5 % loss per
   star above ★1, all gangs together, up to +80 %.
+- After the balance check of v0.103 (owner's pick 2026-12-24, « Build all five » on its card; page and numbers in
+  `docs/balance/history.md`). Four of the five changes are this system's:
+  - **An inquiry stops only a legend that needs the record.** It refines his pick of 2026-12-20 (« The count down should be
+    suspended by contesting »): five record places free of any inquiry are enough for the countdown to run. Before, one
+    inquiry stopped a company with seven records, and 11 of 12 expert games held five records without ever finishing.
+  - **A contact falls only when it matters.** « Faire tomber un contact » needs ✮4 in all four countries, once per country,
+    like a record contested from the fifth and only once. Before, it hit from the first ✮4: in a trial
+    where the shadow player did better, rivals took a star 84 times in 12 games, nearly always before its four countries were
+    ready.
+  - **Infamy stops at 100 in the vote**, for the target and for the buyer. Infamy never goes down, and one shadow company
+    stood near 940: about 2,000 points of odds against any offer, so it could never be bought and blocked « Seul maître à
+    bord » for everybody.
+  - **Twice the size is enough** to make an offer (2.5 times before), and the attempts wait ([12](12-finance-bank.md)).
+  Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. It needs a second
+  round of its own.

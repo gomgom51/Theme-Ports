@@ -255,3 +255,35 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   (`legendFrozen`); why the leaders do not finish the proof was not traced. Both
   fixed the same day on the owner's pick, not run since: `steer` reads `COURSE.alarm` instead, and a contested record loses 5
   points until proved again.
+- Balance check of v0.103 (2026-12-24, owner's go « launch the next 5 more tokens intensive things that you think the game
+  need »; records, scripts and trial patches: `/mnt/project-files/balance/v103-2026-12-24/`). Game = v0.103 with PR 378,
+  12 years, games played on after the first win. First win of each game:
+
+  | Batch | Games | Respect | Legend | Sole master | Shadow | Nobody | Median first win |
+  |---|---|---|---|---|---|---|---|
+  | Four computer leaders | 16 | 9 | 0 | 0 | 0 | 7 | 9.9 years |
+  | Four expert players (one per path) | 12 | 11 | 0 | 0 | 0 | 1 | 7.0 |
+  | Experts, from every ice-free city | 31 | 27 | 1 | 0 | 0 | 3 | 8.0 |
+  | Trial, leaders: legend change alone | 16 | 6 | 5 | 0 | 0 | 5 | 9.1 |
+  | Trial, experts: legend change alone | 12 | 7 | 5 | 0 | 0 | 0 | 7.3 |
+  | Trial, experts: legend, reports, customs | 12 | 7 | 5 | 0 | 0 | 0 | 8.2 |
+  | Trial, experts: all five changes | 12 | 6 | 3 | 0 | 0 | 3 | 8.0 |
+
+  Not balanced on v0.103: respect took 47 of the 48 wins. Causes, read in the code and followed in single games:
+  legend held its five records in 11 of 12 expert games and never finished, because any open inquiry stopped its countdown,
+  even with seven records; the respect player reported about 14 shippers a year (+13.8 points of order of the seas a year,
+  against −13.3 from the shadow player's dark jobs); the shadow player held ✮4 in the four countries for 4 % of its time on
+  the blacklist (56 third stars lost to customs in 12 games, and rivals' « Faire tomber un contact » from the first ✮4);
+  public infamy had no ceiling in the shareholders' vote (seen near 940: about 2,000 points off), so a shadow company could
+  never be bought; 108 of 131 buyout attempts expired unused (28 games).
+  The owner's pick the same day, « Build all five »: the countdown waits only for a record it needs, repeat reports count
+  half of the one before, customs leave ✮3, a contact falls only with ✮4 everywhere and once per country, infamy stops at
+  100 in the vote, attempts stay until used and twice the size is enough. In the trial of all five, the shadow fleet
+  finished twice (about 9 and 10.5 years, both after respect), and the sole master bought 6 rivals instead of 2 but never
+  won: it needs a second round. The trial is a patched copy of v0.103; the rules as built were not replayed.
+  What held up: starting trust 50 (gap gone in about two years), special jobs (three to seven a year, a third taken), crew
+  XP in new ports, reefs, the four collections (none changed hands), the starting cities (a city's first result said nothing
+  about its second). To watch: the compensation for a broken promise was offered 64 times and paid none (about 40 M$ in the
+  middle case, against a ship worth 5 to 9); pirate attacks up from 2.6 to 3.9 a year per company; the boldest profit
+  promise (75 %) out of reach after about ten years; gas and chemical ships last in 12 of 16 single-family games. Not
+  measured: the gang partnership (never happened), paying to replant a reef, the first hour, the four ice-bound home ports.

@@ -5,7 +5,8 @@
 //    ✮2 → ✮3 : deux services et un colis ;
 //    ✮3 → ✮4 : trois affaires noires, un service et un colis.
 //  Votre port de l'ombre vous connaît déjà : ✮2 d'emblée. Pris par la douane, on recule : un colis trouvé efface une mission,
-//  une affaire noire, une cargaison sous sanctions ou un passager trouvés font perdre une étoile.
+//  une affaire noire, une cargaison sous sanctions ou un passager trouvés font perdre une étoile, sauf ✮3 (MAFIA.keep), où
+//  seules les missions vers ✮4 repartent de zéro.
 //  « Activer vos contacts » (dès ✮2, navire à quai cales vides dans la ville du gang) : 1 à 6 jours d'attente (moitié chez
 //  vous), puis, trois fois sur quatre, une mission de votre étoile, pour vous seul : un service à ✮2, une affaire noire de
 //  ✮3 (ou un service tant qu'il en manque un) à ✮3, une affaire de ✮4 une fois sur trois à ✮4.
@@ -44,6 +45,7 @@ export const MAFIA = {
   home: HOME_STAR,  // port de l'ombre : on vous connaît déjà (sim/gangstars.js)
   board: 3,         // étoile qui ouvre le tableau du gang et ses propositions à quai (affaires de ✮3)
   contactsFrom: 2,  // étoile qui ouvre « Activer vos contacts »
+  keep: 3,          // étoile qu'une prise de la douane ne retire pas (choix du propriétaire 2026-12-24) : ses missions vers ✮4 seulement
   contacts: { days: [1, 6], homeK: 0.5, found: 0.75, top: 1 / 3, favour: 1 / 3, keep: 7 }, // keep : jours qu'une mission trouvée vous attend
   loan: { share: 0.03, min: 5e5, max: 5e6, days: 60, rate: 0.05, late: 0.5, lateDays: 90, never: 0.1 },
   envelope: { pay: [1e5, 2e5], back: 30, near: 6 }, // near : parmi les ports corrompus les plus proches, d'une traite
@@ -121,11 +123,19 @@ export function loseMission(company, port, kind) {
   if (k) e.p[k]--;
 }
 // Une affaire noire, une cargaison sous sanctions, un passager, une grosse affaire trouvés, ou une enveloppe pas rapportée :
-// une étoile perdue (jamais sous ✮1, ni sous ✮2 chez soi), compteurs remis à zéro.
-export function loseStar(state, company, port) {
+// une étoile perdue (jamais sous ✮1, ni sous ✮2 chez soi), compteurs remis à zéro. caught : une prise de la douane, qui laisse
+// ✮3 en place (MAFIA.keep) : perdue à chaque fouille, elle ramenait sans fin au même barreau une compagnie qui montait vers
+// ✮4 dans quatre pays (56 fois en 12 parties d'experts, docs/balance/history.md).
+export function loseStar(state, company, port, { caught = false } = {}) {
   if (!company || !darkPort(port)) return;
   const from = starAt(company, port), e = ensure(company, port);
   if (from <= 1) { e.p = {}; return; }
+  if (caught && from === MAFIA.keep) {
+    const done = Object.values(e.p).some((n) => n > 0);
+    e.p = {};
+    if (done && company.human) (state.queuedNotes ??= []).push({ kind: 'warn', company: company.id, text: `À ${portName(port)}, ${gangName(port)} vous garde ✮${from}, mais vos missions vers ✮${from + 1} repartent de zéro.` });
+    return;
+  }
   e.lv = Math.max(1, from - 1); e.p = {};
   const to = starAt(company, port);
   if (to < from) told(state, company, port, from, to);

@@ -16,11 +16,11 @@
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, chron, levelOf } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { deedCount, recordCount, RECORD_IDS, doublesNote } from './honours.js';
+import { deedCount, recordCount, recordWeight, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
-import { dec, pctOf } from './format.js';
+import { dec, numMax1, pctOf } from './format.js';
 import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
 
@@ -43,7 +43,7 @@ export const VICTORY = {
 };
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
-  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${dec(TAKEOVER.size, 1)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
+  domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois. ${doublesNote()}`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber l'ordre des mers à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
@@ -154,8 +154,13 @@ export function levelsDaily(state, notes) {
 }
 
 // Les comptes à rebours qui attendent (QG stratégique, sim/warroom.js ; lus ici sans l'importer) : une enquête ouverte sur
-// un record qu'il tient ; une étoile de gang tombée, pas encore regagnée.
-export const legendFrozen = (state, c) => Object.entries(c?.contests || {}).some(([id, k]) => !k.done && state.records?.[id]?.holder === c.id);
+// un record dont il a besoin ; une étoile de gang tombée, pas encore regagnée.
+// Une enquête n'arrête la légende que s'il lui reste moins de cinq places de record sans enquête (choix du propriétaire
+// 2026-12-24) : avant, une seule l'arrêtait même avec sept records, et dans 11 parties d'experts sur 12 le compte à rebours
+// n'allait jamais au bout (docs/balance/history.md). legendClear : ces places sûres (un record double en compte deux).
+const openContests = (state, c) => Object.entries(c?.contests || {}).filter(([id, k]) => !k.done && state.records?.[id]?.holder === c.id).map(([id]) => id);
+export const legendClear = (state, c) => recordCount(state, c.id) - openContests(state, c).reduce((n, id) => n + recordWeight(id), 0);
+export const legendFrozen = (state, c) => openContests(state, c).length > 0 && legendClear(state, c) < VICTORY.legendRecords;
 export const shadowFrozen = (c) => (c?.contactDebt || []).some((d) => starIn(c, d.flag) < d.back);
 
 // Chaque jour : alertes à 75 % et 90 %, puis victoire éventuelle (fin de partie).
@@ -187,8 +192,9 @@ export function victoryDaily(state, notes) {
   // de zéro dès qu'un record est perdu. Les concurrents ont ces six mois pour en voler un.
   if (victoryOn(state, 'legend')) for (const c of activeCompanies(state)) {
     const on = recordCount(state, c.id) >= VICTORY.legendRecords;
-    // Une enquête ouverte sur un de ses records (« Contester un record », sim/warroom.js) : le compte à rebours attend la
-    // preuve, ou ne démarre pas (choix du propriétaire 2026-12-20 : « suspended until he performs the required action »).
+    // Une enquête ouverte sur un record qu'il lui faut (« Contester un record », sim/warroom.js ; legendFrozen) : le compte à
+    // rebours attend la preuve, ou ne démarre pas (choix du propriétaire 2026-12-20 : « suspended until he performs the
+    // required action »).
     if (on && legendFrozen(state, c)) { if (c.legendHold) c.legendHold.since += D; continue; }
     const humans = state.companies.filter((x) => x.human && !x.bankrupt);
     const months = Math.round(VICTORY.legendHoldDays / 30);

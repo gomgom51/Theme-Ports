@@ -8,7 +8,7 @@
 import * as W from '../sim/warroom.js';
 import { rivalsOf, companyName } from '../sim/core.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { VICTORY_INFO } from '../sim/victory.js';
+import { VICTORY_INFO, legendFrozen } from '../sim/victory.js';
 import { RECORDS } from '../sim/honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
@@ -134,7 +134,7 @@ function pickOf(state, me, c) {
   const list = W.MOVES[k.move][k.route];
   k.kinds = k.kinds.filter((id) => list.includes(id) && !(k.partner != null && id === 'argent'));
   if (k.partner != null && !list.includes('argent')) k.partner = null;
-  if (k.move === 'contester') { const ids = W.contestable(state, c); if (!ids.includes(k.record)) k.record = ids[0] || null; }
+  if (k.move === 'contester') { const ids = W.contestable(state, c); if (!ids.includes(k.record)) k.record = ids.find((id) => W.contestStops(state, c, id)) ?? ids[0] ?? null; } // d'abord un record dont l'enquête arrêterait le compte à rebours
   return k;
 }
 function warDesk(app, c) {
@@ -240,7 +240,7 @@ async function launch(app, c, plan, f) {
 export function warAlerts(state, cid, add) {
   for (const m of W.movesAgainst(state, cid)) {
     const M = W.MOVES[m.move], who = m.known.includes(cid) ? whoOf(state, m) : null;
-    const freeze = ['contester', 'contact'].includes(m.move) || (m.move === 'doute' && state.companies[cid].doubt?.t === m.t);
+    const freeze = m.move === 'contact' || (m.move === 'contester' && legendFrozen(state, state.companies[cid])) || (m.move === 'doute' && state.companies[cid].doubt?.t === m.t);
     add(freeze ? 'urgent' : 'watch', M.icon, `${who ? `${who} : « ${M.name} » contre vous.` : `Rumeur : « ${M.name} » contre vous (un informateur peut dire qui).`} ${moveState(state, m)}`, RIVALS,
       [who || 'Rumeur', `${M.name.toLowerCase()} · ${moveState(state, m)}`]);
   }
@@ -258,7 +258,7 @@ export function honourWarLine(state, c, kind, id) {
   const pawn = until != null && until > state.t ? h('div.small.warn-text', `En gage (QG stratégique) jusqu'au ${date(until, true)} : avantage coupé, il compte toujours.`) : null;
   const k = kind === 'record' ? c.contests?.[id] : null;
   const p = k && !k.done ? W.proofProgress(state, c, id, k) : null;
-  const inquiry = p ? h('div.small.warn-text', `Enquête de ${companyName(state, k.by)} : votre compte à rebours attend la preuve · ${p.text}.`)
+  const inquiry = p ? h('div.small.warn-text', legendFrozen(state, c) ? `Enquête de ${companyName(state, k.by)} : votre compte à rebours attend la preuve · ${p.text}.` : `Enquête de ${companyName(state, k.by)}, sans effet sur votre compte à rebours · preuve : ${p.text}.`)
     : k?.done ? h('div.small.good', 'Preuve faite : ce record ne peut plus être contesté tant que vous le tenez.') : null;
   return [pawn, inquiry];
 }
