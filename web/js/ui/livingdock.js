@@ -184,7 +184,7 @@ export class DockScene extends HarbourScene {
     d.img(this.yard, yx, 0);
     if (yx < W) { this.gantry(st, d, yx + EDGE, lit); d.img(this.front, yx + EDGE, 0); }
     // Il descend avec l'eau jusqu'à poser la quille sur les tins.
-    const hull = underHull(s, artKey(own.type, own.gen, own.opts, own.look), !!own.cargo, floor - 5 - WL, clamp01(1 - own.condition / 100)), sink = Math.min(Math.max(0, floor - 5 - WL - hull.bottom), level - WL);
+    const hull = underHull(s, artKey(own.type, own.gen, own.opts, own.look, own.paint), !!own.cargo, floor - 5 - WL, clamp01(1 - own.condition / 100)), sink = Math.min(Math.max(0, floor - 5 - WL - hull.bottom), level - WL);
     const y0 = WL + 1 - s.h + sink + (drain > 0.05 ? 0 : Math.round(Math.sin(t * 0.7) * 0.6));
     if (drain > 0) this.pitAt(d, level, dry, y0 + s.h + hull.bottom - 1, hull.legs);
     if (gate > 0) this.gate(d, Math.round(lerp(H + 2, this.Q - 1, gate)), H);

@@ -31,14 +31,15 @@ export const mapLength = (key) => { const { L } = artOf(key); return 3.1 * L ** 
  * foot : contour à la flottaison }. Repère en mètres, centré : x de la poupe à l'étrave, y en travers, z en hauteur (0 : l'eau).
  */
 export function shipMesh(key, color, laden = true) {
-  const A = artOf(key), { L, B } = A, V = A.livery, T = [], r = rng(key), next = key.includes('@');
+  const A = artOf(key), { L, B } = A, V = A.livery, T = [], model = key.split(/[~@#]/)[0], r = rng(key.split('#')[0]), next = key.includes('@');
+  const PM = V.map || null; // peinture d'un chantier (data/paints.js) : ses tons vus d'en haut
   // Un peu plus large et plus haut que nature, pour se lire à cinquante points de long.
   const small = L < 120, wide = small ? 1.3 : L < 250 ? 1.2 : 1.1, tall = small ? 1.5 : 1.3, half = B / 2;
   const boxy = !!A.box, H = (A.D - (laden ? A.T : A.Tb) + (A.lift ? 0 : laden ? 2.5 : 3.6)) * tall;
-  const hull = tone(V.hull), boot = tone(V.boot), house0 = V.house;
+  const hull = PM?.hull || tone(V.hull), boot = tone(V.boot), house0 = V.house;
   const trim = V.trim2 && V.trim2 !== '#b8382c' ? tone(V.trim2) : V.trim ? tone(V.trim) : boxy ? hull : '#ddd6c6';
   const deck = V.deck ? (A.spheres || A.cylinders ? '#86a08b' : tone(V.deck)) : boxy ? '#a9bcc0' : A.containers ? '#5b6a74' : next ? '#8f9a98'
-    : key === 'frigorifique' ? '#98a19a' : key === 'colis_lourds' ? '#747c80' : B > 40 ? '#74544a' : '#7d5548';
+    : model === 'frigorifique' ? '#98a19a' : model === 'colis_lourds' ? '#747c80' : B > 40 ? '#74544a' : '#7d5548';
   const tri = (a, b, c, col, n) => T.push({ a, b, c, col, n });
   const quad = (a, b, c, d, col) => { tri(a, b, c, col); tri(a, c, d, col); };
   const P = (x, y, z) => [x - L / 2, y * wide, z];
@@ -53,9 +54,9 @@ export function shipMesh(key, color, laden = true) {
 
   // ---------- Coque : des couples de la poupe à l'étrave ----------
   const xbow = A.bow === 'xbow', round = A.stern === 'cruiser';
-  const [bow, pw] = A.bow === 'straight' ? (L > 180 ? [0.2, 2] : [0.26, 1.9]) : A.bow === 'flared' ? (boxy ? [0.2, 2.2] : [0.24, 1.75]) : xbow ? [0.22, 1.9] : A.spheres ? [0.2, 2] : B >= 42 ? [0.15, 2.4] : [0.18, 2.2];
+  const [bow, pw] = A.bow === 'straight' ? (L > 180 ? [0.2, 2] : [0.26, 1.9]) : A.bow === 'flared' ? (boxy ? [0.2, 2.2] : [0.24, 1.75]) : xbow ? [0.22, 1.9] : A.bow === 'plumb' ? (A.containers ? [0.22, 1.9] : [0.16, 2.3]) : A.spheres ? [0.2, 2] : B >= 42 ? [0.15, 2.4] : [0.18, 2.2];
   const hw = (x, k) => { // demi-largeur ; k : 0 à la flottaison, 1 au pont. Étrave inversée : plus longue sur l'eau que sur le pont
-    const xb = xbow ? L * (1 - 0.05 * k) : L * (1 - 0.035 * (1 - k)), fr = x / xb;
+    const xb = xbow ? L * (1 - 0.05 * k) : L * (1 - (A.bow === 'plumb' ? 0.008 : 0.035) * (1 - k)), fr = x / xb;
     if (fr >= 1) return 0;
     let w = half;
     if (fr > 1 - bow) w = half * (1 - ((fr - 1 + bow) / bow) ** (pw + (1 - k) * (xbow ? 0.2 : -0.35)));
@@ -68,10 +69,12 @@ export function shipMesh(key, color, laden = true) {
   const fcx = L * (small ? 0.87 : xbow ? 0.89 : 0.93), fc = A.fc ? (small ? 2.6 : 3.4) : 0, poop = A.sheer > 1 ? 1.6 : 0;
   const zTop = (x) => H + (x >= fcx ? fc : 0) + (x < L * 0.2 ? poop : 0);
   const edge = small ? 1 : 2.2, belly = A.lift ? H * 0.1 : laden ? Math.min(1.6, H * 0.14) : Math.min(H * 0.6, (A.T - A.Tb + 1.1) * tall);
-  const bands = boxy ? [[0, belly, boot], [belly, H * 0.5, hull], [H * 0.5, H * 0.7, A.box.band === 'company' ? color : '#3c4f66'], [H * 0.7, H, hull]] : [[0, belly, boot], [belly, H - edge, hull], [H - edge, H, trim]];
+  const low = PM?.low ? belly + (H - belly) * 0.36 : belly; // le ventre clair d'une baleine de Busan
+  const bands = boxy ? [[0, belly, boot], [belly, low, PM?.low], [low, H * 0.5, hull], [H * 0.5, H * 0.7, A.box.band === 'company' ? color : PM ? hull : '#3c4f66'], [H * 0.7, H, hull]]
+    : [[0, belly, boot], [belly, low, PM?.low], [low, H - edge, hull], [H - edge, H, trim]];
   for (let i = 0; i < xs.length - 1; i++) {
     const x0 = xs[i], x1 = xs[i + 1], zt = zTop((x0 + x1) / 2), w0 = hw(x0, 1), w1 = hw(x1, 1);
-    for (const [z0, z1, col] of bands) for (const s of [1, -1]) {
+    for (const [z0, z1, col] of bands) if (z1 > z0) for (const s of [1, -1]) {
       const k0 = z0 / H, k1 = z1 / H, a = P(x0, s * hw(x0, k0), z0), b = P(x1, s * hw(x1, k0), z0), c = P(x1, s * hw(x1, k1), z1), d = P(x0, s * hw(x0, k1), z1);
       if (s > 0) quad(b, a, d, c, col); else quad(a, b, c, d, col);
     }
@@ -83,7 +86,7 @@ export function shipMesh(key, color, laden = true) {
     const e = boxy ? 1.7 : small ? 0.9 : B * 0.028; // pavois : un trait clair au bord du pont
     for (const s of [1, -1]) quad(P(x0, s * w0, zt + 0.1), P(x1, s * w1, zt + 0.1), P(x1, s * Math.max(0, w1 - e), zt + 0.1), P(x0, s * Math.max(0, w0 - e), zt + 0.1), boxy ? '#fbfaf5' : trim);
   }
-  for (const [z0, z1, col] of bands) { const a = hw(0, z0 / H), b = hw(0, z1 / H); quad(P(0, -a, z0), P(0, -b, z1), P(0, b, z1), P(0, a, z0), col); }
+  for (const [z0, z1, col] of bands) if (z1 > z0) { const a = hw(0, z0 / H), b = hw(0, z1 / H); quad(P(0, -a, z0), P(0, -b, z1), P(0, b, z1), P(0, a, z0), col); }
 
   // ---------- Château, cheminée, canots ----------
   let funnel = null;
@@ -97,7 +100,7 @@ export function shipMesh(key, color, laden = true) {
   const castle = (S, bridge) => {
     const classic = S.style === 'classic', a = S.x * L, b = (S.x + S.w) * L, own = !S.noFunnel;
     // Cheminée derrière le château (navires modernes) ou posée dessus (navires anciens).
-    const x0 = own && !classic ? a + (b - a) * 0.36 : a, w = half * 0.76, n = Math.min(8, S.decks), h = S.decks * (small ? 3.7 : 4.2), dh = h / n, z = zTop(x0 + 1);
+    const x0 = own && !classic ? a + (b - a) * 0.36 : a, side = Math.max(half * 0.45, Math.min(half, hw(b, 1) + 1)), w = side * 0.76, n = Math.min(8, S.decks), h = S.decks * (small ? 3.7 : 4.2), dh = h / n, z = zTop(x0 + 1);
     let zz = z;
     for (let d = 0; d < n; d++) {
       const back = classic && d === n - 1 ? (b - x0) * 0.3 : 0; // la passerelle en retrait
@@ -107,8 +110,8 @@ export function shipMesh(key, color, laden = true) {
       zz += dh;
     }
     if (bridge) { // ailerons de passerelle, d'un bord à l'autre
-      box(b - (b - x0) * 0.42, b + 1, -half, half, zz - dh * 0.95, zz - dh * 0.55, GLASS);
-      box(b - (b - x0) * 0.46, b + 1.4, -half - 0.6, half + 0.6, zz - dh * 0.55, zz + 0.6, house0, ROOF);
+      box(b - (b - x0) * 0.42, b + 1, -side, side, zz - dh * 0.95, zz - dh * 0.55, GLASS);
+      box(b - (b - x0) * 0.46, b + 1.4, -side - 0.6, side + 0.6, zz - dh * 0.55, zz + 0.6, house0, ROOF);
     }
     boxAt((x0 + b) / 2, 0, 0.8, 0.8, zz, zz + h * 0.35, '#6f7b80');
     if (S.band) box(x0 + 1, b - (b - x0) * 0.46, -w + 1, w - 1, zz, zz + 1.4, color); // sans cheminée : le toit aux couleurs de la compagnie
@@ -119,20 +122,23 @@ export function shipMesh(key, color, laden = true) {
   if (A.aftHouse) castle(A.aftHouse, false);
   if (A.house) castle(A.house, true);
   if (A.lifeboats === 'freefall' && !boxy && L > 150) boxAt(L * 0.02 + 3, half * 0.5, L * 0.014 + 1.6, B * 0.05, H, H + 4, BOAT);
-  if (A.funnelTower && !boxy) { const x = (A.funnelTower.x + A.funnelTower.w / 2) * L; box(x - 10, x + 10, -half * 0.85, half * 0.85, H, H + 26, house0, '#e9e6da'); stack(x - 7, x + 7, half * 0.3, H, H + 50); }
+  if (A.funnelTower && !boxy) { // cheminée à part : son bloc clair, puis la cheminée
+    const F = A.funnelTower, x = (F.x + F.w / 2) * L, rx = F.w * L * 0.71, w = half * (A.containers ? 0.85 : 0.6), z = H + 8 + F.h * 0.72;
+    box(x - rx, x + rx, -w, w, H, z, house0, '#e9e6da'); stack(x - rx * 0.7, x + rx * 0.7, half * 0.3, H, z + 6 + F.h * 0.72);
+  }
 
   // ---------- Cargaison ----------
   if (boxy) { // transporteur de voitures : un toit plat, sa passerelle à l'avant, ses manches à air, sa rampe à la poupe
     box(0.4, 1.4, half * 0.12, half * 0.8, H * 0.1, H * 0.66, '#46525a');
-    const b = A.box.bridge * L;
-    box(b - 6, b + 12, -half * 0.8, half * 0.8, H, H + 5, house0, ROOF); box(b + 10, b + 12.6, -half * 0.84, half * 0.84, H + 1.4, H + 3.8, GLASS);
-    if (A.funnelTower) { for (const y of [-half * 0.38, half * 0.18]) { box(16, 23, y, y + 4, H, H + 5, color); box(16, 23, y, y + 4, H + 5, H + 7.6, '#1a1f23', '#30373c'); } funnel = [19 - L / 2, 0, H + 8]; }
+    const b = (A.house ? A.house.x : A.box.bridge) * L; // la passerelle : un château sur le toit (castle) ou une bande vitrée
+    if (!A.house) { box(b - 6, b + 12, -half * 0.8, half * 0.8, H, H + 5, house0, ROOF); box(b + 10, b + 12.6, -half * 0.84, half * 0.84, H + 1.4, H + 3.8, GLASS); }
+    if (A.funnelTower) { const x = (A.funnelTower.x + A.funnelTower.w / 2) * L; for (const y of [-half * 0.38, half * 0.18]) { box(x, x + 7, y, y + 4, H, H + 5, color); box(x, x + 7, y, y + 4, H + 5, H + 7.6, '#1a1f23', '#30373c'); } funnel = [x + 3 - L / 2, 0, H + 8]; }
     for (let x = 34; x < b - 14; x += 13) for (const y of [-half * 0.77, half * 0.58]) box(x, x + 5, y, y + 3, H, H + 2.4, '#9aa5a8', '#c4cbca');
     for (let x = 40; x < b - 12; x += 30) box(x, x + 0.9, -half * 0.96, half * 0.96, H, H + 0.4, '#b4bab8');
     if (A.solar) for (let x = 38; x < b - 20; x += 15) box(x, x + 12, -half * 0.5, half * 0.5, H, H + 0.8, SOLAR, SOLAR); else box(L * 0.48, L * 0.56, -half / 2, half / 2, H, H + 0.5, '#8a999d');
   }
   if (A.hatches) {
-    const hc = tone(V.hatch || '#4f5a4b'), hi = A.solar ? SOLAR : mix(hc, '#ffffff', 0.27), w = half * 0.67, open = !laden, n = A.hatchH > 2 ? 5.4 : 3.6;
+    const hc = PM?.hatch || tone(V.hatch || '#4f5a4b'), hi = A.solar ? SOLAR : mix(hc, '#ffffff', 0.27), w = half * 0.67, open = !laden, n = A.hatchH > 2 ? 5.4 : 3.6;
     for (const [fa, fb] of A.hatches) {
       const a = fa * L, b = fb * L;
       box(a - 0.8, b + 0.8, -w - 0.8, w + 0.8, H, H + n * 0.45, mix(deck, '#1c2a33', 0.25));

@@ -6,6 +6,7 @@
 // La coque s'enfonce sous la ligne de flottaison et l'horizon peint est celui de la caméra : rien ne flotte au-dessus de
 // l'eau (demande du propriétaire). Enregistrée auprès de pixelship.js (registerView('bow')) : view: 'bow' sur le dessin.
 import { artOf } from './futureships.js';
+import { paintAt } from './paints.js';
 import { ramp, mix, rng, emblemMask, registerView } from './pixelship.js';
 import { mistPhase, drawMist } from './shipmist.js';
 import { emblemInk } from './logos.js';
@@ -64,13 +65,14 @@ function buildModel(key, o) {
 
   // Coque : plan en ogive à l'étrave, évasement (sections en V vers l'avant), étrave inclinée, tonture, gaillard.
   const bowFr = A.box ? 0.12 : A.bow === 'straight' ? 0.22 : 0.18;
-  const rake = A.bow === 'straight' ? 0.06 * F : A.bow === 'xbow' ? -0.03 * F : 0.12 * F; // l'étrave avance en montant
+  const rake = A.bow === 'straight' ? 0.06 * F : A.bow === 'xbow' ? -0.03 * F : A.bow === 'plumb' ? 0.02 * F : 0.12 * F; // l'étrave avance en montant
   const fcFr = 0.13, poopFr = 0.12;
   const deckAt = (x) => {
     const fr = x / L;
     let d = F + (A.sheer || 0) * (Math.max(0, fr - 0.6) / 0.4) ** 2 + (A.sheer || 0) * 0.5 * (Math.max(0, 0.3 - fr) / 0.3) ** 2;
     if (fr > 1 - fcFr) d += A.fc || 0;
     if (fr < poopFr) d += A.poop || 0;
+    if (A.box?.nose && fr > 0.88) d -= A.box.nose * (Math.min(0.12, fr - 0.88) / 0.12) ** 2; // toit arrondi à l'avant (pixelship.js)
     return d;
   };
   const hwAt = (x, z, deck) => {
@@ -91,6 +93,7 @@ function buildModel(key, o) {
   // Normale exacte de la coque (|y| = w(x, z)) : la lumière glisse sur l'étrave sans marches d'escalier.
   shapes.push((x, y, z) => {
     const deck = deckAt(Math.min(L, x)), h = q * 0.7;
+    if (A.box?.nose && x > L * 0.88 && z > deck - q * 2.5) return [(2 * A.box.nose * (x / L - 0.88)) / (0.12 * 0.12 * L), y / B, 1]; // le toit arrondi
     const wa = hwAt(x + h, z, deck), wb = hwAt(Math.max(0, x - h), z, deck);
     let dwx = wa < 0 ? -4 : (wa - wb) / (2 * h);
     const dwz = (hwAt(x, z + h, deck) - hwAt(x, Math.max(0, z - h), deck)) / (2 * h);
@@ -101,7 +104,11 @@ function buildModel(key, o) {
   const hullC = CL.hull, bootC = CL.boot || '#7d2c21';
   const mHull = mat(hullC), mBoot = mat(bootC), mTrim = CL.trim ? mat(CL.trim) : 0, mTrim2 = CL.trim2 ? mat(CL.trim2) : 0;
   const bootTop = Math.max(0.5, A.T - T + 0.6); // œuvres vives visibles à vide
-  const fineH = !!o.fine, mBand = A.box ? mat(A.box.band || '#203a63') : 0, mGlass0 = mat(GLASS, true), mGlassHi0 = mat(GLASS_HI, true);
+  const fineH = !!o.fine, mGlass0 = mat(GLASS, true), mGlassHi0 = mat(GLASS_HI, true);
+  const coBand = A.box?.band === 'company', mBand = A.box ? mat(coBand ? o.color || '#c4372c' : A.box.band || '#203a63') : 0; // électrique : la bande aux couleurs de la compagnie
+  // Peinture d'un chantier (paints.js), sur une grille de 300 points de long et 16 de haut, comme un profil moyen.
+  const PT = CL.paint || null, mPt = PT && { low: PT.low && mat(PT.low), mark: PT.mark && mat(PT.mark), mark2: PT.mark2 && mat(PT.mark2) };
+  const ptU = Math.max(0.3, (F - bootTop) / 16), painted = (x, z, deck) => mPt[paintAt(PT, (deck - z) / ptU, 16, (x * 300) / L, 300, (F - z) / ptU)] || mHull;
   const mDeck = CL.deck ? mat(CL.deck) : mat('#723526', false, ['#3a1a14', '#55261c', '#723526', '#8c4733', '#a65d45']);
   for (let X = 0; X < nx; X++) {
     const x = X * q, deck = deckAt(Math.min(L, x));
@@ -112,7 +119,7 @@ function buildModel(key, o) {
         const y = (Y - cyv) * q, w = hwAt(x, z, deck);
         if (w < 0 || Math.abs(y) > w) continue;
         const edge = Math.abs(y) > w - q * 1.2;
-        let m = z < bootTop ? mBoot : mHull;
+        let m = z < bootTop ? mBoot : PT && edge ? painted(x, z, deck) : mHull;
         if (mTrim && z >= deck - 1.4 * q - 0.6 && z < deck - 0.6) m = mTrim;
         if (mTrim2 && z >= deck - 2.6 && z < deck - 1.6) m = mTrim2;
         if (!edge && z >= deck - q) m = mDeck; // le pont
@@ -121,8 +128,8 @@ function buildModel(key, o) {
           if (h1 < (wear - 0.3) * 0.45 && deck - z < 0.8 + h2 * F * 0.7 * wear) m = mRustH;
         }
         if (A.box) { // transporteur de voitures : la coque est la boîte ; bande bleue, passerelle vitrée en haut
-          m = z < bootTop ? mBoot : mHull;
-          if (z > F * 0.3 && z < F * 0.3 + 2.2) m = mBand;
+          m = z < bootTop ? mBoot : PT && edge ? painted(x, z, deck) : mHull;
+          if ((!PT || coBand) && z > F * 0.3 && z < F * 0.3 + 2.2) m = mBand;
           if (z > F - 4.6 && z < F - 1.2 && x > L * A.box.bridge) m = (Y + Z) % 9 === 0 && fineH ? mGlassHi0 : mGlass0;
         }
         put(X, Y, Z, m);
@@ -134,7 +141,7 @@ function buildModel(key, o) {
   const bowX = L + rake;
   const fcStart = L * (1 - fcFr), dF = deckAt(L);
   const mRail = mat(WHITE), mInk = mat(INK, true), mAnchor = mat('#3a4248'), mRust = mat(RUST);
-  for (let X = xv(fcStart); X < nx; X++) for (let Y = 0; Y < ny; Y++) {
+  if (!A.box?.nose) for (let X = xv(fcStart); X < nx; X++) for (let Y = 0; Y < ny; Y++) {
     const x = X * q, y = (Y - cyv) * q, w = hwAt(x, dF, dF);
     if (w < 0) continue;
     if (Math.abs(y) <= w && Math.abs(y) > w - q * 1.1) for (let k = 0; k < Math.max(1, Math.round(1 / q)); k++) put(X, Y, zv(dF) + k, mRail);
@@ -157,7 +164,7 @@ function buildModel(key, o) {
   const house = (H, bridge) => {
     const x1 = H.x * L, x2 = (H.x + H.w) * L, dh = 2.8, n = H.decks;
     const base = Math.max(deckAt(x1), deckAt(x2));
-    const wHalf = (H.style === 'classic' ? 0.4 : 0.46) * B;
+    const wHalf = Math.max(0.24 * B, Math.min((H.style === 'classic' ? 0.4 : 0.46) * B, hwAt(x2, base, base) - 0.4)); // à l'étrave, pas plus large que la coque
     for (let k = 0; k < n; k++) {
       const z1 = base + k * dh, z2 = z1 + dh, top = k === n - 1;
       const xa = H.style === 'classic' && top ? x1 + (x2 - x1) * 0.3 : x1;
@@ -195,6 +202,7 @@ function buildModel(key, o) {
     const t = A.funnelTower, x1 = L * t.x, x2 = L * (t.x + t.w), base = deckAt(x1), fw = Math.max(1.2, B * 0.07);
     for (const yc of A.box ? [-B * 0.25, B * 0.25] : [0]) {
       box(x1, x2, yc - fw, yc + fw, base, base + t.h, mCo);
+      if (!A.box) box(x1, x2, yc - fw * 1.6, yc + fw * 1.6, base, base + t.h * 0.5, mHouse); // son bloc clair, comme de profil
       if (!A.box) funnelBox = [x1, x2, fw, base + t.h * 0.45, base + t.h - 0.6];
       box(x1, x2, yc - fw, yc + fw, base + t.h, base + t.h + Math.max(1, t.h * 0.12), mSoot);
     }

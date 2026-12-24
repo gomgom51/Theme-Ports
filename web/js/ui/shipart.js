@@ -24,7 +24,7 @@ export function wearOf(typeId, condition = 100, age = 0) {
  */
 export function shipMarkup(typeId, opts = {}) {
   const { condition = 100, age = 0 } = opts;
-  return pixelShipMarkup(artKey(typeId, opts.gen, opts.buildOpts, opts.look), { ...opts, wear: wearOf(typeId, condition, age), dmg: (100 - condition) / 100 });
+  return pixelShipMarkup(artKey(typeId, opts.gen, opts.buildOpts, opts.look, opts.paint), { ...opts, wear: wearOf(typeId, condition, age), dmg: (100 - condition) / 100 });
 }
 
 // Un navire du jeu. Vu de l'avant (extra.view 'bow', en tête des onglets Désarmé et Chantier), il est amarré au quai
@@ -32,5 +32,5 @@ export function shipMarkup(typeId, opts = {}) {
 export function artForShip(state, ship, extra = {}) {
   const c = state.companies[ship.owner];
   const age = (state.t - ship.builtT) / (24 * 365);
-  return shipMarkup(ship.type, { condition: ship.condition, age, color: c.color, logo: c.logo, name: ship.name, laden: hasCargo(ship), seed: ship.id + ship.name, gen: ship.gen, buildOpts: ship.opts, look: ship.look, docked: ship.status !== 'sea', ...extra });
+  return shipMarkup(ship.type, { condition: ship.condition, age, color: c.color, logo: c.logo, name: ship.name, laden: hasCargo(ship), seed: ship.id + ship.name, gen: ship.gen, buildOpts: ship.opts, look: ship.look, paint: ship.paint, docked: ship.status !== 'sea', ...extra });
 }
