@@ -1,7 +1,7 @@
 // Fin « Le quai désert » (partie perdue), en grand écran.
 import { hash, clamp01, ease, R } from './pixel.js';
 import { GW, smooth, span, keep, sheet, grad, shine, bank, calm, path, mirror, gull, downpour, wire, crane, bollard, frame, mine, vessel, tint, sail, lampPost, oval, human, GH } from './bigfilm.js';
-import { officeShot, OFFICE_SCENE } from './officescene.js';
+import { officeShot } from './officescene.js';
 
 // ---------- 6. Partie perdue : « Le quai désert » ----------
 function losHope(g, t, o) { // la pluie sur le quai vide ; puis elle cesse, un rayon tombe, un bateau de papier prend la mer
@@ -60,7 +60,7 @@ function losBanker(g, t, o) { // le banquier emporte le pavillon plié ; les vol
 }
 const k2 = (t) => t > 8.2; // la porte s'éteint
 function losOffice(g, t, o) { // votre propre bureau (officepx.js), vidé ; le dernier soleil traverse la pièce, on éteint la lampe
-  const shot = (o.office ||= officeShot({ tier: 1, color: o.color, logo: o.logo, model: null, held: { record: [], evil: [] } }))(); R(g, 0, 0, GW, GH, '#1c1a22'); if (shot) g.drawImage(shot.canvas, (OFFICE_SCENE.W * 2 - GW) / 2 + Math.round(Math.sin(t * 0.12) * 20), 0, GW, GH, 0, 0, GW, GH); const n = smooth(span(t, 4, 15));
+  const shot = (o.office ||= officeShot({ tier: 1, color: o.color, logo: o.logo, model: null, held: { record: [], evil: [] } }))(); R(g, 0, 0, GW, GH, '#1c1a22'); if (shot) g.drawImage(shot.canvas, Math.round((GW - shot.canvas.width) / 2 - Math.sin(t * 0.12) * 20), 0); const n = smooth(span(t, 4, 15));
   g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.72; g.drawImage(grad(['#c8a898', '#a8848c', '#6c5c78'], GW, GH), 0, 0); g.globalAlpha = 0.72 * n; R(g, 0, 0, GW, GH, '#4c5894'); g.restore();
   // le rai du couchant glisse sur le mur et s'amincit
   const b = 1 - smooth(span(t, 2, 14)); const sx = (y, i) => 268 + i * 88 - (y - 60) * (0.62 + t * 0.012), bw = 58 * (0.4 + 0.6 * b); g.save(); g.globalCompositeOperation = 'lighter'; for (let y = 60; y < GH; y++) for (let i = 0; i < 2; i++) { g.globalAlpha = 0.2 * b * smooth((y - 60) / 90); R(g, sx(y, i), y, bw + (y - 60) * 0.1, 1, '#ff9a4c'); } g.restore(); for (let i = 0; i < 80; i++) { const q = (t * 0.025 + hash(i, 6) / 97) % 1, y = 70 + q * 260, k = i % 2, x = sx(y, k) + (hash(i, 5) % 60) + Math.sin(t * 0.6 + i) * 5; R(g, x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, b > 0.1 ? '#ffe4b0' : '#8a8494'); }

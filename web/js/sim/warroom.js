@@ -1,10 +1,12 @@
 // QG stratégique (« War room » en anglais) : cinq coups contre un concurrent, à la place des campagnes (choix du
 // propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »). Quatre coups visent
 // chacun le levier d'un chemin de victoire, le cinquième son argent :
-//  - Contester un record (Compagnie légendaire) : une enquête ; son compte à rebours attend qu'il refasse la preuve.
+//  - Contester un record (Compagnie légendaire) : une enquête ; s'il a besoin de ce record, son compte à rebours attend la
+//    preuve.
 //  - Semer le doute (La plus respectée) : sa confiance (officiel) ou sa vertu (sous la table), une seule des deux.
 //  - Barrer ses rachats (Seul maître à bord) : des points de chance en moins à son prochain vote.
-//  - Faire tomber un contact (La flotte fantôme) : une étoile de gang de moins, à regagner.
+//  - Faire tomber un contact (La flotte fantôme) : une étoile de gang de moins, à regagner ; seulement ✮4 dans les quatre
+//    pays, une fois par pays.
 //  - Frapper ses affaires (tous) : de l'argent perdu sur ses navires, compté contre lui pour une créance.
 // Chaque coup se paie officiellement (public, votre nom dessus, payé en standing) ou sous la table (une rumeur, qui peut
 // s'ébruiter, payée en ombre). Une sorte de ressource de base, et chaque sorte de plus rend le coup plus fort (×1, ×1,5,
@@ -22,13 +24,13 @@ import { GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeTrust, changeVirtue, standing, shipsOf, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
-import { mafiaTies, starAt, starIn, loseStar, DARK_FLAGS, MAFIA } from './mafia.js';
+import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
 import { addInfamy, crossesLine, closedPort } from './shadow.js';
 import { isEmbargoed } from './shady.js';
-import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, dominationRivals, shadowReady, shadowFrozen } from './victory.js';
-import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, recordCount, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
+import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, dominationRivals, shadowReady, shadowFrozen, legendClear, legendFrozen } from './victory.js';
+import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, recordCount, recordWeight, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
 import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
@@ -71,13 +73,13 @@ export const PROOF = { ponctuel: 80, glace: 8, villes: 5, coup: 1, coupShare: 0.
 export const ROUTES = { official: 'Officiel', under: 'Sous la table' };
 export const MOVES = {
   contester: { name: 'Contester un record', icon: '🏆', path: 'legend', official: ['argent', 'record', 'confiance'], under: ['argent', 'vertu', 'mefait'],
-    line: 'Une enquête sur un de ses records : son compte à rebours attend qu\'il refasse la preuve.' },
+    get line() { return `Une enquête sur un de ses records : s'il lui en reste moins de ${VICTORY.legendRecords} sûrs, son compte à rebours attend qu'il refasse la preuve.`; } },
   doute: { name: 'Semer le doute', icon: '🌟', path: 'reputation', official: ['argent', 'hautfait', 'confiance'], under: ['argent', 'vertu', 'infamie'],
     line: 'Sa confiance (officiel) ou sa vertu (sous la table) baisse ; sa tenue à 100 attend son retour.' },
   barrer: { name: 'Barrer ses rachats', icon: '🚩', path: 'domination', official: ['confiance', 'tentative', 'place'], under: ['argent', 'vertu', 'mefait'],
     line: 'Des points de chance en moins au vote de sa prochaine offre de rachat.' },
   contact: { name: 'Faire tomber un contact', icon: '🗡', path: 'shadow', official: ['argent', 'navire', 'hautfait'], under: ['etoile', 'argent', 'infamie'],
-    line: 'Une étoile de gang de moins ; son compte à rebours attend qu\'il la regagne.' },
+    line: 'Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu\'il la regagne.' },
   frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
 };
@@ -185,7 +187,7 @@ export function resCost(state, c, id, price, pick = null) {
     case 'confiance': return `confiance −${WAR.trust}`;
     case 'vertu': return `vertu −${WAR.virtue}`;
     case 'infamie': return crossesLine(c, WAR.infamy) ? `infamie +${WAR.infamy} : la liste noire, pour toujours` : `infamie +${WAR.infamy} au dossier secret`;
-    case 'tentative': return 'une tentative de rachat de moins jusqu\'à la réunion de fin juin';
+    case 'tentative': return 'une tentative de rachat de moins';
     case 'place': return `limite de navires ${c.pact?.limit} → ${(c.pact?.limit || 1) - 1} jusqu'à la réunion de fin juin`;
     case 'navire': return x ? `${x.label} : hors service ${WAR.shipDays} jours` : R.name;
     case 'fidelite': { const t = topShipper(c); return t ? `${CLIENTS[t[0]].name} : fidélité −${WAR.loyalty}` : R.name; }
@@ -224,14 +226,19 @@ function payRes(state, rng, c, id, pick, price) {
 // ---------- Ce que vise chaque coup ----------
 // Les records de la cible qu'une enquête peut viser : tenus par elle, jamais contestés tant qu'elle les tient.
 export const contestable = (state, tg) => recordsHeld(state, tg.id).filter((id) => PROOF[id] != null && (id !== 'avenir' || FUTURE_GOODS.length) && !tg.contests?.[id]);
+// Contester ce record arrêterait-il son compte à rebours ? (il lui resterait moins de cinq places sûres, victory.js legendFrozen)
+export const contestStops = (state, tg, id) => legendClear(state, tg) - recordWeight(id) < VICTORY.legendRecords;
 // Les pays où la cible peut perdre une étoile (la meilleure étoile du pays baisse : tous ses ports à ce niveau la perdent).
+// Seulement une fois ✮4 dans les quatre pays, et une fois par pays (choix du propriétaire 2026-12-24) : la règle des records,
+// contestés dès le cinquième et une seule fois. Avant, un coup tombait dès le premier ✮4 : une compagnie de l'ombre qui
+// allait mieux perdait 84 étoiles en 12 parties d'essai, presque toujours avant que ses quatre pays soient prêts.
 function countryDrop(c, flag) {
   const top = starIn(c, flag);
   if (top < 2) return false;
   const at = darkPorts().filter((p) => PORTS[p].flag === flag && starAt(c, p) === top);
   return at.every((p) => top > starFloor(c, p));
 }
-export const contactFlags = (tg) => DARK_FLAGS.filter((f) => countryDrop(tg, f)).sort((a, b) => starIn(tg, b) - starIn(tg, a));
+export const contactFlags = (tg) => (familyIn(tg).length < DARK_FLAGS.length ? [] : DARK_FLAGS.filter((f) => countryDrop(tg, f) && !tg.contactHit?.[f]));
 // Le gang d'un pays, avec son pays (« la Bratva (Russie) »).
 const countryName = (flag) => {
   const p = darkPorts().find((x) => PORTS[x].flag === flag);
@@ -277,7 +284,8 @@ export function moveWhy(state, byId, targetId, move, record = null) {
     if (record && !ids.includes(record)) return 'Ce record ne peut plus être contesté.';
   }
   if (move === 'barrer' && outOfTakeovers(tg)) return `Sur la liste noire, ${tg.name} ne rachète personne : rien à barrer.`;
-  if (move === 'contact' && !contactFlags(tg).length) return `${tg.name} n'a aucune étoile de gang à perdre.`;
+  if (move === 'contact' && familyIn(tg).length < DARK_FLAGS.length) return `${tg.name} n'a pas ✮4 dans les quatre pays : ses contacts ne risquent rien d'ici là.`;
+  if (move === 'contact' && !contactFlags(tg).length) return `Chacun des contacts de ${tg.name} est déjà tombé (une fois par pays).`;
   if (move === 'frapper' && !shipsOf(state, tg.id).length) return `${tg.name} n'a aucun navire.`;
   const next = nextAt(by, tg.id, move);
   if (next > state.t) return `Vous avez déjà joué ce coup contre ${tg.name} : de nouveau le ${formatDate(next, true)}.`;
@@ -320,7 +328,7 @@ export function warForecast(state, byId, plan) {
   const mv = plan.move;
   if (mv === 'contester') {
     const id = plan.record || contestable(state, tg)[0];
-    return { ...out, record: id, proof: id && level ? proofPreview(state, tg, id, level) : null };
+    return { ...out, record: id, proof: id && level ? proofPreview(state, tg, id, level) : null, stops: !!id && contestStops(state, tg, id) };
   }
   if (mv === 'doute') return { ...out, points: Math.round(WAR.doubt[level] * pressK(tg)), score: under ? 'vertu' : 'confiance', hold: !!tg.repHold };
   if (mv === 'barrer') return { ...out, points: WAR.bar[level], until: state.t + WAR.barDays * D };
@@ -335,7 +343,11 @@ export function warForecast(state, byId, plan) {
 export function effectText(state, f, move, tg) {
   if (!f.n) return 'Rien pour l\'instant : choisissez ce que vous payez.'; // aucune ressource cochée
   if (!f.level) return 'Rien : sa défense l\'arrête.';
-  if (move === 'contester') return f.record ? `Enquête sur « ${RECORDS[f.record].name} » : ${f.proof}. Son compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : 'Aucun record à contester.';
+  if (move === 'contester') {
+    if (!f.record) return 'Aucun record à contester.';
+    return f.stops ? `Enquête sur « ${RECORDS[f.record].name} » : ${f.proof}. Son compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.`
+      : `Enquête sur « ${RECORDS[f.record].name} » : ${f.proof}. Elle n'arrête pas son compte à rebours « ${VICTORY_INFO.legend.name} » : il lui reste ${VICTORY.legendRecords} records sûrs ou plus.`;
+  }
   if (move === 'doute') {
     const lost = f.score === 'vertu' ? `Sa vertu −${f.points}` : `Sa confiance −${f.points}`;
     return f.hold ? `${lost} ; son compte à rebours « ${VICTORY_INFO.reputation.name} » attend son retour à 100.` : `${lost}.`;
@@ -344,7 +356,7 @@ export function effectText(state, f, move, tg) {
   if (move === 'contact') {
     const names = f.flags.map(countryName);
     const stars = names.length > 1 ? `une étoile de moins auprès de ${names[0]} et de ${names[1]}` : `une étoile de moins auprès de ${names[0]}`;
-    return f.order ? `${stars}, et l'ordre des mers +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.`;
+    return f.order ? `${stars}, et la boussole morale +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.`;
   }
   return `Il perd ≈ ${money(f.loss)} sur ses navires, en deux coups d'ici le ${formatDate(f.until, true)}.`;
 }
@@ -376,7 +388,7 @@ export function launchWar(state, rng, byId, plan) {
   tg.warHit = { t: state.t, route: plan.route, move: plan.move }; // pour qu'une compagnie de l'ordinateur pense à se défendre
   let effect = effectText(state, f, plan.move, tg), todo = '';
   if (f.level) {
-    if (plan.move === 'contester') { const k = openContest(state, rng, tg, record, f.level, byId); m.record = record; todo = `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
+    if (plan.move === 'contester') { const k = openContest(state, rng, tg, record, f.level, byId); m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
     if (plan.move === 'doute') {
       if (plan.route === 'official') changeTrust(tg, -f.points, 'doute semé'); else changeVirtue(tg, -f.points, 'doute semé');
       m.points = f.points;
@@ -388,6 +400,7 @@ export function launchWar(state, rng, byId, plan) {
         const back = starIn(tg, flag);
         for (const p of darkPorts().filter((x) => PORTS[x].flag === flag && starAt(tg, x) === back)) loseStar(state, tg, p);
         (tg.contactDebt ??= []).push({ flag, back, by: byId, t: state.t, id: m.id });
+        (tg.contactHit ??= {})[flag] = state.t;
       }
       if (f.order) moveOrder(state, 'contact', byId, f.order);
       m.flags = flags;
@@ -648,17 +661,20 @@ export function buyDefence(state, cid, id) {
 // (ses hauts faits, ses records, ses étoiles, ses offres), pas d'après son %. Sur les huit parties du 2026-12-22
 // (run-bundle-33b972a), 95 doutes sur 144 tombaient sans compte à rebours en face.
 //  - Semer le doute : dès son cinquième haut fait (VICTORY.repDeeds). Avant, sa réputation plafonne sous 100 (core.js trustCap).
-//  - Contester un record : dès cinq places de record (VICTORY.legendRecords) ; un record ne se conteste qu'une fois.
+//  - Contester un record : dès cinq places de record (VICTORY.legendRecords) ; un record ne se conteste qu'une fois. (Avec plus
+//    de cinq places sûres, une enquête n'arrête rien encore : blockBites, pour les conseils donnés au joueur.)
 //  - Barrer ses rachats : son offre attend le vote, ou elle peut en faire une aujourd'hui.
-//  - Faire tomber un contact : elle est de la famille (✮4) dans un pays.
+//  - Faire tomber un contact : elle est de la famille (✮4) dans les quatre pays, et un pays n'a pas encore été touché.
 //  - Frapper ses affaires : toujours.
 export function moveBites(state, tg, move) {
   if (move === 'doute') return !!tg.repHold || deedCount(tg) >= VICTORY.repDeeds;
   if (move === 'contester') return !!tg.legendHold || recordCount(state, tg.id) >= VICTORY.legendRecords;
   if (move === 'barrer') return !!ownBid(state, tg.id) || state.companies.some((r) => r !== tg && canTakeover(state, tg.id, r.id).ok);
-  if (move === 'contact') return DARK_FLAGS.some((f) => starIn(tg, f) >= 4);
+  if (move === 'contact') return contactFlags(tg).length > 0;
   return true;
 }
+// Le même test pour un conseil au joueur : contre une légende qui a des records de trop, l'enquête n'arrête rien aujourd'hui.
+export const blockBites = (state, tg, move) => moveBites(state, tg, move) && (move !== 'contester' || contestable(state, tg).some((id) => contestStops(state, tg, id)));
 // Les victoires dont il ne reste à cette compagnie que la fin : ce qui attire les coups des compagnies sans dirigeant
 // (aiWar) et fait acheter une défense (aiDefence). Les mêmes tests, plus serrés sur deux chemins : « Seul maître à bord »
 // demande déjà un concurrent sorti, « La flotte fantôme » la liste noire et ✮4 dans les quatre pays (ou une étoile à regagner).

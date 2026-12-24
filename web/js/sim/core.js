@@ -208,7 +208,7 @@ export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === 
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
 // emptyDays : sans navire ni commande et la dette au-delà de la limite de crédit, les jours avant la faillite (game.checkEmpty).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30 }; // lend : part de la flotte prêtée hors pacte (bankShare)
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30, overdraft: 0.2 }; // lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
 // la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.
@@ -392,7 +392,7 @@ export function firstSurveyDue(t, builtT, graceDays = 0) {
 }
 
 // grace : délai minimal avant la première visite du chantier (navire d'occasion, navire de départ).
-export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0, seed = null } = {}) {
+export function createShip(state, rng, owner, typeId, { port, age = 0, condition = 100, name, grace = 0, seed = null, look = 0, paint = null } = {}) {
   const T = SHIP_TYPES[typeId];
   const first = !state.ships.some((s) => s.owner === owner) && !state.companies[owner]?.pastShips?.length; // le tout premier navire
   const builtT = Math.round(state.t - age * 365 * HOURS_PER_DAY);
@@ -402,6 +402,8 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     fuel: Math.round(T.tank * 0.4), status: 'port', port,
     busyUntil: 0, busyWhat: null, voyage: null, cargo: null, plan: null, pendingDelivery: null,
     earned: 0, spent: 0, log: [], boughtT: state.t, paid: null,
+    look, // allure (data/ships.js SHIP_LOOKS) : son dessin parmi ceux du modèle, sans effet sur le jeu
+    paint, // couleurs de son chantier (data/paints.js, « busan2 »), null : la livrée du modèle ; sans effet sur le jeu
     yardK: 1, aid: 0, // navire neuf : coefficient de cote de son chantier, aide du pavillon (economy.aidOwed)
     gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
@@ -429,7 +431,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
   if (xp) ship.xp = xp;
   shipTrack(state, ship);
   state.ships.push(ship);
-  if (first) chron(state, state.companies[owner], 'ship', { name: ship.name, type: typeId });
+  if (first) chron(state, state.companies[owner], 'ship', { name: ship.name, type: typeId, look, paint });
   return ship;
 }
 
@@ -445,11 +447,11 @@ export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
   if (company) {
     const s = shipTrack(state, ship);
     (company.pastShips ??= []).unshift({
-      id: ship.id, name: ship.name, type: ship.type, since: s.since, boughtT: ship.boughtT ?? null, paid: ship.paid ?? null,
+      id: ship.id, name: ship.name, type: ship.type, gen: ship.gen || 0, opts: ship.opts || [], look: ship.look || 0, paint: ship.paint || null, since: s.since, boughtT: ship.boughtT ?? null, paid: ship.paid ?? null,
       end: state.t, why, price: Math.round(price), result: Math.round(bookTotal(s.book)), n: s.n,
     });
     if (company.pastShips.length > 30) company.pastShips.length = 30;
-    if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, n: s.n, to: ship.voyage?.to ?? null });
+    if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, gen: ship.gen || 0, look: ship.look || 0, paint: ship.paint || null, n: s.n, to: ship.voyage?.to ?? null });
   }
   state.ships = state.ships.filter((s) => s !== ship);
   ctx?.forget(ship.id);

@@ -53,6 +53,15 @@ const TRACKS = {
   // La quatrième étoile d'un gang en Corée du Nord (le tatouage, bigmade.js, coupé sur ses temps) : « The Solemn Vow »
   // (Suno, faite par l'auteur), 14,7 s, −16,1 LUFS : au niveau de la fête des pirates.
   familyKP: { src: 'musique/etoile-coree.mp3', volume: 0.4, loop: false },
+  // La même en Russie (l'anneau au loup) : « The Brother's Oath » (Suno, faite par l'auteur), 18,8 s, −17,3 LUFS.
+  familyRU: { src: 'musique/etoile-russe.mp3', volume: 0.46, loop: false },
+  // En Iran (le sang sur la voile) : « Ceremonial Resolve » (Suno, faite par l'auteur), 17,6 s, −16,3 LUFS.
+  familyIR: { src: 'musique/etoile-iran.mp3', volume: 0.41, loop: false },
+  // Au Venezuela (le jaguar dans le soleil) : « Dawn Call » (Suno, faite par l'auteur), 17,6 s, −15,6 LUFS.
+  familyVE: { src: 'musique/etoile-venezuela.mp3', volume: 0.38, loop: false },
+  // On prend une affaire noire (darkSong, ui/dark.js) : « The Ring and the Star » (Suno, faite par l'auteur), 1 min 49, −15,6 LUFS :
+  // jouée une fois en entier par-dessus la partie, un peu plus bas que les chansons de scène.
+  darkJob: { src: 'musique/affaire-noire.mp3', volume: 0.3, loop: false },
   // Chanson d'un nom (œuf de Pâques « Grand Taurus », data/eggs.js `song`) : jouée une fois de même, au baptême.
   levelUp: { src: 'musique/level-up.mp3', volume: 0.37, loop: false }, // « Level Up » (Suno, faite par l'auteur), −15,6 LUFS : au niveau de la fête des pirates
   // « Le Grand Pavois », valse de gala du salon naval (cérémonie du 1er janvier, ui/salon.js), faite par l'auteur avec Suno
@@ -66,7 +75,7 @@ const TRACKS = {
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
 // « scène:variante » : la chanson d'une seule variante (la quatrième étoile, une par pays, son choix du 2026-12-23) ;
 // sans musique, elle garde le projecteur des autres.
-const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP' };
+const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
 // Seconde chanson d'un thème de situation : sans elle, la première.
 const MOOD_FALLBACK = { blacklistb: 'blacklist' };
@@ -105,6 +114,11 @@ const SAMPLES = {
   // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
   // de la musique (« click button », universfield).
   railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
+  // Une plaque de la barre du haut se pose (ui/flap.js) : un claquement sec, 0,15 s (ElevenLabs, 2026-12-24).
+  flap: 'sons/plaque.mp3',
+  // Appareiller s'ouvre sur une ville choisie ailleurs (app.sailTo, main.js) : une voile qui claque, le premier des trois
+  // mouvements de « saildeploy » (freesound_community, Pixabay, fourni par Clement, 2026-12-23).
+  sail: 'sons/voile.mp3',
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
@@ -177,6 +191,7 @@ export class AudioManager {
     this.stopBed = null;
     this.state = {};
     this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
+    this.tail = 0; // fin des longs sons hors de la file (scène à son propre son, affaire à saisir) : busy()
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
     document.addEventListener('pointerdown', unlock, true);
@@ -347,7 +362,7 @@ export class AudioManager {
         this.buffers[name] = await c.decodeAudioData(await res.arrayBuffer());
       } catch { return; }
     }
-    this.playSample(name, { gain: 0.8, fadeOut: 0.6 });
+    this.tail = c.currentTime + (this.playSample(name, { gain: 0.8, fadeOut: 0.6 }) || 0);
   }
 
   // Le projecteur d'une scène : la caméra 8 mm se met à tourner au moment où la scène paraît, jamais plus tard (choix du
@@ -405,6 +420,13 @@ export class AudioManager {
     src.start(t);
     src.stop(end + 0.05);
     return end - t;
+  }
+
+  // La file, le projecteur ou un de ces longs sons joue encore : un personnage attend pour prendre la parole (choix du
+  // propriétaire, 2026-12-24 : « the bell keeps being interrupted by the following sounds »).
+  busy() {
+    const c = this.ctx;
+    return !!c && this.settings.sfx && c.state === 'running' && (!!this.seq.batch || c.currentTime < Math.max(this.seq.end, this.tail));
   }
 
   // File cloche → confiance → vertu : on attend SEQ_WINDOW ms ceux qui arrivent ensemble, on les range dans
@@ -489,11 +511,15 @@ export class AudioManager {
       if (land) this.playEgg(land, sound ? 3.5 : 0.9, { file: land.arriveFile, voice: land.arriveVoice });
     } else if (name === 'opportunity') {
       // Une affaire à saisir : « Maritime Alert » ; la cloche s'il manque.
-      if (!this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 })) this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 });
+      this.tail = c.currentTime + (this.playSample('opportunity', { gain: 0.7, fadeOut: 0.2 }) || this.playSample('bell', { gain: 0.32, duration: 1.3, fadeOut: 0.4 }) || 0);
     } else if (name === 'advisor') {
-      // Le conseiller surgit (ui/advisors.js) : le premier des trois coups de la cloche, un peu plus clair que la
-      // cloche des nouvelles, en attendant le son à lui que fournira Clement (choix du propriétaire, 2026-12-12).
-      this.playSample('bell', { gain: 0.3, rate: 1.25, duration: 0.3, fadeOut: 0.14 });
+      // Un personnage prend la parole (ui/advisors.js) : deux notes qui montent ; ses mots et la file attendent qu'elles finissent.
+      this.keyEnd = t + S.greeting(c, out, t);
+      this.seq.end = Math.max(this.seq.end, this.keyEnd + SEQ_GAP);
+    } else if (name === 'telegraph') {
+      // Les mots qui s'écrivent (ui/advisors.js) : la première lettre du mot en morse ; si la précédente n'est pas finie, ou qu'un son de
+      // la file ou un projecteur joue, rien.
+      if (t >= Math.max(this.keyEnd || 0, this.seq.end)) this.keyEnd = t + S.telegraph(c, out, t, arg);
     } else if (name === 'time') {
       // Le temps repart : un tic-tac, d'autant plus rapide que la vitesse est grande.
       const rate = [1, 1, 1.4, 1.9][arg] || 1;
@@ -518,9 +544,15 @@ export class AudioManager {
     } else if (name === 'press') {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
+    } else if (name === 'flap') {
+      // Une plaque se pose (ui/flap.js) ; arg : sa force, 1 pour le chiffre qui s'arrête. Jamais deux fois le même claquement.
+      this.playSample('flap', { gain: 0.62 * (arg ?? 1) * (0.8 + Math.random() * 0.4), rate: 0.95 + Math.random() * 0.1, fadeOut: 0.02, at: t + 0.04 });
     } else if (name === 'railKey' || name === 'railMedal' || name === 'railSwitch') {
       // Le panneau de commande (ui/rail.js) ; le déclic des boutons, enregistré plus bas, est joué plus fort.
       this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });
+    } else if (name === 'sail') {
+      // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
+      this.playSample('sail', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'santa') {
       // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
       if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);

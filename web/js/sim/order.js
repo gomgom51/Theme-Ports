@@ -34,7 +34,7 @@ export const ORDER = {
     stamp: -0.5,     // un navire prend le tampon de l'embargo (déjà marqué : rien)
     papers: -1,      // des papiers réécrits
     aid: 1,          // une aide d'urgence livrée à temps
-    denounce: 1,     // un chargeur malhonnête dénoncé
+    denounce: 1,     // un chargeur malhonnête dénoncé (moitié moins à chaque nouvelle fois dans l'année : sim/clients.js DENOUNCE_WEAR)
     deed: 5,         // un haut fait gagné
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
     fireship: -8,    // un brûlot fait annuler le défilé du salon naval (sim/boatshow.js)

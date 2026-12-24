@@ -65,3 +65,15 @@ results themselves go in [history.md](history.md).
   costs the moment it is bought (playtest 2026-11-28): a new build is priced on the same `shipIndex` as its value,
   keeps its yard factor, and pays its flag aid back if sold within `NEWBUILD_AID.years`; a used listing never sits
   below its value (`LISTING_MARKUP` in `game.js`).
+- Lessons (balance check of v0.103, 2026-12-24): a source without a ceiling decides a victory by itself. Infamy with no
+  maximum in the shareholders' vote made one company impossible to buy, and shipper reports that always counted in full
+  carried respect and cancelled the shadow fleet at the same time. Any new term in a vote, and any new source of virtue or
+  of order of the seas, needs a cap or a wear (`TAKEOVER.odds.infamyMax`, `DENOUNCE_WEAR`). A move that stops a countdown
+  must leave the target a way to keep it running (a record to spare), or one rival with one move blocks the path for good.
+  A setback that can be repeated must cost less than what is rebuilt between two of them (customs at ✮3).
+- Lesson (sole master, 2026-12-24): a path no computer player wins is not proof that its rules are too hard. Sole master
+  took 0 of 59 computer games the day two blind playtesters won it in nineteen months, because they traded goods forty times
+  more than the experts do (`history.md`). The experts hold trade back on purpose: 60 % of the spare cash (`tradeShare`),
+  40 % a year charged on locked money (`AI_CAPITAL_COST`), a risk margin that grows with the days, loans from the loading
+  port only, no embargoed port for the sole master (which of these weighs most was not measured). Before easing a path,
+  compare the experts' money with a played game's.

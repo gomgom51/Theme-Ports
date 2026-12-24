@@ -1,6 +1,6 @@
 // Atelier des dessins à plat (choix du propriétaire, 2026-12-22 : « flatter », lisible, dans le style du jeu) : trois tons par
 // matière (ombre, ton, lumière), un cerne d'encre, ni tramage ni ombre portée. Grille de 80 × 80 (Pix, ui/advisorkit.js).
-// Sert aux figures des compagnies (ui/figures.js) et, hors du jeu, aux portraits (tools/portraits/, cuits dans ui/portraitdata.js).
+// Sert aux figures des compagnies (ui/figures.js).
 import { W, H, mix } from './advisorkit.js';
 
 // ---------- Formes : des fonctions « (x, y) est-il dedans ? » ----------
@@ -83,7 +83,7 @@ export function put(p, x0, y0, rows, pal) {
   rows.forEach((r, j) => [...r].forEach((c, i) => { if (pal[c]) p.set(Math.round(x0) + i, Math.round(y0) + j, pal[c]); }));
 }
 // Courbe ouverte par les points [x, y, rayon], n pas par tronçon.
-export function spline(P, n) {
+function spline(P, n) {
   const out = [];
   for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) out.push(bend(P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(P.length - 1, i + 2)], k / n));
   out.push(P[P.length - 1]);
@@ -135,8 +135,8 @@ export function bands(p, cols, ys, f = (x, y) => y - 0.5) {
     p.set(x, y, cols[k], 0);
   }
 }
-// Tout ce qui est peint jusqu'ici devient du fond : le cerne n'entoure que la suite (p.back : ce fond, pour détourer la personne).
-export const backdrop = (p) => { p.m.fill(0); p.back = [...p.c]; };
+// Tout ce qui est peint jusqu'ici devient du fond : le cerne n'entoure que la suite.
+export const backdrop = (p) => { p.m.fill(0); };
 // Cerne : chaque pixel du sujet qui touche le fond.
 export function ink(p, col) {
   const out = [];

@@ -11,6 +11,7 @@
 // que l'élément est affiché, à sa taille, avec un nombre entier de pixels d'écran par pixel
 // du dessin (net à 125 % ou 150 %). Seul le grand cadre (inspection, achat) s'anime.
 import { artOf } from './futureships.js';
+import { paintAt } from './paints.js';
 import { logoMarkup, emblemInk } from './logos.js';
 import { pixelRatio } from './scale.js';
 import { reducedMotion as reduceMotion } from './motion.js';
@@ -170,6 +171,7 @@ function nameGlyphs(name) {
   }
   return out;
 }
+const nameWidth = (name) => nameGlyphs(name).reduce((n, g) => n + g.w + 1, -1); // en pixels du dessin
 
 // ---------- Pictogrammes de cargaison peints sur la coque ----------
 const PICTO = {
@@ -257,7 +259,8 @@ function geometry(A, laden) {
     const t = fr < 0.45 ? (0.45 - fr) / 0.45 : (fr - 0.45) / 0.55;
     return A.sheer * t * t * (fr < 0.45 ? 0.55 : 1);
   };
-  const deckAt = (x) => fb + sheerAt(x / L);
+  const nose = A.box?.nose || 0; // transporteur de voitures récent : l'avant arrondi, le toit y descend de tant de mètres
+  const deckAt = (x) => fb + sheerAt(x / L) - (nose && x > L * 0.88 ? nose * ((x / L - 0.88) / 0.12) ** 2 : 0);
   const aft = A.aftHouse || (A.house && A.house.x < 0.14 ? A.house : null);
   const poopEnd = aft ? aft.x + aft.w + 0.01 : 0.12, fcStart = cargoEnd(A);
   const topAt = (x) => {
@@ -268,7 +271,7 @@ function geometry(A, laden) {
     return y;
   };
   const xbow = A.bow === 'xbow';
-  const STEM = L * (A.box ? 0.035 : xbow ? 0.012 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
+  const STEM = L * (A.box ? 0.035 : xbow ? 0.012 : A.bow === 'plumb' ? 0.01 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
   const deckEnd = xbow ? L * 0.95 : L; // étrave inversée : le pont s'arrête en retrait, la coque avance en bas
   // Demi-largeur du pont (pointu à l'étrave) et à la flottaison (plus fine aux extrémités).
   const half = (x) => {
@@ -367,6 +370,7 @@ function buildShip(typeId, o) {
   const HATCH = lv(C.hatch, '#3d5a4a'), TRIM = C.trim ? lv(C.trim) : null, TRIM2 = C.trim2 ? lv(C.trim2) : null;
   const DECK = A.box ? HOUSE : C.deck ? lv(C.deck) : P.deck;
   const CO = T3(ramp(o.color || '#3e8ef7'));
+  const PT = C.paint || null, PAINT = PT ? { low: PT.low && lv(PT.low), mark: PT.mark && lv(PT.mark), mark2: PT.mark2 && lv(PT.mark2) } : null;
   const WIRE = fine ? '#39424a' : '#27323a';
   const glass = (k) => P.glass[k];
   const SOL = T3(SOLAR);
@@ -1077,6 +1081,12 @@ function buildShip(typeId, o) {
       for (let k = 1; k <= 8; k++) { const f = k / 8, xm = G.sternWL * (1 - f ** 0.55); stern.push([X(xm), Y(G.topAt(0) * f * 0.97, C2 - G.half(xm) * (0.75 + 0.25 * f))]); }
     } else stern.push([X(L * 0.009), Y(Math.min(0.8, G.fb * 0.3), C2 - G.half(L * 0.009) * 0.75)], [X(L * 0.001), Y(Math.min(2, G.fb * 0.6), nearZ(0))]);
     const trimRows = 1, lightHull = luma(C.hull) > 0.8;
+    const nameEnd = A.lift ? 0.8 : A.box ? 0.84 : 0.87; // où finit le nom ; coque portée : le dessous remonte vers l'étrave
+    // Peinture d'un chantier (paints.js) : comptée depuis la ligne des œuvres vives, droite, jamais sur les marches du pont.
+    const ptFoot = Math.round(Y(G.bootTop, 0)), ptH = Math.max(4, Math.round(Y(G.bootTop) - Y(G.deckAt(L / 2)))), ptX = Math.round(X(0));
+    // Le dessin s'arrête avant le nom et le pictogramme qui le précède, à leur place habituelle (plus bas).
+    const ptName = PT && o.name && W >= (o.nameFrom ?? (fine ? 200 : 150)) ? Math.round(X(L * nameEnd)) - nameWidth(o.name) : X(L * 0.66);
+    const ptLim = (A.emblem && !tiny ? Math.min(X(L * 0.62), ptName - (fine ? 8 : 10)) - (fine ? 10 : 8) : ptName - 5) - ptX;
     // Ligne blanche du haut des œuvres vives (flottaison lège) : première rangée peinte en blanc.
     const bootRow = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
     poly(b, [...top, ...wl, ...stern], (x, y) => {
@@ -1090,17 +1100,20 @@ function buildShip(typeId, o) {
         return y >= Math.round(wlY) - 1 ? BOOT[1] : BOOT[turn > 0.5 ? 1 : 2];
       }
       if (d <= 0) return tiny ? HULL[3] : A.box ? HULL[4] : P.white[fine ? 2 : 3];
+      const pm = PT && paintAt(PT, d, ptH, x - ptX, L / mpp, ptH - (ptFoot - y), ptLim), HL = (pm && PAINT[pm]) || HULL;
+      if (d <= trimRows && pm) return HL[3];
+      if (pm === 'mark' && ptH < 16 && PT.kind !== 'whale' && PT.kind !== 'barge') return HL[2]; // flanc bas : le motif à plat, l'ombre tramée de la coque le brouillerait
       if (d <= trimRows) return TRIM && !tiny ? TRIM[3] : HULL[tiny ? 2 : 3];
       if (TRIM2 && d === trimRows + 1) return TRIM2[2];
       let k = 2;
       if (d === trimRows + 1 && !TRIM2) k = 3;
       const low = (y - tY) / Math.max(1, bootY - tY), lo = lightHull ? 0.8 : fine ? 0.55 : 0.62;
-      if (low > lo) k = (fine ? (low - lo) / (1 - lo) : 0.5) * (lightHull ? 0.6 : 1) > bay(x, y) ? 1 : k;
+      if (low > lo && pm !== 'low') k = (fine ? (low - lo) / (1 - lo) : 0.5) * (lightHull ? 0.6 : 1) > bay(x, y) ? 1 : k;
       if (lightHull && G.xbow) { if (xm > L * 0.5 && turn > 0.55 && !(xm > G.deckEnd - L * 0.01 && d < (bootY - tY) * 0.6)) k = Math.max(0, k - 1); } // coque claire de demain : aplat, pas de trame
-      else if (turn > 0.04 && xm > L * 0.5 && turn * (lightHull ? 0.9 : 1.6) > bay(x, y) + 0.2) k = Math.max(0, k - 1);
+      else if (turn > 0.04 && xm > L * 0.5 && !(pm && d > trimRows) && turn * (lightHull ? 0.9 : 1.6) > bay(x, y) + 0.2) k = Math.max(0, k - 1);
       if (xm < L * 0.018) k = 1;
       if (fine && !lightHull && k >= 2 && d > trimRows + 1 && Math.abs((xm + 4) % 8.5) < mpp && y % 2 === 0) k = 1; // soudures des tôles
-      return HULL[k];
+      return HL[k];
     });
     // Arête d'étrave éclairée.
     for (let k = 0; k <= 30; k++) {
@@ -1118,7 +1131,7 @@ function buildShip(typeId, o) {
         for (let k = 0; k < bw; k++) if (b.get(x, yb + k)) b.set(x, yb + k, BAND[k === 0 ? 3 : 2]);
         if (b.get(x, yb + bw + 1) && !tiny) b.set(x, yb + bw + 1, BAND[1]);
         if (!tiny) for (const hh of [0.62, 0.8]) { const yv = Math.round(Y(G.fb * hh, zz)); if (xm > L * 0.08 && xm < L * 0.84 && (x % (fine ? 5 : 4)) < (fine ? 2 : 1) && b.get(x, yv)) b.set(x, yv, P.steel[3]); }
-        if (xm > L * A.box.bridge && xm < L * 0.955) { const yw = Math.round(Y(G.fb - 1.6, zz)); for (let k = 0; k < (fine ? 2 : 1); k++) if (b.get(x, yw + k)) b.set(x, yw + k, glass(k === 0 && x % 4 === 0 ? 3 : 1)); }
+        if (xm > L * A.box.bridge && xm < L * 0.955) { const yw = Math.round(Y(G.deckAt(xm) - 1.6, zz)); for (let k = 0; k < (fine ? 2 : 1); k++) if (b.get(x, yw + k)) b.set(x, yw + k, glass(k === 0 && x % 4 === 0 ? 3 : 1)); }
       }
       if (!tiny) { // porte latérale de la rampe
         const dx1 = Math.round(X(L * 0.3)), dx2 = Math.round(X(L * 0.3 + 9)), dy1 = Math.round(Y(G.fb * 0.56, nearZ(L * 0.3))), dy2 = Math.round(Y(G.fb * 0.38, nearZ(L * 0.3)));
@@ -1173,10 +1186,10 @@ function buildShip(typeId, o) {
     let nameStart = L;
     const nameJob = [];
     if (o.name && W >= (o.nameFrom ?? (fine ? 200 : 150))) {
-      const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
+      const width = nameWidth(o.name);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
+      const endX = Math.round(X(L * nameEnd));
       const topFree = (x) => Math.round(topY(xmOf(x))) + trimRows + 2 + (TRIM2 ? 1 : 0);
       const wlRow = (x) => { const xm = xmOf(x); return Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
       const lineFree = (x) => bootRow(xmOf(x)) - 2; // au-dessus de la ligne blanche
@@ -1186,14 +1199,14 @@ function buildShip(typeId, o) {
         return y;
       };
       // Lettres posées pour un nom qui finit en ex, décalées d'un bloc ; null si le liseré ou le fond de la coque manquent.
-      const place = (ex, glyphs, slack) => {
+      const place = (ex, glyphs, slack, lift = 0) => {
         const job = [], acc = glyphs.some((g) => g.accent);
         let lx = ex - width, lo = -Infinity, hi = Infinity, hiLine = Infinity;
         for (const g of glyphs) {
           const xm = xmOf(lx + g.w / 2);
           const ny = A.box ? Math.round(Y(G.fb * 0.44, nearZ(xm))) - 5 : Math.round(Y(G.topAt(xm), 0) + (topY(L * 0.5) - Y(G.topAt(L * 0.5), 0))) + trimRows + 2 + (acc ? 2 : 0) + (fine ? 1 : 0);
           const top = ny - (g.accent ? 2 : 0), bot = ny + 4 + (g.cedil ? 2 : 0);
-          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - top); hi = Math.min(hi, hullFree(x) + slack - bot); hiLine = Math.min(hiLine, lineFree(x) - bot); }
+          for (let x = lx - 2; x <= lx + g.w + 1; x++) { lo = Math.max(lo, topFree(x) - lift - top); hi = Math.min(hi, hullFree(x) + slack - bot); hiLine = Math.min(hiLine, lineFree(x) - bot); }
           job.push([g, lx, ny]);
           lx += g.w + 1;
         }
@@ -1210,11 +1223,12 @@ function buildShip(typeId, o) {
       };
       // À l'étrave d'abord ; un flanc vraiment trop bas (petits navires, gros caractères) le fait reculer.
       // Sur une coque sombre, des lettres claires peuvent encore toucher le trait sombre du fond ; en dernier
-      // recours le nom perd ses accents plutôt que de disparaître.
-      const full = nameGlyphs(o.name);
-      for (const [glyphs, slack] of [[full, 0], ...(light ? [] : [[full, 1]]), [full.map((g) => ({ ...g, accent: null, cedil: false })), 0]]) {
+      // recours le nom perd ses accents plutôt que de disparaître, touche ce trait sur une coque claire, puis se serre
+      // d'un point sous le liston quand la tonture d'un vieux navire y fait une marche.
+      const full = nameGlyphs(o.name), plain = full.map((g) => ({ ...g, accent: null, cedil: false }));
+      for (const [glyphs, slack, lift] of [[full, 0], ...(light ? [] : [[full, 1]]), [plain, 0], [plain, 1], [plain, 1, 1]]) {
         for (let ex = endX; ex - width > X(L * 0.3) && !nameJob.length; ex--) {
-          const job = place(ex, glyphs, slack);
+          const job = place(ex, glyphs, slack, lift);
           if (!job) continue;
           nameJob.push(...job);
           nameJob.cut = job.cut;
@@ -1246,6 +1260,10 @@ function buildShip(typeId, o) {
         const c = b.get(x, y);
         if (c === P.white[3] || (y <= bot + 1 && BOOT.includes(c))) b.set(x, y, HULL[2]);
       }
+    }
+    if (PAINT && PT.kind !== 'whale' && nameJob.length) for (const [g, lx, ny] of nameJob) for (let x = lx - 3; x <= lx + g.w + 2; x++) for (let y = ny - 1; y <= ny + 5; y++) {
+      const c = b.get(x, y);
+      if (c && ((PAINT.mark && PAINT.mark.includes(c)) || (PAINT.mark2 && PAINT.mark2.includes(c)))) b.set(x, y, HULL[2]); // le dessin du chantier s'arrête avant le nom
     }
     for (const [g, lx, ny] of nameJob) {
       const ink = nameJob.ink;
@@ -1283,7 +1301,7 @@ function buildShip(typeId, o) {
     } else if (A.lifeboats === 'freefall' && hsp === A.house && hsp.x < 0.3 && !A.box) {
       // Canot à chute libre sur sa rampe, à l'arrière du château.
       piece((b) => {
-        const ax = X(h.hx1 - 0.2), ay = Y(h.base + 2.4, C2), len = 7 / mpp, hh = Math.max(2, 1.8 * vpm * ex * 0.8), drop = len * 0.4;
+        const ax = X((A.boatAt != null ? L * A.boatAt : h.hx1) - 0.2), ay = Y(h.base + 2.4, C2), len = 7 / mpp, hh = Math.max(2, 1.8 * vpm * ex * 0.8), drop = len * 0.4;
         poly(b, [[ax, ay], [ax - len + 1, ay + drop], [ax - len, ay + drop + hh * 0.5], [ax - len + 1, ay + drop + hh], [ax, ay + hh]], (x, y) => {
           const f = (y - (ay + ((ax - x) / len) * drop)) / hh;
           return P.orange[f < 0.3 ? 3 : f < 0.75 ? 2 : 1];
@@ -1409,14 +1427,6 @@ function compose(S, t, sky) {
     gull(gx, gy); gull(gx + (fine ? 10 : 6), gy + 3);
   }
   return img;
-}
-
-// Rendu complet sur un canevas (aperçus, outils) : renvoie { W, H }.
-export function renderShipCanvas(canvas, typeId, o) {
-  const V = views.get(o.view), S = V ? V.build(typeId, o) : buildShip(typeId, o);
-  canvas.width = S.W; canvas.height = S.H;
-  canvas.getContext('2d').putImageData(V ? V.frame(S, o.t ?? 0.7) : compose(S, o.t ?? 0.7, o.sky !== false), 0, 0);
-  return S;
 }
 
 // Calque du navire seul, fond transparent, pour les scènes (scenes.js) : len = longueur du

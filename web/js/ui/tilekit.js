@@ -11,12 +11,14 @@ export const clamp01 = (v) => Math.max(0, Math.min(1, v));
 export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 // Toile de travail : read = on y relit les pixels (gardée en mémoire vive) ; sinon elle peut rester sur la carte
-// graphique. Hors de la page (travailleur), une OffscreenCanvas.
+// graphique. Hors de la page (travailleur), une OffscreenCanvas, toujours peinte par le processeur : la carte graphique ne fait
+// qu'une chose à la fois, et des tuiles peintes par elle faisaient attendre les images du jeu pendant les zooms (2026-12-23).
 export const off = (w, h, read = false) => {
+  const worker = typeof document === 'undefined';
   let c;
-  if (typeof document === 'undefined') c = new OffscreenCanvas(w, h);
+  if (worker) c = new OffscreenCanvas(w, h);
   else { c = document.createElement('canvas'); c.width = w; c.height = h; }
-  const g = c.getContext('2d', read ? { willReadFrequently: true } : undefined);
+  const g = c.getContext('2d', read || worker ? { willReadFrequently: true } : undefined);
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
   return [c, g];
 };

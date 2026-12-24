@@ -28,6 +28,9 @@ opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé,
 nom-reconnu.mp3  un nom reconnu (œufs de Pâques des noms, data/eggs.js) : le son du secret trouvé (« game bonus »,
             Universfield, Pixabay n° 144751 : utilisation libre), fourni par l'auteur du jeu. Silences du début et de
             la fin coupés (2,95 s), fondu de 0,3 s, volume calé sur les autres (-21 LUFS, joué au gain 0,75)
+plaque.mp3  une plaque de la barre du haut bascule : un seul petit clic quand le jour tombe (joué doucement), une rafale quand
+            une grosse somme entre ou sort et que les chiffres défilent. Fait avec ElevenLabs (abonnement payant de l'auteur :
+            usage commercial ; modèle d'effets sonores eleven_text_to_sound_v3, 2026-12-24), coupé à un seul clic (0,15 s)
 oeufs/black-pearl.mp3  œuf de Pâques du navire « Black Pearl » : un rire au lieu de la corne, un départ sur dix
             (3,2 s tirées de « scary laugh », sergequadrado, Pixabay n° 123862 : utilisation libre), fourni par l'auteur
             du jeu. Silences coupés, fondu de 0,3 s, -21 LUFS
@@ -221,6 +224,11 @@ bouton-victoire.mp3  on appuie sur une des quatre médailles du même panneau (�
 interrupteur-musique.mp3  l'interrupteur de la musique bascule (« click button », universfield, Pixabay n° 140881 :
             utilisation libre), fourni par l'auteur du jeu le 2026-12-23. Extrait de 0,018 à 0,175 s, fondu de sortie de
             30 ms, joué au gain 0,7
+voile.mp3   l'onglet Appareiller s'ouvre sur une ville choisie ailleurs (double clic sur la carte, achat, « Y aller »,
+            opportunité…) : une voile qui claque (« saildeploy », freesound_community, Pixabay n° 99393 : utilisation
+            libre), fourni par l'auteur du jeu le 2026-12-23, qui a demandé la première partie : le premier des trois
+            mouvements de l'enregistrement, extrait de 1,22 à 1,92 s, fondus d'entrée (10 ms) et de sortie (0,22 s),
+            ≈ -21 LUFS (-21,4 mesurés), 0,7 s, joué au gain 0,7
 pere-noel.mp3  on clique sur le père Noël de la carte, du 23 au 25 décembre (ui/mapsanta.js) : « Ho ho ho, Merry
             Christmas! » avec ses grelots. La voix : « Ho Ho Ho, Merry Christmas! » (Cloud-10, Freesound n° 536245, CC0 :
             domaine public, vérifié sur sa page le 2026-12-23), fournie par l'auteur du jeu le 2026-12-23, entière, sans ses
@@ -285,7 +293,8 @@ vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/
 
 Bureau (facultatifs)
   scene-office.mp3     (fourni) nouveau niveau : l'ascenseur. La cabine part à 0,6 s et arrive à 2,4 s (0,7 s de plus par
-                       niveau franchi en plus) : le « ding » de l'arrivée, puis les confettis. Remplace la caisse.
+                       niveau franchi en plus) : le « ding » de l'arrivée, puis la grille qui s'ouvre
+                       (0,9 s après). Remplace la caisse.
   scene-blacklist.mp3  (fourni) entrée sur la liste noire : le tableau des départs. Les palettes tombent de 0,7 s à 3 s environ,
                        en vague de gauche à droite. Remplace le coup sourd.
   Comme les autres : déposer le fichier, puis ajouter « office » ou « blacklist » à SCENE_SOUNDS dans

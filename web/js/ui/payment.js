@@ -6,11 +6,11 @@ import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, foulPlay
 import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
-import { h, money, num1, tonnes, date, dialog, dropToasts, chance } from './dom.js';
+import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance } from './dom.js';
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
-import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, GRUDGE_DAYS } from '../sim/clients.js';
+import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, DENOUNCE_WEAR, denounceK, denouncedLately, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
 import { cashQuip } from './eggs.js';
 import { VICTORY_INFO } from '../sim/victory.js';
@@ -76,7 +76,7 @@ export function riskLine(state, company, clientId, pay) {
 // Après un mauvais procédé : dénoncer ou rester discret. Les deux issues sont détaillées.
 async function incidentDialog(app, company, incident) {
   const C = CLIENTS[incident.client];
-  const g = Math.round(gratitudeChance(company, incident.client) * 20) * 5;
+  const g = Math.round(gratitudeChance(company, incident.client) * 20) * 5, lately = denouncedLately(app.state, company);
   const what = {
     faillite: `${C.name}, en redressement judiciaire, ne vous a réglé qu'une partie de sa facture : ${money(incident.loss)} perdus.`,
     contestation: incident.talked ? `${C.name} a voulu retenir une part de votre fret sans fondement ; vos beaux parleurs l'en ont dissuadé sur-le-champ.` : `${C.name} a retenu ${money(incident.loss)} sur votre fret, sans fondement.`,
@@ -90,10 +90,12 @@ async function incidentDialog(app, company, incident) {
     title: `Que faire de ${C.name} ?`,
     body: h('div', [
       h('p', what),
-      h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${DENOUNCE_REP} points de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
+      h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${numMax2(DENOUNCE_REP * denounceK(app.state, company))} point(s) de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
+      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part en ${Math.round(DENOUNCE_WEAR.days / 30)} mois : chacune compte moitié moins que la précédente, pour votre vertu et pour la boussole morale.`
+        : `La première en ${Math.round(DENOUNCE_WEAR.days / 30)} mois : elle compte en entier, la suivante moitié moins, pour votre vertu et pour la boussole morale.`),
       h('p', [h('b', 'Rester discret : '), `votre fidélité auprès de lui augmente. ${reward}`]),
       // Loi du silence (sim/family.js) : la dénonciation ne fait plus remonter l'ordre des mers ; le dire avant le choix.
-      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter l'ordre des mers.`) : null,
+      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter la boussole morale.`) : null,
     ]),
     buttons: [{ label: 'Dénoncer publiquement', value: 'denoncer', kind: 'ghost' }, { label: 'Rester discret', value: 'discret', kind: 'primary' }],
   });

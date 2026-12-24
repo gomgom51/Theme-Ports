@@ -22,6 +22,7 @@ export const KEYS = {
   hostileScenes: 'pda-hostile-scenes', // ui/scenes.js (première offre de rachat d'une rivale : scène, ou une notification)
   brawlScenes: 'pda-brawl-scenes', // ui/scenes.js (bagarre d'équipage sur les quais : scène, ou une notification)
   voteScenes: 'pda-vote-scenes', // ui/scenes.js (vote des actionnaires sur une offre de rachat : le film, ou la notification)
+  faceStyle: 'pda-face-style', // ui/portraits.js (portraits en pixels fins ou en gros pixels)
   shipStyle: 'pda-ship-style', // ui/pixelship.js (fin ou gros pixels)
   mapShipView: 'pda-map-ship-view', // ui/mapheading.js (navires de la carte : de profil, trois quarts ou du dessus)
   darkMode: 'pda-dark-mode', // ui/darkmode.js (mode sombre : carte de nuit et panneaux foncés)
@@ -30,6 +31,7 @@ export const KEYS = {
   mapSeasons: 'pda-map-seasons', // ui/mapstyle.js (la neige suit le mois de la partie : allumé au départ)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : carte marine par défaut, classique, pixel, pixel fin, papier découpé, politique)
   mapSea: 'pda-map-sea', // ui/mapsea.js (la mer : eau vivante par défaut, rouleaux, à la plume, petites vagues)
+  hudPen: 'pda-hud-pen', // ui/hudpen.js (plume et papier de la barre du haut : allumés au départ)
   mapSurf: 'pda-map-surf', // ui/mapsea.js (écume sur les côtes : allumée au départ)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)

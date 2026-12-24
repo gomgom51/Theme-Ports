@@ -76,7 +76,7 @@ function fireBlock(app, S, redraw) {
   const mine = S.fireship?.cid === cid;
   if (!mine && fireshipStar(state.companies[cid]) < F.star) return null;
   const pct = Math.round((mine ? S.fireship.odds : fireshipOdds(state)) * 100), fine = Math.round((F.price * F.fine) / 1e4) * 1e4;
-  const caught = `Pris (${pct} %, selon l'ordre des mers) : la parade a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
+  const caught = `Pris (${pct} %, selon la boussole morale) : la parade a lieu, votre nom au journal, vertu −${F.virtue}, amende de ${money(fine)}.`;
   if (mine) return h('div.bs-fire', [h('div.bs-fire-text', [h('b', '🧨 Votre sabotage est prêt'), h('div', 'Le 1er janvier, les vainqueurs resteront à quai.'), h('div.small', caught)])]);
   const why = fireshipWhy(state, cid);
   const send = async () => {
@@ -87,7 +87,7 @@ function fireBlock(app, S, redraw) {
   return h('div.bs-fire', [
     h('div.bs-fire-text', [
       h('b', '🧨 Saboter l\'écluse'),
-      h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon (la confiance du Pavillon leur reste). L'ordre des mers recule de ${-ORDER.moves.fireship}.`),
+      h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon (la confiance du Pavillon leur reste). La boussole morale recule de ${-ORDER.moves.fireship}.`),
       h('div.small', caught),
     ]),
     why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Saboter l'écluse · ${money(F.price)}`),
@@ -177,7 +177,7 @@ export function boatShowResults(state, cid, year) {
   return h('div.bs-results', [
     h('div.tech-head', [h('span.tech-big', '🚢'), h('div', [h('h3', `Le défilé à ${portName(L.port)}`), h('p.muted', pips(won && blocked ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout et 🤝 +${SHOW.trust} sur votre cible de confiance, mais pas de parade.` : won ? `Pavillon d'honneur pour vous : ${L.best} ⚓ en tout, 💚 +${SHOW.prize} de plus et 🤝 +${SHOW.trust} sur votre cible de confiance jusqu'au prochain salon.` : L.winners.length ? `Pavillon d'honneur : ${L.winners.map((w) => state.companies[w]?.name).join(', ')}, ${L.best} ⚓.` : 'Personne n\'a défilé cette année.'))])]),
     fire?.caught && fireCo ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a été déjoué : vertu −${SHOW.fireship.virtue}, amende de ${money(fire.fine)}.` : `🧨 Un sabotage déjoué avant la parade : ${fireCo.name} est démasquée.`) : null,
-    blocked && L.winners.length ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a bloqué l'écluse : pas de parade. L'ordre des mers recule de ${-ORDER.moves.fireship}.` : won ? '🧨 L\'écluse sabotée : pas de parade ni vertu du salon, mais la confiance du Pavillon vous reste.' : '🧨 L\'écluse sabotée : pas de parade pour le Pavillon d\'honneur.') : null,
+    blocked && L.winners.length ? h('p.small', fire.cid === cid ? `🧨 Votre sabotage a bloqué l'écluse : pas de parade. La boussole morale recule de ${-ORDER.moves.fireship}.` : won ? '🧨 L\'écluse sabotée : pas de parade ni vertu du salon, mais la confiance du Pavillon vous reste.' : '🧨 L\'écluse sabotée : pas de parade pour le Pavillon d\'honneur.') : null,
     mine ? h('div.bs-rows.small', mine.rows.map((r) => h('div.bs-res', [
       h('b', { 'data-no-tr': '' }, r.name),
       r.here ? anchorRow(r.anchors, r.refused, !!r.fav) : h('span.muted', 'absent'),

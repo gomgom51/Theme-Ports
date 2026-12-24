@@ -1,8 +1,9 @@
 // Les récifs de corail sur la carte (choix du propriétaire, 2026-12-23) : un lagon clair sur la mer, où la lumière danse, et
-// des massifs de corail vus d'en haut ; « greyer » quand une marée noire ou une vague de chaleur l'a blanchi (sim/reefs.js).
+// des bancs de corail sous l'eau, comme vus d'avion (son choix, 2026-12-24 : trop de petits coraux de toutes les couleurs) ;
+// « greyer » quand une marée noire ou une vague de chaleur l'a blanchi (sim/reefs.js).
 // Le même contour que lit la simulation (data/reefs.js), fondu comme l'eau noire des pirates (ui/mapzones.js, qui prête son
-// contour, son fondu et ses toiles accrochées au monde). Les coraux s'effacent sous les routes affichées : une flèche rouge
-// se perdait sur du corail rouge. Un pavillon de réserve (ui/mapflag.js) s'y dresse : de près, ou de partout s'il est gris.
+// contour, son fondu et ses toiles accrochées au monde). Les bancs s'effacent sous les routes affichées : une flèche
+// s'y perdait. Un pavillon de réserve (ui/mapflag.js) s'y dresse : de près, ou de partout s'il est gris.
 import { tr } from '../i18n.js';
 import { REEFS } from '../data/reefs.js';
 import { Rng } from '../sim/util.js';
@@ -20,7 +21,8 @@ const LAGOON = {
   most: 3, area: 2.4e6, // tout grandit moins vite que la carte, × most au plus ; pixels d'une toile, au plus
   net: 118, net2: 0.73, speed: [[2.6, 1.3], [-1.9, 1.8]], // les deux filets de lumière : côté du motif, px par seconde
   steps: { pixel: 6, fine: 9 }, // cartes en pixels : marches du fondu (16 sur une grille plus fine)
-  step: 7.4, head: [2.4, 6.3], keep: 0.8, beds: [0.43, 0.592], // l'écart entre deux massifs, leur rayon, la part gardée, et sur quels fonds
+  step: 7.4, bank: [4.6, 9], keep: 0.56, beds: [0.43, 0.592], // l'écart entre deux bancs de corail, leur rayon, la part gardée, et sur quels fonds
+  spots: 26, rose: 3, // taches claires d'un banc, dont une sur trois rose
   path: [[17, 0.3], [14, 0.4], [11, 0.6], [8.5, 1]], // sous une route : largeur effacée, et de combien
 };
 // Quelques atolls (demande du propriétaire, 2026-12-23) : lon, lat, rayon en px. Hors des routes entre ports, et loin du pavillon.
@@ -76,33 +78,16 @@ function crisp(g, w, h, from) {
   g.putImageData(im, 0, 0);
 }
 
-// ---------- Un massif de corail vu d'en haut, de rayon r : branches en étoile, tables, ou boules serrées ----------
-function coralHead(g, { x, y, r, color, kind }, rng, P, grey) {
-  const base = grey ? mix3(color, P.dead, 0.94) : color, dark = mix3(base, P.shade, 0.55), light = mix3(base, [255, 255, 255], grey ? 0.25 : 0.5);
-  const oval = (a, b, c, d) => { g.beginPath(); g.ellipse(a, b, c, d, 0, 0, Math.PI * 2); g.fill(); };
-  g.fillStyle = css(P.shade, 0.34); oval(x + r * 0.28, y + r * 0.42, r * 1.05, r * 0.86);
-  if (P.glow && !grey) { g.shadowColor = css(base, 0.9); g.shadowBlur = r * 1.3; }
-  if (kind === 0) {
-    const arms = Array.from({ length: 9 }, (_, i) => {
-      const a = (i / 9) * Math.PI * 2 + rng.next() * 0.5, l = r * (0.7 + 0.4 * rng.next()), b = a + (rng.next() - 0.5) * 1.1;
-      return [Math.cos(a) * l * 0.6, Math.sin(a) * l * 0.55, Math.cos(b) * l, Math.sin(b) * l * 0.9];
-    });
-    g.lineCap = 'round';
-    for (const [w, c] of [[0.36, dark], [0.24, base]]) {
-      g.strokeStyle = css(c); g.lineWidth = r * w; g.beginPath();
-      for (const [a, b, c1, d] of arms) { g.moveTo(x, y); g.lineTo(x + a, y + b); g.lineTo(x + c1, y + d); }
-      g.stroke(); g.shadowBlur = 0;
-    }
-    g.fillStyle = css(light);
-    for (const [, , a, b] of arms) oval(x + a, y + b, r * 0.12, r * 0.12);
-  } else for (let i = 0; i < (kind === 1 ? 4 : 9); i++) {
-    const [a, l, R, flat] = kind === 1 ? [i * 1.9 + rng.next(), i ? r * 0.55 : 0, r * (i ? 0.5 : 0.74), 0.84] : [i * 2.4, r * 0.27 * Math.sqrt(i * 1.35), r * (0.32 + 0.1 * rng.next()), 1];
-    const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l * 0.83;
-    g.fillStyle = css(dark); oval(X + R * 0.14, Y + R * 0.22, R, R * flat); g.shadowBlur = 0;
-    g.fillStyle = css(base); oval(X, Y, R * 0.93, R * 0.92 * flat);
-    g.fillStyle = css(light, 0.8); oval(X - R * 0.27, Y - R * 0.27, R * 0.38, R * 0.3);
+// ---------- Un banc de corail vu d'avion, de rayon r : une tache aux bords inégaux, bordée de sable, plus claire au milieu, tachetée ----------
+function coralBank(g, { x, y, r }, rng, P, grey) {
+  const [body, heart, light, rose, sand] = [...P.bank, P.sand].map((c) => (grey ? mix3(c, P.dead, 0.76) : c));
+  const waves = Array.from({ length: 4 }, (_, i) => [(0.24 / (i + 1)) * (0.6 + rng.next()), rng.next() * 6.28]), turn = rng.next() * 3.14, flat = 0.5 + 0.35 * rng.next(), [ct, st] = [Math.cos(turn), Math.sin(turn)];
+  const at = (a, k) => { const R = r * k * waves.reduce((sum, [w, p], i) => sum + w * Math.sin((i + 2) * a + p), 1), X = Math.cos(a) * R, Y = Math.sin(a) * R * flat; return [x + X * ct - Y * st, y + (X * st + Y * ct) * 0.85]; };
+  for (const [k, c, a] of [[1.2, sand, 0.7], [1, body, 0.85], [0.62, heart, 0.7]]) { g.fillStyle = css(c, a); g.beginPath(); for (let i = 0; i < 40; i++) g[i ? 'lineTo' : 'moveTo'](...at((i / 40) * Math.PI * 2, k)); g.fill(); }
+  for (let i = 0; i < LAGOON.spots; i++) {
+    const [X, Y] = at(rng.next() * 6.28, 0.86 * Math.sqrt(rng.next())), R = r * (0.06 + 0.1 * rng.next());
+    g.fillStyle = i % LAGOON.rose ? css(light, 0.6) : css(rose, 0.9); g.beginPath(); g.ellipse(X, Y, R, R * 0.8, 0, 0, Math.PI * 2); g.fill();
   }
-  g.shadowBlur = 0;
 }
 
 // ---------- Un atoll vu d'en haut, de rayon r : un anneau de sable ouvert par des passes, des cocotiers dessus, un lagon dedans ----------
@@ -133,7 +118,7 @@ function atoll(g, { x, y, r }, rng, P, grey) {
 // (remarque du propriétaire sur l'eau des pirates, 2026-12-23).
 const stair = (v, steps, B) => Math.min(1, Math.floor(v * steps + B) / steps);
 
-// ---------- Le lagon d'un récif : l'eau (base) et ses coraux (coral), à part pour les effacer sous une route ----------
+// ---------- Le lagon d'un récif : l'eau (base) et ses bancs de corail (banks), à part pour les effacer sous une route ----------
 function paint(map, z, Z, { k, look, dots, grey }) {
   const pix = pixelStyle(), dpr = map.dpr, s = mapSize().ui * dpr * growth(map, LAGOON.most), P = mapInk().reefs; // s : pixels de l'écran par px de LAGOON
   const X = z.poly.map((p) => p[0] * k), Y = z.poly.map((p) => -p[1] * k), pad = (LAGOON.out + 2 * LAGOON.wisp + 4) * s;
@@ -155,27 +140,27 @@ function paint(map, z, Z, { k, look, dots, grey }) {
     if (grey) col = mix3(col, P.grey, 0.84);
     img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255 * a * P.a;
   }
-  const [small, sg] = sheet(cw, ch), [base, bg] = sheet(w, h), [coral, cg] = sheet(w, h, pix);
+  const [small, sg] = sheet(cw, ch), [base, bg] = sheet(w, h), [banks, cg] = sheet(w, h, pix);
   sg.putImageData(img, 0, 0);
   bg.imageSmoothingEnabled = !pix; bg.imageSmoothingQuality = 'high'; bg.drawImage(small, 0, 0, cw * c, ch * c);
-  // Les massifs, dans le lagon seulement, chacun sur sa tache de sable.
-  const rng = new Rng(seed + 20), step = LAGOON.step * u, heads = [], halo = grey ? P.grey : P.sand;
+  // Les bancs de corail, dans le lagon seulement, chacun sur sa tache de sable.
+  const rng = new Rng(seed + 20), step = LAGOON.step * u, spots = [], halo = grey ? P.grey : P.sand;
   const isles = ATOLLS[z.id].map(([lon, lat, r]) => ({ x: (lon * k - x) / q, y: (-lat * k - y) / q, r: r * u }))
     .filter((I, i, all) => !all.slice(0, i).some((o) => Math.hypot(I.x - o.x, I.y - o.y) < 1.4 * (I.r + o.r))); // de loin, deux atolls voisins se toucheraient
   const depth = (px, py) => D[Math.max(0, Math.min(ch - 1, Math.round(py / c))) * cw + Math.max(0, Math.min(cw - 1, Math.round(px / c)))] * e;
   for (let j = 0; j * step < h; j++) for (let i = 0; i * step < w; i++) {
-    const px = (i + 0.5 * (j % 2) + 0.75 * rng.next()) * step, py = (j + 0.75 * rng.next()) * step * 0.92, b = bed(px / u, py / u), keep = rng.next(), size = rng.next(), hue = rng.next();
-    const r = mix(...LAGOON.head, size ** 1.6) * u;
-    if (depth(px, py) < 3 || b < LAGOON.beds[0] || b > LAGOON.beds[1] || keep > LAGOON.keep || isles.some((I) => Math.hypot(px - I.x, py - I.y) < I.r * 1.4 + r)) continue;
-    heads.push({ x: px, y: py, r, color: P.corals[Math.floor(hue * P.corals.length)], kind: Math.floor(keep * 50) % 3 });
+    const px = (i + 0.5 * (j % 2) + 0.75 * rng.next()) * step, py = (j + 0.75 * rng.next()) * step * 0.92, b = bed(px / u, py / u), keep = rng.next(), size = rng.next();
+    const r = mix(...LAGOON.bank, size ** 1.6) * u;
+    if (depth(px, py) < 3 || b < LAGOON.beds[0] || b > LAGOON.beds[1] || keep > LAGOON.keep || isles.some((I) => Math.hypot(px - I.x, py - I.y) < I.r * 1.4 + r) || spots.some((b) => Math.hypot(px - b.x, py - b.y) < 0.95 * (b.r + r))) continue;
+    spots.push({ x: px, y: py, r });
   }
   bg.globalCompositeOperation = 'source-atop';
-  for (const { x: px, y: py, r } of heads) {
+  for (const { x: px, y: py, r } of spots) {
     const G = bg.createRadialGradient(px, py, r * 0.4, px, py, r * 2.1);
     G.addColorStop(0, css(halo, grey ? 0.4 : 0.75)); G.addColorStop(1, css(halo, 0));
     bg.fillStyle = G; bg.beginPath(); bg.arc(px, py, r * 2.1, 0, Math.PI * 2); bg.fill();
   }
-  for (const m of heads) coralHead(cg, m, rng, P, grey);
+  for (const b of spots) coralBank(cg, b, rng, P, grey);
   for (const I of isles) atoll(cg, I, rng, P, grey);
   if (pix) crisp(cg, w, h, 120);
   const cut = clearings(map, w, h, { x, y, k, q, pix }, pix ? 0 : (LAGOON.coast * mapSize().ui * dpr) / q, dots);
@@ -184,15 +169,15 @@ function paint(map, z, Z, { k, look, dots, grey }) {
   const [water, wg] = Z?.water?.width === w && Z.water.height === h ? [Z.water, Z.wg] : sheet(w, h);
   const side = Math.round((LAGOON.net * mapSize().ui * dpr * growth(map, LAGOON.most) ** 0.75) / q), a = P.netA * (grey ? 0.28 : 1);
   const tiles = [netOf(side, P.net, a, pix), netOf(Math.round(side * LAGOON.net2), P.net, a * 0.6, pix)];
-  return { k, look, x, y, w, h, q, s, u, base, coral, water, wg, tiles: tiles.map((t) => wg.createPattern(t, 'repeat')), dots: dots.key, at: null };
+  return { k, look, x, y, w, h, q, s, u, base, banks, water, wg, tiles: tiles.map((t) => wg.createPattern(t, 'repeat')), dots: dots.key, at: null };
 }
-// Les coraux, effacés en douceur sous les routes affichées (lines : points [lon, lat]).
+// Les bancs de corail, effacés en douceur sous les routes affichées (lines : points [lon, lat]).
 function parted(Z, lines, key) {
-  if (!lines.length) return Z.coral;
+  if (!lines.length) return Z.banks;
   if (Z.cutKey === key) return Z.cut;
   const [c, g] = Z.cut ? [Z.cut, Z.cutG] : sheet(Z.w, Z.h);
   Z.cut = c; Z.cutG = g; Z.cutKey = key;
-  g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(Z.coral, 0, 0);
+  g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(Z.banks, 0, 0);
   g.globalCompositeOperation = 'destination-out'; g.lineCap = g.lineJoin = 'round';
   g.beginPath();
   for (const line of lines) for (const off of [-360, 0, 360]) line.forEach(([lon, lat], i) => g[i ? 'lineTo' : 'moveTo'](((lon + off) * Z.k - Z.x) / Z.q, (-lat * Z.k - Z.y) / Z.q));

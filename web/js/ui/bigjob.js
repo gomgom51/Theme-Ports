@@ -16,6 +16,7 @@ import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
+import { darkSong } from './dark.js';
 
 
 // Ce qui arrive le jour dit, en une phrase entière par affaire (la traduction lit des phrases entières).
@@ -80,7 +81,7 @@ export async function bigOfferDialog(app, note) {
     h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(o.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
     concealEl(ship, steps),
     parcelAboardLine(company, ship, o.from),
-    h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, l'ordre des mers perd ${Math.abs(BIG.order)} points.`),
+    h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, la boussole morale perd ${Math.abs(BIG.order)} points.`),
     !risk ? h('p', 'En retard : plus de paie ni d\'événement, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie ni d'événement, et ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours.`),
     h('p.hint', 'Une seule par an : la suivante viendra un an après celle-ci. Pas maintenant : rien à craindre, elle reviendra à votre prochaine escale dans un port noir qui vous fait confiance.'),
   ])]);
@@ -88,10 +89,9 @@ export async function bigOfferDialog(app, note) {
   if (!v) { toast('Pas maintenant. Ils reviendront vers vous à la prochaine escale.', { timeout: 5000 }); return; }
   const r = app.act(() => acceptBig(state, ship.id, o, v.kind, v.target ?? null), { sound: 'crates' });
   if (r?.ok) {
+    darkSong(app, company, o.from);
     toast(`Cargaison embarquée. Cap sur ${portName(r.job.to)} avant le ${date(r.job.date, true)} : la rumeur court déjà.`, { kind: 'warn', timeout: 7000 });
-    app.open('ship', ship.id, 'depart');
-    app.form.dest[ship.id] = r.job.to;
-    app.refresh();
+    app.sailTo(ship, r.job.to);
   }
 }
 

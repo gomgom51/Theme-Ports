@@ -39,7 +39,7 @@ is only read once, to convert a save.)
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
-shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », [14](14-rivalry-takeovers.md)
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`), [14](14-rivalry-takeovers.md)
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice.
 
@@ -130,7 +130,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
 | Replanting a grey reef, first company only (owner's idea 2026-12-23) | +8 by paying (`REEF.payVirtue`); by sea, the +6 of an aid delivered on time | reefs.payReef, dark.charityDelivered ([09](09-sea-risks.md)) |
 | Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
-| Denouncing a dishonest shipper | +2 | clients.reportClient |
+| Denouncing a dishonest shipper | +2, × 0.5 per earlier report within a year (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
@@ -174,9 +174,9 @@ you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`).
 Top bar (`main.js` `hudGauge`, owner's pick): ★ reputation in large, then one 10-cell gauge per score (🤝 trust,
 💚 virtue) with a gold tick at its cap (`trustCap` / `virtueCap`), the score (the limiting one in red) and this
 month's change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`)
-on one line, cut with "…" and shown whole in the hover bubble when cut; a click opens Office → Compagnie. Under
-the cash: what is borrowed (bank debt + cargo loans, split on hover), hidden without debt. The rest of the bar, up to
-the date, holds « En ce moment », still chips for what is in effect in the world (`ui/worldnow.js`, [01](01-architecture.md)).
+on one line, cut with "…" and shown whole in the hover bubble when cut; a click opens Office → Compagnie. This part is
+printed, never on the black tiles of the rest of the bar (owner 2026-12-24, on two redrawn versions: « I'm not sure it
+looks better than the original »). The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
 `STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
@@ -223,3 +223,9 @@ above say how the code does it). Keep them up to date with the code like the res
   Contracts tab. Owner's call to make tankers less of a safe default (they led the strategy test in every run).
   `company.mafia` is something else: the gangs' stars, port by port (`sim/mafia.js`). Knobs: `STANDING`, `VIRTUE_SOURCES`
   in `core.js`; `FOSSIL_GOODS`, `USEFUL_GOODS` in `data/goods.js`.
+- Repeat reports count less (owner's pick 2026-12-24, « Build all five » on the card of the balance check): each
+  denunciation of a dishonest shipper within 365 days counts half of the one before, for virtue and for the order of the
+  seas (`DENOUNCE_WEAR` in `sim/clients.js`). On the v0.103 rules a respect leader reported about 14 shippers a year, +2
+  virtue each and +13.8 points of order a year, which cancelled a shadow company's dark jobs on its own. Two reports a year
+  still bring most of it (+3 of the +4 that no number of reports passes), the deed « Lanceur d'alerte » still counts every
+  report, and the shipper loses its reliability in full each time.

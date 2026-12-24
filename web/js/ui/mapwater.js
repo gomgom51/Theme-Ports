@@ -43,7 +43,7 @@ float swell(vec2 p,float dir,float t){
   return n(vec2(q.x*2.-t*11.,q.y*.8),0)*.6+n(vec2(r.x*2.9+40.-t*17.,r.y*1.35+17.),1)*.4;
 }
 float spiral(vec2 v,float r,float way){ // autour d'une tempête, la houle s'enroule et tourne avec elle, pas plus vite que ses nuages
-  vec2 q=turn(v,way*(-T*.03-1.5*log(length(v)/r+.12)));
+  vec2 q=turn(v,way*(-T*.07-1.5*log(length(v)/r+.12)));
   return .62*n(q*1.15+60.,0)+.38*n(q*2.5+20.,1)+.06;
 }
 void lay(vec4 ink,float a){ a=min(1.,a*ink.a); C=C*(1.-a)+vec4(ink.rgb,1.)*a; }
@@ -113,7 +113,7 @@ export function paintWater(map, sea, waves, surf) {
   if (!waves && !surf) { hideWater(map); return true; }
   const { gl, cv, at } = o, { W, H, u, field, style, pix, gx, gy, still, t } = sea, { cx, cy, scale } = map.view, sun = nightSun();
   // Tant que rien ne bouge, l'eau se contente de WATER.fps images par seconde (une seule, animations coupées).
-  const key = [W, H, cx, cy, scale, style, waves, surf, field.version, still && sea.storms.map((s) => [s.x, s.y, s.r, s.k]), still && sun?.lon].join();
+  const key = [W, H, cx, cy, scale, style, waves, surf, field.version, still && sea.storms.map((s) => [Math.round(s.x), Math.round(s.y), s.r, s.k]), still && sun?.lon].join();
   if (key === o.key && (still || t - o.when < 1 / (WATER.fps + 1))) return true;
   o.key = key; o.when = t;
   const res = pix ? 1 : Math.min(1, Math.sqrt(WATER.area / (W * H))), w = Math.round(W * res), h = Math.round(H * res);

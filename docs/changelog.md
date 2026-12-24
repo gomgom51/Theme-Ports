@@ -4,6 +4,87 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.104
+
+New faces, ten repainted offices, a compass for the world's morals, and five rule changes so that « La plus respectée » stops
+taking nearly every win. **Not balance-tested**: the five rule changes. On v0.103, respect took 47 of the 48 wins in 59 computer
+games; with a first version of these changes, 12 games gave respect 6, legend 3, nobody 3. The rules as built here were not
+replayed. The refrigerated ship's working cranes were not measured either. **Not checked on this version**: a real graphics card,
+touch screens; the new songs and sounds were measured, not listened to.
+
+### Rule changes
+
+- **« Compagnie légendaire »:** an inquiry on one of your records stops the countdown only if it leaves you fewer than five safe
+  record places. A sixth record now protects you.
+- **« La plus respectée »:** denouncing shippers wears out. Each new time within a year counts half of the one before (+2, +1,
+  +0.5…), for your virtue and for the moral compass. The payment window says what this one is worth.
+- **« La flotte fantôme »:** a catch by customs at ✮3 clears your missions toward ✮4 but leaves the star. « Faire tomber un
+  contact » works only on a company at ✮4 in all four countries, and once per country.
+- **« Seul maître à bord »:** weighing twice your target is enough to make an offer (2.5 times before), and the buyout attempts
+  your shareholders grant stay until you use them (they were lost in June).
+- **Infamy counts up to 100** in the shareholders' vote, for the target and for the buyer. It had no ceiling, so a shadow company
+  could never be bought.
+- **The refrigerated ship's cranes work:** faster calls in small ports without their own (Abidjan, Mombasa, Tema, Auckland: 40 h
+  instead of 56 h for a full hold).
+
+### Changes
+
+- **New faces,** in the style of 1990s anime, for the four leaders, the five advisors, the ship broker and your captain. ☰ →
+  Affichage → Portraits: fine or chunky pixels. The captain has four moods (happy, angry, sleepy, scared) and wears your emblem on
+  his cap; a game saved with another mood shows the nearest one.
+- **The office is repainted in depth:** ten rooms, one per level and one per level on the blacklist, with a view that moves behind
+  the window. On the blacklist, levels 2 and 3 are rooms of their own.
+- **The order of the seas becomes the moral compass** (« Boussole morale »): a band that turns behind glass, with a needle on
+  today's value and both stars at their place. Black tiles give the exact figure and say what just moved it. Same rules, new name
+  everywhere.
+- **The top bar is a white ribbon about time:** money, date, world news, promise and time buttons on black flip tiles that click
+  when they turn. A pen draws your cash on moving paper while arrivals, deliveries and the end of world events ride toward it (☰ →
+  Affichage switches it off).
+- **Yard colours:** a new ship can be painted in the colours of its yard, three sets for each of the nine yards, picked under its
+  picture when you order. Free, looks only.
+- **Ships look their age:** 19 models get an older look (built until 2013) and a newer one (from 2019); the coaster, the
+  multi-purpose ship and the old cargo ship have four each. Your ships keep the look they had.
+- **Ships built from 2028 keep their model's own hull colour.** They all shared one pale hull.
+- **Screens in harmony:** the sunset of the opening film stays behind the title, new game, load and end screens; what you can press
+  looks raised, what is chosen lies flat; the ship's picture takes the full width of its page; the side panel goes dark in dark
+  mode; one kind of section title. The opportunities fold while « Là où vous en étiez » is open.
+- **Advisors say the next right move first,** then why, in about 15 words. Max chooses his prey before he promises buyouts, Leo
+  starts with the collections, Grace answers aid calls. They say « pay cash » while freight falls and « buy nothing » below zero.
+  New lines: the day the cash goes below zero, and the day you leave your advisor's road.
+- **Petruța talks on her first-game cards:** the words write themselves, her mouth follows and a telegraph taps along, as for the
+  advisors, the computer leaders and the monthly letter. Two rising notes open each speech.
+- **Films:** a new office level is a film in your real office (the lift, the dark room, the lamps, the mug); Grace hangs on the wall
+  of the maritime council; the pirate flag has real folds; « Ni foi ni loi » and « Au soleil couchant » follow their songs more
+  closely.
+- **Four songs:** « The Brother's Oath » (fourth star in Russia), « Ceremonial Resolve » (Iran) and « Dawn Call » (Venezuela),
+  each film cut on its song; « The Ring and the Star » when you take a dark job, at most once a year with the same gang. They join the
+  jukebox.
+- **A sail unfurls** when Set sail opens on a city you chose elsewhere (the map, a purchase, « Y aller »…).
+- **Map:** storms glide instead of jumping every hour, their clouds visibly turn (about once a minute for a hurricane); the coral
+  reefs are calm patches under the water instead of small coloured corals; the map turns half as white while a waiting ship's
+  contracts show.
+
+### Bug fixes
+
+- **A company with its cash below zero could not send out a ship that already had its fuel.** Cause: the departure card compared a
+  bill of $0 with a cash below zero. One test now (`fuelTooDear`): nothing to buy, nothing blocked. Same correction in the purchase
+  window.
+- **An opportunity place stayed taken with no card,** for up to 35 days, once a ship carried a reef's young corals. Cause: the card
+  and the count had two different tests. They share one (`reefOpen`).
+- **The ship your shareholders are selling could still take a black job.** It is now refused, as for contracts.
+- **The embargo warning could be skipped** for a later cargo of the same ship. Cause: your answer was kept per ship. It is now kept
+  per cargo.
+- **Aid delivered on time counted as if nobody came** when a disaster and a reef called the same day at the same port. Cause: both
+  calls were found by port and date only. Each contract now finds its own call.
+- **A thin dark line crossed the whole map.** Cause: a storm's forecast path passing the edge of the world map continued on the
+  other side. Each point now stays next to the one before (rule in [conventions.md](conventions.md)).
+- **Zooming out froze the map for half a second.** Cause: the map tiles were painted on the graphics card, and the game waited for
+  it. The processor paints them, in the background.
+- **On pause, storms and ships stepped back** to the start of the hour. They now stay where they are drawn.
+- **Sounds cut into each other when a character spoke.** The box now waits for the sound before it to end.
+- **The film of a sinking ship built from 2028 showed the old hull,** and the bow of such a ship stayed grey in the yard hall until
+  delivery. The electric car carrier's company band was black seen from the bow.
+
 ## v0.103
 
 The coral reefs come back and matter, the storms are seen from space, a new « Pixel HD » map, a control panel for the side bar,

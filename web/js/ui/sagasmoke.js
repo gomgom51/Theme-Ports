@@ -3,7 +3,8 @@
 import { hash, R, puff, BAYER } from './pixel.js';
 import { smooth, span, keep, sheet, grad, shine, orb, bank, calm, swell, vessel, tint, sail, onHull, foam, human, mine, SKINS, downpour, wire, lite, dark } from './bigfilm.js';
 import { captain, eyes, arm, beam, pirate, skiff, COAT } from './bigcast.js';
-import { jolly, boom } from './bigsea.js';
+import { boom } from './bigsea.js';
+import { jolly } from './blackflag.js';
 import { bolt } from './bigevents.js';
 
 export const BEAT = 60 / 132, TOP = 0.12; // la chanson (victoire-legende.mp3) : 132 battements par minute, le premier à 0,12 s

@@ -2,7 +2,7 @@
 // jusqu'au niveau des rachats, épargne pour un rachat quand il est en vue, et dépose sa créance sur un concurrent endetté au-delà de
 // sa limite dès qu'il est celui qui a le plus dépensé contre lui ; les concurrents qu'il ne peut pas racheter, il les pousse
 // dans la dette en frappant leurs affaires au QG stratégique (pushDebt, sim/warroom.js).
-// Règles : sim/victory.js, sim/takeover.js (taille 2,5×, offre de +20 à +100 %, frais de 3 % par tentative, vote des
+// Règles : sim/victory.js, sim/takeover.js (taille TAKEOVER.size, offre de +20 à +100 %, frais de 3 % par tentative, vote des
 // actionnaires une semaine après l'offre, trésorerie nette ; briser : BREAK) : il offre comme l'IA (aiOffer, avec sa marge
 // de trésorerie), et garde le prix en trésorerie nette jusqu'au vote ou à l'échéance (reserve, base.js reserved).
 import * as eco from '../economy.js';
@@ -50,7 +50,7 @@ export const domination = {
   // de ceux qui ont dépensé contre lui) ; sinon des navires, pour grandir jusqu'à la taille. Choix du propriétaire
   // (2026-12-20, option B : « you cannot build complex rules for AI ») : avant, il promettait des rachats dès qu'un
   // concurrent était à 80 % de la taille ; les écarts restaient à 1,8-2,2 fois pendant des années, sa limite du pacte ne
-  // montait plus (5 ou 6 navires après 12 ans) et il n'atteignait jamais 2,5 fois.
+  // montait plus (5 ou 6 navires après 12 ans) et il n'atteignait jamais 2,5 fois (la taille demandée alors).
   reward(x) {
     const { st, cid, c } = x;
     if (levelOf(c) < TAKEOVER.minLevel) return 'ships';

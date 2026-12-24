@@ -11,7 +11,7 @@ import { paymentBase } from '../sim/payments.js';
 import { advisorRoute } from '../sim/advisors.js';
 import { h, money, date, setFold, tips } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
-import { guideFace, showMe, pickAdvisor } from './advisors.js';
+import { guideFace, cardSays, showMe, pickAdvisor } from './advisors.js';
 import { computeAlerts } from './alerts.js';
 import { firstGame, openGate } from './firstgame.js';
 import { MONTH, factRow, letterRow, deliveries } from './recap.js';
@@ -55,8 +55,9 @@ function show(app, c, L) {
   const tip = (first && goalAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
   const link = first ? { label: 'Plus tard', on: close } : L.span === 'year' ? { label: 'Toute l\'année', kind: 'link', on: () => { close(); app.form.resultsBy = 'an'; app.open('office', null, 'resultats'); } }
     : { label: L.quarter ? 'Le rapport du trimestre' : 'Tous les comptes', kind: 'link', on: () => { close(); if (L.quarter) setFold('rapport-trimestre', true); app.open('office', null, L.quarter ? 'compagnie' : 'resultats'); } };
-  showCalm('letter', `letter|${c.id}|${L.t}`, {
-    big: true, face: guideFace(c.advisor?.id || 'petruta', 176), onclose: close,
+  const who = c.advisor?.id || 'petruta', key = `letter|${c.id}|${L.t}`;
+  const card = showCalm('letter', key, {
+    big: true, face: guideFace(who, 176), onclose: close,
     title: first ? 'Votre premier mois' : L.span === 'year' ? `L'année ${L.year}` : [h('span', L.span === 'quarter' ? QUARTER[Math.floor(L.month / 3)] : MONTH[L.month]), ` ${L.year}`],
     body: [
       h('div.letter-rows', [resultRow(c, L), ...L.facts.map((f) => factRow(f, L.span))]),
@@ -64,8 +65,9 @@ function show(app, c, L) {
     ],
     buttons: [tip?.on ? { label: tip.label, kind: 'primary', on: () => { close(); tip.on(); } } : tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null, link].filter(Boolean),
   });
+  const said = card ? cardSays(app, who, card, [...card.querySelectorAll('.letter-tip')], key) : 0; // il dit son conseil : la lettre reste d'autant plus
   if (first) app.speed = 0; // la toute première attend d'être lue
-  open = { company: c.id, at: performance.now(), first, ms: L.span === 'month' ? SHOWN_MS : LONG_MS };
+  open = { company: c.id, at: performance.now(), first, ms: (L.span === 'month' ? SHOWN_MS : LONG_MS) + said };
 }
 
 // ---------- « Là où vous en étiez », au chargement d'une partie ----------
@@ -75,8 +77,11 @@ export function leftOff(app) {
   const { state } = app;
   back = state.settings.noLetter || state.over || firstGame(app) ? null : { company: app.company().id, at: null };
 }
+// Tant qu'elle n'est pas rangée, les opportunités restent repliées (ui/opps.js) : une chose à lire à la fois.
+export const backOpen = () => !!back;
+export function closeBack() { back = null; hideCalm('letter'); }
 function showBack(app, c) {
-  const { state } = app, close = () => { back = null; hideCalm('letter'); };
+  const { state } = app, close = closeBack;
   const idle = shipsOf(state, c.id).filter(waitsForOrders), one = idle.length === 1 ? idle[0] : null, empty = one && !hasCargo(one);
   const offers = empty ? state.contracts.filter((k) => k.from === one.port && k.takenBy === null && !contractBlock(state, app.ctx, one, k)).length : 0;
   const due = state.payments.filter((p) => p.company === c.id).reduce((a, p) => a + paymentBase(p), 0), urgent = computeAlerts(state, app.ctx, c.id).filter((a) => a.level === 0).length;
@@ -109,7 +114,7 @@ export function letterTick(app) {
     return;
   }
   if (!L) { if (open) { open = null; hideCalm('letter'); } return; }
-  if (!open || open.company !== c.id || !calmKey()?.startsWith('letter')) { const at = open?.company === c.id ? open.at : null; show(app, c, L); if (at) open.at = at; return; }
+  if (!open || open.company !== c.id || !calmKey()?.startsWith('letter')) { if (app.audio.busy()) return; const at = open?.company === c.id ? open.at : null; show(app, c, L); if (at) open.at = at; return; }
   if (!open.first && calmHover()) open.at = performance.now() - open.ms / 2;
   if (!open.first && performance.now() - open.at > open.ms) { waiting.delete(c.id); open = null; hideCalm('letter'); }
 }

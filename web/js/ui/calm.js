@@ -10,10 +10,11 @@ export const calmOpen = () => !!card && !card.hidden;
 export const calmKey = () => (calmOpen() ? cur?.key : null);
 
 // view : { face (élément), title, body (éléments ou texte), buttons: [{ label, kind, on }], big, onclose (sans : pas de ✕) }.
-// Redonner la même clé ne redessine rien.
+// Redonner la même clé ne redessine rien ; rend la carte quand elle vient d'être dessinée (pour y faire parler, ui/advisors.js cardSays).
 export function showCalm(owner, key, view) {
   if (!card) document.body.append(card = h('div.calm-card', { role: 'dialog', 'aria-live': 'polite', hidden: true }));
-  if (cur?.key !== key || cur.owner !== owner) {
+  const fresh = cur?.key !== key || cur.owner !== owner;
+  if (fresh) {
     cur = { key, owner };
     card.className = `calm-card${view.big ? ' big' : ''}`;
     card.replaceChildren(...[
@@ -29,6 +30,7 @@ export function showCalm(owner, key, view) {
   }
   card.hidden = false;
   placeCalm();
+  return fresh ? card : null;
 }
 export function hideCalm(owner) {
   if (owner && cur?.owner !== owner) return;

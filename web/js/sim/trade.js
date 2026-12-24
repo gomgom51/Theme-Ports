@@ -24,7 +24,7 @@ import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
-import { canHelp } from './reefs.js';
+import { reefOpen } from './reefs.js';
 
 const D = HOURS_PER_DAY;
 
@@ -42,7 +42,7 @@ export function openOpps(state) {
   const jobs = state.contracts.filter((c) => c.special && c.takenBy === null && c.expires > state.t).length;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
   const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
-  const reefs = Object.keys(state.reefs).filter((id) => state.reefs[id].call > state.t && canHelp(state, id)).length; // récif à replanter (reefs.js)
+  const reefs = Object.keys(state.reefs).filter((id) => reefOpen(state, id)).length; // récif à replanter (reefs.js)
   return live(state.tenders) + live(state.lots) + live(state.dubiousLots) + auction + deal + aid + jobs + reefs;
 }
 export const oppsFull = (state) => openOpps(state) >= OPPS.max;

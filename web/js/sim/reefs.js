@@ -39,6 +39,9 @@ export const reefAid = (state, id) => state.contracts.find((c) => c.charity?.ree
 // Jusqu'à quand le replanter lui fait gagner du temps ; après, il finit de guérir seul.
 export const replantEnd = (r) => r.until - REEF.heal * D;
 export const canHelp = (state, id) => { const r = state.reefs[id]; return !!r && r.helped == null && state.t < replantEnd(r); };
+// Sa carte d'opportunité, et sa place parmi celles du monde (sim/trade.js OPPS) : pendant REEF.call jours, tant qu'aucun navire
+// n'y apporte de coraux ; ensuite, son pavillon sur la carte.
+export const reefOpen = (state, id) => state.reefs[id].call > state.t && canHelp(state, id) && reefAid(state, id)?.takenBy == null;
 // Pourquoi cette compagnie ne peut pas payer le replantage, ou null si elle le peut.
 export function payBlock(state, company, id) {
   const r = state.reefs[id];

@@ -13,7 +13,7 @@ import { W, H, RES, bands, sea, cloud, gulls, wake, DAY } from './pixel.js';
 import { sceneShip, sceneShipOf } from './sceneship.js';
 import { artKey } from './futureships.js';
 import { wearOf } from './shipart.js';
-import { officeShot, officeLeft, drawOfficeShot } from './officescene.js';
+import { officeShot, officeReady, officeLayers, officeLeft, drawOfficeShot } from './officescene.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { logoBadge, shareCertificate } from './logos.js';
 import { registerShipNames } from './shipnames.js';
@@ -82,16 +82,16 @@ function officeStill(shot) {
 const loadImg = (svg) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(i); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
 
 // Un navire de la partie pour une scène : encore dans la flotte, ou parti (vendu, perdu : son modèle et son nom).
-function lookOf(state, co, { name, type }) {
+function lookOf(state, co, { name, type, gen = 0, look = 0, paint = null }) {
   const live = state.ships.find((s) => s.owner === co.id && s.name === name);
   if (live) return sceneShipOf(state, live);
-  return { type, art: artKey(type, 0, []), name, wear: wearOf(type, 80, 12), dmg: 0.15, laden: false, color: co.color, logo: co.logo, seed: `${type}${name}` };
+  return { type, art: artKey(type, gen, [], look, paint), name, wear: wearOf(type, 80, 12), dmg: 0.15, laden: false, color: co.color, logo: co.logo, seed: `${type}${name}` };
 }
 // Le plus beau navire d'une compagnie (le plus cher), celui du bureau.
 const bestShip = (state, cid) => shipsOf(state, cid).sort((a, b) => eco.shipValue(state, b) - eco.shipValue(state, a))[0] || null;
 const officeOf = (state, co, tier) => {
   const best = bestShip(state, co.id);
-  const model = best ? { typeId: best.type, color: co.color, logo: co.logo, name: best.name } : null;
+  const model = best ? { typeId: artKey(best.type, best.gen, best.opts, best.look, best.paint), color: co.color, logo: co.logo, name: best.name } : null;
   return officeShot({ tier, shadow: !!co.blacklisted, color: co.color, logo: co.logo, model, held: { record: recordsHeld(state, co.id), evil: recordsHeld(state, co.id, 'evil') } });
 };
 
@@ -101,7 +101,7 @@ function firstShip(state, co) {
   const e = (co.chron || []).find((x) => x.k === 'ship');
   if (e) return e;
   const all = [...shipsOf(state, co.id).map((s) => ({ t: s.boughtT ?? s.st?.since ?? 0, name: s.name, type: s.type })),
-    ...(co.pastShips || []).map((p) => ({ t: p.boughtT ?? p.since, name: p.name, type: p.type }))];
+    ...(co.pastShips || []).map((p) => ({ t: p.boughtT ?? p.since, name: p.name, type: p.type, gen: p.gen, look: p.look, paint: p.paint }))];
   return all.sort((a, b) => a.t - b.t)[0] || null;
 }
 // Le plus beau voyage : la chronique, sinon (partie d'avant 0.059) le meilleur montant retrouvé dans les 20 derniers
@@ -140,7 +140,7 @@ async function storiesOf(state, co) {
   // Les navires perdus en mer (la chronique ; pour une partie d'avant 0.059, aussi les 30 derniers départs) : le dernier.
   const sunk = (co.chron || []).filter((e) => e.k === 'sunk');
   const older = (co.pastShips || []).filter((p) => (p.why === 'naufrage' || p.why === 'iceberg') && !sunk.some((e) => e.name === p.name && Math.abs(e.t - p.end) < D))
-    .map((p) => ({ t: p.end, name: p.name, type: p.type, n: p.n }));
+    .map((p) => ({ t: p.end, name: p.name, type: p.type, gen: p.gen, look: p.look, paint: p.paint, n: p.n }));
   const lost = [...sunk, ...older].sort((a, b) => b.t - a.t)[0];
   if (lost) {
     const line = lost.to ? `En route pour ${port(lost.to)}, il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.` : `Il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.`;
@@ -221,13 +221,16 @@ async function leadOf(state, co, r) {
   let pic;
   if (co.absorbed) {
     const by = state.companies[co.absorbed.by] || {};
-    const cert = await loadImg(shareCertificate(by.logo, by.color));
-    pic = () => still('hostile', 4.2, { color: co.color, variant: { office: officeOf(state, co, tier), cert, rival: by.color } });
+    const cert = await loadImg(shareCertificate(by.logo, by.color)), office = officeOf(state, co, tier);
+    await officeReady(office);
+    pic = () => still('hostile', 4.2, { color: co.color, variant: { office, cert, rival: by.color } });
   } else if ((won || over.winner === co.id) && tier > 0) {
     const rooms = [officeOf(state, co, tier - 1), officeOf(state, co, tier)];
+    await officeReady(...rooms, officeLayers(rooms[1])); // le film s'y joue : ses couches aussi
     pic = () => still('office', 9, { color: co.color, variant: { rooms, from: tier - 1, to: tier, levels: OFFICE_TIERS.length } });
   } else {
     const shot = officeOf(state, co, tier);
+    await officeReady(shot);
     pic = () => officeStill(shot);
   }
   const reached = (co.chron || []).filter((e) => e.k === 'level' && e.to === tier).at(-1);

@@ -10,7 +10,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
-import { reefName, reefAid, canHelp, payBlock } from '../sim/reefs.js';
+import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
 import { hasDeed, PERKS } from '../sim/perks.js';
@@ -44,6 +44,7 @@ import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { guideBottom } from './calm.js';
+import { backOpen, closeBack } from './letter.js';
 
 const D = 24;
 
@@ -97,10 +98,10 @@ export function opportunities(state, ctx, cid) {
     aid.get(key).list.push(c);
   }
   out.push(...aid.values());
-  // Un récif blanchi à replanter (sim/reefs.js), tant qu'aucun navire n'y apporte déjà de coraux ; ensuite, son pavillon sur la carte.
+  // Un récif blanchi à replanter (sim/reefs.js).
   for (const [id, r] of Object.entries(state.reefs)) {
     const key = `reef:${id}:${r.t}`;
-    if (r.call > state.t && canHelp(state, id) && dismissed[key] == null && reefAid(state, id)?.takenBy == null) out.push({ key, kind: 'reef', id, r, open: true });
+    if (reefOpen(state, id) && dismissed[key] == null) out.push({ key, kind: 'reef', id, r, open: true });
   }
   // Pistes de démarchage : un contrat réservé dans un port (souvent proche), le temps d'y aller.
   for (const c of state.contracts) {
@@ -267,7 +268,7 @@ function contractGo(app, c, ship) {
   const here = ship && ship.status === 'port' && ship.port === c.from;
   const go = () => {
     if (here) app.open('ship', ship.id, 'contrats');
-    else if (ship && ship.status === 'port') { app.form.dest[ship.id] = c.from; app.open('ship', ship.id, 'depart'); }
+    else if (ship && ship.status === 'port') app.sailTo(ship, c.from);
     else app.open('port', c.from);
     if (ship) app.focusShip(ship.id); else app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4));
   };
@@ -346,7 +347,7 @@ function tenderCard(app, o) {
     const { ship, src } = prep;
     prepFocus(app, ship, t, src);
     if (src.port === ship.port) app.open('ship', ship.id, 'negoce');
-    else { app.form.dest[ship.id] = src.port; app.open('ship', ship.id, 'depart'); }
+    else app.sailTo(ship, src.port);
     app.focusShip(ship.id);
   };
   const up = Math.round((t.unit / market - 1) * 100), first = able[0], late = first && state.t + first.days * D > t.until;
@@ -390,7 +391,7 @@ function lotGo(app, l, first, tickLot) {
   const here = first && first.status === 'port' && first.port === l.port;
   const go = () => {
     if (here) app.open('ship', first.id, 'negoce');
-    else if (first && first.status === 'port') { app.form.dest[first.id] = l.port; if (tickLot) app.form.lotBuy[first.id] = l.id; app.open('ship', first.id, 'depart'); }
+    else if (first && first.status === 'port') { if (tickLot) app.form.lotBuy[first.id] = l.id; app.sailTo(first, l.port); }
     else app.open('port', l.port);
     if (first) app.focusShip(first.id); else app.map.centerOn(PORTS[l.port].lon, PORTS[l.port].lat, Math.max(app.map.view.scale, 4));
   };
@@ -560,7 +561,12 @@ let openKey = null, openTimer = 0;
 
 const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
+// « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
+// (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
+let aside = false;
+export function oppsTick(app) { if (aside !== backOpen()) renderOpps(app); }
 export function renderOpps(app) {
+  aside = backOpen();
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
@@ -582,14 +588,14 @@ export function renderOpps(app) {
   const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut
   root.style.top = `${above != null ? Math.round(above + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
-  const collapsed = readFlag(KEYS.oppsCollapsed, false);
+  const collapsed = aside || readFlag(KEYS.oppsCollapsed, false);
   const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
   root.hidden = !list.length;
   if (key === lastKey) return;
   lastKey = key;
   if (!list.length) { root.replaceChildren(); return; }
   const redraw = () => { lastKey = ''; renderOpps(app); };
-  const toggle = () => { writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
+  const toggle = () => { if (aside) closeBack(); writeFlag(KEYS.oppsCollapsed, !collapsed); redraw(); };
   const dismiss = (k) => { (co.dismissedOpps ??= {})[k] = state.t; redraw(); };
   root.replaceChildren(
     h('button.opps-toggle', { type: 'button', 'data-guide': 'opps', 'aria-expanded': collapsed ? 'false' : 'true', onclick: toggle }, [h('span', `Opportunités (${list.length})`), ' ', h('span', collapsed ? '▴' : '▾')]),

@@ -32,6 +32,7 @@ import { paintBigBought, paintBigFound, paintBigChristening, paintBigRival, pain
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
+import { timeKeys, paintTimeKeys } from './timekeys.js';
 
 // Silhouette d'un modèle pour les scènes : pétrolier, vraquier ou cargo / porte-conteneurs.
 export function shipKind(type) {
@@ -153,7 +154,7 @@ export const SCENES = {
 // distrait sur l'image ne doit pas valoir réponse) ; ship : le navire de la partie (sceneShipOf),
 // dessiné à son échelle à la place d'un modèle de remplacement.
 // Le temps (choix du propriétaire, 2026-12-07) : la scène arrête le jeu et ne le relance plus d'elle-même. En bas à
-// gauche, les boutons du temps de la barre du haut (❚❚ ▶ ▶▶ ▶▶▶, touches 1 à 3) la ferment et notent la vitesse
+// gauche, les touches du temps de la barre du haut (ui/timekeys.js, touches 1 à 3) la ferment et notent la vitesse
 // choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
 // laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
 // rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
@@ -188,10 +189,8 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     if (clickClose) canvas.addEventListener('click', () => close(null));
     else canvas.style.cursor = 'default';
     const def = app.defaultSpeed?.() || 1;
-    const SPEEDS = [[0, '❚❚', 'Rester en pause', 'Pause'], [1, '▶', 'Repartir à la vitesse 1 (touche 1)', 'Vitesse 1'],
-      [2, '▶▶', 'Repartir à la vitesse 2 (touche 2)', 'Vitesse 2'], [3, '▶▶▶', 'Repartir à la vitesse 3 (touche 3)', 'Vitesse 3']];
-    const time = next ? null : h('div.speed.scene-speed', { role: 'group', 'aria-label': 'Vitesse du temps' }, SPEEDS.map(([v, label, tip, aria]) =>
-      h('button', { type: 'button', class: [v === 0 ? 'active' : '', v === def ? 'default' : ''].filter(Boolean).join(' '), title: tip, 'aria-label': aria, onclick: () => pick(v) }, label)));
+    const time = next ? null : timeKeys(['', 'Repartir à la vitesse 1 (touche 1)', 'Repartir à la vitesse 2 (touche 2)', 'Repartir à la vitesse 3 (touche 3)'], pick);
+    if (time) paintTimeKeys(time, 0, def);
     if (time) app.sceneTimed = true;
     // La suite s'annonce : un mince trait qui se remplit le temps du film.
     const wait = (typeof S.wait === 'function' ? S.wait(variant) : S.wait) || 10;

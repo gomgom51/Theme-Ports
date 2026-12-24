@@ -68,7 +68,7 @@ function levelPart(state, c, want) {
   return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id)) - from) / (lg(need) - from), ROAD.level);
 }
 // Le compte à rebours d'un chemin : les jours tenus. Il attend sans repartir de zéro (wait) tant qu'un doute semé tient la
-// réputation sous 100, qu'une enquête est ouverte sur un de ses records, ou qu'une étoile tombée n'est pas regagnée
+// réputation sous 100, qu'une enquête vise un record qu'il lui faut, ou qu'une étoile tombée n'est pas regagnée
 // (sim/victory.js, QG stratégique). left : les jours qui restent, null s'il ne court pas.
 function holdPart(state, c, kind) {
   const days = { reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
@@ -96,8 +96,8 @@ export function recordReach(state, id, c) {
 // « Compagnie légendaire » : cinq places de record, puis le compte à rebours. Les plus avancés d'abord ; « Toutes les
 // escales » et « Tout l'avenir à bord » en tiennent deux (recordWeight). Pas tenu, un record vaut au plus ROAD.legend.chase.
 // Tenu mais contesté (une enquête ouverte, sim/warroom.js), il perd ROAD.legend.proof points, rendus à mesure que la preuve
-// se refait (choix du propriétaire 2026-12-22 : le compte à rebours l'attend, tout n'est donc pas prêt). Il compte parmi les
-// cinq même quand la compagnie en tient davantage : n'importe quelle enquête arrête le compte à rebours (legendFrozen).
+// se refait (choix du propriétaire 2026-12-22 : le compte à rebours l'attend, tout n'est donc pas prêt). Les records sans
+// enquête remplissent les cinq places d'abord : à cinq places sûres, l'enquête n'arrête plus rien (legendFrozen).
 let proofOf = () => null; // (state, c, id) → { have, need } : posé par sim/warroom.js, que ce module n'importe pas
 export const setProof = (fn) => { proofOf = fn; };
 function legendRoad(state, c) {
@@ -106,7 +106,7 @@ function legendRoad(state, c) {
     const p = open ? proofOf(state, c, id) : null, proved = p?.need ? clamp01(p.have / p.need) : 0;
     const pts = mine ? R.place - (open ? (R.proof / n) * (1 - proved) : 0) : recordReach(state, id, c) * R.chase;
     return Array(n).fill({ ...part('record', id, pts / R.place, R.place), open });
-  }).sort((a, b) => b.open - a.open || b.frac - a.frac).slice(0, VICTORY.legendRecords);
+  }).sort((a, b) => b.frac - a.frac || b.open - a.open).slice(0, VICTORY.legendRecords);
   const hold = holdPart(state, c, 'legend'), parts = [...places, hold];
   return { frac: total(parts), eta: hold.left, parts, held: recordCount(state, c.id) };
 }

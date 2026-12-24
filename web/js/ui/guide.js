@@ -10,7 +10,7 @@ import { shipsOf, hasCargo, portName } from '../sim/core.js';
 import { listingOpen, repairQuote, repair } from '../sim/actions.js';
 import { toast, money, pct, date } from './dom.js';
 import { KEYS, read, write } from './storage.js';
-import { guideFace } from './advisors.js';
+import { guideFace, cardSays } from './advisors.js';
 import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
 import { nearestYard } from './panel-ship.js';
@@ -186,7 +186,7 @@ const STEPS = [
       if (q) return { title: 'Avant de repartir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} a un chantier 🔧 : ≈ ${yardDays(q)} j de travaux. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`,
         el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null, buttons: repairButtons(app, s, q) };
       return near && { title: 'Un chantier à prévoir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} ne peut pas le réparer 🔧. Le chantier le plus proche : ${portName(near.id)}, ≈ ${near.days} j de mer. Cherchez-lui une cargaison par là, ou allez-y à vide.`,
-        buttons: [{ label: `Cap sur ${portName(near.id)}`, on: () => { app.form.dest[s.id] = near.id; openShip(app, s, 'depart'); } }] };
+        buttons: [{ label: `Cap sur ${portName(near.id)}`, on: () => { app.sailTo(s, near.id); app.focusShip(s.id); } }] };
     },
   },
   {
@@ -277,7 +277,12 @@ export function guideTick(app) {
   current = pick;
   const buttons = [...(view.buttons || [])];
   if (pick.ok) buttons.push({ label: pick.last ? 'Terminer' : pick.ok === true ? 'Compris' : pick.ok, kind: buttons.length ? '' : 'primary', on: () => { g.done[pick.id] = true; g.said = app.state.t; if (pick.last) finish(app, false); else hide(); } });
-  showCalm('guide', `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`, { face: guideFace(company(app).advisor?.picked ? company(app).advisor.id : 'petruta'), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  const who = company(app).advisor?.picked ? company(app).advisor.id : 'petruta';
+  const key = `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`;
+  if (calmKey() !== key && app.audio.busy()) { ring(null); hideCalm('guide'); return; } // une cloche, un projecteur finit d'abord (ui/audio.js)
+  const card = showCalm('guide', key, { face: guideFace(who), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  // Un chiffre qui change (la caisse, une date) n'est pas une nouvelle parole.
+  if (card) cardSays(app, who, card, [...card.querySelectorAll('.calm-main > p')], `${pick.id}|${view.title}|${view.text.replace(/[\d\s.,]+/g, '')}`);
   ring(view.el);
 }
 

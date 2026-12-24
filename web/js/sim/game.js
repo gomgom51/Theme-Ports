@@ -2,7 +2,7 @@
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
-import { SHIP_TYPES, SURVEY } from '../data/ships.js';
+import { SHIP_TYPES, SURVEY, pickLook, yardLook } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
@@ -200,8 +200,9 @@ function makeListing(state, rng, port, typeId, ageRange, condRange) {
   const builtT = state.t - age * 365 * D, year = yearOf(builtT), gen = year > TECH_START ? year : 0;
   const fake = { type: typeId, builtT, condition, gen };
   const price = Math.round((eco.shipValue(state, fake) * rng.range(...LISTING_MARKUP)) / 10000) * 10000;
+  const id = state.nextId++;
   return {
-    id: state.nextId++, type: typeId, age: Math.round(age * 10) / 10, condition, port, price, gen,
+    id, type: typeId, age: Math.round(age * 10) / 10, condition, port, price, gen, look: pickLook(typeId, year, id),
     name: pickShipName(state, rng, PORTS[port].flag), until: state.t + rng.int(20, 45) * D, // nom de la langue du port
   };
 }
@@ -980,7 +981,7 @@ function deliverOrder(state, rng, order, notes) {
   state.orders = state.orders.filter((o) => o !== order);
   const company = state.companies[order.owner];
   if (company.bankrupt) return;
-  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined });
+  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined, look: yardLook(order.type, order.gen, order.yard), paint: order.paint });
   ship.paid = order.paid;
   ship.yardK = order.yardK ?? act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
   ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans
@@ -1075,7 +1076,7 @@ function daily(state, ctx, rng, notes) {
   for (const company of state.companies) {
     if (company.bankrupt) continue;
     if (company.debt > 0) book(state, company, -(company.debt * interestRate(company)) / 365, 'interets');
-    if (company.cash < 0) book(state, company, (company.cash * 0.2) / 365, 'interets'); // découvert à 20 %
+    if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
     // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
     {
       const n = shipsOf(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
@@ -1124,15 +1125,15 @@ function daily(state, ctx, rng, notes) {
 const CONVOYS = () => `Des convois de danger s'ouvrent à tous, payés ${pctOf(ORDER.jobs.convoy.pay - 1)} de plus.`;
 const CARGOES = () => `Des cargaisons d'État s'ouvrent à tous, payées ${pctOf(ORDER.jobs.state.pay - 1)} de plus.`;
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Ordre des mers à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
+  '-2': (v) => `Boussole morale à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
   '-1': (v, up) => (up
-    ? `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
-    : `Ordre des mers à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
+    ? `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
+    : `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
   0: (v, up) => (up
-    ? `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
-    : `Ordre des mers à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
-  1: (v) => `Ordre des mers à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
-  2: (v) => `Ordre des mers à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
+    ? `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
+    : `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
+  1: (v) => `Boussole morale à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
+  2: (v) => `Boussole morale à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);

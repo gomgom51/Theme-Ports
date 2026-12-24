@@ -497,6 +497,45 @@ export function ping(ctx, out, t, { freq = 1180, gain = 0.15, reverb = null } = 
   }
 }
 
+// Le télégraphe des mots qui s'écrivent (ui/advisors.js), choix du propriétaire, 2026-12-24 (« something video gamey from the
+// 90s that is in the style of a telegraph », « a bit softer when starting », sans souffle de radio) : une lettre en morse,
+// chaque signe monte et descend en douceur. Rend sa durée (s).
+const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..' };
+const KEYING = { dot: 0.042, up: 0.022, down: 0.026, freq: 500 }; // s : le point (le trait en vaut trois, le silence un), la montée, la chute ; Hz
+const swell = (peak, up) => Float32Array.from({ length: 32 }, (_, i) => { const x = 0.5 - 0.5 * Math.cos((Math.PI * i) / 31); return peak * (up ? x : 1 - x); });
+export function telegraph(ctx, out, t, letter, { gain = 0.12 } = {}) {
+  const code = MORSE[letter.normalize('NFD')[0].toLowerCase()], { dot, up, down, freq } = KEYING;
+  if (!code) return 0;
+  const o = ctx.createOscillator(), key = ctx.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  key.gain.setValueAtTime(0, t);
+  let at = t;
+  for (const sign of code) {
+    const len = (sign === '-' ? 3 : 1) * dot;
+    key.gain.setValueCurveAtTime(swell(gain, true), at, up);
+    key.gain.setValueCurveAtTime(swell(gain, false), at + len - down * 0.4, down);
+    at += len + dot;
+  }
+  o.connect(key).connect(out);
+  o.start(t); o.stop(at + 0.05);
+  return at - t;
+}
+
+// Un personnage prend la parole : deux notes rondes qui montent (sol, ré), l'une contre l'autre, à la place de la cloche (choix
+// du propriétaire, 2026-12-24 ; l'espace qu'il veut est entre elles et le texte : GREET_FRAMES, ui/advisors.js). Rend sa durée (s).
+export function greeting(ctx, out, t, { gain = 0.12, gap = 0.1 } = {}) {
+  for (const [dt, freq, peak, hold, fade] of [[0, 392, 0.85, 0.025, 0.05], [gap, 587.3, 1, 0.025, 0.19], [gap, 1174.6, 0.18, 0.015, 0.12]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), at = t + dt;
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.setValueCurveAtTime(swell(gain * peak, true), at, 0.025);
+    g.gain.setValueCurveAtTime(swell(gain * peak, false), at + 0.025 + hold, fade);
+    o.connect(g).connect(out);
+    o.start(at); o.stop(at + 0.025 + hold + fade + 0.02);
+  }
+  return gap + 0.24;
+}
+
 // ---------- Œufs de Pâques (sons de secours, sans fichier) ----------
 // Sonar : un « ping » clair qui s'éteint dans l'eau, puis son écho.
 export function sonar(ctx, out, t, { gain = 0.22, reverb = null } = {}) {

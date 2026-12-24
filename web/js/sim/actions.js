@@ -22,6 +22,7 @@ import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOn
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
+import { paintOf } from '../data/paints.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
@@ -297,16 +298,17 @@ function electricLimits(ship, to, res) {
 // et sa facture au port où il est.
 export const fuelToBuy = (ship, need) => (need > ship.fuel ? Math.min(tankOf(ship), need * 1.12) - ship.fuel : 0);
 export const fuelBill = (state, ship, need) => fuelToBuy(ship, need) * eco.fuelPrice(state, ship.port, ship);
+// La caisse ne paie pas ce carburant. Rien à acheter : même une caisse dans le rouge ne retient pas le navire.
+export const fuelTooDear = (state, ship, need) => { const bill = fuelBill(state, ship, need); return bill > 0 && bill > companyOf(state, ship).cash; };
 // Le plus lent de la réglette, et l'allure la plus haute (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite,
 // sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse paie le carburant qui manque. La
 // consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
 export const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6));
 export function topSpeed(state, ctx, ship, to, speed, paid = false) {
-  const cash = companyOf(state, ship).cash;
   let top = null;
   for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
     const p = planVoyage(state, ctx, ship, to, v);
-    if (p.error || (paid && fuelBill(state, ship, p.needFuel) > cash)) break;
+    if (p.error || (paid && fuelTooDear(state, ship, p.needFuel))) break;
     top = v;
   }
   return top;
@@ -854,7 +856,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   if (loan) { const b = borrowFor(state, companyId, l.price); if (!b.ok) return b; }
   if (l.price > company.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
   company.cash -= l.price;
-  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l), seed: l.id });
+  const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l), seed: l.id, look: l.look });
   ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
   winterKit(company, ship); // port d'hiver : classe glace offerte
@@ -940,7 +942,8 @@ export function newBuildQuote(state, company, typeId, yard, opts = []) {
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 
-export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [] } = {}) {
+// paint : l'une des couleurs du chantier (data/paints.js, gratuite), null pour la livrée du modèle. Les concurrents n'en demandent jamais.
+export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [], paint = null } = {}) {
   const company = state.companies[companyId];
   const Y = yardsFor(company)[yard];
   if (!Y) return fail('Chantier inconnu.');
@@ -950,7 +953,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, ...yardTraits(Y, free) });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, paint: paintOf(yard, paint), ...yardTraits(Y, free) });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }

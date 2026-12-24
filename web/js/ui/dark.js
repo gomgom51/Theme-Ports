@@ -24,6 +24,19 @@ import { starEl } from './mafiastar.js';
 
 
 
+// La chanson des affaires noires, « The Ring and the Star » (choix du propriétaire, 2026-12-24 : « we could play it for any dark job ») :
+// elle prend la place de la musique dès l'affaire prise et passe en entier, une fois par an au plus avec le même gang. Le souvenir
+// ne vit que le temps de la partie ouverte (jamais sauvegardé).
+const SONG_EVERY = 365 * 24, heard = new WeakMap();
+export function darkSong(app, company, port) {
+  if (!app.audio.settings.music) return;
+  if (!heard.has(app.state)) heard.set(app.state, {});
+  const last = heard.get(app.state), key = `${company.id}:${port}`;
+  if (app.state.t - (last[key] ?? -Infinity) < SONG_EVERY) return;
+  last[key] = app.state.t;
+  app.audio.playSong('darkJob');
+}
+
 // Cargaison noire ordinaire ou grosse affaire de l'année (sim/bigjob.js) : sa sorte, et la fouille à une escale (la
 // douane qui guette une grosse affaire compte, même calcul que le tirage).
 const kindOf = (dk) => (dk.big ? BIG_KINDS[dk.kind] : jobKind(dk));
@@ -136,7 +149,7 @@ export async function takeDialog(app, ship, j) {
     vip ? h('p.warn-text', [`Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)} (un homme se cache moins bien qu'un colis). Le navire y va d'une traite, sans escale. ${vipCaughtText(j.from, q.pay * VIP.blood)}`, crewHint(ship.crew)]) : h('p', [q.drop ? `Garde-côtes au largage : risque ${riskWords(p, ship.crew || 0)} au large de ${portName(to)}, plus fort qu'à la douane du port. Le navire y va d'une traite, sans escale. S'ils trouvent : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(darkFine(q.pay))}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).` : `Douane à l'arrivée : risque ${riskWords(p, ship.crew || 0)} à ${portName(to)}. Le navire y va d'une traite, sans escale. Si elle trouve : navire confisqué (caution de ${money(bailOf(state, ship))} pour le récupérer, ou il est perdu), amende de ${money(darkFine(q.pay))}, équipage arrêté, scandale public (infamie +${DARK.caughtInfamy}, vertu −25).`, crewHint(ship.crew)]),
     concealEl(ship, cargoSteps(state, ship)),
     parcelAboardLine(company, ship, j.from),
-    h('p', starAt(company, j.from) < 4 ? `Livrée, elle compte pour ✮4 auprès de ${gangName(j.from)}. Trouvée par la douane : une étoile perdue auprès de ce gang.` : `Trouvée par la douane : une étoile perdue auprès de ${gangName(j.from)}.`),
+    h('p', starAt(company, j.from) === MAFIA.keep ? `Livrée, elle compte pour ✮4 auprès de ${gangName(j.from)}. Trouvée par la douane : vos missions vers ✮4 repartent de zéro auprès de ce gang.` : starAt(company, j.from) < 4 ? `Livrée, elle compte pour ✮4 auprès de ${gangName(j.from)}. Trouvée par la douane : une étoile perdue auprès de ce gang.` : `Trouvée par la douane : une étoile perdue auprès de ${gangName(j.from)}.`),
     !late ? h('p', `En retard : plus de paie et une mission effacée vers l'étoile suivante, mais ${gangName(j.from)} passe l'éponge (✮${MAFIA.board} et plus : pas de rancune).`) : h('p', `En retard : plus de paie, une mission effacée, et ${gangName(j.from)} vous en voudra ${late.grudgeDays} jours (${pctOf(late.grudgeSeize)} de risque de saisie à chaque escale de vos navires à ${portName(j.from)}).`),
     line
       ? h('p.warn-text', shadowCreditFull(state, company)
@@ -153,8 +166,9 @@ export async function takeDialog(app, ship, j) {
   if (crossesLine(company, K.infamy) && !(await confirmBox('Entrer sur la liste noire ?', 'Votre compagnie sera sur la liste noire internationale, pour toujours. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   const r = app.act(() => acceptDark(state, ctx, ship.id, j), { sound: vip ? null : 'crates' });
   if (!r?.ok) return;
+  darkSong(app, company, j.from);
   toast(vip ? `Le passager est à bord. Cap sur ${portName(to)} : personne ne doit savoir.` : q.drop ? `Cargaison embarquée. Cap au large de ${portName(to)} : personne ne doit savoir.` : `Cargaison embarquée. Cap sur ${portName(to)} : personne ne doit savoir.`, { timeout: 6000 });
-  app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = to; app.refresh();
+  app.sailTo(ship, to);
 }
 
 // À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène où le gang vous
@@ -184,7 +198,7 @@ const rivalLine = (state, company, port) => (gangRivals(state, company, port) ? 
 // Ce qu'il reste avant la liste noire, en affaires plutôt qu'en points d'infamie.
 export const listLine = (company) => {
   const n = jobsToList(company);
-  return !n ? 'Sur la liste noire : chaque affaire use l\'ordre des mers.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
+  return !n ? 'Sur la liste noire : chaque affaire use la boussole morale.' : n > 1 ? `Encore ${n} affaires noires au plus avant la liste noire.` : 'Encore une affaire noire au plus avant la liste noire.';
 };
 // Le gang, vu de loin (page du port, page de la flotte fantôme) : son étoile et ses avantages, et la rivalité ; jamais les
 // affaires ni les missions (choix du propriétaire 2026-12-10 : elles ne se voient qu'à quai, en activant vos contacts).

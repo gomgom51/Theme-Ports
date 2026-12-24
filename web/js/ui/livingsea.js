@@ -22,7 +22,7 @@ const NEAR = 160; // milles : un autre navire de la partie se voit à l'horizon
 // Le dessin d'un navire de la partie (fenêtres comprises) à `len` pixels ; sans nom quand il est loin.
 export function gameShip(state, ship, len, far = false, nameFrom) {
   const c = state.companies[ship.owner], age = (state.t - ship.builtT) / (24 * 365);
-  return shipOf(artKey(ship.type, ship.gen, ship.opts), {
+  return shipOf(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), {
     style: shipStyle(), len: Math.max(12, Math.round(len)), laden: hasCargo(ship), color: c.color, logo: c.logo, name: far ? '' : ship.name, nameFrom, seed: ship.id + ship.name,
     wear: Math.round(wearOf(ship.type, ship.condition, age) * 10) / 10, dmg: Math.round((100 - ship.condition) / 10) / 10,
   });

@@ -31,7 +31,7 @@ netCash  = cash − debt − cargoLoans            (takeovers are paid from this
 
 Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
 and the rate in four tiles (`moneyTab` in `ui/panels.js`), so they
-add up with the top bar, whose « emprunté » line under the cash is bank debt + cargo loans (`updateHud` in `main.js`).
+add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`).
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
@@ -65,7 +65,8 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   « Le Juste » (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Charged daily on debt. Before 2026-12-19 the
   shadow added the trust term and +15 points for the blacklist: Lucía, blacklisted with low trust, paid 27-35 %.
 - `borrow` up to the limit (rounded to 10 k); `repay` from cash.
-- **Overdraft**: negative cash costs 20 %/yr daily.
+- **Overdraft**: negative cash costs `BANK.overdraft` (20 %) a year, daily. Your advisor says what to do the day the cash goes
+  below zero ([15](15-victories-honours.md), `brokeLine`).
 - `checkBank` daily (knobs `BANK` in `sim/core.js`): limit = `seizureLimit` = `BANK.limit` (300 000) +
   `BANK.limitFleet` (10 %) × fleetValue. Warning note `banker` at −`BANK.warn` (300 k, with the limit and the notice).
 - **Players** (owner's pick 2026-12-04, rules 1 and 2), below −limit:
@@ -182,7 +183,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   Ships: the extra ships above, from the signing. Buyouts (`buys`): no extra ship (the limit stays at last year's, and a
   short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
   grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`), stored in `pact.buys`
-  and valid until the meeting after (the next meeting resets them). Each takeover offer or claim on a rival uses one, won
+  on top of those left, and kept until used (owner's pick 2026-12-24; they were lost at the next meeting before). Each takeover offer or claim on a rival uses one, won
   or lost ([14](14-rivalry-takeovers.md)). The tab shows « Tentatives de rachat », the promise card and the options table
   show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
   without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
@@ -223,7 +224,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   adds one), and 15 points less ceiling (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
   only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
-  stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
+  stand, taking notes »; drawn by `ui/officeauditor.js`; his place: `watch` in `ui/officerooms.js`); hovering him gives the rule.
 - **Signed terms** (`pact.deal`: `ask` what the promise asks, `miss` the ships a broken one costs the next pact): the
   meeting judges what was signed (`goalNow`, `termsOf`), so a change of the numbers never touches a running promise. A
   save from before 2026-12-22 keeps its running promise on the old terms (`fillDefaults`: profit 10 / 25 / 45 %, dividend
@@ -241,7 +242,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   (`saleBlock` in `ui/pact.js`: one chip per ship, cheapest first, at today's resale price; the one the board would take
   is ticked first); with no answer the board takes the last ship bought (`boardPick`). The named ship is held
   (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`HELD_WHY` in
-  `acceptContract`, `buyCargo`, `buyDubious`, the warehouse `loadWhy`; `launch` lets it sail only with cargo on board;
+  `acceptContract`, `buyCargo`, `buyDubious`, the warehouse `loadWhy`, black jobs `jobFor` and `acceptBig`; `launch` lets it sail only with cargo on board;
   `sellShip` is refused), and it is sold the first hour it is in port or laid up, free, with empty holds
   (`boardSales`, called every hour by `stepHour` before the ships get new orders; a ship idle in port goes the next
   hour). It leaves the fleet as « vendu par le conseil » at price 0 in `pastShips` (the fleet history says « Vendu par
@@ -290,12 +291,12 @@ master): the promises are shares of the company's own assets, or reputation poin
   March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
   environ 39 k$ par mois »). The same line stays in the important notifications all year (`ui/alerts.js`: information
   while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
-  set aside from March for a money promise. And a pill under the date in the top bar (`paintHudPact` in `ui/pact.js`,
+  set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
-  date is to know: what did i chose? and how far from it I am »): on the left the kind and tier in the tier's colours
-  (« 📈 bénéfice · ambitieux »), on the right where the promise stands against its goal (« 2,62 M$ / 5,27 M$ »), filled
-  green, amber or red like the card; while a meeting waits, « 💼 Promesse à choisir » in red; a click opens Office →
-  Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
+  date is to know: what did i chose? and how far from it I am »; 2026-12-23: « Profit promise should have his own
+  encapsualtion »): the kind (« Promesse de bénéfice ») and the tier in its colours, where the promise stands on black
+  tiles against its printed goal (« 2,62 M$ sur 5,27 M$ »), over a thin bar green, amber or red like the card; while a
+  meeting waits, the box turns over to « Promesse à choisir » in red; a click opens Office → Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.
   *The ship a broken promise would cost* (rule 1: said before the decision, with the way out). `missText(state, c)`, the
@@ -407,3 +408,8 @@ above say how the code does it). Keep them up to date with the code like the res
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.
+- Buyout attempts stay until used (owner's pick 2026-12-24, « Build all five » on the card of the balance check). In the
+  28 games of the check where it was counted (v0.103 rules), 108 of the 131 attempts granted ran out in June without an
+  offer. A kept « rachats » promise now adds its attempts to
+  the ones left; a broken one grants none and takes none back. « Not both » (ships or buyouts) is unchanged. The size rule
+  moved the same day, from 2.5 to 2 times ([14](14-rivalry-takeovers.md)).

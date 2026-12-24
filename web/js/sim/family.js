@@ -24,8 +24,8 @@ export const FAMILY = {
 export const FAMILY_MOVES = {
   silence: {
     price: 30e6, name: 'Loi du silence', icon: '🤫',
-    text: "Dénoncer un chargeur malhonnête ne fait plus remonter l'ordre des mers.",
-    told: (c, d) => `${c.name} impose la loi du silence aux chargeurs jusqu'au ${d} : les dénoncer ne fera plus remonter l'ordre des mers.`,
+    text: "Dénoncer un chargeur malhonnête ne fait plus remonter la boussole morale.",
+    told: (c, d) => `${c.name} impose la loi du silence aux chargeurs jusqu'au ${d} : les dénoncer ne fera plus remonter la boussole morale.`,
   },
   conseil: {
     price: 40e6, name: 'Conseil acheté', icon: '🎩',

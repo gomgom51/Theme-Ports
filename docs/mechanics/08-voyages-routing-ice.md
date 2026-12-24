@@ -37,8 +37,8 @@ when fuel here is a good deal against the destination (`fuelGap` ≥ `FUEL_STEPS
 canal tolls paid, escort-out paid, `voyage` object created, trip record, tender commit.
 
 **No money for the fuel** (owner's pick 2026-12-22): a slower ship burns less, so the way out is often the speed slider. When the cash
-can't pay the fuel that is missing (`fuelBill`), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
-fastest slider step the cash can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready. A queued departure that fails for
+can't pay the fuel that is missing (`fuelTooDear`; with nothing to buy, a cash below zero never holds a ship), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
+fastest slider step the cash can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready, unless the automatic refuel is unticked (the card is redrawn at once). A queued departure that fails for
 that reason sends the same button in its message (`slow` on the note, `main.js`), one click and the ship sails.
 
 ## Routing

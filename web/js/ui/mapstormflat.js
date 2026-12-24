@@ -22,7 +22,7 @@ export function stormCloud(s, R, dir, tropical) {
   const size = Math.ceil(Rq * 2.3), C = size / 2;
   const layer = () => { const c = document.createElement('canvas'); c.width = c.height = size; return c; };
   const canvas = layer(), g = canvas.getContext('2d');
-  let seed = (Math.abs(Math.round((s.id || 1) * 7919 + s.lon * 13)) % 2147483646) + 1;
+  let seed = (Math.abs(Math.round((s.id || 1) * 7919)) % 2147483646) + 1;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
   const arms = tropical ? 3 : 2, sweep = tropical ? 3.6 : 3.8, inner = tropical ? 0.12 : 0.06;

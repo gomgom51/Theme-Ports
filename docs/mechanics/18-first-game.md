@@ -35,8 +35,8 @@ the moments follow the company at the helm.
 | `rivals` | second ship, or fourth month | the ranking |
 | `trade` | the first delivery after `rivals`, or 30 days; the delivery after that one when it already opened `crew` | markets, trading, equipment, Fleet → Earnings and resale |
 | `opps` | an opportunity one of the ships can reach, once `trade` is open and its card read (or 30 days) | the opportunities column, only the cards within reach |
-| `world` | third month | news, ports |
-| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card |
+| `world` | third month | news and the pen's paper in the top bar, ports |
+| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card (« Moral compass ») |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
 | `victory` | the « Choisir mon but » button of the first monthly letter; put off, or without letters: the second month without letters, else the third | the choice of a victory, the chosen medal, the advisor's button |
@@ -48,7 +48,7 @@ The guided game ends `END_DAYS` after its start (196 days: mid-July, after the J
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
 banners, pirates on the map. Only announcements of deals wait for their corner to open (`QUIET`, `quietNote`): tenders,
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
-The order of the seas card (owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
+The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
 first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it).
 After the choice only its medal (and a rival's that gets close) stays on the control panel until the end of the first year. A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
 
@@ -57,6 +57,12 @@ After the choice only its medal (and a rival's that gets close) stays on the con
 One card at a time, never over a window, a film, the advisor's box or the letter. A card that asks for an action stays
 until it is done and rings its button in gold (`.guide-target`, stable markers `data-guide="buy|accept|dest|sail|collect"`,
 `data-tab`, `data-panel`); a card that only explains has « Compris » and the next one waits `GAP` (3 game days).
+
+Petruța talks on her cards as in the advisor's box (owner, 2026-12-24: « i dont see petruta talking during the first experience » ;
+until v0.103 the cards had a still portrait): the words write themselves, her mouth follows, with the telegraph
+([15](15-victories-honours.md)); `cardSays` in `ui/advisors.js`. The buttons work at once, a click on the card writes the rest, the
+card has its final size from the start. A card that comes back after a window, or where only a figure or a date changed, is not said
+again. Animations off: still portrait, whole text.
 
 `navire` (first ship) → `remise` (the first ship's repair) → `contrat` → `temps` (▶) → `mer` → payment window → `porte` (a contract
 closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
@@ -82,7 +88,7 @@ the choice of a goal → `vertu` → `second` (a second ship, once a goal is pic
 - **Victory:** « Que voulez-vous devenir ? » after the first month (`goalAdvice` in `ui/letter.js`), five plain sentences
   (`pathPlain`), then the advisor's own road. The payment window of the first delivery and the virtue card already name the
   victory they lead to. Until then
-  only Petruța's current step and her monthly tip are said (`early` in `sim/advisors.js`), never her other moments.
+  only Petruța's current step, her monthly tip and what to do when the cash goes below zero are said (`early` in `sim/advisors.js`), never her other moments.
 
 ## The monthly letter (everyone)
 
@@ -104,7 +110,7 @@ delivery, no result and no fact sends nothing.
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
 | tax | taken this month | 2 |
 
-`ui/letter.js` shows it at the top left with the advisor's face, the monthly tip and « Montrez-moi »; the first line's hover
+`ui/letter.js` shows it at the top left with the advisor's face, the monthly tip (said aloud by `cardSays`; the letter stays that much longer) and « Montrez-moi »; the first line's hover
 lists the accounts, « Tous les comptes » opens the office (the very first letter has « Choisir mon but » and « Plus tard » instead), « Le rapport du trimestre » the quarterly report in January,
 April, July and October. Time keeps running and it closes by itself after `SHOWN_MS` (14 s, the mouse keeps it); the first
 letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »
@@ -120,7 +126,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 |---|---|---|
 | Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; after a loss, the invoice still to come; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
 | Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
-| « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts |
+| « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts. The opportunities are folded while it is there (`ui/opps.js`) |
 | A ship's year | top of its Navire tab (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
 | The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
 

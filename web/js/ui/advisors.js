@@ -1,16 +1,16 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : portraits parlants, à la manière des instructeurs des vieux jeux
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
 // la carte du conseiller ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
-// propriétaire, 2026-12-12 : « pas derrière les navires »), avec un coup de cloche, sans arrêter le temps, sans couvrir
+// propriétaire, 2026-12-12 : « pas derrière les navires »), avec deux notes qui montent, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
-import { portraitImage, FRAMED } from './portraits.js';
+import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { h, dialog, fold } from './dom.js';
-import { localRect, viewport, crispSide } from './scale.js';
+import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
@@ -20,9 +20,10 @@ import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
-import { moveBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
+import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
+import { PORTS } from '../data/ports.js';
 import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { firstGame, isOpen } from './firstgame.js';
@@ -76,7 +77,7 @@ const pathRule = (path) => ({
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
   legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
-  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis l'ordre des mers à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
+  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis la boussole morale à ${VICTORY.shadowOrder}, tenue ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 // Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
 const pathPlain = (path) => ({
@@ -101,14 +102,11 @@ const MOUTHS = {
   petruta: { ...TALK, silence: 10, blink: [33, 60], praise: /Bine[.!]\s?$/, praiseMouth: 'bine' },
   viktor: { ...TALK, open: ['open', 'half'] },
 };
-const paint = (cv, id, st) => cv.getContext('2d').putImageData(portraitImage(id, st), 0, 0);
-// Taille à l'écran : un multiple entier de pixels de l'écran par pixel du dessin (net à tous les zooms).
-const sideFor = (want) => crispSide(want, FRAMED);
+const paint = (cv, id, st) => drawFace(cv, (side) => portraitImage(id, st, side));
 // Le portrait au repos, à peu près `want` pixels de l'interface de côté.
 export function advisorPortrait(id, want = 176, cls = '') {
-  const cv = h('canvas.adv-face', { width: FRAMED, height: FRAMED, class: cls || null, 'aria-hidden': 'true' });
-  const px = sideFor(want);
-  cv.style.width = `${px}px`; cv.style.height = `${px}px`;
+  const cv = h('canvas.adv-face', { class: cls || null, 'aria-hidden': 'true' });
+  fitFace(cv, want);
   paint(cv, id);
   return cv;
 }
@@ -133,15 +131,16 @@ function gesture(id, i, prog) {
 }
 // La parole image par image (FRAME_MS chacune) : combien de lettres sont écrites, dans quel état est le portrait. Le courtier
 // parle de la même façon (ui/broker.js).
-export function timeline(id, text) {
+// lead : les images avant le premier mot.
+export function timeline(id, text, lead = 4) {
   const T = MOUTHS[id] || TALK, out = [];
   let n = 0, hold = 0, k = 0, shut = T.close;
-  for (let i = 0; i < 4; i++) out.push({ chars: 0, mouth: T.rest });
+  for (let i = 0; i < lead; i++) out.push({ chars: 0, mouth: T.rest });
   while (n < text.length) {
     if (hold > 0) { hold--; out.push({ chars: n, mouth: shut }); continue; }
-    const chunk = text.slice(n, n + 2);
-    n = Math.min(text.length, n + 2);
-    const last = chunk[chunk.length - 1];
+    const from = n;
+    n = Math.min(text.length, n + (/[\uD800-\uDBFF]/.test(text[n + 1]) ? 3 : 2)); // jamais un emoji coupé en deux
+    const chunk = text.slice(from, n), last = chunk[chunk.length - 1];
     shut = T.close;
     let mouth;
     if (T.praise?.test(text.slice(0, n))) { shut = T.praiseMouth; mouth = shut; hold = 6; }
@@ -160,6 +159,8 @@ export function timeline(id, text) {
   });
 }
 export const FRAME_MS = 80;
+// La première lettre d'un mot qui commence entre deux images (de `from` à `to`), pour le télégraphe (ui/audio.js), ou null.
+const letterAt = (text, from, to) => { for (let i = from; i < to; i++) if (/\p{L}/u.test(text[i]) && !/[\p{L}'’]/u.test(text[i - 1] || ' ')) return text[i]; return null; };
 
 // ---------- « Montrez-moi » ----------
 // L'écran dont parle la parole (choix du propriétaire, 2026-12-22 : « ils doivent vous tenir la main »). sim/advisors.js
@@ -180,6 +181,7 @@ function shipFor(app, go) {
 export function showMe(app, go) {
   const [word, id] = go.split(':');
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
+  if (word === 'port') { app.open('port', id); app.map.centerOn(PORTS[id].lon, PORTS[id].lat, Math.max(app.map.view.scale, 4)); return; } // l'aide d'urgence part de là (comme ui/opps.js)
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
   const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
   if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
@@ -190,7 +192,9 @@ export function showMe(app, go) {
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
-const POP_QUIET_MS = 1500;
+const POP_QUIET_MS = 1500, GREET_FRAMES = 10; // les deux notes, puis une demi-seconde, avant le premier mot (images)
+const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
+const leadIn = () => (greets() ? GREET_FRAMES : 4);
 const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
 const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
@@ -205,7 +209,7 @@ export function advisorSay(app, line) {
 function buildBox(app) {
   box = h('div.adv-box', { role: 'status', 'aria-live': 'polite', hidden: true, onclick: () => skip(app),
     onpointerenter: () => { hover = true; }, onpointerleave: () => { hover = false; } }, [
-    h('canvas.adv-face', { width: FRAMED, height: FRAMED, 'aria-hidden': 'true' }),
+    h('canvas.adv-face', { 'aria-hidden': 'true' }),
     h('div.adv-talk', [
       h('div.adv-name', { 'data-no-tr': '' }),
       h('div.adv-nick'),
@@ -236,7 +240,7 @@ function start(app, line) {
   if (line.leader) return startLeader(app, line);
   const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
-  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text), i: animationsOn() ? 0 : Infinity };
+  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.remove('leader');
   box.querySelector('.adv-show').hidden = !cur.go;
@@ -251,9 +255,9 @@ function start(app, line) {
   place(app);
   pop(app);
 }
-// Il surgit de la gauche, avec son coup de cloche (pas quand une parole enchaîne sur la précédente).
+// Il surgit de la gauche, avec ses deux notes (pas quand une parole enchaîne sur la précédente).
 function pop(app) {
-  if (performance.now() - hiddenAt > POP_QUIET_MS) {
+  if (greets()) {
     app.audio.play('advisor');
     box.classList.remove('pop');
     if (animationsOn()) { void box.offsetWidth; box.classList.add('pop'); }
@@ -264,7 +268,7 @@ function pop(app) {
 // qu'il vise.
 function startLeader(app, line) {
   const L = LEADER_ROSTER[line.leader], text = shownText(line.text);
-  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text), i: animationsOn() ? 0 : Infinity };
+  cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
   box.querySelector('.adv-show').hidden = true;
@@ -281,8 +285,11 @@ function drawStep(app) {
   clearTimeout(timer);
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
+  if (!done && blocked(app)) { timer = setTimeout(() => drawStep(app), FRAME_MS); return; } // une fenêtre passe devant : il se tait
   paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
   box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
+  const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
+  if (letter) app.audio.play('telegraph', letter);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
   box.classList.toggle('done', done);
   if (done) { closeAt = performance.now() + 5000 + cur.text.length * 45; return; } // le temps de lire
@@ -309,8 +316,7 @@ function place(app) {
   const room = Math.max(320, right - left);
   const compact = room < 700;
   box.classList.toggle('compact', compact);
-  const face = box.querySelector('.adv-face'), px = sideFor(compact ? 176 : 264);
-  face.style.width = `${px}px`; face.style.height = `${px}px`;
+  fitFace(box.querySelector('.adv-face'), compact ? 176 : 264);
   box.style.width = `${Math.min(compact ? 600 : 760, room)}px`;
   box.style.left = `${Math.round(left)}px`;
   box.style.top = `${Math.round(top)}px`;
@@ -376,7 +382,7 @@ export function advisorTick(app) {
   if (cur) {
     place(app);
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
-  } else if (queue.length) start(app, queue.shift());
+  } else if (queue.length && !app.audio.busy()) start(app, queue.shift()); // un son finit d'abord (ui/audio.js)
   const A = c?.advisor;
   if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }
@@ -407,6 +413,7 @@ export function advisorPanel(app) {
   A.unread = false; // ouvrir la carte, c'est la lire
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
   const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
+  fitFace(hero, 176); // gardé : le réglage « Portraits » ou la taille ont pu changer
   const last = A.log[A.log.length - 1];
   const route = advisorRoute(state, c);
   const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text, go: last.go })
@@ -419,7 +426,7 @@ export function advisorPanel(app) {
   // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
   const lead = threatTo(state, c);
   // De quoi payer le coup qui le freine sans gêner sa propre victoire (sim/warroom.js sparePays), quand ce coup sert déjà.
-  const pay = lead && moveBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
+  const pay = lead && blockBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
@@ -473,6 +480,56 @@ export function advisorPanel(app) {
 // Le portrait et le prénom à gauche d'une carte crème (ui/calm.js) : Petruța pendant la première partie (ui/guide.js), puis
 // le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
 export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
+// Sur une carte (la première partie, ui/guide.js ; la lettre du mois, ui/letter.js), il parle comme dans sa boîte : la bouche
+// suit les mots qui s'écrivent, après deux notes et au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
+// and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
+// de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
+// fenêtre. ps : ses paragraphes, dits à la suite. Rend le temps de la parole en ms (0 : tout est déjà écrit).
+let speech = null; // la parole en cours : { end() }
+const told = new Set();
+export function cardSays(app, id, card, ps, key) {
+  speech?.end();
+  if (told.has(key) || !ps.length) return 0;
+  told.add(key);
+  if (!animationsOn()) return 0;
+  const face = card.querySelector('.calm-face .adv-face');
+  let text = '';
+  const parts = ps.map((p) => {
+    const was = [...p.childNodes], words = was.map((n) => shownText(n.textContent)).join(''), on = h('span'), off = h('span.calm-unsaid', words);
+    p.setAttribute('data-no-tr', '');
+    p.replaceChildren(on, off); // ce qui n'est pas encore dit garde sa place : la carte ne grandit pas
+    const from = text ? text.length + 1 : 0;
+    text += (text ? ' ' : '') + words;
+    return { p, was, words, on, off, from };
+  });
+  const tl = timeline(id, text, leadIn());
+  let i = 0, clock = 0;
+  const end = () => {
+    clearTimeout(clock);
+    card.removeEventListener('click', end);
+    for (const { p, was } of parts) { p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
+    paint(face, id);
+    speech = null;
+    hiddenAt = performance.now();
+  };
+  const step = () => {
+    if (card.hidden || !face.isConnected || i >= tl.length) { end(); return; }
+    const { chars, st } = tl[i], letter = letterAt(text, tl[i - 1]?.chars || 0, chars);
+    paint(face, id, st);
+    for (const { words, on, off, from } of parts) {
+      const n = Math.max(0, Math.min(words.length, chars - from));
+      if (on.textContent.length < n) { on.textContent = words.slice(0, n); off.textContent = words.slice(n); }
+    }
+    if (letter) app.audio.play('telegraph', letter);
+    i++;
+    clock = setTimeout(step, FRAME_MS);
+  };
+  if (greets()) app.audio.play('advisor');
+  speech = { end };
+  card.addEventListener('click', end);
+  step();
+  return tl.length * FRAME_MS;
+}
 
 // Paroles de la partie qui vient de se charger : rien ne reste de la précédente.
-export function resetAdvisors() { queue = []; hideBox(); }
+export function resetAdvisors() { queue = []; hideBox(); speech?.end(); told.clear(); }

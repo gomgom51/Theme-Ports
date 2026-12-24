@@ -12,10 +12,10 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 
 ## Buttons (owner's picks, button review 2026-12-07)
 
-- A button that spends or earns money reads « Verbe · montant » (« Vendre · 6,14 M$ », « Payer la rançon · 2 M$ »). A chip
+- A button that spends or earns money reads « Verbe · montant » (« Vendre · 6,14 M$ », « Payer la rançon · 2 M$ »). A button
   under a heading that already gives the verb (fuel, repairs, loans) keeps its short text and gets a hover text with the verb.
-- An action with consequences (sell, lay up, reactivate) is a `.btn.small`, red with `.danger` for a sale; `.chip` is for
-  quick amounts and picks.
+- An action with consequences (sell, lay up, reactivate) is a `.btn.small`, red with `.danger` for a sale; so is a quick
+  amount that pays, borrows or repays on the click (owner's pick 2026-12-24). `.chip` only sets, picks or filters.
 - One close sign, ✕, with a click area of at least 28 px (`.opp-close`, `.toast-close`, `.ba-del`, `.dialog-close`).
 - One choice among several is a `.seg` bar (☰ menu, new game); several at once are toggle `.chip`s (victory conditions).
 - Every key is written in « Comment jouer » → Commandes and in the hover text of the button it stands for.
@@ -37,15 +37,17 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
 | A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
-| Ship proportions for every drawing | `SHIP_ART` | `ui/shipshapes.js` |
+| Ship proportions for every drawing; a model's other looks; the drawing of one ship (generation, options, look, paint) | `SHIP_ART`; `LOOKS`; `artOf(artKey(type, gen, opts, look, paint))` | `ui/shipshapes.js`; `ui/futureships.js` |
 | A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
 | A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
 | A ship in a film (real model, fine drawing, hull cut at the waterline); a ship on the chronicle's small pictures | `vessel` + `sail` (its look from `sceneShipOf`); `sceneShip` | `ui/bigfilm.js`, `ui/sceneship.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
 | A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player, Augustin, the banker, sailors, pirates, camera moves: `captain`, `augustin`, `pullBack`, `cut`…; never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcast.js` |
+| A talking portrait on screen (size, fine or chunky pixels, repainted when the setting changes) | `fitFace`, `drawFace`, `portraitImage` (`leaderPortrait`, `advisorPortrait`, `companyFigure` do it all) | `ui/portraits.js` |
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
-| The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
+| The office in a scene; for a picture taken only once, wait for its images | `officeShot`, `drawOfficeShot`; `officeReady(...shots)`; to play inside the room (lamps, someone at the desk): `officeLayers(shot)` | `ui/officescene.js` |
 | A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
+| What an advisor says (one page per character, the owner's rule for a line at the top) | `ADVISOR_LINES`, `SHARED`, `WORDS`; never a line typed in the rules | `data/advisorlines.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
@@ -58,6 +60,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | The fuel pump (a window, from the fuel tile of the ship header) | `openPump` | `ui/pump.js` |
 | Selling a ship to the broker (sum, confirmation, last-ship warning, why not) | `sellButton(app, ship)`, `canSell(ship)` | `ui/sellship.js` |
 | A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
+| Open a ship's Set sail tab on a city picked by another screen (sets the city, opens, plays the sail); never `form.dest` + `open` by hand | `app.sailTo(ship, port)` | `main.js` |
 | Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |
 | Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
 
@@ -136,7 +139,8 @@ for this file". If the helper is not in the table yet, add a row.
    - `node tools/i18n-check.mjs 0` checks the code texts in a few seconds. Without the `0`, it also plays a game.
 10. **Art.**
     - New art uses the pixel styles: ships with `ui/pixelship.js` / `ui/mapships.js` (and `ui/sceneship.js` in
-        event scenes), and the office with `ui/officepx.js`.
+        event scenes), and the office with `tools/office-rooms/`
+        (the rooms) and `ui/officepx.js` (what belongs to the player, laid on them).
     - Both ship styles (fine and chunky) must keep working.
     - The vector ship and office drawings are gone: every ship and office on screen is pixel art.
     - Ask the owner before starting a new family of drawings (CLAUDE.md).
@@ -164,6 +168,7 @@ for this file". If the helper is not in the table yet, add a row.
 - A branch that started before a clean-up: merge main first and re-run the check. A helper the other side
   removed only fails on screen, when that line runs.
 - Added or changed a text: `node tools/i18n-check.mjs 0` (a few seconds).
+- Changed what an advisor says: `node tools/advisor-lines.mjs` (18 words at most, in both languages).
 - Changed what a save holds: a test save from the released version, then `node tests/saves.test.mjs`.
 - The full `npm test` runs once, at release, in the bundle (owner's process).
 

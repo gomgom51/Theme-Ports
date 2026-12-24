@@ -215,6 +215,7 @@ function fillDefaults(state) {
   for (const c of state.companies) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
+    c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations des douze derniers mois (sim/clients.js)
     c.voteMalus ??= null; c.doubt ??= null; c.warHit ??= null;
   }
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
@@ -229,7 +230,7 @@ function fillDefaults(state) {
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
     c.logo ||= logos[i % logos.length];
-    c.mood ??= null; // l'humeur du capitaine d'un joueur (ui/captains.js) ; null : le fier
+    c.mood ??= null; // l'humeur du capitaine d'un joueur (ui/captains.js) ; null : le jovial
     standing(c); // confiance et vertu
     c.rel ??= { d: 0, s: 0 }; // fiabilité face au marché (core.js, TRUST)
     c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
@@ -262,7 +263,7 @@ function fillDefaults(state) {
     if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)
     // La route pas à pas (0.100) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
     // prochain jour et se dit une fois. steps : les étapes franchies ; cues : les moments dits ; hit : le dernier coup subi dit.
-    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; }
+    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; c.advisor.seen ??= null; }
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
@@ -327,6 +328,9 @@ function fillDefaults(state) {
     const P = c.pact;
     P.deal ??= P.kind ? { ask: (before[P.kind] || (P.hold ? PACT.hold : PACT.goal[P.kind]))[P.tier], miss: 1 } : null;
   }
+  // Allures (data/ships.js SHIP_LOOKS, v0.104) : les navires et annonces d'avant gardent le dessin qu'on leur connaît.
+  for (const s of [...state.ships, ...(state.used || []), ...(state.auction ? [state.auction] : [])]) s.look ??= 0;
+  for (const s of [...state.ships, ...(state.orders || [])]) s.paint ??= null; // couleurs de chantier (data/paints.js, v0.104) : aucune avant
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

@@ -736,7 +736,7 @@ export class MapView {
 
     // Zones de piraterie actives aujourd'hui (ui/mapzones.js) : l'eau noire ; leurs pavillons viennent après les routes.
     const zones = activeZones(state), seaT = reducedMotion() ? 0 : performance.now() / 1000;
-    // Les récifs (ui/mapreefs.js), dessous : leurs coraux s'effacent sous ce qui reste de vos routes et de celle du navire choisi
+    // Les récifs (ui/mapreefs.js), dessous : leurs bancs de corail s'effacent sous ce qui reste de vos routes et de celle du navire choisi
     // (par pas de 120 milles : la toile d'un récif ne se repeint pas à chaque image).
     const left = (route, nm) => { const p = pointAlong(route, nm); return [[p.lon, p.lat], ...route.points.filter((_, i) => route.cum[i] > nm)]; };
     const lines = state.ships.filter((s) => s.status === 'sea' && (s.owner === ui.activeCompany || s.id === ui.selectedShip)).map((s) => ctx.shipRoute(s) && left(ctx.shipRoute(s), Math.floor(s.voyage.progress / 120) * 120));
@@ -1008,7 +1008,7 @@ export class MapView {
       let left = facing.get(ship.id);
       if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
       facing.set(ship.id, left);
-      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts), color, hasCargo(ship), own), { left, ...opts });
+      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
       half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
@@ -1020,7 +1020,7 @@ export class MapView {
 
   // Le dessin d'un navire tourné vers son cap (ui/mapheading.js).
   turned(ship, theta, color, own) {
-    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
+    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
@@ -1229,9 +1229,11 @@ export class MapView {
   }
 
   frame(frac, running = frac > 0) {
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000, st = this.state;
+    // La pause remet l'heure entamée à zéro (main.js) : elle ne recule pas sur la carte, où navires et tempêtes feraient un pas en arrière.
+    if (this.hour?.st === st && this.hour.t === st?.t) frac = Math.max(frac, this.hour.frac);
+    this.hour = { st, t: st?.t, frac };
     // Un port gèle, une grève commence, un gang pardonne… : les noms soulignés sont à redessiner.
-    const st = this.state;
     if (st && (st.t !== this.marksT || this.ui?.activeCompany !== this.marksCo)) {
       this.marksT = st.t; this.marksCo = this.ui?.activeCompany;
       const me = st.companies[this.marksCo];

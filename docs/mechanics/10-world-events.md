@@ -41,7 +41,7 @@ who bring to mind the pirates everybody knows without copying one (owner: « loo
 risks »): a barefoot youth tosses a straw hat and spins it on his finger; a captain with a hook, a plumed hat, long black curls and
 two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a battered cocked hat over his headscarf, long
 hair, a sabre, limp wrists and a bottle, who loses his balance every six seconds and catches himself (owner, 2026-12-23: « a bit
-sparrowy safely »: the gait and the hands do it; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
+sparrowy safely »: the gait and the hands do it, the left arm held out for balance with the hand hanging from the wrist; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
 bird tattoo); a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
 things every pirate story shares, never a known costume, scar, emblem or weapon.
 Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and an open chest,
@@ -145,15 +145,20 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
     eye opens last; at the end the eye closes, the clouds tear into streaks, the sea clears. At least 2 seconds each on screen
     (`LIFE.least`), because 18 hours last 0.75 s at speed 3. Streaks stay while the simulation still keeps the storm (`LIFE.rest`: a weak
     wind blows there until the next daily tick). The tag and the track come at once, before the clouds: they are the warning.
-  - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; up to
+  - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; past
+    the edge of the world map it runs on straight, off the screen: up to v0.103 it came back on the other side and barred the map; up to
     72 h, an ink line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring is
     crossed out).
+  - **Gliding** (owner, 2026-12-23: « they stuter when moving »): the simulation moves a storm once a game hour. Between two hours the
+    map draws it on the way to its next place, like the ships (`followStorms`), with its track, tag and rough sea. The rules still read
+    the hourly position. On pause it stays where it is drawn (`frame` in `ui/map.js`).
   - **Lightning** at force 11–12 (`flashes`, `bolt`): **white** (owner, 2026-12-23: « We need to put back white lightining »; light yellow
     before), two cells at 11, three at 12, each at its own rhythm: a double flash inside the clouds and a thin forked bolt. With
     ☰ → Animations off, one bolt, still.
-  - **Slow turn** (owner, 2026-12-23: « are they turning at the right speed? i dont want rasengans every where », after « half the speed
-    of before » on 2026-12-17): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in about 2 minutes near the eye and nearly
-    4 at the edge; a force 9 winter storm in about 5. The water around it turns no faster (`spiral` in `ui/mapwater.js`).
+  - **Slow turn you can see** (owner's pick, 2026-12-23): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in a little
+    over 1 minute, a winter storm in about 1.5. At a third of that speed (v0.103, after « i dont want rasengans every where ») the
+    clouds moved by about a pixel a second on the world view: « The clouds are not turning at all ». The water around a storm turns no
+    faster (`spiral` in `ui/mapwater.js`).
     Never animate how tightly the spiral is wound: at birth it made the middle spin 8 times faster than a grown storm at speed 1, and
     25 times at speed 3. Loose clouds fade into the finished spiral instead.
   - Without a graphics card, the clouds from before (`ui/mapstormflat.js`, owner's pick 2026-12-16 after his satellite photo: arms, loose
@@ -171,7 +176,7 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
 `ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
 it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
-it is computed (screen and roll agree, humans and rivals alike). On screen it is a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
+it is computed (screen and roll agree, humans and rivals alike). On screen it is the « Moral compass » (« Boussole morale »), a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
 delivered −0.2 (`onParcel`), both **weighted by the company's own repetition** (owner's pick 2026-12-09, `moveShady`,
@@ -182,7 +187,7 @@ event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or t
 grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
-an emergency aid delivered on time +1, a dishonest shipper denounced +1 (nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, a month at reputation 90 or
+an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, a month at reputation 90 or
 more +0.5 per company (`orderMonthly`, 1st of the month). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
@@ -277,17 +282,19 @@ tanker in the neutral hull (a ship of the world, not the player's) comes alongsi
 lights again; `embargoBack`, at dusk, the customs launch lays the boom across the channel under its flashing lights and
 searchlight, the arriving tanker stops and turns back, and the terminal goes dark.
 
-### The card on screen (`ui/seaorder.js`, owner's picks 2026-12-09)
+### The card on screen: the « Moral compass » (`ui/seaorder.js`, drawn by `ui/moralcompass.js`)
 
-A card at the bottom of the screen, just right of the ranking (`#standings`) and always of its height (`stepSeaOrder`
-reads its place and size every frame). Grey storm sea (#46606b → #34484f) with faint chart rays behind the left star and,
-mirrored, behind the right one. Left: the Mafia's silver star with its purple outline and no digit (`starSVG` in
-`ui/mafiastar.js`, owner's pick 2026-12-10: the gangs' trust echoes on the card; it replaced the knife, which stays the
-shadow fleet's symbol on its medal and misdeeds; the element keeps the class `knife` for its pop-up); right: the gold
-reputation star with a white outline (owner's pick 2026-12-12: each star outlined in its side's colour, purple and white). One bar, purple shadows (the shadow victory's texture) fading into white
-marble (the reputation's), with a silver-to-gold rim, cut into five equal zones, one per step of `orderBand`:
+**Name.** Players read « Boussole morale » / « Moral compass » in every text (owner's picks 2026-12-24); « order of the seas » stays the name in
+the code and in these docs. News printed in a save before that date keep the old name in French (their keys stay in `en.js`).
 
-| Zone | Value | Marker colour |
+A paper card at the bottom of the screen, just right of the ranking (`#standings`) and of its height (`stepSeaOrder` reads its place and size
+every frame; never lower than `LEAST`). Its look is the owner's pick of 2026-12-24: a ship's compass, its band turning behind glass in front of
+one big needle. Units of the drawing: 784 across, the width of the glass on the reference screen (`WIDE`); a taller card gives a taller band.
+
+- **The scale is the real one**: a bar every 5 points, a figure every 10, each stage as wide as its points. Shadows on the left, marble on the
+  right, gold at the end (the two victories' materials):
+
+| Stage (`orderBand`) | Value | Point of the needle |
 |---|---|---|
 | Sans loi | under 25 | dark purple |
 | Eaux troubles | 25 to 40 | light purple |
@@ -295,44 +302,40 @@ marble (the reputation's), with a silver-to-gold rim, cut into five equal zones,
 | Surveillées | 75 to 90 | white |
 | Sous contrôle | over 90 | gold |
 
-Inside a zone the marker moves in a straight line, so 60 sits just right of the middle. No number on the bar. The marker
-is a compass needle (owner's picks 2026-12-12: a plain needle replaced a round capsule judged generic and hard to
-read, then « something more symbolic, like a compass needle »; `markSvg`): a two-tone diamond, the north half in the
-stage's colour and the south half steel, its pivot cap on the value; it leans toward where the order heads this month
-(toward the Mafia star when falling, the gold star when rising) and stands upright when the month is still. Ink outline and
-cream halo so it reads on both halves. It slides from its last place at each move. A
-silver line (the shadow victory's outline colour) marks `VICTORY.shadowOrder` (10), where « La flotte fantôme » is won,
-while that victory is on (owner's pick 2026-12-09, v0.034). The
-stage's name is on a paper pill next to the title. Under the bar, on the journal's cream paper, first the job the stage
-opens to everyone (☠ Convois de danger, 🏛 Cargaisons d'État), then what it changes as arrows (lawless side: pirates,
-insurance; ordered side: insurance, premium contracts; « les règles d'aujourd'hui » in Équilibre). Hover: how often the job
-comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included, with the usual
-embargo fine share. In a guided first game the card stays hidden until the gauge first leaves Équilibre
-([18](18-first-game.md)). Click: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in
-the colour of its side (purple toward the Mafia star, gold toward the gold star, never red/green: good or bad depends on how you
-play; no ⚖ anywhere on the card, it means embargo), and last month's change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) »,
-every company's pull (`pullOf`, `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that
-can win it (`shadowReady` in `sim/victory.js`). Hovering the left (Mafia) or right (gold) star (owner's ask 2026-12-09, « the gauge does not indicate how it can move ») opens a
-cream pop-up: what drags the order down / what lifts it, each cause with its weight on the rising-bars scale
-(`weight` in `ui/seaorder.js`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
-`ORDER.world.step` for « Coup dur dans le monde » / « Embellie dans le monde »,
-`COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the thresholds do, named by their stage or the silver line,
-never in figures (the bar shows none): « En Eaux troubles » (pirates, lifted sanctions back, emergency council),
-« Au trait argent » (shadow victory), « Tenu en Surveillées » `EMBARGO_LIFT.months` months (sanctions lifted), and the
-drift back to rest, where world news jostles it without ever pushing it out of Équilibre. The Mafia star's pop-up also gives the player's own weight (`shadyWeight`: n of the `ORDER.ramp` jobs
-in 12 months, a parcel a quarter), which is why a few parcels barely move it. The six rules' tooltip sits on the
-title, the bar and the strip. A new cause key for `moveOrder` gets its label in `WHY` there (the shadow leader's big job is
-`bigjob`) and its short word in `FLOAT`; a world event added to `ORDER.world.events` gets both in `WORLD` (its title in the
-month's list, a short word on its pill: « ▼ vague de piraterie », « ▲ récolte record »).
+- **The needle**: a two-tone diamond (stage colour, steel) that leans toward where the month goes, upright when the month is still. It leans on
+  its foot, so the foot always stands on the exact value. Under 17 and over 83 (`STOPS`) the band stops and the needle walks on.
+- **The two stars**: the Mafia's silver star, purple edge, on `VICTORY.shadowOrder` (10) with its silver line (at 0 without a line when « La
+  flotte fantôme » is switched off), and the gold star, white edge, on 100. Out of the glass they wait in the two end posts.
+- **The month's trail**: a dotted line where it stood on the 1st (`orderMonth().from`), and the bars hatched from there to now. Resets on the 1st.
+- A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
+- At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
 
-Seeing it move (owner's pick 2026-12-12, « like we do for trust and virtue », both options): every move, whoever made it,
-shows its arrow and cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st) on a cream pill in the
-card's title row, above the needle or just right of the stage pill, never over the map; purple toward the Mafia star,
-gold toward the gold star; no figure and no sound. `watchMoves` compares `seaOrder.moves` with the previous frame (and
-`seaOrder.last` when the month closes), so nothing is saved for it; one pill at a time, 0.8 s apart, the same cause
-merged and at most four waiting when the game runs fast. The bar keeps the month's trail: an upright dotted needle where the order
-stood on the 1st (`seaOrder.from`), the stretch since then hatched in cream and ink between ink edges, and ▼ or ▲ in the
-stage pill once the month moved a tenth of a point; the tooltip says what the dotted needle is. It resets on the 1st.
+**The title line**, on the flat flip tiles of the top ribbon (`ui/flap.js`): the name, then one tile with the value, « ▼ 45 » or « ▲ 88 » once the
+month moved a tenth of a point (purple toward the silver star, gold toward the gold star, never red/green). On the right what the stage changes
+for everyone, one tile each: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
+pirates, insurance; ordered side: insurance, premium contracts). Nothing there in Équilibre.
+
+**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, flips the value's tile to its
+cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st), then to the new value; never over the map, no figure on the cause, no
+sound. When the line is full, the name gives way for that moment and comes back once the tile has shrunk (`.so-title`, else the tiles would
+stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous frame (and
+`seaOrder.last` when the month closes), so nothing is saved for it; one cause at a time (`SAY`), the same cause merged, at most four waiting
+when the game runs fast.
+
+**Hover.** The card: « La boussole du monde entier : 60 sur 100, Équilibre » (the world's, not the player's own virtue), where it stood on the
+1st, how often the stage's job comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included.
+The two stars (owner's ask 2026-12-09, « the gauge does not indicate how it can move »): what lowers it / what raises it, each cause with its
+weight on the rising-bars scale (`weight`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
+`ORDER.world.step`, `COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the stages open. The silver star's also gives the player's own
+weight (`shadyWeight`: n of the `ORDER.ramp` jobs in 12 months, a parcel a quarter), which is why a few parcels barely move it.
+
+**Click**: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in the colour of its side, and last month's
+change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) », every company's pull (`pullOf`,
+`ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that can win it (`shadowReady` in `sim/victory.js`).
+
+In a guided first game the card stays hidden until the gauge first leaves Équilibre ([18](18-first-game.md)). No ⚖ anywhere on the card: it means
+embargo. A new cause key for `moveOrder` gets its label in `WHY` and its short word in `SHORT`; a world event added to `ORDER.world.events` gets
+both in `WORLD` (its title in the month's list, a short word on the tile).
 
 Music (owner's pick 2026-12-11): while the gauge is under `LAWLESS_SONG_ORDER` (20, in `ui/jukebox.js`), every
 player hears Clement's « The Harbour March » (`musique/sans-loi.mp3`, track `lawless` in `audio.js`, picked in
@@ -370,8 +373,11 @@ wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the 
 `table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
 captain's hands while its banner unrolls. Its room (`ui/councilwalls.js`; owner, 2026-12-23: « multiple world maps about different
 subjects, or portraits of important people that were key to make the sea safe »): on the left wall three maps (winds and cyclones, the
-polar ice, the lighthouses at night), on the right four portraits: Samuel Plimsoll (the load line), Grace Darling (the rescue of 1838),
-John Harrison (the marine watch), Augustin Fresnel (the lighthouse lens). Walls, floor and frames share one vanishing point (300, 130):
+polar ice, the lighthouses at night), on the right four portraits, each with a brass name plate
+(`plate`; only the two nearest are readable): Grace Hautecœur, the advisor who sits on the council, nearest and largest (owner,
+2026-12-24: « shouldn't there be Grace on those portraits? », « Grace, the advisor »; her real portrait from `ui/portraits.js`, and she
+blinks), Grace Darling (the rescue of 1838, with her oar and her lighthouse), Samuel Plimsoll (the load line), John Harrison (the
+marine watch). Walls, floor and frames share one vanishing point (300, 130):
 hang a new picture with `hang`, never flat. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
 and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
@@ -435,7 +441,7 @@ screens count it from its announcement.
 - **Young corals for a grey reef** (`REEF_CARE` « Les Jardiniers du corail », owner's picks 2026-12-23, [09](09-sea-risks.md)): the
   same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
-  card shows it.
+  card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an
@@ -492,16 +498,15 @@ above say how the code does it). Keep them up to date with the code like the res
   2026-12-09: it made the line at 10 a wall). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
   worn-ship inspections, pirates (lawless side only; new pirate zones wake under 40 and 25), insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
-  they were given. On screen (owner's picks 2026-12-09, `ui/seaorder.js`): a card at the bottom, just right of the
-  ranking and of its height, on a grey storm sea with chart rays behind the knife and, mirrored, behind the star; the
-  knife planted point-down in a table (never a generic dagger) on the left, the gold star on the right; one bar, purple
-  shadows fading into white marble, in five equal zones (Sans loi, Eaux troubles, Équilibre, Surveillées, Sous contrôle
-  = `orderBand`), a compass needle, north half in the colour of its zone, leaning toward the month's heading (owner's pick 2026-12-12, not a round capsule), no number on it; each move shows
-  its arrow and cause in the card's title row, never over the map, no figure, no sound, and the bar keeps the month's trail
-  (dotted needle on the 1st's place, hatched stretch, ▼ / ▲ in the stage pill; owner's pick 2026-12-12, « like trust and virtue »); under it, on the journal's cream paper, what the
-  stage changes (arrows); a silver line at 10 where the shadow victory ends; hover = the six rules of the day, hover
-  the knife / the star = what drags it down / lifts it (weights as bars, thresholds by stage name, your own weight), click =
-  what moved it this month and each company's 12-month pull. Never « mers bien
+  they were given. On screen (owner's picks 2026-12-24, the card's third look): « Order of the sea needs a deeper rework, not on the
+  rules but on the aspect »; « I really think that the compass, being able to be named "moral compass" on top of it, makes more sense. But
+  there's a need to rework it's display. [...] i actually dont know what value is each bar on it »; « I think the best is actually your first
+  version, that needs to be combined/refined with the number 2 » (the turning compass, with the real points of the second display). So: real
+  points and figures on the scale (the older bar showed none), the name « Moral compass » in every text. Shown and not picked: a
+  painted sea, a half compass, a round compass with the stage in words. Kept from before: just right of the ranking and of its height; a
+  compass needle that leans toward the month's heading (2026-12-12, not a round capsule); each move says its cause on the card, never over the map,
+  no sound, and the month's trail stays (2026-12-12, « like trust and virtue »); the silver star outlined purple, the gold star outlined white;
+  hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40

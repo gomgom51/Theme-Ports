@@ -1,14 +1,11 @@
-// L'ordre des mers à l'écran (choix du propriétaire, 2026-12-08/09) : une carte en bas, juste à droite du classement,
-// de la même hauteur que lui. Fond de mer grise d'orage (#46606b → #34484f) avec des rayons de carte marine qui partent
-// de derrière les deux étoiles, en miroir. Une barre : violet aux ombres (le fond de la victoire de la flotte fantôme) côté
-// étoile de la Mafia (argent, contour violet, sans chiffre : la confiance des gangs, choix du propriétaire 2026-12-10 ; elle
-// remplace le couteau, qui reste le symbole de la flotte fantôme), qui se fond dans le marbre blanc (celui de la réputation)
-// côté étoile d'or (contour blanc : chaque étoile cerclée de la couleur de son côté, choix du propriétaire 2026-12-12), liseré argent → or. Cinq zones de même largeur, une par palier (orderBand) ; le curseur prend la couleur de
-// sa zone. En bas, sur le papier crème du journal, ce que le palier change (flèches, comme « En ce moment ») ; au
-// survol, les six règles du jour ; au clic, ce qui a fait bouger l'ordre ce mois-ci. La règle est dans sim/order.js.
-// L'ordre qui bouge (choix du propriétaire 2026-12-12, « comme la confiance et la vertu ») : chaque mouvement fait
-// paraître sa flèche et sa cause dans la ligne du titre (jamais de chiffre, jamais sur la carte du monde, sans son),
-// et la barre garde la trace du mois : où il était le 1er (en pointillés), la bande parcourue, ▼ ou ▲ dans la pastille.
+// La boussole morale à l'écran (dans le code et la simulation : l'ordre des mers, sim/order.js) : une carte en bas, juste à droite
+// du classement et de sa hauteur (choix du propriétaire, 2026-12-08/09). Depuis le 2026-12-24, un compas de marine (« being able to
+// be named "moral compass" on top of it, makes more sense ») : la bande qui tourne derrière sa vitre est dessinée par
+// ui/moralcompass.js ; ici, la ligne du titre, les survols et le clic.
+// La ligne du titre : le nom, puis une plaque à bascule (ui/flap.js) avec la valeur exacte ; à chaque mouvement elle bascule sur
+// sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du monde), puis sur la nouvelle valeur. À droite, ce que le palier
+// change pour tout le monde. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
+// l'a fait bouger ce mois-ci. L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { attackIn } from '../sim/seajobs.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
@@ -18,27 +15,17 @@ import { BIG } from '../sim/bigjob.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
 import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
-import { starSVG, STAR_COL } from './mafiastar.js';
-import { localRect } from './scale.js';
+import { flap, widthOf } from './flap.js';
+import { moralCompass, headingOf, WIDE } from './moralcompass.js';
+import { darkMode } from './darkmode.js';
+import { pixelRatio } from './scale.js';
 
-// Les cinq paliers, du sans-loi au contrôle (orderBand + 2) : nom et couleur du curseur.
-const STAGES = [
-  { name: 'Sans loi', col: '#2a1745' },
-  { name: 'Eaux troubles', col: '#8a5cc4' },
-  { name: 'Équilibre', col: '#7d8a92' },
-  { name: 'Surveillées', col: '#f7f3ea' },
-  { name: 'Sous contrôle', col: '#e6b23d' },
-];
-// Bornes des zones (0, 25, 40, 75, 90, 100) : la barre en fait cinq parts égales.
-const EDGES = [0, ORDER.low[1], ORDER.low[0], ORDER.high[0], ORDER.high[1], 100];
-// Position du curseur (0–100 % de la barre) : en ligne droite dans la zone de son palier.
-function posOf(v) {
-  const i = orderBand(v) + 2, a = EDGES[i], b = EDGES[i + 1];
-  return (i + Math.max(0, Math.min(1, (v - a) / (b - a)))) * 20;
-}
+// Les cinq paliers, du sans-loi au contrôle (orderBand + 2).
+const STAGES = ['Sans loi', 'Eaux troubles', 'Équilibre', 'Surveillées', 'Sous contrôle'];
+const stageOf = (v) => STAGES[orderBand(v) + 2];
 
-// Ce que chaque règle dit, à l'écran : tip au survol. Celles de la bande du bas (STRIP) : up, 'bad' quand une hausse vous coûte,
-// 'good' quand elle vous rapporte ; side, sur quelle bande elle paraît (bas = côté sans loi, haut = côté ordre).
+// Ce que chaque règle dit, à l'écran : tip au survol. Celles qui ont leur plaque (STRIP) : up, 'bad' quand une hausse vous coûte,
+// 'good' quand elle vous rapporte ; side, de quel côté elle paraît (bas = côté sans loi, haut = côté ordre).
 const RULES = {
   pirates: { word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'low' }, // plus de baisse au-dessus de 60 (2026-12-09)
   insurance: { word: 'Assurance', tip: (k) => `Assurance ×${numMax1(k)}`, up: 'bad', side: 'lowhigh' },
@@ -47,7 +34,7 @@ const RULES = {
   premium: { word: 'Contrats premium', tip: (k) => `Contrats premium ×${numMax1(k)}`, up: 'good', side: 'high' },
   inspect: { tip: (k) => `Inspections des navires usés ×${numMax1(k)}` },
 };
-// Ordre sur la bande du bas : ce qui touche tout le monde d'abord. La mission ouverte à tous (JOBS) passe en tête ; la douane et
+// Leur ordre sur la carte : ce qui touche tout le monde d'abord. La mission ouverte à tous (JOBS) passe en tête ; la douane et
 // les amendes d'embargo, qui ne touchent que le commerce de l'ombre, sont au survol seulement.
 const STRIP = ['pirates', 'insurance', 'premium'], HOVER = [...STRIP, 'customs', 'sanction', 'inspect'];
 // Ce que la jauge ouvre à toutes les compagnies hors de l'Équilibre (sim/seajobs.js, choix du propriétaire 2026-12-22). say :
@@ -65,7 +52,7 @@ const jobsOf = (band) => (band ? JOBS[band < 0 ? 'low' : 'high'] : null);
 const jobMonths = (band) => { const [a, b] = J.every[Math.abs(band)]; return Math.max(1, Math.round((a + b) / 60)); };
 const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good' : 'bad') };
 
-// Ce qui a fait bouger l'ordre (clés de ORDER.moves et des mouvements du monde).
+// Ce qui l'a fait bouger (clés de ORDER.moves et des mouvements du monde).
 const WHY = {
   dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
   stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
@@ -75,7 +62,7 @@ const WHY = {
   contact: 'Contacts de l\'ombre tombés (QG stratégique)',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
-// [titre au clic, mot court sur la flèche]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
+// [titre au clic, mot court sur la plaque]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
 const WORLD = {
   pirates: ['Vague de piraterie', 'vague de piraterie'],
   secheresse: ['Sécheresse', 'sécheresse'],
@@ -116,21 +103,20 @@ const UP = () => [
   ['Sabotage déjoué', ORDER.moves.foiled],
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
-  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
+  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce, 'moitié moins à chaque nouvelle fois dans l\'année'], // sim/clients.js DENOUNCE_WEAR
   [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown],
 ];
 function popOf(state, side, me) {
   const down = side === 'knife';
-  // Les seuils par le nom de leur palier ou par le trait argent, jamais en chiffres : la barre n'en montre aucun.
-  const stageAt = (v) => STAGES[orderBand(v) + 2].name;
+  // Les seuils par le nom de leur palier, imprimé sur la bande.
   const notes = down
-    ? [`En ${stageAt(ORDER.low[0] - 0.1)} : les pirates se réveillent, les sanctions levées reviennent, le conseil siège d'urgence.`,
-      `Dès ${stageAt(ORDER.low[0] - 0.1)} : les convois de danger s'ouvrent à tous, payés ${pctOf(J.convoy.pay - 1)} de plus.`,
-      victoryOn(state, 'shadow') ? 'Au trait argent : « La flotte fantôme » gagne.' : null]
-    : [`Dès ${stageAt(ORDER.high[0] + 0.1)} : les cargaisons d'État s'ouvrent à tous, payées ${pctOf(J.state.pay - 1)} de plus.`,
-      `Tenu en ${stageAt(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
+    ? [`En ${stageOf(ORDER.low[0] - 0.1)} : les pirates se réveillent, les sanctions levées reviennent, le conseil siège d'urgence.`,
+      `Dès ${stageOf(ORDER.low[0] - 0.1)} : les convois de danger s'ouvrent à tous, payés ${pctOf(J.convoy.pay - 1)} de plus.`,
+      victoryOn(state, 'shadow') ? `À ${VICTORY.shadowOrder}, sous l'étoile d'argent : « La flotte fantôme » gagne.` : null]
+    : [`Dès ${stageOf(ORDER.high[0] + 0.1)} : les cargaisons d'État s'ouvrent à tous, payées ${pctOf(J.state.pay - 1)} de plus.`,
+      `Tenu en ${stageOf(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
   return h(`span.so-pop.${side}`, [
-    h('span.so-pop-head', [h('span', down ? 'Ce qui fait tomber l\'ordre' : 'Ce qui relève l\'ordre'), h('small', 'poids')]),
+    h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser la boussole' : 'Ce qui fait monter la boussole'), h('small', 'poids')]),
     ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
       h('span.so-pop-l', [h('span', label), more ? h('em', more) : null]),
       h('span.so-pop-w', { html: gradeSVG(weight(d)) }),
@@ -138,70 +124,23 @@ function popOf(state, side, me) {
     // Le poids de vos propres coups de l'ombre (sim/order.js shadyWeight) : pourquoi quelques colis ne la font pas bouger.
     down && me ? h('span.so-pop-note.mine', `Vos coups pèsent ${pctOf(shadyWeight(state, me.id).k)} : ${numMax1(shadyWeight(state, me.id).n)} affaire(s) sur les ${ORDER.ramp} qu'il faut en ${ORDER.pullMonths} mois pour peser plein.`) : null,
     ...notes.filter(Boolean).map((n) => h('span.so-pop-note', n)),
-    h('span.so-pop-note.calm', 'Tout seul, il revient peu à peu vers son point de repos, en Équilibre ; les nouvelles du monde l\'y bousculent sans l\'en faire sortir.'),
+    h('span.so-pop-note.calm', `Toute seule, elle revient peu à peu vers ${ORDER.rest}, en Équilibre ; les nouvelles du monde l'y bousculent sans l'en faire sortir.`),
   ]);
 }
 
-// ---------- Dessins : l'étoile de la Mafia (ui/mafiastar.js, contour violet) et l'étoile d'or (contour blanc) ----------
-const K = '#1c2a33';
-const BRASS = ['#c48f25', '#e6b23d', '#f6d679'];
-let art = null;
-function drawings() {
-  if (art) return art;
-  // Côté ombre : la classe 'knife' reste (bulle « Ce qui fait tomber l'ordre », styles .so-ico.knife).
-  const knife = starSVG(4, { digit: false, cls: 'so-mstar' });
-  const S = 'M32 4L39.6 21.6L58.6 23.3L44.2 35.9L48.5 54.6L32 44.8L15.5 54.6L19.8 35.9L5.4 23.3L24.4 21.6Z';
-  const star = '<svg viewBox="0 0 64 64" class="so-star" aria-hidden="true"><clipPath id="so-gold"><path d="' + S + '"/></clipPath>'
-    + `<path d="${S}" fill="${BRASS[1]}"/><path d="M32 30L58.6 23.3L48.5 54.6L32 44.8Z" fill="${BRASS[0]}" clip-path="url(#so-gold)"/>`
-    + `<path d="M32 9L27 22.5L12 24L22 25L32 12Z" fill="${BRASS[2]}" clip-path="url(#so-gold)"/>`
-    + `<path d="${S}" fill="none" stroke="${STAR_COL.white}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
-  art = { knife, star };
-  return art;
-}
-// Le curseur (choix du propriétaire 2026-12-12, à la place de la gélule) : une aiguille de compas, losange à deux tons (le
-// nord à la couleur du palier, le sud en acier), son pivot sur la valeur ; elle penche vers où l'ordre va ce mois-ci (dir :
-// −1 vers l'étoile de la Mafia, 1 vers l'étoile d'or, 0 droite). Liseré d'encre, halo crème pour les deux moitiés.
-// ghost : la même, droite et en pointillés, là où l'ordre était le 1er du mois.
-const CREAM = '#f3eee2', STEEL = '#3d4f59';
-function markSvg(c, ghost, dir = 0) {
-  const all = 'M15 3L21.5 30L15 57L8.5 30Z';
-  if (ghost) return `<svg viewBox="0 0 30 60" aria-hidden="true"><path d="${all}" fill="none" stroke="${K}" stroke-width="1.5" stroke-dasharray="3 2.4" stroke-linejoin="round"/></svg>`;
-  return `<svg viewBox="0 0 30 60" aria-hidden="true"><g transform="rotate(${dir * 28} 15 30)">`
-    + `<path d="${all}" fill="none" stroke="${CREAM}" stroke-width="5.5" stroke-linejoin="round"/>`
-    + `<path d="M8.5 30L21.5 30L15 57Z" fill="${STEEL}"/><path d="M15 3L21.5 30L8.5 30Z" fill="${c}"/>`
-    + `<path d="M15 3V57" stroke="rgba(0,0,0,0.25)" stroke-width="1"/>`
-    + `<path d="${all}" fill="none" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/></g>`
-    + `<circle cx="15" cy="30" r="4.6" fill="#dfe5e8" stroke="${K}" stroke-width="1.6"/><circle cx="14" cy="29" r="1.4" fill="#fff"/></svg>`;
-}
-// Rayons de carte marine : une gerbe derrière l'étoile de la Mafia, la même en miroir derrière l'étoile d'or, chacune sur sa moitié.
-function raysSvg(w, hh, [kx, ky], [sx, sy]) {
-  const fan = (x, y, dir) => {
-    let l = '';
-    for (let a = -60; a <= 60; a += 12) {
-      const r = (a * Math.PI) / 180;
-      l += `<path d='M${x.toFixed(1)} ${y.toFixed(1)}L${(x + dir * Math.cos(r) * 900).toFixed(0)} ${(y + Math.sin(r) * 900).toFixed(0)}'/>`;
-    }
-    return `${l}<circle cx='${x.toFixed(1)}' cy='${y.toFixed(1)}' r='26' fill='none'/>`;
-  };
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${hh}'><g stroke='rgba(255,255,255,0.07)' stroke-width='1.2'>`
-    + `<clipPath id='l'><rect width='${w / 2}' height='${hh}'/></clipPath><clipPath id='r'><rect x='${w / 2}' width='${w / 2}' height='${hh}'/></clipPath>`
-    + `<g clip-path='url(#l)'>${fan(kx, ky, 1)}</g><g clip-path='url(#r)'>${fan(sx, sy, -1)}</g></g></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-// ---------- L'ordre qui bouge : une flèche et sa cause pour chaque mouvement ----------
-// Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre : la barre n'en montre aucun.
-const FLOAT = {
+// ---------- Elle bouge : chaque mouvement se dit sur la plaque de la valeur, avec sa cause ----------
+// Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre.
+const SHORT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
   contact: 'contact tombé',
 };
-const FLOAT_GAP = 800, FLOAT_MAX = 4; // ms entre deux flèches ; au plus quatre en attente (le jeu en accéléré)
+const SAY = { gap: 1100, hold: 1700, max: 4 }; // ms par cause quand une autre attend, puis pour la dernière ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente
 const queue = [];
-let nextAt = 0;
+let said = null, until = 0; // la cause sur la plaque, et jusqu'à quand
 // Chaque image : ce qui a bougé depuis l'image précédente, cause par cause (le bilan du mois, sim/order.js moveOrder).
 const keyOf = (m) => `${m.why}|${m.cid ?? ''}`;
 const snap = (state, o) => ({ state, ref: o.moves, v: o.v, moves: Object.fromEntries(Object.values(o.moves).map((m) => [keyOf(m), { n: m.n, d: m.d }])) });
@@ -224,123 +163,130 @@ function watchMoves(state) {
   for (const x of Object.values(add)) enqueue(x);
   seen = snap(state, o);
 }
-// Une même cause dans le même sens se fond dans la flèche qui attend ; au-delà de FLOAT_MAX, la plus petite cède sa place.
+// Une même cause dans le même sens se fond dans celle qui attend ; au-delà de SAY.max, la plus petite cède sa place.
 function enqueue(x) {
   const same = queue.find((q) => q.why === x.why && Math.sign(q.d) === Math.sign(x.d));
   if (same) { same.d += x.d; return; }
-  if (queue.length >= FLOAT_MAX) {
+  if (queue.length >= SAY.max) {
     const i = queue.reduce((b, q, j) => (Math.abs(q.d) < Math.abs(queue[b].d) ? j : b), 0);
     if (Math.abs(queue[i].d) >= Math.abs(x.d)) return;
     queue.splice(i, 1);
   }
   queue.push(x);
 }
-// Une flèche à la fois, dans la ligne du titre : au-dessus du curseur, sinon juste à droite de la pastille du palier.
-function pump(now) {
-  if (!queue.length || now < nextAt) return;
-  const x = queue.shift(), down = x.d < 0;
-  nextAt = now + FLOAT_GAP;
-  const head = el.querySelector('.so-head'), pill = el.querySelector('.so-stage'), mark = el.querySelector('.so-mark');
-  if (!head || !pill || !mark) return;
-  const f = h('span.so-float', { class: down ? 'down' : 'up' }, [h('b', down ? '▼' : '▲'), h('span', FLOAT[x.why] ?? WORLD[x.why]?.[1] ?? (down ? 'coup de l\'ombre' : 'autre'))]);
-  for (const g of document.querySelectorAll('.so-float')) g.classList.add('gone'); // la précédente s'efface vite : une seule à la fois
-  document.body.append(f);
-  const card = localRect(el), hd = localRect(head), p = localRect(pill), m = localRect(mark), fr = localRect(f);
-  const x0 = Math.max(p.right + 10 + fr.width / 2, Math.min(card.right - 12 - fr.width / 2, m.left + m.width / 2));
-  f.style.left = `${Math.round(x0)}px`;
-  f.style.top = `${Math.round(hd.top + (hd.height - fr.height) / 2)}px`;
-  setTimeout(() => f.remove(), 1600);
+// Une cause à la fois ; la dernière reste un peu plus, puis la plaque revient à la valeur.
+function speak(now) {
+  if (now < until || (!queue.length && !said)) return;
+  const x = queue.shift();
+  said = x ? { dir: x.d < 0 ? -1 : 1, word: SHORT[x.why] ?? WORLD[x.why]?.[1] ?? (x.d < 0 ? 'coup de l\'ombre' : 'autre') } : null;
+  until = x ? now + (queue.length ? SAY.gap : SAY.hold) : 0;
+}
+
+// ---------- Les plaques de la ligne du titre (ui/flap.js) ----------
+const PLATE = 'flap-tile low so-tile', GAP = 5; // px entre deux plaques
+// Un mot et sa flèche ; lead : la flèche d'abord (la valeur, une cause). Couleur : le côté où ça pousse, ou bon / mauvais pour vous.
+const piece = ({ ic, word, dir, tone, lead }) => {
+  const arrow = dir ? h('span.now-ar', { class: tone }, dir < 0 ? '▼' : '▲') : null;
+  return [ic ? h('span.flap-ic', ic) : null, lead ? arrow : null, h('span', word), lead ? null : arrow].filter(Boolean);
+};
+// Une plaque : elle bascule quand son texte change et s'enroule quand elle n'a plus rien à dire (x : null). Rend sa largeur.
+function plate(row) {
+  const face = h('span.flap'), box = h('span', { class: `${PLATE} shut`, style: { width: '0px' } }, [face]);
+  let shown = '', width = 0;
+  row.append(box);
+  return (x) => {
+    const key = x ? [x.ic, x.word, x.dir, x.tone].join('|') : '';
+    if (key === shown) return width;
+    const build = x && (() => piece(x)), w = x ? widthOf(PLATE, key, build) : 0;
+    if (x && !w) return 0; // barre du haut pas encore à l'écran : mesurée à la prochaine image
+    if (x) flap(face, key, { build, quiet: !shown });
+    box.classList.toggle('shut', !x);
+    box.style.width = `${w}px`;
+    shown = key;
+    return width = w;
+  };
 }
 
 // ---------- La carte ----------
-let el = null;
+const GLASS = 589.5, HEAD = 37, LEAST = 149; // px : la vitre, ce qu'il y a autour d'elle en hauteur, et la carte la plus basse
+let el = null, card = null; // card : les morceaux de la carte, posés une fois
 export function initSeaOrder(app) {
   el = document.getElementById('sea-order');
   if (!el) return;
+  const title = h('span.so-title', 'Boussole morale'), now = h('span.so-now', { 'data-no-tr': '' }), fx = h('span.so-fx', { 'data-no-tr': '' });
+  const head = h('span.so-head', [title, now, fx]), glass = h('canvas', { 'aria-hidden': 'true' });
+  // Les deux étoiles sont dessinées sur la vitre : deux calques vides les suivent, pour leur survol (styles .so-ico, .so-pop).
+  const knife = h('i.so-ico.knife'), star = h('i.so-ico.star');
+  card = { title, head, glass, knife, star, compass: moralCompass(glass), value: plate(now), fx: [plate(fx), plate(fx), plate(fx)], pops: [] };
+  el.dataset.tipBox = ''; // la bulle paraît au-dessus de la carte, jamais sur ses plaques
+  el.append(head, h('span.so-glass', [glass, knife, star]));
   el.addEventListener('click', () => { if (app.mode === 'game') orderMonthDialog(app); });
 }
 
 const sign = (d) => (d > 0 ? `+${numMax1(d)}` : `−${numMax1(-d)}`);
-function stripOf(state, band) {
-  if (!band) return h('span.so-calm', 'les règles d\'aujourd\'hui');
-  const side = band < 0 ? 'low' : 'high', job = jobsOf(band), parts = [h('span.so-ic', job.ic), h('span', job.word)];
-  const rules = orderRules(state);
-  for (const r of STRIP.map((id) => rules.find((x) => x.id === id))) {
-    const R = RULES[r.id];
-    if (!R.side.includes(side) || r.k === r.rest) continue;
-    const d = Math.sign(r.k - r.rest);
-    parts.push(h('span.so-sep', '·'), h('span', R.word), h('span.now-ar', { class: TONE[R.up](d) }, d > 0 ? '▲' : '▼'));
-  }
-  return h('span.so-fx', parts);
+// Ce que le palier change pour tout le monde : la mission qu'il ouvre, puis ses règles. Rien en Équilibre.
+function effectsOf(state, band) {
+  if (!band) return [];
+  const side = band < 0 ? 'low' : 'high', job = jobsOf(band), rules = orderRules(state);
+  return [{ ic: job.ic, word: tr(job.word) }, ...STRIP.map((id) => rules.find((x) => x.id === id))
+    .filter((r) => RULES[r.id].side.includes(side) && r.k !== r.rest)
+    .map((r) => { const R = RULES[r.id], d = Math.sign(r.k - r.rest); return { word: tr(R.word), dir: d, tone: TONE[R.up](d) }; })];
 }
-function tipOf(state, band, dir, company) {
-  const lines = [`Ordre des mers : ${STAGES[band + 2].name}`];
-  if (dir) lines.push(dir < 0 ? 'En baisse ce mois-ci ; en pointillés, où il était le 1er' : 'En hausse ce mois-ci ; en pointillés, où il était le 1er');
+// La ligne du titre ; faux tant que les plaques ne peuvent pas être mesurées.
+function paintHead(state, v, band, dir) {
+  const say = said || { dir, word: String(Math.round(v)) }, list = effectsOf(state, band);
+  const used = card.value({ dir: say.dir, word: tr(say.word), tone: say.dir < 0 ? 'to-knife' : 'to-star', lead: true });
+  const right = card.fx.reduce((a, set, i) => a + (list[i] ? set(list[i]) + GAP : set(null)), 0);
+  // La ligne est pleine : le nom laisse un instant sa place à la cause.
+  card.title.classList.toggle('away', !!said && used + right + card.title.scrollWidth + 2 * GAP > GLASS);
+  return used > 0;
+}
+function tipOf(state, v, from, band, company) {
+  const lines = [`La boussole du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
+  if (v !== from) lines.push(v < from ? `En baisse ce mois-ci : ${numMax1(from)} le 1er, en pointillés` : `En hausse ce mois-ci : ${numMax1(from)} le 1er, en pointillés`);
   if (band) lines.push(jobsOf(band).say(jobMonths(band), company));
   const rules = orderRules(state);
   for (const id of HOVER) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
-  if (victoryOn(state, 'shadow')) lines.push(`Trait argent à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
+  if (victoryOn(state, 'shadow')) lines.push(`Étoile d'argent, à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
   lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
   return lines.map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
 }
 
-// Chaque image (main.js, après le classement) : la carte suit le classement (place, hauteur) et l'ordre du jour.
+// Chaque image (main.js, après le classement) : la carte suit le classement (place, hauteur) et la valeur du jour.
 export function stepSeaOrder(app) {
   if (!el) return;
-  const state = app.mode === 'game' ? app.state : null;
+  const state = app.mode === 'game' ? app.state : null, now = performance.now();
   const rank = document.getElementById('standings');
   el.hidden = !state || !rank || rank.hidden;
   if (el.hidden) { seen = null; queue.length = 0; return; }
+  if (seen?.state !== state) { card.compass.jump(); card.key = card.line = ''; said = null; until = 0; } // partie chargée ou nouvelle
   watchMoves(state);
-  const left = rank.offsetLeft + rank.offsetWidth + 12, height = rank.offsetHeight;
-  const v = Math.round(orderOf(state) * 10) / 10, band = orderBand(v);
-  // Le 1er du mois (orderMonth().from) : la trace du mois sur la barre, et ▼ / ▲ dans la pastille dès un dixième de point.
-  const gap = orderOf(state) - orderMonth(state).from, from = Math.round(orderMonth(state).from * 10) / 10;
-  const dir = Math.abs(gap) >= 0.05 ? Math.sign(gap) : 0;
+  speak(now);
+  const month = orderMonth(state), round = (x) => Math.round(x * 10) / 10; // la trace du mois paraît dès un dixième de point
+  const v = round(orderOf(state)), from = round(month.from), band = orderBand(v), dir = headingOf({ v, from });
+  const left = rank.offsetLeft + rank.offsetWidth + 12, height = Math.max(LEAST, rank.offsetHeight);
+  if (card.place !== `${left}|${height}`) { card.place = `${left}|${height}`; el.style.left = `${left}px`; el.style.height = `${height}px`; }
+  if (!card.glass.offsetWidth) return; // cachée au début d'une première partie (ui/firstgame.js)
   const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0;
-  const key = `${v}|${from}|${dir}|${band}|${left}|${height}|${getLang()}|${mine}`;
-  if (el.dataset.key === key) { pump(performance.now()); return; }
-  el.dataset.key = key;
-  el.style.left = `${left}px`;
-  el.style.height = `${height}px`;
-  const S = STAGES[band + 2], { knife, star } = drawings();
-  const cuts = [20, 40, 60, 80].map((x) => h('i.so-cut', { style: { '--x': x } }));
-  // Trait argent (liseré de la victoire de l'ombre) là où « La flotte fantôme » se gagne (VICTORY.shadowOrder).
-  if (victoryOn(state, 'shadow')) cuts.push(h('i.so-win', { style: { '--x': posOf(VICTORY.shadowOrder) } }));
-  // La trace du mois : bande hachurée entre le 1er et aujourd'hui, et le curseur du 1er en pointillés.
-  const pa = posOf(from), pv = posOf(v), trail = [];
-  if (dir && Math.abs(pv - pa) > 0.15) {
-    trail.push(h('i.so-trail', { style: { '--a': Math.min(pa, pv), '--b': Math.max(pa, pv) } }));
-    trail.push(h('i.so-mark.ghost', { style: { '--pos': pa }, html: markSvg(null, true) }));
+  const lang = getLang(), key = `${v}|${from}|${lang}|${mine}|${me?.id}`, line = `${v}|${dir}|${lang}|${said?.word}`;
+  if (card.key !== key) {
+    card.key = key;
+    card.names = STAGES.map((s) => tr(s));
+    const tip = tipOf(state, v, from, band, me), pops = [popOf(state, 'knife', me), popOf(state, 'star', me)];
+    for (const n of [card.head, card.glass]) n.title = tip;
+    el.setAttribute('aria-label', tr(`Boussole morale : ${Math.round(v)} sur 100, ${STAGES[band + 2]}`));
+    for (const p of card.pops) p.remove();
+    el.append(...pops);
+    card.pops = pops;
   }
-  // Le curseur glisse depuis sa place précédente (la carte est redessinée à chaque mouvement).
-  const was = el.dataset.pos == null ? pv : +el.dataset.pos;
-  el.dataset.pos = pv;
-  const mark = h('i.so-mark', { style: { '--pos': was, '--c': S.col }, html: markSvg(S.col, false, dir) });
-  el.replaceChildren(
-    h('span.so-head', [h('span.so-title', 'Ordre des mers'), h('span.so-stage', { style: { '--c': S.col } }, [
-      h('i'), S.name, dir ? h('b.so-dir', { class: dir < 0 ? 'down' : 'up' }, dir < 0 ? '▼' : '▲') : null,
-    ])]),
-    h('span.so-main', [
-      h('span.so-ico.knife', { html: knife }),
-      h('span.so-rim', [h('span.so-bar'), ...cuts, ...trail, mark]),
-      h('span.so-ico.star', { html: star }),
-    ]),
-    h('span.so-strip', stripOf(state, band)),
-    popOf(state, 'knife', me), popOf(state, 'star', me),
-  );
-  // La bulle des six règles sur le titre, la barre et la bande (les deux étoiles ont la leur).
-  if (was !== pv) requestAnimationFrame(() => mark.style.setProperty('--pos', pv));
-  const tip = tipOf(state, band, dir, me);
-  for (const n of el.querySelectorAll('.so-head, .so-rim, .so-strip')) n.title = tip;
-  // Rayons : depuis le centre des deux étoiles, mesurés une fois la carte posée.
-  const [ki, si] = el.querySelectorAll('.so-ico');
-  const at = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
-  el.style.setProperty('--rays', raysSvg(el.offsetWidth, el.offsetHeight, at(ki), at(si)));
-  pump(performance.now()); // après le dessin : la flèche se cale sur la pastille telle qu'elle est (▼ / ▲ du premier mouvement du mois)
+  if (card.line !== line && paintHead(state, v, band, dir)) card.line = line;
+  const k = pixelRatio(), w = Math.round(GLASS * k), high = Math.round((height - HEAD) * k);
+  if (card.glass.width !== w || card.glass.height !== high) { card.glass.width = w; card.glass.height = high; card.glass.style.height = `${height - HEAD}px`; }
+  const at = card.compass.frame(now, { v, from, names: card.names, win: victoryOn(state, 'shadow') ? VICTORY.shadowOrder : null, dark: darkMode() });
+  if (at) for (const [n, [x, y]] of [[card.knife, at.silver], [card.star, at.gold]]) n.style.transform = `translate(${(x * GLASS / WIDE).toFixed(1)}px, ${(y * GLASS / WIDE).toFixed(1)}px)`;
 }
 
-// Clic : ce qui a fait bouger l'ordre ce mois-ci (par cause et par compagnie), et le bilan du mois dernier.
+// Clic : ce qui l'a fait bouger ce mois-ci (par cause et par compagnie), et le bilan du mois dernier.
 function orderMonthDialog(app) {
   const { state } = app, m = orderMonth(state);
   // Cause, compagnie (nom tel quel, sans traduction) et nombre de fois, en morceaux séparés pour la traduction.
@@ -353,8 +299,7 @@ function orderMonthDialog(app) {
     // Couleur du côté vers lequel la cause pousse (violet = côté Mafia, or = côté étoile d'or), jamais rouge/vert : bon ou mauvais dépend de votre jeu.
     h('b', { class: x.d < 0 ? 'to-knife' : 'to-star' }, sign(x.d)),
   ]);
-  const stage = (v) => STAGES[orderBand(v) + 2].name;
-  // « La flotte fantôme » : qui a fait descendre l'ordre sur ORDER.pullMonths mois (pullOf), en lice ou non (shadowReady).
+  // « La flotte fantôme » : qui l'a fait descendre sur ORDER.pullMonths mois (pullOf), en lice ou non (shadowReady).
   const pulls = victoryOn(state, 'shadow') ? state.companies.filter((c) => !c.bankrupt)
     .map((c) => ({ c, p: pullOf(state, c.id) })).filter((x) => x.p > 0).sort((a, b) => b.p - a.p) : [];
   const pullLine = ({ c, p }) => h('li.so-move', [
@@ -362,9 +307,9 @@ function orderMonthDialog(app) {
     h('b.to-knife', sign(-p)),
   ]);
   dialog({
-    title: 'Ordre des mers ce mois-ci',
+    title: 'La boussole morale ce mois-ci',
     body: h('div.so-month', [
-      h('p', `Depuis le 1er du mois : ${stage(m.from)} (${numMax1(m.from)}) → ${stage(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
+      h('p', `Depuis le 1er du mois : ${stageOf(m.from)} (${numMax1(m.from)}) → ${stageOf(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),
       m.last ? h('p.muted', `Le mois dernier : de ${numMax1(m.last.from)} à ${numMax1(m.last.to)}.`) : null,
       victoryOn(state, 'shadow') ? h('h4.so-h', `Qui l'a fait descendre (${ORDER.pullMonths} derniers mois)`) : null,

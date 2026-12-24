@@ -6,7 +6,7 @@ import { hash, clamp01, ease, R } from './pixel.js';
 import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { GW, GH, bigFilm, keep, sheet, grad, smooth, span, shine, oval, zed, human, SKINS, dark, lite, cloth, hanging, mine, logoOf, frame } from './bigfilm.js';
-import { landMask, room } from './councilwalls.js';
+import { landMask, room, graceShut } from './councilwalls.js';
 import { arm, beam, captain, COAT, eyes, shutEyes, harbour, onto, pop, profile, fade, cut } from './bigcast.js';
 
 // ---------- Les murs : la carte marine, les fenêtres ----------
@@ -213,11 +213,11 @@ function sideOn(g, x, y, s, d, L, t, id, toUs) {
   P(-3.6, -16.6, 7, 11, L.coat); P(-3.6, -16.6, 1.6, 11, dark(L.coat, 0.75)); P(-3.2, -9, 9.6, 3.2, dark(L.coat, 0.8)); P(4, -6.4, 2.4, 6, dark(L.coat, 0.7)); P(1.8, -16.8, 1.6, 2.6, '#f4f1ea'); P(-1.4, -17.6, 3, 1.4, S); profile(g, x, y, s, d, S, 0);
   P(-2.9, -24.8, 5.4, 1.9, H); P(-3.2, -24, 1.8, L.long || L.veil ? 8 : 5, H); if (L.afro) { P(-4, -26, 6.6, 3.4, H); P(-4.4, -24.6, 2.6, 5.6, H); } if (L.bun) P(-4.8, -24.6, 2.4, 2.6, H); if (L.turban) { P(-3.2, -25.8, 6.4, 3.4, L.turban); P(-3.2, -23.4, 6.4, 0.7, dark(L.turban, 0.75)); } if (L.kufi) P(-2.8, -25.6, 5.6, 2.8, L.kufi); if (L.veil) { P(-3.4, -25.4, 6, 2.8, L.veil); P(-3.6, -24, 2.8, 8.4, L.veil); P(-2, -18.4, 4, 2.4, L.veil); } if (L.beard) P(-0.4, -19, 3, 2.4, L.beard); if (L.stache) P(1.4, -19.6, 1.9, 0.8, L.stache);
 }
-const roomSheet = () => keep('co-room', () => sheet(GW, GH, room));
+const roomSheet = () => keep('co-room', () => sheet(GW, GH, room)), shutSheet = () => keep('co-grace', () => sheet(80, 130, (q) => { q.translate(80 - GW, 0); graceShut(q); }));
 function chamber(g, t, o) {
   const c = o.color || '#c0392b', edgeAt = (y) => 26 + (y - 168) * 1.32;
   g.save(); g.beginPath(); g.rect(178, 30, 244, 134); g.clip(); g.translate(0, -56); harbour(g, t, 'day'); g.restore();
-  g.drawImage(roomSheet(), 0, 0);
+  g.drawImage(roomSheet(), 0, 0); { const b = (t - 5.4) % 3.4; if (b >= 0 && b < 0.14) g.drawImage(shutSheet(), GW - 80, 0); } // le portrait de Grace cligne des yeux
   const k = smooth(span(t, TB.flag, TB.flag + 0.7)); R(g, 262, 14, 76, 4, BRASS); hanging(g, 266, 18, 68, Math.max(8, Math.round(78 * Math.max(0.1, k))), c, t, { logo: k > 0.9 ? o.logo : null, trim: BRASSL }); // la tenture de la compagnie qui a eu sa voix
   delegate(g, 300, 190, 2.6, CAST[7], { look: [0, 0.6], arms: [0.3, t > TB.stop && t < TB.stop + 2.4 ? 2.6 + Math.sin(t * 11) * 0.3 : 0.3] });
   const u = span(t, TB.slide, TB.stop), z = 1 - (1 - u) ** 2, yp = 172 + z * z * 40, hp = 7 + z * z * 104, seats = [[186, 1.9], [208, 2.7], [242, 3.9], [296, 5.7]], CX = [[0, 8, 5, 3], [10, 2, 9, 6]], each = (f) => seats.forEach(([y, s], i) => { for (const d of [1, -1]) f(300 - d * (edgeAt(y) + 4.4 * s), y, s, d, CAST[CX[d > 0 ? 0 : 1][i]], i * 2 + (d > 0 ? 0 : 1)); });
@@ -235,7 +235,7 @@ function stamping(g, t, o) { // le tampon tombe : BAM
   g.restore();
 }
 // La salle est peinte dès la première image, avant que le tampon bouge : pas d'à-coup au changement de plan.
-function table(g, t, o) { roomSheet(); if (t < TB.cut) stamping(g, t, o); else chamber(g, t, o); cut(g, t, TB.cut); }
+function table(g, t, o) { roomSheet(); shutSheet(); if (t < TB.cut) stamping(g, t, o); else chamber(g, t, o); cut(g, t, TB.cut); }
 
 const VIEWS = { hemicycle: (g, t, o) => (o.vote ? voting : choosing)(g, t, o), table };
 export const paintCouncil = bigFilm((g, t, o) => { VIEWS[VIEWS[o.view] ? o.view : 'hemicycle'](g, t, o); if (o.vote && o.view !== 'table') cut(g, t, VO.cut); frame(g, 0.42); });
