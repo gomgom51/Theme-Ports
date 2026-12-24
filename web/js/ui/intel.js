@@ -23,8 +23,7 @@ const embargoTag = (...ports) => (ports.some((p) => p && isEmbargoed(p)) ? h('sp
 // Cap sur un port : depuis le port même, l'onglet utile ; sinon la destination est préréglée au départ.
 function goTo(app, ship, port, tab) {
   if (port === ship.port) { app.openTab(tab); return; }
-  app.form.dest[ship.id] = port;
-  app.openTab('depart');
+  app.sailTo(ship, port);
 }
 
 // Préparer un navire pour un appel d'offres (vieux briscards, niveau PREP_RANK ; choix du propriétaire 2026-12-07) :

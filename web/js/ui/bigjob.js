@@ -91,9 +91,7 @@ export async function bigOfferDialog(app, note) {
   if (r?.ok) {
     darkSong(app, company, o.from);
     toast(`Cargaison embarquée. Cap sur ${portName(r.job.to)} avant le ${date(r.job.date, true)} : la rumeur court déjà.`, { kind: 'warn', timeout: 7000 });
-    app.open('ship', ship.id, 'depart');
-    app.form.dest[ship.id] = r.job.to;
-    app.refresh();
+    app.sailTo(ship, r.job.to);
   }
 }
 

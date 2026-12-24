@@ -71,7 +71,7 @@ export function shipNamed(app, ship) {
   const line = combo?.toast || (egg.pickRoute && !to ? egg.toastBusy : egg.toast);
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
   if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
-  if (to) { app.form.dest[ship.id] = to; app.open('ship', ship.id, 'depart'); }
+  if (to) app.sailTo(ship, to);
 }
 
 // La chanson d'un nom (`song`, « Grand Taurus ») : une fois, à la place de la musique de la partie (rien si la musique est

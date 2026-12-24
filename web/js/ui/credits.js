@@ -37,6 +37,7 @@ const SECTIONS = [
     ['Médailles des victoires', '« toggle button on », milanwulf'],
     ['Interrupteur de la musique', '« click button », universfield'],
     ['Sas du QG stratégique', '« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait'],
+    ['Voile', '« saildeploy », freesound_community'],
     ['Père Noël', '« Ho Ho Ho, Merry Christmas! », Cloud-10 (Freesound) ; grelots : ElevenLabs'],
     ['Tous sur Pixabay', 'la mer, les mouettes, les cornes et le reste sont synthétisés par le jeu'],
   ]],

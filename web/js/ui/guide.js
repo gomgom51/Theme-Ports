@@ -186,7 +186,7 @@ const STEPS = [
       if (q) return { title: 'Avant de repartir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} a un chantier 🔧 : ≈ ${yardDays(q)} j de travaux. Un navire usé tombe en panne et arrive en retard. Le plein ⛽, lui, se fait tout seul au départ.`,
         el: panelIs(app, 'ship', s.id) ? inPanel('.g-hull') : null, buttons: repairButtons(app, s, q) };
       return near && { title: 'Un chantier à prévoir', text: `Le ${s.name} est usé : état ${pct(s.condition)}. ${portName(s.port)} ne peut pas le réparer 🔧. Le chantier le plus proche : ${portName(near.id)}, ≈ ${near.days} j de mer. Cherchez-lui une cargaison par là, ou allez-y à vide.`,
-        buttons: [{ label: `Cap sur ${portName(near.id)}`, on: () => { app.form.dest[s.id] = near.id; openShip(app, s, 'depart'); } }] };
+        buttons: [{ label: `Cap sur ${portName(near.id)}`, on: () => { app.sailTo(s, near.id); app.focusShip(s.id); } }] };
     },
   },
   {

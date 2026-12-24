@@ -168,7 +168,7 @@ export async function takeDialog(app, ship, j) {
   if (!r?.ok) return;
   darkSong(app, company, j.from);
   toast(vip ? `Le passager est à bord. Cap sur ${portName(to)} : personne ne doit savoir.` : q.drop ? `Cargaison embarquée. Cap au large de ${portName(to)} : personne ne doit savoir.` : `Cargaison embarquée. Cap sur ${portName(to)} : personne ne doit savoir.`, { timeout: 6000 });
-  app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = to; app.refresh();
+  app.sailTo(ship, to);
 }
 
 // À quai dans un port noir, cales vides, une affaire jamais vue (note 'darkoffer', sim/dark.js) : la scène où le gang vous
