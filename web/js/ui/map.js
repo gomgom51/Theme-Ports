@@ -16,7 +16,7 @@ import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
 import { drawReefs, drawReefFlags, reefAtScreen } from './mapreefs.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
-import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
+import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir, drawnHeading } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapambient.js';
@@ -847,7 +847,7 @@ export class MapView {
         const pos = pointAlong(route, Math.min(route.nm, v.progress + (moving ? realKnots(ship, v.speed) * frac : 0)));
         const [x, y] = this.toScreen(pos.lon, pos.lat);
         // Hors de l'écran, le navire et son sillage (le plus long : 190 pixels à la plus petite taille) : rien à dessiner.
-        const heading = screenHeading(pos.heading, pos.lat), [dx, dy] = headingDir(heading), back = moving ? 190 * zs : 0, edge = 40 * zs;
+        const heading = drawnHeading(ship.id, screenHeading(pos.heading, pos.lat)), [dx, dy] = headingDir(heading), back = moving ? 190 * zs : 0, edge = 40 * zs;
         const bx = x - dx * back, by = y - dy * back;
         if (Math.max(x, bx) < -edge || Math.min(x, bx) > this.w + edge || Math.max(y, by) < -edge || Math.min(y, by) > this.h + edge) continue;
         const own = ship.owner === active;
@@ -872,7 +872,6 @@ export class MapView {
             this.drawShip(...at, moving ? v.speed : 0);
           }
           if (offers) g.globalAlpha = FADE.ships;
-          else if (C.shipGlow && mapShipView() === 'side') this.shipGlow(g, x + ox, y + oy, own); // vues tournées : leurs néons
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0, sel);
           g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
@@ -1001,19 +1000,8 @@ export class MapView {
   drawShip(g, x, y, ship, heading, color, own, speed, bare = false) {
     const view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
-    let half;
-    if (view === 'side') {
-      // Cap nord ou sud : on garde le sens d'avant, pour que le sprite ne clignote pas.
-      const s = Math.sin(heading), facing = this.facing || (this.facing = new Map());
-      let left = facing.get(ship.id);
-      if (left === undefined || Math.abs(s) > 0.25) left = s < 0;
-      facing.set(ship.id, left);
-      half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, hasCargo(ship), own), { left, ...opts });
-      half.dir = [left ? -1 : 1, 0];
-    } else {
-      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
-      half.dir = headingDir(heading, view);
-    }
+    const half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
+    half.dir = headingDir(heading, view);
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     return half;
   }
@@ -1025,7 +1013,6 @@ export class MapView {
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
   shipWake(g, x, y, ship, heading, color, own, speed, sailed = Infinity) {
-    if (mapShipView() === 'side') return;
     const spr = this.turned(ship, heading, color, own), pace = paceOf(ship.type, speed), [dx, dy] = headingDir(heading), L = (spr.len * spr.k) / this.dpr;
     let run = L / 2;
     for (const end = Math.min(L * 3.3, L / 2 + sailed); run < end && this.atSea(x - dx * run, y - dy * run); run += 5);
