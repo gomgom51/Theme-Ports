@@ -305,3 +305,9 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   bankrupt within five years against 0; too few games to be sure). A shadow player living off gang jobs is not hurt. Bulk carriers and
   tankers were not looked at. The rules as written in the game play these games to the same dollar as the copies measured (two worlds,
   one year each).
+- **The Mafia's cover** (2026-12-24, same throwaway copies, `mafia-cover/` in the same folder; 80 two-year games of a trading shadow player,
+  computers at the wheel). The very first control is an embargo fine in 14 games of 19 (median 0.6 M$, day 113): covering it wastes the cover.
+  The first parcel or dark cargo found comes in 20 games of 20 (median day 416, 9 in the first year) and costs a median 2.1 M$, 12 % of the
+  company. Covered from the first star: 1 game under 10 M$ after one year against 4, worth after two years × 1.6 (0.9 to 2.8: not a
+  proof). The job owed was done in 17 games of 19. The rule in the game also covers patrols at sea and bills the virtue, which the copy did not:
+  not balance-tested as written.
