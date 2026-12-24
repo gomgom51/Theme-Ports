@@ -542,8 +542,9 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .in-game .sea-order:not([hidden]) { display: flex; }
 .sea-order:hover { border-color: var(--teal); }
 .so-head { display: flex; align-items: center; flex: none; height: 31px; padding: 0 2px 4px; box-sizing: border-box; white-space: nowrap; }
-.so-title { flex: none; max-width: 220px; margin-right: 8px; overflow: hidden; font: 700 15px/1.2 var(--stencil); letter-spacing: 0.03em; transition: max-width 0.3s, margin 0.3s, opacity 0.15s; }
-.so-title.away { max-width: 0; margin-right: 0; opacity: 0; }
+/* Le nom revient une fois la plaque rétrécie (0,36 s, .flap-tile) : plus tôt, la ligne dépasserait de la carte. */
+.so-title { flex: none; max-width: 220px; margin-right: 8px; overflow: hidden; font: 700 15px/1.2 var(--stencil); letter-spacing: 0.03em; transition: max-width 0.3s 0.36s, margin 0.3s 0.36s, opacity 0.15s 0.5s; }
+.so-title.away { max-width: 0; margin-right: 0; opacity: 0; transition-delay: 0s; }
 .so-now, .so-fx { display: flex; }
 .so-fx { gap: 5px; margin-left: auto; }
 /* Ses plaques sont à plat sur le papier : pas de rebord. Violet : vers l'étoile d'argent ; or : vers l'étoile d'or. */

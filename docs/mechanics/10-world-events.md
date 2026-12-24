@@ -303,7 +303,7 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
   flotte fantôme » is switched off), and the gold star, white edge, on 100. Out of the glass they wait in the two end posts.
 - **The month's trail**: a dotted line where it stood on the 1st (`orderMonth().from`), and the bars hatched from there to now. Resets on the 1st.
 - A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
-- At rest the band floats a little, one image out of two; with animations off nothing moves and it is drawn only when it changes.
+- At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
 
 **The title line**, on the flat flip tiles of the top ribbon (`ui/flap.js`): the name, then one tile with the value, « ▼ 45 » or « ▲ 88 » once the
 month moved a tenth of a point (purple toward the silver star, gold toward the gold star, never red/green). On the right what the stage changes
@@ -312,7 +312,8 @@ pirates, insurance; ordered side: insurance, premium contracts). Nothing there i
 
 **Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, flips the value's tile to its
 cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st), then to the new value; never over the map, no figure on the cause, no
-sound. When the line is full, the name gives way for that moment. `watchMoves` compares `seaOrder.moves` with the previous frame (and
+sound. When the line is full, the name gives way for that moment and comes back once the tile has shrunk (`.so-title`, else the tiles would
+stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous frame (and
 `seaOrder.last` when the month closes), so nothing is saved for it; one cause at a time (`SAY`), the same cause merged, at most four waiting
 when the game runs fast.
 

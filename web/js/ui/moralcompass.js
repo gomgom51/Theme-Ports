@@ -234,8 +234,8 @@ export function moralCompass(cv) {
       }
       still = '';
       const rest = Math.abs(goal - turn) < 0.02 && Math.abs(speed) < 0.02 && Math.abs(foot - S.v) < 0.02 && Math.abs(lean - headingOf(S) * LEAN) < 0.1;
-      if (rest && now - last < 30) return null; // au repos, elle ne fait que flotter : une image sur deux suffit
-      const dt = clamp((now - last) / 1000, 0, 0.05);
+      if (rest && now - last < 100) return null; // au repos, elle flotte de deux pixels par seconde : dix images par seconde suffisent
+      const dt = clamp((now - last) / 1000, 0, 0.1);
       last = now;
       for (let i = 0; i < 3; i++) { speed += ((goal - turn) * 10 - speed * 5.2) * dt / 3; turn += speed * dt / 3; } // un ressort dans l'huile
       foot += (S.v + (turn - goal) - foot) * (1 - Math.exp(-dt * 9));
