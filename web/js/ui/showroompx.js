@@ -1290,7 +1290,7 @@ function buildFrame(S, t, W, H, yard, p) {
   for (let x = sx + F.hx0 + q(5); x < sx + F.hx1 - q(4); x += q(13)) { for (let j = 0; j < q(4); j++) for (let i = 0; i < q(5); i++) put(x + i, keelY + j, j < 1 ? tw[2] : i === 0 ? tb[3] : i === q(5) - 1 ? tb[0] : tb[1]); }
   const ph = Math.max(0, Math.min(1, (p - 0.03) / (HULL_END - 0.03))) * F.nb, placed = Math.floor(ph), frac = ph - placed;
   const ps = Math.max(0, Math.min(1, (p - HULL_END) / (HOUSE_END - HULL_END))), pp = Math.max(0, Math.min(1, (p - HOUSE_END) / (PAINT_END - HOUSE_END)));
-  const supShown = Math.floor((ps * (F.sup + 1)) / q(6)) * q(6) + (ps >= 1 ? F.sup + 1 : 0), paintX = pp > 0 ? F.hx0 - 2 + pp * (F.len + 4 + depth * 0.5) : -1e9;
+  const supShown = Math.floor((ps * (F.sup + 1)) / q(6)) * q(6) + (ps >= 1 ? F.sup + 1 : 0), paintX = pp > 0 ? F.hx0 - 2 + pp * (F.w - F.hx0 + 4) : -1e9; // jusqu'au bout de l'étrave, élancée ou non
   const reach = 22 * c.u, light = (X, v) => { const dx = Math.min(...c.spots.map((s2) => Math.abs(X - s2))); return dx < reach ? mixI(v, R.light, 0.12 * (1 - dx / reach)) : v; };
   const hang = placed < F.nb ? F.rank.indexOf(placed) : -1, lift = Math.round((1 - frac) ** 1.4 * q(34)), sway = Math.round(Math.sin(t * 1.3) * Math.min(2, lift / q(8)));
   for (let y = 0; y < F.H; y++) for (let x = 0; x < F.w; x++) {

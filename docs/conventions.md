@@ -69,10 +69,13 @@ Read the bullet for what you are changing before you start; a change to one of t
   owners' ships never wear the company's colour; every face has eyes, no blacked-out face; a spyglass seen from the side never shows its
   end glass; no confetti except for the big honours; no fog bank, rain only in a real storm; the Mafia is scary; sober for weapons, drugs and
   passengers; the last picture stays alive (something breathes, blinks or flies) for as long as the window is open.
-  New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts, look)`
+  New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts, look, paint)`
   wherever a ship is drawn; 2028 X-bow on the model's own hull colour (owner's pick 2026-12-23), 2031 wing sails, electric ships on hydrofoils (small ones hover).
-  The coaster, old cargo ship and multi-purpose ship have four looks each (`LOOKS` in `ui/shipshapes.js`, `ship.look`, owner's pick 2026-12-23): a new
+  Every model has several looks (`LOOKS` in `ui/shipshapes.js`, `ship.look`, owner's picks 2026-12-23 and 24: four for the coaster, old cargo ship and
+  multi-purpose ship, today's + older + newer for the others): a new
   look keeps the model's size, colours and cranes ([07](mechanics/07-ships-crew-equipment.md) « Looks »).
+  A player's new ship can wear its yard's colours (`YARD_PAINTS` in `data/paints.js`, owner's pick 2026-12-24): a new set stays 16 CIEDE2000 away from the
+  company colours in its `map` tones, stops before the ship's name, works in both ship styles and goes at the end of its yard's list (ids are saved).
   The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole steps
   (owner's pick: ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`; bigger pixels from the side, finer detail in the turned views); port names are drawn over the ships,

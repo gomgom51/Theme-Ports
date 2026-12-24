@@ -37,7 +37,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
 | A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
-| Ship proportions for every drawing; a model's other looks; the drawing of one ship (generation, options, look) | `SHIP_ART`; `LOOKS`; `artOf(artKey(type, gen, opts, look))` | `ui/shipshapes.js`; `ui/futureships.js` |
+| Ship proportions for every drawing; a model's other looks; the drawing of one ship (generation, options, look, paint) | `SHIP_ART`; `LOOKS`; `artOf(artKey(type, gen, opts, look, paint))` | `ui/shipshapes.js`; `ui/futureships.js` |
 | A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
 | A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
 | A ship in a film (real model, fine drawing, hull cut at the waterline); a ship on the chronicle's small pictures | `vessel` + `sail` (its look from `sceneShipOf`); `sceneShip` | `ui/bigfilm.js`, `ui/sceneship.js` |
