@@ -59,7 +59,7 @@ export function pactTab(app) {
     // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) : dite à côté, le plafond reste celui du pacte.
     stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`),
     stat('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
-    stat('Tentatives de rachat', `${P.buys || 0} d'ici fin juin ${y}`),
+    stat('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
     stat('Prochaine réunion', `fin juin ${y}`),
   ]));
   box.append(h('p.hint', { title: cutRule() }, over
@@ -169,7 +169,7 @@ function promiseCard(state, c) {
     h('div.pt-now', [h('b', now), h('span', ` · ${todo}.`)]),
     pace != null ? h('div.pt-pace.muted', `Le trait sur la jauge : où il faudrait en être aujourd'hui (${pctOf(pace)} de l'exercice passé).`) : null,
     P.kind === 'profit' ? stockLine(tradeStock(state, c.id), P.start.stock) : null,
-    P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, jusqu'à la suivante ; à la limite, une de moins ; rompue, aucune.`) : null,
+    P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, gardées tant qu'elles ne servent pas ; à la limite, une de moins ; rompue, aucune.`) : null,
     v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
     h('div.card-sub.muted', missText(state, c)),
   ]);
@@ -219,7 +219,7 @@ function tierHead(c, i, after, reward) {
   const ships = n <= 10 ? Array.from({ length: n }, (_, j) => h('span', { class: j >= after.base ? 'new' : null }, '🚢'))
     : [h('span', `🚢×${after.base}`), ...Array.from({ length: G.ships }, () => h('span.new', '🚢'))];
   const title = reward === 'buys'
-    ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${G.buys} tentative(s) de rachat à la réunion suivante, jusqu'à celle d'après.`
+    ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${G.buys} tentative(s) de rachat à la réunion suivante, à utiliser quand vous voulez.`
     : `Navires sans part des actionnaires : ${n}. La banque prête ${pctOf(G.bank)} de la flotte.`;
   return h('div.pb-tier', { class: `t${i}`, title }, [
     h('div.pb-tier-name', TIER_NAMES[i]),
@@ -304,7 +304,7 @@ function rulesList() {
     h('li', `Bénéfice ou dividende manqué : à la réunion, vous pouvez dédommager le conseil, ce qui manque fois ${numMax1(PACT.makeGood)}, et le verdict devient « à la limite ». Le respect et les honneurs ne s'achètent pas.`),
     h('li', 'Rompue avec plus de navires que la limite où elle retombe, comptés le jour de la réunion : le conseil vend un de vos navires, celui que vous désignez (sans réponse, le dernier acheté), et garde le prix. Rien n\'est rendu plus tard. Pour l\'éviter : tenir la promesse, dédommager le conseil, ou revenir à cette limite avant la réunion en vendant vous-même, et le prix est pour vous.'),
     h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
-    h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et valables jusqu'à la réunion d'après. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
+    h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et gardées tant qu'elles ne servent pas. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
     h('li', 'Lettres du conseil à six et à trois mois de la réunion, si la promesse prend du retard.'),
   ]);
 }
@@ -349,13 +349,13 @@ export async function pactMeeting(app) {
           verdict ? verdictBlock(c, verdict, o) : h('p', P.stage === 'legacy' ? `Votre premier pacte part de votre flotte d'aujourd'hui : ${o.base} navires.` : `Premier pacte. Il part de votre charte : ${o.base} navires.`),
           sale,
           o.watch ? h('p.warn-text', '⚠ Sous surveillance : le palier prudent seulement, sans navire de plus, jusqu\'à une promesse tenue.') : null,
-          grantLine(verdict, o, year),
+          grantLine(verdict, o),
           h('h3', 'Votre promesse pour l\'exercice qui s\'ouvre'),
           h('div.pact-reward', [h('span', 'Elle vous rapporte : '),
             h('button.chip', { class: rewardOn === 'ships' ? 'active' : '', onclick: () => { rewardOn = 'ships'; draw(); } }, 'des navires'),
             h('button.chip', { class: rewardOn === 'buys' ? 'active' : '', onclick: () => { rewardOn = 'buys'; draw(); } }, 'des rachats')]),
           h('p.hint', rewardOn === 'buys'
-            ? `Des rachats : pas de navire de plus ; tenue, la promesse vous vaudra des tentatives de rachat à la réunion de fin juin ${year + 1}, jusqu'à la suivante.`
+            ? `Des rachats : pas de navire de plus ; tenue, la promesse vous vaudra des tentatives de rachat à la réunion de fin juin ${year + 1}, gardées tant qu'elles ne servent pas.`
             : `À ${PACT.repHigh} de réputation ou plus, chaque palier donne un navire de plus ; sous ${PACT.repLow}, un de moins.`),
           stepPicker(state, c, { stats, worth: start.worth, rep: start.rep, o, pick, reward: rewardOn, redraw: draw }),
           h('div.dialog-buttons', [h('button.btn.ghost', { onclick: () => pick(null, null) }, 'Aucune promesse')]),
@@ -386,12 +386,12 @@ function saleBlock(state, c, o, redraw) {
   ])]);
 }
 // Les tentatives de rachat qu'accorde le verdict d'une promesse « rachats » (sim/pact.js buysFor), avant de choisir.
-function grantLine(v, o, year) {
+function grantLine(v, o) {
   if (v?.reward !== 'buys') return null;
   const n = buysFor(o.grade, v.tier);
   return h('p', { class: n ? 'pos' : 'warn-text' }, n
-    ? `Votre promesse vous vaut ${n} tentative(s) de rachat d'ici la réunion de fin juin ${year + 1}.`
-    : `Promesse rompue : aucune tentative de rachat d'ici la réunion de fin juin ${year + 1}.`);
+    ? `Votre promesse vous vaut ${n} tentative(s) de rachat, à utiliser quand vous voulez.`
+    : 'Promesse rompue : aucune nouvelle tentative de rachat.');
 }
 // Le verdict de l'exercice clos, et le dédommagement s'il est possible.
 function verdictBlock(c, v, o) {
@@ -428,7 +428,7 @@ export function pactLine(c) {
     h('span', P.kind ? `💼 Pacte : ${TIER_NAMES[P.tier]}, ${KIND_NAMES[P.kind]}` : '💼 Pacte : aucune promesse'),
     P.last ? h('span', ` · dernière promesse ${GRADE_NAMES[P.last.grade]}`) : null,
     P.watch ? h('span', ' · sous surveillance') : null,
-    P.buys ? h('span.warn-text', ` · ${P.buys} tentative(s) de rachat d'ici fin juin`) : null,
+    P.buys ? h('span.warn-text', ` · ${P.buys} tentative(s) de rachat`) : null,
     P.kind && P.reward === 'buys' ? h('span', ' · promet des rachats') : null,
   ]);
 }

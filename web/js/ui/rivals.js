@@ -22,6 +22,7 @@ import { ageYears } from '../sim/economy.js';
 
 // ---------- La page de la médaille 🚩 ----------
 const times = (x) => `×${dec(Math.max(0, x), 1)}`;
+const SIZE = () => `×${numMax1(TK.TAKEOVER.size)}`; // la taille requise pour un rachat
 // Jauge de taille : dix tuiles au médaillon de l'acheteur, remplies à mesure qu'il approche de la taille requise
 // (TAKEOVER.size fois la valeur nette de la cible) ; le repère au bout dit le seuil.
 function sizeTiles(holder, gauge, label) {
@@ -45,7 +46,7 @@ function preyBox(state, me, o) {
     ]),
     h('div.stake', [
       h('div.stake-top', [h('span', 'Sa taille : '), h('b', `${times(ratio)} la vôtre`), h('span', ` · rachat possible à ${times(T.size)}`)]),
-      sizeTiles(o, TK.sizeGauge(state, o, me), `rachat : ${times(T.size)}`),
+      sizeTiles(o, TK.sizeGauge(state, o, me), `rachat : ${SIZE()}`),
     ]),
     h('div.stake-foot', [h('span.grow', `Pour lui échapper : grandir plus vite qu'elle ; votre réputation retient aussi vos actionnaires. Si l'offre arrive, ils votent au bout de ${T.bidDays} jours, et vous pourrez leur demander six mois.`)]),
   ]);
@@ -64,8 +65,8 @@ export function rankingTab(app) {
   // La règle des deux portes : la carte de la victoire au-dessus, et le survol de chaque porte (2026-12-22).
   const left = buysLeft(me);
   box.append(h('div.rank-top', [
-    Number.isFinite(left) ? h('div.small.grow', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats ».' }, left
-      ? `Tentatives de rachat : ${left}, jusqu'à la réunion de fin juin.`
+    Number.isFinite(left) ? h('div.small.grow', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.' }, left
+      ? `Tentatives de rachat : ${left}, à utiliser quand vous voulez.`
       : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.') : h('div.grow'),
     h('button.war-link', { type: 'button', title: 'Les coups contre un concurrent et vos défenses (Bureau)', onclick: () => app.open('office', null, 'concurrents') }, [h('span', '⚔'), h('span', 'QG stratégique')]),
   ]));
@@ -148,8 +149,8 @@ function buyBox(app, me, c) {
   const own = TK.ownBid(state, me.id), waiting = own?.target === c.id ? own : null; // votre offre sur elle, en attente du vote
   return h('div', [
     h('div.stake', [
-      h('div.stake-top', [h('span', 'Votre taille : '), h('b', `${times(chk.ratio)} la sienne`), h('span', ` · il faut ${times(T.size)}`)]),
-      sizeTiles(me, TK.sizeGauge(state, me, c), chk.ratio >= T.size ? 'taille atteinte' : `rachat : ${times(T.size)}`),
+      h('div.stake-top', [h('span', 'Votre taille : '), h('b', `${times(chk.ratio)} la sienne`), h('span', ` · il faut ${SIZE()}`)]),
+      sizeTiles(me, TK.sizeGauge(state, me, c), chk.ratio >= T.size ? 'taille atteinte' : `rachat : ${SIZE()}`),
       h('div.stake-foot', [
         h('div.grow', [
           h('div', { title: takeoverRuleTip() }, [h('span', `Offre de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} : `), h('b', `${money(lo)} à ${money(hi)}`)]),
@@ -261,7 +262,7 @@ function buyoutShips(state, me, targetId, sell) {
 // La règle entière (survol) : taille, offre, frais, vote, attente, rythme (sim/takeover.js, choix du propriétaire 2026-12-17).
 function takeoverRuleTip() {
   const T = TK.TAKEOVER, O = T.odds;
-  return `Taille : votre valeur nette doit atteindre ${dec(T.size, 1)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible (−${numMax1(O.repTop * 100)} au-dessus de ${O.repKnee}), et autant par point de son infamie publique, sur la même échelle ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1} ; chaque offre use une tentative accordée par vos actionnaires (une promesse « rachats » tenue, réunion de fin juin). Une compagnie de la liste noire n'achète personne ; rachetée, elle est démantelée. Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
+  return `Taille : votre valeur nette doit atteindre ${numMax1(T.size)} fois celle de la cible (les valeurs nettes du classement). Offre : de +${pctOf(T.offerMin)} à +${pctOf(T.offerMax)} au-dessus de sa valeur nette (une place financière paie moins), payée avec votre trésorerie nette (liquidités moins dettes et prêts sur cargaison), sans emprunt, seulement si ses actionnaires acceptent. Frais : ${pctOf(T.fee)} de sa valeur nette à chaque tentative, perdus quoi qu'il arrive. Vote des actionnaires : +${num(O.offer * 10)} points de chance par 10 % d'offre ; −${numMax1(O.rep * 100)} point par point de réputation de la cible (−${numMax1(O.repTop * 100)} au-dessus de ${O.repKnee}), et autant par point de son infamie publique, sur la même échelle, jusqu'à ${O.infamyMax} ; votre réputation, de −${num(O.buyerRep * 50)} points (0) à +${num(O.buyerRep * 50)} (100) ; −${numMax1(O.buyerInfamy * 100)} point par point de votre infamie publique (${O.infamyMax} au plus) ; ${pctOf(O.max)} au plus. Après un refus, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois. Les rachats s'ouvrent au niveau ${T.minLevel + 1} ; chaque offre use une tentative accordée par vos actionnaires (une promesse « rachats » tenue, réunion de fin juin). Une compagnie de la liste noire n'achète personne ; rachetée, elle est démantelée. Parmi les compagnies de l'ordinateur, seules les conquérantes rachètent, avec la même règle. Les actionnaires se réunissent et votent ${T.voteDays} jours après l'offre (ceux d'un joueur au bout de ${T.bidDays} jours), à la chance affichée ce jour-là, si l'offre tient toujours ; une offre en attente à la fois.`;
 }
 // Ce qui fait la chance du vote (takeoverOdds) : chaque part en points, signée, sans les parts nulles.
 const ODDS_PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', barred: 'rachats barrés' };
@@ -353,7 +354,7 @@ export async function bidDialog(app, bidId) {
     body: h('div', [
       h('p', `${buyer.name} propose ${money(bid.price)} à vos actionnaires (votre valeur nette + ${pctOf(bid.offer ?? TK.TAKEOVER.offerMin)}). Ils voteront le ${date(bid.until, true)} si l'offre tient toujours : ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent. S'ils vendent, la partie est finie pour ${me.name}.`),
       bid.odds != null && bid.odds < 1 ? h('p.small.muted', 'Cette chance a été fixée le jour de l\'offre : son offre, votre réputation et votre infamie, les siennes.') : null,
-      h('p', `L'offre tombe d'elle-même si, d'ici là, il ne pèse plus ${dec(TK.TAKEOVER.size, 1)} fois votre valeur nette (${dec(Math.max(0, TK.sizeRatio(state, buyer, me)), 1)} fois aujourd'hui) ou n'a plus de quoi payer.`),
+      h('p', `L'offre tombe d'elle-même si, d'ici là, il ne pèse plus ${numMax1(TK.TAKEOVER.size)} fois votre valeur nette (${dec(Math.max(0, TK.sizeRatio(state, buyer, me)), 1)} fois aujourd'hui) ou n'a plus de quoi payer.`),
       bid.asked ? h('p.muted', 'Vous avez déjà demandé un délai pour cette offre.')
         : h('p', `Vous pouvez demander six mois à vos actionnaires pour redresser la barre : ${pct(ask * 100)} de chances qu'ils acceptent (selon votre confiance ; moins à chaque nouvelle demande). Ils vous protégeraient alors de tout rachat pendant six mois.`),
     ]),

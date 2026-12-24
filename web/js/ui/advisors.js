@@ -20,7 +20,7 @@ import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
-import { moveBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
+import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { PORTS } from '../data/ports.js';
@@ -426,7 +426,7 @@ export function advisorPanel(app) {
   // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
   const lead = threatTo(state, c);
   // De quoi payer le coup qui le freine sans gêner sa propre victoire (sim/warroom.js sparePays), quand ce coup sert déjà.
-  const pay = lead && moveBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
+  const pay = lead && blockBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
   return {
     title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
     icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),

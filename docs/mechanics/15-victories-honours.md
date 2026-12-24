@@ -383,7 +383,7 @@ the next full balance check.
   rivals out / rivals); `frac` (the ring, the 75 / 90 % alerts, every reader) is the road to that victory below (« How
   close to each victory »), capped at 99 % until `won`, shown rounded down (`roadPct`); `eta` the days left on its
   countdown while it runs, else `null`. Sole master's 75 % and 90 % alerts to the others say that one rival is left and
-  how to stop him (weigh more than 1 / 2.5 of his net worth, keep their debt under their credit limit, block his
+  how to stop him (weigh more than 1 / `TAKEOVER.size` (half) of his net worth, keep their debt under their credit limit, block his
   buyouts in the war room).
 
 ### Racheter ou briser (`sim/takeover.js`, owner's pick 2026-12-19/20)
@@ -394,13 +394,13 @@ revert to trying to build a player that will try to bankrupt or buy other player
 then « Build b » with the shadow dismantle, then the shareholders' attempts and level 3 (2026-12-20). Not
 balance-measured.
 
-- **Two doors** ([14](14-rivalry-takeovers.md)): the buyout (weigh 2.5 times the target, an offer of +20 to +100 %, a
+- **Two doors** ([14](14-rivalry-takeovers.md)): the buyout (weigh 2 times the target, 2.5 until 2026-12-24, an offer of +20 to +100 %, a
   3 % fee per try, the shareholders' vote a week later) and the claim (a rival in debt beyond its credit limit, filed by
   whoever spent the most against it in a year: 30 days to recover, then handed over without vote or fee for its net
   worth + 20 %, its debts taken on, −10 virtue). A bankruptcy counts too, including a company left with no ship and a
   debt over its limit for 30 days ([12](12-finance-bank.md), owner 2026-12-20: it used to stay in the game and block the win).
 - **Attempts from the shareholders** ([12](12-finance-bank.md)): each offer or claim uses a buyout attempt, earned by a
-  « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by tier), in place of that promise's extra ships.
+  « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by tier), in place of that promise's extra ships, kept until used.
   Owner: « If you want to buy a company, you need to convince your board first, by delivering. »
 - **Level 3** for both doors (`TAKEOVER.minLevel` 2, owner 2026-12-20: « We can remove level 5. Level 3 is enough. A
   player that will take buying attempts will sacrifice his growth. »).
@@ -421,8 +421,9 @@ balance-measured.
 
 - The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records
   (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; while an inquiry from the war room is
-  open on one of its records (« Contester un record », `legendFrozen`) it waits (or does not start) until the proof is
-  done (owner's pick 2026-12-20). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
+  open on a record it needs (« Contester un record », `legendFrozen`: fewer than five record places free of any inquiry left,
+  `legendClear`) it waits (or does not start) until the proof is done (owner's picks 2026-12-20 and 2026-12-24: any record
+  before, so a sixth and a seventh protected nothing). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
   lost), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
   (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
   and a note to every human when it starts (the others: take one of its records by doing more than it, a collection excepted, or contest one),
@@ -641,8 +642,8 @@ short contract where a ship already waits; all at sea → buy nothing before the
 episode, ready again when the cash is back above `BANK.lowCash`.
 
 **Off the road** (`offRoad`, title « Hors de la route », owner's pick 2026-12-24): said the same day, once, with what brings the player back.
-Petruța: a ship bought with a debt of `creditShare` (half) of its price or more while freight falls. Max: from April to the end of May, a buyout attempt about
-to expire (`attemptFrom`) while a rival can be bought today (`canTakeover`). Grace: an embargo or grey deal (« Le Juste » restarts its two years), once
+Petruța: a ship bought with a debt of `creditShare` (half) of its price or more while freight falls. Max: from April to the end of May (`attemptFrom`), a buyout attempt
+still unused while a rival can be bought today (`canTakeover`; attempts no longer expire since v0.104). Grace: an embargo or grey deal (« Le Juste » restarts its two years), once
 a year. Leo: an on-time streak of 5 or more broken. Petruța and Leo wait `offDays` (90) days before saying it again. Viktor: a first ship with a sealed
 transponder, once per game. Viktor also says once per game that a customs officer now knows the company, and that one refused its money
 (`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`).
@@ -742,12 +743,12 @@ rings, the 75 / 90 % alerts, the victory page, the judge above, the advisors, th
 | Path | Getting ready (75) | Last stage (25) |
 |---|---|---|
 | La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 |
-| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again; the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
+| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again, unless five others are free of any inquiry; the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
 | La flotte fantôme | blacklist (infamy): 10; missions towards ✮4 in each of the four countries: 10 each; order of the seas from `ORDER.rest` 60 to 10: 25, counted only for a blacklisted company (it is the world's gauge) | days held out of `shadowHoldDays` 180, times its own pull over the strongest eligible pull (`shadowLead`) |
 | Seul maître à bord | office level 3: 10; 65 shared equally between all rivals (below) | cash to pay the last rival: 15; the offer or claim on him moving towards its vote or deadline: 10 |
 
 **Sole master, rival by rival.** A rival out (bought, broken, bankrupt, whoever did it) is worth its full share.
-A rival still standing is worth 40 % of its share for size (`size`: log of the size ratio towards ×`TAKEOVER.size` 2.5,
+A rival still standing is worth 40 % of its share for size (`size`: log of the size ratio towards ×`TAKEOVER.size` 2,
 over three months, `steadyRatio`), and the **next** one 20 % more for cash (`cash`: net cash over three months,
 `steadyCash`, towards the price and fee at the lowest offer giving one chance in two, else +100 %). Money counts once: it
 can only pay the next rival. The next one is the one already under offer or claim, then the most outgrown, then the
@@ -765,8 +766,9 @@ something else (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that 
 **Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
 gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
 under 100, the star, or `ROAD.legend.proof` (5) points for each contested record, given back as its proof is redone
-(`proofProgress`, which `warroom.js` hands over through `setProof`). A contested record always counts among the five,
-even for a company that holds more, since any open inquiry stops the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
+(`proofProgress`, which `warroom.js` hands over through `setProof`). Records free of any inquiry
+fill the five places first (since 2026-12-24): a contested one counts only when the company needs it, the day it really stops
+the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
 95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.
 
 **The victory page** (`roadBar`, `roadLine`, `missing`, `NEXT_RIVAL` in `ui/victory.js`): one bar per company with a mark
@@ -1023,3 +1025,11 @@ above say how the code does it). Keep them up to date with the code like the res
   the odd ships, a rival can only contest it; a human who is second to a collection cannot take it back (the
   Records tab says « pris pour de bon », no warning yet when a rival is close to one). Told to him as an estimate,
   not measured: the legend could come quicker.
+- Five changes after the balance check of v0.103 (2026-12-24, the owner's tap « Build all five »; the option he read: « I open
+  one PR with the five rules and their docs. In 12 trial games: respect 6 wins, legend 3, nobody 3. Sole master still needs a
+  second round. »). Legend: its countdown waits only for a record it needs ([14](14-rivalry-takeovers.md)). Respect: repeat
+  reports of shippers count half of the one before ([13](13-reputation.md)). Shadow fleet: customs leave the third star
+  ([11](11-grey-black-trade.md)) and a contact falls only once ✮4 is held everywhere ([14](14-rivalry-takeovers.md)). Sole
+  master: infamy stops at 100 in the vote, attempts stay until used, twice the size is enough ([14](14-rivalry-takeovers.md),
+  [12](12-finance-bank.md)). No waiting time added and no bar lowered, his rule of 2026-12-07. Games, causes and results:
+  `docs/balance/history.md`.

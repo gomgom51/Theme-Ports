@@ -482,7 +482,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
 // de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
 export function darkCaught(state, rng, ship, port, name, notes, note, extra = null) {
   const company = companyOf(state, ship), fine = darkFine(ship.dark.pay);
-  loseStar(state, company, ship.dark.from); // le gang qui l'avait confiée vous retire une étoile (sim/mafia.js)
+  loseStar(state, company, ship.dark.from, { caught: true }); // le gang qui l'avait confiée vous retire une étoile, sauf ✮3 (sim/mafia.js)
   ship.dark = null;
   revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
   company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
@@ -573,7 +573,7 @@ export function darkDrop(state, rng, ship, notes, note) {
 function vipCaught(state, ship, port, notes, note) {
   const company = companyOf(state, ship), dk = ship.dark, flag = PORTS[dk.from].flag;
   ship.dark = null;
-  loseStar(state, company, dk.from); // une étoile perdue, et la vendetta (sim/mafia.js)
+  loseStar(state, company, dk.from, { caught: true }); // une étoile perdue, sauf ✮3, et la vendetta (sim/mafia.js)
   moveOrder(state, 'caught', company.id);
   cutPull(state, company.id, ORDER.moves.caught);
   ship.busyWhat = 'saisie';

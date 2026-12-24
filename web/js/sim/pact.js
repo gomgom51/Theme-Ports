@@ -77,7 +77,7 @@ export function newPact(state, c) {
   return {
     stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
     deal: null, // les termes signés de la promesse en cours (termsOf) : un réglage changé depuis ne la touche pas
-    reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées jusqu'à la prochaine réunion
+    reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées, gardées tant qu'elles ne servent pas
     start, last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
     stock: start.stock, // la marchandise de négoce pas encore vendue à la fin du dernier mois compté (promiseProfit)
     over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
@@ -101,7 +101,7 @@ export function stockIn(c, amount) {
 }
 // Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
-// Tentatives de rachat qu'il reste à la compagnie jusqu'à la prochaine réunion (sans pacte : aucune limite).
+// Tentatives de rachat qu'il reste à la compagnie (sans pacte : aucune limite).
 export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
 // Tentatives qu'accorde, à la réunion, une promesse « rachats » d'un palier selon son verdict final (outcome).
 export const buysFor = (grade, tier) => (grade === 'kept' ? PACT.buys[tier] : grade === 'short' ? Math.max(0, PACT.buys[tier] - 1) : 0);
@@ -403,15 +403,17 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
   const o = outcome(c, verdict, pay);
   const sold = !P.sale && saleDue(o, meetingShips(state, c)) ? shipsOf(state, c.id).find((s) => s.id === ship) || boardPick(state, c) : null;
-  // Les tentatives de rachat : celles de l'an passé expirent ; une promesse « rachats » jugée en accorde selon son verdict.
-  P.buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;
+  // Les tentatives de rachat : une promesse « rachats » jugée en accorde selon son verdict, en plus de celles qui restent
+  // (choix du propriétaire 2026-12-24 ; elles expiraient en juin, et 108 sur 131 n'avaient jamais servi).
+  const buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;
+  P.buys = (P.buys || 0) + buys;
   if (pay) book(state, c, -verdict.makeGood, 'actionnaires');
   if (o.grade === 'broken') {
     changeTrust(c, -PACT.brokenTrust, 'promesse rompue');
     news(state, `${c.name} manque la promesse faite à ses actionnaires : ses limites baissent.`, { company: c.id, kind: 'event' });
   }
   P.chain = o.grade;
-  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys: P.buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, sold: sold?.name ?? null, year: dateOf(state.t).getUTCFullYear() };
+  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, sold: sold?.name ?? null, year: dateOf(state.t).getUTCFullYear() };
   P.pen = o.pen; P.watch = o.watch;
   if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
   P.stage = 'pact';

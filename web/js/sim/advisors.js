@@ -16,7 +16,7 @@
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
 import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit } from './core.js';
-import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, dominationRivals } from './victory.js';
+import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits } from './council.js';
@@ -38,12 +38,12 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder, shipDwt } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
-import { money, pctOf, dec, oddsText } from './format.js';
+import { money, pctOf, dec, numMax1, oddsText } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
 import { PACT, buysLeft } from './pact.js';
 import { SHOW, showOf, showOpen, entriesOf } from './boatshow.js';
-import { warMoves, moveBites, MOVE_OF } from './warroom.js';
+import { warMoves, blockBites, contestable, MOVE_OF } from './warroom.js';
 import { PERKS } from './perks.js';
 
 const D = HOURS_PER_DAY;
@@ -83,7 +83,7 @@ export const ADVISE = {
   // parties sauvées (tests/saves), c'est vrai 10 à 33 % du temps, par longues périodes.
   freightDays: 60, freightFall: 0.05,
   // Hors de la route, dit le jour même : Petruța, un navire dont la dette couvre creditShare du prix, au plus tous les offDays
-  // jours (Leo aussi : une série d'au moins onTimeLeo) ; Max, une tentative de rachat qui expire en juin, rappelée attemptFrom
+  // jours (Leo aussi : une série d'au moins onTimeLeo) ; Max, une tentative de rachat qui dort, rappelée attemptFrom
   // mois avant la réunion.
   creditShare: 0.5, offDays: 90, attemptFrom: 3,
   // Les paroles de moments et les conseils.
@@ -401,8 +401,8 @@ function routeOf(state, c, id) {
     // « Seul maître à bord » : racheter ou briser tout le monde (choix du propriétaire 2026-12-20, à la place des mers).
     // L'ordre (choix du propriétaire 2026-12-24) : grossir, choisir sa proie, voir si ses actionnaires vendraient et mettre le
     // prix de côté, promettre des rachats une fois quelqu'un à portée, offrir. Les tentatives s'accordent à la réunion de juin
-    // qui suit une promesse tenue : « à portée » se juge un an à l'avance (PACT.aiSight). Promises trop tôt, elles expiraient
-    // sans offre (run-bundle-33b972a : 12 exercices sur 22).
+    // qui suit une promesse tenue : « à portée » se juge un an à l'avance (PACT.aiSight). Promises trop tôt, elles
+    // attendent sans servir, et la promesse n'a pas donné de place de navire.
     const R = dominationRivals(state, c), min = TAKEOVER.minLevel, n = R.counted.length, tries = buysLeft(c), size = TAKEOVER.size;
     const sells = (r) => takeoverOdds(state, c, r, TAKEOVER.offerMax).p >= TAKEOVER.aiOddsMin;
     // La proie : celle qu'on brise (endettée au-delà de sa limite, et l'on a le plus dépensé contre elle), sinon la plus à
@@ -420,7 +420,7 @@ function routeOf(state, c, id) {
       return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · le plus à portée : ${prey.name}, vous pesez ${dec(Math.max(0, ratio), 1)} fois sa valeur nette`;
     };
     const promised = c.pact?.kind != null && c.pact.reward === 'buys';
-    const sizeUp = () => (prey ? sayOf(id, 'prey', { r: prey.name, need: dec(size, 1), have: dec(Math.max(0, ratio), 1) }) : sayOf(id, 'noPrey'));
+    const sizeUp = () => (prey ? sayOf(id, 'prey', { r: prey.name, need: numMax1(size), have: dec(Math.max(0, ratio), 1) }) : sayOf(id, 'noPrey'));
     // Ses actionnaires refuseraient à toute offre : le doute fait baisser une bonne réputation ; une infamie, non : la briser.
     const vote = () => {
       if (!prey || ratio < size) return sizeUp();
@@ -433,10 +433,10 @@ function routeOf(state, c, id) {
         () => 'Vos actifs, ce sont vos navires et votre trésorerie, moins vos dettes. Vendez le plus petit navire, prenez-en un plus gros : il tient dans la même place, et il porte plus.',
         buy('level', { sum: money(OFFICE_TIERS[min].min) }),
         levelProg(min), () => lv >= min, { wait: ADVISE.wait.grow, buy: true }),
-      stage('prey', 'Choisir sa proie', `Peser ${dec(size, 1)} fois un concurrent`, 'rank',
+      stage('prey', 'Choisir sa proie', `Peser ${numMax1(size)} fois un concurrent`, 'rank',
         () => 'La médaille 🚩 compare votre taille à celle de chacun. Une bonne réputation retient ses actionnaires, une mauvaise les pousse à vendre. Plus vous attendez, plus il grandit et plus il coûte.',
         sizeUp,
-        () => (prey ? `${prey.name} : vous pesez ${dec(Math.max(0, ratio), 1)} / ${dec(size, 1)} fois sa valeur` : `Concurrents éliminés : ${R.out} / ${n}`),
+        () => (prey ? `${prey.name} : vous pesez ${dec(Math.max(0, ratio), 1)} / ${numMax1(size)} fois sa valeur` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || ratio >= size),
       stage('vote', 'Le vote et le prix', 'Des actionnaires prêts à vendre, et le prix en caisse', 'rank',
         () => 'Les actionnaires votent selon votre offre, votre réputation et celle de leur compagnie : une bonne réputation ou une forte infamie les retient. Le prix se paie comptant : ce que vous avez en caisse, moins vos dettes.',
@@ -444,7 +444,7 @@ function routeOf(state, c, id) {
         () => (prey ? `${prey.name} : ${oddsText(takeoverOdds(state, c, prey, ask).p)} de chances à +${pctOf(ask)} · en caisse, dettes déduites : ${money(Math.max(0, cash))} / ${money(price)}` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || (!!prey && !vote()), { wait: ADVISE.wait.grow }),
       stage('promise', 'Promettre des rachats', 'Une promesse de rachats aux actionnaires', 'pact',
-        () => `À la réunion de fin juin, choisissez « des rachats » plutôt que des navires. Tenue, la promesse vaut ${PACT.buys[0]} à ${PACT.buys[PACT.buys.length - 1]} tentatives, valables un an. Chaque offre ou créance en use une.`,
+        () => `À la réunion de fin juin, choisissez « des rachats » plutôt que des navires. Tenue, la promesse vaut ${PACT.buys[0]} à ${PACT.buys[PACT.buys.length - 1]} tentatives, gardées tant qu'elles ne servent pas. Chaque offre ou créance en use une.`,
         () => sayOf(id, near ? 'promise' : 'promiseShips'),
         () => (promised ? 'Promesse de rachats en cours' : `Tentatives de rachat : ${tries}`),
         () => tries > 0 || promised || R.out > 0, { wait: ADVISE.wait.luck, early: true, cue: () => (c.advisor.steps.june ? juneOf(state, ADVISE.juneFrom) : null) }),
@@ -559,7 +559,7 @@ function routeOf(state, c, id) {
         say('gap', { n: need }),
         prog(need), () => n >= need),
       stage('hold', 'Les garder', `Garder ${need} records ${months} mois`, 'records',
-        () => 'Tout le monde est prévenu et vise votre record le plus fragile. Contesté au QG stratégique, un record reste à vous, mais le compte à rebours attend que vous refassiez la preuve. Les avocats du QG adoucissent les enquêtes officielles.',
+        () => `Tout le monde est prévenu et vise votre record le plus fragile. Contesté au QG stratégique, un record reste à vous, mais s'il vous en reste moins de ${need} sûrs, le compte à rebours attend que vous refassiez la preuve. Un record de plus vous en protège. Les avocats du QG adoucissent les enquêtes officielles.`,
         say('hold'),
         () => (c.legendHold ? `Records : ${n} / ${need} · ${Math.floor(heldMonths(state, c.legendHold))} / ${months} mois` : prog(need)())),
     ];
@@ -606,7 +606,7 @@ function routeOf(state, c, id) {
       say(all - three === 1 ? 'threeLast' : all - three === 2 ? 'threeTwo' : 'three'),
       () => `✮3 : ${three} / ${all} pays`, () => three >= all),
     stage('four', 'Les quatrièmes étoiles', '✮4 en Iran, au Venezuela, en Russie et en Corée du Nord', 'gangs',
-      () => 'À ✮4, vous êtes de la famille : personne ne fouille plus vos navires dans la ville. Sur la liste noire, la grosse affaire de l\'année vous y attend. Prise par la douane, une affaire noire coûte une étoile.',
+      () => 'À ✮4, vous êtes de la famille : personne ne fouille plus vos navires dans la ville. Sur la liste noire, la grosse affaire de l\'année vous y attend. Prise par la douane, une affaire noire coûte une étoile ; à ✮3, seulement vos missions vers ✮4.',
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted),
     stage('order', 'Tenir le désordre', `La boussole morale à ${VICTORY.shadowOrder}, tenue ${months} mois`, 'shadow',
@@ -657,18 +657,20 @@ const BLOCK_HOW = {
   legend: 'Contestez un de ses records au QG stratégique : son compte à rebours attend qu\'il refasse la preuve.',
   shadow: 'Faites tomber un de ses contacts au QG stratégique : son compte à rebours attend qu\'il regagne l\'étoile.',
 };
-// Trop tôt pour ce coup (sim/warroom.js moveBites, choix du propriétaire 2026-12-23) : quand il servira, et quoi faire d'ici là.
+// Trop tôt pour ce coup (sim/warroom.js blockBites, choix du propriétaire 2026-12-23) : quand il servira, et quoi faire d'ici là.
 const BLOCK_EARLY = {
   domination: () => 'Frappez ses affaires au QG stratégique : trop endetté, il se brise. Barrez ses rachats quand il peut en faire un.',
   reputation: () => `Le doute ne l'arrête qu'après ses ${VICTORY.repDeeds} hauts faits. D'ici là, gardez votre coup du QG stratégique.`,
-  legend: () => `Battez un de ses records. L'enquête du QG stratégique attendra ses ${VICTORY.legendRecords} records : chacun ne se conteste qu'une fois.`,
-  shadow: () => 'Prévenez la douane de ses cargaisons noires. Au QG stratégique, visez ses contacts une fois ✮4 dans un pays.',
+  legend: (state, r) => (recordCount(state, r.id) < VICTORY.legendRecords ? `Battez un de ses records. L'enquête du QG stratégique attendra ses ${VICTORY.legendRecords} records : chacun ne se conteste qu'une fois.`
+    : !contestable(state, r).length ? 'Battez un de ses records : tous ont déjà été contestés une fois au QG stratégique.'
+      : 'Battez un de ses records. Il en a de trop : une enquête du QG stratégique n\'arrêterait pas encore son compte à rebours.'),
+  shadow: () => 'Prévenez la douane de ses cargaisons noires. Au QG stratégique, ses contacts ne tombent qu\'une fois ✮4 dans les quatre pays, une fois par pays.',
 };
 // Comment freiner cette compagnie sur ce chemin, aujourd'hui.
-export const blockHow = (state, r, kind) => (moveBites(state, r, MOVE_OF[kind]) ? BLOCK_HOW[kind] : BLOCK_EARLY[kind]());
+export const blockHow = (state, r, kind) => (blockBites(state, r, MOVE_OF[kind]) ? BLOCK_HOW[kind] : BLOCK_EARLY[kind](state, r));
 // Le même conseil, dit par le conseiller : le coup, ou ce qui sert d'ici là (early).
 function blockSay(state, id, r, kind) {
-  const early = !moveBites(state, r, MOVE_OF[kind]);
+  const early = !blockBites(state, r, MOVE_OF[kind]);
   return { early, text: line((!early && ADVISOR_LINES[id].block?.[kind]) || (early ? SHARED.blockEarly : SHARED.block)[kind], { r: r.name, n: VICTORY.repDeeds }) };
 }
 // Concurrents passés à 75 % (ou plus) d'une victoire : { 'id:victoire': true }.
@@ -752,7 +754,7 @@ export function leadWhy(state, F) {
 function leadLine(state, notes, c) {
   const A = c.advisor, F = threatTo(state, c);
   if (!F) { A.lead = null; return false; }
-  const who = `${F.c.id}:${F.kind}`, early = `${who}:tot`, key = moveBites(state, F.c, MOVE_OF[F.kind]) ? who : early;
+  const who = `${F.c.id}:${F.kind}`, early = `${who}:tot`, key = blockBites(state, F.c, MOVE_OF[F.kind]) ? who : early;
   const now = key === who && A.lead?.key === early; // le coup sert enfin
   if (A.lead?.key === key || (!now && state.t - (A.said.lead ?? -1e9) < (ADVISE.leadEvery - 0.5) * MONTH) || spokeLately(state, A)) return false;
   A.lead = { key, t: state.t };
@@ -768,7 +770,7 @@ function leadLine(state, notes, c) {
 // dit qui et combien : sim/warroom.js launchWar). Rien pour un coup arrêté par une défense.
 function hitLine(state, c, m) {
   const say = (key, x) => line(SHARED.hit[key], x);
-  if (m.move === 'contester') return say(c.legendHold ? 'contestHold' : 'contest', { p: RECORDS[m.record]?.name });
+  if (m.move === 'contester') return say(c.legendHold && legendFrozen(state, c) ? 'contestHold' : 'contest', { p: RECORDS[m.record]?.name });
   if (m.move === 'doute') {
     const note = m.route === 'official' ? 'Trust' : 'Virtue';
     return say(c.repHold ? `doubtHold${note}` : `doubt${note}`, { n: m.points });
@@ -809,7 +811,7 @@ function farWarning(state, c, s) {
   const lag = lagOn(state, c, path, r), R = advisorRoute(state, c);
   const go = road ? sayOf(id, 'road', { p: roadName(road), who: FIRST[PATH_ADVISOR[road]] })
     : /Tenue$/.test(lag || '') ? blockSay(state, id, r, path).text
-      : line(SHARED.lag[path]?.[lag ?? ''], { need: dec(TAKEOVER.size, 1), n: BLACKLIST.infamy, k: ORDER.pullMonths }) || SHARED.lagStep({ p: R.stages[R.at].name });
+      : line(SHARED.lag[path]?.[lag ?? ''], { need: numMax1(TAKEOVER.size), n: BLACKLIST.infamy, k: ORDER.pullMonths }) || SHARED.lagStep({ p: R.stages[R.at].name });
   return [go, sayOf(id, 'far', { r: r.name })].join(' ');
 }
 
@@ -966,7 +968,7 @@ function brokeLine(state, notes, c) {
 
 // ---------- Hors de la route ----------
 // Choix du propriétaire 2026-12-24 : le jour où la compagnie quitte la route de son conseiller, il le dit, une fois, avec ce qui
-// y ramène. Petruța : un navire acheté à crédit pendant que le fret baisse ; Max : une tentative de rachat qui va expirer ;
+// y ramène. Petruța : un navire acheté à crédit pendant que le fret baisse ; Max : une tentative de rachat qui dort ;
 // Grace : une affaire sous embargo ou grise ; Leo : une belle série à l'heure cassée ; Viktor : un navire suivi à la trace.
 function offRoad(state, notes, c) {
   const A = c.advisor, H = hon(c), was = A.seen, said = (A.said ??= {}), today = (t) => t != null && t >= state.t - D;

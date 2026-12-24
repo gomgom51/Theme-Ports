@@ -189,7 +189,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   ★1→★2 two parcels from that city; ★2→★3 two favours and a parcel; ★3→★4 three dark jobs, a favour and a parcel
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
-  ★2 at home), and so does an envelope not brought back. Each star changes note `gangLevel` {port, flag, from, to}
+  ★2 at home), except at ★3 (`MAFIA.keep`, owner's pick 2026-12-24): the star stays and only the missions toward ★4 start
+  over (a note says so). An envelope not brought back, or a star paid in the war room, still costs it. Each star changes note `gangLevel` {port, flag, from, to}
   (a toast with scenes off; else the `gangLevel` film, `ui/biggang.js`, variant `IR-3` / `IR-down-3`; one country look
   each (`ui/bigabroad.js`: Iran, Venezuela, Russia for its five cities, North Korea), one boss in a fedora everywhere; ★2 he hands you a
   phone, you both nod, and the last picture is the phone with a hat for wallpaper; ★3 he brings you to a bigger boss (types, never real
@@ -332,7 +333,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/bigdark.
   migrants ×2.2 (people can be heard), weapons, drugs and sanctioned cargo ×1.7, toxic waste ×1.5, counterfeits and
   cigarettes ×1.3 (cartons blend into the cargo); the big job keeps `DARK.detect` 1.7, the VIP its own rule. Caught → the
   secret file goes public (`revealFile`), infamy +10, virtue −25, fine 50 % of pay, ship **confiscated by justice**
-  (bail `max(1 M, 60 % value)`, `bailOf`, or abandon), and a star lost with the gang that gave the job (`loseStar`). Delivered → cash,
+  (bail `max(1 M, 60 % value)`, `bailOf`, or abandon), and a star lost with the gang that gave the job (`loseStar`; at ★3, its missions toward ★4 instead). Delivered → cash,
   "Le couteau" counter, a mission for that gang (`onMission(…, 'dark')`, sanctioned cargo included), the kind's virtue (toxic waste −10), order of the seas −1.5 (`SANCTION.order`: half for sanctioned cargo), aftermath
   news and film for black jobs only.
   Late → no pay, one mission erased (`loseMission`) and a grudge at the origin (`lateGrudge`), except at your own shadow
@@ -344,7 +345,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/bigdark.
   news of its own (`AFTERMATH.vip`, toast only: `main.js` skips the `darknews` film for it). Customs find him in
   `max(VIP.detectMin 20 %, detectionChance × VIP.detect 2)`, capped 90 % (`darkDetect(..., kind)`). **Caught**
   (`vipCaught`): the authorities take him and hold the ship `VIP.heldDays` 3 days (`busyWhat 'saisie'`); no fine, no
-  confiscation, no scandal, the secret file stays secret; a star lost with the gang; order of the seas moves as for any catch (`'caught'`).
+  confiscation, no scandal, the secret file stays secret; a star lost with the gang (it is a ★4 job, so ★4 → ★3); order of the seas moves as for any catch (`'caught'`).
   The gang's country opens a **vendetta** (`company.vendetta[flag] = { from, t, until, price }`, `VIP.vendettaDays` 365,
   price = `VIP.blood` 1 × the job's pay): the first ship of the company that arrived by sea at a quay of that country
   after the vendetta began (`lastTrip.d1 ≥ t`) and sits there with empty holds and no departure planned at the daily
@@ -553,7 +554,7 @@ above say how the code does it). Keep them up to date with the code like the res
   holds empty, a random wait, a mission for you alone, kept 7 days); favours at ★2 (loan, envelope, hideout: low pay, low
   risk, no infamy); the board and the quay offers from ★3, only jobs at or below your star (the best paid and riskiest at
   ★4: VIP, drugs, sanctioned crude and LNG, big job). Perks: ★2 cheaper papers everywhere (friendship), in that city ★3 a late job forgiven, ★4 no
-  customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star. The
+  customs search. Caught: a parcel erases a mission, a dark job / sanctioned cargo / VIP / big job costs a star (at ★3 only the missions toward ★4, since 2026-12-24). The
   port page and the shadow page show stars and perks only; missions only through the contacts. Mafia theme on every gang
   card. Not measured.
   The VIP passenger
@@ -585,3 +586,10 @@ above say how the code does it). Keep them up to date with the code like the res
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),
   Douane à la solde 20 M$ (tips wasted); losing a ✮4 stops them. Not measured.
+- Customs leave the third star (owner's pick 2026-12-24, « Build all five » on the card of the balance check). In 12 expert
+  games on the v0.103 rules, a search took a third star and everything done toward the fourth 56 times: the shadow player
+  held ✮4 in the four countries for 4 % of its time on the blacklist, and never won. A catch at ✮3 now clears the missions toward ✮4 only; at ✮4
+  it still costs the star, and every other price of a catch (ship, fine, infamy, virtue, order of the seas) is unchanged.
+  The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md). Tried in 12
+  expert games with the four other changes of that day: the shadow fleet finished twice, after a respect win
+  (`docs/balance/history.md`).

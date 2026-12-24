@@ -103,7 +103,7 @@ const UP = () => [
   ['Sabotage déjoué', ORDER.moves.foiled],
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
-  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce],
+  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce, 'moitié moins à chaque nouvelle fois dans l\'année'], // sim/clients.js DENOUNCE_WEAR
   [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown],
 ];
 function popOf(state, side, me) {

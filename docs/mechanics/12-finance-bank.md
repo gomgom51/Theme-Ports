@@ -183,7 +183,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   Ships: the extra ships above, from the signing. Buyouts (`buys`): no extra ship (the limit stays at last year's, and a
   short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
   grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`), stored in `pact.buys`
-  and valid until the meeting after (the next meeting resets them). Each takeover offer or claim on a rival uses one, won
+  on top of those left, and kept until used (owner's pick 2026-12-24; they were lost at the next meeting before). Each takeover offer or claim on a rival uses one, won
   or lost ([14](14-rivalry-takeovers.md)). The tab shows « Tentatives de rachat », the promise card and the options table
   show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
   without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
@@ -408,3 +408,8 @@ above say how the code does it). Keep them up to date with the code like the res
 - An empty company over its limit goes bankrupt (owner 2026-12-20, « Yes » to « should a company with no ships left and
   debt over its limit go bankrupt? »). Built with the claim's 30 days (« 30 days for everyone », his pick for the claim),
   for players and computers alike; not measured.
+- Buyout attempts stay until used (owner's pick 2026-12-24, « Build all five » on the card of the balance check). In the
+  28 games of the check where it was counted (v0.103 rules), 108 of the 131 attempts granted ran out in June without an
+  offer. A kept « rachats » promise now adds its attempts to
+  the ones left; a broken one grants none and takes none back. « Not both » (ships or buyouts) is unchanged. The size rule
+  moved the same day, from 2.5 to 2 times ([14](14-rivalry-takeovers.md)).

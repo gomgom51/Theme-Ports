@@ -1,6 +1,6 @@
 // Une page par victoire (médailles de l'écran principal) : la course en haut, puis ce qui s'y rattache (hauts faits, records,
 // route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panels.js).
-import { h, date, money, num, pctOf, dec, confirmBox } from './dom.js';
+import { h, date, money, num, numMax1, pctOf, dec, confirmBox } from './dom.js';
 import { logoBadge } from './logos.js';
 import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, levelOf } from '../sim/victory.js';
@@ -53,7 +53,7 @@ function missing(state, c, kind) {
 const NEXT_RIVAL = {
   list: () => 'Sur la liste noire, une compagnie ne rachète ni ne brise personne.',
   pacifist: () => 'Cette compagnie ne rachète pas ses concurrents.',
-  size: (n, x) => `Doit encore distancer ${n} : ${dec(x.ratio, 1)} fois sa taille, il en faut ${dec(TAKEOVER.size, 1)}.`,
+  size: (n, x) => `Doit encore distancer ${n} : ${dec(x.ratio, 1)} fois sa taille, il en faut ${numMax1(TAKEOVER.size)}.`,
   never: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.`,
   board: (n) => `Doit obtenir de son conseil une tentative de rachat pour viser ${n}.`,
   wait: (n, x) => `Nouvelle offre possible sur ${n} le ${date(x.until, true)}.`,
@@ -118,7 +118,7 @@ export function raceTab(app, kind) {
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`));
     if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} ${doublesNote()} ${firstsNote()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire plus que le détenteur lui prend un record, sauf une collection · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
-    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une. La boussole morale baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; elle remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois toute seule vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis la boussole morale à ${VICTORY.shadowOrder} tenue ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes la font remonter, et elle remonte seule chaque mois.`));
+    if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). La boussole morale baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; elle remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois toute seule vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis la boussole morale à ${VICTORY.shadowOrder} tenue ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes la font remonter, et elle remonte seule chaque mois.`));
   } else if (!on) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais le reste de la page reste utile.'));
   }
