@@ -33,11 +33,11 @@ export function setMapShipView(v) {
   write(KEYS.mapShipView, view);
 }
 
-// Direction de l'étrave à l'écran ([x, y], y vers le bas, non normée) pour le cap theta dans la vue v ('three' ou
-// 'top') : le cap dessiné le plus proche, écrasé en hauteur par l'angle de la caméra (touches de ui/mapeggs.js).
+// Direction de l'étrave à l'écran ([x, y], y vers le bas, non normée) pour le cap theta dans la vue v : le cap dessiné le plus
+// proche, écrasé en hauteur par l'angle de la caméra (touches de ui/mapeggs.js). De profil, y vaut exactement 0.
 export function headingDir(theta, v = mapShipView()) {
   const a = nearest(theta);
-  return [Math.sin(a), -Math.cos(a) * Math.sin(PITCH[v] || PITCH.top)];
+  return v === 'side' ? [Math.sign(Math.sin(a)), 0] : [Math.sin(a), -Math.cos(a) * Math.sin(PITCH[v] || PITCH.top)];
 }
 
 // Cap à l'écran (0 = haut, sens horaire) d'un cap vrai à la latitude lat : la carte étire les longitudes (1/cos lat).

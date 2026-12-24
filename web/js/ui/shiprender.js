@@ -48,7 +48,7 @@ function neonOf(color) {
 /**
  * Un navire vers le cap theta (0 : haut de l'écran, sens horaire), sous une caméra à pitch radians au-dessus de l'horizon.
  * len : longueur en points ; ss : échantillons par côté de point ; ink : contour encré (gros pixels) ; u : points par point
- * de base (vue du monde). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du
+ * de base (vue du monde) ; side : la vue de profil (SIDE_SUN, RISE, le trait des néons sous la coque). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du
  * navire comprise ; plus les repères (center, funnel, beam), en points du dessin.
  */
 function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u, side = false }) {
@@ -183,7 +183,8 @@ const WAKE = {
 /**
  * Le sillage d'un navire de len points et de demi-largeur hb, vu d'aplomb, l'étrave à gauche : ses images les unes sous les
  * autres. ui/mapheading.js le tourne et l'écrase au moment de le poser : un seul dessin sert à tous les caps et à toutes les
- * compagnies. a0 : distance de son bord gauche au milieu du navire (vers l'arrière) ; loops : pas de l'animation (4 images chacun).
+ * compagnies. a0 : distance de son bord gauche au milieu du navire (vers l'arrière) ; loops : pas de l'animation (4 images chacun) ;
+ * flat : le sillage peint déjà couché (la vue de profil : l'écraser au moment de le poser n'en laisserait que des miettes).
  */
 function renderWake({ len: L, hb, pace, night, u, loops, flat = 1 }) {
   const p = WAKE[pace], N = loops * 4, cell = 4 * p.step * u;

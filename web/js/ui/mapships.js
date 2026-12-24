@@ -19,8 +19,8 @@ export function mapSize() {
   return { ship: MAP_SHIPS * ui, city: Math.round(CITY_PX * ui), ui };
 }
 
-// Les navires grandissent quand on zoome (choix du propriétaire, 2026-11-30 : « pixels doublés ») : même dessin,
-// pixels ×1, ×2 puis ×3 (toujours entiers, donc nets), moins vite que la carte (la racine du zoom arrondie) :
+// Les navires grandissent quand on zoome (choix du propriétaire, 2026-11-30) : ×1, ×2 puis ×3, repeints
+// à chaque pas avec plus de détails (les points gardent leur taille), moins vite que la carte (la racine du zoom arrondie) :
 // ×1 jusqu'à 2,25 fois le zoom de la vue du monde, ×2 jusqu'à 6,25 fois, ×SHIP_ZOOM_MAX au-delà.
 const SHIP_ZOOM_MAX = 3;
 export function shipZoom(scale, minScale) {

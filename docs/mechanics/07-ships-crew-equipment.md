@@ -99,9 +99,9 @@ price, speed or delay. `YARD_PAINTS` in `data/paints.js` holds the sets, `ui/pai
 « De série » (the model's own livery) is the default, and the only livery of the rivals, the used ships and every ship ordered before. The
 paint is an id like `busan2`, checked by `paintOf` in `orderNewShip` (another yard's paint counts as none), kept on the order
 (`order.paint`), then on the ship for life (`ship.paint`, `pastShips`, the chronicle) and drawn in every view through `artKey` (…`#busan2`):
-side, bow, sea, quay, dry dock, yard hall, films and the map's turned models. It replaces the hull, deck gear and hatch colours, never the
+side, bow, sea, quay, dry dock, yard hall, films and the map. It replaces the hull, deck gear and hatch colours, never the
 funnel, the company's emblem or the neon light, so the company is still read at the same places. On the map only the colours show, not
-the drawing (`map` tones, all 16 or more CIEDE2000 from the seven company colours). The map's side view keeps its company-colour hull.
+the drawing (`map` tones, all 16 or more CIEDE2000 from the seven company colours).
 A drawing stops before the ship's name and the pictogram of the gas and car carriers (`ptLim` in `ui/pixelship.js`, passed to `paintAt` as
 `lim`). On a low hull (under 12 rows of dots) the three national drawings use small hand-drawn versions (`HOUSES`, `SPHERES`, `RIDGE`), and
 the bow view always takes those, stretched along the hull (`ui/shipbow.js`), so that they stay readable at the far end of the ship.
@@ -370,7 +370,7 @@ colour and emblem on a band across the house, solar panels on hatches and house 
 on hydrofoils `lift: { kind: 'foil' }`; the coaster hovers on an air cushion with ducted fans and one crane, `HOVER`). `artOf(key)`
 derives the `SHIP_ART` entry (cached), so every drawing path takes the key in place of the type id: broker cards and
 the order window (`gen`, `buildOpts` on `shipMarkup`), the ship sheet and fleet thumbnails (`artForShip`), the office
-model, map ships (`shipmesh.js`: the same parts in 3D; side view: legs or skirt under the hull, sails as white blocks, one more house row with the band)
+model, map ships (`shipmesh.js`: the same parts in 3D, for its three views)
 and event scenes (`sceneShipOf` → `art`; a lifted ship shows no antifouling keel on a slipway or in a storm). Both
 styles (fine, chunky) draw them. Age shows as rust and dents only on electric ships (no smoke).
 
