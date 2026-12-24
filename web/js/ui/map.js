@@ -16,14 +16,14 @@ import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
 import { drawReefs, drawReefFlags, reefAtScreen } from './mapreefs.js';
 import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
-import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
+import { mapShipView, headingSprite, drawCoat, drawHeadingWake, drawHeadingShip, screenHeading, headingDir } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapambient.js';
 import { drawSea } from './mapsea.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
-import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
+import { eggFx, eggTrail, eggCoat, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { followStorms, drawStorms } from './mapstorm.js';
 import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './mapstyle.js';
@@ -854,7 +854,7 @@ export class MapView {
         seen.push({ ship, company, moving, pos, x, y, own, heading, sailed: (v.progress / 60) * scale });
       }
       g.globalAlpha = offers ? FADE.ships : 1;
-      for (const s of seen) if (s.moving) this.shipWake(g, s.x, s.y, s.ship, s.heading, s.company.color, s.own, s.ship.voyage.speed, s.sailed);
+      for (const s of seen) if (s.moving) this.shipWake(g, s.x, s.y, s.ship, s.heading, s.company.color, s.own, s.ship.voyage.speed, s.sailed, eggTrail(eggFx(state, s.ship), paceOf(s.ship.type, s.ship.voyage.speed)));
       g.globalAlpha = 1;
       for (const { ship, company, moving, pos, x, y, own, heading } of seen) {
         const v = ship.voyage;
@@ -873,8 +873,11 @@ export class MapView {
           }
           if (offers) g.globalAlpha = FADE.ships;
           else if (C.shipGlow && mapShipView() === 'side') this.shipGlow(g, x + ox, y + oy, own); // vues tournées : leurs néons
+          const coat = eggCoat(fx, moving, paceOf(ship.type, v.speed)), wrap = (part) => coat && drawCoat(g, this.dpr, x + ox, y + oy, this.turned(ship, heading, company.color, own), coat, part, { pace: paceOf(ship.type, v.speed), t, seed: (ship.id * 0.618) % 1 * 6.28 });
+          if (!sel) wrap(0);
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0, sel);
           g.globalAlpha = 1;
+          wrap(1);
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
@@ -1020,16 +1023,18 @@ export class MapView {
 
   // Le dessin d'un navire tourné vers son cap (ui/mapheading.js).
   turned(ship, theta, color, own) {
-    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
+    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ, snow: !!eggFx(this.state, ship)?.has('snow') && !!globalThis.__eggLook });
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
-  shipWake(g, x, y, ship, heading, color, own, speed, sailed = Infinity) {
+  shipWake(g, x, y, ship, heading, color, own, speed, sailed = Infinity, trail = null) {
     if (mapShipView() === 'side') return;
     const spr = this.turned(ship, heading, color, own), pace = paceOf(ship.type, speed), [dx, dy] = headingDir(heading), L = (spr.len * spr.k) / this.dpr;
     let run = L / 2;
     for (const end = Math.min(L * 3.3, L / 2 + sailed); run < end && this.atSea(x - dx * run, y - dy * run); run += 5);
-    drawHeadingWake(g, this.dpr, x, y, spr, { pace, run, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28 });
+    const opts = { pace, run, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28 };
+    if (!trail || trail.foam) drawHeadingWake(g, this.dpr, x, y, spr, opts);
+    if (trail) drawHeadingWake(g, this.dpr, x, y, spr, { ...opts, ...trail });
   }
 
   // Étiquette de vos navires à quai, au bout du nom du port : taille (k : échelle des noms des ports).

@@ -4,10 +4,10 @@
 // ou sur la page en secours. Des points nets : chaque cap est rendu, jamais une image tournée.
 import { shipMesh } from './shipmesh.js';
 
-const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const colours = new Map();
-const rgb = (h) => { let v = colours.get(h); if (!v) { v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); colours.set(h, v); } return v; };
+export const rgb = (h) => { let v = colours.get(h); if (!v) { v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); colours.set(h, v); } return v; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // Lumière du nord-ouest, comme sur la carte (x est, y sud, z haut), et les deux axes du plan vu depuis elle.
@@ -46,7 +46,7 @@ function neonOf(color) {
  * de base (vue du monde). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du
  * navire comprise ; plus les repères (center, funnel, beam), en points du dessin.
  */
-function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u }) {
+export function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u, snow }) {
   const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[(own ? 'own' : 'rival') + (isBlue(color) ? 'Blue' : '')];
   const sf = Math.sin(theta), cf = Math.cos(theta), sp = Math.sin(pitch), cp = Math.cos(pitch), view = [0, cp, sp];
   const G = (p) => [p[0] * sf + p[1] * cf, -p[0] * cf + p[1] * sf, p[2]]; // sur l'eau : x est, y sud
@@ -103,6 +103,7 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
         const o = dark ? lerp(base, cool, 0.18) : nl <= 0.02 ? lerp(base, cool, 0.07) : Math.min(255, base * (j === 0 ? 1.03 : j === 1 ? 1 : 0.95) + 4);
         C[i * 3 + j] = lit ? lerp(o, glow[j], lit) : o;
       }
+      if (snow && t.n[2] > 0.7 && noise(gx * ppm / (3.2 * u), gy * ppm / (3.2 * u) + 30) > 0.36) for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp(C[i * 3 + j], (dark ? [196, 216, 236] : [252, 254, 255])[j], 0.86); // neige sur ce qui regarde le ciel
     });
   }
   // Échantillons → points : un point est plein ou vide, jamais à moitié.
@@ -126,7 +127,7 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
 
 // Bruit doux, périodique le long de x (l'animation boucle sans saut).
 const PER = 64, hash = (i, j) => { const x = Math.sin((((i % PER) + PER) % PER) * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
-const noise = (x, y) => {
+export const noise = (x, y) => {
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, s = fx * fx * (3 - 2 * fx), t = fy * fy * (3 - 2 * fy);
   return lerp(lerp(hash(i, j), hash(i + 1, j), s), lerp(hash(i, j + 1), hash(i + 1, j + 1), s), t);
 };
@@ -173,7 +174,7 @@ const WAKE = {
  * autres. ui/mapheading.js le tourne et l'écrase au moment de le poser : un seul dessin sert à tous les caps et à toutes les
  * compagnies. a0 : distance de son bord gauche au milieu du navire (vers l'arrière) ; loops : pas de l'animation (4 images chacun).
  */
-function renderWake({ len: L, hb, pace, night, u, loops }) {
+export function renderWake({ len: L, hb, pace, night, u, loops }) {
   const p = WAKE[pace], N = loops * 4, cell = 4 * p.step * u;
   const a0 = Math.floor(p.bow ? -L / 2 - 4 * u : L / 2 - hb * 1.4), end = Math.ceil(L / 2 + L * p.trail + 4), wd = Math.ceil(hb * 1.8 + p.arms * L * 0.3 + 6 * u), w = end - a0, h = wd * 2, ar = L * (1 + p.arms), data = new Uint8ClampedArray(w * h * N * 4);
   for (let f = 0; f < N; f++) {
@@ -206,11 +207,4 @@ function renderWake({ len: L, hb, pace, night, u, loops }) {
     }
   }
   return { w, h, data, a0, wd, frames: N, fps: p.fps };
-}
-
-/** Une commande de ui/mapheading.js : { kind: 'ship' | 'wake', … } → { parts : images { w, h, data }, …repères }. */
-export function paintJob(job) {
-  if (job.kind === 'wake') { const { a0, wd, fps, ...strip } = renderWake(job); return { parts: [strip], a0, wd, fps }; }
-  const { ship, neon, ...marks } = renderShip(job);
-  return { parts: [ship, neon], ...marks };
 }

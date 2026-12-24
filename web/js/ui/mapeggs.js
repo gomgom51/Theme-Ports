@@ -83,6 +83,22 @@ export function eggFx(state, ship) {
   return rest.size ? rest : null;
 }
 
+// ESSAI : __eggLook = 'A' (autour de la coque) ou 'B' (le sillage aussi).
+const look = () => globalThis.__eggLook;
+export function eggTrail(fx, pace) {
+  const B = look() === 'B';
+  if (!fx || !look()) return null;
+  if (fx.has('reactor')) return { egg: B ? 'ion' : 'jet', color: fx.glow, foam: !B };
+  if (fx.has('snow')) return { egg: B ? 'ice' : 'frost', foam: !B };
+  if (fx.has('halo') && B) return { egg: 'ghostly' };
+  if (fx.has('aura') && B && pace === 'full') return { egg: 'gold' };
+  return null;
+}
+export function eggCoat(fx, moving, pace) {
+  if (!fx || !look()) return null;
+  return fx.has('halo') ? 'ghost' : fx.has('aura') && moving ? 'aura' : null;
+}
+
 // Bateau ivre : décalage (pixels CSS) à donner au dessin du navire ; u : un pixel du navire en CSS.
 export function swayOffset(fx, t, seed, u) {
   if (!fx?.has('sway') || reducedMotion()) return [0, 0];
@@ -119,8 +135,8 @@ export function drawEggUnder(map, g, fx, x, y, ship, t, moving, pos) {
   const seed = (ship.id * 0.618) % 1 * 6.28;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
-  if (fx.has('halo')) ghostHalo(g, f, tt, seed);
-  if (fx.has('aura') && moving && f.pace === 'full') aura(g, f, tt, seed, still);
+  if (fx.has('halo') && !look()) ghostHalo(g, f, tt, seed);
+  if (fx.has('aura') && moving && f.pace === 'full' && !look()) aura(g, f, tt, seed, still);
   if (fx.has('speed') && moving && f.pace === 'full' && !still) speedLines(map, g, f, t, seed, !!pos && isNight(pos.lon, pos.lat));
   g.restore();
 }
@@ -138,13 +154,14 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = false;
   const dot = (X, Y, c) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), k, k); };
-  if (fx.has('reactor')) reactor(g, dot, f, fx.glow || '#6fd3ff', still ? 0 : t, seed, moving);
+  if (fx.has('reactor') && !look()) reactor(g, dot, f, fx.glow || '#6fd3ff', still ? 0 : t, seed, moving);
   if (fx.has('bubbles') && moving && !still) bubbles(dot, cx, cy, hw, hh, k, t, seed);
   if (fx.has('cola') && moving && f.pace === 'full' && !still) cola(dot, f, t, seed);
   if (fx.has('stelmo') && isNight(pos.lon, pos.lat)) stElmo(dot, cx, cy, hw, hh, k, still ? 0.5 : t, seed);
   if (fx.has('flag')) pirateFlag(dot, f, still ? 0 : t, seed);
   if (fx.has('glint')) glint(dot, cx + hw * 0.55, cy - hh - k, k, still ? 0 : t);
-  if (fx.has('snow')) snow(dot, f, still ? 0 : t, seed, still);
+  if (fx.has('snow') && look()) flakes(g, f, still ? 0 : t, seed, still);
+  else if (fx.has('snow')) snow(dot, f, still ? 0 : t, seed, still);
   if (fx.has('aura') && moving && f.pace === 'full' && !still) sparks(dot, f, t, seed);
   if (fx.has('whale') && !still) whale(map, dot, cx, cy, hw, hh, k, t, seed, fx.has('whales'), dpr);
   if (fx.has('clone') && !still) cloneSmoke(map, dot, f, ship, t);
@@ -354,6 +371,26 @@ function snow(dot, f, t, seed, still) {
       dot(X - k, Y, arm); dot(X + k, Y, arm); dot(X, Y - k, arm); dot(X, Y + k, arm);
     }
     dot(X, Y, `rgba(255,255,255,${a.toFixed(2)})`);
+  }
+}
+
+// Capitaine Elsa : des cristaux de neige fins, à six branches, qui tournoient autour du navire, avec leur ombre bleutée.
+const CRYSTALS = [
+  ['.#.', '###', '.#.'],
+  ['#.#.#', '.###.', '##.##', '.###.', '#.#.#'],
+  ['...#...', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '...#...'],
+];
+function flakes(g, f, t, seed, still) {
+  const { cx, cy, hw, hh } = f, q = Math.max(1, Math.round(f.dpr)) * (f.k > 4 * f.dpr ? 2 : 1), W = hw * 2 + 26 * f.k, H = hh * 2 + 26 * f.k, x0 = cx - W / 2, y0 = cy - hh - 17 * f.k;
+  for (let i = 0; i < 34; i++) {
+    const near = i % 5 === 0 ? 2 : i % 2, ph = still ? (i * 0.29) % 1 : (t * (0.1 + 0.05 * near) + i * 0.0831 + seed) % 1;
+    const X = x0 + ((((i * 0.61803 + seed) % 1) + (still ? 0 : t * 0.02 * (1 + near))) % 1) * W + (still ? 0 : Math.sin(t * 1.4 + i * 1.9) * 2.5 * f.k), Y = y0 + ph * H;
+    if (Math.hypot((X - cx) / (W / 2), (Y - cy) / (H / 2)) > 1) continue;
+    const a = Math.min(1, 1.7 * Math.sin(ph * Math.PI)), rows = CRYSTALS[near], m = rows.length >> 1;
+    for (const [dx, dy, c] of [[1, 1, `rgba(44,120,176,${(a * 0.55).toFixed(2)})`], [0, 0, `rgba(255,255,255,${a.toFixed(2)})`]]) {
+      g.fillStyle = c;
+      rows.forEach((row, j) => { for (let n = 0; n < row.length; n++) if (row[n] === '#') g.fillRect(Math.round(X) + (n - m + dx) * q, Math.round(Y) + (j - m + dy) * q, q, q); });
+    }
   }
 }
 
