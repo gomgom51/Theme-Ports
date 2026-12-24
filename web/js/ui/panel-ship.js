@@ -12,8 +12,8 @@ import { certFine, certOdds } from '../sim/incidents.js';
 import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { shipById, shipsOf, contractById, portName, creditLimit, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanRoom, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { shipById, shipsOf, contractById, portName, creditLimit, creditRoom, cargoLoans, LOAN_FEE, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanQuote, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
@@ -714,7 +714,9 @@ function tradeTab(app, ship) {
         q.possible && q.fromDepot && !q.buyBack ? h('div.card-sub', [h('span.tag', 'sortie de l\'entrepôt'), ' Pas d\'appel d\'offres ici : un navire doit les livrer d\'ailleurs.']) : null,
         loan ? h('div.card-sub', [
           h('span.tag', 'prêt'),
-          ` ${money(loan.amount)} prêtés par ${portName(loan.lender)} à ${pct(loan.rate * 100)}/an : remboursés à la vente, avec les intérêts (${money(q.loan.interest)} à ce jour). À vendre avant le ${date(loan.due, true)}, sinon le prêt devient une dette bancaire (+${pct(FINANCE.lateFee * 100)}).`,
+          ` ${money(loan.amount)} prêtés par ${portName(loan.lender)} à ${pct(loan.rate * 100)}/an : remboursés à la vente.`, ' ',
+          h('span', { title: shortTip() }, loanCostText(q.loan)),
+          ` À vendre avant le ${date(loan.due, true)}, sinon le prêt devient une dette bancaire (+${pct(FINANCE.lateFee * 100)}).`,
           loan.dest ? ` Promis à ${portName(loan.dest)} : vendre ailleurs coûte ${pct(FINANCE.destFee * 100)} du prêt.` : null,
         ]) : null,
         q.possible ? null : h('div.card-why', `${portName(here)} ne peut pas décharger ce type de cargaison.`),
@@ -899,6 +901,19 @@ function pirateReason(app, ship, est) {
   const r = piracyRisk(ship, est.route, est.speed, app.state.companies[ship.owner], orderK(app.state, 'pirates'), piracyNow(app.state, ship));
   return r && r.attack >= 0.005 ? risk('☠', `Pirates sur la route : ${pctOf(r.attack)} de risque d'attaque`, `${r.zones.map((x) => x.zone.name).join(', ')}. Chance de repousser une attaque ordinaire : ${pctOf(r.repel)}. Gardes armés et protection se choisissent à l'appareillage.`) : null;
 }
+// Ce que coûte un prêt sur cargaison (sim/core.js LOAN_FEE), toujours en deux morceaux : les intérêts, et les frais de prêt court.
+const shortTip = () => `Frais de prêt court : ${num(LOAN_FEE.share * 100)} % du prêt s'il est remboursé tout de suite, un peu moins chaque jour, plus rien au bout de ${LOAN_FEE.days} jours. Sur quelques jours, les intérêts ne paient pas les prêteurs. Une reprise au port de chargement n'en paie pas.`;
+const tripLoanText = (l) => (l.short > 0 ? `Pour ce voyage, environ ${money(l.interest)} d'intérêts et ${money(l.short)} de frais de prêt court. Remboursé à la vente.` : `Pour ce voyage, environ ${money(l.interest)} d'intérêts, sans frais de prêt court. Remboursé à la vente.`);
+const loanCostText = (l) => (l.short > 0 ? `À ce jour : ${money(l.interest)} d'intérêts et ${money(l.short)} de frais de prêt court.` : `À ce jour : ${money(l.interest)} d'intérêts, sans frais de prêt court.`);
+// Ce que les derniers achats et ventes ont laissé sur les deux prix d'un négoce (sim/economy.js TRADE_MARK), dès 1 % : en
+// orange s'il joue contre vous (acheter plus cher, vendre moins cher), en vert sinon.
+function marksLine(state, from, to, g) {
+  const tags = [[from, -1], [to, 1]].map(([p, side]) => [p, side, eco.tradeMark(state, p, g)]).filter(([, , m]) => Math.abs(m) >= 0.01)
+    .flatMap(([p, side, m]) => [' ', h(`span.tag.${m * side > 0 ? 'good' : 'warn'}`, m > 0 ? `${portName(p)} +${numMax1(m * 100)} %` : `${portName(p)} −${numMax1(-m * 100)} %`)]);
+  if (!tags.length) return null;
+  return h('div.card-sub', { title: `Chaque achat fait monter le prix d'un port, chaque vente le fait baisser, les vôtres comme ceux de vos concurrents. La trace s'efface peu à peu : la moitié en ${Math.round(eco.TRADE_MARK.days * Math.LN2)} jours environ.` },
+    [h('span', 'Trace des derniers échanges sur les prix :'), ...tags, ' ', h('span', 'Déjà compté.')]);
+}
 // Quantité à acheter : un curseur jusqu'à la cale pleine (ou au stock). La barre montre jusqu'où vont votre
 // trésorerie, un prêt sur cargaison puis votre banque ; le bénéfice à la meilleure destination suit le curseur.
 // Au départ, la plus grande quantité qui laisse de quoi payer le voyage. La dernière quantité choisie pour cette marchandise
@@ -915,10 +930,16 @@ function tradeSlider(app, ship, g, full, dests) {
   const cashMax = maxWhere((q) => cost(q) <= company.cash);
   // Prêt sur cargaison (négociants d'ici, ou acheteurs de la meilleure destination) : apport payé comptant.
   const lenders = [lenderTerms(company, ship.port), lenderTerms(company, dests[0].p, true)].filter((t) => !t.why);
-  const loanLeft = (q) => { const c = cost(q); return Math.max(-1, ...lenders.map((t) => { const sh = financedShare(state, company, t, c); return sh >= 0.1 ? company.cash - c + Math.round((c * sh) / 1000) * 1000 : -1; })); };
+  const loansFor = (q) => { const c = cost(q); return lenders.map((t) => { const sh = financedShare(state, company, t, c); return { t, amount: sh >= 0.1 ? Math.round((c * sh) / 1000) * 1000 : 0 }; }).filter((x) => x.amount && company.cash - c + x.amount >= 0); };
+  const loanLeft = (q) => Math.max(-1, ...loansFor(q).map((x) => company.cash - cost(q) + x.amount));
   const loanOk = (q) => loanLeft(q) >= 0;
   const loanMax = Math.max(cashMax, lenders.length ? maxWhere(loanOk) : 0);
-  const room = Math.max(0, creditLimit(state, company) - company.debt);
+  // Ce que prendrait le prêteur le moins cher, si cette quantité ne se paie qu'avec un prêt sur cargaison (intérêts et frais).
+  const loanPay = (q, nDays) => {
+    const costs = q <= cashMax ? [] : loansFor(q).map((x) => { const l = loanQuote(x.amount, x.t.rate, nDays); return l.interest + l.short; });
+    return costs.length ? Math.min(...costs) : 0;
+  };
+  const room = creditRoom(state, company);
   const bankNeed = (q) => Math.max(0, Math.ceil((cost(q) * 1.01 - company.cash) / 10000) * 10000);
   const bankMax = Math.max(loanMax, maxWhere((q) => bankNeed(q) <= room));
   // Ce qui reste en caisse après l'achat, au paiement le plus simple que permet cette quantité ; null : hors de portée.
@@ -932,7 +953,7 @@ function tradeSlider(app, ship, g, full, dests) {
     const sell = fq.total - q * eco.HANDLING_COST[hold], gang = partnerCut(state, company, d.p, sell - cost(q)); // la part du gang (sim/mafia.js PARTNER)
     return { ...d, qty: q, unit: fq.avg, tender: fq.tender, net: sell - cost(q) - voyage - gang, est: { ...d.est, totalDays, cost: voyage } };
   };
-  const best = (q) => dests.slice(0, 5).map((d) => atQty(d, q)).sort((a, b) => b.net - a.net)[0];
+  const best = (q) => dests.slice(0, 5).map((d) => { const x = atQty(d, q); return { ...x, after: x.net - loanPay(q, x.est.totalDays) }; }).sort((a, b) => b.after - a.after)[0];
   // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
   const paidFor = (trip) => maxWhere((q) => cost(q) + trip <= company.cash);
   const trip0 = cashMax >= 100 ? tripCash(state, ship, best(cashMax).est).total : 0, paid0 = cashMax >= 100 ? paidFor(trip0) : 0;
@@ -964,9 +985,9 @@ function tradeSlider(app, ship, g, full, dests) {
       partnerReason(state, company, d.p),
       oil ? virtueLine({ good: g }) : null,
     ], oil ? 4 : 3) || '');
-    sum.className = `price ${d.net >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.net, true);
-    forQty.replaceChildren(h('span', d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée'));
-    day.textContent = `${money(d.net / Math.max(1, d.est.totalDays), true)}/j`;
+    sum.className = `price ${d.after >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.after, true);
+    forQty.replaceChildren(h('span', d.after === d.net ? {} : { title: shortTip() }, d.after === d.net ? (d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée') : d.after >= 0 ? 'de bénéfice estimé, prêt payé' : 'de perte estimée, prêt payé'));
+    day.textContent = `${money(d.after / Math.max(1, d.est.totalDays), true)}/j`;
     buyBtn.disabled = q > bankMax;
     buyBtn.classList.toggle('primary', !short);
     why.replaceChildren(q > bankMax ? lockEl(`Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
@@ -1048,27 +1069,27 @@ async function buyDialog(app, ship, g, q, dests) {
   const body = h('div.buy-dialog');
   const render = () => {
     const e = est(dest), days0 = e.d.est.totalDays;
-    // Part financée : celle du prêteur, dans la limite de votre encours de prêts sur cargaison.
+    // Part financée : celle du prêteur, dans la limite du crédit qui vous reste (core.js creditRoom).
     const withShare = (t) => ({ ...t, share: financedShare(state, company, t, quote.total) });
     const origin = withShare(lenderTerms(company, ship.port)), buyer = withShare(lenderTerms(company, dest, true));
-    const exposure = loanRoom(state, company);
-    const room = creditLimit(state, company) - company.debt;
+    const room = creditRoom(state, company), loans = cargoLoans(state, company.id);
+    const lent = (t) => Math.round((quote.total * t.share) / 1000) * 1000;
     const option = (id, title, lines, terms, enabled, why) => {
-      const loanAmt = terms ? Math.round((quote.total * terms.share) / 1000) * 1000 : 0;
       return h('label.fin-option', { class: enabled ? '' : 'disabled' }, [
         h('input', { type: 'radio', name: 'fin', value: id, disabled: !enabled, checked: mode === id, onchange: () => { mode = id; render(); } }),
         h('span.grow', [h('b', title), ...lines.map((l) => h('div.small', l)), !enabled && why ? h('div.small.neg', why) : null]),
-        terms ? h('span.fin-figure', [h('span.small.muted', 'apport'), h('b', money(quote.total - loanAmt))]) : null,
+        terms ? h('span.fin-figure', [h('span.small.muted', 'apport'), h('b', money(quote.total - lent(terms)))]) : null,
       ]);
     };
-    const finLine = (terms) => {
-      const loanAmt = Math.round((quote.total * terms.share) / 1000) * 1000;
-      return terms.share < terms.ltv - 0.005
-        ? `Prêteraient ${pct(terms.ltv * 100)}, limités à ${pct(terms.share * 100)} (${money(loanAmt)}) par votre plafond d'encours, à ${pct(terms.rate * 100)}/an : environ ${money((loanAmt * terms.rate * days0) / 365)} d'intérêts pour ce voyage. Remboursé à la vente.`
-        : `Prêtent ${pct(terms.ltv * 100)} (${money(loanAmt)}) à ${pct(terms.rate * 100)}/an : environ ${money((loanAmt * terms.rate * days0) / 365)} d'intérêts pour ce voyage. Remboursé à la vente.`;
-    };
-    const downOk = (terms) => terms.share >= 0.1 && quote.total - Math.round((quote.total * terms.share) / 1000) * 1000 <= company.cash;
-    const finWhy = (terms) => (terms.why ? `Ils refusent : ${terms.why}.` : terms.share < 0.1 ? 'Plafond de vos prêts sur cargaison atteint : vendez d\'abord une cargaison financée.' : 'Apport supérieur à votre trésorerie.');
+    const finCost = (terms) => loanQuote(lent(terms), terms.rate, days0);
+    const finLine = (terms) => h('span', { title: shortTip() }, [
+      h('span', terms.share < terms.ltv - 0.005
+        ? `Prêteraient ${pct(terms.ltv * 100)}, limités à ${pct(terms.share * 100)} (${money(lent(terms))}) par votre plafond de crédit, à ${pct(terms.rate * 100)}/an.`
+        : `Prêtent ${pct(terms.ltv * 100)} (${money(lent(terms))}) à ${pct(terms.rate * 100)}/an.`), ' ',
+      h('span', tripLoanText(finCost(terms))),
+    ]);
+    const downOk = (terms) => terms.share >= 0.1 && quote.total - lent(terms) <= company.cash;
+    const finWhy = (terms) => (terms.why ? `Ils refusent : ${terms.why}.` : terms.share < 0.1 ? 'Plafond de crédit atteint, dette bancaire et prêts sur cargaison ensemble : remboursez la banque ou vendez une cargaison financée.' : 'Apport supérieur à votre trésorerie.');
     const bankNeed = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     const opts = [
       option('cash', 'Comptant', [`Vous payez ${money(quote.total)} maintenant.`], null, quote.total <= company.cash, `Trésorerie insuffisante (${money(company.cash)}).`),
@@ -1104,11 +1125,13 @@ async function buyDialog(app, ship, g, q, dests) {
       h('div.dest-list', sorted.map(destRow)),
     ]);
     // Ce qui reste en caisse après l'achat, selon le paiement choisi, face à ce que coûte le voyage jusqu'à la vente.
-    const lent = (t) => Math.round((quote.total * t.share) / 1000) * 1000;
     const left = !mode ? null : company.cash - quote.total + (mode === 'origin' ? lent(origin) : mode === 'dest' ? lent(buyer) : mode === 'bank' ? bankNeed : 0);
     const trip = tripCash(state, ship, e.d.est);
     short = shortCash(left, trip);
     sync();
+    // Le même résultat une fois payé le prêt choisi : ses intérêts et ses frais de prêt court.
+    const L = mode === 'origin' ? finCost(origin) : mode === 'dest' ? finCost(buyer) : null, fin = L ? L.interest + L.short : 0;
+    const after = e.sell - quote.total - e.d.est.cost - fin - partnerCut(state, company, dest, e.sell - quote.total - fin);
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
       board,
@@ -1119,7 +1142,9 @@ async function buyDialog(app, ship, g, q, dests) {
         h('b', { class: e.d.net >= 0 ? 'pos' : 'neg' }, money(e.sell - quote.total - e.d.est.cost - e.gang, true)),
         e.gang ? ` (${money(e.gang)} pour ${gangName(dest)})` : null,
         '.',
+        ...(L ? [' ', h('span', 'Une fois le prêt choisi payé :'), ' ', h('b', { class: after >= 0 ? 'pos' : 'neg' }, money(after, true)), '.'] : []),
       ]),
+      marksLine(state, ship.port, dest, g),
       respectLine(company, ship.port, dest, { lost: e.lost }),
       partnerLine(state, company, dest),
       e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
@@ -1129,7 +1154,7 @@ async function buyDialog(app, ship, g, q, dests) {
       h('div.fin-options', opts),
       mode ? null : h('p.neg', 'Aucun paiement possible pour cette quantité : choisissez-en une plus petite.'),
       short ? h('p.neg', `⛽ ${short}.`) : left == null ? null : h('p.small', `Après l'achat, il vous reste ${money(left)}. Le voyage en prendra ${money(trip.total)} avant la vente.`),
-      h('p.small.muted', `Vos prêts sur cargaison en cours : ${money(exposure.used)}, pour un plafond de ${money(exposure.cap)} (la moitié de votre valeur nette).`),
+      h('p.small.muted', `Crédit utilisé : ${money(company.debt)} à la banque et ${money(loans)} sur des cargaisons, pour un plafond commun de ${money(creditLimit(state, company))}.`),
       h('p.hint', { title: `Un prêt sur cargaison doit être remboursé dans les ${FINANCE.dueDays} jours (par la vente) ; au-delà, il devient une dette bancaire, majorée de ${pct(FINANCE.lateFee * 100)}. Si la cargaison est perdue, le prêt reste dû (l'assurance rembourse sa part de la marchandise).` }, `Prêt à rembourser sous ${FINANCE.dueDays} jours, par la vente ; dû même si la cargaison est perdue.`),
     ].filter(Boolean));
     // Après un changement de tri, la destination choisie reste en vue ; sinon le défilement ne bouge pas.

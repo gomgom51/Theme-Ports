@@ -14,7 +14,7 @@ folded, and the accounts by month or by year (« Par mois », « Par année »: 
 `book(state, company, amount, category, ship?)` moves cash and records it in `month`, `total` and the
 ship's own book (`money` in `sim/format.js` only writes amounts, see [code-health](../code-health.md)). Categories: `fret, negoce, achats, carburant, equipage, exploitation (upkeep +
 insurance), siege (large-fleet costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
-(parcels, dark jobs, bribes), interets, impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
+(parcels, dark jobs, bribes), interets (bank interest, cargo loans' interest and fees), impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
 shippers' funds received, 0.053 and 0.054 only: the seas were removed in 0.055, the label stays for those saves' books),
 actionnaires (the shareholders' cut, a make-good), stock (unsold trade goods, below), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
@@ -43,7 +43,7 @@ netCash  = cash − debt − cargoLoans            (takeovers are paid from this
 ```
 
 Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
-and the rate in four tiles (`moneyTab` in `ui/panels.js`), so they
+and the rate in four tiles (`moneyTab` in `ui/panels.js`; cargo loans beside the bank debt when there are some), so they
 add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`).
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
@@ -52,7 +52,7 @@ most `IMAGE.cap` 50 % (1 honour +2 %, 2 +8 %, 3 +18 %, 4 +32 %, 5 or more +50 %)
 away. Shown on hover of the net worth in Office → Money and on each rival card.
 
 Net worth (assets + image) drives: takeovers (size rule and price, [14](14-rivalry-takeovers.md)), AI targeting, family-first biggest rival, the ranking and its
-history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the cargo-loan cap, the AI's
+history (`recordHistory`). Assets alone drive: office levels (sticky) and the music, the AI's
 largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 % of the target's assets).
 
 ## Bank
@@ -77,7 +77,12 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   in any gang city. Minus 2 points with the deed
   « Le Juste » (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Charged daily on debt. Before 2026-12-19 the
   shadow added the trust term and +15 points for the blacklist: Lucía, blacklisted with low trust, paid 27-35 %.
-- `borrow` up to the limit (rounded to 10 k); `repay` from cash.
+- **What is left to borrow** = credit limit − bank debt − cargo loans (`creditRoom`, one limit for both since 2026-12-24,
+  owner: « If your shareholders limit your financing, why are you still able to get credits to buy goods instead of the
+  rest? »). It answers for the bank (`borrow`, `buyingPower`, the draw of `checkBank`), for cargo loans (`financedShare`,
+  [06](06-trade-tenders-finance.md)) and for the computer players. Being *over* the limit (a claim, `overLimit`; an empty company,
+  `checkEmpty`) still reads the bank debt alone: goods on their way pay their own loan back.
+- `borrow` up to that room (rounded to 10 k); `repay` from cash.
 - **Overdraft**: negative cash costs `BANK.overdraft` (20 %) a year, daily. Your advisor says what to do the day the cash goes
   below zero ([15](15-victories-honours.md), `brokeLine`).
 - `checkBank` daily (knobs `BANK` in `sim/core.js`): limit = `seizureLimit` = `BANK.limit` (300 000) +
@@ -266,7 +271,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   (`pact.over / pact.days`), booked on the 1st under `actionnaires` (`BOOK_LABELS`, « Part des actionnaires »), left out
   of `company.perShip`. A flat 6 % per ship would have left the best profit about six ships over the limit; the rising
   cut puts it at one or two. Large-fleet costs past twelve ships (above) still apply on top.
-- **The bank ceiling is hard**: past it the bank stops lending (nothing is called in, nothing is seized).
+- **The bank ceiling is hard**: past it the bank stops lending (nothing is called in, nothing is seized). It counts cargo loans
+  too (« prêts sur cargaison compris » on the tab, a rule in the meeting's list).
 - **Shadow lender** (embargoed homes, [03](03-home-ports.md)): lends on the old rule, `BANK.lend` 60 % of fleet value +
   trust, whatever the pact (owner: "the shadow banker doesn't care about this change"); the ship limit still applies.
 - **Warnings** (rule 1). *The promise grid* (`optionsTable` / `promiseTile` in `ui/pact.js`, the meeting window and

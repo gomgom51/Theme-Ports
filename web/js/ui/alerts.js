@@ -7,7 +7,7 @@ import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
+import { shipsOf, creditLimit, cargoLoans, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
 import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn } from '../sim/pact.js';
@@ -203,13 +203,14 @@ export function computeAlerts(state, ctx, companyId) {
     add('urgent', '🏦', `Plus aucun navire, et votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : faillite le ${day}, sauf si vous achetez ou commandez un navire, ou remboursez jusqu'à la limite.`,
       { panel: 'office' }, [`Faillite le ${day}`, `dette ${money(company.debt)} · limite ${money(credit)}`]);
   }
-  if (company.debt > 0 && company.debt > credit * 0.85) {
-    add('watch', '💳', `Emprunts à ${pct((company.debt / Math.max(1, credit)) * 100)} de votre plafond de crédit : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((company.debt / Math.max(1, credit)) * 100)} du plafond utilisé`]);
+  const owed = company.debt + cargoLoans(state, companyId); // un seul plafond pour les deux (core.js creditRoom)
+  if (company.debt > 0 && owed > credit * 0.85) {
+    add('watch', '💳', `Emprunts à ${pct((owed / Math.max(1, credit)) * 100)} de votre plafond de crédit, prêts sur cargaison compris : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((owed / Math.max(1, credit)) * 100)} du plafond utilisé`]);
+  }
   // Prêteur de l'ombre : quota de colis avant l'échéance (règle n° 1).
   const L = company.lender;
   if (L && L.done < SHADOW_LENDER.quota && L.due - state.t < 45 * 24) {
     add(L.due - state.t < 15 * 24 ? 'urgent' : 'watch', '💀', `Prêteur de l'ombre : encore ${SHADOW_LENDER.quota - L.done} colis discret(s) à livrer avant le ${date(L.due, true)}, sinon votre taux remonte à celui de la banque (${Math.round(FLAGS[company.flag].rate * 100)} %).`, { panel: 'office' }, ['Prêteur de l\'ombre', `${SHADOW_LENDER.quota - L.done} colis avant le ${date(L.due, true)}`]);
-  }
   }
 
   for (const s of shipsOf(state, companyId)) {

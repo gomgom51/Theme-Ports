@@ -19,7 +19,7 @@ import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import {
-  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, interestRate, BOOK_LABELS, bookTotal, bookNow, cargoLoans,
+  shipsOf, portName, netWorth, assetWorth, imageValue, fleetValue, creditLimit, creditRoom, interestRate, BOOK_LABELS, bookTotal, bookNow, cargoLoans,
   standing, repLimit, trustCap, virtueCap, creditShare,
 } from '../sim/core.js';
 import { netCash } from '../sim/takeover.js';
@@ -468,7 +468,7 @@ function usedTab(app) {
   const alerted = (l) => company.brokerAlerts.some((a) => act.matchesAlert(a, l));
   const list = state.used.filter((l) => act.listingOpen(state, l, company.id))
     .sort((a, b) => (alerted(b) - alerted(a)) || ((b.port === company.homePort) - (a.port === company.homePort)) || a.price - b.price);
-  const room = Math.max(0, creditLimit(state, company) - company.debt);
+  const room = creditRoom(state, company);
   // Par défaut, seulement ce que la trésorerie et le crédit permettent (et les navires de vos alertes).
   const all = app.form.brokerAll, within = list.filter((l) => alerted(l) || purchase(app, l.price).ok);
   // Première partie : trois navires, celui que Petruța conseille en tête (assurable, remise en état comprise).
@@ -912,7 +912,7 @@ function repayPace(c) {
 function moneyTab(app) {
   const { state } = app;
   const c = app.company();
-  const limit = creditLimit(state, c), room = Math.max(0, limit - c.debt), rate = interestRate(c);
+  const limit = creditLimit(state, c), room = creditRoom(state, c), rate = interestRate(c);
   const loans = cargoLoans(state, c.id), net = netCash(state, c), n = honoursHeld(state, c);
   // La part de la flotte que prête la banque : celle du pacte des actionnaires, du prêteur de l'ombre ou de la banque de
   // l'ombre de la liste noire (sim/core.js creditShare).
@@ -924,8 +924,9 @@ function moneyTab(app) {
       tile('Trésorerie', h('span', { class: c.cash < 0 ? 'neg' : '' }, money(c.cash)), Math.abs(net - c.cash) >= 1 ? h('span', { class: net < 0 ? 'neg' : '' }, `nette : ${money(net)}`) : null,
         tips([`Trésorerie nette : ${money(net)}. Liquidités moins dette bancaire et prêts sur cargaison (${money(loans)}) : ce qui paie un rachat, comptant.`,
           `Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.`])),
-      tile('Dette bancaire', money(c.debt), `plafond ${money(limit)}`,
+      tile('Dette bancaire', money(c.debt), loans ? `+ ${money(loans)} sur cargaisons · plafond ${money(limit)}` : `plafond ${money(limit)}`,
         tips([`La banque prête jusqu'à ${share} de la valeur de votre flotte (${who}), plus une part selon votre confiance.`,
+          'Un seul plafond pour la banque et les prêts sur cargaison : ce que vous devez sur des marchandises ne s\'emprunte plus pour un navire, et l\'inverse.',
           creditBonus(c) ? `✨ Haut fait « Sans tache » : la banque vous prête ${pctOf(PERKS.credit)} de votre flotte en plus, compris dans ce crédit.` : null])),
       tile('Valeur nette', money(netWorth(state, c.id)), `flotte ${money(fleetValue(state, c.id))}`,
         tips([`Dont image : ${money(imageValue(state, c))}, pour ${n} distinction${n > 1 ? 's' : ''}.`,
@@ -942,7 +943,7 @@ function moneyTab(app) {
   box.append(room >= 10000 ? h('div.chips', [
     ...borrowAmounts.map((a) => h('button.btn.small', { title: `Emprunter ${money(a)}`, onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
     h('button.btn.small', { title: `Emprunter ${money(room)}, tout votre crédit libre`, onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum · ${money(room)}`),
-  ]) : h('p.muted', 'Plafond atteint.'));
+  ]) : h('p.muted', loans ? 'Plafond atteint, prêts sur cargaison compris.' : 'Plafond atteint.'));
   box.append(h('h3', 'Rembourser'));
   const repayable = Math.min(c.debt, Math.max(0, c.cash));
   box.append(repayable >= 10000 ? h('div.chips', [
@@ -1165,7 +1166,7 @@ function goodsTab(app) {
       h('td.muted', r.exp ? tonnes(r.stock) : '—'),
     ]))),
   ]));
-  box.append(h('p.hint', { title: 'On ne peut acheter que dans les ports exportateurs. Vendre en masse fait baisser le prix local, acheter beaucoup le fait monter : les marchés se reconstituent en quelques semaines.' }, 'Achat dans les ports exportateurs · les gros volumes font bouger les prix.'));
+  box.append(h('p.hint', { title: `On ne peut acheter que dans les ports exportateurs. Vendre en masse fait baisser le prix local, acheter beaucoup le fait monter : la trace s'efface peu à peu, la moitié en ${Math.round(eco.TRADE_MARK.days * Math.LN2)} jours environ.` }, 'Achat dans les ports exportateurs · les gros volumes font bouger les prix.'));
   search.apply(box);
   return box;
 }
@@ -1189,7 +1190,7 @@ export function helpPanel(app) {
       p('Première partie guidée : l\'écran s\'ouvre au fil du jeu, et Petruța explique chaque chose le jour où elle sert. Répondez « Oui » à « Est-ce votre première partie ? » sur l\'écran « Nouvelle partie » ; le menu ☰ permet de tout montrer, ou d\'y revenir, à tout moment.'),
       h('h3', 'Gagner de l\'argent'),
       p('Contrats : un chargeur vous paie pour transporter sa marchandise. Revenu garanti, à condition d\'arriver avant la date limite (3 % de pénalité par jour de retard).'),
-      p('Négoce : achetez une cargaison dans un port exportateur et revendez-la dans un port importateur. Les estimations donnent le cours attendu à l\'arrivée, mais il peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) achètent une quantité à prix fixe jusqu\'à une date, au premier arrivé : les navires concurrents en route s\'annoncent, avec leur date d\'arrivée. Pour remplir une cale, les négociants du port de chargement ou les acheteurs de la destination avancent une part de la cargaison (prudents dans les grandes places, généreux et chers dans les ports louches et sous embargo) : le prêt est remboursé à la vente, et chaque prêt remboursé améliore les conditions de ce port.'),
+      p('Négoce : achetez une cargaison dans un port exportateur et revendez-la dans un port importateur. Les estimations donnent le cours attendu à l\'arrivée, mais il peut encore bouger : c\'est le risque, et la chance, du négoce. Les appels d\'offres des villes (📣) achètent une quantité à prix fixe jusqu\'à une date, au premier arrivé : les navires concurrents en route s\'annoncent, avec leur date d\'arrivée. Pour remplir une cale, les négociants du port de chargement ou les acheteurs de la destination avancent une part de la cargaison (prudents dans les grandes places, généreux et chers dans les ports louches et sous embargo) : le prêt est remboursé à la vente, et chaque prêt remboursé améliore les conditions de ce port. Plus le prêt est court, plus ses frais sont lourds, et il compte dans le même plafond que la banque. Chaque achat, chaque vente laisse sa trace sur le prix du port pendant des semaines : variez les ports et les marchandises.'),
       p('Rien ne convient au port ? « Démarcher les chargeurs » (onglet Contrats) : vos commerciaux proposent le navire pendant un à deux jours. Les chances sont annoncées (taille du port, confiance, chargeurs fidèles, niveau du bureau, beaux parleurs à bord) ; en cas de succès, un contrat taillé pour ce navire, ou une piste dans un port proche, réservée le temps d\'y aller. Une fois par escale.'),
       h('h3', 'Commandes'),
       p('Carte : glisser pour se déplacer, pincer ou molette pour zoomer, toucher un navire ou un port pour l\'ouvrir. Clavier : Espace = pause, 1 à 3 = vitesse, Échap = fermer (rien d\'ouvert : le menu ☰), Retour arrière = panneau précédent, Tab = navire suivant qui attend vos ordres (sur la fiche d\'un navire : le navire suivant de la flotte, comme le bouton ❯ après son nom ; Maj+Tab ou ❮ avant le nom : le précédent), M = musique, A = cacher le jeu (la carte seule, sans le son) puis le retrouver tel quel.'),

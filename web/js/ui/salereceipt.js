@@ -67,7 +67,7 @@ export async function saleReceipt(app, ship, q, v) {
     h('div.pay-lines', lines.map(([label, amount, cls, tag], i) => h('div.pay-line', { class: cls, style: at(i) }, [h('span', tag ? [h('span', label), ' ', tag] : label), h('b', amount)]))),
     q.tender && !v.fixed ? h('p.small.muted', `📣 ${tonnes(q.tender.qty)} payées au prix promis de l'appel d'offres, le reste au cours.`) : null,
     c.damage > 0.005 ? h('p.small.muted', `${pct(c.damage * 100)} de la cargaison est perdue ou avariée : elle se vendra d'autant moins.`) : null,
-    q.loan ? h('p.small.muted', `Prêt de ${portName(q.loan.lender)} remboursé sur la vente : ${money(q.loan.interest + q.loan.fee)} d'intérêts et de frais.`) : null,
+    q.loan ? h('p.small.muted', `Prêt de ${portName(q.loan.lender)} remboursé sur la vente : ${money(q.loan.interest + q.loan.short + q.loan.fee)} d'intérêts et de frais.`) : null,
     q.cut ? respectLine(state.companies[ship.owner], c.boughtAt, here, { lost: q.lost, counted: false }) : null, // mauvaise réputation (sim/lowrespect.js)
     gangCutLine(state, ship, q), // la part du gang de la ville (sim/mafia.js PARTNER)
     h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length) } }, [h('span', 'Résultat'), h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true))]),

@@ -32,8 +32,8 @@ future goods still get a world price and port entries so cargo values work.
   noise 1.3 %/day, clamp `FREIGHT_MIN 0.6 … FREIGHT_MAX 2.6`.
 - `market.shipIndex`: follows `(avgFreight/normal)^0.9` (75 d), clamp 0.5–1.8 → used and new ship prices.
 - `market.fuelPremium` (0.8–1.4, 40 d), `market.repairLoad` (0.8–1.4, 60 d).
-- Per port and good: `ou` (transient local deviation, 20 d, ±0.3), `imp` (impact of recent trades,
-  decays ~12 d, clamp −0.5…0.9), `stock` (exporters: `+production` per day up to `stockCap = 40 days`).
+- Per port and good: `ou` (transient local deviation, 20 d, ±0.3), `imp` (mark of past trades,
+  `TRADE_MARK.days` 60 d time constant: half gone in 42 days, a third left after two months; clamp −0.5…0.9), `stock` (exporters: `+production` per day up to `stockCap = 40 days`).
 
 `production(p,g) = exp[g] × size/5 × depth/25` t/day.
 
@@ -49,11 +49,17 @@ depth(p,g)  = depth × (0.2 + 0.16 size) × roleFactor × (embargoed ? 0.15 : 1)
 quoteTrade: price moves by delta = ±qty × 0.1 / depth; average fill = base × (1 + imp + delta/2)
 quoteTradeAt(…, days): same but ou, imp and world deviation decayed for the trip length (used for honest
               arrival estimates by AI and the UI "best outlet")
-applyTrade: imp += delta; stock −= qty on buy
+applyTrade: imp += delta × TRADE_MARK.mark (2); stock −= qty on buy
 availableStock: exporters only, floor to 100 t
 HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, divers 12, conteneurs 10,
               chimique 4, gpl 3, gnl 2.5, vehicules 35, frigo 18, lourd 60
 ```
+
+**Prices remember** (`TRADE_MARK`, owner 2026-12-24: « prices should be influenced more by past trades, and longer »). A trade's
+own price is unchanged (`quoteTrade`); the mark it leaves for the next ones is twice its own move (`mark`) and fades over
+60 days instead of 12. Everyone's trades count, players and computers alike. The buy window says what past trades did to both
+prices from 1 % up (`marksLine` in `ui/panel-ship.js`, `tradeMark`), orange when it plays against you, green otherwise.
+Lots and tenders keep their fixed prices.
 
 ## Fuel and repairs
 
@@ -123,6 +129,6 @@ Used by contract pricing (reference ship, 8 years old), AI trip costs, aid contr
 
 `BALLAST`, `BALLAST_HOLD`, `FREIGHT_NORMAL/MIN/MAX`, `SPREAD`, `CYCLE`, `AGING`, `AI_FLEET`, `GIANT` (giant cargo pool and
 prime de grand volume, doc [05](05-contracts-clients-payments.md)),
-`BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GEAR_SIZE`, `EMBARGO_PREMIUM`, `GOLDEN_CHANCE`,
+`TRADE_MARK` (mark of past trades: size, days), `BID_ASK`, `FUEL_BASE`, `CANAL_FEE`, `HANDLING`, `HANDLING_COST`, `GEAR_SIZE`, `EMBARGO_PREMIUM`, `GOLDEN_CHANCE`,
 `GOLDEN_EXPRESS`, `GOLDEN_LEAD` (how far a golden deal stays ahead, doc [05](05-contracts-clients-payments.md)). `BALLAST`, `SPREAD`, `AI_FLEET`, `CYCLE` and `AGING` are mirrored in `TUNING` (tests mutate `TUNING`,
 so code reads `TUNING.spread`, `TUNING.ballast`, `TUNING.cycleSd`, `TUNING.dep`, etc.).

@@ -23,10 +23,15 @@ results themselves go in [history.md](history.md).
   included), and a ship commits as soon as its departure is planned, or several ships chase the same lot.
   A tender premium must follow each good's natural spread (`GOODS.spread`): a flat 10–26 % made dear goods
   (machines, manufactured goods) a fortune for small general cargo ships, which then won 8 of 16 strategy markets
-  while bulk won none. Leverage needs a cap (total cargo loans ≤ half the net worth) and the AI must charge itself the opportunity cost of
+  while bulk won none. Leverage needs a cap (cargo loans ≤ half the net worth then, within the credit limit since 2026-12-24) and the AI must charge itself the opportunity cost of
   cash locked in cargo (`AI_CAPITAL_COST`), or it trades instead of buying ships: fleets stall, a few AIs
   become near-zero zombies and the richest snowball. Compare variants on the same seeds: any change to the
   random stream reshuffles single-seed results.
+- Lesson (trade on credit, 2026-12-24): a second purse beside the one the shareholders watch is where the money goes. Cargo
+  loans had their own cap, paid interest by the day (1.2 M$ of interest on loans that made 51 M$ for a playtester), and a
+  trade's mark on a price was gone in weeks. Three brakes were measured one by one and together (`history.md`); none is
+  enough alone. A rule that bites on a trade's length must be read against real trip lengths (testers: 25 days at most, half of them
+  5 or less) before its number is set. Four games cannot rank two rules; pool the rule sets that share a rule.
 - Lessons (AI, balance pass after tenders and financing): every AI decision that can touch an embargoed port must
   check `avoidsEmbargo` and price `embargoCost`, including "sell here or carry the goods elsewhere" for cargo already
   on board. That branch once ignored it, and enforcing-flag AIs (US, NL, GR) detoured to Iran and Russia for a better

@@ -73,7 +73,7 @@ Key cross-links (each is explained in the target file):
 | **Trust** (`confidence`) | contract `minRep`, shipper `clientRep`, payment dispute odds, arbitration, credit limit, interest rate (not the shadow's), cargo-loan LTV and access, prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue) the buyout odds against you |
 | **Virtue** (`virtue`) | reputation victory, image shippers' pay (`imageFactor`), inspection odds in image ports (`inspectVirtueK`) |
 | **Infamy** (`company.infamy`, hidden part `secretInfamy` until found out) | caps both scores (`trustCap`/`virtueCap`, public part), blacklist at 80 (public + secret), "Le Juste" deed impossible, takeover inheritance (public part), buyout odds (public part: the target's −1 point each, the buyer's −0.5) |
-| **Net worth** (`netWorth`) | war room defence price (1 % of yours, `defencePrice`; the money price of a move reads the target's assets, `warPrice`); office level → takeover eligibility, reputation victory level, prospecting; cargo-loan cap; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
+| **Net worth** (`netWorth`) | war room defence price (1 % of yours, `defencePrice`; the money price of a move reads the target's assets, `warPrice`); office level → takeover eligibility, reputation victory level, prospecting; AI embargo-fine ceiling; takeover size test and price; family-first "biggest rival" |
 | **Ship condition** (100 − the defects logbook, [07](07-ships-crew-equipment.md)) | sinking, inspection (threshold), insurance validity (`SEAWORTHY` 40), ship value, AI repair decisions; each defect: its incident's odds, fuel, knots, handling, detention (🏛) |
 | **Embargo taint** (`ship.taint`) | sanctions fine on arrival in an enforcing port; feeds "Briseur d'embargo" misdeed |
 | **Mafia stars** (`company.mafia[port]`, ✮1–✮4, `sim/mafia.js`) | contacts and favours from ✮2, that gang's board of dark jobs from ✮3 (only jobs at or below your star), perks (cheaper papers everywhere from ✮2 through the Mafia's friendship, then in that city a late job forgiven, no customs search); a shadow home starts at ✮2 |
@@ -99,6 +99,8 @@ Key cross-links (each is explained in the target file):
 | Giant ships' cargo and pay (pool of giant-size cargo in the world, prime de grand volume) and the car carrier's side cargo | `GIANT` in `sim/economy.js`; `ROLL_ON_GOODS` in `data/goods.js` |
 | Grands travaux (ports that grow: projects per game, notice, list) | `WORKS`, `PROJECTS` in `data/works.js` |
 | Trade margins | `SPREAD`, `goodSpread`, `GOODS[].spread` |
+| How much and how long past trades weigh on a port's price | `TRADE_MARK` in `sim/economy.js` |
+| Cargo loans: share lent, rates, term, fees; the short-loan fee; the limit shared with the bank | `FINANCE` in `sim/trade.js`; `LOAN_FEE`, `creditRoom` in `sim/core.js` |
 | Home-port warehouse (build price, size, monthly costs, risks, insurance) | `DEPOT` in `data/depot.js`, rules in `sim/depot.js` |
 | Bank: credit limit, overdraft interest (`BANK.overdraft`), seizure notice, low-cash pause, days before an empty company over its limit goes bankrupt (`BANK.emptyDays`); the shadow rate (shadow lender and blacklist: 10 % at ✮1, one point less per star) | `creditLimit`/`interestRate`/`BANK`/`SHADOW_LENDER` in `sim/core.js`, `checkBank` / `checkEmpty` in `sim/game.js`, `LOSS_KINDS` in `main.js` |
 | Reputation sources | `VIRTUE_SOURCES`, `STANDING`, `TRUST` (trust vs rivals), starting trust `START_TRUST` (50 for every company), caps in `sim/core.js`; per-event deltas at the call sites listed in [13](13-reputation.md) |
@@ -188,7 +190,7 @@ The full list of balance knobs and where each lives (the table « Where do I cha
 A new knob gets its line here in the PR that adds it.
 
 - Tuning knobs: `BALLAST` / `BALLAST_HOLD` / `FREIGHT_*`, `SPREAD` (trade
-  margins), `CYCLE` (freight cycle amplitude), `AGING` (used-ship depreciation,
+  margins), `TRADE_MARK` (mark past trades leave on a port's price: size, days), `CYCLE` (freight cycle amplitude), `AGING` (used-ship depreciation,
   ageing costs), `AI_FLEET` (AI fleet cap) in `web/js/sim/economy.js` (all
   mirrored in `TUNING` for test sweeps); `RISK` and rates in
   `web/js/sim/incidents.js` (with `DETENTION`: a detention's yard surcharge, hours, flown-in team time); the defects
@@ -235,7 +237,7 @@ A new knob gets its line here in the PR that adds it.
   gang lots in shady ports, rewritten-papers surcharge, customs odds and penalty), the cap on open opportunities
   (`OPPS`, world news: tenders, lots, dubious lots, auction, aid), what follows an opportunity (`SEQUEL` in `web/js/data/sequels.js`, owner's pick 2026-12-22:
   `wait`, `give`, `share`, `first`, `grow`, `close`, `pirates`; the circle around an unaided port `PORT_PIRATES` in `web/js/sim/piracy.js`: `radius`, `odds`, `knots`, `strength`) and cargo financing (`FINANCE`: share lent and rate per port profile, destination bonus, track record,
-  60-day term, late and early-repayment fees, exposure cap = half the net worth) in `web/js/sim/trade.js`; ship auctions (`AUCTION`: frequency, starting
+  60-day term, late and early-repayment fees) in `web/js/sim/trade.js`, its short-loan fee (`LOAN_FEE`: share, days) and the limit shared with the bank (`creditRoom`) in `web/js/sim/core.js`; ship auctions (`AUCTION`: frequency, starting
   price, step, bidders' ceilings) in `web/js/sim/auction.js`; yard specialties (`YARDS`: `free` option, Busan `sooner` / `soonerTypes`,
   Singapour `fullTank`, Rotterdam `wear`, owner's picks 2026-12-12) in `web/js/sim/actions.js` and cancelled yard orders (`YARD_DEAL`:
   frequency, days on sale, build days, cut, half built, extra option, rival odds; `AI_YARD_DEAL` cash in `ai.js`) in `web/js/sim/yarddeal.js`; event asks (`asks` on `EVENTS`: tenders or lots a shortage or

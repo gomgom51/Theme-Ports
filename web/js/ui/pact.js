@@ -57,7 +57,8 @@ export function pactTab(app) {
   box.append(h('div.ship-stats', [
     stat('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`)),
     // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) : dite à côté, le plafond reste celui du pacte.
-    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`),
+    // Banque et prêts sur cargaison ensemble (core.js creditRoom).
+    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`, 'prêts sur cargaison compris'),
     stat('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
     stat('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
     stat('Prochaine réunion', `fin juin ${y}`),
@@ -95,7 +96,7 @@ export function pactTab(app) {
   box.append(fold('pact-rules', 'Les règles du conseil', rulesList()));
   return box;
 }
-function stat(label, value) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value)]); }
+function stat(label, value, sub = null) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]); }
 const cutRule = () => `Chaque navire au-delà de la limite prend ${pctOf(PACT.cut)} de plus que le précédent, sur le bénéfice du mois avant impôt : ${pctOf(cutShare(1))}, ${pctOf(cutShare(2))}, ${pctOf(cutShare(3))}, ${pctOf(cutShare(4))}… Les navires en trop sont comptés en moyenne sur le mois.`;
 // Ce qu'il faudra payer à la réunion de fin juin (sim/pact.js provision) : le dividende, ou le dédommagement d'un
 // bénéfice qui finirait rompu ; aussi dans les notifications importantes, de mars à la réunion (ui/alerts.js).
@@ -298,7 +299,7 @@ function rulesList() {
     h('li', `Dès ${PACT.holdFrom} de réputation, une promesse de respect est un niveau à atteindre et à tenir fin juin (${PACT.hold.join(', ')} selon le palier), au lieu de points à gagner.`),
     h('li', `Bénéfice ou dividende manqué : à la réunion, vous pouvez dédommager le conseil, ce qui manque fois ${numMax1(PACT.makeGood)}, et le verdict devient « à la limite ». Le respect et les honneurs ne s'achètent pas.`),
     h('li', 'Rompue avec plus de navires que la limite où elle retombe, comptés le jour de la réunion : le conseil vend un de vos navires, celui que vous désignez (sans réponse, le dernier acheté), et garde le prix. Rien n\'est rendu plus tard. Pour l\'éviter : tenir la promesse, dédommager le conseil, ou revenir à cette limite avant la réunion en vendant vous-même, et le prix est pour vous.'),
-    h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
+    h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}, et compte la dette bancaire et les prêts sur cargaison ensemble.`),
     h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et gardées tant qu'elles ne servent pas. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
     h('li', 'Lettres du conseil à six et à trois mois de la réunion, si la promesse prend du retard.'),
   ]);

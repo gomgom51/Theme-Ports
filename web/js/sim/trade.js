@@ -18,7 +18,7 @@ import { traderNameFor } from '../data/names.js';
 import { sequelWarn } from '../data/sequels.js';
 import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import * as eco from './economy.js';
-import { news, portName, companyOf, shipLog, book, loanOwedAt, cargoLoans, assetWorth, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
+import { news, portName, companyOf, shipLog, book, loanOwedAt, loanFeeAt, loanInterestAt, LOAN_FEE, creditRoom, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
 import { isSeasonal } from './ice.js';
 import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
@@ -580,21 +580,10 @@ export const FINANCE = {
   destLtv: 0.15,    // les acheteurs à destination prêtent davantage…
   destRate: -0.03,  // … et moins cher, contre la promesse d'y vendre
   trackLtv: 0.03, trackRate: 0.005, trackMax: 5, // par prêt remboursé à ce port (au plus 5)
-  // Encours total des prêts sur cargaison d'une compagnie : au plus la moitié de sa valeur nette (et au moins
-  // 3 M$ pour une petite compagnie). Sinon l'effet de levier fait des fortunes… ou des faillites.
-  exposure: 0.5, exposureMin: 3e6,
 };
-// Plafond d'encours et ce qu'il reste à emprunter sur des cargaisons.
-export function loanRoom(state, company) {
-  const cap = Math.max(FINANCE.exposureMin, FINANCE.exposure * assetWorth(state, company.id)); // les prêteurs ne prêtent pas sur l'image
-  const used = cargoLoans(state, company.id);
-  return { cap, used, room: Math.max(0, cap - used) };
-}
-// Part réellement financée d'un achat, compte tenu du plafond d'encours.
-export function financedShare(state, company, terms, cost) {
-  const { room } = loanRoom(state, company);
-  return Math.max(0, Math.min(terms.ltv, room / Math.max(1, cost)));
-}
+// Part réellement financée d'un achat : ce qu'offre le prêteur, dans la limite du crédit qui reste (core.js creditRoom, commun
+// à la banque et aux prêts sur cargaison).
+export const financedShare = (state, company, terms, cost) => Math.max(0, Math.min(terms.ltv, creditRoom(state, company) / Math.max(1, cost)));
 export function financeProfile(port) {
   const P = PORTS[port];
   if (embargoOn(P.flag)) return 'embargo';
@@ -611,25 +600,35 @@ export function lenderTerms(company, port, dest = false) {
   const why = company.confidence < F.minRep ? `confiance ${F.minRep} exigée` : null;
   return { port, profile: key, label: F.label, ltv, rate, track, why, dest };
 }
-const loanInterest = (loan, t) => loanOwedAt(loan, t) - loan.amount;
 // Crée le prêt au moment de l'achat (appelé par buyCargo, qui a déjà vérifié la trésorerie).
 export function openLoan(state, company, ship, terms, cost) {
   const amount = Math.round((cost * (terms.share ?? terms.ltv)) / 1000) * 1000;
   company.cash += amount;
-  return { lender: terms.port, profile: terms.profile, amount, rate: terms.rate, t0: state.t, due: state.t + FINANCE.dueDays * D, dest: terms.dest ? terms.destPort : null };
+  return { lender: terms.port, profile: terms.profile, amount, rate: terms.rate, fee: LOAN_FEE.share, t0: state.t, due: state.t + FINANCE.dueDays * D, dest: terms.dest ? terms.destPort : null };
 }
+// Ce que coûterait un prêt pris aujourd'hui et remboursé dans `days` jours (fenêtre d'achat, choix de l'ordinateur).
+export function loanQuote(amount, rate, days) {
+  const loan = { amount, rate, fee: LOAN_FEE.share, t0: 0 };
+  return { interest: loanInterestAt(loan, days * D), short: loanFeeAt(loan, days * D) };
+}
+// Ce que coûte un prêt remboursé maintenant à ce port : intérêts, frais de prêt court (pas pour une reprise au port de
+// chargement), frais de vente ailleurs que promis.
+export const loanCost = (state, loan, port, back = false) => ({
+  interest: loanInterestAt(loan, state.t), short: back ? 0 : loanFeeAt(loan, state.t),
+  fee: loan.dest && loan.dest !== port ? loan.amount * FINANCE.destFee : 0,
+});
 // Remboursement à la vente, sur le produit de la vente. Renvoie le détail pour l'affichage.
-// credit : un remboursement après une vraie vente compte au dossier du prêteur (pas une reprise au port de chargement).
+// credit : un remboursement après une vraie vente compte au dossier du prêteur, et paie ses frais de prêt court ; pas une
+// reprise au port de chargement (un achat qu'on annule).
 export function settleLoan(state, company, ship, port, credit = true) {
   const loan = ship.cargo?.loan;
   if (!loan) return null;
-  const interest = loanInterest(loan, state.t);
-  const fee = loan.dest && loan.dest !== port ? loan.amount * FINANCE.destFee : 0;
+  const cost = loanCost(state, loan, port, !credit), { fee } = cost;
   company.cash -= loan.amount;
-  book(state, company, -(interest + fee), 'interets', ship);
+  book(state, company, -(cost.interest + cost.short + fee), 'interets', ship);
   if (!fee && credit) (company.lenders ??= {})[loan.lender] = Math.min(FINANCE.trackMax, (company.lenders[loan.lender] || 0) + 1); // bon payeur
   ship.cargo.loan = null;
-  return { amount: loan.amount, interest, fee };
+  return { amount: loan.amount, ...cost };
 }
 // Cargaison perdue (naufrage…) ou délai dépassé : le prêt devient une dette bancaire ordinaire.
 export function loanToDebt(state, company, ship, late = false) {

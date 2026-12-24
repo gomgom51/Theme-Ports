@@ -24,7 +24,7 @@ export const BOOK_LABELS = {
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
   discret: 'Affaires discrètes',
-  interets: 'Intérêts bancaires',
+  interets: 'Intérêts et frais de prêt',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
   mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
@@ -194,8 +194,15 @@ export function netWorth(state, companyId) {
   const a = assetWorth(state, companyId);
   return a + imageValue(state, state.companies[companyId], a);
 }
-// Prêt sur cargaison : ce qui est dû à l'instant t (intérêts simples, au jour, un jour au moins).
-export const loanOwedAt = (loan, t) => loan.amount * (1 + (loan.rate * Math.max(1, (t - loan.t0) / HOURS_PER_DAY)) / 365);
+// Frais de prêt court d'un prêt sur cargaison (choix du propriétaire 2026-12-24 : « what if the loan companies had a % fee for
+// each loan bigger for shorter loans? ») : `share` du prêt, de moins en moins chaque jour, plus rien au bout de `days` jours
+// (4 %, un point de moins tous les 5 jours). loan.fee : la part prévue à la signature ; un prêt d'avant la règle n'en a pas.
+export const LOAN_FEE = { share: 0.04, days: 20 };
+const loanDays = (loan, t) => Math.max(1, (t - loan.t0) / HOURS_PER_DAY); // un jour au moins
+export const loanFeeAt = (loan, t) => loan.amount * (loan.fee || 0) * Math.max(0, 1 - loanDays(loan, t) / LOAN_FEE.days);
+export const loanInterestAt = (loan, t) => (loan.amount * loan.rate * loanDays(loan, t)) / 365; // intérêts simples, au jour
+// Ce qui est dû à l'instant t : le prêt, ses intérêts et ses frais de prêt court.
+export const loanOwedAt = (loan, t) => loan.amount + loanInterestAt(loan, t) + loanFeeAt(loan, t);
 // Ce que la compagnie doit sur ses cargaisons.
 export function cargoLoans(state, companyId) {
   let v = 0;
@@ -217,6 +224,10 @@ export const creditShare = (state, company) => lenderShare(state, company) + cre
 export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
   return Math.max(0, creditShare(state, company) * fleet + standing(company).confidence * 25000); // les banques regardent la confiance
 }
+// Ce qu'une compagnie peut encore emprunter, à la banque comme aux prêteurs de cargaisons : un seul plafond pour les deux
+// (choix du propriétaire 2026-12-24 : « If your shareholders limit your financing, why are you still able to get credits to
+// buy goods instead of the rest? »). Avant, les prêts sur cargaison avaient le leur (la moitié des actifs), en plus.
+export const creditRoom = (state, company) => Math.max(0, creditLimit(state, company) - (company.debt || 0) - cargoLoans(state, company.id));
 // Sans navire ni navire commandé au chantier (game.checkEmpty) : sa dette au-delà de sa limite de crédit, une compagnie
 // a BANK.emptyDays jours pour s'en sortir, sinon c'est la faillite (choix du propriétaire, 2026-12-20).
 export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === company.id) && !state.orders.some((o) => o.owner === company.id);

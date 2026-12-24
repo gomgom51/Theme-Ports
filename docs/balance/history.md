@@ -295,3 +295,13 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   middle case, against a ship worth 5 to 9); pirate attacks up from 2.6 to 3.9 a year per company; the boldest profit
   promise (75 %) out of reach after about ten years; gas and chemical ships last in 12 of 16 single-family games. Not
   measured: the gang partnership (never happened), paying to replant a reef, the first hour, the four ice-bound home ports.
+- **Trade on credit, three brakes** (2026-12-24, throwaway copies of v0.104 and PR 398, before the rules were written in the game; a
+  computer trader borrowing like the playtesters; records in `/mnt/project-files/balance/trade-nerf-2026-12-24/`). After 18 months
+  the big trader on loans is worth 110 M$ (the two playtesters: 113 and 142), without loans 27, a contract player 18. Effect of each
+  rule on that trader, 64 games of 16 rule sets pooled, give or take 13 points: one limit for bank and cargo loans −34 %, price memory
+  (mark × 2, 60 days) −37 %, lenders' fee (then a 60-day minimum) −24 %. Contract and cash traders: no clear change.
+  All three with the low-reputation cut of PR 398, 20 worlds, worth after two years: big trader on loans 189 → 47 M$, trading shadow
+  player 105 → 49, contracts 24 → 26. Weak spot: the shadow player's first years (4 of 20 under 10 M$ after two years against 1; 3 of 8
+  bankrupt within five years against 0; too few games to be sure). A shadow player living off gang jobs is not hurt. Bulk carriers and
+  tankers were not looked at. The rules as written in the game play these games to the same dollar as the copies measured (two worlds,
+  one year each).

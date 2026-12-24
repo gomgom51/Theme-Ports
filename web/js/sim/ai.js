@@ -9,7 +9,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
+import { shipsOf, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
 import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
@@ -21,7 +21,7 @@ import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, carg
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
-import { lenderTerms, quoteSellAt, loanRoom, buyableStock, lotRoom, lotSeen, buysHere } from './trade.js';
+import { lenderTerms, loanQuote, quoteSellAt, buyableStock, lotRoom, lotSeen, buysHere } from './trade.js';
 import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
@@ -408,8 +408,8 @@ export function jobOptions(state, ctx, ship, o) {
       const terms = lenderTerms(company, here);
       const plans = [[tradeBudget, null]];
       if (o.finance && !terms.why) {
-        // Dans la limite de l'encours autorisé : apport + ce qu'il reste à emprunter.
-        const room = loanRoom(state, company).room;
+        // Dans la limite du crédit : apport + ce qu'il reste à emprunter.
+        const room = creditRoom(state, company);
         const cap = Math.min(tradeBudget / (1 - terms.ltv), tradeBudget + room);
         if (cap > tradeBudget * 1.2) plans.push([cap, { ...terms, ltv: Math.min(terms.ltv, room / cap) }]);
       }
@@ -429,7 +429,7 @@ export function jobOptions(state, ctx, ship, o) {
           // Cours attendu à l'arrivée (les prix momentanément hauts retombent pendant le voyage),
           // appel d'offres compris (sa part encore libre, si l'on arrive avant la date limite).
           const sell = quoteSellAt(state, p, g, qty, trip.days, ship.id).total - qty * eco.HANDLING_COST[hold];
-          const interest = fin ? (loan * fin.rate * Math.max(1, trip.days)) / 365 : 0;
+          const L = fin ? loanQuote(loan, fin.rate, trip.days) : null, interest = L ? L.interest + L.short : 0; // frais de prêt court compris
           // Coût d'opportunité de l'argent immobilisé dans la cargaison (il aurait pu acheter des
           // navires) : sans lui, l'IA négocie trop, sa flotte grandit moins et elle devient fragile.
           const locked = ((buy.total - loan) * AI_CAPITAL_COST * Math.max(1, trip.days)) / 365;
@@ -582,7 +582,7 @@ export function aiDaily(state, ctx, rng, company) {
   // Navires neufs : remplacer le plus vieux une fois la flotte au plafond, ou grandir avec du neuf.
   if (aiNewBuild(state, rng, company, ships, { atCap: points >= cap || full, avgFreight, prudent, value, S })) return;
   if (points >= cap) return;
-  const credit = S.borrow || ships.length < AI_RENEW.starter ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, company.cash * 0.6)) : 0;
+  const credit = S.borrow || ships.length < AI_RENEW.starter ? Math.min(creditRoom(state, company), Math.max(0, company.cash * 0.6)) : 0;
   const budget = prudent ? company.cash - monthlyFixed * 3 : company.cash * 0.85 + credit;
   if (full) {
     // Monter en gamme : un navire nettement plus gros que le plus petit de la flotte, qui est vendu dès qu'il est libre.
@@ -673,7 +673,7 @@ function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, va
   } else if (ships.length < R.starter || prudent || avgFreight < 0.95 || company.cash < (virtuous ? Math.min(S.newCash, R.virtuousCash) : S.newCash)) return false;
   // Renouveler (ou grandir à crédit, pour un style qui veut du neuf d'abord) : trésorerie et prêt du chantier. Grandir
   // sinon : un navire d'au plus 60 % de la trésorerie, sans emprunt (le neuf rapporte moins par dollar que l'occasion).
-  const room = S.borrow && !prudent ? Math.max(0, Math.min(creditLimit(state, company) - company.debt, value * S.debt - company.debt)) : 0;
+  const room = S.borrow && !prudent ? Math.max(0, Math.min(creditRoom(state, company), value * S.debt - company.debt)) : 0;
   const budget = atCap || S.newFirst ? company.cash * 0.85 + room : company.cash * 0.6;
   const gen = genNow(state), lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
   const electric = (S.electric != null && electricRange(gen + lead) >= S.electric) || (virtuous && electricRange(gen + lead) >= R.virtuousElectric);
