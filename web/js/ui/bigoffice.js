@@ -111,7 +111,8 @@ function cup(g, x, y, c, shadow) { // sa tasse, aux couleurs de la compagnie ; s
   const P = at(g, x, y, 1.1); if (shadow) { P(-9, -19, 18, 20, INK); P(-8, -18, 16, 18, '#a8bcc8'); P(-8, -10, 16, 8, '#c8762a'); P(-8, -10, 16, 2, '#f0b050'); P(-7, -18, 3, 17, '#eaf4f8'); P(5, -18, 2, 17, '#7a8e9a'); P(-3, -13, 6, 6, '#e8f0f4'); return; }
   P(6, -16, 9, 13, INK); P(7, -14, 6, 9, c); P(7, -12, 3, 5, INK); P(-10, -20, 18, 21, INK); P(-9, -19, 16, 19, c); P(-9, -19, 4, 19, lite(c, 0.35)); P(4, -19, 3, 19, dark(c, 0.7)); P(-9, -19, 16, 3, '#f4f0e4');
 }
-const old = (g, x, y, look, { step = 0, sing = 0, shut = false, smile = false } = {}) => { captain(g, x, y, S, { arms: [null, null], step, sing }); if (smile) { R(g, x - 7, y - 109, 4, 3, '#6a3a30'); R(g, x - 4, y - 107, 13, 3, '#6a3a30'); R(g, x + 8, y - 109, 4, 3, '#6a3a30'); } if (shut) shutEyes(g, x, y, S, SKIN); else eyes(g, x, y, S, look[0], look[1]); };
+const SHADY = ['#7a4cc0', '#2a1746', '#e8ecf4']; // sa casquette sur la liste noire : le violet et l'argent de la flotte fantôme (demande du propriétaire, 2026-12-24)
+const old = (g, x, y, look, { step = 0, sing = 0, shut = false, smile = false, shadow = false } = {}) => { captain(g, x, y, S, { arms: [null, null], step, sing, ...(shadow ? { crown: SHADY } : {}) }); if (smile) { R(g, x - 7, y - 109, 4, 3, '#6a3a30'); R(g, x - 4, y - 107, 13, 3, '#6a3a30'); R(g, x + 8, y - 109, 4, 3, '#6a3a30'); } if (shut) shutEyes(g, x, y, S, SKIN); else eyes(g, x, y, S, look[0], look[1]); };
 const sleeve = (g, d, x0, y0, x1, y1, x2, y2) => { const c = d > 0 ? lite(COAT, 0.12) : dark(COAT, 0.82); beam(g, x0, y0, x1, y1, 17, c); beam(g, x1, y1, x2, y2, 14, COAT); R(g, x2 - 7, y2 - 7, 14, 13, SKIN); };
 // Lui et ce qu'il porte, peints à part : cernés d'encre comme les meubles, assombris par la pièce éteinte (dim), puis posés.
 let layer = null, shape = null;
@@ -155,7 +156,7 @@ export const paintBigOffice = bigFilm((g, t, o) => {
   const bx = Math.round(mix(x + 1, boxTo[0], put)), by = Math.round(mix(feet - 28 - (walking ? Math.abs(Math.sin(T * 11)) * 2 : 0), boxTo[1], put) - Math.sin(put * Math.PI) * 46), holding = T < ON.sit;
   const look = T < 0 ? (p > 0 ? [0, -1] : [-1, 0]) : wow ? [T < 2.9 ? -1 : Math.sin(T * 5), -0.6] : holding ? [T > ON.box ? 1 : -1, 0] : cheer > 0.4 ? [0, 0] : sip > 0.4 ? [0, -0.4] : [Math.sin(T * 0.7) > 0.5 ? -1 : Math.sin(T * 0.7) < -0.75 ? 1 : 0, 0];
   if (inside || set) inked(g, dim, (a) => { // sans la découpe du bureau (image absente), il ne sort pas de la cage
-    old(a, x, feet, look, { step: stride, sing: wow && T > ON.lamps[1] ? 0.8 : 0, smile: resting && sip < 0.3, shut: blink || sip > 0.85 || (T > ON.sit + 0.1 && T < ON.sit + 0.5) });
+    old(a, x, feet, look, { shadow: home.shadow, step: stride, sing: wow && T > ON.lamps[1] ? 0.8 : 0, smile: resting && sip < 0.3, shut: blink || sip > 0.85 || (T > ON.sit + 0.1 && T < ON.sit + 0.5) });
     if (holding) { if (put < 0.3) carton(a, bx, by, C, home.logo, T > 0 && T < 0.7 ? T / 0.7 : p > 0 && t < LIFT.start + 0.5 ? (t - LIFT.start) / 0.5 : 0); for (const d of [-1, 1]) sleeve(a, d, x + (d > 0 ? 25 : -19), sh + 3, mix(x + (d > 0 ? 39 : -33), (x + bx) / 2 + d * 20, put), Math.min(by - 22, sh + 48), bx + (d > 0 ? 33 : -33), by - 17); }
     else if (home.model && to > 1) sleeve(a, -1, x - 19, sh + 3, x - 34, sh + 40, x - 20, sh + 66); // sa main gauche, derrière la maquette
   });

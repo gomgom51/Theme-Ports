@@ -25,7 +25,7 @@ maybe less red »): level 2 in bottle green (blinds, billiard lamp, swordfish, b
 ebony (velvet curtains, black panther, the hat man's portrait between two sconces); the desk and the honours stay in the same place.
 A new level plays the elevator film (`office`, `ui/bigoffice.js`, owner's pick 2026-11-30, redone 2026-12-24): the old
 captain rides up with his box, one floor slab per level gained (and the rooms in between), a brass floor dial lights the new
-level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
+level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. On the blacklist he wears a purple cap with a silver badge (owner's ask 2026-12-24) and raises a glass. The office turning ostentatious on the blacklist plays the departure-board scene
 (`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own
