@@ -1142,7 +1142,7 @@ async function buyDialog(app, ship, g, q, dests) {
         h('b', { class: e.d.net >= 0 ? 'pos' : 'neg' }, money(e.sell - quote.total - e.d.est.cost - e.gang, true)),
         e.gang ? ` (${money(e.gang)} pour ${gangName(dest)})` : null,
         '.',
-        ...(L ? [' ', h('span', 'Une fois le prêt choisi payé :'), ' ', h('b', { class: after >= 0 ? 'pos' : 'neg' }, money(after, true)), '.'] : []),
+        ...(L ? [' ', h('span', 'Une fois le prêt choisi payé :'), ' ', h('b', { class: after >= 0 ? 'pos' : 'neg', style: 'white-space: nowrap' }, money(after, true)), '.'] : []),
       ]),
       marksLine(state, ship.port, dest, g),
       respectLine(company, ship.port, dest, { lost: e.lost }),
