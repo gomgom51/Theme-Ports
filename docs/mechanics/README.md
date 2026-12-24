@@ -88,6 +88,7 @@ Key cross-links (each is explained in the target file):
 | A flag's tax / wages / loan rate / rating | `FLAGS` in `web/js/data/ports.js` |
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
+| How often the dark jobs' song may play again with the same gang | `SONG_EVERY` in `web/js/ui/dark.js` |
 | How many profitable sales a gang city lets pass before its partnership, the loads, the cut kept, the star cap | `PARTNER` in `web/js/sim/mafia.js` |
 | Ship names by language, AI company names, trading houses of bargain lots | `web/js/data/names.js` |
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `YARD_DEAL` in `sim/yarddeal.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS`, `GOLDEN_LEAD` (golden deals' lead over the port's other contracts) in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |

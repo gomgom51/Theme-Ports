@@ -701,6 +701,9 @@ se règle, et les indications entre crochets sont mieux suivies. Case Instrument
 lyrics, spoken word, rap, female lead vocals, children choir, bells, church organ, christmas, gospel, EDM, trap beat, electric guitar, brass fanfare
 ```
 
+Méthode du propriétaire (2026-12-23) : donner à Suno le film muet (mode Simple, un texte court avec les secondes), puis recouper le
+film pour qu'il suive la musique à 100 %.
+
 Quand une prise arrive : la mesurer (temps, entrées, dernier coup), couper le film dessus plutôt que l'inverse, l'ajouter à
 `TRACKS` et `SCENE_SONGS` (« gangLevel:<pays>-4 ») dans `ui/audio.js`, au juke-box, à `en.js` et à `LISEZMOI.txt`.
 
@@ -715,7 +718,12 @@ Prompt proposé :
 short film score cue, dark ceremonial march, 84 bpm, minor key, solo accordion over a cold low drone, slow military snare, deep male choir humming, then strong unison wordless singing with full strings and heavy drums, threatening, then grand and proud, large hall
 ```
 
-### Russie, l'anneau au loup (à faire, 19 s)
+### `etoile-russe.mp3` — Russie, l'anneau au loup (en jeu depuis le 2026-12-24)
+
+« The Brother's Oath », 18,8 s, −17,3 LUFS, gain 0,46. Mesurée, pas écoutée : elle commence à 0,28 s, les basses entrent à 3,97 s,
+elle monte jusqu'au plus gros coup à 11,42 s, puis s'éteint vers 16,5 s. Le film est coupé dessus (`RI`) : il vous relève à 3,97 s,
+deux baisers à 4,82 et 6,04 s, l'anneau au doigt à 8 s, la porte sur votre équipage à 9,78 s, votre bague baisée à 10,58 s, la porte
+qui claque à 11,42 s, l'étoile à 11,92 s. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, very low basso profondo male voices, a cappella at first, wordless, slow 66 bpm, minor key, smoky back room, dangerous and brotherly, then bayan accordion, heavy low drum and dark cellos, winter night
@@ -735,7 +743,12 @@ short film score cue, very low basso profondo male voices, a cappella at first, 
 [End]
 ```
 
-### Iran, le sang sur la voile (à faire, 17 s)
+### `etoile-iran.mp3` — Iran, le sang sur la voile (en jeu depuis le 2026-12-24)
+
+« Ceremonial Resolve », 17,6 s, −16,3 LUFS, gain 0,41. Mesurée, pas écoutée ; le film est coupé dessus (`OA`) : la pointe pique à
+3,25 s, la goutte tombe à 4,8 s, le sang descend en deux élans à 7,02 et 8,15 s, le patron s'incline à 10,07 s, vous à 10,35 s, les
+autres à 10,61, 10,87 et 11,14 s, l'étoile à 11,4 s ; ils se relèvent un par un de 13,56 à 14,66 s, et le dernier coup, seul, à
+15,79 s, est votre salut. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, Persian ritual music, breathy solo ney flute, daf frame drum like a slow heartbeat, santur, low string drone, candlelit cellar, tense and noble, minor key, then the daf gallops with deep wordless male voices, proud, acoustic
@@ -752,7 +765,19 @@ short film score cue, Persian ritual music, breathy solo ney flute, daf frame dr
 [End]
 ```
 
-### Venezuela, le jaguar dans le soleil (à faire, 18 s)
+### `affaire-noire.mp3` — on prend une affaire noire (en jeu depuis le 2026-12-24)
+
+« The Ring and the Star », 1 min 49, −15,6 LUFS, gain 0,3 : la version longue que Suno a faite pour le film de la Russie. Choix du
+propriétaire (« we could play it for any dark job ») : elle passe une fois en entier dès l'affaire prise, puis la partie reprend sa
+musique ; une fois par an au plus avec le même gang (`darkSong`, `ui/dark.js`).
+
+### `etoile-venezuela.mp3` — Venezuela, le jaguar dans le soleil (en jeu depuis le 2026-12-24)
+
+« Dawn Call », 17,6 s, −15,6 LUFS, gain 0,38. Mesurée, pas écoutée : un temps toutes les 0,4205 s à partir de 0,46 s. Le film est
+coupé dessus (`SU`) : les tambours se taisent à 5,5 s et le doigt touche votre visage, un trait par temps ; vos yeux s'ouvrent à
+8,02 s ; les voix ressortent à 9,28 s, quand les basses s'effacent, et toutes les machettes se lèvent là (demande du propriétaire :
+« so the voices start when they raise the sword ») ; le soleil perce sur le second cri, vers 12,1 s ; l'étoile vient à 14,33 s avec
+les derniers tambours, qui finissent à 15,17 s. Faite à partir du film muet et de ces indications :
 
 ```
 short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep hand drums, low wordless male chant, ominous, then sunrise: fast joropo harp, cuatro and maracas burst in over the drums, men shouting, fierce and triumphant, 6/8, acoustic

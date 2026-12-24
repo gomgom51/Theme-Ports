@@ -24,6 +24,19 @@ import { starEl } from './mafiastar.js';
 
 
 
+// La chanson des affaires noires, « The Ring and the Star » (choix du propriétaire, 2026-12-24 : « we could play it for any dark job ») :
+// elle prend la place de la musique dès l'affaire prise et passe en entier, une fois par an au plus avec le même gang. Le souvenir
+// ne vit que le temps de la partie ouverte (jamais sauvegardé).
+const SONG_EVERY = 365 * 24, heard = new WeakMap();
+export function darkSong(app, company, port) {
+  if (!app.audio.settings.music) return;
+  if (!heard.has(app.state)) heard.set(app.state, {});
+  const last = heard.get(app.state), key = `${company.id}:${port}`;
+  if (app.state.t - (last[key] ?? -Infinity) < SONG_EVERY) return;
+  last[key] = app.state.t;
+  app.audio.playSong('darkJob');
+}
+
 // Cargaison noire ordinaire ou grosse affaire de l'année (sim/bigjob.js) : sa sorte, et la fouille à une escale (la
 // douane qui guette une grosse affaire compte, même calcul que le tirage).
 const kindOf = (dk) => (dk.big ? BIG_KINDS[dk.kind] : jobKind(dk));
@@ -153,6 +166,7 @@ export async function takeDialog(app, ship, j) {
   if (crossesLine(company, K.infamy) && !(await confirmBox('Entrer sur la liste noire ?', 'Votre compagnie sera sur la liste noire internationale, pour toujours. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   const r = app.act(() => acceptDark(state, ctx, ship.id, j), { sound: vip ? null : 'crates' });
   if (!r?.ok) return;
+  darkSong(app, company, j.from);
   toast(vip ? `Le passager est à bord. Cap sur ${portName(to)} : personne ne doit savoir.` : q.drop ? `Cargaison embarquée. Cap au large de ${portName(to)} : personne ne doit savoir.` : `Cargaison embarquée. Cap sur ${portName(to)} : personne ne doit savoir.`, { timeout: 6000 });
   app.open('ship', ship.id, 'depart'); app.form.dest[ship.id] = to; app.refresh();
 }

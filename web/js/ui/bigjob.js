@@ -16,6 +16,7 @@ import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
+import { darkSong } from './dark.js';
 
 
 // Ce qui arrive le jour dit, en une phrase entière par affaire (la traduction lit des phrases entières).
@@ -88,6 +89,7 @@ export async function bigOfferDialog(app, note) {
   if (!v) { toast('Pas maintenant. Ils reviendront vers vous à la prochaine escale.', { timeout: 5000 }); return; }
   const r = app.act(() => acceptBig(state, ship.id, o, v.kind, v.target ?? null), { sound: 'crates' });
   if (r?.ok) {
+    darkSong(app, company, o.from);
     toast(`Cargaison embarquée. Cap sur ${portName(r.job.to)} avant le ${date(r.job.date, true)} : la rumeur court déjà.`, { kind: 'warn', timeout: 7000 });
     app.open('ship', ship.id, 'depart');
     app.form.dest[ship.id] = r.job.to;
