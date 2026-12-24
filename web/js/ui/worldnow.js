@@ -6,8 +6,8 @@
 // Survol : l'histoire et le « Pour vous ». Clic : le journal Le Perroquet bourré (ui/newspaper.js), où vont toutes les autres nouvelles.
 // Une nouvelle finie : sa plaque bascule sur la suivante ; sans suivante, elle se vide puis s'enroule. Rien ne paraît d'un coup.
 // Losange sarcelle sur une plaque de moins de FRESH_H heures ; la touche 📰 luit quand une nouvelle paraît.
-// Plume allumée (ui/hudpen.js) : les premières nouvelles à fin connue passent sur le papier (onPaper), les autres sur deux étages.
-// Place comptée : sans assez de place (navire sélectionné), les mots tombent et il reste icônes, flèches et jours.
+// Elles passent avant la plume (ui/hudpen.js), qui n'a que la place qu'elles laissent (newsWidth).
+// Place comptée (navire sélectionné) : les plaques perdent leurs mots une à une, depuis la gauche, et gardent icônes, flèches et jours.
 import { h, date } from './dom.js';
 import { animationsOn } from './motion.js';
 import { EVENTS } from '../sim/events.js';
@@ -50,7 +50,7 @@ const STORY = {
 };
 const AFTER = new Set(EVENTS.filter((e) => e.after).map((e) => e.id));
 
-export const daysLeft = (state, until) => `${Math.max(1, Math.ceil((until - state.t) / D))} j`;
+const daysLeft = (state, until) => `${Math.max(1, Math.ceil((until - state.t) / D))} j`;
 // La nouvelle la plus récente d'un événement (pour l'histoire et le « Pour vous » au survol).
 const storyOf = (state, ev, test = null) => state.news.find((n) => n.ev === ev && (!test || test(n))) || null;
 // « Titre — texte Pour vous : … » : la bulle dit le titre et le « Pour vous » (l'histoire entière est dans le journal).
@@ -176,12 +176,10 @@ export function worldNow(state, ctx, cid) {
   return out;
 }
 
-const PAPER_NEWS = 2; // nouvelles à fin connue sur le papier de la plume : au-delà, il ne resterait pas de place aux navires
-const PAPER_MIN = 330; // px laissés au papier avant que les mots des plaques ne tombent
-export const onPaper = (list) => list.filter((c) => c.until).sort((a, b) => a.until - b.until).slice(0, PAPER_NEWS);
-
-let root = null, row = null, tag = null, lastSig = '', lastTop = null, lastCheck = 0, glintTimer = 0, lastList = [], lastGame = null, lastPen = null;
+let root = null, row = null, tag = null, lastSig = '', lastTop = null, lastCheck = 0, glintTimer = 0, lastGame = null, wide = 0;
 let slots = []; // les plaques, dans l'ordre de la barre : { el, face, key }
+// La place que prennent la touche 📰 et les nouvelles, entières : le papier de la plume n'a que le reste (ui/hudpen.js).
+export const newsWidth = () => (tag ? tag.offsetWidth + 11 + wide : 0);
 
 export function initWorldNow(app) {
   root = document.getElementById('hud-news');
@@ -210,12 +208,10 @@ function tileFace(state, c, words) {
   };
 }
 
-// Chaque image (boucle principale de main.js) ; recalculé au plus deux fois par seconde. pen : le papier de la plume est là.
-// Rend les nouvelles du moment (la plume en prend sa part).
-export function stepWorldNow(app, now, pen) {
-  if (!root) return [];
-  const state = app.mode === 'game' ? app.state : null;
-  if (!state) return [];
+// Chaque image (boucle principale de main.js) ; recalculé au plus deux fois par seconde.
+export function stepWorldNow(app, now) {
+  const state = root && app.mode === 'game' ? app.state : null;
+  if (!state) return;
   // Une nouvelle du journal paraît : la touche luit (pas de bulle, pas de défilement).
   const top = state.news.find(frontWorthy) || null;
   if (top !== lastTop) {
@@ -228,26 +224,20 @@ export function stepWorldNow(app, now, pen) {
     }
     lastTop = top;
   }
-  if (now - lastCheck < 500 && pen === lastPen && state === lastGame) return lastList;
+  if (now - lastCheck < 500 && state === lastGame) return;
   lastCheck = now;
-  const cid = app.ui.activeCompany, list = lastList = worldNow(state, app.ctx, cid);
-  const taken = pen ? onPaper(list) : [], left = list.filter((c) => !taken.includes(c));
-  const all = root.clientWidth - tag.offsetWidth - 20, room = Math.floor(pen ? Math.max(all * 0.4, all - PAPER_MIN) : all);
-  if (room < 40) return list; // barre cachée (première partie) ou trop étroite
-  const sig = `${cid}|${getLang()}|${pen}|${room}|${Math.floor(state.t / D)}|${left.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
-  if (sig === lastSig && state === lastGame) return list;
+  const cid = app.ui.activeCompany, list = worldNow(state, app.ctx, cid), room = Math.floor(root.clientWidth - tag.offsetWidth - 20);
+  if (room < 40) return; // barre cachée (première partie) ou trop étroite
+  const sig = `${cid}|${getLang()}|${room}|${Math.floor(state.t / D)}|${list.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
+  if (sig === lastSig && state === lastGame) return;
   const quiet = state !== lastGame;
-  const move = !quiet && pen !== lastPen ? slots.map((s) => [s.el, s.el.getBoundingClientRect()]) : [];
-  lastSig = sig; lastGame = state; lastPen = pen;
-  root.classList.toggle('pen', pen);
-  showTiles(state, left.length || taken.length ? left : [{ key: 'calm' }], pen, room, quiet);
-  glide(move);
-  return list;
+  lastSig = sig; lastGame = state;
+  showTiles(state, list.length ? list : [{ key: 'calm' }], room, quiet);
 }
 
 // Une plaque par nouvelle. Celle d'une nouvelle finie sert à la prochaine arrivée ; en trop, elle se vide puis s'enroule.
-function showTiles(state, list, pen, room, quiet) {
-  const cls = pen ? 'flap-tile low' : 'flap-tile', free = slots.filter((s) => !list.some((c) => c.key === s.key));
+function showTiles(state, list, room, quiet) {
+  const cls = 'flap-tile', free = slots.filter((s) => !list.some((c) => c.key === s.key));
   for (const c of list) {
     let s = slots.find((x) => x.key === c.key && !free.includes(x)) || free.shift();
     if (!s) {
@@ -265,28 +255,16 @@ function showTiles(state, list, pen, room, quiet) {
     s.el.title = '';
     setTimeout(() => { s.el.style.width = '0px'; s.el.classList.add('gone'); setTimeout(() => s.el.remove(), 400); }, quiet ? 0 : 340);
   }
-  // Deux étages : une colonne prend la largeur de sa plaque la plus large.
-  const measure = (words) => {
-    const F = slots.map((s) => tileFace(state, s.news, words)), W = F.map((f) => widthOf(cls, f.key, f.build));
-    if (pen) for (let i = 0; i < W.length; i += 2) W[i] = Math.max(W[i], W[i + 1] || 0);
-    if (pen) for (let i = 1; i < W.length; i += 2) W[i] = W[i - 1];
-    return { F, W, sum: W.reduce((a, w, i) => a + (pen && i % 2 ? 0 : w + 9), 0) };
-  };
-  let m = measure(true);
-  if (m.sum > room) m = measure(false);
+  // Place comptée : les mots tombent plaque par plaque, depuis la gauche, tant que la rangée dépasse.
+  const measure = (c, words) => { const f = tileFace(state, c, words); return { f, w: widthOf(cls, f.key, f.build) }; };
+  const face = slots.map((s) => measure(s.news, true)), sum = () => face.reduce((a, m) => a + m.w + 9, 0);
+  for (let i = 0; i < face.length && sum() > room; i++) face[i] = measure(slots[i].news, false);
+  wide = sum();
   void row.offsetWidth; // une plaque neuve part de zéro
   slots.forEach((s, i) => {
     s.el.className = cls;
-    s.el.style.width = `${m.W[i]}px`;
+    s.el.style.width = `${face[i].w}px`;
     if (s.el.title !== s.news.tip) s.el.title = s.news.tip || '';
-    flap(s.face, m.F[i].key, { build: m.F[i].build, wait: i * 40, quiet });
+    flap(s.face, face[i].f.key, { build: face[i].f.build, wait: i * 40, quiet });
   });
-}
-// La plume entre ou sort : les plaques changent d'étage et glissent à leur nouvelle place.
-function glide(before) {
-  if (!animationsOn()) return;
-  for (const [el, a] of before) {
-    const b = el.getBoundingClientRect(), k = b.height / (el.offsetHeight || 1) || 1;
-    el.animate([{ transform: `translate(${(a.left - b.left) / k}px, ${(a.top - b.top) / k}px)` }, { transform: 'none' }], { duration: 380, easing: 'ease-in-out' });
-  }
 }

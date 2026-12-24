@@ -31,7 +31,7 @@ export const KEYS = {
   mapSeasons: 'pda-map-seasons', // ui/mapstyle.js (la neige suit le mois de la partie : allumé au départ)
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : carte marine par défaut, classique, pixel, pixel fin, papier découpé, politique)
   mapSea: 'pda-map-sea', // ui/mapsea.js (la mer : eau vivante par défaut, rouleaux, à la plume, petites vagues)
-  hudPen: 'pda-hud-pen', // ui/hudpen.js (plume et papier de la barre du haut : allumés au départ)
+  hudPen: 'pda-hud-pen', // ui/hudpen.js (plume et papier de la barre du haut : éteints au départ)
   mapSurf: 'pda-map-surf', // ui/mapsea.js (écume sur les côtes : allumée au départ)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)

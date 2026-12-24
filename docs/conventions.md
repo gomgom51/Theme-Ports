@@ -149,7 +149,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
   animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
-  Whatever has a date can ride on the pen's paper, which the player can switch off: nothing may be told there only.
+  The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
+  only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
   effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
