@@ -21,7 +21,7 @@ const DAY = {
   oil: '25,25,28', oilRim: null, // marée noire
   track: '28,42,51', trackHalo: '251,248,241', // trajet prévu d'une tempête
   preview: 'rgba(15,111,118,0.95)', wreck: 'rgba(70,52,38,0.75)', // route survolée (Appareiller) ; épave
-  veil: 'rgba(226,236,238,0.55)', offer: '#5d6c76', offerBest: '#14243a', offerHalo: 'rgba(251,248,241,0.8)', // contrats du navire à quai
+  veil: 'rgba(226,236,238,0.28)', offer: '#5d6c76', offerBest: '#14243a', offerHalo: 'rgba(251,248,241,0.8)', // contrats du navire à quai
   wave: '30,70,100', crest: 0.7, pen: '30,70,100', shipGlow: null, // petites vagues ; vagues à la plume (ui/mappen.js)
 };
 const NIGHT = {
@@ -34,7 +34,7 @@ const NIGHT = {
     corals: [[255, 111, 125], [255, 157, 82], [185, 139, 255], [255, 224, 122], [255, 107, 181], [93, 240, 180]], surf: [190, 236, 236], beach: [196, 182, 146], palm: [[34, 92, 74], [74, 146, 98]], grey: [70, 80, 88], dead: [128, 134, 136], name: '#d9fff6', halo: 'rgba(2,22,32,0.9)' },
   oil: '4,5,8', oilRim: 'rgba(176,160,206,0.5)',
   track: '236,240,244', trackHalo: '6,14,26', preview: 'rgba(110,226,218,0.95)', wreck: 'rgba(214,190,160,0.8)',
-  veil: 'rgba(6,14,26,0.55)', offer: '#8fa6b8', offerBest: '#f3ead2', offerHalo: 'rgba(6,16,30,0.75)',
+  veil: 'rgba(6,14,26,0.28)', offer: '#8fa6b8', offerBest: '#f3ead2', offerHalo: 'rgba(6,16,30,0.75)',
   wave: '4,10,20', crest: 0.3, pen: '150,205,225', shipGlow: '150,214,240',
 };
 export const mapInk = () => (darkMode() ? NIGHT : DAY);
