@@ -88,7 +88,7 @@ the choice of a goal → `vertu` → `second` (a second ship, once a goal is pic
 - **Victory:** « Que voulez-vous devenir ? » after the first month (`goalAdvice` in `ui/letter.js`), five plain sentences
   (`pathPlain`), then the advisor's own road. The payment window of the first delivery and the virtue card already name the
   victory they lead to. Until then
-  only Petruța's current step and her monthly tip are said (`early` in `sim/advisors.js`), never her other moments.
+  only Petruța's current step, her monthly tip and what to do when the cash goes below zero are said (`early` in `sim/advisors.js`), never her other moments.
 
 ## The monthly letter (everyone)
 

@@ -16,6 +16,7 @@ web/                     static site (no build step), also wrapped by android/ (
   js/data/               static data: ports, flags, ships, goods, clients, equipment, defects (the logbook), offices,
                          sanctions (and port gangs), names (ship names by language, AI company names, trading houses), depot (warehouse knobs),
                          leaders (the computer leaders' roster), leaderlines (what they say to players),
+                         advisorlines (what the five advisors say, one page per character),
                          works (the Grands travaux projects), sequels (what follows an opportunity: knobs and texts),
                          alliances (colour families of the political map), reefs (the six coral reefs and their knobs);
                          generated: world.js, distances.js, countries.js, countryshapes.js (country outlines and
@@ -28,6 +29,7 @@ web/                     static site (no build step), also wrapped by android/ (
 tests/                   balance tools (node), see CLAUDE.md; saves.test.mjs + saves/ (released games must load)
 tools/                   generators: build_world, build_distances, build_countries, build_countryshapes, i18n-extract;
                          i18n-check (guard: no French left in the English version),
+                         advisor-lines (guard: an advisor's line is 18 words at most in both languages; prints them),
                          i18n-screens (same guard on the real screens, hidden browser),
                          code-check (guard: storage, formats, dead code; rules in docs/code-health.md),
                          save-fixture (makes a test save from any version of the game),

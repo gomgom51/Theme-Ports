@@ -65,7 +65,8 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   « Le Juste » (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Charged daily on debt. Before 2026-12-19 the
   shadow added the trust term and +15 points for the blacklist: Lucía, blacklisted with low trust, paid 27-35 %.
 - `borrow` up to the limit (rounded to 10 k); `repay` from cash.
-- **Overdraft**: negative cash costs 20 %/yr daily.
+- **Overdraft**: negative cash costs `BANK.overdraft` (20 %) a year, daily. Your advisor says what to do the day the cash goes
+  below zero ([15](15-victories-honours.md), `brokeLine`).
 - `checkBank` daily (knobs `BANK` in `sim/core.js`): limit = `seizureLimit` = `BANK.limit` (300 000) +
   `BANK.limitFleet` (10 %) × fleetValue. Warning note `banker` at −`BANK.warn` (300 k, with the limit and the notice).
 - **Players** (owner's pick 2026-12-04, rules 1 and 2), below −limit:

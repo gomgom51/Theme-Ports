@@ -10,6 +10,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   saves in `tests/saves/` must keep loading, no dead exports or imports. `node tools/code-check.mjs` (npm test, CI)
   enforces the mechanical rules.
 - In-game text is French; code comments in French.
+- An advisor's line (owner's rule 2026-12-24): the next right move first, then why, about 15 words, 18 at most in both languages;
+  flavour after it, five words at most, never a story about their life ([15](mechanics/15-victories-honours.md), « What they say »;
+  `node tools/advisor-lines.mjs`).
 - English option: French stays the source language in the code. `web/js/i18n.js`
   translates every French text as it reaches the screen (DOM text nodes and
   title/aria-label attributes via a MutationObserver; map canvas labels via `tr()`),
