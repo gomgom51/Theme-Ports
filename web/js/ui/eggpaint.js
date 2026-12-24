@@ -16,22 +16,25 @@ const over = (data, o, c, a) => {
   for (let j = 0; j < 3; j++) data[o + j] = (c[j] * a + data[o + j] * b * (1 - a)) / A;
   data[o + 3] = 255 * A;
 };
-// Distance de chaque point à la silhouette (deux passes, en points).
-function distances(solid, w, h) {
+// Distance de chaque point à la silhouette (deux passes, en points) ; up : ce que coûte un point vers le haut (moins de 1 :
+// le contour s'étire au-dessus du navire, comme une flamme).
+function distances(solid, w, h, up = 1) {
   const d = new Float32Array(w * h).fill(1e6);
   for (let i = 0; i < d.length; i++) if (solid[i]) d[i] = 0;
   const near = (i, j, k) => { if (d[j] + k < d[i]) d[i] = d[j] + k; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x) near(i, i - 1, 1); if (y) { near(i, i - w, 1); if (x) near(i, i - w - 1, 1.414); if (x < w - 1) near(i, i - w + 1, 1.414); } }
-  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (x < w - 1) near(i, i + 1, 1); if (y < h - 1) { near(i, i + w, 1); if (x < w - 1) near(i, i + w + 1, 1.414); if (x) near(i, i + w - 1, 1.414); } }
+  const lean = Math.hypot(1, up);
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (x < w - 1) near(i, i + 1, 1); if (y < h - 1) { near(i, i + w, up); if (x < w - 1) near(i, i + w + 1, lean); if (x) near(i, i + w - 1, lean); } }
+  if (up < 1) for (let y = 0; y < h; y++) for (let x = 1; x < w; x++) near(y * w + x, y * w + x - 1, 1);
   return d;
 }
 
 // Les auras : [liseré, voile, lueur sur l'eau].
 const AURAS = { gold: ['#fff6c0', '#ffd84a', '#ffc21e'], blue: ['#e2f1ff', '#6fa8ff', '#3f7dff'], white: ['#ffffff', '#dfe9f7', '#c9d8f0'] };
 const COATS = {
-  // Aura : un voile de lumière qu'on voit à travers, au bord plus vif, qui ondule en montant (choix du propriétaire,
-  // 2026-12-24 : « less flamy, more transparent »).
-  aura: { frames: 14, fps: 12, tongue: 0.2, base: 6, shell: 4.6, wide: 8, run: 3, lean: 0.55, front: 0, glow: [0.34, 15] },
+  // Aura : un voile de lumière qu'on voit à travers, au bord plus vif, étiré vers le haut, qui respire (choix du
+  // propriétaire, 2026-12-24 : « less flamy, more transparent »). shell : son épaisseur.
+  aura: { frames: 20, fps: 12, tongue: 0, base: 16, shell: 7, glow: [0.2, 17], plain: true },
   // Brume du Hollandais volant : elle coule le long de la coque et s'effiloche.
   ghost: { frames: 16, fps: 8, tongue: 0.16, base: 7, shell: 5, wide: 6.5, run: 2, lean: 1.5, front: 0.75, glow: [0.55, 17], pool: '#27c48c', bands: [[0.7, '#eafff4', 0.86], [0.42, '#a4f5cd', 0.74], [0.18, '#4fd39c', 0.6], [0, '#1f9a78', 0.42]] },
   // Plongée : la mer passe sur la coque, un collier d'écume autour.
@@ -48,7 +51,7 @@ export function paintCoat({ egg, tint, pace, ship: job }) {
   const force = egg !== 'aura' || pace === 'full' ? 1 : 0.62, top = Math.ceil((len * C.tongue + C.base * u) * force), m = Math.ceil(C.glow[1] * u) + 3, mt = Math.max(top + 3, m);
   const w = ship.w + m * 2, h = ship.h + mt + m, solid = new Uint8Array(w * h);
   for (let y = 0; y < ship.h; y++) for (let x = 0; x < ship.w; x++) if (ship.data[(y * ship.w + x) * 4 + 3] === 255) solid[(y + mt) * w + x + m] = 1;
-  const D = distances(solid, w, h), at = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < w && y < h && solid[y * w + x] === 1; };
+  const D = distances(solid, w, h), V = egg === 'aura' && distances(solid, w, h, 0.42), at = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < w && y < h && solid[y * w + x] === 1; };
   const back = new Uint8ClampedArray(w * h * N * 4), front = new Uint8ClampedArray(w * h * N * 4), [rim, veil, poolHex] = egg === 'aura' ? AURAS[tint || 'gold'].map(rgb) : [null, null, rgb(C.pool)], bands = C.bands?.map(([v, c, a]) => [v, rgb(c), a]);
   // Le sens des langues : vers le haut, couchées vers la poupe. Pour chaque point : combien de points jusqu'à la
   // silhouette en redescendant la langue (dehors), ou jusqu'à son bord bas (dedans).
@@ -79,19 +82,15 @@ export function paintCoat({ egg, tint, pace, ship: job }) {
         if (d < 6) put(front, o, sheen, d < 2.4 ? 0.85 : 0.4);
         continue;
       }
-      const s = x * S[0] + y * S[1], q = x * F[0] + y * F[1], d = inside ? deep[i] : reach[i];
-      if (egg === 'aura') {
+      if (V) {
+        // Le bord du voile : la coque élargie, qui ondule en montant ; pâle au milieu, vif au bord.
         if (inside) continue;
-        // Le bord du voile : la coque élargie, plus haute là où une langue monte ; tout est doux, rien ne crépite.
-        const sway = (flowing(q / (10 * u), 11, C.run, fl) - 0.5) * 4 * u, wave = flowing(q / (13 * u), (s + sway) / W + 20, C.run, fl);
-        const tall = 0.45 + 0.85 * wave, v = Math.max(d > 0 ? 1 - d / (top * tall + u) : -1, 1 - D[i] / (C.shell * u * force * (0.7 + 0.6 * wave)));
-        if (v <= 0) continue;
-        const line = v * (d > 0 ? top * tall : C.shell * u) / u; // points depuis le bord
-        over(back, o, line < 1.1 ? rim : veil, line < 1.1 ? 0.8 : 0.24 + 0.26 * v);
-        // De fins filets de lumière qui montent dans le voile.
-        if (d > 0 && line > 2 && Math.abs(s / u % 7) < 0.8 && flowing(q / (8 * u), Math.floor(s / u / 7) * 3 + 60, C.run * 2, fl) > 0.62) over(back, o, rim, 0.55);
+        const R = C.shell * u * force * (0.74 + 0.62 * flowing(y / (15 * u) + 3, (x + 2 * u * Math.sin(y / (5 * u))) / (8 * u), -2, fl)), line = (R - V[i]) / u;
+        if (line <= 0) continue;
+        over(back, o, line < 1 ? rim : veil, line < 1 ? 0.85 : line < 2 ? 0.75 : 0.15 + 0.42 * Math.exp(-(line - 2) / 2.2));
         continue;
       }
+      const s = x * S[0] + y * S[1], q = x * F[0] + y * F[1], d = inside ? deep[i] : reach[i];
       const sway = (flowing(q / (6 * u), 11, C.run, fl) - 0.5) * 3.2 * u * (d > 0 ? Math.min(1, d / (4 * u)) : 0);
       const a = noise((s + sway) / W + 7, 3), ridge = 1 - Math.abs(2 * flowing(q / (9 * u), (s + sway) / W + 20, C.run, fl) - 1), tall = clamp(0.18 + 0.5 * ridge ** 1.4 + 0.55 * a * a);
       let v = -1;
@@ -100,9 +99,20 @@ export function paintCoat({ egg, tint, pace, ship: job }) {
       const b = v > 0 && bands.find((e) => v > e[0]);
       if (b) over(inside ? front : back, o, b[1], inside ? b[2] * 0.82 : b[2]);
     }
-    if (egg === 'aura' && force === 1) bolts(front, f, w, h, D, u);
+    if (V) motes(back, f, w, h, V, u, C.shell * u * force, fl, rim);
+    if (V && force === 1) bolts(front, f, w, h, D, u);
   }
   return { parts: [{ w, h, data: back, frames: N }, { w, h, data: front, frames: N }], center: [center[0] + m, center[1] + mt], fps: C.fps, len };
+}
+// Des étincelles qui montent dans le voile et s'éteignent à son bord.
+function motes(data, f, w, h, V, u, R, fl, color) {
+  for (let n = 0; n < 16; n++) {
+    const life = (fl + h2(n, 21)) % 1, x = Math.round((0.12 + 0.76 * h2(n, 33)) * w), k = Math.max(1, Math.round(0.7 * u));
+    let y = -1;
+    for (let j = 0; j < h; j++) if (V[j * w + x] === 0) { y = Math.round(j - (life * R * 1.5) / 0.42); break; } // du haut de la coque vers le ciel
+    if (y < 0 || V[y * w + x] >= R) continue;
+    for (let j = 0; j < k * 2; j++) for (let i = 0; i < k; i++) if (y + j < h && V[(y + j) * w + x + i] > 0) over(data, ((f * h + y + j) * w + x + i) * 4, color, 0.9 * (1 - life * 0.6));
+  }
 }
 // De petits éclairs bleutés qui courent dans l'aura, deux images sur quatorze à chaque endroit.
 function bolts(data, f, w, h, D, u) {
@@ -229,12 +239,12 @@ function gold({ L, hb, u, long, tones }) {
     const t = clamp(st / long), e = Math.abs(b) / (hb * (1.1 + 0.35 * t));
     if (e > 1.4) return;
     const glow = 0.5 * (1 - t) ** 1.1 * Math.exp(-e * e * 1.6), n = flowing(st / (13 * u), b / (1.3 * u) + 40, 5, fl);
-    if (glow > 0.04) put(data, o, t < 0.25 ? mid : deep, Math.round(glow * 12) / 12);
+    if (glow > 0.04) put(data, o, mid.map((v, j) => lerp(v, deep[j], smooth(0.05, 0.7, t))), Math.round(glow * 12) / 12);
     if (n > 0.6 + 0.3 * t + 0.12 * e) over(data, o, PALE, 0.85 * (1 - t) ** 0.6);
   };
 }
-// Une bulle de rayon r dont le point est à (dx, dy) de son milieu : 0 rien, 1 le corps, 2 le bord, 3 le reflet.
-const bubble = (dx, dy, r, u) => { const d = Math.hypot(dx, dy); return d > r ? 0 : Math.hypot(dx + r * 0.35, dy + r * 0.35) < Math.max(0.6, r * 0.24) ? 3 : d > r - Math.max(1, 0.9 * u) ? 2 : 1; };
+// Une bulle de rayon r dont le point est à (dx, dy) de son milieu, posée sur la grille : 0 rien, 1 le corps, 2 le bord, 3 le reflet.
+const bubble = (px, py, r, u) => { const dx = Math.round(px), dy = Math.round(py), d = Math.hypot(dx, dy); return d > r ? 0 : Math.hypot(dx + r * 0.35, dy + r * 0.35) < Math.max(0.6, r * 0.24) ? 3 : d > r - Math.max(1, 0.9 * u) ? 2 : 1; };
 // Nautilus : une eau éclairée par en dessous, pleine de bulles qui remontent.
 function deepWater(o0) {
   const { L, hb, u, long, night } = o0, look = cells(o0, 7, 1);
@@ -246,7 +256,7 @@ function deepWater(o0) {
     const c = look(a, b, f), age = clamp((c.x - L / 2) / long);
     if (Math.abs(c.y) > hb * 1.1 + 3 * u || c.id > 1 - 0.75 * age) return;
     const q = bubble(c.dx, c.dy, c.cell * (0.17 + 0.3 * h2(c.id * 91, 3)) * (1 - 0.3 * age), u);
-    if (q) over(data, o, q === 1 ? [176, 236, 246] : [250, 255, 255], (q === 1 ? 0.45 : 0.95) * (1 - age * 0.5));
+    if (q) over(data, o, q === 1 ? [176, 236, 246] : [250, 255, 255], (q === 1 ? 0.65 : 0.95) * (1 - age * 0.5));
   };
 }
 // Le fanal du Nautilus : deux faisceaux jaune pâle sous l'eau, devant l'étrave.
@@ -275,22 +285,22 @@ function cola(o0) {
     if (q) over(data, o, q === 1 ? AMBER : q === 2 ? CARAMEL : CREAM, 1 - age * 0.55);
   };
 }
-// Étoile à quatre branches de rayon r : le point (dx, dy) est-il dedans ? 2 : son cœur.
-const spark = (dx, dy, r, u) => { const x = Math.abs(dx), y = Math.abs(dy), q = x * y; return x > r || y > r ? 0 : x < u && y < u ? 2 : Math.min(x, y) < 0.6 * u && q < u * u * 2 ? 1 : x + y < r * 0.45 ? 1 : 0; };
+// Étoile à quatre branches de rayon r, posée sur la grille : 0 rien, 1 une branche, 2 le cœur.
+const spark = (px, py, r, u) => { const x = Math.abs(Math.round(px)), y = Math.abs(Math.round(py)), w = 0.5 * u; return x <= w && y <= w ? 2 : (x <= w && y <= r) || (y <= w && x <= r) ? (Math.max(x, y) < r * 0.5 ? 2 : 1) : x + y <= r * 0.55 ? 1 : 0; };
 // Argo : la poussière d'or de la Toison sur le sillage.
 function dust(o0) {
-  const { L, hb, u, long } = o0, look = cells(o0, 7.5, 1.3);
+  const { L, hb, u, long } = o0, look = cells(o0, 6.2, 1.3);
   return (data, o, a, b, fl, f) => {
     if (a < L / 2) return;
     const c = look(a, b, f), age = clamp((c.x - L / 2) / long), on = Math.sin((fl * 2 + c.id * 7) * 6.283) * 0.5 + 0.5;
-    if (Math.abs(c.y) > hb * (1.2 + 0.9 * age) || c.id > 0.85 - 0.7 * age) return;
-    const q = spark(c.dx, c.dy, (1.2 + 3.4 * on * c.id ** 0.4) * u, u);
-    if (q) put(data, o, q === 2 ? [255, 252, 224] : [246, 178, 34], q === 2 ? 1 : 0.95);
+    if (Math.abs(c.y) > hb * (1.25 + 0.9 * age) || c.id > 1 - 0.75 * age) return;
+    const q = spark(c.dx, c.dy, 3.6 * on * (0.45 + 0.7 * h2(c.id * 53, 2)) * u, u);
+    if (q) put(data, o, q === 2 ? [255, 252, 224] : [250, 184, 30], q === 2 ? 1 : 0.95);
   };
 }
 // Ichigo : des coups de pinceau noirs, cernés de blanc, qui fendent l'eau derrière lui comme dans un manga.
 function slash({ L, hb, u, long, night }) {
-  const lanes = [-1.75, -1.15, -0.55, 0.1, 0.65, 1.2, 1.7].map((b, i) => ({ b, at: h2(i, 4), l: L * (0.5 + 0.5 * h2(i, 8)), w: (0.9 + 1.1 * h2(i, 6)) * u }));
+  const lanes = [-1.9, -1.45, -1, -0.5, 0, 0.5, 0.95, 1.4, 1.85].map((b, i) => ({ b, at: (i * 0.618) % 1, l: L * (0.6 + 0.7 * h2(i, 8)), w: (1.1 + 1.5 * h2(i, 6)) * u }));
   const INK = night ? [240, 246, 255] : [18, 18, 24], EDGE = night ? [96, 150, 214] : [255, 255, 255];
   return (data, o, a, b, fl) => {
     const st = a - L / 2 + hb * 0.4;
@@ -298,7 +308,7 @@ function slash({ L, hb, u, long, night }) {
     for (const n of lanes) {
       const h = ((fl + n.at) % 1) * (long + n.l) - n.l, q = (st - h) / n.l;
       if (q <= 0 || q >= 1) continue;
-      const t = st / long, th = n.w * Math.sin(3.1416 * q ** 0.6) ** 0.8 * (1.25 - t) * (hb > 5 ? 1 : 0.8), d = Math.abs(b - n.b * hb * (0.85 + 0.35 * t));
+      const t = st / long, th = n.w * Math.sin(3.1416 * q ** 0.6) ** 0.8 * (1.3 - t), d = Math.abs(b - n.b * hb * (0.85 + 0.35 * t));
       if (d < th) { put(data, o, INK, 0.95); return; }
       if (d < th + 1.1 * u && th > 0.5) over(data, o, EDGE, 0.85);
     }
@@ -306,7 +316,7 @@ function slash({ L, hb, u, long, night }) {
 }
 // Vaiana : une eau turquoise qui s'illumine derrière elle, semée de fleurs.
 function tide(o0) {
-  const { L, hb, u, long, night } = o0, look = cells(o0, 13, 1), A = night ? [[206, 255, 246], [64, 232, 220], [22, 150, 168]] : [[240, 255, 250], [44, 214, 206], [0, 158, 176]];
+  const { L, hb, u, long, night } = o0, look = cells(o0, 7.5, 1), A = night ? [[206, 255, 246], [64, 232, 220], [22, 150, 168]] : [[240, 255, 250], [44, 214, 206], [0, 158, 176]];
   return (data, o, a, b, fl, f) => {
     const st = a - L / 2 + hb * 0.5;
     if (st < 0) return;
@@ -314,9 +324,9 @@ function tide(o0) {
     const n = 0.62 * flowing(st / (12 * u), (b - bend) / (2.2 * u) + 40, 3, fl) + 0.38 * flowing(st / (6 * u), (b - bend) / (1.2 * u) + 90, 5, fl), v = n * 1.3 * (1 - t) ** 0.5 * Math.exp(-e * e * 1.4);
     if (v > 0.18) put(data, o, A[v > 0.66 ? 0 : v > 0.38 ? 1 : 2], v > 0.38 ? 0.85 : 0.5);
     const c = look(a, b, f), age = clamp((c.x - L / 2) / long);
-    if (c.x < L / 2 || Math.abs(c.y) > hb * 1.5 + 2 * u || c.id > 0.62 - 0.25 * age) return;
-    const d = Math.hypot(c.dx, c.dy) / u, r = 2.1 + 1.1 * Math.abs(Math.cos(2.5 * Math.atan2(c.dy, c.dx) + c.id * 9)); // cinq pétales
-    if (d < r) over(data, o, d < 1 ? [255, 214, 70] : c.id > 0.3 ? [255, 122, 150] : [255, 246, 240], 1 - age * 0.4);
+    if (c.x < L / 2 || Math.abs(c.y) > hb * 1.4 + 2 * u || c.id > 0.46 - 0.2 * age) return;
+    const x = Math.round(Math.round(c.dx) / u), y = Math.round(Math.round(c.dy) / u), d = x * x + y * y; // un cœur jaune, des pétales roses ou blancs
+    if (d < 5) over(data, o, !d ? [255, 206, 52] : c.id > 0.16 ? (d > 2 ? [240, 88, 128] : [255, 150, 176]) : [255, 250, 244], 1 - age * 0.35);
   };
 }
 // Sailor Moon : deux rubans, rose et or, qui s'enroulent l'un autour de l'autre, et des étoiles.
@@ -358,19 +368,22 @@ function hush({ L, hb, u, long, night }) {
 export function paintPuff({ len, u, night }) {
   const N = 18, R = len * 0.24 + 4 * u, w = Math.ceil(len * 0.62 + R) * 2, h = Math.ceil(len * 0.36 + R) * 2, data = new Uint8ClampedArray(w * h * N * 4);
   const balls = [...Array(13)].map((_, i) => { const a = i * 2.4, r = Math.sqrt((i + 0.4) / 13); return [Math.cos(a) * r * len * 0.44, Math.sin(a) * r * len * 0.22, R * (0.66 + 0.36 * h2(i, 3)), h2(i, 8) * 0.12]; });
-  const TONE = night ? [[236, 242, 250], [196, 208, 224], [142, 158, 182]] : [[255, 255, 253], [222, 229, 236], [172, 184, 198]];
+  const TONE = night ? [[236, 242, 250], [206, 217, 232], [126, 142, 168], [174, 188, 208]] : [[255, 255, 253], [228, 235, 242], [150, 164, 182], [202, 212, 224]];
   for (let f = 0; f < N; f++) {
     const t = f / (N - 1), rise = t * t * 7 * u;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      let best = 0, lit = 0;
-      for (const [bx, by, br, late] of balls) {
+      let best = 0, top = 0, lit = 0;
+      for (const [bx, by, br, late] of balls) { // des boules rondes, la plus proche du joueur devant
         const k = clamp((t - late) / 0.3), grow = 1 - (1 - k) ** 3, r = br * (0.25 + 0.75 * grow) * (1 + 0.15 * t), dx = x - w / 2 - bx * (0.35 + 0.65 * grow), dy = y - h / 2 - by * (0.35 + 0.65 * grow) + rise, d = r - Math.hypot(dx, dy);
-        if (k && d > best) { best = d; lit = (-dx * 0.6 - dy * 0.8) / r; }
+        if (!k || d <= 0) continue;
+        const z = Math.sqrt(r * r - dx * dx - dy * dy), front = z + by * 0.9;
+        best = Math.max(best, d);
+        if (!top || front > top) { top = front; lit = (-0.5 * dx - 0.62 * dy + 0.6 * z) / r; }
       }
       if (!best) continue;
       const tear = noise(x / (7 * u) + 5, y / (6 * u) + 30) * 0.7 + noise(x / (3.4 * u) + 9, y / (3 * u) + 60) * 0.3; // il se déchire en lambeaux, de ses creux vers ses bords
       if (t > 0.42 && tear < ((t - 0.42) / 0.58) * 0.95) continue;
-      put(data, ((f * h + y) * w + x) * 4, best < 1.1 ? TONE[2] : lit > -0.05 ? TONE[0] : TONE[1], best < 1.1 ? 0.9 : 1);
+      put(data, ((f * h + y) * w + x) * 4, best < 1.1 ? TONE[2] : lit > 0.36 ? TONE[0] : lit > 0.02 ? TONE[1] : TONE[3], best < 1.1 ? 0.9 : 1);
     }
   }
   return { w, h, data, frames: N };

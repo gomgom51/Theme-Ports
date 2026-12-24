@@ -117,8 +117,11 @@ function dive(fx, t, seed) {
   return { a: Math.max(0, Math.min(1, el / DIVE.fade, (D.len - el) / DIVE.fade)), soon: el > D.every - DIVE.early || el < D.len };
 }
 // Opacité du navire lui-même (map.js, drawShip) : le Hollandais volant laisse voir la mer à travers lui (choix du
-// propriétaire, 2026-12-24 : « actually transparent, like a ghost »).
-export const eggAlpha = (fx, t, seed) => (fx?.skin !== 'ghost' ? 1 : GHOST[0] + (GHOST[1] - GHOST[0]) * (reducedMotion() ? 0.6 : 0.5 + 0.5 * Math.sin(t * 0.7 + seed)));
+// propriétaire, 2026-12-24 : « actually transparent, like a ghost ») ; un navire qui plonge pâlit sous l'eau.
+export function eggAlpha(fx, t, seed) {
+  if (fx?.skin === 'ghost') return GHOST[0] + (GHOST[1] - GHOST[0]) * (reducedMotion() ? 0.6 : 0.5 + 0.5 * Math.sin(t * 0.7 + seed));
+  return 1 - 0.5 * dive(fx, t, seed).a;
+}
 
 // Le dessin du navire à l'image d'avant (taille, allure, sens) : ce qui passe sous la coque se pose avant que le dessin de
 // cette image ne dise sa taille. Un navire qui vient de prendre la mer a son manteau à l'image suivante.
@@ -179,7 +182,7 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
     if (fx.has('doves')) for (const n of [0, 1]) bird(g, f, t + n * 1.9, seed + n * 2.6, DOVE);
     if (fx.has('parrot')) bird(g, f, t, seed, PARROT);
     if (fx.has('balloon')) balloon(g, f, t, seed);
-    if (fx.has('whale')) whale(map, g, f, half, x, y, t, seed, fx.has('whales'));
+    if (fx.has('whale')) whale(map, g, f, t, seed, fx.has('whales'));
     if (fx.has('clone') && half.spr) drawPuff(g, 0, 0, half.spr, -1, dark); // le nuage se prépare avant le premier double
     if (fx.has('clone')) for (const c of clones(map, f, ship, t)) cloneSmoke(map, g, f, half, c, dark);
     if (fx.has('fishing') && !(fx.has('whale') && whaleAt(t, seed, fx.has('whales')).el < WHALE.len + 0.5)) fishing(map, g, f, t, seed);
@@ -257,33 +260,31 @@ function blackFlag(g, f, t) {
 }
 
 // Capitaine Elsa : de grands cristaux de neige à six branches qui tournoient autour du navire, avec leur ombre bleutée
-// (choix du propriétaire, 2026-12-24 : plus gros).
+// (choix du propriétaire, 2026-12-24 : plus gros). Deux poses : une branche debout, ou une branche couchée.
 const crystals = new Map();
-function crystal(r, kind) {
-  const key = `${r}|${kind}`;
+function crystal(r, pose) {
+  const key = `${r}|${pose}`;
   if (!crystals.has(key)) {
-    const s = r * 2 + 5, c = document.createElement('canvas'), g = c.getContext('2d'), m = r + 2;
-    c.width = c.height = s;
-    for (const [d, color] of [[1, 'rgba(38,116,176,0.62)'], [0, '#ffffff']]) {
-      g.fillStyle = color;
-      const dot = (x, y) => g.fillRect(Math.round(m + x) + d, Math.round(m + y) + d, 1, 1);
-      for (let i = 0; i < 6; i++) {
-        const a = (i * TAU) / 6 + (kind ? TAU / 12 : 0), ray = (x, y, b, l) => { for (let q = 0; q <= l; q += 0.5) dot(x + Math.cos(b) * q, y + Math.sin(b) * q); };
-        ray(0, 0, a, r);
-        for (const at of r > 6 ? [0.42, 0.72] : [0.55]) for (const s of [-1, 1]) ray(Math.cos(a) * r * at, Math.sin(a) * r * at, a + s * 0.95, r * (at < 0.5 ? 0.36 : 0.28));
-      }
+    const m = r + 2, c = document.createElement('canvas'), g = c.getContext('2d'), dots = new Set();
+    c.width = c.height = m * 2 + 2;
+    // Un quart du dessin, puis ses reflets : un cristal net et symétrique.
+    const ray = (x, y, a, l) => { for (let q = 0; q <= l; q += 0.4) { const X = Math.round(Math.abs(x + Math.cos(a) * q)), Y = Math.round(Math.abs(y + Math.sin(a) * q)); for (const i of [-X, X]) for (const j of [-Y, Y]) dots.add(`${pose ? j : i},${pose ? i : j}`); } };
+    for (const a of [0, Math.PI / 3]) {
+      ray(0, 0, a, r);
+      for (const [at, l] of r > 6 ? [[0.45, 0.42], [0.75, 0.3]] : [[0.55, 0.45]]) for (const s of [-1, 1]) ray(Math.cos(a) * r * at, Math.sin(a) * r * at, a + (s * Math.PI) / 3, r * l);
     }
+    for (const [d, color] of [[1, 'rgba(30,104,166,0.7)'], [0, '#ffffff']]) { g.fillStyle = color; for (const p of dots) { const [x, y] = p.split(',').map(Number); g.fillRect(m + x + d, m + y + d, 1, 1); } }
     crystals.set(key, c);
   }
   return crystals.get(key);
 }
 function flakes(g, f, t, seed, still) {
-  const { cx, cy, hw, hh, U } = f, W = hw * 2 + 44 * U, H = hh * 2 + 44 * U, x0 = cx - W / 2, y0 = cy - hh - 27 * U, n = Math.round(16 + f.L / (9 * U));
+  const { cx, cy, hw, hh, U } = f, W = hw * 2 + 56 * U, H = hh * 2 + 54 * U, x0 = cx - W / 2, y0 = cy - hh - 32 * U, n = Math.round(9 + f.L / (13 * U));
   for (let i = 0; i < n; i++) {
-    const near = i % 6 === 0 ? 2 : i % 2, ph = still ? (i * 0.29) % 1 : (t * (0.075 + 0.035 * near) + i * 0.0831 + seed) % 1;
+    const near = i % 4 === 0 ? 2 : i % 2, ph = still ? (i * 0.29) % 1 : (t * (0.075 + 0.035 * near) + i * 0.0831 * 1.7 + seed) % 1;
     const X = x0 + (((i * 0.61803 + seed) % 1) + (still ? 0 : t * 0.015 * (1 + near))) % 1 * W + (still ? 0 : Math.sin(t * 1.2 + i * 1.9) * 4 * U), Y = y0 + ph * H;
     if (Math.hypot((X - cx) / (W / 2), (Y - cy) / (H / 2)) > 1) continue;
-    const c = crystal(Math.round([3, 4.6, 7][near] * U), (i + (still ? 0 : Math.floor(t * 0.9 + i * 0.37))) % 2);
+    const c = crystal(Math.round([4, 6, 9][near] * U), (i + (still ? 0 : Math.floor(t * 0.9 + i * 0.37))) % 2);
     g.globalAlpha = Math.min(1, 1.9 * Math.sin(ph * Math.PI));
     g.drawImage(c, Math.round(X - c.width / 2), Math.round(Y - c.height / 2));
   }
@@ -313,13 +314,13 @@ function twinkles(g, f, t, seed, color) {
 // Gandalf : des ronds de fumée qui montent de la cheminée, et la lumière blanche de son bâton à l'étrave.
 function smokeRings(g, f, t, seed, night) {
   const { U, funnel: [x, y], u } = f, b = 0.8 + 0.2 * Math.sin(t * 1.7 + seed);
-  for (let i = 0; i < 4; i++) {
-    const ph = (t * 0.17 + i / 4 + seed) % 1, r = (2.4 + ph * 7.5) * U, X = x - u[0] * ph * 30 * U + Math.sin(ph * 7 + i) * 2 * U, Y = y - (4 + ph * 27) * U - u[1] * ph * 8 * U;
-    for (const [w, c] of [[2.6, '92,104,120'], [1.5, '246,247,250']]) { g.strokeStyle = `rgba(${c},${(0.9 * Math.sin(Math.min(1, ph * 6) * 1.57) * (1 - ph) ** 0.7).toFixed(2)})`; g.lineWidth = w * U * (1 - ph * 0.35); g.beginPath(); g.ellipse(X, Y, r, r * 0.55, 0.12 * Math.sin(i + t), 0, TAU); g.stroke(); }
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.14 + i / 3 + seed) % 1, r = (3 + ph * 8.5) * U, X = x - u[0] * ph * 30 * U + Math.sin(ph * 7 + i) * 2 * U, Y = y - (4 + ph * 27) * U - u[1] * ph * 8 * U;
+    for (const [w, c] of [[3.4, '64,78,98'], [2, '250,251,253']]) { g.strokeStyle = `rgba(${c},${(Math.sin(Math.min(1, ph * 6) * 1.57) * (1 - ph) ** 0.55).toFixed(2)})`; g.lineWidth = w * U * (1 - ph * 0.35); g.beginPath(); g.ellipse(X, Y, r, r * 0.55, 0.12 * Math.sin(i + t), 0, TAU); g.stroke(); }
   }
   const [bx, by] = [f.bow[0] - (f.bow[0] - f.cx) * 0.12, f.bow[1] - (f.bow[1] - f.cy) * 0.12 - 6 * U];
   glow(g, bx, by, (night ? 26 : 17) * U * b, '255,255,246', night ? 0.8 : 0.95);
-  star(g, bx, by, 7 * U * b, '#fff6cf');
+  star(g, bx, by, 9 * U * b, '#ffe98a');
 }
 
 // Grand Taurus : sa chanson s'envole du navire, en notes dorées.
@@ -349,7 +350,7 @@ function bird(g, f, t, seed, B) {
   g.translate(x, y); g.rotate(way);
   const wing = (m, c, c2) => { g.fillStyle = c; g.beginPath(); g.moveTo(s * 0.45, 0); g.quadraticCurveTo(s * 0.35, m * s * 0.9, -s * 0.35, m * s * 1.5); g.lineTo(-s * 0.75, m * s * 1.35); g.quadraticCurveTo(-s * 0.35, m * s * 0.5, -s * 0.4, 0); g.closePath(); g.stroke(); g.fill(); g.fillStyle = c2; g.beginPath(); g.moveTo(-s * 0.05, m * s * 1.1); g.lineTo(-s * 0.35, m * s * 1.5); g.lineTo(-s * 0.75, m * s * 1.35); g.lineTo(-s * 0.55, m * s * 0.95); g.fill(); };
   g.strokeStyle = B.edge; g.lineWidth = 1.3 * U; g.lineJoin = 'round';
-  const up = 0.35 + 0.65 * Math.abs(flap); // l'aile vue d'en haut, plus courte quand elle monte ou descend
+  const up = 0.55 + 0.45 * Math.abs(flap); // l'aile vue d'en haut, plus courte quand elle monte ou descend
   g.fillStyle = B.tail || B.tip; g.beginPath(); g.moveTo(-s * 0.5, 0); g.lineTo(-s * (B.tail ? 2 : 1.25), -s * 0.32); g.lineTo(-s * (B.tail ? 2.1 : 1.3), s * 0.32); g.closePath(); g.stroke(); g.fill();
   wing(1.05 * up, B.wing, B.tip); wing(-1.05 * up, B.wing, B.tip);
   g.fillStyle = B.body; g.beginPath(); g.ellipse(0, 0, s * 0.95, s * 0.36, 0, 0, TAU); g.stroke(); g.fill();
@@ -391,35 +392,45 @@ function iceberg(map, g, f, ship, t, seed) {
 
 // ---------- La baleine blanche ----------
 const whaleAt = (t, seed, often) => { const every = often ? WHALE.both : WHALE.every, at = t + seed * 5, n = Math.floor(at / every); return { n, el: at - n * every }; };
-// Elle remonte à côté du navire, souffle, puis plonge en levant la queue. En pleine eau seulement.
-function whale(map, g, f, half, x, y, t, seed, often) {
-  const { n, el } = whaleAt(t, seed, often), { U, L, u } = f;
+// Elle remonte à côté du navire, vue de profil comme lui l'est par la caméra : sa grosse tête carrée, son souffle, puis elle
+// plonge en levant la queue. En pleine eau seulement. (x, y), en part de sa longueur : la tête à droite, la mer à y = 0.
+const WHALE_BACK = [[0.5, 0.08], [0.505, -0.06], [0.47, -0.145], [0.36, -0.172], [0.2, -0.16], [0.06, -0.135], [-0.06, -0.135], [-0.12, -0.165], [-0.17, -0.112], [-0.21, -0.118], [-0.25, -0.072], [-0.3, -0.07], [-0.4, -0.012], [-0.46, 0.08]];
+const WHALE_TAIL = [[-0.03, 0.02], [-0.022, -0.12], [-0.05, -0.19], [-0.13, -0.225], [-0.2, -0.29], [-0.1, -0.285], [0, -0.225], [0.1, -0.285], [0.2, -0.29], [0.13, -0.225], [0.05, -0.19], [0.022, -0.12], [0.03, 0.02]];
+function whale(map, g, f, t, seed, often) {
+  const { n, el } = whaleAt(t, seed, often), { U, L, u, dpr } = f;
   if (el > WHALE.len) return;
-  const side = hash(n * 12.9898 + seed * 78.233) < 0.5 ? -1 : 1, lw = Math.max(34 * U, L * 0.5), p = [-u[1], u[0]], off = (f.side ? f.hh * 1.5 : f.beam * 2.4) + lw * 0.2, slide = (el / WHALE.len - 0.5) * lw * 0.5;
-  const wx = f.cx + p[0] * side * off + u[0] * slide, wy = f.cy + p[1] * side * off * (f.side ? 1 : 0.85) + u[1] * slide;
-  if (![-0.6, 0, 0.6].every((k) => map.atSea((wx + u[0] * lw * k) / f.dpr, (wy + u[1] * lw * k) / f.dpr))) return;
-  const ease = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); }, up = ease(el / 0.9) * ease((WHALE.len - 0.7 - el) / 0.8), tail = ease((el - 2.7) / 0.7) * ease((WHALE.len - el) / 0.7), way = Math.atan2(u[1], u[0]);
-  g.save(); g.translate(wx, wy); g.rotate(way);
-  const body = (q) => { g.beginPath(); g.moveTo(lw * 0.48, -lw * 0.09 * q); g.quadraticCurveTo(lw * 0.52, 0, lw * 0.48, lw * 0.09 * q); g.quadraticCurveTo(lw * 0.1, lw * 0.15 * q, -lw * 0.22, lw * 0.055 * q); g.quadraticCurveTo(-lw * 0.36, lw * 0.02 * q, -lw * 0.42, 0); g.quadraticCurveTo(-lw * 0.36, -lw * 0.02 * q, -lw * 0.22, -lw * 0.055 * q); g.quadraticCurveTo(lw * 0.1, -lw * 0.15 * q, lw * 0.48, -lw * 0.09 * q); g.closePath(); };
-  const under = Math.max(up, ease(el / 0.5) * ease((WHALE.len - el) / 1.4) * 0.6);
-  g.globalAlpha = 0.5 * under; g.fillStyle = '#d3edf2'; body(1.35); g.fill(); // sous l'eau, une grande forme pâle
-  if (up > 0.02) {
-    g.globalAlpha = up; body(1.12); g.lineWidth = 2.6 * U; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke(); // l'écume autour d'elle
-    body(0.92); g.lineWidth = 1.3 * U; g.strokeStyle = '#4b6c80'; g.stroke();
-    const G = g.createLinearGradient(-Math.sin(way) * -lw * 0.1, -Math.cos(way) * lw * 0.1, -Math.sin(way) * lw * 0.12, Math.cos(way) * lw * 0.12); G.addColorStop(0, '#ffffff'); G.addColorStop(0.55, '#eef4f5'); G.addColorStop(1, '#a9c0cb');
+  const ease = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); }, lw = Math.max(46 * U, L * 0.62), dir = u[0] < 0 ? -1 : 1, below = hash(n * 12.9898 + seed * 78.233) < 0.65;
+  const side = f.hh + lw * (below ? 0.24 : 0.1), x = f.cx + dir * (el / WHALE.len - 0.55) * lw * 0.6, y = f.cy + (below ? side : -side);
+  if (![-0.65, -0.3, 0, 0.3, 0.65].every((k) => map.atSea((x + lw * k) / dpr, y / dpr) && map.atSea((x + lw * k) / dpr, (y - lw * 0.2) / dpr))) return;
+  const up = ease(el / 1) * ease((WHALE.len - 1.5 - el) / 0.8), tail = ease((el - 2.7) / 0.6) * ease((WHALE.len - el) / 0.7), P = (list, X, Y, k) => { g.beginPath(); for (const [a, b] of list) g.lineTo(X + a * dir * k, Y + b * k); g.closePath(); };
+  g.save();
+  g.lineJoin = 'round';
+  g.fillStyle = `rgba(222,242,246,${0.42 * Math.max(up, tail * 0.8)})`; g.beginPath(); g.ellipse(x, y + lw * 0.02, lw * 0.56, lw * 0.085, 0, 0, TAU); g.fill(); // sa forme pâle sous l'eau
+  const rise = (draw) => { g.save(); g.beginPath(); g.rect(x - lw, y - lw, lw * 2, lw + U); g.clip(); draw(); g.restore(); }; // rien ne se voit sous la mer
+  if (up > 0.02) rise(() => {
+    const Y = y + (1 - up) * lw * 0.2;
+    P(WHALE_BACK, x, Y, lw); g.lineWidth = 2.2 * U; g.strokeStyle = '#3f6076'; g.stroke();
+    const G = g.createLinearGradient(0, Y - lw * 0.17, 0, Y); G.addColorStop(0, '#ffffff'); G.addColorStop(0.5, '#eff5f6'); G.addColorStop(1, '#a9c3cf');
     g.fillStyle = G; g.fill();
-    g.strokeStyle = 'rgba(96,128,146,0.6)'; g.lineWidth = 0.9 * U; g.beginPath(); g.moveTo(lw * 0.42, -lw * 0.02); g.lineTo(lw * 0.2, -lw * 0.045); g.moveTo(lw * 0.3, lw * 0.05); g.lineTo(lw * 0.12, lw * 0.03); g.stroke(); // ses vieilles cicatrices
-  }
-  g.restore(); g.save();
-  if (el > 1 && el < 2.4) { // le souffle, à l'avant de la tête
-    const q = (el - 1) / 1.4, hx = wx + u[0] * lw * 0.38, hy = wy + u[1] * lw * 0.38;
-    for (let i = 0; i < 26; i++) { const a = hash(i * 7.7), life = (q * 1.7 - a * 0.6), v = 13 + 8 * hash(i * 3.1); if (life < 0 || life > 1) continue; const X = hx + (hash(i * 5.3) - 0.5) * life * 15 * U - u[0] * life * 5 * U, Y = hy - (v * life * 2.1 - v * life * life * 1.25) * U, r = (1 + 1.3 * life) * U; g.fillStyle = `rgba(255,255,255,${(0.95 * (1 - life)).toFixed(2)})`; g.beginPath(); g.arc(X, Y, r, 0, TAU); g.fill(); }
-  }
-  if (tail > 0.02) { // la queue se dresse
-    const X = wx - u[0] * lw * 0.36, Y = wy - u[1] * lw * 0.36, h = lw * 0.36 * tail, w = lw * 0.25;
-    g.beginPath(); g.rect(X - w * 2, Y - lw, w * 4, lw + U); g.clip(); g.translate(X, Y - h + lw * 0.02);
-    g.beginPath(); g.moveTo(-w * 0.16, h + 4 * U); g.quadraticCurveTo(-w * 0.12, h * 0.4, -w * 0.3, h * 0.2); g.quadraticCurveTo(-w * 0.75, h * 0.18, -w, -h * 0.12); g.quadraticCurveTo(-w * 0.4, -h * 0.2, 0, h * 0.08); g.quadraticCurveTo(w * 0.4, -h * 0.2, w, -h * 0.12); g.quadraticCurveTo(w * 0.75, h * 0.18, w * 0.3, h * 0.2); g.quadraticCurveTo(w * 0.12, h * 0.4, w * 0.16, h + 4 * U); g.closePath();
-    g.lineWidth = 2 * U; g.strokeStyle = '#4b6c80'; g.stroke(); g.fillStyle = '#f4f8f8'; g.fill();
+    g.strokeStyle = 'rgba(84,118,138,0.75)'; g.lineWidth = U; // la gueule, l'œil, de vieilles cicatrices
+    const line = (...q) => { g.beginPath(); for (const [a, b] of q) g.lineTo(x + a * dir * lw, Y + b * lw); g.stroke(); };
+    line([0.49, -0.03], [0.34, -0.022], [0.26, -0.035]); line([0.4, -0.13], [0.33, -0.1]); line([0.36, -0.135], [0.3, -0.112]); line([0.08, -0.1], [0.0, -0.08]);
+    g.fillStyle = '#1d2c38'; g.beginPath(); g.arc(x + 0.23 * dir * lw, Y - 0.05 * lw, 1.2 * U, 0, TAU); g.fill();
+  });
+  if (tail > 0.02) rise(() => {
+    P(WHALE_TAIL, x - dir * lw * 0.26, y + (1 - tail) * lw * 0.32, lw * 1.1); g.lineWidth = 2.2 * U; g.strokeStyle = '#3f6076'; g.stroke(); g.fillStyle = '#f3f8f9'; g.fill();
+  });
+  // L'écume à la ligne d'eau, et le souffle au-dessus de la tête.
+  const foam = (X, w, a) => { for (let i = 0; i < 9; i++) { const q = i / 8 - 0.5; g.fillStyle = `rgba(255,255,255,${(a * (0.65 + 0.35 * Math.sin(t * 5 + i * 2.3))).toFixed(2)})`; g.beginPath(); g.ellipse(X + q * w, y + U * (0.6 + Math.sin(i * 1.9 + t * 2)), w * 0.085, 1.5 * U, 0, 0, TAU); g.fill(); } };
+  if (up > 0.05) foam(x, lw * 1.02, 0.95 * up);
+  if (tail > 0.05) foam(x - dir * lw * 0.26, lw * 0.3, 0.95 * tail);
+  if (el > 0.9 && el < 2.6) {
+    const q = (el - 0.9) / 1.7, hx = x + dir * lw * 0.4, hy = y - lw * 0.16 * up;
+    for (let i = 0; i < 40; i++) {
+      const life = q * 1.8 - hash(i * 7.7) * 0.8, v = lw * (0.24 + 0.16 * hash(i * 3.1));
+      if (life < 0 || life > 1) continue;
+      g.fillStyle = `rgba(255,255,255,${(1 - life * 0.85).toFixed(2)})`; g.beginPath(); g.arc(hx + (hash(i * 5.3) - 0.35) * life * lw * 0.24 * dir, hy - v * (2.2 * life - 1.35 * life * life), (1.1 + 1.3 * life) * U, 0, TAU); g.fill();
+    }
   }
   g.restore();
 }
@@ -496,7 +507,7 @@ function breathAt(map, ship, f, t) {
 function dragonBreath(g, f, e, seed, night) {
   const D = DRAGON, { U } = f, end = Math.max(0, (e - (D.len - D.fade)) / D.fade), long = Math.min(1, e / D.grow) * (1 - end), n = 74, puffs = [];
   const [mx, my] = breathPoint(f, (D.reach * long) / 2, 0);
-  glow(g, mx, my, (10 + D.reach * 0.75 * long) * U, '255,160,54', (night ? 0.6 : 0.42) * (1 - end * 0.5));
+  glow(g, mx, my, (10 + D.reach * 0.75 * long) * U, '255,160,54', (night ? 0.55 : 0.24) * (1 - end * 0.5));
   for (let i = 0; i < n; i++) {
     const at = e * 2.6 + i / n + seed, life = at % 1, h = hash(Math.floor(at) * 17.3 + i * 5.7), q = life ** 0.8, w = (D.width / 2) * q ** 0.75;
     if (life > long) continue;
@@ -507,7 +518,7 @@ function dragonBreath(g, f, e, seed, night) {
   for (let p = 4; p >= 0; p--) {
     g.fillStyle = `rgba(${FIRE[p]},${p === 4 ? 0.7 : 0.95})`;
     g.beginPath();
-    for (const [x, y, r, cool] of puffs) { const R = r * (0.32 + 0.2 * p) * (p < 4 ? Math.max(0, 1.25 - cool * (1.35 - p * 0.24)) : 1); if (R > 0.4) { g.moveTo(x + R, y); g.arc(x, y, R, 0, TAU); } }
+    for (const [x, y, r, cool] of puffs) { const R = r * (0.52 + 0.13 * p) * (p < 4 ? Math.max(0, 1.25 - cool * (1.35 - p * 0.24)) : 1); if (R > 0.4) { g.moveTo(x + R, y); g.arc(x, y, R, 0, TAU); } }
     g.fill();
   }
   for (let i = 0; i < 12; i++) { // des braises qui s'échappent

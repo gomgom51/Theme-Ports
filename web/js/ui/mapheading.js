@@ -189,7 +189,7 @@ export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run 
 /**
  * Pose un navire orienté, sa ligne de flottaison centrée sur (x, y) : sa lumière sur l'eau, le navire, sa fumée.
  * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), bare (le navire seul),
- * alpha (opacité du navire, sans sa lumière ni sa fumée).
+ * alpha (opacité du navire et de sa lumière ; sa fumée pâlit encore plus).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam, top, mid, spr, mast, funnel } (k : pixels d'écran par point de base ; beam :
  * demi-largeur de la coque sur l'eau ; top, mid : haut et milieu du navire, où pointe le fanion du navire choisi ;
  * mast, funnel : son plus haut point et sa cheminée, depuis (x, y)).
@@ -210,12 +210,12 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     return box(hw / dpr, hh / dpr, (Y - hh) / dpr, X / dpr);
   }
   const z = k * spr.scale, [ship, neon] = art.parts, bob = moving && !still ? Math.round(Math.sin(tt * 2.4 + seed) * 0.6) * unit : 0;
-  if (!bare) g.drawImage(neon.c, 0, shot(neon, tt * 4 + seed), neon.w, neon.h, X + Math.round(neon.dx * z), Y + Math.round(neon.dy * z), Math.round(neon.w * z), Math.round(neon.h * z));
-  const dx = X - Math.round(art.center[0] * z), dy = Y - Math.round(art.center[1] * z) + bob;
   const full = g.globalAlpha;
   g.globalAlpha = full * alpha;
+  if (!bare) g.drawImage(neon.c, 0, shot(neon, tt * 4 + seed), neon.w, neon.h, X + Math.round(neon.dx * z), Y + Math.round(neon.dy * z), Math.round(neon.w * z), Math.round(neon.h * z));
+  const dx = X - Math.round(art.center[0] * z), dy = Y - Math.round(art.center[1] * z) + bob;
   g.drawImage(ship.c, dx, dy, Math.round(ship.w * z), Math.round(ship.h * z));
-  g.globalAlpha = full;
+  g.globalAlpha = full * alpha ** 3;
   // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
   const fume = moving && speed > 0 && art.funnel && smokePlan(pace, soot, smoke);
   if (fume) {
