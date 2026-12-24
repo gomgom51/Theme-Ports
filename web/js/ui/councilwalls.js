@@ -1,12 +1,13 @@
 // La salle du conseil, côté grande table (ui/councilscene.js) : les murs, le sol et ce qui y est accroché. Demande du propriétaire
 // (2026-12-23) : plus quatre fois la même carte à plat, mais « multiple world maps about different subjects, or portraits of important
 // people that were key to make the sea safe ». À gauche trois cartes (les vents et les cyclones, les glaces du pôle, les phares la
-// nuit) ; à droite quatre portraits : Samuel Plimsoll et sa ligne de charge, Grace Darling, John Harrison et sa montre marine,
-// Augustin Fresnel et sa lentille de phare. Tout fuit vers le même point que la table.
+// nuit) ; à droite quatre portraits, chacun sa plaque : Grace Darling, au premier rang et bien reconnaissable (2026-12-24 : « shouldn't
+// there be Grace on those portraits? »), Samuel Plimsoll et sa ligne de charge, John Harrison et sa montre marine, Augustin Fresnel
+// et sa lentille de phare. Tout fuit vers le même point que la table.
 import { LAND_COARSE } from '../data/world.js';
 import { hash, R } from './pixel.js';
 import { GW, GH, keep, sheet, shine, oval } from './bigfilm.js';
-import { beam } from './bigcast.js';
+import { FONT, beam } from './bigcast.js';
 
 // ---------- Planisphère (masque des terres, rendu une fois) ----------
 export function landMask(w, h, lat0 = 78, lat1 = -58) {
@@ -81,14 +82,21 @@ function bust(g, bg, coat, skin, x) {
 const plimsoll = (g) => { // la marque de franc-bord : un disque barré, sur la coque de tous les navires
   bust(g, ['#4a3c28', '#5c4c34'], ['#1e2028', '#2c303c'], ['#ecc09a', '#c8926c'], 26); const W = '#d8d4c8', D = '#aca89c';
   R(g, 21, 58, 10, 12, '#f4f0e4'); oval(g, 26, 52, 13, 13, D); oval(g, 25, 50, 12, 12, W); for (let i = 0; i < 9; i++) R(g, 16 + (hash(i, 3) % 19), 46 + (hash(i, 4) % 15), 2, 3, D); R(g, 20, 42, 12, 3, W); R(g, 22, 45, 8, 2, '#9a4a40'); R(g, 13, 26, 4, 22, W); R(g, 35, 26, 4, 22, D); R(g, 15, 22, 5, 6, W); R(g, 33, 22, 5, 6, D);
-  R(g, 19, 29, 6, 2, D); R(g, 28, 29, 6, 2, D); for (const e of [18, 27]) { R(g, e, 31, 8, 1, '#e0b84c'); R(g, e, 37, 8, 1, '#e0b84c'); R(g, e, 31, 1, 7, '#e0b84c'); R(g, e + 7, 31, 1, 7, '#e0b84c'); }
+  R(g, 19, 29, 6, 2, D); R(g, 28, 29, 6, 2, D); for (const e of [17, 27]) { R(g, e, 30, 9, 2, '#e0b84c'); R(g, e, 37, 9, 2, '#e0b84c'); R(g, e, 30, 2, 8, '#e0b84c'); R(g, e + 7, 30, 2, 8, '#e0b84c'); }
   oval(g, 48, 17, 8, 8, '#f4f0e4'); oval(g, 48, 17, 5, 5, '#4a3c28'); R(g, 37, 16, 23, 3, '#f4f0e4');
 };
-const darling = (g) => { // la fille du gardien de phare, qui rama dans la tempête vers des naufragés (1838)
-  bust(g, ['#3c5a70', '#4a6a80'], ['#8a3a34', '#a04c40'], ['#f2cdb0', '#d49c80'], 30); const H = '#3a2218', S = '#543424';
-  R(g, 46, 18, 7, 38, '#f0ece0'); R(g, 46, 24, 7, 6, '#c03a2a'); R(g, 46, 38, 7, 6, '#c03a2a'); R(g, 45, 12, 9, 6, '#ffe28a'); R(g, 46, 9, 7, 3, '#2a2024'); for (let i = 0; i < 5; i++) R(g, 40 + i * 4, 54 + (i % 2) * 2, 6, 3, '#c8dce4'); for (let i = 0; i < 6; i++) R(g, i * 3, 58 + (i % 2) * 3, 5, 3, '#c8dce4');
-  oval(g, 30, 84, 24, 25, '#8a3a34'); for (let k = -3; k < 4; k++) beam(g, 30 + k * 7, 62, 30 + k * 9, 84, 2, '#6a2a2a'); R(g, 21, 58, 18, 5, '#f4f0e4'); R(g, 26, 50, 9, 9, '#d49c80');
-  oval(g, 30, 22, 13, 9, H); R(g, 29, 14, 2, 11, S); R(g, 17, 22, 4, 20, H); R(g, 39, 22, 4, 20, H); oval(g, 17, 42, 4, 7, H); oval(g, 43, 42, 4, 7, H); R(g, 21, 24, 5, 3, H); R(g, 34, 24, 5, 3, H); oval(g, 30, 13, 6, 4, H); for (const e of [16, 42]) for (let j = 0; j < 3; j++) R(g, e, 37 + j * 4, 3, 1, S); R(g, 28, 45, 5, 2, '#b84a4c');
+const darling = (g) => { // la fille du gardien de phare, qui rama dans la tempête vers des naufragés (1838) : son phare, sa rame, son châle
+  for (let j = 0; j < PH; j++) R(g, 0, j, PW, 1, j < 20 ? '#3a5068' : j < 40 ? '#4c6880' : j < 56 ? '#6c8a9c' : '#2a5a70'); for (const [x, y, w] of [[26, 5, 34], [0, 14, 22], [36, 20, 24], [18, 30, 16], [44, 38, 16]]) { R(g, x, y, w, 4, '#5c7890'); R(g, x + 4, y + 4, w - 6, 2, '#5c7890'); }
+  for (let i = 0; i < 9; i++) for (const [dy, c] of [[0, '#dcecf0'], [2, '#4a8298'], [13, '#4a8298']]) R(g, i * 8 - (i % 2) * 3 - 2, 55 + (i % 3) * 2 + dy, 7, 2, c);
+  for (let i = 0; i < 11; i++) R(g, 13 + i * 5, 11 - i * 0.7, 5, 4 + i * 1.4, i % 2 ? '#7c8c84' : '#8c9a88'); R(g, 1, 52, 15, 5, '#2c2a30'); for (let j = 0; j < 37; j++) R(g, 5 - j * 0.05, 17 + j, 7 + j * 0.1, 1, j % 18 < 9 ? '#f4f0e4' : '#c8382c'); R(g, 3, 15, 11, 2, '#2a2024'); R(g, 5, 8, 7, 7, '#ffe28a'); R(g, 7, 8, 3, 7, '#fffbe0'); R(g, 4, 6, 9, 2, '#2a2024'); R(g, 7, 3, 3, 3, '#2a2024');
+  const H = '#5a3018', S = '#7c4826', D = '#3c1e10', F = '#f6d2b8', G = '#dca688', C = '#2f6a5c', T = '#e0c878';
+  beam(g, 49, 20, 45, 84, 3, '#a8743c'); beam(g, 48, 20, 44, 84, 1, '#d8a868'); oval(g, 50, 11, 4, 10, '#a8743c'); oval(g, 49, 11, 3, 9, '#d8a868'); // la rame, pelle en l'air
+  oval(g, 29, 30, 14, 15, H); for (const [x, y, r, q] of [[17, 38, 5, 9], [40, 40, 6, 9], [16, 48, 4, 7], [43, 49, 5, 6], [14, 55, 3, 4], [45, 55, 3, 4]]) oval(g, x, y, r, q, x < 30 ? H : D); // les cheveux longs, défaits par le vent
+  oval(g, 29, 85, 25, 22, C); oval(g, 29, 69, 17, 8, C); R(g, 26, 47, 7, 12, G); oval(g, 29, 61, 8, 5, F); R(g, 25, 56, 9, 5, F); R(g, 26, 52, 7, 3, G); // le cou fin, les épaules tombantes
+  for (let k = 0; k < 5; k++) { beam(g, 8 + k * 10, 70 + (k % 2) * 2, 2 + k * 13, 86, 1, T); R(g, 6 - k, 70 + k * 4, 46 + k * 2, 1, k % 2 ? T : '#1e4a40'); } beam(g, 18, 62, 30, 76, 3, '#c8382c'); beam(g, 41, 62, 30, 76, 3, '#c8382c'); oval(g, 30, 74, 3, 3, T); R(g, 29, 73, 2, 2, '#fff6d0');
+  oval(g, 29, 34, 9, 11, F); oval(g, 29, 41, 6, 7, F); R(g, 35, 30, 3, 9, G); R(g, 33, 40, 2, 4, G); // le visage ovale, le menton fin
+  oval(g, 29, 21, 11, 6, H); oval(g, 25, 20, 5, 4, S); oval(g, 34, 20, 4, 4, S); for (let j = 0; j < 9; j++) { R(g, 19 - j * 0.1, 22 + j, 6 - j * 0.6, 1, H); R(g, 34 + j * 0.5, 22 + j, 6, 1, H); } R(g, 29, 15, 1, 9, D); // la raie au milieu
+  for (const e of [22, 31]) { R(g, e, 29, 5, 1, D); R(g, e, 32, 6, 1, '#22141a'); R(g, e + 1, 33, 4, 3, '#ffffff'); R(g, e + 2, 33, 2, 3, '#2c5a78'); R(g, e + (e < 29 ? -1 : 6), 31, 1, 1, '#22141a'); } R(g, 28, 36, 2, 4, G); R(g, 21, 38, 3, 2, '#f0a898'); R(g, 34, 38, 3, 2, '#e89888'); R(g, 26, 43, 6, 1, '#b83c48'); R(g, 27, 44, 4, 1, '#d8606c'); R(g, 25, 42, 1, 1, '#b83c48'); R(g, 32, 42, 1, 1, '#b83c48');
 };
 const harrison = (g) => { // l'horloger dont la montre donna la longitude en mer
   bust(g, ['#33302a', '#443f34'], ['#6a4630', '#82583c'], ['#eabf9c', '#c49070'], 27); const W = '#e8e4d8', D = '#bcb6a6';
@@ -105,14 +113,22 @@ const fresnel = (g) => { // la lentille à échelons, qui porta la lumière des 
 const EYE = 130, deep = (x) => 1 / (300 - x); // x : la distance au milieu, à gauche ; le mur de droite est son reflet
 const at = (x, h) => EYE + h * (300 - x) / 120; // h : la hauteur par rapport à nos yeux, telle qu'on la voit au fond de la salle (x = 180)
 const TOP = -47, LOW = -9, FRAME = 6;
+// La plaque de laiton sous un portrait : le nom, qu'on lit sur les deux plus proches ; plus loin, un trait.
+function plate(g, x0, x1, side, name) {
+  const wide = (w) => [...w].reduce((n, c) => n + FONT[c][0].length + 1, -1), W = Math.round(Math.max(...name.map(wide), (x1 - x0) * 0.4)) + 6, H = name.length * 6 + 3, mid = (x0 + x1) / 2, a = Math.round((side < 0 ? mid : GW - 1 - mid) - W / 2);
+  const Y = (X) => Math.round(at(side < 0 ? X : GW - 1 - X, LOW)) + 5;
+  for (let X = a; X < a + W; X++) { const y = Y(X); R(g, X, y + 1, 1, H, '#1a2c3c'); R(g, X, y, 1, H, '#e0b850'); R(g, X, y, 1, 1, '#f8e09a'); R(g, X, y + H - 1, 1, 1, '#8a6420'); }
+  name.forEach((w, j) => { let X = Math.round(a + (W - wide(w)) / 2); if (!w) R(g, a + 3, Y(Math.round(a + W / 2)) + 4, W - 6, 2, '#6a4a18'); for (const c of w) { const L = FONT[c], y = Y(X + 1) + 2 + j * 6; L.forEach((row, v) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') R(g, X + i, y + v, 1, 1, '#3a2408'); }); X += L[0].length + 1; } }); // chaque lettre d'un bloc
+}
 // Un tableau w × h dans son cadre, accroché de x0 (près de nous) à x1 : colonne par colonne, chacune à sa taille.
-function hang(g, x0, x1, side, w, h, paint, wood) {
+function hang(g, x0, x1, side, w, h, paint, wood, name = null) {
   const W = w + FRAME * 2, H = h + FRAME * 2, pic = sheet(W, H, (q) => { R(q, 0, 0, W, H, wood[0]); R(q, 0, 0, W, 2, wood[1]); R(q, 0, 0, 2, H, wood[1]); R(q, FRAME - 2, FRAME - 2, w + 4, h + 4, wood[2]); q.drawImage(sheet(w, h, paint), FRAME, FRAME); });
   const a = deep(x0), b = deep(x1 + 1), lay = (f) => { for (let x = x0; x <= x1; x++) f(x, side < 0 ? x : GW - 1 - x); };
   shine(g, side < 0 ? (x0 + x1) / 2 : GW - (x0 + x1) / 2, at((x0 + x1) / 2, -30), (x1 - x0) * 0.95, at(x0, LOW) - at(x0, TOP) - 14, '#ffd890', 0.2); // la petite lampe de laiton au-dessus, et sa lumière sur le mur
   lay((x, X) => { R(g, X, at(x, LOW), 1, Math.max(2, (300 - x) / 60), '#1a2c3c'); });
   lay((x, X) => { let u = (deep(x + 0.5) - a) / (b - a); if (side > 0) u = 1 - u; const y0 = Math.round(at(x, TOP)), y1 = Math.round(at(x, LOW)); g.drawImage(pic, Math.min(W - 1, Math.floor(u * W)), 0, 1, H, X, y0, 1, y1 - y0); });
   const m0 = Math.round(x0 + (x1 - x0) * 0.3), m1 = Math.round(x0 + (x1 - x0) * 0.74); for (let x = m0; x <= m1; x++) R(g, side < 0 ? x : GW - 1 - x, at(x, TOP - 3.4), 1, Math.max(2, (300 - x) / 64), '#e8c868');
+  if (name) plate(g, x0, x1, side, name);
 }
 const GILT = ['#b88c38', '#f0d88a', '#6a4c1c'], WALNUT = ['#6c4028', '#a06a44', '#c9a24a'];
 
@@ -129,5 +145,5 @@ export function room(g) {
     R(q, 180, 174, 240, 5, '#24394c'); R(q, 180, 177, 240, 2, '#c9a24a');
   }), 0, 0);
   hang(g, 14, 84, -1, MW, MH, winds, WALNUT); hang(g, 97, 138, -1, MW, MH, ice, WALNUT); hang(g, 147, 172, -1, MW, MH, lights, WALNUT);
-  hang(g, 12, 62, 1, PW, PH, plimsoll, GILT); hang(g, 75, 107, 1, PW, PH, darling, GILT); hang(g, 116, 138, 1, PW, PH, harrison, GILT); hang(g, 145, 160, 1, PW, PH, fresnel, GILT);
+  hang(g, 12, 62, 1, PW, PH, darling, GILT, ['GRACE', 'DARLING']); hang(g, 75, 107, 1, PW, PH, plimsoll, GILT, ['PLIMSOLL']); hang(g, 116, 138, 1, PW, PH, harrison, GILT, ['']); hang(g, 145, 160, 1, PW, PH, fresnel, GILT, ['']);
 }

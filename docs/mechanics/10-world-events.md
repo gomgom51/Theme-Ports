@@ -41,7 +41,7 @@ who bring to mind the pirates everybody knows without copying one (owner: « loo
 risks »): a barefoot youth tosses a straw hat and spins it on his finger; a captain with a hook, a plumed hat, long black curls and
 two cigars at once (J. M. Barrie's 1911 book, public domain); a tipsy rover with a battered cocked hat over his headscarf, long
 hair, a sabre, limp wrists and a bottle, who loses his balance every six seconds and catches himself (owner, 2026-12-23: « a bit
-sparrowy safely »: the gait and the hands do it; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
+sparrowy safely »: the gait and the hands do it, the left arm held out for balance with the hand hanging from the wrist; no red bandana, no beads or trinkets in the hair, no plaited beard, no compass, no
 bird tattoo); a very tall captain with a high collar and a long cape in the wind raises a goblet. Keep it that way: only
 things every pirate story shares, never a known costume, scar, emblem or weapon.
 Each wave draws one of two settings at random (owner's pick): the beach of their cove with a driftwood fire and an open chest,
@@ -370,8 +370,9 @@ wave, the sleeper wakes up last, two sulk, the sea chart's routes light up, the 
 `table`, the `council` note): the paper is stamped with its emblem in its colour, then slides down the long table into the
 captain's hands while its banner unrolls. Its room (`ui/councilwalls.js`; owner, 2026-12-23: « multiple world maps about different
 subjects, or portraits of important people that were key to make the sea safe »): on the left wall three maps (winds and cyclones, the
-polar ice, the lighthouses at night), on the right four portraits: Samuel Plimsoll (the load line), Grace Darling (the rescue of 1838),
-John Harrison (the marine watch), Augustin Fresnel (the lighthouse lens). Walls, floor and frames share one vanishing point (300, 130):
+polar ice, the lighthouses at night), on the right four portraits: Grace Darling (the rescue of 1838; the nearest and largest, with her oar
+and her lighthouse, since the owner could not find her, 2026-12-24), Samuel Plimsoll (the load line), John Harrison (the marine watch),
+Augustin Fresnel (the lighthouse lens), each with a brass name plate (`plate`; only the two nearest are readable). Walls, floor and frames share one vanishing point (300, 130):
 hang a new picture with `hang`, never flat. Design rules kept: no national flag, slate-blue stone and brass rather than the offices' velvet
 and chandeliers, a world sea chart (`LAND_COARSE`). With the row off, the plain window and the toast.
 
