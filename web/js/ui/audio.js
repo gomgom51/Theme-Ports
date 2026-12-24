@@ -114,8 +114,9 @@ const SAMPLES = {
   // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
   // de la musique (« click button », universfield).
   railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
-  // Une plaque de la barre du haut se pose (ui/flap.js) : un claquement sec, 0,15 s (ElevenLabs, 2026-12-24).
-  flap: 'sons/plaque.mp3',
+  // Une plaque de la barre du haut se pose (ui/flap.js) : quatre battements d'un vrai tableau des départs (« split flap
+  // display », freesound_community, Pixabay, fourni par Clement, 2026-12-25), pour ne jamais entendre deux fois le même.
+  flap1: 'sons/plaque-1.mp3', flap2: 'sons/plaque-2.mp3', flap3: 'sons/plaque-3.mp3', flap4: 'sons/plaque-4.mp3',
   // Appareiller s'ouvre sur une ville choisie ailleurs (app.sailTo, main.js) : une voile qui claque, le premier des trois
   // mouvements de « saildeploy » (freesound_community, Pixabay, fourni par Clement, 2026-12-23).
   sail: 'sons/voile.mp3',
@@ -545,8 +546,9 @@ export class AudioManager {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'flap') {
-      // Une plaque se pose (ui/flap.js) ; arg : sa force, 1 pour le chiffre qui s'arrête. Jamais deux fois le même claquement.
-      this.playSample('flap', { gain: 0.62 * (arg ?? 1) * (0.8 + Math.random() * 0.4), rate: 0.95 + Math.random() * 0.1, fadeOut: 0.02, at: t + 0.04 });
+      // Une plaque se pose (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
+      this.lastFlap = ((this.lastFlap ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4;
+      this.playSample(`flap${this.lastFlap + 1}`, { gain: arg, fadeOut: 0.02, at: t + 0.04 });
     } else if (name === 'railKey' || name === 'railMedal' || name === 'railSwitch') {
       // Le panneau de commande (ui/rail.js) ; le déclic des boutons, enregistré plus bas, est joué plus fort.
       this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });

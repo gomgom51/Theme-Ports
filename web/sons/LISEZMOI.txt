@@ -28,9 +28,11 @@ opportunite.mp3  une opportunité du monde paraît : appel d'offres, lot soldé,
 nom-reconnu.mp3  un nom reconnu (œufs de Pâques des noms, data/eggs.js) : le son du secret trouvé (« game bonus »,
             Universfield, Pixabay n° 144751 : utilisation libre), fourni par l'auteur du jeu. Silences du début et de
             la fin coupés (2,95 s), fondu de 0,3 s, volume calé sur les autres (-21 LUFS, joué au gain 0,75)
-plaque.mp3  une plaque de la barre du haut bascule : un seul petit clic quand le jour tombe (joué doucement), une rafale quand
-            une grosse somme entre ou sort et que les chiffres défilent. Fait avec ElevenLabs (abonnement payant de l'auteur :
-            usage commercial ; modèle d'effets sonores eleven_text_to_sound_v3, 2026-12-24), coupé à un seul clic (0,15 s)
+plaque-1.mp3 à plaque-4.mp3  une plaque de la barre du haut se pose : un battement par chiffre qui s'arrête quand une grosse
+            somme entre ou sort, un seul quand le jour tombe, à la vitesse 1 seulement. Quatre battements de « split flap
+            display » (freesound_community, Pixabay n° 587661 : utilisation libre), fourni par l'auteur du jeu, 2026-12-25 :
+            les derniers de quatre passages (17,2 s, 35,8 s, 54,3 s et 72,1 s), sans saturation ; 0,16 s chacun, grondement
+            retiré, fondu de 0,06 s, calés au même volume
 oeufs/black-pearl.mp3  œuf de Pâques du navire « Black Pearl » : un rire au lieu de la corne, un départ sur dix
             (3,2 s tirées de « scary laugh », sergequadrado, Pixabay n° 123862 : utilisation libre), fourni par l'auteur
             du jeu. Silences coupés, fondu de 0,3 s, -21 LUFS

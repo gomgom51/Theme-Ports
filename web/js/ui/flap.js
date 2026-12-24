@@ -71,10 +71,10 @@ function fitCells(row, text, cls = '') {
   live.forEach((e, i) => e.classList.toggle('thin', THIN.test(text[i])));
   return live;
 }
-// Une grosse somme : les chiffres défilent et s'arrêtent de gauche à droite. clack(last) : le bruit d'une plaque qui se pose.
+// Une grosse somme : les chiffres défilent et s'arrêtent de gauche à droite. clack : le bruit d'un chiffre qui s'arrête.
 export function spin(row, text, clack, cls = '') {
   if (row.flapText === `${cls}${text}`) return;
-  if (row.flapText == null || !moving()) { if (row.flapText != null) clack(true); cells(row, text, cls); return; }
+  if (row.flapText == null || !moving()) { if (row.flapText != null) clack(); cells(row, text, cls); return; }
   let k = 0;
   fitCells(row, text, cls).forEach((e, i) => {
     const f = FACES.get(e), c = text[i];
@@ -89,9 +89,9 @@ export function spin(row, text, clack, cls = '') {
       const b = j === turns ? f.want : { key: String((+a.key + 1 + Math.floor(Math.random() * 8)) % 10 || 0), build: null, cls };
       e.replaceChildren(...halves(a, b));
       a = b;
-      clack(j === turns);
-      if (j < turns) setTimeout(step, FLAP.step[0] + j * j * FLAP.step[1]);
-      else setTimeout(() => { e.classList.remove('quick'); land(e, f, b); }, 110);
+      if (j < turns) { setTimeout(step, FLAP.step[0] + j * j * FLAP.step[1]); return; }
+      clack();
+      setTimeout(() => { e.classList.remove('quick'); land(e, f, b); }, 110);
     };
     setTimeout(step, k * 18);
   });

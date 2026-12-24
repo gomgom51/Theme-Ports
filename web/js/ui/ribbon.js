@@ -14,17 +14,24 @@ import { tr, getLang } from '../i18n.js';
 // Une grosse somme fait défiler les chiffres : au moins `min`, et cette part de la caisse. La note du jour (équipages,
 // entretien, intérêts) tombe d'un bloc à minuit : elle ne compte que si elle dépasse `bill` fois celle de la veille.
 const SWING = { min: 50000, share: 0.02, bill: 3 };
+// Le bruit reste rare (choix du propriétaire, 2026-12-25) : un battement par chiffre qui s'arrête, pas deux grosses sommes à
+// moins de `rest` ms ; le jour ne s'entend qu'à la vitesse 1 (un toutes les 8 s), les autres le feraient claquer sans cesse.
+const CLACK = { sum: 0.5, day: 0.3, rest: 4000 };
 let seen = { game: null, who: null, cash: 0, day: 0, bill: Infinity }; // la première nuit, pas de veille à comparer : sans bruit
+let lastSum = -Infinity; // la dernière grosse somme entendue
 
 export function paintRibbon(app, c) {
   const s = app.state, day = Math.floor(s.t / HOURS_PER_DAY), fresh = seen.game !== s, same = !fresh && seen.who === c.id;
-  // L'argent : de petits frais font basculer un chiffre sans bruit, une grosse somme fait défiler et claquer la rangée.
+  // L'argent : de petits frais font basculer un chiffre sans bruit, une grosse somme fait défiler la rangée, et chaque chiffre claque en s'arrêtant.
   const row = document.getElementById('hud-cash'), text = tr(money(c.cash)), cls = c.cash < 0 ? 'bad' : '', gap = Math.abs(c.cash - seen.cash), midnight = day !== seen.day;
   const big = same && gap >= Math.max(SWING.min, SWING.share * Math.abs(c.cash)) && !(midnight && gap < seen.bill * SWING.bill);
   if (fresh) row.flapText = null;
-  if (big) spin(row, text, (end) => app.audio.play('flap', end ? 1 : 0.4), cls); else cells(row, text, cls);
-  // La date : un seul petit bruit quand le jour tombe.
-  if (same && midnight) { seen.bill = gap; app.audio.play('flap', 0.3); }
+  if (big) {
+    const now = performance.now(), heard = now - lastSum >= CLACK.rest;
+    if (heard) lastSum = now;
+    spin(row, text, () => { if (heard) app.audio.play('flap', CLACK.sum); }, cls);
+  } else cells(row, text, cls);
+  if (same && midnight) { seen.bill = gap; if (app.speed === 1) app.audio.play('flap', CLACK.day); }
   seen = { game: s, who: c.id, cash: c.cash, day, bill: same ? seen.bill : Infinity };
   paintDebt(s, c, !same);
   const when = document.getElementById('hud-date'), key = `${getLang()}|${day}`;
