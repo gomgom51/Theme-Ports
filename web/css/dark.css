@@ -34,9 +34,10 @@
   --shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
 }
-/* Les icônes ne sont jamais recolorées : leur contour noir reste (choix du propriétaire, 2026-12-22). Les huit presque noires
-   (musique, ancre, charbon, pétrole, bombe, gardes, lot louche, clap) allument le fin liseré clair prévu autour d'elles :
-   la couleur 0 de la police, transparente le jour (EDGED dans tools/icons/build_colr.py ; son choix du 2026-12-23).
+/* Les icônes ne sont jamais recolorées : leur contour noir reste (choix du propriétaire, 2026-12-22). Les dix presque noires
+   (musique, ancre, charbon, pétrole, bombe, gardes, lot louche, clap ; la balance de l'embargo et la banque depuis le 24)
+   allument le fin liseré clair prévu autour d'elles : la couleur 0 de la police, transparente le jour (EDGED dans
+   tools/icons/build_colr.py ; son choix du 2026-12-23).
    !important : chaque « font: … » remet la palette de base. Les objets qui gardent leur air de jour s'en passent. */
 @font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
 *, ::before, ::after { font-palette: --night !important; }
@@ -54,7 +55,6 @@
 [data-vic="riche"] { --vic-text: #66c78d; }
 /* Familles de marchandises : la case prend une nuance foncée de sa famille. */
 [data-fam] { --fam-bg: color-mix(in srgb, var(--fam) 26%, #182a3f); --fam-line: color-mix(in srgb, var(--fam) 55%, #30465e); }
-.goods-fam { color: color-mix(in srgb, var(--fam) 50%, white); }
 /* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
 .co:not(.mine) { color: var(--co-light); }
 :is(.office-plate, .office-tag, .war-file) .co:not(.mine) { color: var(--co-ink); }
@@ -73,6 +73,13 @@
 /* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
 .port-tag span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
+/* Les touches (.btn) : les mêmes, de nuit ; leurs couleurs sont dans des variables, que le recolorage ne touche pas. */
+.btn { --key: linear-gradient(#2a4461, #1f344b); --key-rim: #0f1d2d; --key-lit: rgba(255, 255, 255, 0.14); --key-over: rgba(255, 255, 255, 0.08); }
+.btn.primary { --key: linear-gradient(#3f75a5, #2f5c86); --key-rim: #16314b; --key-lit: rgba(255, 255, 255, 0.3); }
+.ship-hero-art { border-color: #0b1624; } /* le bord noir de l'image du navire */
+/* Le panneau de commande : la tôle s'éteint, les boutons, les lampes et les noms restent allumés (choix du propriétaire, 2026-12-24). */
+.rail-steel { filter: brightness(0.36) saturate(1.3); }
+.rail-label { color: #efe8d6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8); }
 /* Objets qui restent comme de jour (OBJECTS dans ui/darkmode.js) : l'encre foncée revient sur eux. */
 .office-plate, .office-tag, .war-file, .war-link, .war-chip.on { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
 /* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */

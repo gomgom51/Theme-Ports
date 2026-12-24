@@ -1,5 +1,6 @@
 // Intro au lancement : un petit cargo quitte le port au coucher du soleil, en pixel art dessiné dans le code
-// (aucune image à charger). Le film lui-même est dans sunsetfilm.js ; ici, le clic, la corne, la musique et le menu.
+// (aucune image à charger). Le film lui-même est dans sunsetfilm.js, dessiné par sunsetback.js, qui le garde derrière le menu ;
+// ici, le clic, la corne, la musique et l'arrivée du menu.
 // Les navigateurs n'autorisent le son qu'après un premier clic : l'intro attend
 // donc « Embarquer », puis la corne de brume retentit (une seule), la chanson démarre quand elle s'est tue, le
 // bateau appareille vers le soleil et le menu apparaît. Quand le son est déjà
@@ -7,7 +8,8 @@
 import { h } from './dom.js';
 import { brandTitle } from './brand.js';
 import { reducedMotion } from './motion.js';
-import { SunsetFilm, SAIL_SECONDS } from './sunsetfilm.js';
+import { SAIL_SECONDS } from './sunsetfilm.js';
+import { openSunset } from './sunsetback.js';
 
 // Les couleurs du couchant (celles de l'intro d'avant), que reprennent les plaques des ports (portplaque.js) et la scène des
 // pirates : ciel du zénith à l'horizon, mer de l'horizon vers le rivage.
@@ -18,7 +20,6 @@ export const LIT = '#ffd877';
 
 const HOLD_SECONDS = 0.9; // le cargo devant le soleil, avant le menu
 const FADE_MS = 900;
-const FRAME_MS = 30; // 30 images par seconde suffisent à des pixels de cette taille
 
 export function playIntro(app) {
   const a = app.audio;
@@ -28,23 +29,16 @@ export function playIntro(app) {
   if (reduce && !needClick) return; // rien à attendre, et pas d'animation voulue
   const touch = window.matchMedia?.('(pointer: coarse)').matches;
 
-  const canvas = h('canvas.intro-canvas.unzoom', { 'aria-hidden': 'true' }); // au pixel de l'écran, hors du zoom de l'interface
   const root = h('div.intro', { role: 'button', tabindex: '0', 'aria-label': 'Embarquer' }, [
-    canvas,
     brandTitle('h1.intro-title'),
     h('div.intro-prompt', touch ? 'Touchez l\'écran pour embarquer' : 'Cliquez pour embarquer'),
     h('div.intro-skip', touch ? 'Toucher pour passer' : 'Cliquer pour passer'),
   ]);
   document.body.append(root);
-  const film = new SunsetFilm(canvas);
-  const still = reduce ? () => film.draw(6, null) : null; // animations coupées : une image fixe, lampes allumées
-  const layout = () => { film.fit(); still?.(); };
-  window.addEventListener('resize', layout);
+  const film = openSunset();
 
-  const t0 = performance.now();
-  let phase = needClick ? 'wait' : 'sail';
-  let sailStart = needClick ? null : t0;
-  let last = 0, raf = 0;
+  let phase = 'wait';
+  let timer = 0;
 
   // Une seule corne, puis la chanson d'accueil : la musique attend la corne (audio.introHorn).
   if (soundOn) a.holdMusic(true);
@@ -53,23 +47,23 @@ export function playIntro(app) {
     if (phase === 'done') return;
     phase = 'done';
     a.holdMusic(false); // passée avant la corne : la musique entre tout de suite
-    root.classList.add('leaving');
+    root.classList.add('leaving'); // le titre s'efface, le menu se pose sur le même couchant
+    film.leave();
     document.querySelector('#screen .title-card')?.classList.add('pop-in');
     window.removeEventListener('keydown', onKey);
-    setTimeout(() => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', layout);
-      root.remove();
-    }, FADE_MS);
+    clearTimeout(timer);
+    setTimeout(() => root.remove(), FADE_MS);
+  }
+  function setSail() {
+    phase = 'sail';
+    film.sail();
+    root.classList.add('sailing');
+    horn();
+    timer = setTimeout(finish, (SAIL_SECONDS + HOLD_SECONDS) * 1000); // le cargo a atteint le soleil : le menu
   }
   function advance() {
-    if (phase === 'wait') {
-      if (reduce) { finish(); return; } // le son est lancé, on passe directement au menu
-      phase = 'sail';
-      sailStart = performance.now();
-      root.classList.add('sailing');
-      horn();
-    } else if (phase === 'sail') finish();
+    if (phase === 'wait' && !reduce) setSail();
+    else finish(); // en route, ou sans animations : le menu tout de suite
   }
   function onKey(e) {
     if (['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
@@ -77,15 +71,5 @@ export function playIntro(app) {
   }
   root.addEventListener('click', advance);
   window.addEventListener('keydown', onKey);
-  if (phase === 'sail') { root.classList.add('sailing'); horn(); }
-
-  function frame(now) {
-    raf = requestAnimationFrame(frame);
-    if (now - last < FRAME_MS) return;
-    last = now;
-    const sail = sailStart == null ? null : Math.max(0, (now - sailStart) / 1000);
-    film.draw((now - t0) / 1000, sail);
-    if (phase === 'sail' && sail > SAIL_SECONDS + HOLD_SECONDS) finish(); // le cargo a atteint le soleil : le menu
-  }
-  if (still) still(); else raf = requestAnimationFrame(frame);
+  if (!needClick) setSail();
 }

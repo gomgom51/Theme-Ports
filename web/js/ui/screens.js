@@ -30,6 +30,7 @@ import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
 import { playEndFilm } from './endfilms.js';
 import { openChronicle } from './chronicle.js';
+import { showSunset, dockSunset } from './sunsetback.js';
 
 // Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
 // sans reprendre leur nom.
@@ -68,9 +69,11 @@ function screen(cls, children) {
   root.className = 'screen ' + cls;
   root.replaceChildren(...[].concat(children));
   root.hidden = false;
+  showSunset(); // le couchant derrière la carte, sauf pour choisir son port
   return root;
 }
 export function hideScreen() {
+  dockSunset();
   const root = document.getElementById('screen');
   root.hidden = true;
   root.replaceChildren();

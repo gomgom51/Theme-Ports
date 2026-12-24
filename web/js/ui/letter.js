@@ -75,8 +75,11 @@ export function leftOff(app) {
   const { state } = app;
   back = state.settings.noLetter || state.over || firstGame(app) ? null : { company: app.company().id, at: null };
 }
+// Tant qu'elle n'est pas rangée, les opportunités restent repliées (ui/opps.js) : une chose à lire à la fois.
+export const backOpen = () => !!back;
+export function closeBack() { back = null; hideCalm('letter'); }
 function showBack(app, c) {
-  const { state } = app, close = () => { back = null; hideCalm('letter'); };
+  const { state } = app, close = closeBack;
   const idle = shipsOf(state, c.id).filter(waitsForOrders), one = idle.length === 1 ? idle[0] : null, empty = one && !hasCargo(one);
   const offers = empty ? state.contracts.filter((k) => k.from === one.port && k.takenBy === null && !contractBlock(state, app.ctx, one, k)).length : 0;
   const due = state.payments.filter((p) => p.company === c.id).reduce((a, p) => a + paymentBase(p), 0), urgent = computeAlerts(state, app.ctx, c.id).filter((a) => a.level === 0).length;
