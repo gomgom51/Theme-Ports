@@ -148,7 +148,7 @@ Key cross-links (each is explained in the target file):
 | What the computer leaders say and when (lines per moment, gap between two lines) | `LEADER_LINES` in `data/leaderlines.js`; `LEADER_TALK` in `sim/leadersay.js` |
 | The advisor names who leads (gap) | `ADVISE.leadEvery` in `sim/advisors.js` |
 | Standing orders (gates, captain's fee, repair thresholds, call delays, captain's search range) | `ORDERS`, `canLine`, `canCaptain` in `sim/orders.js` |
-| Computer leaders (who, company, home port, plans and their odds, motto; the plan → leaning table) | `LEADER_ROSTER` in `data/leaders.js`; `PLAN_LEANING` in `sim/leaders.js`; portraits in `tools/portraits/people/`, then `node tools/portraits/bake.mjs`; switch of plan: `COURSE.switchAfter` / `switchEvery` / `alarm` in `sim/course.js` |
+| Computer leaders (who, company, home port, plans and their odds, motto; the plan → leaning table) | `LEADER_ROSTER` in `data/leaders.js`; `PLAN_LEANING` in `sim/leaders.js`; portraits in `tools/portraits/`, then `python3 tools/portraits/bake.py`; switch of plan: `COURSE.switchAfter` / `switchEvery` / `alarm` in `sim/course.js` |
 | AI behaviour | `sim/ai.js` (+ `aiTakeover` in takeover.js, `aiPlots` in plots.js (shipper poaching), `aiWar` / `aiDefence` in warroom.js, dark-job AI in dark.js); play styles `AI_STYLES` in `data/aistyles.js`, fleet renewal `AI_RENEW` in `sim/ai.js` |
 | Player-facing text | French string in code + English entry in `web/js/i18n/en.js`, then `node tools/i18n-check.mjs` (fails on any French left in English, glued fragments included) and `node tools/i18n-screens.mjs` (same, on the real screens) |
 

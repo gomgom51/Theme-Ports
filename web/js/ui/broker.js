@@ -5,10 +5,8 @@
 // ne dépend de lui, et ses répliques ne disent rien que la liste ne montre déjà (règle n° 1 : les chiffres sont sur les
 // cartes). Portrait : tools/portraits/people/augustin.mjs, posé par ui/portraits.js ; il parle comme les conseillers.
 import { h } from './dom.js';
-import { crispSide } from './scale.js';
 import { registerNames } from '../i18n.js';
-import { W } from './advisorkit.js';
-import { bareImage } from './portraits.js';
+import { bareImage, drawFace, fitFace } from './portraits.js';
 import { timeline, FRAME_MS } from './advisors.js';
 import { animationsOn } from './motion.js';
 import { brokerQuip } from '../data/eggs.js';
@@ -89,7 +87,7 @@ export function brokerTaste(l, v, risk, seen) {
 // la taille d'avant, demande du propriétaire 2026-12-13 : « il est si petit ! »). Il dit sa réplique quand on arrive devant
 // lui ou quand elle change, puis se repose ; un rafraîchissement du panneau en plein milieu ne le fait pas recommencer.
 let face = null, said = '', steps = [], at = 0, timer = 0;
-const show = (st) => face.getContext('2d').putImageData(bareImage('augustin', st), 0, 0);
+const show = (st) => drawFace(face, (side) => bareImage('augustin', st, side));
 function step() {
   if (!face.isConnected || at >= steps.length) { steps = []; show(); return; }
   show(steps[at++].st);
@@ -97,9 +95,8 @@ function step() {
 }
 function bustEl(text) {
   const here = face?.isConnected && said === text; // le même, redessiné par un rafraîchissement
-  face = h('canvas.bk-face', { width: W, height: W, 'aria-hidden': 'true' });
-  const px = crispSide(240, W);
-  face.style.width = `${px}px`; face.style.height = `${px}px`;
+  face = h('canvas.bk-face', { 'aria-hidden': 'true' });
+  fitFace(face, 240, { bare: true });
   if (!here) { said = text; at = 0; steps = animationsOn() ? timeline('augustin', text) : []; }
   show(steps[at]?.st);
   clearTimeout(timer);

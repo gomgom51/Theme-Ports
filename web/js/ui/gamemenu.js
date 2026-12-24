@@ -11,6 +11,7 @@ import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { shipStyle, setShipStyle } from './pixelship.js';
+import { faceStyle, setFaceStyle } from './portraits.js';
 import { nightPicked, setNightShown } from './mapambient.js';
 import { countryNamesOn, setCountryNamesOn } from './mapnames.js';
 import { MAP_STYLES, pickedStyle, setMapStyle, styleChanged, seasonsOn, setSeasonsOn, canShowSeasons } from './mapstyle.js';
@@ -143,6 +144,7 @@ function panes(app, act) {
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
       choice('Plume et papier en haut', YES_NO, penOn, setPenOn), // la trésorerie à l'encre et ce qui vient (ui/hudpen.js)
       choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
+      choice('Portraits', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], faceStyle, setFaceStyle), // ui/portraits.js
       // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, une étiquette au bout du
       // nom du port (ui/map.js), quelle que soit la vue.
       choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),

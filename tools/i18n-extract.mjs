@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRS = ['web/js', 'web/js/ui', 'web/js/sim', 'web/js/data'];
-const SKIP = new Set(['world.js', 'distances.js', 'countries.js', 'en.js', 'portraitdata.js']);
+const SKIP = new Set(['world.js', 'distances.js', 'countries.js', 'en.js', 'portraitdata.js', 'portraitdata160.js']);
 
 // Lecteur de JavaScript minimal : chaînes, gabarits (avec expressions imbriquées),
 // commentaires et expressions régulières littérales.

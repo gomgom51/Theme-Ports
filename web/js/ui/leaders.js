@@ -1,19 +1,16 @@
 // Les dirigeants rivaux nommés (les compagnies de l'ordinateur) à l'écran : leur portrait au repos (ui/portraits.js), au
 // Classement, au QG stratégique, sur les films, et leur carte d'identité (leaderLine). Quand ils parlent, c'est dans la boîte
 // des conseillers (ui/advisors.js). Les dirigeants sont plus jeunes que les conseillers.
-import { portraitImage } from './portraits.js';
+import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { h } from './dom.js';
-import { crispSide } from './scale.js';
 import { LEADER_ROSTER, planA } from '../data/leaders.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 
-// Le portrait au repos dans son cadre de bois, à peu près `want` pixels de l'interface de côté : un multiple entier de pixels
-// de l'écran par pixel du dessin (net à tous les zooms).
+// Le portrait au repos dans son cadre de bois, à peu près `want` pixels de l'interface de côté (fitFace).
 export function leaderPortrait(id, want = 88) {
-  const img = portraitImage(id), cv = h('canvas.leader-face', { width: img.width, height: img.height, 'aria-hidden': 'true' });
-  const px = crispSide(want, img.width);
-  cv.style.width = `${px}px`; cv.style.height = `${px}px`;
-  cv.getContext('2d').putImageData(img, 0, 0);
+  const cv = h('canvas.leader-face', { 'aria-hidden': 'true' });
+  fitFace(cv, want);
+  drawFace(cv, (side) => portraitImage(id, {}, side));
   return cv;
 }
 // Qui c'est : portrait, nom et surnom, devise, et ce qu'il vise d'ordinaire (son plan A ; il peut viser autre chose dans une

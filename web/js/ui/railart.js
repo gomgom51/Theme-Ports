@@ -165,7 +165,6 @@ const DRAW = {
     for (const [x, y, w, c] of [[4, 24, 16, '#ffc863'], [6, 26, 11, '#f79a4c'], [8, 28, 7, '#ffc863'], [24, 25, 9, '#b9647a'], [22, 28, 6, '#8a4a72']]) o.r(x, y, w, 1, c);
   },
 };
-const HEAD = { max: 5, petruta: 6, grace: 6, leo: 4, viktor: 5 }; // où commence le visage, en haut du portrait
 function face(id) { const c = canvas(80, 80); c.getContext('2d').putImageData(cutImage(id), 0, 0); return c; }
 
 // Un bouton. down : enfoncé ; lit : allumé de l'intérieur ; color : la compagnie ; advisor : qui conseille.
@@ -183,7 +182,7 @@ export function key(k, { down, lit, color, advisor }) {
     const hot = mix(glass, '#ffffff', 0.78), warm = mix(glass, '#ffffff', 0.45);
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const d = ((x - 18.5) / 19) ** 2 + ((y - 14) / 16) ** 2 + ((x + y) & 1) * 0.08; if (d < 0.95) r(x0 + x, y0 + y, 1, 1, d < 0.45 ? hot : warm); }
   }
-  if (k === 'advisor') g.drawImage(face(advisor), 2, HEAD[advisor], lw * 2, lh * 2, x0 * 2, y0 * 2, lw * 2, lh * 2);
+  if (k === 'advisor') g.drawImage(face(advisor), 2, 0, lw * 2, lh * 2, x0 * 2, y0 * 2, lw * 2, lh * 2);
   else { const o = new Pen(); DRAW[k](o, color); g.drawImage(o.c, x0 * 2, y0 * 2, lw * 2, lh * 2); }
   if (lit) { g.globalCompositeOperation = 'soft-light'; r(x0, y0, lw, lh, 'rgba(255,250,225,.38)'); g.globalCompositeOperation = 'source-over'; } else r(x0, y0, lw, lh, 'rgba(16,22,28,.035)');
   g.globalAlpha = lit ? 0.85 : 0.6; r(x0, y0, lw, 1, '#ffffff'); r(x0, y0, 1, lh, '#ffffff');

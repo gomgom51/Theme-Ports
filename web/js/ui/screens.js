@@ -143,14 +143,13 @@ export function loadScreen(app) {
   ]));
 }
 
-// Les huit humeurs du capitaine, par quatre : une rangée sur un grand écran, deux sinon.
+// Les quatre humeurs du capitaine, sur une rangée (130 : en pixels fins à partir de 2560 × 1440, et les quatre tiennent partout).
 function moodGrid(s, render) {
   const option = ([mood, name]) => h('button.mood-option', {
     class: mood === s.mood ? 'active' : '', type: 'button', title: name, 'aria-label': name, 'aria-pressed': mood === s.mood ? 'true' : 'false',
     onclick: () => { s.mood = mood; render(); },
-  }, companyFigure({ human: true, mood, color: s.color, logo: s.logo }, 72));
-  const all = Object.entries(CAPTAIN_MOODS);
-  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, [all.slice(0, 4), all.slice(4)].map((four) => h('div.mood-four', four.map(option))));
+  }, companyFigure({ human: true, mood, color: s.color, logo: s.logo }, 130));
+  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).map(option));
 }
 
 // ---------- Nouvelle partie ----------
