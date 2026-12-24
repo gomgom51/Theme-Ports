@@ -73,7 +73,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
       canBribe(state.companies[ship.owner], to) ? h('span', ' Un arrangement sera peut-être possible.') : null,
       memoryText(state.companies[ship.owner], to) ? h('span', ` ${memoryText(state.companies[ship.owner], to)}`) : null,
     ]));
-    out.push(coverLine(state.companies[ship.owner]));
+    if (!ship.dark || ship.dark.kind === 'vip') out.push(coverLine(state.companies[ship.owner])); // cargaison noire à bord : déjà dit (ui/dark.js darkLines)
   }
   // Retour des sanctions annoncé (sim/events.js) : y commercer après la date marquera le navire (règle n° 1).
   const back = state.embargo?.next?.kind === 'back' ? state.embargo.next : null;
@@ -151,6 +151,8 @@ export function offersTab(app, ship) {
   if (darkLine) box.append(darkLine);
   const just = justWarn(company); // une fois pour toutes les offres : le haut fait perdu au premier colis (règle n° 1)
   if (just) box.append(just);
+  const cover = coverLine(company); // une fois pour toutes les offres, elle aussi : elle couvre la compagnie, pas un colis
+  if (cover) box.append(cover);
   const cards = h('div.parcel-cards'), cb = ship.contraband;
   if (cb) cards.append(h('div.card.parcel-card.owned', [
     h('div.parcel-top', [parcelScene(cb, { aboard: true }), parcelTag(cb.to)]),
@@ -184,7 +186,7 @@ function offerCard(app, ship, o, { street, steps }) {
       h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)),
     ]),
     h('div.card-sub', { title: 'Si la douane trouve le colis, à l\'arrivée ou en route.' }, `Pris : amende de ${money(seizureFine(pay))}, navire retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu −${SEIZURE_VIRTUE}.`),
-    coverLine(company) || fineShareLine(state, ship.owner, seizureFine(pay)),
+    fineShareLine(state, ship.owner, seizureFine(pay)),
     ship.contraband ? h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`) : null,
     ship.contraband ? lockEl('Un seul colis à la fois') : h('div.parcel-row.end', [
       h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`),

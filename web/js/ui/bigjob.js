@@ -80,7 +80,7 @@ export async function bigOfferDialog(app, note) {
     h('div.big-jobs', BIG_IDS.map((kind) => card(kind, close))),
     h('p.warn-text', `📣 Tout le monde le saura : dès que vous acceptez, la rumeur dit la région et la date (et le port visé, pour une grève). Chaque concurrent peut payer ${money(watchPrice(o))} la douane de cette région pour guetter : vos risques de fouille y doublent, jamais moins de ${pctOf(BIG.watchMin)}. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
     h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(o.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
-    coverLine(company),
+    coverLine(company, { dark: true }),
     concealEl(ship, steps),
     parcelAboardLine(company, ship, o.from),
     h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, la boussole morale perd ${Math.abs(BIG.order)} points.`),

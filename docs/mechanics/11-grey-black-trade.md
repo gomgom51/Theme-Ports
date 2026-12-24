@@ -234,8 +234,9 @@ wait on a board you can see and plan around, and saying no costs nothing.
   marked ship, and a VIP passenger. Every company, computers included; a computer does not take more risk because of it.
   `company.cover` = null, then { t, until, port (the gang), bill, virtue, end: null / 'paid' / 'late', endT }; a save from before still has its cover.
   The gang named is the one that gave the goods if it knows you, else the one with the most stars (`coverGang`).
-  On screen (rule 1, `ui/cover.js`): the line « Première prise : la Mafia l'étouffe » under every search risk (parcel card, spontaneous
-  offer, Appareiller, dark job, big job), the state of the cover on the gang's card and on the Shadow Fleet page (covered, job owed, or
+  On screen (rule 1, `ui/cover.js`): the line « Première prise : la Mafia l'étouffe », with what comes back if the job is not done, beside
+  every search risk: once above the parcel cards of the « Offres discrètes » tab (it covers the company, not one parcel), in the spontaneous
+  offer, Appareiller (once, even with a parcel and a dark cargo aboard), dark job and big job windows; the state of the cover on the gang's card and on the Shadow Fleet page (covered, job owed, or
   how to get it), the job owed with its date and its bill in the important notifications (urgent in the last 30 days). Note `hushed`, step
   'ready' (first star ever), 'found' (the film `SCENES.hushed` when it exists, else a toast), 'paid', 'late' (a loss: time stops).
 - **Activate your contacts** (from ★2, `MAFIA.contactsFrom`; card « Vos contacts » at the top of the Contracts tab of a ship
