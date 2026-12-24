@@ -22,7 +22,7 @@ const DAY = {
   track: '28,42,51', trackHalo: '251,248,241', // trajet prévu d'une tempête
   preview: 'rgba(15,111,118,0.95)', wreck: 'rgba(70,52,38,0.75)', // route survolée (Appareiller) ; épave
   veil: 'rgba(226,236,238,0.28)', offer: '#5d6c76', offerBest: '#14243a', offerHalo: 'rgba(251,248,241,0.8)', // contrats du navire à quai
-  wave: '30,70,100', crest: 0.7, pen: '30,70,100', shipGlow: null, // petites vagues ; vagues à la plume (ui/mappen.js)
+  wave: '30,70,100', crest: 0.7, pen: '30,70,100', // petites vagues ; vagues à la plume (ui/mappen.js)
 };
 const NIGHT = {
   seaTop: '#123049', seaBottom: '#0d2135', land: '#2a3c53', coast: 'rgba(150,200,214,0.75)', border: 'rgba(190,210,224,0.2)',
@@ -35,7 +35,7 @@ const NIGHT = {
   oil: '4,5,8', oilRim: 'rgba(176,160,206,0.5)',
   track: '236,240,244', trackHalo: '6,14,26', preview: 'rgba(110,226,218,0.95)', wreck: 'rgba(214,190,160,0.8)',
   veil: 'rgba(6,14,26,0.28)', offer: '#8fa6b8', offerBest: '#f3ead2', offerHalo: 'rgba(6,16,30,0.75)',
-  wave: '4,10,20', crest: 0.3, pen: '150,205,225', shipGlow: '150,214,240',
+  wave: '4,10,20', crest: 0.3, pen: '150,205,225',
 };
 export const mapInk = () => (darkMode() ? NIGHT : DAY);
 export const nightInk = NIGHT; // même en plein jour : ce qui passe sur l'eau noire des pirates, et ce qui se dessine dans la nuit à l'heure réelle

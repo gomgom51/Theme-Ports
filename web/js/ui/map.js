@@ -15,7 +15,7 @@ import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelo
 import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
 import { drawReefs, drawReefFlags, reefAtScreen } from './mapreefs.js';
-import { mapShipSprite, drawMapShip, mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
+import { mapSize, shipZoom, paceOf, sootOf, INK } from './mapships.js';
 import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHeading, headingDir, drawnHeading } from './mapheading.js';
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
@@ -994,9 +994,9 @@ export class MapView {
     g.restore();
   }
 
-  // Navire en mer, au choix du joueur (☰ → Affichage) : de profil (mapships.js), tourné vers l'est ou l'ouest, ou
-  // tourné vers son cap à l'écran (mapheading.js : trois quarts ou du dessus). Le sillage dit l'allure (vitesse en
-  // nœuds, 0 à l'arrêt) ; celui des vues tournées se dessine à part (shipWake). bare : le navire seul, sans sa lumière.
+  // Navire en mer (ui/mapheading.js), au choix du joueur (☰ → Affichage) : de profil, tourné vers l'est ou l'ouest, ou tourné
+  // vers son cap à l'écran (trois quarts, du dessus). heading : drawnHeading. Le sillage dit l'allure (vitesse en nœuds, 0 à
+  // l'arrêt) et se dessine à part (shipWake). bare : le navire seul, sans sa lumière.
   drawShip(g, x, y, ship, heading, color, own, speed, bare = false) {
     const view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
@@ -1011,7 +1011,7 @@ export class MapView {
     return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
-  // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
+  // sillage ne traverse ni une presqu'île après un virage ni le port de départ.
   shipWake(g, x, y, ship, heading, color, own, speed, sailed = Infinity) {
     const spr = this.turned(ship, heading, color, own), pace = paceOf(ship.type, speed), [dx, dy] = headingDir(heading), L = (spr.len * spr.k) / this.dpr;
     let run = L / 2;
@@ -1139,13 +1139,6 @@ export class MapView {
     g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, x, y + 0.5);
     g.textAlign = 'left';
-  }
-
-  // Lueur sous un navire en mode sombre : sa coque sombre se détache de la mer de nuit. Les vôtres éclairent plus loin.
-  shipGlow(g, x, y, own) {
-    const R = (own ? 34 : 18) * mapSize().ui * this.shipZ, w = g.createRadialGradient(x, y, 0, x, y, R);
-    w.addColorStop(0, `rgba(${C.shipGlow},${own ? 0.5 : 0.24})`); w.addColorStop(1, `rgba(${C.shipGlow},0)`);
-    g.fillStyle = w; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
   }
 
   // Nom du navire sélectionné (lui seul, choix du propriétaire), au pochoir comme partout ailleurs.

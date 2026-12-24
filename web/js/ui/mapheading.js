@@ -1,5 +1,5 @@
-// Navires de la carte tournés vers leur cap (choix du propriétaire, 2026-12-04 : « les deux, au choix du joueur ») :
-// ☰ → Affichage → Navires sur la carte : de profil (mapships.js), trois quarts ou du dessus.
+// Navires de la carte (choix du propriétaire, 2026-12-04 : « les deux, au choix du joueur ») : ☰ → Affichage → Navires sur la
+// carte : de profil (vers l'est ou l'ouest seulement), trois quarts ou du dessus (tournés vers leur cap).
 // Chaque navire est un vrai volume dans sa propre livrée (ui/shipmesh.js), rendu point par point pour son cap ; sa compagnie
 // se lit à sa cheminée et à la lumière sous sa coque, et son allure à son sillage (choix du propriétaire, 2026-12-23 :
 // des navires plus vrais, moins de couleur du joueur, « lights under it », un sillage qui dit la vitesse). Peinture :
