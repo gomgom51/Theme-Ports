@@ -33,7 +33,7 @@ await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const browser = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const page = await (await browser.newContext({ viewport: { width: W, height: H }, serviceWorkers: 'block', timezoneId: 'UTC' })).newPage();
 page.on('pageerror', (e) => { console.error(e.message); process.exitCode = 1; });
-// L'heure du jeu : le 14 janvier à 16 h 45, le soir tombe sur la Méditerranée (« Choix de l'armateur » : moitié jour, moitié nuit).
+// L'heure du jeu : le 14 janvier à 16 h 45, le soir tombe sur la Méditerranée (« Choix du capitaine » : moitié jour, moitié nuit).
 await page.addInitScript(() => { const D = Date, off = D.UTC(2027, 0, 14, 16, 45) - D.now(); class F extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } } window.Date = F; });
 await page.goto(`http://127.0.0.1:${server.address().port}/?dev`);
 await page.waitForFunction(() => window.__app?.newGame);

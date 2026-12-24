@@ -9217,7 +9217,7 @@ export default {
   "Aspects tout prêts": "Ready-made looks",
   "Dessin des navires": "Ship pictures",
   "Petits détails": "Small touches",
-  "Choix de l'armateur": "Shipowner's choice",
+  "Choix du capitaine": "Captain's choice",
   "Vieille console": "Old console",
   "Théâtre de papier": "Paper theatre",
   "Quart de nuit": "Night watch",

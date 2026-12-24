@@ -42,12 +42,12 @@ const SETTINGS = { ...FAMILIES, ...TOUCHES };
 // Les valeurs de chaque famille (tools/looks/pictures.mjs en prend l'image).
 export const choices = () => Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.options.map(([v]) => v)]));
 
-// Les aspects tout prêts : un clic pose tous leurs réglages. Le premier est le jeu tel qu'on l'ouvre la première fois ; armateur : les
+// Les aspects tout prêts : un clic pose tous leurs réglages. Le premier est le jeu tel qu'on l'ouvre la première fois ; owner : les
 // réglages du propriétaire (2026-12-24). Ce qu'un aspect ne nomme pas (noms des pays, plume) reste au goût du joueur.
 const DAY = { seasons: true, night: false, surf: true };
 export const LOOKS = [
   { id: 'chart', name: 'Carte marine', set: { map: 'seasons', sea: 'living', view: 'top', draw: 'fine', face: 'comic', ...DAY } },
-  { id: 'owner', name: 'Choix de l\'armateur', set: { map: 'hd', sea: 'living', view: 'top', draw: 'fine', face: 'fine', ...DAY, night: true } },
+  { id: 'owner', name: 'Choix du capitaine', set: { map: 'hd', sea: 'living', view: 'top', draw: 'fine', face: 'fine', ...DAY, night: true } },
   { id: 'console', name: 'Vieille console', set: { map: 'pixel', sea: 'small', view: 'side', draw: 'chunky', face: 'chunky', ...DAY } },
   { id: 'paper', name: 'Théâtre de papier', set: { map: 'paper', sea: 'pen', view: 'three', draw: 'fine', face: 'tattoo', ...DAY } },
   { id: 'night', name: 'Quart de nuit', set: { map: 'dark', sea: 'living', view: 'top', draw: 'fine', face: 'fine', surf: true } },
