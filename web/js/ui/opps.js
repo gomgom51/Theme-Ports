@@ -10,7 +10,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
-import { reefName, reefAid, canHelp, payBlock } from '../sim/reefs.js';
+import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
 import { hasDeed, PERKS } from '../sim/perks.js';
@@ -98,10 +98,10 @@ export function opportunities(state, ctx, cid) {
     aid.get(key).list.push(c);
   }
   out.push(...aid.values());
-  // Un récif blanchi à replanter (sim/reefs.js), tant qu'aucun navire n'y apporte déjà de coraux ; ensuite, son pavillon sur la carte.
+  // Un récif blanchi à replanter (sim/reefs.js).
   for (const [id, r] of Object.entries(state.reefs)) {
     const key = `reef:${id}:${r.t}`;
-    if (r.call > state.t && canHelp(state, id) && dismissed[key] == null && reefAid(state, id)?.takenBy == null) out.push({ key, kind: 'reef', id, r, open: true });
+    if (reefOpen(state, id) && dismissed[key] == null) out.push({ key, kind: 'reef', id, r, open: true });
   }
   // Pistes de démarchage : un contrat réservé dans un port (souvent proche), le temps d'y aller.
   for (const c of state.contracts) {

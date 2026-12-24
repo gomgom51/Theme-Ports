@@ -714,8 +714,8 @@ function tradeTab(app, ship) {
           : `La garantie de prix à ${portName(ship.cargo.floor.port)} a expiré.`) : null,
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { onclick: async () => {
-        // Déjà dit et accepté à l'achat, pour cette ville (buyDialog) : pas deux fois.
-        if (app.form.embargoSaid?.[ship.id] !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
+        // Déjà dit et accepté à l'achat de cette cargaison, pour cette ville (buyDialog) : pas deux fois.
+        if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
         // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
@@ -880,7 +880,7 @@ function tripCash(state, ship, est) {
 // 2026-12-22 : « Max comptant » laissait le navire chargé à quai, sans un sou pour partir).
 function shortCash(left, trip) {
   if (left == null || left >= trip.total) return null;
-  return left < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
+  return trip.fuel > 0 && left < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
     : `Il vous resterait ${money(left)}, et le voyage coûte ${money(trip.total)} avant la vente : vous finiriez à découvert`;
 }
 // Les pirates de la route d'une destination du négoce, en une raison ; l'attaque se chiffre au survol et dans la fenêtre d'achat.
@@ -1135,7 +1135,6 @@ async function buyDialog(app, ship, g, q, dests) {
   // vente là-bas ne le redemandera pas.
   const aim = est(dest), ask = isEmbargoed(dest) && !isEmbargoed(ship.port);
   if (ask && !(await embargoOk(app, ship, dest, aim.sell, aim.d.net))) return;
-  (app.form.embargoSaid ??= {})[ship.id] = ask ? dest : null;
   if (mode === 'bank') {
     const need = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     if (!app.act(() => act.borrow(state, company.id, need))?.ok) return;
@@ -1143,6 +1142,7 @@ async function buyDialog(app, ship, g, q, dests) {
   const finance = mode === 'origin' ? { source: 'origin' } : mode === 'dest' ? { source: 'dest', dest } : null;
   const r = app.act(() => act.buyCargo(state, ctx, ship.id, g, q, finance), { sound: 'pay', refresh: false });
   if (!r?.ok) { app.refresh(); return; }
+  if (ask) (app.form.embargoSaid ??= new WeakMap()).set(ship.cargo, dest); // la réponse suit cette cargaison : la suivante redemande
   // Achat fait pour une destination : on passe droit à l'appareillage, cap déjà réglé dessus.
   // Le temps reste arrêté tant que ce départ n'est pas donné (voir app.tradeHold dans main.js).
   app.tradeHold = ship.id;
@@ -1712,7 +1712,7 @@ function departTab(app, ship) {
     const toBuy = est.needFuel ? act.fuelToBuy(ship, est.needFuel) : 0, fuelPrice = eco.fuelPrice(state, ship.port, ship);
     // Pas de quoi payer ce carburant (ou plus loin que les soutes à cette allure) : l'allure qui passe, en un bouton. Occupé, il
     // ne part que plus tard : la caisse peut se remplir d'ici là.
-    const cash = company.cash, broke = !est.error && autoRefuel && toBuy * fuelPrice > cash;
+    const cash = company.cash, broke = !est.error && autoRefuel && act.fuelTooDear(state, ship, est.needFuel);
     const slow = broke || (est.error && est.needFuel != null) ? act.topSpeed(state, ctx, ship, dest, speed, true) : null;
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
@@ -1738,7 +1738,7 @@ function departTab(app, ship) {
           : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
         est.error ? null : h('div.risk-box.compact', [reefDetour(state, ctx, ship, dest), ...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
         h('label.check', [
-          h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; } }),
+          h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; app.refresh(); } }), // redessiné : la case décide si « Appareiller » attend la caisse
           ' Faire le plein automatiquement si nécessaire',
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),

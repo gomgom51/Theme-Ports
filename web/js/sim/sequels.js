@@ -20,7 +20,7 @@ import { news, portName } from './core.js';
 import * as eco from './economy.js';
 import { HONOURS } from './honours.js';
 import { TENDER, addTender, addLot, tenderUnit, oppsFull } from './trade.js';
-import { openAid, openRelief } from './dark.js';
+import { openAid, openRelief, aidCall } from './dark.js';
 import { regionZone } from './piracy.js';
 import { syncWorks } from './works.js';
 import { shipDwt } from './tech.js';
@@ -95,7 +95,7 @@ function endings(state, rng, notes) {
   }
   for (const a of state.aidCalls) {
     if (a.until == null || a.followed) continue; // un secours (relief) ou un appel d'avant les suites
-    if (a.by == null && (state.t < a.until || state.contracts.some((c) => c.charity?.t === a.t && c.to === a.port && c.takenBy !== null))) continue; // encore ouvert, ou une aide est en mer
+    if (a.by == null && (state.t < a.until || state.contracts.some((c) => c.charity && c.takenBy !== null && aidCall(state, c) === a))) continue; // encore ouvert, ou une aide est en mer
     a.followed = true;
     if (a.by != null) { if (!a.step && player(state.companies[a.by])) wait(state, rng, { step: 'next', kind: 'aid', port: a.port, company: a.by }); } else if (!a.late) {
       if (a.step === 'again') infest(state, a.port, notes);
