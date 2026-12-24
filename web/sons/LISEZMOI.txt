@@ -288,7 +288,8 @@ vos propres sons, déposer ces fichiers puis les ajouter à SAMPLES dans web/js/
 
 Bureau (facultatifs)
   scene-office.mp3     (fourni) nouveau niveau : l'ascenseur. La cabine part à 0,6 s et arrive à 2,4 s (0,7 s de plus par
-                       niveau franchi en plus) : le « ding » de l'arrivée, puis les confettis. Remplace la caisse.
+                       niveau franchi en plus) : le « ding » de l'arrivée, puis la grille qui s'ouvre
+                       (0,9 s après). Remplace la caisse.
   scene-blacklist.mp3  (fourni) entrée sur la liste noire : le tableau des départs. Les palettes tombent de 0,7 s à 3 s environ,
                        en vague de gauche à droite. Remplace le coup sourd.
   Comme les autres : déposer le fichier, puis ajouter « office » ou « blacklist » à SCENE_SOUNDS dans

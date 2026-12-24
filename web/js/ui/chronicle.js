@@ -13,7 +13,7 @@ import { W, H, RES, bands, sea, cloud, gulls, wake, DAY } from './pixel.js';
 import { sceneShip, sceneShipOf } from './sceneship.js';
 import { artKey } from './futureships.js';
 import { wearOf } from './shipart.js';
-import { officeShot, officeLeft, drawOfficeShot } from './officescene.js';
+import { officeShot, officeReady, officeLayers, officeLeft, drawOfficeShot } from './officescene.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { logoBadge, shareCertificate } from './logos.js';
 import { registerShipNames } from './shipnames.js';
@@ -221,13 +221,16 @@ async function leadOf(state, co, r) {
   let pic;
   if (co.absorbed) {
     const by = state.companies[co.absorbed.by] || {};
-    const cert = await loadImg(shareCertificate(by.logo, by.color));
-    pic = () => still('hostile', 4.2, { color: co.color, variant: { office: officeOf(state, co, tier), cert, rival: by.color } });
+    const cert = await loadImg(shareCertificate(by.logo, by.color)), office = officeOf(state, co, tier);
+    await officeReady(office);
+    pic = () => still('hostile', 4.2, { color: co.color, variant: { office, cert, rival: by.color } });
   } else if ((won || over.winner === co.id) && tier > 0) {
     const rooms = [officeOf(state, co, tier - 1), officeOf(state, co, tier)];
+    await officeReady(...rooms, officeLayers(rooms[1])); // le film s'y joue : ses couches aussi
     pic = () => still('office', 9, { color: co.color, variant: { rooms, from: tier - 1, to: tier, levels: OFFICE_TIERS.length } });
   } else {
     const shot = officeOf(state, co, tier);
+    await officeReady(shot);
     pic = () => officeStill(shot);
   }
   const reached = (co.chron || []).filter((e) => e.k === 'level' && e.to === tier).at(-1);

@@ -3,8 +3,8 @@
 Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victoryProgress`,
 `levelsDaily`, `victoryDaily`), `sim/honours.js` (`HONOURS`, `DEEDS`, `RECORDS`, `EVIL`, hooks),
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
-UI: `ui/victory.js`, office art `ui/officepx.js` (pixel room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
-films `ui/bighonours.js` (records, misdeeds) and `ui/scenes-office.js` (new level, blacklist).
+UI: `ui/victory.js`, office art `ui/officepx.js` (the painted room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
+films `ui/bighonours.js` (records, misdeeds), `ui/bigoffice.js` (new level) and `ui/scenes-office.js` (blacklist).
 Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
@@ -19,10 +19,13 @@ the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 | 5 | 300 M$ | La tour de verre |
 
 Sticky (`company.level` never goes down). Gates: takeovers and claims (they open at level 3 since v0.055, level 5 before, [14](14-rivalry-takeovers.md)), reputation victory (level 3 since v0.037, owner's pick 2026-12-10; level 4 before), prospecting
-(+0.04 per level). A blacklisted company's office turns ostentatious (`paintOffice` option `shadow`).
-A new level plays the elevator scene (`office` in `ui/scenes-office.js`, owner's pick 2026-11-30): the old room slides
-down, one floor slab per level gained (and the rooms in between), the new room settles in from above, a brass floor dial
-lights the new level, confetti. The office turning ostentatious on the blacklist plays the departure-board scene
+(+0.04 per level). A blacklisted company's office turns ostentatious (rooms `Nb`). At levels 2
+and 3 it is a different room, not the honest one recoloured (owner's pick 2026-12-24: « do things a bit different for level 2 and 3?
+maybe less red »): level 2 in bottle green (blinds, billiard lamp, swordfish, bottles in the bookcase, smuggled crates), level 3 in violet and
+ebony (velvet curtains, black panther, the hat man's portrait between two sconces); the desk and the honours stay in the same place.
+A new level plays the elevator film (`office`, `ui/bigoffice.js`, owner's pick 2026-11-30, redone 2026-12-24): the old
+captain rides up with his box, one floor slab per level gained (and the rooms in between), a brass floor dial lights the new
+level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. On the blacklist he wears a purple cap with a silver badge (owner's ask 2026-12-24) and raises a glass. The office turning ostentatious on the blacklist plays the departure-board scene
 (`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
 In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own
@@ -30,11 +33,11 @@ spot, a record without one, « Tout l'avenir à bord », takes the first free sp
 pick 2026-12-20, « nobody needs 9 places. No game goes above 5 trophies in the case »). The two records that count as two
 (« Toutes les escales », « Tout l'avenir à bord ») stand 1.3 times taller in their spot (`DOUBLE_SIZE`, owner's pick 2026-12-20);
 the new record's trophy is a glass dome over the eight goods of the future, drawn as on their market tiles, and the city key
-of « L'ami des villes » leans in its cup so its bit shows (`ui/trophyart.js`). Misdeeds stand on a dark side table and, in the wide room,
+of « L'ami des villes » leans in its cup so its bit shows (`ui/trophyart.js`). Misdeeds stand on a dark side table (there only once a misdeed is held) and
 deeds lie as small medals in a sloped vitrine, each case with its plaque; hovering any of them shows it large with its
 name and line (`ui/officepx.js` `spots` and `plates`, `ui/officeroom.js`). A company under watch of its shareholders' pact
 ([12](12-finance-bank.md)) has the board's auditor standing beside its desk, the only person ever drawn in the room
-(`watch`, never in front of an honour: `WATCH_X` per level, narrow and wide).
+(`ui/officeauditor.js`, never in front of an honour: `watch` per room in `ui/officerooms.js`).
 
 ## Deeds (badges, everyone can earn all 9)
 
@@ -181,7 +184,7 @@ before `techShow`.
   shows; four seeds with the older AI, two with the four leaders): rivals paraded in 11 of 12 shows, winning totals 3
   to 9 (a reputation leader showing three ships).
 - State: `state.boatShow` {year, port, t, entries}, `state.boatShowLast` (defaults in `fillDefaults`).
-- The office's deed case holds 9 medals (4 + 5, `deedRows` in `ui/officepx.js`).
+- The office's deed case holds 9 medals (4 + 5, `deeds` in `ui/officerooms.js`).
 
 ## Records (trophies, one holder; be first over the bar, then do more than the holder)
 
@@ -838,16 +841,16 @@ above say how the code does it). Keep them up to date with the code like the res
   `sim/order.js`; no ship count). Everyone sees everyone's progress (one medal
   per victory on the control panel, opening that path's page) and is warned at 75 % and 90 % (rule 1). Deeds are badges, records are trophies on the office shelf
   (award scene), misdeeds are grim proofs on a dark side table; a blacklisted company's office turns ostentatious
-  (night outside, velvet, chandelier, gold bust, full safe: `paintOffice` option `shadow` in `ui/officepx.js`). The office is
-  the Office panel's background on every tab, in the ships' fine pixel style (owner's pick): level on a brass plate, clickable jukebox, the
+  (night outside, velvet, chandelier, gold bust, full safe: the rooms « 1b » to « 5b »). The office is
+  the Office panel's background on every tab, repainted in depth (owner's pick 2026-12-24, « Repainted in depth », then « Yes, paint the eight others »): level on a brass plate, clickable jukebox, the
   figures on a paper sheet that slides over the room (`ui/officeroom.js`). Each level has its own view and furniture (owner's
   picks): rain on the quay, a fishing harbour at dawn, the harbour mouth at sunset, skyscrapers and the sea from a
   mahogany-and-blue-velvet floor (windows only, no paintings), above the clouds in white and black marble (no wood).
-  Trophies, deeds and misdeeds are painted smooth at screen resolution on their own layer so they stand out on purpose (`hi`
-  output of `paintOffice`, options `S`, `smooth`). The Office opens wide (owner's pick, `--panel-room-w`): each level spreads
-  out (`WIDE` in `officepx.js`), deeds lie as small medals in a sloped vitrine at the room's scale, each case has a small
-  plaque (Hauts faits, Trophées, Méfaits) and hovering any honour shows it large on a paper card; a narrow panel keeps the
-  320-pixel room. Office levels are sticky (company maturity) and gate
+  The view through the window moves, the room keeps one fixed moment per level (rain, morning, sunset, clear day, above the
+  clouds; night when blacklisted) and never follows the game's hour. Trophies, deeds and misdeeds are painted finer than the
+  room so they stand out on purpose. The Office opens wide (owner's pick, `--panel-room-w`): deeds lie as small medals in a
+  sloped vitrine at the room's scale, each case has a small plaque (Hauts faits, Trophées, Méfaits) and hovering any honour
+  shows it large on a paper card; a narrow panel shows the same room, smaller. Office levels are sticky (company maturity) and gate
   takeovers and claims (level 3 since v0.055, level 5 before) and the reputation victory.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
   capacity"; `sim/perks.js`, table in mechanics doc 15): every deed, record and misdeed gives its holder one advantage
