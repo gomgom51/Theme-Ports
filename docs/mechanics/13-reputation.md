@@ -243,4 +243,6 @@ above say how the code does it). Keep them up to date with the code like the res
   median of 12 stars (at least: best star per country); without stars they would lose 15.9 % on average, with them 1.3 %
   (4 % in the second year, 1 % by the fifth). Players of the other paths under 40 hold almost no star and keep most of the loss
   (sole master 5.9 of 6.5 %, legend 4.3 of 6.5 %). At 2 points a shadow company would still lose about 4 % in the tenth year; at
-  5, four first parcels in four cities would lift a reputation of 20 out of it. Not balance-tested.
+  5, four first parcels in four cities would lift a reputation of 20 out of it. A flag's starting virtue puts a few home ports
+  under 40 on day one: Es Sider loses 3.5 %, Nampo 3 %, the Russian ports without a gang of their own 1 %, Puerto La Cruz 0.5 %,
+  on honest goods only, until virtue drifts back up. Not balance-tested.
