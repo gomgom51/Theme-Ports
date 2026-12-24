@@ -712,6 +712,7 @@ function officeBackdrop(app) {
   };
   onOfficeArt(() => { if (app.ui.panel?.type === 'office') app.refresh(); }); // emblème et trophées chargés : on repeint
   return officeRoom(
+    app,
     { tier, shadow: !!c.blacklisted, watch: !!c.pact?.watch, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil'), deed: Object.keys(c.hon?.deeds || {}) } },
     plate,
     { on: !!app.audio.juke, open: () => jukeboxDialog(app) },

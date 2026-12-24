@@ -35,6 +35,7 @@ import { openCase } from './ui/shady.js';
 import { showBattle, openRansom, showPatrol } from './ui/piracy.js';
 import { officeTier, OFFICE_TIERS, musicStep, reachedTier, shownTier, MUSIC_LOW } from './data/offices.js';
 import { officeShot, honourSpot } from './ui/officescene.js';
+import { warmOffice } from './ui/officepx.js';
 import { applyDarkMode } from './ui/darkmode.js';
 import { initI18n, getLang, registerGameNames } from './i18n.js';
 import { registerStateShips, watchShipNames, onCityClick } from './ui/shipnames.js';
@@ -510,7 +511,7 @@ function honourNote(n, scenes, prefix) {
   const item = new Image(); item.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(honourSVG(kind, n.record, { size: 192 }));
   const logo = new Image(); logo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoBadge(co.logo, co.color, 96).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const name = (kind === 'evil' ? EVIL : RECORDS)[n.record]?.name || '';
-  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, kind, n.record, held[kind]), id: n.record } });
+  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, !!co.blacklisted, kind, n.record, held[kind]), id: n.record } });
 }
 // Le navire le plus cher d'une compagnie : la maquette du bureau, et celui qui la représente dans un film.
 const flagship = (co) => shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
@@ -655,6 +656,7 @@ function updateHud() {
     ab.classList.toggle('urgent', u.urgent);
     $('#news-new').hidden = !hasUnread(s, seenOf(s, c.id).news); // losange sarcelle sur le 📰 de la barre : du nouveau dans le journal
     checkLevels(s);
+    warmOffice(shownTier(c, assetWorth(s, c.id)), !!c.blacklisted, { evil: recordsHeld(s, c.id, 'evil') }); // le panneau Bureau s'ouvre alors sans attendre ses images
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
     app.audio.setMusicTier(musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));

@@ -1,60 +1,58 @@
-// Le bureau en pixel art (officepx.js) dans les scènes « nouveau bureau », « record » et « méfait », à la
-// place de l'ancien dessin vectoriel : la scène se dessine en résolution 3 (600 × 336) et un pixel du bureau
-// y vaut deux pixels du canevas, comme dans le panneau Bureau (le cadre montre presque tout le décor).
-import { paintOffice, officeArtVersion, honourSpot } from './officepx.js';
+// Le bureau (officepx.js) dans les films : la pièce entière, sa vue comprise, à la hauteur de l'image (600 × 336, trois pixels
+// par unité de scène). Elle est plus large que l'image : le film la centre, ou la cadre sur la place d'un objet.
+import { OFFICE, officePicture, officeArtVersion, warmOffice, withView, honourSpot } from './officepx.js';
 
-export const OFFICE_SCENE = { W: 400, H: 168, k: 2 / 3 }; // pixels du bureau ; k : pixels de scène par pixel du bureau
-const S = 2; // trophées deux fois plus fins que la pièce, comme dans le panneau
+const PIC = { w: 600, h: 336, res: 3 }; // l'image d'un film, et ses pixels par unité de scène
+const K = PIC.h / OFFICE.h; // pixels de l'image par pixel du dessin
 
-const toCanvas = (img) => {
-  const c = document.createElement('canvas');
-  c.width = img.width; c.height = img.height;
-  c.getContext('2d').putImageData(img, 0, 0);
-  return c;
-};
 function paint(o) {
-  const r = paintOffice({ ...o, W: OFFICE_SCENE.W, H: OFFICE_SCENE.H, S });
-  const cv = document.createElement('canvas');
-  cv.width = OFFICE_SCENE.W * S; cv.height = OFFICE_SCENE.H * S;
-  const g = cv.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(toCanvas(r.room), 0, 0, cv.width, cv.height);
-  if (r.juke) g.drawImage(toCanvas(r.juke.img), r.juke.x * S, r.juke.y * S, r.juke.w * S, r.juke.h * S);
-  if (r.hi) g.drawImage(toCanvas(r.hi.img), Math.round(r.hi.x * S), Math.round(r.hi.y * S));
-  return { canvas: cv, ox: r.ox, F: r.F };
+  const p = officePicture(o);
+  if (!p) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(OFFICE.w * K); canvas.height = PIC.h;
+  const g = canvas.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(withView(p), 0, 0, canvas.width, canvas.height);
+  return { canvas };
 }
 
 /**
- * Le bureau d'une compagnie pour une scène. o : tier, shadow, color, logo, model, held (voir paintOffice).
- * Renvoie une fonction qui donne { canvas, ox, F } : elle repeint quand l'emblème ou les trophées, chargés à
- * part, arrivent (la scène l'appelle à chaque image, c'est gratuit le reste du temps).
+ * Le bureau d'une compagnie pour une scène. o : tier, shadow, color, logo, model, held (voir officePicture).
+ * Renvoie une fonction qui donne { canvas } (null tant que la pièce charge) : elle repeint quand l'emblème ou les trophées,
+ * chargés à part, arrivent (la scène l'appelle à chaque image, c'est gratuit le reste du temps).
  */
 export function officeShot(o) {
   let ver = -1, shot = null;
+  warmOffice(o.tier, o.shadow, o.held);
   return () => {
     const v = officeArtVersion();
-    if (v !== ver) { ver = v; shot = paint(o); }
+    if (v !== ver) { ver = v; shot = paint(o) || shot; }
     return shot;
   };
 }
 
-// Abscisse (pixels de scène) où poser le bureau : centré, ou cadré pour que la place d'un objet soit visible.
-export function officeLeft(shot, spot = null, W = 200) {
-  const w = OFFICE_SCENE.W * OFFICE_SCENE.k;
-  const x = spot ? Math.max(W - w, Math.min(0, W / 2 - (spot.x + shot.ox) * OFFICE_SCENE.k)) : (W - w) / 2;
-  return Math.round(x * 3) / 3; // calé sur les pixels du canevas (résolution 3)
+// Attend que des bureaux (officeShot) soient peints au complet, emblèmes et trophées compris : pour une image prise une seule fois.
+export async function officeReady(...shots) {
+  for (let i = 0, ver = -1; i < 40; i++) {
+    if (shots.every((s) => s()) && ver === officeArtVersion()) return;
+    ver = officeArtVersion();
+    await new Promise((ok) => setTimeout(ok, 120));
+  }
+}
+
+// Abscisse (unités de scène) où poser le bureau : centré, ou cadré sur la place d'un objet, à côté du capitaine qui se tient au milieu.
+export function officeLeft(shot, spot = null, W = PIC.w / PIC.res) {
+  const w = (shot ? shot.canvas.width : OFFICE.w * K) / PIC.res;
+  const x = spot ? Math.max(W - w, Math.min(0, W * (spot.x < OFFICE.w / 2 ? 0.28 : 0.72) - (spot.x * K) / PIC.res)) : (W - w) / 2;
+  return Math.round(x * PIC.res) / PIC.res; // calé sur les pixels du canevas
 }
 // Dessine le bureau dans la scène (transformation de la scène déjà posée).
 export function drawOfficeShot(g, shot, left) {
-  if (!shot) return;
-  const sm = g.imageSmoothingEnabled;
-  g.imageSmoothingEnabled = false;
-  g.drawImage(shot.canvas, left, 0, OFFICE_SCENE.W * OFFICE_SCENE.k, OFFICE_SCENE.H * OFFICE_SCENE.k);
-  g.imageSmoothingEnabled = sm;
+  if (shot) g.drawImage(shot.canvas, left, 0, shot.canvas.width / PIC.res, PIC.h / PIC.res);
 }
-// Place d'un trophée ou d'un méfait dans le bureau, en pixels de scène : { x, y, w, h }.
-export function spotRect(shot, spot, left) {
-  const k = OFFICE_SCENE.k, h = spot.h * k, w = h * 0.75;
-  return { x: left + (spot.x + shot.ox) * k - w / 2, y: (shot.F + spot.b) * k - h, w, h };
+// Place d'un trophée ou d'un méfait dans le bureau, en unités de scène : { x, y, w, h }.
+export function spotRect(spot, left) {
+  const k = K / PIC.res, h = spot.h * k, w = h * 0.75;
+  return { x: left + spot.x * k - w / 2, y: spot.y * k - h, w, h };
 }
 export { honourSpot };

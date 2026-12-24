@@ -231,6 +231,17 @@ export class Stage {
     ])
       gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]);
   }
+  // La toile, en pixels dessinés.
+  size(W, H) {
+    if (W === this.W && H === this.H) return;
+    Object.assign(this, { W, H });
+    this.canvas.width = W;
+    this.canvas.height = H;
+    this.atlas = cv(W * 2, H * 2);
+    this.atlasG = this.atlas.getContext('2d', CPU);
+    this.scene = new Duo(W, H);
+    this.refl = new Duo(W, H);
+  }
   // Autant de pixels dessinés que le cadre en contient (environ `want` de large), chacun un nombre entier de pixels de l'écran.
   fit(box, want) {
     const dpr = pixelRatio(),
@@ -240,15 +251,7 @@ export class Stage {
     const dev = Math.max(1, Math.round((cw * dpr) / want)),
       W = Math.ceil((cw * dpr) / dev),
       H = Math.ceil((ch * dpr) / dev);
-    if (W !== this.W || H !== this.H) {
-      Object.assign(this, { W, H });
-      this.canvas.width = W;
-      this.canvas.height = H;
-      this.atlas = cv(W * 2, H * 2);
-      this.atlasG = this.atlas.getContext('2d', CPU);
-      this.scene = new Duo(W, H);
-      this.refl = new Duo(W, H);
-    }
+    this.size(W, H);
     this.canvas.style.width = `${(W * dev) / dpr}px`;
     this.canvas.style.height = `${(H * dev) / dpr}px`;
     return true;

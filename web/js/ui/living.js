@@ -46,7 +46,8 @@ function step(now) {
   last = now;
   stage.t += dt;
   try {
-    if (stage.fit(cur.el, cur.scene.want())) { cur.scene.frame(stage, dt, hourAt); cur.fresh = false; }
+    if (cur.scene.size) stage.size(...cur.scene.size);
+    if (cur.scene.size || stage.fit(cur.el, cur.scene.want())) { cur.scene.frame(stage, dt, hourAt); cur.fresh = false; cur.show?.(stage.canvas); }
   } catch (e) { broken = true; stage = null; console.error(e); } // jamais de panneau bloqué pour une image
 }
 
@@ -58,6 +59,16 @@ function living(app, cls, key, title, make) {
   cur = { key, el, state: app.state, scene: same ? cur.scene : make(), fresh: !same };
   if (!raf) raf = requestAnimationFrame(step);
   return el;
+}
+/** La vue par la fenêtre du bureau (officeview.js) : peinte sur la même toile, à sa taille à elle (size), que show(toile) recopie
+ * derrière la pièce (officeroom.js), dans el. Rend faux quand le jeu montre ses images fixes. */
+export function livingWindow(app, key, el, make, show) {
+  if (!animationsOn() || !getStage()) return false;
+  const same = cur?.key === key && cur.state === app.state;
+  cur = { key, el, show, state: app.state, scene: same ? cur.scene : make(), fresh: !same };
+  if (same) show(stage.canvas); // le panneau se redessine : la vue reste, sans clignoter
+  if (!raf) raf = requestAnimationFrame(step);
+  return true;
 }
 export const livingSea = (app, ship, title) => living(app, 'living-sea', `sea:${ship.id}:${ship.voyage.from}:${ship.voyage.to}`, title, () => new SeaScene(app, ship));
 export const livingBerth = (app, ship, title) => living(app, 'living-sea', `quay:${ship.id}:${ship.port}`, title, () => new HarbourScene(app, ship.port, ship));

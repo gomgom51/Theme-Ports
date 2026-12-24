@@ -22,7 +22,7 @@ function telly(g, t, pic, { off = 0 } = {}) { // le poste en bois, ses antennes,
 }
 // Le bureau du joueur (o.variant.office), le soir, lampes éteintes ; sans lui, une pièce anonyme.
 function evening(g, t, o, glow) {
-  const shot = o.variant?.office?.() || null; if (shot) { const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(shot.canvas, -100, 0, 800, 336); g.imageSmoothingEnabled = s; g.save(); g.globalCompositeOperation = 'multiply'; R(g, 0, 0, GW, GH, '#4a5484'); g.restore(); R(g, 0, 0, GW, GH, 'rgba(6,8,22,0.34)'); }
+  const shot = o.variant?.office?.() || null; if (shot) { g.drawImage(shot.canvas, Math.round((GW - shot.canvas.width) / 2), 0); g.save(); g.globalCompositeOperation = 'multiply'; R(g, 0, 0, GW, GH, '#4a5484'); g.restore(); R(g, 0, 0, GW, GH, 'rgba(6,8,22,0.34)'); }
   else { g.drawImage(grad(['#1c2438', '#283250', '#202840'], GW, 262), 0, 0); g.drawImage(grad(['#2c2228', '#1c161c'], GW, GH - 262), 0, 262); R(g, 0, 258, GW, 4, '#141824'); R(g, 60, 40, 150, 104, '#141824'); g.drawImage(grad(['#0c1430', '#24305c', '#4c4878'], 138, 92), 66, 46); starry(g, t, 24, 138, 70, 66, 46); R(g, 133, 46, 4, 92, '#141824'); }
   shine(g, 436, 175, 300, 210, '#8ab4ff', glow * 0.55); shine(g, 330, 320, 330, 40, '#8ab4ff', glow * 0.5);
 }

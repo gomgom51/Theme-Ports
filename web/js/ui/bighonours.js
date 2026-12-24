@@ -9,10 +9,10 @@ const ok = (i) => i && i.complete && i.naturalWidth > 0;
 const pic = (g, i, x, y, w, h) => { if (!ok(i)) return; const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(i, x, y, w, h); g.imageSmoothingEnabled = s; };
 // Le bureau du joueur, cadré sur la place de l'objet ; rend où va l'objet (pixels de l'image) ou null.
 function officeOn(g, v, veil = 0, c = '#080a18') {
-  R(g, 0, 0, GW, GH, '#1b1f27'); const shot = v.office?.() || null; if (!shot) return null; const L = officeLeft(shot, v.slot || null), s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(shot.canvas, Math.round(L * 3), 0, 800, 336); g.imageSmoothingEnabled = s;
+  R(g, 0, 0, GW, GH, '#1b1f27'); const shot = v.office?.() || null; if (!shot) return null; g.drawImage(shot.canvas, Math.round(officeLeft(shot, v.slot || null) * 3), 0);
   if (veil) { g.globalAlpha = veil; R(g, 0, 0, GW, GH, c); g.globalAlpha = 1; } return spotOn(v);
 }
-function spotOn(v) { const shot = v.office?.(); if (!shot || !v.slot) return null; const r = spotRect(shot, v.slot, officeLeft(shot, v.slot)); return { x: r.x * 3, y: r.y * 3, w: r.w * 3, h: r.h * 3 }; }
+function spotOn(v) { const shot = v.office?.(); if (!shot || !v.slot) return null; const r = spotRect(v.slot, officeLeft(shot, v.slot)); return { x: r.x * 3, y: r.y * 3, w: r.w * 3, h: r.h * 3 }; }
 // L'objet s'envole de (x, y, hauteur h) vers sa place ; k : de 0 à 1.
 function flyTo(g, t, v, to, from, k, c) {
   const q = smooth(k), hop = Math.sin(q * Math.PI) * 60, h = from.h + (to.h - from.h) * q, x = from.x + (to.x + to.w / 2 - from.x) * q, y = from.y + (to.y + to.h - from.y) * q - hop; if (k < 1) for (let i = 1; i < 14; i++) { const p = smooth(Math.max(0, k - i * 0.022)), a = from.x + (to.x + to.w / 2 - from.x) * p, b = from.y + (to.y + to.h / 2 - from.y - from.h / 2 * (1 - p)) * p + from.y * 0 - Math.sin(p * Math.PI) * 60 - from.h / 2 * (1 - p); R(g, a + (hash(i, 3) % 13) - 6, b + (hash(i, 4) % 13) - 6, 4, 4, c); }
