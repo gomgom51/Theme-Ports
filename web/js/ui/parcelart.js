@@ -43,7 +43,7 @@ const KINDS = [
   { box: [[26, 19], [37, 27], [50, 35]], tones: ['#b98a55', '#4f8a86', '#a8553c'], draw(g, w, hh, c, s) {
     const [x, y, fw, fh] = block(g, w, hh, c), p = s ? 5 : 4;
     for (let j = y + p; j < y + fh - 1; j += p + 1) R(g, x, j, fw, 1, deep(c, 0.5));
-    for (let i = 0; i < 26 + s * 14; i++) R(g, x + (hash(i, 3) % fw), y + (hash(i, 9) % fh), 2, 1, i % 3 ? deep(c, 0.18) : lite(c, 0.2));
+    for (let i = 0; i < 26 + s * 14; i++) R(g, x + Math.min(hash(i, 3) % fw, fw - 2), y + (hash(i, 9) % fh), 2, 1, i % 3 ? deep(c, 0.18) : lite(c, 0.2));
     const b = 3 + s;
     for (const X of [x, x + fw - b]) { R(g, X, y - 1, b, fh + 1, lite(c, 0.18)); R(g, X + (X === x ? b - 1 : 0), y, 1, fh, deep(c, 0.55)); for (const Y of [y + 1, y + fh - 3]) R(g, X + 1, Y, 1, 1, '#f0e2c0'); }
     if (s) { const X = x + Math.round(fw / 2) - 3, Y = y + Math.round(fh / 2) - 5, k = deep(c, 0.75); R(g, X, Y, 7, 1, k); R(g, X, Y, 1, 4, k); R(g, X + 6, Y, 1, 4, k); R(g, X + 1, Y + 4, 5, 1, k); R(g, X + 3, Y + 5, 1, 3, k); R(g, X + 1, Y + 8, 5, 1, k); }
