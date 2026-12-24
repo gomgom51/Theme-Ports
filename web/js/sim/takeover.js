@@ -44,9 +44,9 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, chron, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock } from './core.js';
+import { netWorth, chron, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn } from './core.js';
 import { taintActive } from './shady.js';
-import { buysLeft, setBuySight, stockIn } from './pact.js';
+import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
 import { crossesLine } from './shadow.js';
@@ -340,7 +340,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   buyer.debt += target.debt;
   buyer.lastBuyout = state.t;
   // Navires, commandes, contrats en cours, paiements à encaisser. La marchandise de négoce à bord vient avec les navires,
-  // payée par le rachat (hors du bénéfice) : pour la promesse aux actionnaires, elle était là au début de l'exercice.
+  // payée par le rachat (hors du bénéfice) : elle ne fait que sa marge à la vente (core.stockIn).
   stockIn(buyer, shipsOf(state, target.id).reduce((a, s) => a + shipStock(s), 0));
   for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); s.aiRetire = null; } // pas deux noms pareils dans la flotte ; le racheteur décide seul de ses ventes
   for (const o of state.orders || []) if (o.owner === target.id) o.owner = buyer.id;

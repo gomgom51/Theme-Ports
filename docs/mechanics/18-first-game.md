@@ -102,9 +102,9 @@ delivery, no result and no fact sends nothing.
 
 | Fact | Said when | Weight |
 |---|---|---|
-| trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause | points moved, × 1.5 when falling |
+| trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause; in the quarterly letter, virtue also in dollars of freight (`vPay`, [13](13-reputation.md)) | points moved, × 1.5 when falling |
 | a cost | `LETTER.cost` (12 %) of the month's income or more and `LETTER.costUsual` (1.6 ×) its average; fines, damage and buyouts always | 2 to 12 |
-| goods bought and not sold yet, or an older stock sold | the change is `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least | 11 |
+| goods still to sell (« Marchandises encore à vendre, comptées au prix payé ») | the stock grew by `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least; the result already counts them ([12](12-finance-bank.md), « Books ») | 11 |
 | payments to collect | over `LETTER.unpaid` (10 %) of the month's income | 6 |
 | an invoice a shipper pays later (`owed`), with its date | the same share; arbitration under way does not count | 6, or 12 (first line) when the month is a loss |
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
@@ -131,7 +131,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 | The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
 
 - **How a period is counted.** The books only know this month, last month and the total. `company.marks` keeps the totals on the
-  1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books, deliveries, unsold goods at the price paid and one
+  1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books (unsold goods included, `bookNow`), deliveries and one
   short record per ship; a period is today minus its mark (`periodOf`). `p` keeps last year's ship records, so a ship's logbook
   still says something in January (`PERIOD.young`). Humans only; about 3 kB in a save.
 - **A save from before** gets its marks on its first 1st of the month: it keeps monthly letters until a mark is old enough

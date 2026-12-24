@@ -25,6 +25,7 @@ import { TAKEOVER, BREAK, OFFERS, sizeRatio, netCash, takeoverOdds, takeoverPric
 import { SANCTION, DARK_KINDS, CHARITY, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
 import { MAFIA, STAR_NAMES, starAt, starIn, familyIn, DARK_FLAGS } from './mafia.js';
+import { lowRespect } from './lowrespect.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { BLACKLIST } from './shadow.js';
 import { shadowHome } from './home.js';
@@ -127,7 +128,7 @@ export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed:
 
 // Dit une fois par partie, quel que soit le conseiller du moment : le retour à vide normal ; Viktor : le navire au transpondeur
 // scellé, le douanier qui vous connaît, celui qui refuse.
-const ONCE = ['oneWay', 'sealed', 'officer', 'officerNo'];
+const ONCE = ['oneWay', 'sealed', 'officer', 'officerNo', 'fronts'];
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -578,7 +579,7 @@ function routeOf(state, c, id) {
   return [
     B.time,
     stage('parcels', 'Les colis', home ? `Livrer ${two} colis discrets` : `✮2 avec un gang : ${two} colis partis de sa ville`, 'parcels',
-      () => 'Onglet Contrats des ports louches, « Propositions discrètes ». Plus la douane d\'arrivée est sévère, plus le colis paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo le cache mieux.',
+      () => 'Onglet « Offres discrètes » d\'un navire à quai dans un port louche. Plus la douane d\'arrivée est sévère, plus le colis paie et plus elle fouille ; pris, il coûte au moins trois fois sa paie. Un vieux petit cargo le cache mieux.',
       say(home ? 'parcelsHome' : 'parcels', { n: two }),
       () => {
         if (home) return `Colis livrés : ${Math.min(H.parcels, two)} / ${two}`;
@@ -586,12 +587,12 @@ function routeOf(state, c, id) {
       },
       () => (home ? H.parcels >= two : !!p2), { wait: ADVISE.wait.basic }),
     B.places, B.june,
-    stage('services', 'Les services', '✮3 avec un gang', 'parcels',
+    stage('services', 'Les services', '✮3 avec un gang', 'gangship',
       () => 'À ✮2, un gang demande des services : un prêt, une enveloppe, une planque. Peu payés, peu risqués, sans infamie. À quai chez lui, cales vides, vos contacts mettent un à six jours à chercher.',
       () => (p2 ? sayOf(id, 'services', { p: portName(p2) }) : sayOf(id, 'servicesNone', { n: two })),
       () => (p2 ? `${portName(p2)} : ✮${starAt(c, p2)} ${STAR_NAMES[starAt(c, p2)]}` : 'Aucun gang à ✮2'),
       () => !!p3),
-    stage('dark', 'La première affaire noire', 'Livrer une affaire noire', 'parcels',
+    stage('dark', 'La première affaire noire', 'Livrer une affaire noire', 'gangship',
       () => 'Un navire à quai chez eux, cales vides, et vous voyez ce qu\'ils proposent. La paie, la date limite et le risque de fouille sont écrits avant de prendre. En retard, elle ne paie rien et coûte une mission.',
       () => (p3 ? sayOf(id, 'dark', { p: portName(p3) }) : sayOf(id, 'darkNone')),
       () => (H.darkDone > 0 ? 'Affaire noire : faite' : 'Affaire noire : pas encore'),
@@ -909,10 +910,10 @@ function pathTip(state, c) {
 
 // ---------- Viktor : les gangs qui vous font confiance ----------
 // Choix du propriétaire, 2026-12-10 (« il relance les joueurs comme un disque rayé ») : Viktor dit une seule fois par ville
-// et par étoile gagnée (✮2, ✮3, ✮4, sim/mafia.js) ce que le gang vous ouvre, et c'est tout ; pour voir ses affaires, on va
-// à quai. A.gangs : { port: étoile déjà dite }, jamais oubliée (une étoile perdue puis regagnée n'est pas redite). Une
-// vendetta de la Mafia dans le pays : rien d'annoncé tant qu'elle dure, la ville est dite à sa fin. opened : l'étape de la
-// route ouverte aujourd'hui ; si c'est elle qui explique cette étoile (les services à ✮2, l'affaire noire à ✮3) et nomme
+// et par étoile gagnée (✮2, ✮3, ✮4, sim/mafia.js) ce que le gang vous ouvre, et une fois par partie les sociétés-écrans ;
+// pour voir ses affaires, on va à quai. A.gangs : { port: étoile déjà dite }, jamais oubliée (une étoile perdue puis regagnée
+// n'est pas redite). Une vendetta de la Mafia dans le pays : rien d'annoncé tant qu'elle dure, la ville est dite à sa fin.
+// opened : l'étape de la route ouverte aujourd'hui ; si c'est elle qui explique cette étoile (les services à ✮2, l'affaire noire à ✮3) et nomme
 // la ville, l'étoile n'est pas redite.
 const darkTitle = 'Affaires noires';
 const starSay = (star, p, home) => sayOf('viktor', star === 2 && home ? 'star2Home' : `star${star}`, { p: portName(p) });
@@ -934,6 +935,11 @@ function viktorDark(state, notes, c, opened) {
     heard[p] = s;
     if (opened && opened === STAR_STEP[s] && p === (s === 3 ? starPorts(c, 3)[0] : named)) continue;
     speak(state, notes, c, starSay(s, p, shadowHome(c, p)), darkTitle, { go: 'gangs' });
+  }
+  // Une fois par partie, au calme : une réputation basse, et des étoiles d'argent qui la rachètent déjà (sim/lowrespect.js).
+  if (!A.done.fronts && !spokeLately(state, A) && lowRespect(c)?.stars) {
+    A.done.fronts = true;
+    speak(state, notes, c, sayOf('viktor', 'fronts'), 'Les sociétés-écrans', { go: 'gangs' });
   }
 }
 

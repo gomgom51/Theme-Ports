@@ -74,8 +74,9 @@ function regex() {
 
 // Là où l'on ne touche à rien : champs de saisie, dessins, noms déjà au pochoir ou déjà liens.
 const SKIP = 'script, style, textarea, input, select, option, canvas, svg, .nm, .city, .co, [data-no-name]';
-// Là où une ville n'est pas un lien, ni une compagnie surlignée : boutons d'action (le bouton garde son rôle), écrans hors partie.
-const NO_CITY = '.btn, .chip, .icon-btn, .opp-port, a[href], label, summary, #screen, [data-no-city]';
+// Là où une ville n'est pas un lien, ni une compagnie surlignée : boutons d'action (le bouton garde son rôle), lignes à choisir
+// d'une fenêtre (la carte est derrière : le clic sur le nom choisit la ligne, comme à côté du nom), écrans hors partie.
+const NO_CITY = '.btn, .chip, .icon-btn, .opp-port, a[href], label, summary, .dialog-wrap button, #screen, [data-no-city]';
 
 function wrapText(node) {
   const t = node.nodeValue;

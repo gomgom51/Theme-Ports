@@ -12,7 +12,7 @@ import { SHIP_TYPES } from '../../../data/ships.js';
 import { OFFICE_TIERS } from '../../../data/offices.js';
 import * as eco from '../../economy.js';
 import * as act from '../../actions.js';
-import { assetWorth, creditLimit, infamyTotal } from '../../core.js';
+import { assetWorth, creditRoom, infamyTotal } from '../../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, vendettaOf, jobKind, jobLv, sanctionCapable, darkFine, bailOf } from '../../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, ladderOf, contactsWhy, contactsDays, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../shady.js';
@@ -73,7 +73,7 @@ export const ghost = Object.assign(Object.create(shadow), {
     return list + order;
   },
   stakeOk(x, fine, loss) {
-    const { st, c } = x, liquid = Math.max(0, c.cash) + Math.max(0, creditLimit(st, c) - c.debt) * 0.8;
+    const { st, c } = x, liquid = Math.max(0, c.cash) + creditRoom(st, c) * 0.8;
     return finesAtSea(x) + fine <= liquid * 0.8 * x.R.odds && loss <= WORST * Math.max(5e6, assetWorth(st, x.cid));
   },
   // Une affaire noire pour ce navire : ce qu'elle rapporte en moyenne ({ p, ev }), null si le pire ne se paie pas.

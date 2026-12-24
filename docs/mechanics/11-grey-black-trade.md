@@ -27,10 +27,12 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).
 - Arriving in an **enforcing** port with active taint: 35 % at rest, 10 % to 55 % with the order of the seas of the departure day ([10](10-world-events.md), `orderK('sanction')` × equip `sanction`, the
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
-  flag is not enforcing), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
+  flag is not enforcing; `SANCTION` = `share`, `min`, `max`, `offFlag`, read by `sanctionFine` and `sanctionK` in `sim/shady.js`), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
   contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
-  side by side, then the virtue at stake (never said before). For goods you buy yourself, it comes before the purchase, for the
+  side by side, then the virtue at stake (never said before). The fine is said as a minimum (« amende minimum 1,88 M$ », owner
+  2026-12-24, « just add minimum, hover to know more »): it grows with every later embargo deal of the ship while the mark
+  lasts, up to the ceiling, where the word goes away; the hover gives the share, the floor, the ceiling and that a paid fine clears the mark. For goods you buy yourself, it comes before the purchase, for the
   port aimed at ([06](06-trade-tenders-finance.md)).
 - Scene (owner's pick 2026-12-07, A "the hearing"): the embargo fines (this one and traced
   papers; the gap in the track went with the transponder switch on 2026-12-13) pass `fine` on their `sanction` note and play scene `sanction` (`ui/scenes.js`, `sanctionGavel`): a marble
@@ -52,7 +54,7 @@ Old saves drop `equipOff` and `trackGap` on load.
 
 `PAPERS` in `sim/shady.js` (`share 0.03, min 100 k, hours 48, trace 0.05, fineK 1.5, held 30, virtue −10`, `rate`),
 `papersQuote` / `papersRate` / `buyPapers` / `papersRisk` / `checkPapers`; UI card « 🕴 Papiers
-réécrits » at the top of the discreet offers (Contracts tab, `papersCard` in `ui/shady.js`). La Mafia home port
+réécrits » at the top of the Contracts tab (`papersCard` in `ui/shady.js`). La Mafia home port
 ([03](03-home-ports.md)): papers bought at home are never traced (`papers.home`), half price in the big version (`mafiaPapers`).
 
 - In any `SHADY_PORTS` port, a stamped ship (active taint) can have its papers rewritten by the local gang, 48 h at the
@@ -113,8 +115,21 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
-  1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The "Propositions discrètes" heading of the
-  Contracts tab (`offersSection`) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
+  1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The heading of the « Offres discrètes » tab (below) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
+- **Their own tab** (owner's pick 2026-12-24, `ui/shady.js`): offers left the bottom of the Contracts tab. On the ship sheet, on
+  the informant's row, the same cream button (parcel offers stay on paper, dark and gold mean the Mafia: owner's pick
+  2026-11-29), « Offres discrètes disponibles ici » (`offersLink`, with their number from two up) opens the
+  tab « Offres discrètes » (`offersTab`), after Appareiller. Both exist only while there is something to show (`hasOffersTab`:
+  offers at this port, or a parcel just taken here), never for a ship with a sealed transponder; the button needs a player at
+  the helm and an idle ship. The tab: the ship's discretion once at the top, then one card per offer with the destination on
+  a cardboard tag, the search odds and the customs' severity, the pay, what a catch costs, the deadline and the button
+  « Cacher à bord », a wooden plank with a hatch; the parcel is lifted out of the picture (`STOW_MS`). Taken: that card shows it in
+  the hold, tagged « ✓ caché à bord », and the others are greyed but for their 🔒 line, « Un seul colis à la fois ».
+  The films still draw one same brown box, whatever the parcel (`parcel` in `ui/bigmob.js`).
+- **The parcels** (`ui/parcelart.js`, pixel art): eight packages (box, crate, trunk, suitcase, bag, keg, rug, gift), three sizes
+  that follow the pay (under 450 k$, under 800 k$, more) and three colours, in front of an alley, a quay or a shed at night,
+  then the hold. Package and colour come from the destination and the deadline, which the offer keeps once on board. The
+  picture never reads `nature`: nothing on screen may tell what is inside.
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
@@ -586,6 +601,11 @@ above say how the code does it). Keep them up to date with the code like the res
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),
   Douane à la solde 20 M$ (tips wasted); losing a ✮4 stops them. Not measured.
+- Discreet offers and the embargo fine (owner 2026-12-24, on the full-game playtest): « at the same level as the informant, just do a
+  second line saying: discreet offers available here (there's no need for informant to take a full line) when there are discreet
+  offers available. this would open a newly designed tab. (still the same style, but it would be cool to have custom buttons,
+  and a rework on the parcels (like a bit of change on the way they are represented, size, color and package) »; the fine: « just
+  add "minimum 1.88 fine" hoover to know more ».
 - Customs leave the third star (owner's pick 2026-12-24, « Build all five » on the card of the balance check). In 12 expert
   games on the v0.103 rules, a search took a third star and everything done toward the fourth 56 times: the shadow player
   held ✮4 in the four countries for 4 % of its time on the blacklist, and never won. A catch at ✮3 now clears the missions toward ✮4 only; at ✮4
@@ -593,3 +613,9 @@ above say how the code does it). Keep them up to date with the code like the res
   The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md). Tried in 12
   expert games with the four other changes of that day: the shadow fleet finished twice, after a respect win
   (`docs/balance/history.md`).
+- Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum
+  of a company's gang stars, 3 points each, makes up for a low reputation when it sells honest goods ([06](06-trade-tenders-finance.md)
+  « Selling », `sim/lowrespect.js`). They count in every port, gang or no gang: « I'm tempted to say A, but we need something to
+  explain it ». The explanation: **the gangs' shell companies sign the honest sales in the company's place**, the buyer in Shanghai
+  reads another name. Said when a star is gained (`told` in `sim/mafia.js`), on the gang's card (`frontsText`), on the Shadow Fleet
+  page (`starsLine`, both in `ui/lowrespect.js`), beside the sale prices and once per game by Viktor ([15](15-victories-honours.md)).

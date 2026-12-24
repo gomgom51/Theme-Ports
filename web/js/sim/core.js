@@ -15,6 +15,7 @@ export const BOOK_LABELS = {
   fret: 'Recettes de fret',
   negoce: 'Ventes de marchandises',
   achats: 'Achats de marchandises',
+  stock: 'Stock de marchandises (variation)', // pas un mouvement d'argent : closeStock plus bas
   carburant: 'Carburant',
   equipage: 'Salaires d\'équipage',
   exploitation: 'Entretien et assurance',
@@ -23,7 +24,7 @@ export const BOOK_LABELS = {
   reparations: 'Réparations',
   sinistres: 'Sinistres, amendes et indemnités',
   discret: 'Affaires discrètes',
-  interets: 'Intérêts bancaires',
+  interets: 'Intérêts et frais de prêt',
   impots: 'Impôts',
   rachats: 'Rachats de compagnies',
   mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
@@ -33,6 +34,22 @@ export const BOOK_LABELS = {
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
 export const bookTotal = (b) => Object.values(b).reduce((s, v) => s + v, 0);
+// La marchandise de négoce achetée et pas encore vendue vaut son prix d'achat dans tous les comptes de la compagnie (choix
+// du propriétaire 2026-12-24 : « It doesn't make sense that your goods are not valued » ; depuis le 2026-12-21, la promesse
+// aux actionnaires était seule à la compter). Ligne « stock » : de combien ce stock (tradeStock) a changé depuis le dernier
+// 1er du mois (company.stockMark). Un achat ne change donc plus le résultat, une vente y met sa marge, une cargaison perdue
+// son prix. Écrite à la clôture du mois (closeStock, game.monthly) ; d'ici là, le mois en cours et le total depuis le début
+// se lisent par bookNow, avec la marchandise d'aujourd'hui, jamais company.month ou company.total nus.
+const stockMove = (state, company) => tradeStock(state, company.id) - (company.stockMark || 0);
+export const bookNow = (state, company, which = 'month') => ({ ...company[which], stock: (company[which].stock || 0) + stockMove(state, company) });
+export function closeStock(state, company) {
+  const move = stockMove(state, company);
+  for (const b of [company.month, company.total]) b.stock = (b.stock || 0) + move;
+  company.stockMark = (company.stockMark || 0) + move;
+}
+// Marchandise reçue sans achat aux comptes (la flotte d'une compagnie rachetée, sim/takeover.js : son prix va aux rachats) :
+// comptée comme déjà là, elle ne fait que sa marge à la vente.
+export function stockIn(company, amount) { company.stockMark = (company.stockMark || 0) + amount; }
 
 // `ship` : le navire concerné, s'il y en a un (ses comptes à lui, pour le juger seul).
 export function book(state, company, amount, category, ship = null) {
@@ -149,7 +166,7 @@ export function cargoValue(state, companyId) {
   return shipsOf(state, companyId).reduce((s, sh) => s + (sh.cargo && sh.cargo.cost ? sh.cargo.cost : 0), 0);
 }
 // La marchandise de négoce achetée et pas encore vendue, à son prix d'achat : en cale (une cargaison de contrat n'a pas
-// de prix d'achat) et à l'entrepôt. Le bénéfice de la promesse aux actionnaires la compte (sim/pact.js).
+// de prix d'achat) et à l'entrepôt. Tous les comptes de la compagnie la comptent (closeStock, plus haut).
 export const tradeStock = (state, companyId) => cargoValue(state, companyId) + depotStock(state.companies[companyId]);
 export function ordersValue(state, companyId) {
   return state.orders.filter((o) => o.owner === companyId).reduce((s, o) => s + o.paid, 0);
@@ -177,8 +194,15 @@ export function netWorth(state, companyId) {
   const a = assetWorth(state, companyId);
   return a + imageValue(state, state.companies[companyId], a);
 }
-// Prêt sur cargaison : ce qui est dû à l'instant t (intérêts simples, au jour, un jour au moins).
-export const loanOwedAt = (loan, t) => loan.amount * (1 + (loan.rate * Math.max(1, (t - loan.t0) / HOURS_PER_DAY)) / 365);
+// Frais de prêt court d'un prêt sur cargaison (choix du propriétaire 2026-12-24 : « what if the loan companies had a % fee for
+// each loan bigger for shorter loans? ») : `share` du prêt, de moins en moins chaque jour, plus rien au bout de `days` jours
+// (4 %, un point de moins tous les 5 jours). loan.fee : la part prévue à la signature ; un prêt d'avant la règle n'en a pas.
+export const LOAN_FEE = { share: 0.04, days: 20 };
+const loanDays = (loan, t) => Math.max(1, (t - loan.t0) / HOURS_PER_DAY); // un jour au moins
+export const loanFeeAt = (loan, t) => loan.amount * (loan.fee || 0) * Math.max(0, 1 - loanDays(loan, t) / LOAN_FEE.days);
+export const loanInterestAt = (loan, t) => (loan.amount * loan.rate * loanDays(loan, t)) / 365; // intérêts simples, au jour
+// Ce qui est dû à l'instant t : le prêt, ses intérêts et ses frais de prêt court.
+export const loanOwedAt = (loan, t) => loan.amount + loanInterestAt(loan, t) + loanFeeAt(loan, t);
 // Ce que la compagnie doit sur ses cargaisons.
 export function cargoLoans(state, companyId) {
   let v = 0;
@@ -200,6 +224,10 @@ export const creditShare = (state, company) => lenderShare(state, company) + cre
 export function creditLimit(state, company, fleet = fleetValue(state, company.id)) {
   return Math.max(0, creditShare(state, company) * fleet + standing(company).confidence * 25000); // les banques regardent la confiance
 }
+// Ce qu'une compagnie peut encore emprunter, à la banque comme aux prêteurs de cargaisons : un seul plafond pour les deux
+// (choix du propriétaire 2026-12-24 : « If your shareholders limit your financing, why are you still able to get credits to
+// buy goods instead of the rest? »). Avant, les prêts sur cargaison avaient le leur (la moitié des actifs), en plus.
+export const creditRoom = (state, company) => Math.max(0, creditLimit(state, company) - (company.debt || 0) - cargoLoans(state, company.id));
 // Sans navire ni navire commandé au chantier (game.checkEmpty) : sa dette au-delà de sa limite de crédit, une compagnie
 // a BANK.emptyDays jours pour s'en sortir, sinon c'est la faillite (choix du propriétaire, 2026-12-20).
 export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === company.id) && !state.orders.some((o) => o.owner === company.id);
@@ -299,11 +327,11 @@ function logStanding(company, key, src, applied) {
   const L = (company.standingMonth ??= { confidence: {}, virtue: {} });
   (L[key] ??= {})[src] = (L[key][src] || 0) + applied;
   if (key === 'virtue' && company.trustQ) (company.trustQ.vBy ??= {})[src] = (company.trustQ.vBy[src] || 0) + applied; // rapport du trimestre
-  // Événement ponctuel chez un joueur : la barre du haut le montre aussitôt (chiffre et son),
-  // même pour moins d'un point (ex. pétrole : −0,7 vertu au départ).
-  if (company.human && !STANDING_DRIFT.has(src)) {
-    const P = (company.standingPings ??= { confidence: 0, virtue: 0 });
-    P[key] = (P[key] || 0) + applied;
+  // Chez un joueur, par cause depuis la dernière image : la barre du haut montre aussitôt un événement ponctuel (chiffre,
+  // cause et son), même pour moins d'un point (ex. pétrole : −0,7 vertu au départ) ; la lente dérive, à chaque point.
+  if (company.human) {
+    const P = ((company.standingPings ??= {})[key] ??= {});
+    P[src] = (P[src] || 0) + applied;
   }
 }
 export function changeTrust(company, delta, src) {

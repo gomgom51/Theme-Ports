@@ -57,7 +57,8 @@ export function pactTab(app) {
   box.append(h('div.ship-stats', [
     stat('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`)),
     // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) : dite à côté, le plafond reste celui du pacte.
-    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`),
+    // Banque et prêts sur cargaison ensemble (core.js creditRoom).
+    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`, 'prêts sur cargaison compris'),
     stat('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
     stat('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
     stat('Prochaine réunion', `fin juin ${y}`),
@@ -95,7 +96,7 @@ export function pactTab(app) {
   box.append(fold('pact-rules', 'Les règles du conseil', rulesList()));
   return box;
 }
-function stat(label, value) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value)]); }
+function stat(label, value, sub = null) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]); }
 const cutRule = () => `Chaque navire au-delà de la limite prend ${pctOf(PACT.cut)} de plus que le précédent, sur le bénéfice du mois avant impôt : ${pctOf(cutShare(1))}, ${pctOf(cutShare(2))}, ${pctOf(cutShare(3))}, ${pctOf(cutShare(4))}… Les navires en trop sont comptés en moyenne sur le mois.`;
 // Ce qu'il faudra payer à la réunion de fin juin (sim/pact.js provision) : le dividende, ou le dédommagement d'un
 // bénéfice qui finirait rompu ; aussi dans les notifications importantes, de mars à la réunion (ui/alerts.js).
@@ -168,20 +169,15 @@ function promiseCard(state, c) {
       h('span', { style: { width: `${Math.max(0, Math.min(1, t.ratio)) * 100}%` } }), pace != null ? h('i', { style: { left: `${pace * 100}%` } }) : null]),
     h('div.pt-now', [h('b', now), h('span', ` · ${todo}.`)]),
     pace != null ? h('div.pt-pace.muted', `Le trait sur la jauge : où il faudrait en être aujourd'hui (${pctOf(pace)} de l'exercice passé).`) : null,
-    P.kind === 'profit' ? stockLine(tradeStock(state, c.id), P.start.stock) : null,
+    P.kind === 'profit' ? stockLine(tradeStock(state, c.id)) : null,
     P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, gardées tant qu'elles ne servent pas ; à la limite, une de moins ; rompue, aucune.`) : null,
     v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
     h('div.card-sub.muted', missText(state, c)),
   ]);
 }
-// La marchandise que compte le bénéfice promis (sim/pact.js promiseProfit, choix du propriétaire 2026-12-21) : en cale
-// et à l'entrepôt, à son prix d'achat, moins celle qui était déjà là au début de l'exercice. Rien quand il n'y en a pas.
-function stockLine(now, start) {
-  if (!now && !start) return null;
-  return h('div.card-sub.muted', start
-    ? `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui, moins ${money(start)} déjà là au début de l'exercice ou repris avec un rachat.`
-    : `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui.`);
-}
+// La marchandise que compte le bénéfice promis, comme tous les comptes (sim/core.js closeStock) : en cale et à l'entrepôt, à
+// son prix d'achat. Rien quand il n'y en a pas.
+const stockLine = (now) => (now ? h('div.card-sub.muted', `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui.`) : null);
 // Les douze promesses (genre × palier) : ce que chacune donnerait, et la couleur de ce qu'en dit l'exercice (clos à la
 // réunion, en cours dans l'onglet, porté à une année) : du vert sûr au rouge très risqué (sim/pact.js lastYear, toneOf).
 // pick : à la réunion, chaque case est un bouton ; sans lui, la même grille pour se préparer.
@@ -303,7 +299,7 @@ function rulesList() {
     h('li', `Dès ${PACT.holdFrom} de réputation, une promesse de respect est un niveau à atteindre et à tenir fin juin (${PACT.hold.join(', ')} selon le palier), au lieu de points à gagner.`),
     h('li', `Bénéfice ou dividende manqué : à la réunion, vous pouvez dédommager le conseil, ce qui manque fois ${numMax1(PACT.makeGood)}, et le verdict devient « à la limite ». Le respect et les honneurs ne s'achètent pas.`),
     h('li', 'Rompue avec plus de navires que la limite où elle retombe, comptés le jour de la réunion : le conseil vend un de vos navires, celui que vous désignez (sans réponse, le dernier acheté), et garde le prix. Rien n\'est rendu plus tard. Pour l\'éviter : tenir la promesse, dédommager le conseil, ou revenir à cette limite avant la réunion en vendant vous-même, et le prix est pour vous.'),
-    h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}.`),
+    h('li', `Hors de ce cas, rien n'est saisi : une flotte au-delà de sa limite garde ses navires et paie la part des actionnaires ; une dette au-delà du plafond n'est jamais rappelée, la banque ne prête simplement plus. Le plafond ne descend jamais sous ${pctOf(PACT.floor)}, et compte la dette bancaire et les prêts sur cargaison ensemble.`),
     h('li', `Navires ou rachats, pas les deux : une promesse donne des navires de plus dès la signature, ou des tentatives de rachat (${PACT.buys.join(', ')} selon le palier), accordées à la réunion suivante si elle est tenue (une de moins si elle est à la limite, aucune si elle est rompue) et gardées tant qu'elles ne servent pas. Chaque offre de rachat ou créance en use une, qu'elle aboutisse ou non.`),
     h('li', 'Lettres du conseil à six et à trois mois de la réunion, si la promesse prend du retard.'),
   ]);
@@ -390,7 +386,7 @@ function grantLine(v, o) {
   if (v?.reward !== 'buys') return null;
   const n = buysFor(o.grade, v.tier);
   return h('p', { class: n ? 'pos' : 'warn-text' }, n
-    ? `Votre promesse vous vaut ${n} tentative(s) de rachat, à utiliser quand vous voulez.`
+    ? `Votre promesse vous vaut ${n} tentative(s) de rachat, remise(s) à la signature de la prochaine promesse.`
     : 'Promesse rompue : aucune nouvelle tentative de rachat.');
 }
 // Le verdict de l'exercice clos, et le dédommagement s'il est possible.

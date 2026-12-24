@@ -7,7 +7,7 @@
 //   meilleure chance pour ce que vaut la cible, pas le moins cher.
 // - Il ne garde de l'argent pour un rachat que lorsqu'il le paiera dans les mois qui viennent.
 import * as eco from '../../economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, cargoLoans } from '../../core.js';
+import { netWorth, assetWorth, levelOf, shipsOf, tradeStock } from '../../core.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf } from '../../takeover.js';
 import { buysLeft } from '../../pact.js';
 import { warPrice, WAR } from '../../warroom.js';
@@ -58,7 +58,7 @@ export const master = {
     if (levelOf(c) < TAKEOVER.minLevel || c.blacklisted) return null;
     let best = null;
     // La marchandise en mer redevient de l'argent en quelques semaines dès qu'il cesse d'en racheter (reserve).
-    const holds = 0.95 * Math.max(0, tradeStock(st, x.cid) - cargoLoans(st, x.cid));
+    const holds = 0.95 * tradeStock(st, x.cid); // netCash a déjà ôté les prêts sur cargaison
     for (const r of this.rivals(x)) {
       if (sizeRatio(st, c, r) < TAKEOVER.size * 0.95) continue;
       const offer = OFFERS.find((k) => takeoverOdds(st, c, r, k).p >= 0.5) ?? TAKEOVER.offerMax, o = takeoverOdds(st, c, r, offer);

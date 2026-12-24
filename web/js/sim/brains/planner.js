@@ -17,11 +17,12 @@
 // - les prix, les prêts et les limites se lisent dans les fonctions du jeu le jour même : une règle qui change change ses choix.
 // Aucune date ni somme fixe qui déclenche quoi que ce soit.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
+import { OIL_GOODS } from '../../data/goods.js';
 import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { dateOf } from '../util.js';
-import { netWorth, assetWorth, standing, contractById, creditLimit, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit } from '../core.js';
+import { netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
 import { closeness } from '../closeness.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
 import { showOpen, entered, showOf } from '../boatshow.js';
@@ -32,7 +33,9 @@ import { grudgeAt, vendettaOf } from '../dark.js';
 import { partnerCut } from '../mafia.js';
 import { sanctionRisk, sanctionFine, markedValue, SANCTION_VIRTUE } from '../shady.js';
 import { orderK } from '../order.js';
-import { loanRoom, lenderTerms, quoteSellAt, buysHere, FINANCE } from '../trade.js';
+import { lenderTerms, loanCost, loanQuote, quoteSellAt, buysHere } from '../trade.js';
+import { LOW_RESPECT } from '../lowrespect.js';
+import { silverStars } from '../gangstars.js';
 import { canProspect, startProspect } from '../prospect.js';
 import { TAKEOVER, takeoverOdds } from '../takeover.js';
 import { hireGuards } from '../seajobs.js';
@@ -57,6 +60,7 @@ export const PLAN = {
   price: [0.001, 0.04], // le prix d'un point de route sur cent, en part de la valeur nette : au moins, au plus (purseMonth)
   near: 5,             // les derniers points avant le compte à rebours valent jusqu'à 1 + near fois plus
   years: 2,            // les années sur lesquelles la part du bénéfice paie les points qui manquent
+  regain: 6,           // les mois qu'il faut pour regagner un point de vertu perdu, quand il coûte à chaque vente (saleCost)
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
@@ -93,13 +97,19 @@ export class Planner extends Expert {
   purse() {
     const day = Math.floor(this.st.t / D);
     if (this._purse?.day === day) return this._purse;
-    const { st, c } = this, stock = Math.max(0, tradeStock(st, this.cid) - cargoLoans(st, this.cid));
-    const have = Math.max(0, c.cash - this.floor()) + this.room() + stock;
+    const { st, c } = this, have = Math.max(0, Math.max(0, c.cash - this.floor()) + tradeStock(st, this.cid) + this.credit());
     let need = 0, extra = 0;
     for (const s of this.ships) { const f = this.sight(s, 'full'), b = this.sight(s, 'bare'); need += f.need; extra += Math.max(0, f.rate - b.rate); }
     const back = need > 0 ? extra / need : 0, bank = interestRate(c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
     this._purse = { day, have, need, back, short, bank, lambda: Math.max(c.debt > 0 || short > 0 ? bank : 0, back * short) };
     return this._purse;
+  }
+  // Le crédit qu'on s'autorise pour des cargaisons, banque et prêteurs ensemble (core.js creditRoom), comme base.js room ; en
+  // dessous de zéro, ce qu'il faudra rendre à la vente. Pendant un rachat, plus aucun emprunt : les prêts en cours se rendent.
+  credit() {
+    const { st, c, R } = this, L = creditLimit(st, c), owed = cargoLoans(st, this.cid);
+    if (this.reserved() > 0) return -owed;
+    return Math.min(L * (1 - R.free) - c.debt - owed, fleetValue(st, this.cid) * R.debt - c.debt);
   }
   // La table d'un navire (ahead.js). mode : 'share' (sa part de la bourse), 'full' (toutes les cales pleines), 'bare' (aucun argent).
   sight(ship, mode) {
@@ -109,7 +119,7 @@ export class Planner extends Expert {
     if (mode === 'full') own = Infinity;
     if (mode === 'share') {
       const n = Math.max(1, this.ships.length), P = this.purse();
-      own = Math.min(P.have, (P.have / n) * 1.25); room = loanRoom(st, c).cap / n;
+      own = Math.min(P.have, (P.have / n) * 1.25); room = (creditLimit(st, c) * this.R.free) / n; // la part gardée libre peut servir à un prêt sur cargaison, vite rendu
       const step = Math.round(Math.log(1 + own / 250000) * 2.5); // des tranches : la table sert à plusieurs navires
       key += `|${step}`; own = (Math.exp(step / 2.5) - 1) * 250000;
     }
@@ -167,11 +177,7 @@ export class Planner extends Expert {
     if (c.lastMonth) {
       M.base = [...(M.base || []), result - (L.impots || 0) - (L.actionnaires || 0)].slice(-12);
       const want = (M.hope || 0) * 30;
-      if (want > 50000 && M.base.length > 2) { // la marchandise en mer n'est pas une perte
-        const stock = tradeStock(st, this.cid), got = Math.max(0, result + stock - (M.stock || 0));
-        M.k = Math.max(0.25, Math.min(1.1, (M.k ?? 0.6) * 0.85 + 0.15 * (got / want)));
-      }
-      M.stock = tradeStock(st, this.cid);
+      if (want > 50000 && M.base.length > 2) M.k = Math.max(0.25, Math.min(1.1, (M.k ?? 0.6) * 0.85 + 0.15 * (Math.max(0, result) / want)));
     }
     M.hope = this.earn(this.ships, this.purse().have);
     // La part : ce qui avance le moins vite décide. La route attend l'argent (niveau, taille) : la compagnie grandit d'abord ;
@@ -216,10 +222,16 @@ export class Planner extends Expert {
 
   // ---------- Les risques ----------
   virtueCost() {
-    const v = this.road.virtueCost?.(this);
-    if (v != null) return v;
-    const w = Math.max(3e6, netWorth(this.st, this.cid)); // un peu de respect sert à tous : la limite de navires, les votes, les chargeurs
-    return w * (this.c.reputation < 45 ? 0.0012 : 0.0004);
+    const v = this.road.virtueCost?.(this), w = Math.max(3e6, netWorth(this.st, this.cid)); // un peu de respect sert à tous : la limite de navires, les votes, les chargeurs
+    return (v ?? w * (this.c.reputation < 45 ? 0.0012 : 0.0004)) + this.saleCost();
+  }
+  // Ce que coûte aux ventes honnêtes un point de vertu perdu (sim/lowrespect.js) : la part du prix, sur les ventes du mois
+  // passé, les mois qu'il faut pour le regagner (PLAN.regain) ; de plus en plus à l'approche du seuil, rien quand la vertu n'est
+  // pas la note la plus basse ou que les étoiles d'argent suffisent.
+  saleCost() {
+    const { c } = this, s = standing(c), gap = LOW_RESPECT.from + 5 - s.virtue - silverStars(c) * LOW_RESPECT.perStar;
+    if (gap <= 0 || s.virtue > s.confidence + 3) return 0;
+    return Math.min(1, gap / 10) * LOW_RESPECT.perPoint * Math.max(0, c.lastMonth?.negoce || 0) * PLAN.regain;
   }
   assets() { const t = this.st.t; if (this._assets?.t !== t) this._assets = { t, v: assetWorth(this.st, this.cid) }; return this._assets.v; }
   fineVirtue() { return SANCTION_VIRTUE * this.virtueCost(); }
@@ -228,8 +240,9 @@ export class Planner extends Expert {
   // trop lourd (PLAN.stake).
   taxOf(ship, value) {
     const { st, c } = this, prev = markedValue(st, ship), fine = sanctionFine(c, { value: prev + value });
-    if (fine > Math.max(1.5e6, this.assets() * PLAN.stake) && fine > Math.max(0, c.cash) * 0.8) return Infinity;
-    const odds = Math.min(0.9, orderK(st, 'sanction') * PLAN.visits);
+    const part = fine / Math.max(1e6, this.assets());
+    if (part > PLAN.stake) return Infinity;
+    const odds = Math.min(0.9, orderK(st, 'sanction') * PLAN.visits) * (1 + 2 * part); // une amende lourde coûte plus que ses dollars : la compagnie grandit moins vite après
     return odds * (fine - (prev ? sanctionFine(c, { value: prev }) : 0) + (prev ? 0 : this.fineVirtue()));
   }
 
@@ -278,6 +291,7 @@ export class Planner extends Expert {
       if (late(o.days, o.to) || (B.keep && o.kind !== 'empty' && !B.keep(this, ship, o))) return;
       const g = (o.kind === 'empty' ? 0 : B.gain?.(this, ship, o) || 0) + (B.pull?.(this, ship, o.to, o) || 0);
       const k = o.kind === 'empty' ? 0 : counterGain(this, ship, o), r = counterReposition(this, ship, o.to) ? 0.004 : 0;
+      if (o.kind !== 'empty' && !o.run && OIL_GOODS.includes(o.kind === 'contract' ? o.c.good : o.good)) o.net -= oilVirtueLoss(c) * this.saleCost();
       if (o.kind !== 'empty' && !o.run && B.loss) { o.loss = B.loss(this, ship, o) || 0; o.net -= o.loss; }
       o.money = o.net + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0);
       o.gain = (o.gain || 0) + g + k + r; o.why = k + r > g ? 'contre' : B.kind;
@@ -299,7 +313,7 @@ export class Planner extends Expert {
     if (money.own > 200000 && S.E.open[i]) {
       const M = marketOf(st), rows = [];
       for (const L of lanesOf(M, ship.type)) if (L.i === i) { const d = laneDeal(this, E, M, L, money); if (d && d.profit > 0) { d.rank = d.net + Math.exp(-d.days / AHEAD.look) * S.V[d.j] + this.worthOfGain(B.gain?.(this, ship, d) || 0); rows.push(d); } }
-      for (const d of rows.sort((a, b) => b.rank - a.rank).slice(0, PLAN.exact)) { const o = this.exact(ship, d, P); if (o) add(o); }
+      for (const d of rows.sort((a, b) => b.rank - a.rank).slice(0, PLAN.exact)) { const o = this.exact(ship, d, P, money.cash); if (o) add(o); }
     }
     // À vide.
     for (let j = 0; j < PORT_IDS.length; j++) {
@@ -316,10 +330,11 @@ export class Planner extends Expert {
   // au-dessus de sa réserve.
   moneyFor(ship) {
     const { st, c } = this, P = this.purse(), held = this.reserved(), tank = Math.max(0, tankOf(ship) - ship.fuel) * 0.6 * eco.fuelPrice(st, ship.port, ship);
-    const own = held > 0 ? Math.min(c.cash - this.floor() - tank, c.cash - c.debt - cargoLoans(st, this.cid) - held) : c.cash - this.floor() - tank + (P.back > P.bank ? this.room() : 0);
-    return { own: Math.max(0, own), room: held > 0 ? 0 : loanRoom(st, c).room, lambda: P.lambda, worth: Math.max(3e6, netWorth(st, this.cid)) };
+    const bank = held <= 0 && P.back > P.bank ? this.room() : 0, cash = c.cash - this.floor() - tank;
+    const own = held > 0 ? Math.min(cash, c.cash - c.debt - cargoLoans(st, this.cid) - held) : cash + bank;
+    return { own: Math.max(0, own), room: held > 0 ? 0 : Math.max(0, creditRoom(st, c) - bank), cash: Math.max(0, cash), lambda: P.lambda, worth: Math.max(3e6, netWorth(st, this.cid)) };
   }
-  exact(ship, d, P) {
+  exact(ship, d, P, cash) {
     const { st, ctx, c } = this, hold = eco.holdFor(ship.type, d.good), q = act.quoteBuy(st, ship, d.good, d.qty);
     const loadH = eco.handlingHours(ship.port, hold, d.qty, ship.type) + eco.handlingHours(d.to, hold, d.qty, ship.type), trip = tripCost(st, ctx, ship, d.to, loadH);
     if (!trip || trip.plan.error) return null;
@@ -327,7 +342,8 @@ export class Planner extends Expert {
     const at = (n) => quoteSellAt(st, d.to, d.good, n, trip.days, ship.id, ship.port).total;
     const sell = (mine ? at(d.qty + mine) - at(mine) : at(d.qty)) - d.qty * (eco.HANDLING_COST[hold] || 0);
     const t = d.finance ? lenderTerms(c, d.finance.dest || ship.port, d.finance.source === 'dest') : null;
-    const loan = t ? Math.min(q.total * t.ltv, loanRoom(st, c).room) : 0, interest = t ? (loan * t.rate * trip.days) / 365 : 0;
+    // Le prêteur avance sa part entière, dans le crédit que laisse ce qu'il faut emprunter à la banque pour l'apport.
+    const loan = t ? Math.max(0, Math.min(q.total * t.ltv, creditRoom(st, c) - Math.max(0, q.total * (1 - t.ltv) - cash))) : 0, L = loanQuote(loan, t?.rate || 0, trip.days), interest = L.interest + L.short;
     const emb = (eco.isEmbargoedPort(ship.port) ? q.total : 0) + (eco.isEmbargoedPort(d.to) ? sell : 0), r = sanctionRisk(st, ship, d.to);
     const profit = sell - q.total - trip.cost - interest - partnerCut(st, c, d.to, sell - q.total - interest) - (emb ? this.taxOf(ship, emb) : 0) - (r ? r.odds * (r.fine + this.fineVirtue()) : 0);
     if (!(profit > 0)) return null;
@@ -391,7 +407,7 @@ export class Planner extends Expert {
     }
     const p = act.planVoyage(st, ctx, ship, o.to, speed), fuel = Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(st, ship.port, ship);
     const lack = o.own * 1.005 + fuel + 100000 - c.cash;
-    if (lack > 0) act.borrow(st, this.cid, Math.min(lack, Math.max(0, creditLimit(st, c) * 0.95 - c.debt)));
+    if (lack > 0) act.borrow(st, this.cid, Math.min(lack, Math.max(0, creditRoom(st, c) - (o.buy - o.own))));
     if (c.cash < o.own + fuel) return false; // jamais une cale pleine sans de quoi faire le plein
     this.fill(ship, p);
     if (!act.buyCargo(st, ctx, ship.id, o.good, o.qty, o.finance).ok) return false;
@@ -404,15 +420,16 @@ export class Planner extends Expert {
   outlet(ship) {
     const { st, ctx, c } = this, B = this.brain, here = ship.port, S = this.sight(ship, 'share'), K = ship.cargo, sale = act.quoteSale(st, ship);
     const fee = K.qty * (eco.HANDLING_COST[K.hold] || 0), passed = K.passed || [];
-    let best = { port: here, v: sale?.possible ? sale.net + S.V[IX[here]] : -Infinity };
+    const owed = (port, days) => { if (!K.loan) return 0; const o = loanCost({ t: st.t + days * D }, K.loan, port); return o.interest + o.short + o.fee; }; // le prêt : intérêts, frais de prêt court
+    let best = { port: here, v: sale?.possible ? sale.net - owed(here, 0) + S.V[IX[here]] : -Infinity };
     if (!(passed.length >= OUTLET_HOPS && best.v > -Infinity)) for (const p of PORT_IDS) {
       if (p === here || p === K.boughtAt || passed.includes(p) || !buysHere(st, p, K.good) || !eco.portHandles(p, K.hold) || !eco.fitsPort(p, ship) || strictRisk(ship, p)) continue;
       if (grudgeAt(st, c, p) || vendettaOf(st, c, p) || B.portBlocked?.(this, ship, p)) continue;
       const trip = tripCost(st, ctx, ship, p, eco.handlingHours(p, K.hold, K.qty, ship.type));
       if (!trip || trip.plan.error) continue;
       const gross = quoteSellAt(st, p, K.good, K.qty, trip.days, ship.id).total - fee;
-      const back = K.loan?.dest && K.loan.dest !== p ? K.loan.amount * FINANCE.destFee : 0, r = sanctionRisk(st, ship, p);
-      const net = gross - trip.cost - back - partnerCut(st, c, p, gross - K.cost) - (eco.isEmbargoedPort(p) ? this.taxOf(ship, gross) : 0) - (r ? r.odds * (r.fine + this.fineVirtue()) : 0);
+      const r = sanctionRisk(st, ship, p);
+      const net = gross - trip.cost - owed(p, trip.days) - partnerCut(st, c, p, gross - K.cost) - (eco.isEmbargoedPort(p) ? this.taxOf(ship, gross) : 0) - (r ? r.odds * (r.fine + this.fineVirtue()) : 0);
       const v = net + Math.exp(-trip.days / AHEAD.look) * S.V[IX[p]] - K.cost * this.purse().lambda * trip.days;
       if (v > best.v + Math.abs(sale?.net || 0) * 0.04) best = { port: p, v };
     }
@@ -482,7 +499,7 @@ export class Planner extends Expert {
   // La dette après un achat tient-elle sous la limite de crédit, une marge en plus ? L'échange compte sans le navire qui
   // part, une commande sans le neuf (il ne vaut quelque chose pour la banque qu'à sa livraison).
   owes(price, { out = 0, days = 0 } = {}) {
-    const { st, c } = this, debt = c.debt + Math.max(0, price - Math.max(0, c.cash - this.floor())) - out * 0.9;
+    const { st, c } = this, debt = c.debt + cargoLoans(st, this.cid) + Math.max(0, price - Math.max(0, c.cash - this.floor())) - out * 0.9;
     return debt <= creditLimit(st, c, Math.max(0, fleetValue(st, this.cid) - out + (days ? 0 : price * 0.9))) * 0.92;
   }
   // Tout ce qui s'achète aujourd'hui dans le budget : occasions et chantiers. { l, s, price, days, gain }

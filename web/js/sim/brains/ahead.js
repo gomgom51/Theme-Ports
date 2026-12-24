@@ -12,7 +12,8 @@ import { GOODS } from '../../data/goods.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import { HOURS_PER_DAY } from '../util.js';
-import { lenderTerms, buyableStock, tenderAt, tenderRoom } from '../trade.js';
+import { lenderTerms, loanQuote, buyableStock, tenderAt, tenderRoom } from '../trade.js';
+import { lowRespect, honestTrade } from '../lowrespect.js';
 import { strictRisk } from '../incidents.js';
 import { grudgeAt, vendettaOf } from '../dark.js';
 import { partnerCut } from '../mafia.js';
@@ -108,7 +109,7 @@ function viewOf(x, ship) {
     burn: eco.burnPerDay(T, T.speed, age) * burnMod(ship), sea: eco.upkeepPerSeaDay(st, T, age),
     open: new Uint8Array(N), arrive: new Float64Array(N), fuel: new Float64Array(N), gang: new Float64Array(N), emb: new Uint8Array(N),
     canal: [0, 1, 2, 3, 4, 5, 6, 7].map((m) => CANALS.reduce((a, k, n) => a + (m & (1 << n) ? eco.canalFee(T, k) : 0), 0)),
-    origin: [], dest: [], stock: new Float64Array(N * GN).fill(-1), sized: new Map(),
+    origin: [], dest: [], cut: lowRespect(c)?.k || 0, stock: new Float64Array(N * GN).fill(-1), sized: new Map(),
   };
   for (let i = 0; i < N; i++) {
     const p = PORT_IDS[i];
@@ -135,7 +136,7 @@ function legOf(E, i, j, load = 0) {
   return { days, cost: sea * (E.burn * E.fuel[i] + E.sea) + E.T.idleBurn * (load + AHEAD.wait) * E.fuel[i] + days * E.day + E.arrive[j] + E.canal[E.S.canals[k]] };
 }
 // Combien charger : la cale pleine en argent comptant si la caisse le peut (own), sinon avec le prêt du négociant le plus
-// généreux (celui de l'arrivée ou celui du départ), dans la limite `room` de l'encours. { qty, fin, terms, loan } ou null.
+// généreux (celui de l'arrivée ou celui du départ), dans la limite `room` du crédit. { qty, fin, terms, loan } ou null.
 function loadOf(E, i, j, unit, max, own, room) {
   const full = max * unit;
   if (own >= full) return { qty: max, fin: null, terms: null, loan: 0 };
@@ -156,8 +157,14 @@ export function laneDeal(x, E, M, L, money) {
   if (max < E.dwt * 0.15) return null;
   const unit = (buyAt(st, M, L.i, L.g) + fee) * 1.005, near = sellAt(st, M, L.j, L.g, 2);
   if (Math.max(near, sellAt(st, M, L.j, L.g, AHEAD.days[AHEAD.days.length - 1])) <= unit && !st.tenders?.some((t) => t.port === to && t.good === L.g)) return null; // aucune marge, à aucune date
-  const Q = loadOf(E, L.i, L.j, unit, max, money.own, money.room);
-  if (!Q || Q.qty < Math.min(1000, E.dwt * 0.2)) return null;
+  const deal = (Q) => (Q && Q.qty >= Math.min(1000, E.dwt * 0.2) ? dealOf(x, E, M, L, money, unit, Q) : null), Q = loadOf(E, L.i, L.j, unit, max, money.own, money.room);
+  // Avec un prêt, ou ce que l'argent à soi peut payer : un prêt court coûte cher (core.js LOAN_FEE), le trajet dit lequel gagne.
+  const a = deal(Q), b = Q?.fin ? deal(loadOf(E, L.i, L.j, unit, max, money.own, 0)) : null;
+  return !a || (b && b.net > a.net) ? b : a;
+}
+// Le même trajet, pour un chargement donné (loadOf).
+function dealOf(x, E, M, L, money, unit, Q) {
+  const { st, c } = x, { from, to, fee } = L;
   let big = E.sized.get(Q.qty); // un gros lot va plus vite (economy.js handlingRate)
   if (big === undefined) E.sized.set(Q.qty, big = eco.handlingRate(from, L.hold, Q.qty, E.ship.type) / L.out);
   const load = Math.max(0.25, Q.qty / (L.out * big)) + Math.max(0.25, Q.qty / (L.in * big));
@@ -166,8 +173,9 @@ export function laneDeal(x, E, M, L, money) {
   let sell = Q.qty * (sellAt(st, M, L.j, L.g, leg.days) - M.slope[L.j * GN + L.gx] * Q.qty);
   const t = tenderAt(st, to, L.g, c);
   if (t && st.t + leg.days * D < t.until) { const part = Math.min(Q.qty, tenderRoom(t, E.ship.id)); sell = sell * (1 - part / Q.qty) + part * t.unit; }
+  if (E.cut && honestTrade(from, to)) sell *= 1 - E.cut; // mauvaise réputation (sim/lowrespect.js)
   sell -= Q.qty * fee;
-  const buy = Q.qty * unit, own = buy - Q.loan, interest = (Q.loan * (Q.terms?.rate || 0) * leg.days) / 365;
+  const lent = loanQuote(Q.loan, Q.terms?.rate || 0, leg.days), buy = Q.qty * unit, own = buy - Q.loan, interest = lent.interest + lent.short;
   const margin = sell - buy - interest;
   if (margin <= 0) return null;
   const tainted = (E.emb[L.i] ? buy : 0) + (E.emb[L.j] ? sell : 0);
