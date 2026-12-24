@@ -46,6 +46,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene | `officeShot`, `drawOfficeShot` | `ui/officescene.js` |
 | A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
+| What an advisor says (one page per character, the owner's rule for a line at the top) | `ADVISOR_LINES`, `SHARED`, `WORDS`; never a line typed in the rules | `data/advisorlines.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
@@ -164,6 +165,7 @@ for this file". If the helper is not in the table yet, add a row.
 - A branch that started before a clean-up: merge main first and re-run the check. A helper the other side
   removed only fails on screen, when that line runs.
 - Added or changed a text: `node tools/i18n-check.mjs 0` (a few seconds).
+- Changed what an advisor says: `node tools/advisor-lines.mjs` (18 words at most, in both languages).
 - Changed what a save holds: a test save from the released version, then `node tests/saves.test.mjs`.
 - The full `npm test` runs once, at release, in the bundle (owner's process).
 

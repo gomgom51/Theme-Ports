@@ -28,5 +28,7 @@ jobs:
         run: node tests/saves.test.mjs
       - name: Version anglaise (aucun texte resté en français)
         run: node tools/i18n-check.mjs
+      - name: Paroles des conseillers (18 mots au plus, dans les deux langues)
+        run: node tools/advisor-lines.mjs
       - name: Icônes (chaque émoji a son dessin)
         run: node tools/icons-check.mjs

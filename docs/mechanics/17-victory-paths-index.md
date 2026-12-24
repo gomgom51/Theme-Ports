@@ -59,7 +59,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 
 | What | Where | Paths |
 |---|---|---|
-| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `BASICS` / `basicsOf`), `momentsOf`, `pathTip`, `hitLine` (hit by a War room move), `blockHow` (`BLOCK_HOW`, `BLOCK_EARLY`), `LAG_MOVE`, `VOICE.far`, `VOICE.lead`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `rivalAt`, `leadEvery`) | `sim/advisors.js` | one each + riche |
+| Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `basicsOf`), `momentsOf`, `pathTip`, `offRoad` (leaving the road), `hitLine` (hit by a War room move), `blockHow` (`BLOCK_HOW`, `BLOCK_EARLY`, the card) and `blockSay` (spoken), `farWarning`, `leadLine`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `growToLeo`, `rivalAt`, `leadEvery`); every spoken line in `ADVISOR_LINES` and `SHARED` (`block`, `blockEarly`, `lag` by path) | `sim/advisors.js`, `data/advisorlines.js` | one each + riche |
 | Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, `SCREENS` (« Montrez-moi »), the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |

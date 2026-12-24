@@ -23,6 +23,7 @@ import { threatTo } from '../sim/closeness.js';
 import { moveBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
+import { PORTS } from '../data/ports.js';
 import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { firstGame, isOpen } from './firstgame.js';
@@ -180,6 +181,7 @@ function shipFor(app, go) {
 export function showMe(app, go) {
   const [word, id] = go.split(':');
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
+  if (word === 'port') { app.open('port', id); app.map.centerOn(PORTS[id].lon, PORTS[id].lat, Math.max(app.map.view.scale, 4)); return; } // l'aide d'urgence part de là (comme ui/opps.js)
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
   const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
   if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
