@@ -223,7 +223,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   adds one), and 15 points less ceiling (`missBank`), trust −5 (`brokenTrust`), a news line. Broken twice in a row: under watch (`pact.watch`), the prudent tier
   only at +0 ship, or no promise, until a promise is kept. The ceiling never goes under 30 %. While under watch, the
   board's auditor stands beside the desk in the Office room, writing on a clipboard (owner's pick 2026-12-19: « make him
-  stand, taking notes »; `paintOffice` option `watch`, `WATCH_X` in `ui/officepx.js`); hovering him gives the rule.
+  stand, taking notes »; drawn by `ui/officeauditor.js`; his place: `watch` in `ui/officerooms.js`); hovering him gives the rule.
 - **Signed terms** (`pact.deal`: `ask` what the promise asks, `miss` the ships a broken one costs the next pact): the
   meeting judges what was signed (`goalNow`, `termsOf`), so a change of the numbers never touches a running promise. A
   save from before 2026-12-22 keeps its running promise on the old terms (`fillDefaults`: profit 10 / 25 / 45 %, dividend

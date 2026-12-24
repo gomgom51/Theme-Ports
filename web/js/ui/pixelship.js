@@ -1411,14 +1411,6 @@ function compose(S, t, sky) {
   return img;
 }
 
-// Rendu complet sur un canevas (aperçus, outils) : renvoie { W, H }.
-export function renderShipCanvas(canvas, typeId, o) {
-  const V = views.get(o.view), S = V ? V.build(typeId, o) : buildShip(typeId, o);
-  canvas.width = S.W; canvas.height = S.H;
-  canvas.getContext('2d').putImageData(V ? V.frame(S, o.t ?? 0.7) : compose(S, o.t ?? 0.7, o.sky !== false), 0, 0);
-  return S;
-}
-
 // Calque du navire seul, fond transparent, pour les scènes (scenes.js) : len = longueur du
 // navire en pixels du dessin. Renvoie le canevas recadré et le bâti brut (repères en pixels
 // du tampon d'origine : x0, y0 = coin du recadrage). nameFrom : largeur de dessin à partir de laquelle le nom est peint, s'il tient.

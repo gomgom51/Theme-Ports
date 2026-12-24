@@ -670,7 +670,8 @@ body.room-open { --panel-cur: min(var(--panel-room-w), calc(100 * var(--vw) - va
 body.narrow-open { --panel-cur: min(var(--panel-narrow-w), calc(100 * var(--vw) - var(--rail-w) - 12px)); }
 .panel-room .panel-body { padding: 0; background-color: #2a1d14; image-rendering: pixelated; }
 .panel-room .panel-body.wipe-old { background-color: #2a1d14; }
-.office-room { position: sticky; top: 0; z-index: 0; height: 340px; }
+.office-room { position: sticky; top: 0; z-index: 0; height: 340px; overflow: hidden; }
+.office-view { position: absolute; pointer-events: none; image-rendering: auto; }
 .panel-sheet {
   position: relative; z-index: 1; margin: 0 14px; padding: 14px 16px calc(24px + var(--safe-b)); min-height: var(--sheet-min, 0);
   background: var(--paper); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 8px 8px 0 0;

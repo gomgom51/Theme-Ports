@@ -71,7 +71,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   passengers; the last picture stays alive (something breathes, blinks or flies) for as long as the window is open.
   New ships look newer by generation (owner's pick, `ui/futureships.js`): pass the drawing key `artKey(type, gen, opts)`
   wherever a ship is drawn; 2028 X-bow and pale hull, 2029 wing sails, electric ships on hydrofoils (small ones hover).
-  The level-up, record and misdeed scenes paint the pixel office (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
+  The office is ten pre-painted rooms (`tools/office-rooms/`, Blender then dither and ink; owner's pick 2026-12-24, « Repainted in depth »): one fixed moment
+  per level (1 rain, 2 morning, 3 sunset, 4 clear day, 5 above the clouds), night when blacklisted, the light never follows the game's hour; the
+  level-up, record, misdeed, buyout, evening-news and ruined-ending films show the same rooms (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole steps
   (owner's pick: ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`; bigger pixels from the side, finer detail in the turned views); port names are drawn over the ships,
   under the selected ship and the tags' badges; chunky blocks stop at 3 screen pixels before that zoom step. Docked ships
