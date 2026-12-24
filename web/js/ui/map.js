@@ -1010,7 +1010,8 @@ export class MapView {
       half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
-      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare, alpha: eggAlpha(eggFx(this.state, ship), opts.t, opts.seed) });
+      const fx = eggFx(this.state, ship);
+      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare, alpha: eggAlpha(fx, opts.t, opts.seed), smokeless: !!fx?.has('rings') }); // des ronds à la place de la fumée
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave

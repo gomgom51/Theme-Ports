@@ -33,7 +33,7 @@ const TRAIL = {
   speed: 'slash', // Ichigo
 };
 const FOAM = new Set(['glint', 'speed']); // ceux qui se posent sur le sillage habituel
-const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt', gleam: 'gleam' };
+const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt' };
 const AURA_WATER = { gold: '#ffd040', blue: '#4f8cff', white: '#ffffff' };
 // Il plonge de temps en temps : toutes les `every` s de jeu animé, pour `len` s ; la mer le recouvre en `fade` s.
 const DIVE = { bubbles: { every: 34, len: 8 }, silent: { every: 26, len: 13 }, fade: 1.2, early: 4 };
@@ -175,7 +175,8 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   if (fx.has('flag')) blackFlag(g, f, tt + seed);
   if (fx.has('rings')) smokeRings(g, f, tt, seed, dark);
   if (fx.has('snow')) flakes(g, f, tt, seed, still);
-  if (fx.has('glint') || fx.has('gleam')) twinkles(g, f, tt, seed, fx.has('glint') ? '#ffc93c' : '#7fc8ee');
+  if (fx.has('glint')) twinkles(g, f, tt, seed);
+  if (fx.has('gleam')) sparkles(g, f, tt, seed);
   if (fx.has('iceberg')) iceberg(map, g, f, ship, tt, seed);
   if (!still) {
     if (fx.has('notes')) notes(g, f, t, seed);
@@ -301,14 +302,39 @@ function stElmo(g, f, t, seed) {
   });
 }
 
-// Des éclats qui s'allument sur le navire : l'or de l'Argo, la propreté de Livaï.
-function twinkles(g, f, t, seed, color) {
+// L'or de l'Argo : des éclats qui s'allument sur le navire.
+function twinkles(g, f, t, seed) {
   for (let i = 0; i < 5; i++) {
     const at = t * 0.55 + i * 0.37 + seed, n = Math.floor(at), ph = at - n, a = (hash(n * 7.1 + i * 3.3) - 0.5) * 0.86, b = (hash(n * 3.7 + i * 9.1) - 0.5) * 0.9;
     if (t && ph > 0.55) continue;
     const s = t ? Math.sin((ph / 0.55) * Math.PI) : 0.8;
-    star(g, f.cx + (f.bow[0] - f.stern[0]) * a, f.cy + (f.bow[1] - f.stern[1]) * a + f.S * b * 0.5 - f.S * 0.2, (i % 2 ? 6 : 4.4) * f.U * s, color);
+    star(g, f.cx + (f.bow[0] - f.stern[0]) * a, f.cy + (f.bow[1] - f.stern[1]) * a + f.S * b * 0.5 - f.S * 0.2, (i % 2 ? 6 : 4.4) * f.U * s, '#ffc93c');
   }
+}
+
+// Capitaine Livaï : un navire si propre qu'il en brille. De petites étoiles à quatre branches effilées surgissent sur le
+// dessus, une grande puis deux petites, comme dans les dessins animés japonais (demande du propriétaire, 2026-12-24).
+const SHINE = { every: 1.7, life: 0.9, group: [[0, 0, 0, 7], [0.15, 8.5, -4.5, 4.6], [0.28, -7.5, -3, 3.6]] }; // [retard, x, y, rayon]
+function sparkles(g, f, t, seed) {
+  const { U } = f;
+  for (const n of [0, 1]) {
+    const at = t / SHINE.every + n * 0.5 + seed, turn = Math.floor(at), el = (at - turn) * SHINE.every;
+    const a = ((hash(turn * 5.3 + n * 2.7) + n) / 2 - 0.5) * 0.8, x = f.cx + (f.bow[0] - f.stern[0]) * a, y = f.cy + (f.bow[1] - f.stern[1]) * a - f.beam - 5 * U;
+    for (const [late, dx, dy, r] of SHINE.group) {
+      const e = t ? (el - late) / SHINE.life : 0.3;
+      if (e <= 0 || e >= 1) continue;
+      const s = e < 0.16 ? (e / 0.16) * 1.25 : e < 0.28 ? 1.25 - ((e - 0.16) / 0.12) * 0.25 : e < 0.6 ? 1 : 1 - (e - 0.6) / 0.4; // elle jaillit, tient, se referme
+      shine(g, Math.round(x + dx * U), Math.round(y + dy * U), r * U * s);
+    }
+  }
+}
+// Une étoile à quatre branches creusées, la verticale plus longue, cernée pour se voir sur la mer du jour.
+function shine(g, x, y, r) {
+  if (r < 1) return;
+  const path = (k) => { const a = r * 1.25 * k, b = r * 0.95 * k, c = r * 0.1 * k; g.beginPath(); g.moveTo(x, y - a); g.quadraticCurveTo(x + c, y - c, x + b, y); g.quadraticCurveTo(x + c, y + c, x, y + a); g.quadraticCurveTo(x - c, y + c, x - b, y); g.quadraticCurveTo(x - c, y - c, x, y - a); };
+  glow(g, x, y, r * 1.2, '255,250,214', 0.8);
+  g.lineJoin = 'round'; path(1); g.lineWidth = Math.max(1.6, r * 0.22); g.strokeStyle = '#e3a92b'; g.stroke(); g.fillStyle = '#fff2a8'; g.fill();
+  path(0.8); g.fillStyle = '#ffffff'; g.fill();
 }
 
 // Gandalf : des ronds de fumée qui montent de la cheminée, et la lumière blanche de son bâton à l'étrave.

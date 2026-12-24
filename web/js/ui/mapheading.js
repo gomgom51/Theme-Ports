@@ -192,13 +192,13 @@ export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run 
 
 /**
  * Pose un navire orienté, sa ligne de flottaison centrée sur (x, y) : sa lumière sur l'eau, le navire, sa fumée.
- * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), bare (le navire seul),
+ * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), smokeless (sans fumée), bare (le navire seul),
  * alpha (opacité du navire et de sa lumière ; sa fumée pâlit encore plus).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam, top, mid, spr, mast, funnel } (k : pixels d'écran par point de base ; beam :
  * demi-largeur de la coque sur l'eau ; top, mid : haut et milieu du navire, où pointe le fanion du navire choisi ;
  * mast, funnel : son plus haut point et sa cheminée, depuis (x, y)).
  */
-export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, bare = false, alpha = 1 } = {}) {
+export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, smokeless = false, bare = false, alpha = 1 } = {}) {
   const { art, k, th, pitch, unit } = spr, L = spr.len * k, sf = Math.abs(Math.sin(th)), cf = Math.abs(Math.cos(th)), sp = Math.sin(pitch), cp = Math.cos(pitch);
   const X = Math.round(x * dpr), Y = Math.round(y * dpr), still = reducedMotion(), tt = still ? seed : t;
   const beam = (art ? art.beam * spr.scale : spr.beam) * k, box = (hw, hh, top, mid) => ({ hw, hh, r: Math.max(hw, hh), k: unit, beam: beam / dpr, top, mid, spr });
@@ -221,7 +221,7 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
   g.drawImage(ship.c, dx, dy, Math.round(ship.w * z), Math.round(ship.h * z));
   g.globalAlpha = full * alpha ** 3;
   // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
-  const fume = moving && speed > 0 && art.funnel && smokePlan(pace, soot, smoke);
+  const fume = moving && speed > 0 && art.funnel && !smokeless && smokePlan(pace, soot, smoke);
   if (fume) {
     const S = spr.u * 2 * k, { n, rgb, a, big, reach } = fume, bx = -Math.sin(th), by = Math.cos(th) * sp; // S : un pixel du dessin à 1920 × 1080
     for (let i = 0; i < n; i++) {

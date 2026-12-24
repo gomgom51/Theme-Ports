@@ -39,9 +39,8 @@ const COATS = {
   ghost: { frames: 16, fps: 8, tongue: 0.16, base: 7, shell: 5, wide: 6.5, run: 2, lean: 1.5, front: 0.75, glow: [0.55, 17], pool: '#27c48c', bands: [[0.7, '#eafff4', 0.86], [0.42, '#a4f5cd', 0.74], [0.18, '#4fd39c', 0.6], [0, '#1f9a78', 0.42]] },
   // Plongée : la mer passe sur la coque, un collier d'écume autour.
   dive: { frames: 16, fps: 8, tongue: 0, base: 0, glow: [0.3, 8], pool: '#2fb7c9', plain: true },
-  // Éclat : un reflet qui balaie le navire de la poupe à l'étrave.
+  // L'or de l'Argo : un reflet qui balaie le navire de la poupe à l'étrave.
   gilt: { frames: 36, fps: 14, tongue: 0, base: 0, glow: [0.4, 9], pool: '#ffc93c', plain: true, sheen: '#fff0b4' },
-  gleam: { frames: 36, fps: 14, tongue: 0, base: 0, glow: [0, 3], pool: '#ffffff', plain: true, sheen: '#ffffff' },
 };
 // En points : au-delà, un effet se peint en points doublés (ui/mapheading.js), pour rester prêt en un clin d'œil.
 export const EGG_FINE = 200;
