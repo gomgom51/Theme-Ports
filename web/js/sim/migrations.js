@@ -329,6 +329,7 @@ function fillDefaults(state) {
   }
   // Allures (data/ships.js SHIP_LOOKS, v0.104) : les navires et annonces d'avant gardent le dessin qu'on leur connaît.
   for (const s of [...state.ships, ...(state.used || []), ...(state.auction ? [state.auction] : [])]) s.look ??= 0;
+  for (const s of [...state.ships, ...(state.orders || [])]) s.paint ??= null; // couleurs de chantier (data/paints.js, v0.104) : aucune avant
   for (const l of state.used || []) l.gen ??= 0; // annonces d'avant la course technologique : navires classiques
   for (const o of state.orders || []) { o.aid ??= 0; o.gen ??= 0; o.opts ??= []; o.start ??= o.due - 90 * 24; o.elecAhead ??= 0; o.free ??= null; o.fullTank ??= false; o.wearK ??= 1; o.startShare ??= 0; } // commandes d'avant l'aide remboursable et la course technologique
   for (const h of eco.HOLD_TYPES) state.market.freight[h] ??= rng.range(1.18, 1.42);

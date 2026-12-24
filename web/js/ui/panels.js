@@ -12,6 +12,7 @@ import { trustEffects, virtueEffects, repQuote, reputationGuide, trustReportBox 
 import { PORTS, PORT_IDS, FLAGS, draftParts } from '../data/ports.js';
 import { startPort } from '../sim/home.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, yardLook } from '../data/ships.js';
+import { paintOf, paintInfo, yardPaints } from '../data/paints.js';
 import { alertPicker, alertLabel } from './alertmenu.js';
 import { GOODS, MARKET_GOODS, HOLDS, FUTURE_ROUTES } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
@@ -96,8 +97,9 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 // Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
-// room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js).
-function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, look = 0, compare = [], ship = null, room = null }) {
+// room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js) ;
+// under : ce qui vient sous l'image (les couleurs du chantier).
+function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, look = 0, compare = [], ship = null, room = null, paint = null, under = null }) {
   const T = SHIP_TYPES[typeId];
   const stats = shipStats(typeId, { condition, age });
   const radar = h('div.radar-wrap', { html: radarSVG(stats, { color, size: 320 }) });
@@ -117,7 +119,8 @@ function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo,
   drawChips();
   // Revue débutants (2026-11-30) : le dessin, puis les atouts et défauts ; le radar et les chiffres repliés.
   return h('div.inspect', [
-    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, look, slot: 'big', room }) }),
+    h('div.inspect-art', { html: shipMarkup(typeId, { condition, age, color, logo, name, laden, seed: seed ?? name, gen: ship?.gen, buildOpts: ship?.opts, look, paint, slot: 'big', room }) }),
+    under,
     h('div.inspect-specs', [h('p.blurb', T.blurb), rolesEl(typeId, { age, ship })]),
     fold('inspect-carac', 'Caractéristiques', h('div.inspect-row', [
       h('div', [radar, chips]),
@@ -578,7 +581,7 @@ const buildShare = (state, o) => { const s0 = o.startShare || 0; return Math.max
 function buildArt(app, o, slot) {
   const c = app.state.companies[o.owner], p = Math.floor(buildShare(app.state, o) * 100) / 100;
   const room = SHOWROOMS.includes(o.yard) ? `showroom:${o.yard}@${p}` : null;
-  return shipMarkup(o.type, { color: c.color, logo: c.logo, name: o.name || '', seed: o.type, gen: o.gen, buildOpts: o.opts, look: yardLook(o.type, o.gen, o.yard), slot, room, sky: slot !== 'thumb' });
+  return shipMarkup(o.type, { color: c.color, logo: c.logo, name: o.name || '', seed: o.type, gen: o.gen, buildOpts: o.opts, look: yardLook(o.type, o.gen, o.yard), paint: o.paint, slot, room, sky: slot !== 'thumb' });
 }
 export function buildWindow(app, orderId) {
   const { state } = app;
@@ -599,15 +602,31 @@ export function buildWindow(app, orderId) {
       h('div.order-total', [h('span', 'Livraison'), h('b', date(o.due, true))]),
       h('div.order-line', left > 1 ? `Dans ${left} jours` : 'Demain'),
       o.opts.length ? h('div.order-line', o.opts.map((x) => `${BUILD_OPTIONS[x].icon} ${optionName(x)}`).join(' · ')) : h('div.order-line.muted', 'Modèle de série'),
+      o.paint ? h('div.order-line', ['Peinture : ', h('span', paintInfo(o.paint)?.name || '')]) : null,
       h('div.order-line', o.warranty ? `🔧 Réparations gratuites pendant ${Math.round(o.warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
       h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
     ]),
   ]);
-  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', o.paint ? `${T.name} neuf, génération ${o.gen}, peint aux couleurs du chantier.` : `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
 }
 
 // L'en-tête des fenêtres de commande : titre et sous-titre à gauche, la marque du chantier à droite.
 const orderTop = (title, sub, tag) => h('div.order-top', [h('div', [h('h2', title), h('p.muted', sub)]), tag]);
+
+// Les couleurs du chantier (data/paints.js, choix du propriétaire 2026-12-24), sous le navire : la livrée du modèle d'abord,
+// puis les trois du chantier. now : la peinture choisie, null pour la livrée du modèle.
+function paintPicker(app, { id, gen, yard, opts, now, pick }) {
+  const company = app.company(), look = yardLook(id, gen, yard);
+  const card = (paint, name) => h('button.paint-card', { type: 'button', class: now === paint ? 'on' : '', 'aria-pressed': String(now === paint), onclick: () => pick(paint) }, [
+    h('span.paint-pic', { html: shipMarkup(id, { color: company.color, logo: company.logo, laden: true, seed: id, gen, buildOpts: opts, look, paint, slot: 'thumb', sky: true }) }),
+    now === paint ? h('span.opt-check', '✔') : null,
+    h('span.paint-name', name),
+  ]);
+  return h('div.paint-box', [
+    h('div.paint-top', [h('span.order-head', 'Peinture'), h('span.muted.small', 'Aux couleurs du chantier, sans supplément')]),
+    h('div.paint-cards', [card(null, 'De série'), ...yardPaints(yard).map((s) => card(s.id, s.name))]),
+  ]);
+}
 
 async function orderWindow(app, id, yard) {
   const { state } = app;
@@ -625,15 +644,18 @@ async function orderWindow(app, id, yard) {
   const free = yards[yard].free || null; // l'option offerte par le chantier : cochée, sans prix ni délai
   const closed = (x) => (optsOf([x]).length ? null : `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`);
   const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
-  const left = h('div.order-ship'), right = h('div.order-side');
-  let p = null, o = [];
+  const left = h('div.order-ship'), right = h('div.order-side'), sub = h('span');
+  let p = null, o = [], paint = null;
   const draw = () => {
     const q = quote(optsOf(on));
     o = q.opts; // avec l'option offerte
     const { price, aid, days, warranty } = q;
     p = purchase(app, price, true);
+    paint = paintOf(yard, app.form.paint); // celle d'un autre chantier ne compte pas
     const model = { type: id, gen, opts: o, elecAhead: o.includes('electrique') ? lead : 0 }; // le navire tel qu'il serait livré
-    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, look: yardLook(id, gen, yard), compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null }));
+    left.replaceChildren(inspectBody({ typeId: id, color: company.color, logo: company.logo, laden: true, seed: id, look: yardLook(id, gen, yard), paint, compare: compareSets(app, id, false), ship: model, room: SHOWROOMS.includes(yard) ? `showroom:${yard}` : null,
+      under: paintPicker(app, { id, gen, yard, opts: o, now: paint, pick: (v) => { app.form.paint = v; draw(); left.querySelector('.paint-card.on')?.focus(); } }) }));
+    sub.textContent = paint ? `Neuf, génération ${gen}, peint aux couleurs du chantier. Payé à la commande.` : `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`;
     right.replaceChildren(
       h('div.order-head', 'Options de construction'),
       h('p.muted.small', 'Seulement au chantier, à la commande.'),
@@ -653,10 +675,10 @@ async function orderWindow(app, id, yard) {
   };
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
-  const body = h('div', [orderTop(T.name, `Neuf, génération ${gen}, aux couleurs de ${company.name}. Payé à la commande.`, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
+  const body = h('div', [orderTop(T.name, sub, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
   const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
-  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o }), { sound: 'pay' });
+  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint }), { sound: 'pay' });
 }
 
 // Commande annulée (sim/yarddeal.js) : le navire dans la salle de son chantier, bassin à moitié vidé ; à droite ce
@@ -701,7 +723,7 @@ function officeBackdrop(app) {
   const worth = assetWorth(state, c.id); // le bureau suit les actifs (pas l'image)
   const tier = shownTier(c, worth), low = worth < MUSIC_LOW, N = OFFICE_TIERS.length;
   const best = shipsOf(state, c.id).sort((a, b) => eco.shipValue(state, b) - eco.shipValue(state, a))[0];
-  const model = best ? { typeId: artKey(best.type, best.gen, best.opts, best.look), color: c.color, logo: c.logo, name: best.name } : null; // clé de dessin (futureships.js)
+  const model = best ? { typeId: artKey(best.type, best.gen, best.opts, best.look, best.paint), color: c.color, logo: c.logo, name: best.name } : null; // clé de dessin (futureships.js)
   const next = OFFICE_TIERS[tier + 1];
   const plate = {
     name: OFFICE_TIERS[tier].name,

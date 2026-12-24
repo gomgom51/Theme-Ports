@@ -158,14 +158,18 @@ export const SHIP_TYPES = {
   },
 };
 
-// Allures : les modèles que l'on croise le plus ont plusieurs dessins (choix du propriétaire, 2026-12-23), sans effet sur
+// Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur
 // le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de
 // construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
+// Par âge : le dessin du modèle, un ancien, un récent. Un chantier ne construit plus l'ancien.
+const BY_AGE = [{ from: 2010 }, { to: 2013 }, { from: 2019 }];
 export const SHIP_LOOKS = {
   caboteur: [{}, { from: 2010 }, { to: 2012 }, { from: 2000 }],
   polyvalent: [{}, { from: 2008 }, { to: 2012 }, { from: 2004 }],
   cargo_ancien: [{}, {}, {}, {}],
+  petrolier_ancien: [{}, { to: 1994 }, { from: 1992 }], // jamais neuf : de 26 à 42 ans sur le marché
 };
+for (const [id, T] of Object.entries(SHIP_TYPES)) if (!T.vintage) SHIP_LOOKS[id] ??= BY_AGE;
 /** L'allure d'un navire construit telle année. seed : numéro de l'annonce, ou chantier d'un navire neuf (sans tirage au sort). */
 export function pickLook(typeId, year, seed) {
   const all = SHIP_LOOKS[typeId];

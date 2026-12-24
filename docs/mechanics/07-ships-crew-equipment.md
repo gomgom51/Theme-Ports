@@ -58,8 +58,8 @@ Occasion card), the contract card and the departure risks; the AI simply avoids 
 is better): small general cargo ships 0.45–0.6 … gas carriers 1.3–1.35 → general cargo ships are the
 intended grey/black-trade tool. `darkCapable`: only ships with `divers` or `conteneurs` holds.
 
-**Looks** (owner's pick 2026-12-23): the three models met most often have four drawings each, with no effect on the game
-(same price, same figures, same broker card). `SHIP_LOOKS` in `data/ships.js` says in which building years a look exists, `LOOKS`
+**Looks** (owner's picks 2026-12-23 and 24): every model has several drawings, with no effect on the game
+(same price, same figures, same broker card): four for the three models met most often, three for the 19 others. `SHIP_LOOKS` in `data/ships.js` says in which building years a look exists, `LOOKS`
 in `ui/shipshapes.js` holds what each one changes in `SHIP_ART` (house, hatches, cranes, sheer, stern).
 
 | Model | 0 (the first drawing) | 1 | 2 | 3 |
@@ -67,11 +67,44 @@ in `ui/shipshapes.js` holds what each one changes in `SHIP_ART` (house, hatches,
 | Caboteur | today's | modern (from 2010) | older, two derricks (until 2012) | bridge forward (from 2000) |
 | Cargo polyvalent | today's | modern tower aft (from 2008) | older, a hold behind the bridge, derricks and a crane (until 2012) | bridge forward (from 2004) |
 | Vieux cargo | bridge amidships | bridge three quarters aft | all aft | tall masts |
+| The 18 other models built new | today's (from 2010) | **older** (until 2013): rounded stern, stepped house, curved deck line, lifeboats on davits | **newer** (from 2019): straight stem, slim tower with an enclosed bridge, separate funnel (bridge at the bow on the giant container ship and the heavy-lift ship) |
+| Vieux pétrolier | today's | older (until 1994): bridge forward of the middle, four masts | newer (from 1992): everything aft |
+
+By age (owner's pick 2026-12-24, « By age »: an old used ship looks old at first sight): the years are those of `BY_AGE` and overlap a
+little, so a ship built in 2012 can be either. A yard never builds an older look again: a new ship gets today's or the newer one,
+depending on the yard. The years are building years, not ages: in 2036 a ship of 18 years wears today's look, next to the X-bows of
+2028 and after. In the used listings of 27 recorded games: about one in five older, one in four newer in 2028 and 2029.
 
 The look is a number, `look`, chosen without the game's random draws (`pickLook`, a hash), so a seed gives the same game as before.
 A used listing or an auction ship draws it from its building year and its number; a new ship takes its yard's (`yardLook`: each yard
 builds its own, the Neuf tab and the order window show it before you pay). It follows the ship for life (`ship.look`, and the gone
 ships in `pastShips`) into every drawing, through `artKey`. In an older save the ships and listings already there keep drawing 0.
+
+**Yard colours** (owner's pick 2026-12-24, « Yard colours »): each yard paints a new ship with its own hull drawing, in one of three colour
+sets, picked in the order window under the ship's picture (`paintPicker` in `ui/panels.js`: « De série » + three cards). Free, no effect on
+price, speed or delay. `YARD_PAINTS` in `data/paints.js` holds the sets, `ui/paints.js` (`paintAt`) the drawings:
+
+| Yard | Drawing | Sets |
+|---|---|---|
+| Shanghai | cloud bands | Laque noire, Jade, Brume du fleuve |
+| Busan | whale (pale belly; the killer whale's patch) | Baleine bleue, Orque noire, Baleine grise |
+| Yokohama | crane feathers | Indigo, Grue blanche, Prune |
+| Singapour | chevrons | Bleu des détroits, Lion, Maison-boutique |
+| Dubaï | lozenges | Teck, Perle, Nuit du désert |
+| Rotterdam | river barge (white bulwark, coloured bow) | Vert des canaux, Delft, Vieille brique |
+| Ras Laffan (national) | three gas spheres on their legs | Grenat, Dune, Mangrove |
+| Haïfa (national) | Mount Carmel, a long ridge with cypresses coming down to the sea | Olivier, Pierre blanche, Figue |
+| Gdańsk (national) | three houses with stepped gables | Ambre, Baltique, Vert-de-gris |
+
+« De série » (the model's own livery) is the default, and the only livery of the rivals, the used ships and every ship ordered before. The
+paint is an id like `busan2`, checked by `paintOf` in `orderNewShip` (another yard's paint counts as none), kept on the order
+(`order.paint`), then on the ship for life (`ship.paint`, `pastShips`, the chronicle) and drawn in every view through `artKey` (…`#busan2`):
+side, bow, sea, quay, dry dock, yard hall, films and the map's turned models. It replaces the hull, deck gear and hatch colours, never the
+funnel, the company's emblem or the neon light, so the company is still read at the same places. On the map only the colours show, not
+the drawing (`map` tones, all 16 or more CIEDE2000 from the seven company colours). The map's side view keeps its company-colour hull.
+A drawing stops before the ship's name and the pictogram of the gas and car carriers (`ptLim` in `ui/pixelship.js`, passed to `paintAt` as
+`lim`). On a low hull (under 12 rows of dots) the three national drawings use small hand-drawn versions (`HOUSES`, `SPHERES`, `RIDGE`), and
+the bow view always takes those, stretched along the hull (`ui/shipbow.js`), so that they stay readable at the far end of the ship.
 
 ## Used market (broker, `state.used`)
 
@@ -327,8 +360,8 @@ renews earlier (`AI_RENEW`: ships replaced from 12 years, new ships ordered from
 with the economy engine.
 
 **Look of new ships** (`ui/futureships.js`, owner's pick "new generation", lifted step by step): the drawing follows
-the ship's generation and options through a drawing key, `artKey(type, gen, opts, look)` → `type` (gen 0 and anything
-before 2028: today's art, unchanged), `type~2` (its look 2, see « Looks » above; it combines: `type~2@n`), `type@n` (2028–2030: X-bow, enclosed
+the ship's generation and options through a drawing key, `artKey(type, gen, opts, look, paint)` → `type` (gen 0 and anything
+before 2028: today's art, unchanged), `type~2` (its look 2, see « Looks » above; it combines: `type~2@n`), `type#busan2` (a yard's paint, always last: `type~2@n#busan2`), `type@n` (2028–2030: X-bow, enclosed
 bridge, teal boot and trim; the hull keeps its model's own colour, owner's pick 2026-12-23, over the pale hull `#eef0ec` every
 model shared until then; the LNG carrier, car carrier and refrigerated ship are white by their own livery), `type@s` (2031 on: the same plus rigid wing sails with company-colour tops, `SAILS` per model; the
 containerships, the LNG carrier and the heavy-lift ship have none; a look has its own in `LOOKS`; a sail never takes the last crane
@@ -846,5 +879,12 @@ above say how the code does it). Keep them up to date with the code like the res
   multi-purpose ship get four looks each (they were 387 of the 439 ships in 27 recorded games, and 305 ships had a twin in their
   own fleet). Rules for a new look: same dimensions, livery, price and figures; cranes or derricks stay on a model with `gear`; it does not
   borrow what already means something (X-bow, sails, foils, rust); one ship, one look in every view. On the map only a moved bridge shows.
+- Yard colours (owner's pick 2026-12-24 on samples, « Yard colours », after « have we thought about the fact that choosing a new ship we
+  could choose it's colors, or that some manufacturers could have specific ones? »). Turned down on the same card: a colour chart (hull,
+  stripe and bottom chosen freely, the same at every yard). His pick of 23 December stands beside it: a ship nobody painted, and every
+  rival's, keeps its model's hull colour. Left out of the drawings on purpose: a diagonal stripe on a white hull (coast guard), waves
+  (legend), gold trim (reputation), plain grey (navy), flags, rust orange, violet and gold.
+- Looks by age (owner's pick 2026-12-24, « By age »: an older and a newer drawing for each model that had only one). Turned down: looks
+  by trade (gantries, a helideck, one cover over the gas tanks), where a player could look for an effect that isn't there. Same rules for a new look as the ship variety above.
 - The refrigerated ship's cranes work (owner's ask 2026-12-23, « please correct the mistmatch as well »): `gear: true`. It changes four of the
   41 ports it serves (Abidjan, Mombasa, Tema, Auckland): 40 h instead of 56 h for 12 000 t. Not balance-tested.

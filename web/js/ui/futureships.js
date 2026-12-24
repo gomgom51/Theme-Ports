@@ -8,10 +8,12 @@
 //  électrique (option)     : plus de cheminée (bande et emblème de la compagnie sur le château), panneaux solaires,
 //                            batteries ; portés par des ailes immergées, le caboteur sur un coussin d'air.
 // Les navires d'occasion et ceux d'avant la course (gen 0) gardent le dessin de leur modèle (shipshapes.js).
-// Une clé de dessin (« vraquier_supramax@s », « caboteur~2@n » pour l'allure 2 du caboteur) remplace l'identifiant du
-// modèle partout où l'on dessine : pixelship.js, mapships.js et sceneship.js la lisent avec artOf().
+// Une clé de dessin (« vraquier_supramax@s », « caboteur~2@n » pour l'allure 2 du caboteur, « #busan1 » à la fin pour une
+// peinture de chantier) remplace l'identifiant du modèle partout où l'on dessine : pixelship.js, mapships.js et
+// sceneship.js la lisent avec artOf().
 import { LOOKS, SHIP_ART } from './shipshapes.js';
 import { TECH_STEPS } from '../data/tech.js';
+import { paintLivery } from './paints.js';
 
 const yearOf = (id) => TECH_STEPS.find((s) => s.id === id)?.year ?? Infinity;
 const HULL_YEAR = yearOf('coques'), SAIL_YEAR = yearOf('voiles');
@@ -52,8 +54,14 @@ const HOVER = {
   },
 };
 
-/** Clé de dessin d'un navire : le modèle, son allure (look, data/ships.js SHIP_LOOKS) et sa génération (gen, opts de sim/tech.js). */
-export function artKey(typeId, gen = 0, opts = [], look = 0) {
+/**
+ * Clé de dessin d'un navire : le modèle, son allure (look, data/ships.js SHIP_LOOKS), sa génération (gen, opts de sim/tech.js)
+ * et la peinture de son chantier (paint, data/paints.js) : « caboteur~2@n#busan1 ».
+ */
+export function artKey(typeId, gen = 0, opts = [], look = 0, paint = null) {
+  return shapeKey(typeId, gen, opts, look) + (paint ? `#${paint}` : '');
+}
+function shapeKey(typeId, gen, opts, look) {
   const id = look && LOOKS[typeId]?.[look] ? `${typeId}~${look}` : typeId;
   if (!gen || gen < HULL_YEAR) return id;
   if ((opts || []).includes('electrique')) return `${id}@e`;
@@ -68,7 +76,15 @@ export function artOf(key) {
   return A;
 }
 
+// La peinture d'un chantier remplace la couleur de la coque, des œuvres vives, des grues et des panneaux ; elle ôte les liserés.
 function derive(key) {
+  const [shape, paint] = String(key).split('#'), A = deriveShape(shape), V = paintLivery(paint);
+  if (!V) return A;
+  const old = A.livery, keep = (k) => (old[k] ? V[k] : old[k]); // rien de plus que ce que porte le modèle
+  const box = A.box && { ...A.box, band: A.box.band === 'company' ? 'company' : V.hull };
+  return { ...A, livery: { ...old, ...V, gear: keep('gear'), hatch: keep('hatch') }, ...(box ? { box } : {}) };
+}
+function deriveShape(key) {
   const [model, next] = String(key).split('@'), [typeId, look] = model.split('~');
   const base = { ...(SHIP_ART[typeId] || SHIP_ART.caboteur), ...LOOKS[typeId]?.[look] };
   if (!next) return base;
@@ -85,7 +101,9 @@ function derive(key) {
     const c = base.containers;
     A.containers = c.segments ? { ...c, segments: c.segments.map(([a, b]) => [a, clampX(b)]) } : { ...c, to: clampX(c.to) };
   }
-  let gear = (base.gear || []).map((g) => (g.kind === 'mast' ? { ...g, x: clampX(g.x) } : g));
+  // Le mât d'étrave recule avec le pont ; s'il tombe sur une passerelle posée à l'avant, elle porte déjà le sien sur son toit.
+  const inHouse = (x) => A.house && x > A.house.x - 0.01 && x < A.house.x + A.house.w + 0.015;
+  let gear = (base.gear || []).map((g) => (g.kind === 'mast' ? { ...g, x: clampX(g.x) } : g)).filter((g) => g.kind !== 'mast' || !inHouse(g.x));
   const S = base.sails || SAILS[typeId];
   if (sails && S && !(elec && HOVER[typeId])) {
     gear = gear.filter((g) => !(S.drop || []).some((x) => Math.abs(x - g.x) < 0.01));

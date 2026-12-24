@@ -981,7 +981,7 @@ function deliverOrder(state, rng, order, notes) {
   state.orders = state.orders.filter((o) => o !== order);
   const company = state.companies[order.owner];
   if (company.bankrupt) return;
-  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined, look: yardLook(order.type, order.gen, order.yard) });
+  const ship = createShip(state, rng, order.owner, order.type, { port: order.yard, name: order.name || undefined, look: yardLook(order.type, order.gen, order.yard), paint: order.paint });
   ship.paid = order.paid;
   ship.yardK = order.yardK ?? act.YARDS[order.yard]?.factor ?? 1; // la cote garde le coefficient du chantier
   ship.aid = order.aid || 0; // aide du pavillon, remboursée en partie si revendu avant eco.NEWBUILD_AID.years ans

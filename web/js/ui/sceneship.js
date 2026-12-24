@@ -18,7 +18,7 @@ export function sceneShipOf(state, ship) {
   const c = state.companies[ship.owner] || {};
   const age = Math.max(0, (state.t - (ship.builtT ?? state.t)) / (24 * 365));
   const condition = ship.condition ?? 100;
-  return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts, ship.look), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: hasCargo(ship), color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
+  return { type: ship.type, art: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), name: ship.name, wear: wearOf(ship.type, condition, age), dmg: (100 - condition) / 100, laden: hasCargo(ship), color: c.color, logo: c.logo, seed: `${ship.id}${ship.name}` };
 }
 
 // Une annonce du courtier (sans armateur) : son modèle, sa génération, son usure (état et âge), son nom actuel ;

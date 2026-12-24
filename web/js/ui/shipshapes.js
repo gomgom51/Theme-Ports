@@ -2,9 +2,11 @@
 // (pixelship.js), les silhouettes de la carte (mapships.js) et l'ancien dessin vectoriel (shipart.js).
 // Dimensions en mètres (B largeur, L longueur, D creux, T tirant d'eau en charge, Tb à vide).
 //  era    : classic (ancien), eighties (années 80), modern
-//  bow    : straight (étrave droite), bulb (bulbe), flared (évasée avec bulbe)
+//  bow    : straight (étrave droite), bulb (bulbe), flared (évasée avec bulbe), plumb (verticale, sans bulbe)
 //  stern  : cruiser (arrondie), transom (tableau)
 //  sheer  : tonture (m) : le pont remonte vers l'avant et l'arrière
+//  box    : transporteur de voitures ; bridge : où commence sa bande vitrée (1 : la passerelle est un château sur le toit),
+//           nose : l'avant arrondi, le toit y descend de tant de mètres
 //  livery : couleurs fixes du modèle (coque, œuvres vives, superstructure, liseré, apparaux)
 export const SHIP_ART = {
   caboteur: {
@@ -242,6 +244,12 @@ export const SHIP_ART = {
 // charge, puisque ces modèles chargent seuls (SHIP_TYPES.gear). La passerelle change de place d'une allure à l'autre : sur
 // la carte, c'est la seule différence qui se voit. sails : ses voiles de 2031 (futureships.js SAILS), pour les
 // allures qu'un chantier construit encore.
+// Les 19 autres modèles en ont deux de plus, par âge (choix du propriétaire, 2026-12-24 : « By age ») : l'allure 1 est la plus
+// ancienne (château à gradins, tonture, canots sous bossoirs), la 2 la plus récente (étrave verticale, tour étroite, cheminée
+// à part). Ni grue ni appareil de plus que le modèle : le joueur y chercherait un effet.
+const OLD = { era: 'eighties', stern: 'cruiser', lifeboats: 'davit' };
+const NEW = { bow: 'plumb', poop: 0, boatAt: 0.024 }; // boatAt : le canot de chute, tout à l'arrière (part de la longueur)
+const tower = (x, w, decks) => ({ x, w, decks, style: 'modern', noFunnel: true, bridge: 'enclosed' });
 export const LOOKS = {
   caboteur: [null,
     { // moderne : château droit, canot de chute, une grue
@@ -304,6 +312,231 @@ export const LOOKS = {
       hatches: [[0.06, 0.2], [0.25, 0.5], [0.55, 0.75]],
       gear: [{ kind: 'crane', x: 0.225, h: 20 }, { kind: 'crane', x: 0.525, h: 20 }, { kind: 'mast', x: 0.96, h: 8 }],
       sails: { at: [0.035], h: 19, chord: 7 },
+    },
+  ],
+  // ---------- Un ancien et un récent (choix du propriétaire, 2026-12-24) ----------
+  vraquier_handy: [null,
+    { ...OLD, sheer: 1.6, // mâts de charge
+      house: { x: 0.04, w: 0.14, decks: 4, style: 'classic' },
+      hatches: [[0.21, 0.315], [0.355, 0.46], [0.5, 0.605], [0.645, 0.75], [0.79, 0.885]],
+      gear: [{ kind: 'derrick', x: 0.335, h: 18, boom: 0.8 }, { kind: 'derrick', x: 0.48, h: 18, boom: 0.8 }, { kind: 'derrick', x: 0.625, h: 18, boom: 0.8 }, { kind: 'derrick', x: 0.77, h: 18, boom: 0.8 }, { kind: 'mast', x: 0.95, h: 11 }],
+    },
+    { ...NEW, fc: 1.2, // quatre longues cales, trois grues
+      house: tower(0.08, 0.065, 6), funnelTower: { x: 0.025, w: 0.045, h: 8 },
+      hatches: [[0.175, 0.335], [0.39, 0.55], [0.605, 0.765], [0.82, 0.925]],
+      gear: [{ kind: 'crane', x: 0.3625, h: 21 }, { kind: 'crane', x: 0.5775, h: 21 }, { kind: 'crane', x: 0.7925, h: 21 }, { kind: 'mast', x: 0.97, h: 7 }],
+      sails: { at: [0.3625, 0.7925], h: 23, chord: 11, drop: [0.3625, 0.7925] },
+    },
+  ],
+  vraquier_supramax: [null,
+    { ...OLD, sheer: 1.6, // cinq grues courtes
+      house: { x: 0.04, w: 0.13, decks: 5, style: 'classic' },
+      hatches: [[0.2, 0.31], [0.355, 0.465], [0.51, 0.62], [0.665, 0.775], [0.82, 0.9]],
+      gear: [{ kind: 'crane', x: 0.187, h: 16 }, { kind: 'crane', x: 0.333, h: 16 }, { kind: 'crane', x: 0.488, h: 16 }, { kind: 'crane', x: 0.643, h: 16 }, { kind: 'crane', x: 0.798, h: 16 }, { kind: 'mast', x: 0.955, h: 11 }],
+    },
+    { ...NEW, fc: 1.2, // quatre longues cales, trois grandes grues
+      house: tower(0.075, 0.06, 7), funnelTower: { x: 0.025, w: 0.04, h: 9 },
+      hatches: [[0.17, 0.325], [0.375, 0.53], [0.58, 0.735], [0.785, 0.925]], hatchH: 1.7,
+      gear: [{ kind: 'crane', x: 0.35, h: 23 }, { kind: 'crane', x: 0.555, h: 23 }, { kind: 'crane', x: 0.76, h: 23 }, { kind: 'mast', x: 0.97, h: 7 }],
+      sails: { at: [0.35, 0.76], h: 25, chord: 12, drop: [0.35, 0.76] },
+    },
+  ],
+  vraquier_panamax: [null,
+    { ...OLD, sheer: 1.4,
+      house: { x: 0.035, w: 0.13, decks: 5, style: 'classic' },
+      hatches: [[0.2, 0.28], [0.303, 0.383], [0.406, 0.486], [0.509, 0.589], [0.612, 0.692], [0.715, 0.795], [0.818, 0.898]], hatchH: 1.8,
+      gear: [{ kind: 'mast', x: 0.497, h: 12 }, { kind: 'mast', x: 0.955, h: 12 }],
+    },
+    { ...NEW, fc: 1.4,
+      house: tower(0.07, 0.055, 8), funnelTower: { x: 0.022, w: 0.036, h: 10 },
+      hatches: [[0.15, 0.25], [0.262, 0.362], [0.374, 0.474], [0.486, 0.586], [0.598, 0.698], [0.71, 0.81], [0.822, 0.922]],
+      gear: [{ kind: 'mast', x: 0.972, h: 7 }],
+    },
+  ],
+  vraquier_capesize: [null,
+    { ...OLD, sheer: 0.8,
+      house: { x: 0.03, w: 0.11, decks: 6, style: 'classic' },
+      hatches: [[0.17, 0.235], [0.253, 0.318], [0.336, 0.401], [0.419, 0.484], [0.502, 0.567], [0.585, 0.65], [0.668, 0.733], [0.751, 0.816], [0.834, 0.899]], hatchH: 2.2,
+      gear: [{ kind: 'mast', x: 0.493, h: 14 }, { kind: 'mast', x: 0.958, h: 14 }],
+    },
+    { ...NEW, fc: 1.4,
+      house: tower(0.06, 0.048, 9), funnelTower: { x: 0.02, w: 0.03, h: 13 },
+      hatches: [[0.13, 0.207], [0.219, 0.296], [0.308, 0.385], [0.397, 0.474], [0.486, 0.563], [0.575, 0.652], [0.664, 0.741], [0.753, 0.83], [0.842, 0.919]],
+      gear: [{ kind: 'mast', x: 0.975, h: 8 }],
+    },
+  ],
+  petrolier_mr: [null,
+    { ...OLD, sheer: 1.4, // mâts à manches au milieu
+      house: { x: 0.04, w: 0.15, decks: 4, style: 'classic' },
+      tanker: { manifold: 0.55, pipeH: 1.4 },
+      gear: [{ kind: 'mast', x: 0.52, h: 10 }, { kind: 'mast', x: 0.585, h: 10 }, { kind: 'mast', x: 0.95, h: 11 }],
+    },
+    { ...NEW, fc: 1.2,
+      house: tower(0.08, 0.065, 7), funnelTower: { x: 0.025, w: 0.045, h: 9 },
+      gear: [{ kind: 'mast', x: 0.97, h: 7 }],
+    },
+  ],
+  petrolier_ancien: [null,
+    { // plus ancien : la passerelle à l'avant du milieu, quatre mâts
+      house: { x: 0.6, w: 0.09, decks: 3, style: 'classic', noFunnel: true, noBoats: true },
+      aftHouse: { x: 0.03, w: 0.17, decks: 2, style: 'classic' },
+      tanker: { manifold: 0.44, pipeH: 0.9 },
+      gear: [{ kind: 'mast', x: 0.3, h: 13 }, { kind: 'mast', x: 0.52, h: 13 }, { kind: 'mast', x: 0.8, h: 13 }, { kind: 'mast', x: 0.95, h: 10 }],
+    },
+    { era: 'eighties', sheer: 1.2, aftHouse: null, // plus récent : tout à l'arrière
+      house: { x: 0.035, w: 0.15, decks: 4, style: 'classic' },
+      tanker: { manifold: 0.52, pipeH: 1.2 },
+      gear: [{ kind: 'mast', x: 0.48, h: 10 }, { kind: 'mast', x: 0.56, h: 10 }, { kind: 'mast', x: 0.95, h: 10 }],
+    },
+  ],
+  petrolier_aframax: [null,
+    { ...OLD, sheer: 1.2,
+      house: { x: 0.035, w: 0.135, decks: 5, style: 'classic' },
+      tanker: { manifold: 0.46, pipeH: 1.4 },
+      gear: [{ kind: 'mast', x: 0.62, h: 13 }, { kind: 'mast', x: 0.955, h: 12 }],
+    },
+    { ...NEW, fc: 1.3,
+      house: tower(0.075, 0.055, 8), funnelTower: { x: 0.022, w: 0.04, h: 11 },
+      gear: [{ kind: 'mast', x: 0.972, h: 7 }],
+    },
+  ],
+  petrolier_suezmax: [null,
+    { ...OLD, sheer: 1.2, // la cheminée sur son propre bloc, derrière le château
+      house: { x: 0.075, w: 0.095, decks: 6, style: 'classic', noFunnel: true }, funnelTower: { x: 0.026, w: 0.036, h: 15 },
+      tanker: { manifold: 0.55, pipeH: 1.5 },
+      gear: [{ kind: 'mast', x: 0.4, h: 13 }, { kind: 'mast', x: 0.955, h: 13 }],
+    },
+    { ...NEW, fc: 1.4,
+      house: tower(0.068, 0.05, 8), funnelTower: { x: 0.02, w: 0.036, h: 12 },
+      gear: [{ kind: 'mast', x: 0.974, h: 8 }],
+    },
+  ],
+  petrolier_vlcc: [null,
+    { ...OLD, sheer: 1.2,
+      house: { x: 0.03, w: 0.11, decks: 6, style: 'classic' },
+      tanker: { manifold: 0.48, pipeH: 1.6 },
+      gear: [{ kind: 'mast', x: 0.3, h: 15 }, { kind: 'mast', x: 0.68, h: 15 }, { kind: 'mast', x: 0.96, h: 14 }],
+    },
+    { ...NEW, fc: 1.4,
+      house: tower(0.062, 0.045, 9), funnelTower: { x: 0.018, w: 0.032, h: 14 },
+      gear: [{ kind: 'mast', x: 0.976, h: 8 }],
+    },
+  ],
+  petrolier_ulcc: [null,
+    { ...OLD, // la cheminée sur son propre bloc, derrière le château
+      house: { x: 0.07, w: 0.085, decks: 7, style: 'classic', noFunnel: true }, funnelTower: { x: 0.022, w: 0.034, h: 19 },
+      tanker: { manifold: 0.52, pipeH: 1.7, second: 0.32 },
+      gear: [{ kind: 'mast', x: 0.42, h: 16 }, { kind: 'mast', x: 0.72, h: 16 }, { kind: 'mast', x: 0.962, h: 15 }],
+    },
+    { ...NEW, fc: 1.5,
+      house: tower(0.058, 0.042, 10), funnelTower: { x: 0.016, w: 0.03, h: 16 },
+      gear: [{ kind: 'mast', x: 0.978, h: 9 }],
+    },
+  ],
+  chimiquier: [null,
+    { ...OLD, sheer: 1.4,
+      house: { x: 0.045, w: 0.17, decks: 4, style: 'classic' },
+      chem: { manifold: 0.56 },
+      gear: [{ kind: 'mast', x: 0.36, h: 11 }, { kind: 'mast', x: 0.72, h: 11 }, { kind: 'mast', x: 0.945, h: 10 }],
+    },
+    { ...NEW, fc: 1.2,
+      house: tower(0.09, 0.075, 6), funnelTower: { x: 0.028, w: 0.05, h: 8 },
+      gear: [{ kind: 'mast', x: 0.968, h: 6 }],
+    },
+  ],
+  methanier: [null,
+    { ...OLD, sheer: 1.4, // cinq sphères, plus petites
+      house: { x: 0.03, w: 0.11, decks: 5, style: 'classic' },
+      spheres: { count: 5, from: 0.17, to: 0.93, r: 15.5 },
+    },
+    { ...NEW, fc: 1.4,
+      house: tower(0.06, 0.055, 9), funnelTower: { x: 0.02, w: 0.035, h: 16 },
+      spheres: { count: 4, from: 0.14, to: 0.93, r: 19 },
+      gear: [{ kind: 'mast', x: 0.975, h: 8 }],
+    },
+  ],
+  gazier: [null,
+    { ...OLD, sheer: 1.4, // quatre cuves courtes
+      house: { x: 0.04, w: 0.145, decks: 4, style: 'classic' },
+      cylinders: { count: 4, from: 0.215, to: 0.92, r: 5.4 },
+      gear: [{ kind: 'mast', x: 0.95, h: 12 }],
+    },
+    { ...NEW, fc: 1.2, // deux longues cuves
+      house: tower(0.08, 0.065, 7), funnelTower: { x: 0.025, w: 0.045, h: 9 },
+      cylinders: { count: 2, from: 0.2, to: 0.93, r: 6.6 },
+      gear: [{ kind: 'mast', x: 0.97, h: 7 }],
+      sails: { at: [0.173, 0.563], h: 22, chord: 7 },
+    },
+  ],
+  feeder: [null,
+    { ...OLD, bow: 'bulb', sheer: 1.4, // château bas, trois étages de boîtes
+      house: { x: 0.05, w: 0.13, decks: 5, style: 'classic' },
+      containers: { segments: [[0.21, 0.93]], tiers: 3 },
+      gear: [{ kind: 'mast', x: 0.965, h: 11 }],
+    },
+    { ...NEW, fc: 1.4, // des boîtes jusqu'à l'étrave
+      house: tower(0.075, 0.055, 8), funnelTower: { x: 0.022, w: 0.042, h: 12 },
+      containers: { segments: [[0.14, 0.955]], tiers: 5 },
+      gear: [{ kind: 'mast', x: 0.98, h: 6 }],
+    },
+  ],
+  pc_panamax: [null,
+    { ...OLD, bow: 'bulb', sheer: 1.4, // château tout à l'arrière, quatre étages de boîtes
+      house: { x: 0.06, w: 0.1, decks: 6, style: 'classic' },
+      containers: { segments: [[0.01, 0.05], [0.18, 0.93]], tiers: 4 },
+    },
+    { ...NEW, fc: 1.4, // passerelle à l'étrave, cheminée à l'arrière
+      house: tower(0.893, 0.06, 8), funnelTower: { x: 0.12, w: 0.035, h: 20 },
+      containers: { segments: [[0.02, 0.11], [0.165, 0.88]], tiers: 6 },
+    },
+  ],
+  pc_geant: [null,
+    { bow: 'bulb', funnelTower: null, // un seul château, aux deux tiers arrière, la cheminée derrière la passerelle
+      house: { x: 0.29, w: 0.07, decks: 9, style: 'modern' },
+      containers: { segments: [[0.02, 0.28], [0.37, 0.95]], tiers: 7 },
+    },
+    { ...NEW, fc: 1.6, // passerelle à l'étrave, la cheminée très en arrière
+      house: tower(0.9, 0.045, 11), funnelTower: { x: 0.07, w: 0.032, h: 30 },
+      containers: { segments: [[0.015, 0.062], [0.11, 0.89]], tiers: 9 },
+    },
+  ],
+  colis_lourds: [null,
+    { ...OLD, sheer: 1.6, // château à l'arrière, une grue lourde au milieu, un mât de charge
+      house: { x: 0.05, w: 0.16, decks: 4, style: 'classic' },
+      hatches: [[0.24, 0.4], [0.46, 0.67], [0.73, 0.89]], hatchH: 1.2,
+      gear: [{ kind: 'heavy', x: 0.43, h: 32 }, { kind: 'derrick', x: 0.7, h: 19, boom: 0.8 }, { kind: 'mast', x: 0.95, h: 10 }],
+      project: [{ kind: 'boiler', x: 0.48, w: 0.17, h: 6 }, { kind: 'crate', x: 0.75, w: 0.11, h: 5 }],
+    },
+    { ...NEW, fc: 1.2, // tour à l'étrave, les deux grues aux deux bouts de la cale
+      house: tower(0.85, 0.08, 7), funnelTower: { x: 0.03, w: 0.05, h: 9 },
+      hatches: [[0.12, 0.82]],
+      gear: [{ kind: 'heavy', x: 0.15, h: 34 }, { kind: 'heavy', x: 0.7, h: 34, dir: -1 }, { kind: 'mast', x: 0.97, h: 6 }],
+      project: [{ kind: 'boiler', x: 0.33, w: 0.17, h: 6 }, { kind: 'crate', x: 0.55, w: 0.1, h: 5 }],
+    },
+  ],
+  porte_voitures: [null,
+    { lifeboats: 'davit', // passerelle posée sur le toit, cheminées plus au milieu
+      box: { band: '#203a63', bridge: 1 },
+      house: { x: 0.8, w: 0.1, decks: 2, style: 'classic', noFunnel: true },
+      funnelTower: { x: 0.2, w: 0.07, h: 5 },
+    },
+    { bow: 'plumb', // l'avant arrondi, une passerelle basse et fermée sur le toit
+      box: { band: '#203a63', bridge: 1, nose: 9 },
+      house: { ...tower(0.76, 0.08, 1) }, funnelTower: { x: 0.03, w: 0.05, h: 3 },
+      gear: [{ kind: 'mast', x: 0.72, h: 5 }],
+    },
+  ],
+  frigorifique: [null,
+    { ...OLD, sheer: 2, // château aux deux tiers arrière, une cale derrière, mâts de charge
+      house: { x: 0.24, w: 0.14, decks: 4, style: 'classic' },
+      hatches: [[0.09, 0.19], [0.42, 0.545], [0.605, 0.73], [0.785, 0.885]],
+      gear: [{ kind: 'derrick', x: 0.215, h: 15, boom: 0.6, aft: true }, { kind: 'derrick', x: 0.575, h: 17, boom: 0.8 }, { kind: 'derrick', x: 0.757, h: 17, boom: 0.8 }, { kind: 'mast', x: 0.945, h: 11 }],
+    },
+    { ...NEW, era: 'modern', fc: 1.2, sheer: 0, lifeboats: 'freefall', // trois longues cales, deux grues
+      house: tower(0.09, 0.075, 6), funnelTower: { x: 0.028, w: 0.05, h: 8 },
+      hatches: [[0.195, 0.39], [0.45, 0.66], [0.72, 0.915]],
+      gear: [{ kind: 'crane', x: 0.42, h: 18 }, { kind: 'crane', x: 0.69, h: 18 }, { kind: 'mast', x: 0.968, h: 6 }],
+      sails: { at: [0.42], h: 19, chord: 9, drop: [0.42] },
     },
   ],
 };
