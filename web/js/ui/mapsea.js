@@ -28,6 +28,7 @@ export function setSurfOn(on) { surf = !!on; writeFlag(KEYS.mapSurf, surf); }
 
 const SHORE = {
   cell: 2.3, // une case de mesure (px à 1920 × 1080) : un demi-million de cases, une dizaine de millisecondes quand le zoom se pose
+  rough: 3, // cases tant de fois plus grandes pendant un zoom : neuf fois moins de calcul, la vraie mesure vient quand il se pose
   reach: 48, // distance à la côte mesurée jusque-là (px à 1920 × 1080)
   storms: 6, // tempêtes à l'écran qui creusent la mer, au plus
   still: 40, // instant montré quand les animations sont coupées (secondes)
@@ -108,10 +109,10 @@ function underName(map, x, y, half, tall) {
 let versions = 0;
 function shoreNow(map, g, u) {
   const q = Math.max(2, Math.ceil(SHORE.cell * u)), ice = map.iceDrawn ? `${map.iceKey}|${mapStyle()}` : '';
-  const at = keptLayer(map, g, 'sea', [map.dpr, q, ice], { P: q }, (c, L) => { map.shore = measure(map, c, L, q, u); });
+  const at = keptLayer(map, g, 'sea', [map.dpr, q, ice], { P: q, draft: true }, (c, L) => { map.shore = measure(map, c, L, L.draft ? q * SHORE.rough : q, u); });
   const F = map.shore;
   stampPorts(map, F);
-  return { data: F.data, w: F.w, h: F.h, version: F.version, x: at.x, y: at.y, sw: at.w, sh: at.h, reach: (SHORE.reach * u * at.w) / (F.w * q) };
+  return { data: F.data, w: F.w, h: F.h, version: F.version, x: at.x, y: at.y, sw: at.w, sh: at.h, reach: (SHORE.reach * u * at.w) / (F.w * F.q) };
 }
 function measure(map, c, { k, x, y, w: sw, h: sh }, q, u) {
   const w = Math.round(sw / q), h = Math.round(sh / q), n = w * h;

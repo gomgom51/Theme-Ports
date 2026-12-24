@@ -1229,9 +1229,11 @@ export class MapView {
   }
 
   frame(frac, running = frac > 0) {
-    const now = performance.now() / 1000;
+    const now = performance.now() / 1000, st = this.state;
+    // La pause remet l'heure entamée à zéro (main.js) : elle ne recule pas sur la carte, où navires et tempêtes feraient un pas en arrière.
+    if (this.hour?.st === st && this.hour.t === st?.t) frac = Math.max(frac, this.hour.frac);
+    this.hour = { st, t: st?.t, frac };
     // Un port gèle, une grève commence, un gang pardonne… : les noms soulignés sont à redessiner.
-    const st = this.state;
     if (st && (st.t !== this.marksT || this.ui?.activeCompany !== this.marksCo)) {
       this.marksT = st.t; this.marksCo = this.ui?.activeCompany;
       const me = st.companies[this.marksCo];

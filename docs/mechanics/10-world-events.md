@@ -148,12 +148,16 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; up to
     72 h, an ink line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring is
     crossed out).
+  - **Gliding** (owner, 2026-12-23: « they stuter when moving »): the simulation moves a storm once a game hour. Between two hours the
+    map draws it on the way to its next place, like the ships (`followStorms`), with its track, tag and rough sea. The rules still read
+    the hourly position. On pause it stays where it is drawn (`frame` in `ui/map.js`).
   - **Lightning** at force 11–12 (`flashes`, `bolt`): **white** (owner, 2026-12-23: « We need to put back white lightining »; light yellow
     before), two cells at 11, three at 12, each at its own rhythm: a double flash inside the clouds and a thin forked bolt. With
     ☰ → Animations off, one bolt, still.
-  - **Slow turn** (owner, 2026-12-23: « are they turning at the right speed? i dont want rasengans every where », after « half the speed
-    of before » on 2026-12-17): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in about 2 minutes near the eye and nearly
-    4 at the edge; a force 9 winter storm in about 5. The water around it turns no faster (`spiral` in `ui/mapwater.js`).
+  - **Slow turn you can see** (owner's pick, 2026-12-23): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in a little
+    over 1 minute, a winter storm in about 1.5. At a third of that speed (v0.103, after « i dont want rasengans every where ») the
+    clouds moved by about a pixel a second on the world view: « The clouds are not turning at all ». The water around a storm turns no
+    faster (`spiral` in `ui/mapwater.js`).
     Never animate how tightly the spiral is wound: at birth it made the middle spin 8 times faster than a grown storm at speed 1, and
     25 times at speed 3. Loose clouds fade into the finished spiral instead.
   - Without a graphics card, the clouds from before (`ui/mapstormflat.js`, owner's pick 2026-12-16 after his satellite photo: arms, loose
