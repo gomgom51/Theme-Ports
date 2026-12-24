@@ -1362,9 +1362,11 @@ button.row { border-color: transparent; }
 .btn.loan { --key: linear-gradient(#1b8a92, #0f6f76); --key-rim: #0a4a4f; --key-lit: rgba(255, 255, 255, 0.3); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--teal); color: #fff; } /* sarcelle : de l'argent emprunté */
 .btn.signal { --key: linear-gradient(#d8483d, #b52e25); --key-rim: #71190f; --key-lit: rgba(255, 255, 255, 0.35); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--red); color: #fff; }
 .btn.danger { color: var(--bad); }
-/* Sur un fond sombre : une touche de nuit, et l'or du Salon naval et de la Mafia. */
-:is(.dialog.dark, .mafia-card, .sal-panel.hall) .btn.ghost, .cr-skip { --key: linear-gradient(#4a4552, #36313d); --key-rim: #121015; --key-lit: rgba(255, 255, 255, 0.16); --key-over: rgba(255, 255, 255, 0.08); --key-flat: transparent; color: #f3eee2; }
-:is(.dialog.dark, .sal-panel.hall) .btn.primary, .mafia-board .card-side .btn, .btn.mafia-btn, .sal-reveal { --key: linear-gradient(#ffd98f, #e3a748); --key-rim: #7d5519; --key-lit: rgba(255, 255, 255, 0.7); --key-over: rgba(255, 255, 255, 0.25); --key-flat: #f5c26b; color: var(--shady); }
+/* Sur le fond sombre de la Mafia : une touche de nuit, et son or. Le Salon naval a ses touches à lui : son laiton, et le bleu de ses bandeaux. */
+.sal-panel.hall .btn.ghost { --key: linear-gradient(#33597d, #274a6b); --key-rim: #0d2034; --key-lit: rgba(255, 255, 255, 0.3); --key-over: rgba(255, 255, 255, 0.1); --key-flat: transparent; color: #f7f3ea; }
+.sal-panel.hall .btn.primary { --key: linear-gradient(#dcb962, #c9a24a); --key-rim: #7a5a1c; --key-lit: rgba(255, 255, 255, 0.55); --key-over: rgba(255, 255, 255, 0.18); --key-flat: #c9a24a; color: #2a2112; }
+:is(.dialog.dark, .mafia-card) .btn.ghost, .cr-skip { --key: linear-gradient(#4a4552, #36313d); --key-rim: #121015; --key-lit: rgba(255, 255, 255, 0.16); --key-over: rgba(255, 255, 255, 0.08); --key-flat: transparent; color: #f3eee2; }
+.dialog.dark .btn.primary, .mafia-board .card-side .btn, .btn.mafia-btn { --key: linear-gradient(#ffd98f, #e3a748); --key-rim: #7d5519; --key-lit: rgba(255, 255, 255, 0.7); --key-over: rgba(255, 255, 255, 0.25); --key-flat: #f5c26b; color: var(--shady); }
 :is(.mafia-board .card-side .btn, .btn.mafia-btn):disabled { --key-flat: transparent; --key-rim: rgba(243, 238, 226, 0.5); color: #f3eee2; }
 .btn.small { --by: 5px; --bx: 12px; font-size: 13px; }
 .btn.big { --by: 13px; --bx: 23px; font-size: 16px; width: 100%; }

@@ -115,7 +115,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.loan` teal (it borrows money,
-  nothing else does), `.danger` red words; gold on the Mafia's and the ship show's dark grounds. The relief is drawn inside the button's box,
+  nothing else does), `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
+  the other. The relief is drawn inside the button's box,
   so no frame cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters (`.chip`) and switches (`.seg`)
   stay flat, navy when chosen. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
