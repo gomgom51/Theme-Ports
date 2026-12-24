@@ -30,8 +30,9 @@ expected result. Sort by result (default), duration or name (`DEST_SORTS`, kept 
 chosen row is scrolled into view. The selected row is navy; picking one updates the sale line and the buyers' loan.
 Above the buttons: the cash left after the purchase and what the voyage takes before the sale, in red with a plain « Acheter » when it
 would end overdrawn; the pirates on the way to that port (`piracyLine`). A destination under embargo asks its question
-(`embargoOk`: gain, fine, odds, virtue) before the goods are paid, not at the sale; the answer is kept for that ship and port, so the
-sale does not ask again (`app.form.embargoSaid`, for the session; owner's pick 2026-12-22, rule 1).
+(`embargoOk`: gain, fine, odds, virtue) before the goods are paid, not at the sale; the answer is kept for that cargo and port, so its
+sale does not ask again (`app.form.embargoSaid`, for the session; owner's pick 2026-12-22, rule 1). The ship's next cargo asks anew,
+however it came aboard (warehouse, bargain lot).
 Prices on the player's screens (owner's pick 2026-12-02): the buy dialog, the per-good « Meilleure destination » line,
 the slider and the outlets for cargo on board price the sale at **today's** price there (`quoteSellNow` in
 `sim/trade.js`; a tender reached before its deadline counts at its fixed price), not at the price expected on arrival.
@@ -121,7 +122,7 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
 ## Open-opportunity cap (`OPPS`, owner's call)
 
 The world never has more than `OPPS.max` = 5 opportunities open at once: live tenders + bargain lots + special jobs of the order of the seas ([10](10-world-events.md)) + dubious lots
-+ the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`) + reefs to replant (35 days, [09](09-sea-risks.md)), prospecting leads excluded
++ the open auction + the open cancelled yard order ([07](07-ships-crew-equipment.md)) + emergency-aid groups (one per disaster: `to:charity.t`) + reefs to replant (35 days, until a ship carries the corals: `reefOpen`, the same test as its card, [09](09-sea-risks.md)), prospecting leads excluded
 (`openOpps`, `oppsFull`). When it is full, no tender, lot, dubious lot, auction or disaster appears (each roll is
 skipped), and an event's asks are cut short (only what was created is announced). Not counted: the order that reopens an
 activity and the aid that drives pirates from a port (`relief`, see « Follow-ups »), which have no card. It replaces "+N" and muting in the

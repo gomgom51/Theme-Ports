@@ -46,6 +46,7 @@ import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
 import { tipK } from './plots.js';
 import { reefById, reefName, reefAid, canHelp, replantEnd, healReef } from './reefs.js';
+import { boardHeld, HELD_WHY } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 
@@ -331,6 +332,7 @@ export function jobFor(state, ctx, ship, j) {
   if (jobLv(j) > starAt(company, j.from)) return no(`Il faut ✮${jobLv(j)} avec ${gangName(j.from)}.`);
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
+  if (boardHeld(state, ship)) return no(HELD_WHY); // mis en vente par le conseil (sim/pact.js)
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
   if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : !kindCapable(ship, j.kind)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : KIND_NEEDS[DARK_KINDS[j.kind].ships || 'cargo']);
@@ -766,7 +768,7 @@ export function openAid(state, ctx, rng, port, charity, cause, fits = null) {
   const call = { port, t: state.t, served: {}, n, until, charity, step: again ? 'again' : null }; // n : contrats de l'appel (servi en entier, sim/honours.js aidFull) ; until, step : sa suite (sim/sequels.js)
   state.aidCalls.push(call);
   // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
-  const aid = state.contracts.filter((c) => c.charity?.t === state.t && c.to === port);
+  const aid = state.contracts.filter((c) => c.charity && aidCall(state, c) === call);
   const froms = [...new Set(aid.map((c) => c.from))];
   const text = again
     ? `Second appel à l'aide pour ${portName(port)} : ${charity} cherche toujours des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}. ${sequelWarn(null)}`
@@ -821,7 +823,10 @@ export function darkDaily(state, ctx, rng, notes, note) {
 }
 // Vertu que la prochaine livraison à l'heure de cette marchandise à cet appel rapportera à la compagnie : entière
 // la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
-const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t);
+// L'appel de ce contrat d'aide. Le secours d'un port ou d'un récif a le sien (relief), à part de l'appel de la ville, même ouverts
+// le même jour au même port.
+const reliefAid = (c) => !!(c.charity.relief || c.charity.reef);
+export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c));
 const servedBy = (call, company) => Object.values(call?.served[company.id] || {}).reduce((a, v) => a + v, 0);
 // Livrer ce contrat à temps finirait l'appel en entier pour cette compagnie (« Main tendue » compte alors double) ?
 export const aidCompletes = (state, company, c) => { const call = aidCall(state, c); return !!call?.n && servedBy(call, company) === call.n - 1; };
@@ -835,7 +840,7 @@ export function charityDelivered(state, company, ship, c, late) {
   for (const x of state.sequels.pirates) if (x.port === c.to) x.by ??= company.id; // n'importe quelle aide, même en retard, chasse les pirates du port
   if (!late) {
     changeVirtue(company, aidVirtue(state, company, c), 'aide d\'urgence');
-    if (!call) state.aidCalls.push(call = { port: c.to, t: c.charity.t, served: {} }); // appel d'avant cette version
+    if (!call) state.aidCalls.push(call = { port: c.to, t: c.charity.t, served: {}, relief: reliefAid(c) }); // appel d'avant cette version
     const mine = call.served[company.id] || (call.served[company.id] = {});
     mine[c.good] = (mine[c.good] || 0) + 1;
     // Tout l'appel livré à temps par cette compagnie : chaque livraison compte HONOURS.aidFull fois pour « Main tendue ».

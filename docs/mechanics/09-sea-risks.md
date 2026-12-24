@@ -153,7 +153,7 @@ Triangle. The map draws the polygon the simulation reads. Two rules (« both rul
 Shown before the decision (rule 1), in `ui/reefs.js`: the contract tile (`reefLine`) and the departure box (the reefs crossed,
 −30 virtue, two years grey in `riskLines`; the extra miles in `reefDetour`); on the map, always, the lagoon and its flag. A
 click on the flag opens the reef's window: its state, the two ways to replant, its two rules. For 35 days (`REEF.call`) a grey
-reef also has an opportunity card ([06](06-trade-tenders-finance.md)). The pollution scene gets a « Récif blanchi » box.
+reef also has an opportunity card, until a ship carries the corals (`reefOpen`, [06](06-trade-tenders-finance.md)). The pollution scene gets a « Récif blanchi » box.
 Not balance-tested: 4 M$, +8 and « every three years » are first guesses, told to the owner as such.
 
 ## Piracy (`sim/piracy.js`)

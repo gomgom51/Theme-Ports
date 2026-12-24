@@ -435,7 +435,7 @@ screens count it from its announcement.
 - **Young corals for a grey reef** (`REEF_CARE` « Les Jardiniers du corail », owner's picks 2026-12-23, [09](09-sea-risks.md)): the
   same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
-  card shows it.
+  card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an

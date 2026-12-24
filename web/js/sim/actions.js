@@ -297,16 +297,17 @@ function electricLimits(ship, to, res) {
 // et sa facture au port où il est.
 export const fuelToBuy = (ship, need) => (need > ship.fuel ? Math.min(tankOf(ship), need * 1.12) - ship.fuel : 0);
 export const fuelBill = (state, ship, need) => fuelToBuy(ship, need) * eco.fuelPrice(state, ship.port, ship);
+// La caisse ne paie pas ce carburant. Rien à acheter : même une caisse dans le rouge ne retient pas le navire.
+export const fuelTooDear = (state, ship, need) => { const bill = fuelBill(state, ship, need); return bill > 0 && bill > companyOf(state, ship).cash; };
 // Le plus lent de la réglette, et l'allure la plus haute (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite,
 // sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse paie le carburant qui manque. La
 // consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
 export const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6));
 export function topSpeed(state, ctx, ship, to, speed, paid = false) {
-  const cash = companyOf(state, ship).cash;
   let top = null;
   for (let v = speedMin(SHIP_TYPES[ship.type]); v < speed; v += 0.5) {
     const p = planVoyage(state, ctx, ship, to, v);
-    if (p.error || (paid && fuelBill(state, ship, p.needFuel) > cash)) break;
+    if (p.error || (paid && fuelTooDear(state, ship, p.needFuel))) break;
     top = v;
   }
   return top;
