@@ -531,11 +531,23 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   It never pauses the game and waits behind windows and scenes (`blocked`). Owner's pick 2026-12-12 (« pop up on the
   left side, and talk over the opportunities. Not behind the ships »): it pops in on the left, over the opportunities
   column (left edge on the column's, top just under the « Opportunités (n) » button so the count stays readable, never
-  down onto the ranking), slides in from the left (`.pop`) with one light strike of the ship's bell (`play('advisor')`
-  in `audio.js`: the first strike of `cloche.mp3`, higher; a stand-in until the owner brings the advisor's own sound),
-  no new strike when a line follows the previous one within 1.5 s (`POP_QUIET_MS`); full size (portrait 264) up to
+  down onto the ranking), slides in from the left (`.pop`) with two round notes going up
+  (`play('advisor')` → `greeting` in `ui/sounds.js`; owner 2026-12-24: « i don't need the bell, let's pick another sound for when a
+  character starts speaking », then the first of three), then half a second before the first word (`GREET_FRAMES`: « i meant between
+  the notif sound and the text starting »); the cards of [18](18-first-game.md) have it too. No notes and no pause when a line follows
+  the previous one within 1.5 s (`POP_QUIET_MS`). A character never speaks over another sound (« the bell keeps being interrupted by
+  the following sounds »): the box, Petruța's card and the letter wait while a bell, a trust or virtue sound, a film's camera or the
+  alert of an opportunity plays (`audio.busy`), those of the queue wait for the two notes, the words are silent under a sound that
+  comes later, and the line stops while a window or a film is in front; full size (portrait 264) up to
   the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
   slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
+- **The telegraph** (owner's ask 2026-12-24: « the words write themselves, and we need a sound for this […] something video gamey
+  from the 90s that is in the style of a telegraph »; heard first on Lucía, « if it works on her, it works on all »): while the
+  words write themselves, in the box (advisors and computer leaders) and on the cards ([18](18-first-game.md)), each word taps its
+  first letter in real Morse (the owner's choice of three, then « a bit too hard on the hit. we need something a bit softer when
+  starting »): each sign swells in over 22 ms, no key click, no radio hiss (`telegraph` and `KEYING` in `ui/sounds.js`;
+  `letterAt` in `ui/advisors.js` finds the letter). A word that starts while the last letter still sounds stays
+  silent. No file; it follows the « effects » volume; none with Animations off, since nothing writes itself.
 - **« Montrez-moi »** (owner's yes 2026-12-22, « hold your hand »): a small button under the line, and on the current
   stage's card, opens the screen the line talks about. The simulation gives a key (`go` on a stage, a tip, a moment, a War
   room hit; kept in the log so the line heard again has it too), `showMe` in `ui/advisors.js` opens it: `SCREENS` (broker,

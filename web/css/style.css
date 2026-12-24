@@ -2241,6 +2241,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .calm-main h3 { margin: 0 0 5px; font-family: var(--stencil); font-size: 21px; line-height: 1.15; letter-spacing: 0.02em; text-transform: none; color: var(--navy); }
 .calm-main p { margin: 0; }
 .calm-main p + p { margin-top: 7px; }
+.calm-unsaid { visibility: hidden; } /* les mots pas encore dits (ui/advisors.js cardSays) */
 .calm-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 11px; }
 .calm-link { background: none; border: 0; padding: 4px 0; font-size: 13px; color: var(--ink-2); text-decoration: underline; cursor: var(--cursor-click); }
 .calm-link:hover { color: var(--navy); }

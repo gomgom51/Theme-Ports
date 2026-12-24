@@ -288,7 +288,7 @@ replacing the first 1.1 s Pixabay cut; sample `projector`, played by `audio.play
 was running or not. It always starts the instant the scene appears (owner's rule 2026-12-12: "the scene sound should
 always pop up with the start of the scene… don't delay it if something else happens"): it stays out of the bell / trust /
 virtue queue (`playProjector`, not `SEQ_ORDER`), a sound already playing goes on under it, and bell, trust or virtue
-sounds that arrive meanwhile wait for it to end. From v0.037 to v0.040 it sat in that queue, where the 120 ms gathering
+sounds that arrive meanwhile wait for it to end, as does a character about to speak (`audio.busy`, [15](15-victories-honours.md)). From v0.037 to v0.040 it sat in that queue, where the 120 ms gathering
 window and any bell or harp still playing pushed it back by up to four seconds, past the end of short scenes. Samples
 load all at once (`loadSamples`), so it is ready for the first scene too. Three keep their own: the office lift and the blacklist board
 (`SCENE_SOUNDS`) and the pirate party (its song, `SCENE_SONGS`; owner's call). Time stopped by a scene no longer rings
