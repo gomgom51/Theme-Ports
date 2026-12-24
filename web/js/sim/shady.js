@@ -349,7 +349,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, offer: { to: cb.to, deadline: cb.deadline, pay: cb.pay } }); // port : le papier sans reçu (ui/parcelpay.js) ; offer : l'allure du colis dans le film (ui/parcelart.js)
     return { delivered: true };
   }
   return null;

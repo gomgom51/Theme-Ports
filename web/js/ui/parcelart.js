@@ -116,7 +116,8 @@ function blown(src, dots) {
   c.style.width = `${c.width / pixelRatio()}px`;
   return c;
 }
-const sprite = ({ kind, size, tone }) => kept(`p${kind}|${size}|${tone}`, () => { const K = KINDS[kind], [w, hh] = K.box[size]; return sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[tone], size)); });
+// Le colis seul, un pixel par pixel : aussi pour les films (ui/bigmob.js, `parcel`).
+export const parcelSprite = ({ kind, size, tone }) => kept(`p${kind}|${size}|${tone}`, () => { const K = KINDS[kind], [w, hh] = K.box[size]; return sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[tone], size)); });
 
 // ---------- Les décors ----------
 // Chaque décor rend la teinte d'un point sous une lumière blanche ; la lampe (x, y), chaude et tramée, fait le reste.
@@ -166,7 +167,7 @@ const PLACES = {
     if (x % 34 < 3) return '#5c4a50'; // les membrures
     return (y % 11 === 10) ? '#33353f' : hash(Math.floor(x / 3), Math.floor(y / 3)) % 17 === 0 ? '#7a4a3a' : '#565c6a';
   }, extra(g) {
-    for (const [X, Y, k, t, s] of [[14, 60, 1, 0, 2], [20, 28, 0, 1, 1], [150, 62, 1, 2, 2], [144, 27, 1, 0, 1], [114, 54, 0, 2, 0]]) { const p = sprite({ kind: k, tone: t, size: s }); g.drawImage(p, X, Y - p.height); } // la cargaison
+    for (const [X, Y, k, t, s] of [[14, 60, 1, 0, 2], [20, 28, 0, 1, 1], [150, 62, 1, 2, 2], [144, 27, 1, 0, 1], [114, 54, 0, 2, 0]]) { const p = parcelSprite({ kind: k, tone: t, size: s }); g.drawImage(p, X, Y - p.height); } // la cargaison
     R(g, 63, FLOOR + 6, 7, 2, INK); R(g, 62, 38, 9, 2, INK); R(g, 64, 36, 5, 2, INK); R(g, 63, 40, 7, 16, '#2a2a34'); R(g, 64, 41, 5, 14, '#ffe6a0'); R(g, 66, 45, 1, 7, '#fffbe6'); // la lampe d'équipage
   } },
 };
@@ -199,9 +200,9 @@ const backdrop = (id, foot) => kept(`d${id}|${foot}`, () => sheet(W, H, (g) => {
 // L'image d'une carte : le décor (`street`, ou la cale une fois à bord) et le colis posé devant, chacun sur sa toile.
 export function parcelScene(o, { street = STREETS[0], aboard = false } = {}) {
   const dots = Math.ceil(PARCEL_PX * pixelRatio() - 0.05), px = dots / pixelRatio();
-  const s = sprite(parcelLook(o)), back = blown(backdrop(aboard ? 'cale' : street, Math.round(s.width / 2) + 2), dots), front = blown(s, dots);
+  const s = parcelSprite(parcelLook(o)), back = blown(backdrop(aboard ? 'cale' : street, Math.round(s.width / 2) + 2), dots), front = blown(s, dots);
   back.className = 'parcel-back'; front.className = 'parcel-box';
   return h('div.parcel-pic', { 'aria-hidden': 'true', class: aboard ? 'aboard' : null, style: { '--foot': `${(H - STAND) * px}px`, '--tall': `${H * px}px` } }, [back, front]);
 }
 // Le colis seul, en petit : sur le bouton « Cacher à bord ».
-export const parcelMini = (o) => { const c = blown(sprite({ ...parcelLook(o), size: 0 }), Math.max(1, Math.round(pixelRatio()))); c.className = 'parcel-mini'; return c; };
+export const parcelMini = (o) => { const c = blown(parcelSprite({ ...parcelLook(o), size: 0 }), Math.max(1, Math.round(pixelRatio()))); c.className = 'parcel-mini'; return c; };

@@ -2,6 +2,7 @@
 // chien des garde-côtes ; le quai de nuit et la coque vue de près. Pour bigshade.js et bigdark.js.
 import { R } from './pixel.js';
 import { dark, SKINS, human, steam, lite, oval, shine, grad, GW, starry, orb, tint, calm, GH, keep, sheet, vessel, mine } from './bigfilm.js';
+import { parcelSprite } from './parcelart.js';
 import { far, hullOf, painted, eyes } from './bigcast.js';
 
 export const AMBER = '#d99a2b';
@@ -33,7 +34,14 @@ export function lorry(g, x, y, s, { d = -1, on = 1, box = '#8a4a2c', cab = '#c8c
   const P = part(g, x, y, s, -d); P(0, -21, 11, 17, cab); P(0, -21, 11, 1, lite(cab, 0.4)); P(1, -19, 6, 7, '#2c3850'); P(1, -19, 2, 7, '#46587c'); P(0, -7, 1.4, 3, '#8c929c'); P(12, -26, 50, 21, box); for (let i = 0; i < 16; i++) P(13.4 + i * 3, -24.6, 1, 18, dark(box, 0.8)); P(12, -26, 50, 1, lite(box, 0.3)); P(11, -5, 51, 2, '#1c1c22');
   for (const a of [4, 18, 24, 50, 56]) { const X = d < 0 ? x + a * s : x - a * s; oval(g, X, y - 2.6 * s, 3 * s, 2.7 * s, '#060608'); oval(g, X, y - 2.6 * s, 1.2 * s, 1.1 * s, '#8c929c'); } P(-0.6, -10, 1.4, 2.4, on ? '#fff6c8' : '#8c8c84'); if (on) shine(g, x, y - 9 * s, 22 * s, 11 * s, '#fff0b0', 0.55 * on);
 }
-export const parcel = (g, x, y, s) => { R(g, x - 5 * s, y - 7 * s, 10 * s, 7 * s, '#b8864a'); R(g, x - 5 * s, y - 7 * s, 10 * s, s, '#dcac6c'); R(g, x + 4 * s, y - 7 * s, s, 7 * s, '#8a5f30'); R(g, x - 0.5 * s, y - 7 * s, s, 7 * s, '#f0e2bc'); R(g, x - 5 * s, y - 4 * s, 10 * s, s, '#f0e2bc'); R(g, x - 2 * s, y - 8.4 * s, 1.6 * s, 1.4 * s, '#f0e2bc'); R(g, x + 0.6 * s, y - 8.4 * s, 1.6 * s, 1.4 * s, '#f0e2bc'); };
+// Un colis, posé en (x, y), bas et milieu. look : l'allure de celui de l'offre (parcelLook, ui/parcelart.js), le même dessin que sur sa carte,
+// agrandi d'un nombre entier ; sans elle (vieille note, vieille partie), le paquet brun.
+const parcelDots = (s) => Math.max(1, Math.round(s * 0.3));
+export const parcelBox = (s, look) => { if (!look) return [10 * s, 8.4 * s]; const c = parcelSprite(look), k = parcelDots(s); return [c.width * k, c.height * k]; }; // sa largeur et sa hauteur : la main se place dessus
+export const parcel = (g, x, y, s, look) => {
+  if (look) { const c = parcelSprite(look), k = parcelDots(s); g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width * k / 2), Math.round(y - c.height * k), c.width * k, c.height * k); return; }
+  R(g, x - 5 * s, y - 7 * s, 10 * s, 7 * s, '#b8864a'); R(g, x - 5 * s, y - 7 * s, 10 * s, s, '#dcac6c'); R(g, x + 4 * s, y - 7 * s, s, 7 * s, '#8a5f30'); R(g, x - 0.5 * s, y - 7 * s, s, 7 * s, '#f0e2bc'); R(g, x - 5 * s, y - 4 * s, 10 * s, s, '#f0e2bc'); R(g, x - 2 * s, y - 8.4 * s, 1.6 * s, 1.4 * s, '#f0e2bc'); R(g, x + 0.6 * s, y - 8.4 * s, 1.6 * s, 1.4 * s, '#f0e2bc');
+};
 export function hound(g, x, y, s, t, { d = 1, walk = false, sniff = 0, up = 0, cap = 0, vest = '#2c5a9c' } = {}) { // le chien des garde-côtes ; sniff : le nez au sol ; up : il regarde en l'air ; sinon assis
   const P = part(g, x, y, s, d), C = '#a86c38', L = '#c88c50', D = '#5c3820', k = walk ? Math.sin(t * 16) : 0;
   if (walk) { for (const [a, q] of [[-7, k], [-4, -k], [4, k], [7, -k]]) P(a, -5 + Math.max(0, q), 2, 5 - Math.max(0, q), a % 2 ? D : C); P(-8, -11, 17, 6, C); P(-8, -11, 17, 1, L); P(-3, -11.5, 9, 6, vest); P(-10, -14 + Math.sin(t * 20) * 1, 2, 5, C); } else { P(-7, -5, 9, 5, C); P(-6, -9, 8, 5, C); P(-4, -13, 8, 6, C); P(-1, -18 - up, 6, 8, C); P(3, -9, 2.4, 9, L); P(0, -8, 2.4, 8, C); P(-3, -13, 7, 5, vest); P(-10, -3 + Math.sin(t * 14) * 0.8, 4, 1.6, C); }

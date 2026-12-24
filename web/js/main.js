@@ -75,6 +75,7 @@ import { initScale, localRect } from './ui/scale.js';
 import { gameMenu } from './ui/gamemenu.js';
 import { KEYS, read, write } from './ui/storage.js';
 import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
+import { parcelLook } from './ui/parcelart.js';
 import { councilDialog } from './ui/council.js';
 import { leaderPortrait } from './ui/leaders.js';
 import { LEADER_ROSTER } from './data/leaders.js';
@@ -836,7 +837,7 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), logo: app.state.companies[n.company ?? app.ui.activeCompany]?.logo, ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), parcel: n.offer && parcelLook(n.offer), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
