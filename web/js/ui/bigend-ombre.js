@@ -2,7 +2,7 @@
 import { hash, R } from './pixel.js';
 import { GW, keep, sheet, grad, shine, orb, starry, bank, calm, path, mirror, vessel, tint, rim, sail, human, wire, bollard, frame, GH, smooth, span, oval, zed } from './bigfilm.js';
 import { horned, fade } from './bigcast.js';
-import { jolly } from './bigsea.js';
+import { jolly } from './blackflag.js';
 import { kick, struck, swing, tin, shaBanker, shaBar, BANQUE, BAR } from './shadowmates.js';
 
 // ---------- 4. La flotte fantôme : « Ni foi ni loi » ----------
@@ -65,9 +65,9 @@ function shaLoad(g, t, o) { // les cales se remplissent à la lumière violette 
   const v = vessel(o, 0, 620, { name: false, fit: false }), bx = 590, wl = 246, im = rim(tint(tint(v.img, v.key, '#40306e', 0.85), `${v.key}l`, '#120c22', 0.42, 'source-atop'), `${v.key}l`, '#9a80e0', -1); sail(g, v, bx, wl, { img: im }); mirror(g, t, wl, 262, { a: 0.5, squash: 2 });
   // « hissez le noir » : deux hommes arrivent sur les conteneurs, le pavillon roulé sur l'épaule ; ils halent la drisse, il monte devant la lune, brasse après brasse
   const T = t + CUT.cales, k = kick(T), [H0, HB, HN] = HOIST;
-  { const X = 462, foot = 142, heave = (T - H0) / HB, up = T <= H0 ? 0 : Math.min(1, (Math.floor(heave) + smooth((heave % 1) / 0.6)) / HN), W = 100, H = 62, fy = foot + 2 - up * 116, on = T > H0 && up < 1, pull = on ? Math.sin(Math.min(1, (heave % 1) / 0.6) * Math.PI) : 0, hx = X - 26 - pull * 6, hy = foot - 34 + pull * 14, come = Math.min(1, t / 5.2), there = come >= 1, done = up >= 1;
+  { const X = 462, foot = 142, heave = (T - H0) / HB, up = T <= H0 ? 0 : Math.min(1, (Math.floor(heave) + smooth((heave % 1) / 0.6)) / HN), W = 114, H = 74, fy = foot + 2 - up * 116, on = T > H0 && up < 1, pull = on ? Math.sin(Math.min(1, (heave % 1) / 0.6) * Math.PI) : 0, hx = X - 26 - pull * 6, hy = foot - 34 + pull * 14, come = Math.min(1, t / 5.2), there = come >= 1, done = up >= 1;
     R(g, X - 3, 14, 4, foot - 14, '#120c22'); R(g, X - 3, 14, 1, foot - 14, '#b8a0f0'); R(g, X - 5, 10, 8, 5, '#c8a0ff');
-    if (T > H0) { g.save(); g.beginPath(); g.rect(X, 0, GW, foot - 5); g.clip(); jolly(g, X + 1, fy, W, H, t); g.restore(); } if (done) shine(g, X + W / 2, fy + H / 2, 100, 70, '#c8a8ff', 0.45 * (1 - span(T, H0 + HB * HN + 1, H0 + HB * HN + 4)));
+    if (T > H0) { g.save(); g.beginPath(); g.rect(X, 0, GW, foot - 5); g.clip(); jolly(g, X + 1, fy, W, H, t, { edge: '#8a78c4', moon: [512, 58, 40, '#a898d8'] }); g.restore(); } if (done) shine(g, X + W / 2, fy + H / 2, 100, 70, '#c8a8ff', 0.45 * (1 - span(T, H0 + HB * HN + 1, H0 + HB * HN + 4)));
     if (there) { wire(g, X - 3, 15, hx, hy, '#8a78c4'); wire(g, hx, hy, hx - 24, hy + 8, '#8a78c4'); } else wire(g, X - 3, 15, X - 5, foot - 6, '#8a78c4');
     for (const [i, x1] of [[0, X - 32], [1, X - 56]]) { const x = x1 - (1 - come) * 170 - pull * 5; human(g, x, foot - 4, { s: 2, k: i, flat: '#0c0818', hat: i ? 'bare' : 'beanie', arms: !there ? (i ? [0.5, 2.5] : [2.5, 0.5]) : done ? [2.7 + Math.sin(t * 7 + i) * 0.2, 2.7] : [0.6, 2.2 - pull * 0.9], step: !there ? 1 + Math.floor(t * 4 + i) % 2 : pull > 0.3 ? 1 : 0, rimC: '#a88ae8', side: 1 }); }
     if (T <= H0) { const go = smooth(span(T, H0 - 1, H0 - 0.3)), x = X - 76 - (1 - come) * 170, y = foot - 50; if (go < 1) { const a = x + go * 78, b = y + go * 40, w = 52 - go * 34; R(g, a, b, w, 9, '#17161c'); R(g, a, b, w, 1, '#8a78c4'); for (let q = 8; q < w - 4; q += 13) R(g, a + q, b, 3, 9, '#e6e0f4'); } } } // le pavillon roulé, noué de blanc
