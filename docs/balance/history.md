@@ -311,3 +311,11 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   company. Covered from the first star: 1 game under 10 M$ after one year against 4, worth after two years × 1.6 (0.9 to 2.8: not a
   proof). The job owed was done in 17 games of 19. The rule in the game also covers patrols at sea and bills the virtue, which the copy did not:
   not balance-tested as written.
+- **New expert rivals, Hard and Very hard** (2026-12-24, on the trade brakes and the low-reputation cut above; computer rivals only, no
+  human). $5M start, same two worlds, no miss on either side, 8 companies: worth after two years, middle of the eight, 14 M$ with the first
+  experts, 22 with the new ones (average 16 and 26). Eight full games of seven to nine years, four at each level, played **before** the last
+  correction (cargo money in steps) and the Mafia's cover: first win on Hard at 5.0 and 7.8 years (both shadow), nobody in nine years in the third, nobody after seven in
+  the fourth (stopped there); on Very hard at 4.8, 6.5, 7.8 (legend) and 6.9 years (shadow). The sole master bought four rivals out, never all of them;
+  respect stuck at 50 to 60 %. No win and no buyout in the first two years. Very hard is worth 1.3 to 2 times Hard from year
+  three on. Before the brakes the new experts were worth 93 M$ after 18 months ($8M start), the first ones 19: the brakes took most of that
+  gap. Not balance-tested: no population, strategies or victories run.
