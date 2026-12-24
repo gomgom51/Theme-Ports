@@ -55,7 +55,7 @@ export default {
   "Scènes": "Scenes",
   "Animations": "Animations",
   "Portraits": "Portraits", "Pixels fins": "Fine pixels",
-  "Gros pixels": "Chunky pixels", "Anime": "Anime", "Anime, gros pixels": "Anime, chunky pixels", "Bande dessinée": "Comic book",
+  "Gros pixels": "Chunky pixels", "Anime": "Anime", "Anime, gros pixels": "Anime, chunky pixels", "Bande dessinée": "Comic book", "Tatouage de marin": "Sailor tattoo",
   "Illustrations": "Event scenes",
   "Visite guidée": "Guided tour",
   "Navires des concurrents": "Rival ships",

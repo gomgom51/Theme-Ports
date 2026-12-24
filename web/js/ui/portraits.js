@@ -1,8 +1,9 @@
 // Les portraits qui parlent : quatre dirigeants rivaux, cinq conseillers et le courtier ; tous ouvrent la bouche, clignent des yeux et
 // bougent. Au choix du joueur (menu ☰, « Portraits », choix du propriétaire, 2026-12-24) : la bande dessinée, par défaut, en 160 × 160
-// seulement (là où il n'y a de place que pour 80, un gros plan du visage, sans rien réduire) ; ou le dessin animé des années 1990, en
-// 160 × 160 ou en 80 × 80, gros pixels. Ils sont dessinés dans tools/portraits/ et rangés en calques dans portraitdatacomic.js,
-// portraitdata160.js et portraitdata.js (ces deux-là chargés seulement pour qui choisit l'anime) ; ici, on pose les calques et le cadre de bois.
+// seulement (là où il n'y a de place que pour 80, un gros plan du visage, sans rien réduire) ; le tatouage de marin, en 160 × 160, et en
+// 80 × 80 dans les petites places ; ou le dessin animé des années 1990, en 160 × 160 ou en 80 × 80, gros pixels. Ils sont dessinés dans
+// tools/portraits/ et rangés en calques dans portraitdata*.js (le tatouage et l'anime chargés seulement pour qui les choisit) ; ici, on
+// pose les calques et le cadre de bois.
 import { hash, hex } from './advisorkit.js';
 import { crispSide, pixelRatio } from './scale.js';
 import { KEYS, read, write } from './storage.js';
@@ -13,22 +14,28 @@ const W = 80, B = 4, FRAMED = W + B * 2; // le dessin, l'épaisseur du cadre, le
 const rgba = ([r, g, b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
 // ---------- Réglage du joueur ----------
-const STYLES = ['comic', 'fine', 'chunky'], known = (s) => (STYLES.includes(s) ? s : 'comic'); // fine, chunky : l'anime, en 160 et en 80
-let style = null, anime = null; // anime : { fine, chunky }, ses deux tailles, une fois chargées
+const STYLES = ['comic', 'tattoo', 'fine', 'chunky'], known = (s) => (STYLES.includes(s) ? s : 'comic'); // fine, chunky : l'anime, en 160 et en 80
+// Les styles à charger : leurs deux tailles, 160 et 80, une fois là.
+const FILES = {
+  tattoo: () => Promise.all([import('./portraitdatatattoo160.js'), import('./portraitdatatattoo.js')]),
+  anime: () => Promise.all([import('./portraitdata160.js'), import('./portraitdata.js')]),
+};
+const setOf = (s) => (s === 'fine' || s === 'chunky' ? 'anime' : s), loaded = {}, loading = {};
+let style = null;
 export const faceStyle = () => (style ||= known(read(KEYS.faceStyle)));
 export function setFaceStyle(s) {
   style = known(s);
   write(KEYS.faceStyle, style);
-  loadAnime();
+  loadFaces();
   repaintFaces();
 }
-// Le style dessiné en ce moment : la bande dessinée en attendant que l'anime soit chargé. Ce qui garde une image s'en sert de clé.
-export const shownStyle = () => (anime ? faceStyle() : 'comic');
-let loading = null;
-function loadAnime() {
-  if (faceStyle() === 'comic' || anime) return;
-  loading ||= Promise.all([import('./portraitdata160.js'), import('./portraitdata.js')])
-    .then(([fine, chunky]) => { anime = { fine, chunky }; repaintFaces(); }, () => { loading = null; }); // hors ligne, jamais chargé : on réessaiera
+// Le style dessiné en ce moment : la bande dessinée en attendant que le style choisi soit chargé. Ce qui garde une image s'en sert de clé.
+export const shownStyle = () => (loaded[setOf(faceStyle())] ? faceStyle() : 'comic');
+function loadFaces() {
+  const set = setOf(faceStyle());
+  if (set === 'comic' || loaded[set]) return;
+  loading[set] ||= FILES[set]()
+    .then(([fine, small]) => { loaded[set] = { fine, small }; repaintFaces(); }, () => { loading[set] = null; }); // hors ligne, jamais chargé : on réessaiera
 }
 
 // ---------- Une toile à sa taille ----------
@@ -51,7 +58,7 @@ export function drawFace(cv, draw) {
 }
 const shown = () => [...document.querySelectorAll('.adv-face, .leader-face, .bk-face')].filter((cv) => cv.fit);
 function repaintFaces() { for (const cv of shown()) { fitFace(cv, ...cv.fit); cv.redraw?.(); } }
-if (typeof window !== 'undefined') { window.addEventListener('uiscale', () => { for (const cv of shown()) fitFace(cv, ...cv.fit); }); loadAnime(); }
+if (typeof window !== 'undefined') { window.addEventListener('uiscale', () => { for (const cv of shown()) fitFace(cv, ...cv.fit); }); loadFaces(); }
 
 // ---------- Le cadre de bois ----------
 // Peint une fois : clair en haut et à gauche, sombre en bas et à droite, veiné. grain : 1 en gros pixels, 2 en pixels fins (le même, doublé).
@@ -95,7 +102,7 @@ export function framed(draw, side = FRAMED) {
 // Le dessin d'une personne ou d'une humeur (kind : 'PORTRAITS' ou 'CAPTAINS') pour un côté de 80 × grain : draw(who, n) rend ses n × n pixels.
 // En bande dessinée, un côté de 80 montre un gros plan du 160.
 export function drawing(kind, id, grain, draw) {
-  const strip = shownStyle() === 'comic', from = strip ? comic : grain === 2 ? anime.fine : anime.chunky, who = from[kind][id], n = strip || grain === 2 ? W * 2 : W, px = draw(who, n);
+  const set = loaded[setOf(shownStyle())], strip = !set, from = strip ? comic : grain === 2 ? set.fine : set.small, who = from[kind][id], n = strip || grain === 2 ? W * 2 : W, px = draw(who, n);
   return strip && grain === 1 ? crop(px, n, who.near) : px;
 }
 function crop(px, n, [x0, y0]) {
@@ -143,7 +150,7 @@ export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => p
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
 // La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
 export function cutImage(id) {
-  const strip = shownStyle() === 'comic', who = (strip ? comic : anime.chunky).PORTRAITS[id], n = strip ? W * 2 : W, px = pose(who, {}, n);
+  const set = loaded[setOf(shownStyle())], strip = !set, who = (strip ? comic : set.small).PORTRAITS[id], n = strip ? W * 2 : W, px = pose(who, {}, n);
   let at = 0;
   who.cut.split(' ').forEach((k, i) => { if (i % 2 === 0) px.fill(0, at, at + +k); at += +k; });
   return imageOf(strip ? crop(px, n, who.button) : px, W);

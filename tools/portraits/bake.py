@@ -1,13 +1,14 @@
 # Cuit les portraits que le jeu affiche : chaque personne dans tous ses états (bouche, paupières, sourcils, hochement, geste), en bande dessinée
-# (160 × 160 seulement), rangée en calques dans web/js/ui/portraitdatacomic.js, et en anime, 160 × 160 et 80 × 80, dans portraitdata160.js et
-# portraitdata.js ; et les quatre humeurs du capitaine du joueur. Le jeu ne fait que poser les calques (ui/portraits.js). Chaque combinaison est recomposée et comparée à la peinture directe : un pixel d'écart arrête tout.
-# Usage : python3 tools/portraits/bake.py [comic] [160] [80]   (numpy et Pillow ; vingt secondes chacun, les trois sans rien préciser ; à
-# refaire après toute retouche de stills/ ou d'un dessin)
+# (160 × 160 seulement), rangée en calques dans web/js/ui/portraitdatacomic.js, en anime, 160 × 160 et 80 × 80, dans portraitdata160.js et
+# portraitdata.js, et en tatouage, portraitdatatattoo160.js et portraitdatatattoo.js ; et les quatre humeurs du capitaine du joueur. Le jeu ne fait que poser les calques (ui/portraits.js). Chaque combinaison est recomposée et comparée à la peinture directe : un pixel d'écart arrête tout.
+# Usage : python3 tools/portraits/bake.py [comic] [160] [80] [tattoo160] [tattoo80]   (numpy et Pillow ; vingt secondes chacun, les cinq sans
+# rien préciser ; à refaire après toute retouche de stills/ ou d'un dessin)
 import re, sys
 from itertools import product
 from multiprocessing import Pool
 import numpy as np
 import comic
+import tattoo
 from captains import MOODS, captain
 from faces160 import paint160
 from faces80 import paint80
@@ -47,8 +48,14 @@ def runs(m):  # un contour : longueurs alternées dehors, dedans
 EYES = [('half', 0), ('closed', 0), (None, 1), ('half', 1), ('closed', 1)]
 def key(blink, lift): return (blink or 'open') + ('Up' if lift else '')
 
-def face(job):  # style : 'comic' (la bande dessinée, en 160), 160 ou 80 (l'anime)
-    who, style = job; n = 80 if style == 80 else 160; mouths, lifts, hand, cut = PEOPLE[who]; paint = {80: paint80, 160: paint160, 'comic': comic.paint_comic}[style]; pal = []
+# Par style : le côté, qui peint une personne, qui peint une humeur du capitaine, le fichier, son nom.
+STYLES = {
+    'comic': (160, comic.paint_comic, comic.captain_comic, 'portraitdatacomic.js', 'bande dessinée, 160 × 160'),
+    '160': (160, paint160, lambda mood: captain(mood, 160), 'portraitdata160.js', '160 × 160'), '80': (80, paint80, lambda mood: captain(mood, 80), 'portraitdata.js', '80 × 80'),
+    'tattoo160': (160, tattoo.paint_tattoo, tattoo.captain_tattoo, 'portraitdatatattoo160.js', 'tatouage, 160 × 160'),
+    'tattoo80': (80, lambda who, st: tattoo.paint_tattoo(who, st, 80), lambda mood: tattoo.captain_tattoo(mood, 80), 'portraitdatatattoo.js', 'tatouage, 80 × 80')}
+def face(job):
+    who, style = job; n, paint = STYLES[style][:2]; mouths, lifts, hand, cut = PEOPLE[who]; pal = []
     def shot(**st): return ints(paint(who, {k: v for k, v in st.items() if v}))
     def diff(a, b): return np.where(a == b, -1, b)
     eyes = [e for e in EYES if lifts or not e[1]]; L = []; first = shot()
@@ -65,14 +72,14 @@ def face(job):  # style : 'comic' (la bande dessinée, en 160), 160 ou 80 (l'ani
     def code(d): c = pack(d.tolist(), n, pal); assert (unpack(c, n, pal) == d).all(), who; return f"'{c}'"
     def many(D): return '{ ' + ', '.join(f'{k}: {code(d)}' for k, d in D.items()) + ' }'
     at = ''.join(f"      {{ still: {code(l['still'])},\n        mouth: {many(l['mouth'])},\n        eyes: {many(l['eyes'])}" + (f",\n        hand: {code(l['hand'])}" if hand else '') + ' },\n' for l in L)
-    cutout = f"    cut: '{runs(load(f'cut-{who}')[..., 0] > 0)}',\n" if cut and n == 80 else ''
+    cutout = f"    cut: '{runs(tattoo.cut(who) if style == 'tattoo80' else load(f'cut-{who}')[..., 0] > 0)}',\n" if cut and n == 80 else ''
     if style == 'comic': cutout = f"    near: [{corner(comic.NEAR[who])}],\n" + (f"    cut: '{runs(comic.cut(who))}', button: [{corner(comic.BUTTON[who])}],\n" if cut else '')
     return bad, tried, f"  {who}: {{\n    pal: '{''.join(f'{c:06x}' for c in pal)}',\n{cutout}    at: [\n{at}    ],\n  }},\n"
 
 corner = lambda p: f'{p[0]}, {p[1]}'
 TINT = 1 << 24
 def mood(job):
-    who, style = job; n = 80 if style == 80 else 160; a, tinted, (x, y) = comic.captain_comic(who) if style == 'comic' else captain(who, n); v = ints(a) + TINT * tinted.ravel(); pal = np.unique(v).tolist()  # les couleurs à teinter à part, à la fin : le même bleu peut servir ailleurs
+    who, style = job; n, captain_of = STYLES[style][0], STYLES[style][2]; a, tinted, (x, y) = captain_of(who); v = ints(a) + TINT * tinted.ravel(); pal = np.unique(v).tolist()  # les couleurs à teinter à part, à la fin : le même bleu peut servir ailleurs
     code = pack(v.tolist(), n, pal); assert (unpack(code, n, pal) == v).all(), who
     return f"  {who}: {{ pal: '{''.join(f'{c % TINT:06x}' for c in pal)}', tint: {sum(c >= TINT for c in pal)}, badge: [{x}, {y}],{f" near: [{corner(comic.NEAR[who])}]," if style == 'comic' else ""}\n    px: '{code}' }},\n"
 
@@ -90,10 +97,10 @@ SAME = '// Même écriture que portraitdatacomic.js'
 CUT = ' ; cut porte ici sur les 80 × 80 pixels'
 if __name__ == '__main__':
     with Pool() as pool:
-        for n, out in (('comic', 'portraitdatacomic.js'), (160, 'portraitdata160.js'), (80, 'portraitdata.js')):
-            if sys.argv[1:] and str(n) not in sys.argv[1:]: continue
-            got = pool.map(face, [(who, n) for who in PEOPLE], 1); caps = pool.map(mood, [(who, n) for who in MOODS], 1)
-            print(f'{n} : {sum(g[1] for g in got)} états vérifiés, {sum(g[0] for g in got)} faux')
+        for style, (n, *_, out, name) in STYLES.items():
+            if sys.argv[1:] and style not in sys.argv[1:]: continue
+            got = pool.map(face, [(who, style) for who in PEOPLE], 1); caps = pool.map(mood, [(who, style) for who in MOODS], 1)
+            print(f'{style} : {sum(g[1] for g in got)} états vérifiés, {sum(g[0] for g in got)} faux')
             if any(g[0] for g in got): sys.exit(1)
             with open(f'{HERE}/../../web/js/ui/{out}', 'w', encoding='utf-8') as f:
-                f.write(HEAD.format(n='bande dessinée, 160 × 160' if n == 'comic' else f'{n} × {n}') + (READ if n == 'comic' else f'{SAME}{CUT if n == 80 else ""}.\n') + f"export const PORTRAITS = {{\n{''.join(g[2] for g in got)}}};\nexport const CAPTAINS = {{\n{''.join(caps)}}};\n")
+                f.write(HEAD.format(n=name) + (READ if style == 'comic' else f'{SAME}{CUT if n == 80 else ""}.\n') + f"export const PORTRAITS = {{\n{''.join(g[2] for g in got)}}};\nexport const CAPTAINS = {{\n{''.join(caps)}}};\n")
