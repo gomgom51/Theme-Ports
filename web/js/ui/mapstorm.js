@@ -185,6 +185,10 @@ function drawTrack(map, g, { sim: s0, frac }, u) {
     g.moveTo(px + 17 * u, py); g.arc(px, py, 17 * u, 0, TAU, true);
   }
   g.clip('evenodd');
+  // Une tempête qui passe le bord du monde continue tout droit, hors de l'écran : chaque point au plus près du précédent
+  // (toScreen le ramène de l'autre côté de la carte, et le trait la barrait d'un bord à l'autre).
+  const turn = 360 * map.view.scale;
+  for (let i = 1; i < xy.length; i++) xy[i][0] -= turn * Math.round((xy[i][0] - xy[i - 1][0]) / turn);
   const path = () => { g.beginPath(); xy.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); };
   path(); g.lineWidth = 4.2 * u; g.strokeStyle = `rgba(${ink.trackHalo},0.8)`; g.stroke();
   path(); g.lineWidth = 2 * u; g.strokeStyle = `rgba(${ink.track},0.78)`; g.stroke();
