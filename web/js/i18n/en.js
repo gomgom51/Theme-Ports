@@ -9231,7 +9231,7 @@ export default {
   "Promesse d'honneurs": "Honours promise",
   "Offres discrètes": "Discreet offers",
   "Offres discrètes disponibles ici": "Discreet offers available here",
-  "Caché à bord": "Hidden on board",
+  "caché à bord": "hidden on board",
   "Risque de fouille :": "Risk of a search:",
   "Risque de fouille à l'arrivée, et à chaque escale en route.": "Risk of a search on arrival, and at every call on the way.",
   "Pris : amende de {0}, navire retenu {1} à {2} jours, vertu −{3}.": "Caught: {0} fine, ship held {1} to {2} days, virtue −{3}.",

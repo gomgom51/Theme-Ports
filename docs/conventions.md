@@ -128,7 +128,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.loan` teal (it borrows money,
   nothing else does), `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
-  the other. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
+  the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
   switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is

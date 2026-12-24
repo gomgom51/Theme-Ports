@@ -116,15 +116,16 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
   1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The heading of the « Offres discrètes » tab (below) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
-  The proposal window also shows the parcel itself, small, at the smuggler's feet.
 - **Their own tab** (owner's pick 2026-12-24, `ui/shady.js`): offers left the bottom of the Contracts tab. On the ship sheet, on
-  the informant's row, a dark button « Offres discrètes disponibles ici » (`offersLink`, with their number from two up) opens the
+  the informant's row, the same cream button (parcel offers stay on paper, dark and gold mean the Mafia: owner's pick
+  2026-11-29), « Offres discrètes disponibles ici » (`offersLink`, with their number from two up) opens the
   tab « Offres discrètes » (`offersTab`), after Appareiller. Both exist only while there is something to show (`hasOffersTab`:
   offers at this port, or a parcel just taken here), never for a ship with a sealed transponder; the button needs a player at
   the helm and an idle ship. The tab: the ship's discretion once at the top, then one card per offer with the destination on
   a cardboard tag, the search odds and the customs' severity, the pay, what a catch costs, the deadline and the button
-  « Cacher à bord », a wooden hatch the parcel drops into (`STOW_MS`). Taken: that card shows the parcel in the hold,
-  « Caché à bord », and the others are greyed, « Un seul colis à la fois ».
+  « Cacher à bord », a wooden plank with a hatch; the parcel is lifted out of the picture (`STOW_MS`). Taken: that card shows it in
+  the hold, tagged « ✓ caché à bord », and the others are greyed but for their 🔒 line, « Un seul colis à la fois ».
+  The films still draw one same brown box, whatever the parcel (`parcel` in `ui/bigmob.js`).
 - **The parcels** (`ui/parcelart.js`, pixel art): eight packages (box, crate, trunk, suitcase, bag, keg, rug, gift), three sizes
   that follow the pay (under 450 k$, under 800 k$, more) and three colours, in front of an alley, a quay or a shed at night,
   then the hold. Package and colour come from the destination and the deadline, which the offer keeps once on board. The

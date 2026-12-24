@@ -2338,10 +2338,7 @@ body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="sh
 .services-link .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .services-icon { font-size: 18px; flex: none; }
 .services-go { flex: none; font-weight: 800; color: var(--teal); white-space: nowrap; }
-.services-link.zone { background: var(--shady); border-color: var(--shady); color: var(--shady-ink); }
-.services-link.zone .services-go { color: var(--shady-gold); }
-.services-link.zone:hover { border-color: var(--shady-gold); }
-.services-count { flex: none; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--shady-gold); color: var(--shady); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
+.services-count { flex: none; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
 .focus-flash { animation: focus-flash 2.2s ease-out; border-radius: 8px; }
 @keyframes focus-flash { 0%, 30% { background: rgba(245, 194, 107, 0.45); box-shadow: 0 0 0 6px rgba(245, 194, 107, 0.45); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .focus-flash { animation: none; outline: 2px solid #f5c26b; }
@@ -2549,8 +2546,6 @@ html.no-motion .opp-flash { display: none; }
 /* Proposition discrète et affaire noire (ui/shady.js, ui/dark.js) : le contrebandier de l'équipage en grand à gauche du texte. */
 .offer-body { display: flex; gap: 18px; align-items: flex-start; }
 .offer-body .crew-pic { width: 132px; height: 132px; font-size: 115.5px; }
-.offer-who { position: relative; flex: none; }
-.offer-who .parcel-mini { position: absolute; right: -8px; bottom: -6px; } /* le colis proposé, aux pieds du passeur */
 /* Offres discrètes (ui/shady.js offersTab, dessins ui/parcelart.js) : un colis par carte, sous sa lampe, l'étiquette nouée en haut. */
 .parcel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 .parcel-head .conceal { margin: 0; }
@@ -2558,13 +2553,14 @@ html.no-motion .opp-flash { display: none; }
 .parcel-cards:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 600px); }
 .parcel-card { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 0; padding: 8px; }
 .parcel-top { position: relative; }
-.parcel-pic { position: relative; height: var(--tall); overflow: hidden; background: #17131b; border: 3px solid #c9a04a; border-color: #f0d48a #8f6a22 #8f6a22 #f0d48a; box-shadow: inset 0 0 0 1px #1c1712; }
+.parcel-pic { position: relative; height: var(--tall); overflow: hidden; background: #17131b; border: 2px solid #1c2a33; border-radius: 8px; }
 .parcel-pic canvas { position: absolute; left: 50%; transform: translateX(-50%); max-width: none; image-rendering: pixelated; }
 .parcel-back { top: 0; transition: filter 0.15s steps(2); }
 .parcel-box { bottom: var(--foot); transition: transform 0.18s steps(3); }
 .parcel-card:not(.disabled, .owned):hover .parcel-back { filter: brightness(1.16); }
 .parcel-card:not(.disabled, .owned):hover .parcel-box { transform: translate(-50%, -9px); }
-.parcel-card.stowing .parcel-box { transform: translate(-50%, 260px) !important; transition: transform 0.42s steps(14) !important; }
+/* Prise : le colis est soulevé hors de l'image, vers le navire. */
+.parcel-card.stowing .parcel-box { transform: translate(-50%, -260px) !important; transition: transform 0.42s steps(14) !important; }
 .parcel-tag { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 24px); display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 24px; background: #d9b77e; color: #2b2017; font: 700 17px/1.25 var(--stencil); clip-path: polygon(0 50%, 11px 0, 100% 0, 100% 100%, 11px 100%); }
 .parcel-tag::before { content: ''; position: absolute; left: 10px; top: calc(50% - 4px); width: 8px; height: 8px; border-radius: 50%; background: #2b2017; box-shadow: 0 0 0 2px #b4562f; }
 .parcel-tag span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2572,11 +2568,14 @@ html.no-motion .opp-flash { display: none; }
 .parcel-card .card-sub { font-size: 13px; }
 .parcel-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 8px; }
 .parcel-row.end { flex: 1; align-items: flex-end; text-wrap: balance; }
+/* Un colis déjà à bord : les autres cartes pâlissent, sauf la ligne 🔒 qui dit pourquoi. */
+.parcel-card.disabled :is(.parcel-top, .parcel-row, .card-sub) { opacity: 0.55; }
+.parcel-card .lock { flex: none; margin: auto 0 0; padding-top: 8px; }
 .parcel-row .price { font-size: 21px; }
 .parcel-risk { min-width: 0; font-size: 14.5px; font-weight: 600; }
 .parcel-risk b { font-size: 16px; }
 /* La touche « Cacher à bord » : une planche de caisse, et une trappe où le colis descend au survol. */
-.btn.stow { --key: repeating-linear-gradient(transparent 0 11px, rgba(28, 16, 10, 0.4) 11px 12px), linear-gradient(#a8713b, #83532a); --key-rim: #472a12; --key-lit: rgba(255, 226, 170, 0.55); --key-over: rgba(255, 220, 150, 0.16); --key-flat: #8f5f33; --bx: 10px; display: inline-flex; align-items: center; gap: 9px; color: #fff3d6; font-family: var(--stencil); font-size: 17px; letter-spacing: 0.02em; text-shadow: 0 1px 0 rgba(40, 20, 8, 0.8); }
+.btn.stow { --key: linear-gradient(transparent 0 7px, rgba(28, 16, 10, 0.4) 7px 8px, transparent 8px calc(100% - 8px), rgba(28, 16, 10, 0.4) calc(100% - 8px) calc(100% - 7px), transparent 0), linear-gradient(#a8713b, #83532a); --key-rim: #472a12; --key-lit: rgba(255, 226, 170, 0.55); --key-over: rgba(255, 220, 150, 0.16); --key-flat: #8f5f33; --bx: 10px; display: inline-flex; align-items: center; gap: 9px; color: #fff3d6; font-family: var(--stencil); font-size: 17px; letter-spacing: 0.02em; text-shadow: 0 1px 0 rgba(40, 20, 8, 0.8); }
 .stow-hole { flex: none; position: relative; width: 38px; height: 28px; overflow: hidden; background: linear-gradient(#0f0b10, #2b2024); border: 1px solid #2a170a; border-radius: 3px; box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 226, 170, 0.35); }
 .stow-hole .parcel-mini { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); image-rendering: pixelated; transition: transform 0.24s steps(6); }
 .btn.stow:is(:hover, :focus-visible) .parcel-mini, .stowing .parcel-mini { transform: translate(-50%, 30px); }

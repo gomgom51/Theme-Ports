@@ -17,7 +17,7 @@ import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { parcelScene, parcelMini, STREETS } from './parcelart.js';
 import { animationsOn } from './motion.js';
-import { pro, but, reasonsEl } from './tile.js';
+import { pro, but, reasonsEl, lockEl } from './tile.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 import { orderOf } from '../sim/order.js';
@@ -126,12 +126,12 @@ export const hasOffersTab = (state, ship) => offersHere(state, ship).length > 0 
 // Le lien de la fiche du navire, à côté de l'informateur : seulement quand il y a des offres à prendre.
 export function offersLink(app, ship) {
   const n = ship.contraband ? 0 : offersHere(app.state, ship).length;
-  return n ? h('button.services-link.zone', { type: 'button', title: 'Un petit colis à cacher à bord, payé en liquide à la livraison.', onclick: () => app.openTab('discret') }, [
+  return n ? h('button.services-link', { type: 'button', title: 'Un petit colis à cacher à bord, payé en liquide à la livraison.', onclick: () => app.openTab('discret') }, [
     h('span.services-icon', SKILLS.contrebande.icon), h('b.grow', 'Offres discrètes disponibles ici'), n > 1 ? h('span.services-count', String(n)) : null, h('span.services-go', '→'),
   ]) : null;
 }
 
-const STOW_MS = 460; // le colis descend dans la cale (style.css .parcel-card.stowing), puis l'offre est prise
+const STOW_MS = 460; // le colis est soulevé, monte à bord (style.css .parcel-card.stowing), puis l'offre est prise
 export function offersTab(app, ship) {
   const { state } = app, company = state.companies[ship.owner], here = ship.port, steps = cargoSteps(state, ship);
   const box = h('div.parcel-tab', [h('div.parcel-head', [
@@ -151,7 +151,7 @@ export function offersTab(app, ship) {
   const cards = h('div.parcel-cards'), cb = ship.contraband;
   if (cb) cards.append(h('div.card.parcel-card.owned', [
     h('div.parcel-top', [parcelScene(cb, { aboard: true }), parcelTag(cb.to)]),
-    h('div.parcel-row', [h('b', 'Caché à bord'), h('div.price', money(cb.pay))]),
+    h('div.parcel-row', [h('span.tag.good', 'caché à bord'), h('div.price', money(cb.pay))]),
     h('div.card-sub', `À livrer avant le ${date(cb.deadline, true)}.`),
   ]));
   // Un décor par offre, jamais deux fois de suite le même ; le colis pris garde sa place dans le compte, les autres leur décor.
@@ -182,9 +182,10 @@ function offerCard(app, ship, o, { street, steps }) {
     ]),
     h('div.card-sub', { title: 'Si la douane trouve le colis, à l\'arrivée ou en route.' }, `Pris : amende de ${money(seizureFine(pay))}, navire retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu −${SEIZURE_VIRTUE}.`),
     fineShareLine(state, ship.owner, seizureFine(pay)),
-    h('div.parcel-row.end', [
+    ship.contraband ? h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`) : null,
+    ship.contraband ? lockEl('Un seul colis à la fois') : h('div.parcel-row.end', [
       h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`),
-      ship.contraband ? h('span.muted.small', 'Un seul colis à la fois') : h('button.btn.stow', { onclick: take }, [h('span.stow-hole', parcelMini(o)), h('span', 'Cacher à bord')]),
+      h('button.btn.stow', { onclick: take }, [h('span.stow-hole', parcelMini(o)), h('span', 'Cacher à bord')]),
     ]),
   ]);
   return card;
@@ -271,7 +272,7 @@ export async function maybeProposeParcel(app, ship, to) {
     const p = detectionChance(ship, offer.to, state.companies[ship.owner], cargoSteps(state, ship), cargoCustomsK(state));
     const title = insisting ? 'Il insiste' : 'Une proposition discrète';
     // Le contrebandier de l'équipage (onglet Équipage), en grand à gauche du texte (choix du propriétaire, 2026-11-30).
-    const body = h('div.offer-body', [h('div.offer-who', [crewPic(SKILLS.contrebande.icon), parcelMini(offer, 3)]), h('div', [
+    const body = h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
       h('p', insisting
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
