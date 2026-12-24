@@ -72,7 +72,7 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
   };
   // Le bouton conseillé par les mécaniciens porte la pastille « conseillé ». Batterie : « +25 % » dit déjà la charge.
   const advised = fuelPick(tip, fills);
-  const btns = fills.map((x, i) => h('button.chip', { title: electric ? `Charger la batterie : ${money(x.want * price)}` : `Acheter ${qty(x.want)} de carburant : ${money(x.want * price)}` },
+  const btns = fills.map((x, i) => h('button.btn.small', { title: electric ? `Charger la batterie : ${money(x.want * price)}` : `Acheter ${qty(x.want)} de carburant : ${money(x.want * price)}` },
     [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
   btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
   const chips = fills.length ? h('div.chips', btns) : h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.');

@@ -249,11 +249,9 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 /* Vitesse par défaut (double-clic) : contour rouge sombre, que cette vitesse tourne ou non. */
 .speed button.default { box-shadow: inset 0 0 0 2px #8e1c1c; }
 .icon-btn {
-  border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
-  width: 36px; height: 36px; border-radius: 9px; font-size: 16px; flex: none;
+  width: 36px; height: 36px; padding: 0 0 3px; font-size: 16px; flex: none; /* son dessin de touche est avec les boutons (.btn) */
   display: inline-flex; align-items: center; justify-content: center;
 }
-.icon-btn:hover { border-color: var(--teal); }
 /* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js) ----------
    Un objet peint, le même de jour et de nuit (OBJECTS dans ui/darkmode.js) : ses couleurs sont écrites en toutes lettres. Tout
    s'y place en points (--dot) ; --x et --y : la place de chacun. */
@@ -1349,18 +1347,22 @@ button.row { border-color: transparent; }
    c'est choisi (.chip.active, .seg .active) ; à plat et pâle, ce n'est pas possible. Une couleur de touche se donne par ses
    variables : --key la face, --key-rim la tranche, --key-lit le filet de lumière du haut, --key-over le survol, --key-flat le
    fond à plat ; --by et --bx, la marge du texte. Le relief est dessiné dans la case du bouton : rien n'en dépasse, aucun cadre
-   ne le coupe. Les valeurs de nuit sont dans dark.css. */
-.btn {
+   ne le coupe. Les valeurs de nuit sont dans dark.css. Les petites ✕ ✎ ❮ ❯ sont les mêmes touches. Une puce (.chip) règle,
+   choisit ou filtre ; ce qui paie, emprunte ou vend est une touche. */
+.btn, .icon-btn, .dialog-close {
   --key: linear-gradient(#fffdf6, #efe7d3); --key-rim: #b3a78c; --key-lit: #fff; --key-over: rgba(255, 255, 255, 0.55); --key-flat: var(--paper);
-  border: 0; border-radius: 7px; padding: var(--by, 8px) var(--bx, 15px) calc(var(--by, 8px) + 3px); color: var(--ink); font-weight: 800; white-space: nowrap;
+  border: 0; border-radius: 7px; color: var(--ink);
   background: var(--key); box-shadow: inset 0 0 0 1px var(--key-rim), inset 0 -3px 0 1px var(--key-rim), inset 0 2px var(--key-lit);
 }
-.btn:hover:not(:disabled) { background: linear-gradient(var(--key-over), var(--key-over)), var(--key); }
-.btn:active:not(:disabled) { padding-top: calc(var(--by, 8px) + 2px); padding-bottom: calc(var(--by, 8px) + 1px); box-shadow: inset 0 0 0 1px var(--key-rim), inset 0 -1px 0 1px var(--key-rim), inset 0 4px 4px rgba(0, 0, 0, 0.2); }
+.btn { padding: var(--by, 8px) var(--bx, 15px) calc(var(--by, 8px) + 3px); font-weight: 800; white-space: nowrap; }
+:is(.btn, .icon-btn, .dialog-close):hover:not(:disabled) { background: linear-gradient(var(--key-over), var(--key-over)), var(--key); }
+.btn:active:not(:disabled) { padding-top: calc(var(--by, 8px) + 2px); padding-bottom: calc(var(--by, 8px) + 1px); }
+:is(.icon-btn, .dialog-close):active { padding: 1px 0 0; }
+:is(.btn, .icon-btn, .dialog-close):active:not(:disabled) { box-shadow: inset 0 0 0 1px var(--key-rim), inset 0 -1px 0 1px var(--key-rim), inset 0 4px 4px rgba(0, 0, 0, 0.2); }
 .btn:disabled { opacity: 0.45; padding-top: calc(var(--by, 8px) + 1px); padding-bottom: calc(var(--by, 8px) + 2px); background: var(--key-flat); box-shadow: inset 0 0 0 1px var(--key-rim); }
 .btn.primary { --key: linear-gradient(#2d5479, #1e3a55); --key-rim: #10253a; --key-lit: rgba(255, 255, 255, 0.3); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--navy); color: #fff; }
 .btn.loan { --key: linear-gradient(#1b8a92, #0f6f76); --key-rim: #0a4a4f; --key-lit: rgba(255, 255, 255, 0.3); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--teal); color: #fff; } /* sarcelle : de l'argent emprunté */
-.btn.signal { --key: linear-gradient(#d8483d, #b52e25); --key-rim: #71190f; --key-lit: rgba(255, 255, 255, 0.35); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--red); color: #fff; }
+.btn.signal, .dialog-close:is(:hover, :focus-visible) { --key: linear-gradient(#d8483d, #b52e25); --key-rim: #71190f; --key-lit: rgba(255, 255, 255, 0.35); --key-over: rgba(255, 255, 255, 0.1); --key-flat: var(--red); color: #fff; }
 .btn.danger { color: var(--bad); }
 /* Sur le fond sombre de la Mafia : une touche de nuit, et son or. Le Salon naval a ses touches à lui : son laiton, et le bleu de ses bandeaux. */
 .sal-panel.hall .btn.ghost { --key: linear-gradient(#33597d, #274a6b); --key-rim: #0d2034; --key-lit: rgba(255, 255, 255, 0.3); --key-over: rgba(255, 255, 255, 0.1); --key-flat: transparent; color: #f7f3ea; }
@@ -1427,7 +1429,6 @@ select.input { width: auto; max-width: 100%; }
 .trade-zones .z-loan::before { background: var(--warn); }
 .trade-zones .z-bank::before { background: var(--navy-2); }
 .trade-zones .z-out::before { background: var(--line); border: 1px solid var(--line-2); }
-.trade-qty .chips .btn { margin-left: auto; }
 .card.locked { opacity: 0.8; }
 /* « C'est à vous » se lit d'un coup d'œil, partout pareil (demande du propriétaire) : équipement installé, niveau
    d'équipage à bord, spécialités acquises, formule d'assurance choisie. Cadre vert sans liseré (choix du
@@ -1758,11 +1759,9 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .scene-dialog.info { border-top-color: var(--warn); }
 .scene-dialog h2 { padding-right: 44px; }
 .dialog-close {
-  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--paper-2); color: var(--ink-2);
+  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; padding: 0 0 3px;
   font-size: 17px; line-height: 1; cursor: var(--cursor-click);
 }
-.dialog-close:hover, .dialog-close:focus-visible { background: var(--red); border-color: var(--red); color: #fff; }
 .scene-canvas {
   display: block; width: 100%; aspect-ratio: 200 / 112; background: #0b1017; border-radius: 6px;
   image-rendering: pixelated; image-rendering: crisp-edges; cursor: var(--cursor-click);
@@ -3003,7 +3002,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .ps-shelf { display: inline-flex; gap: 3px; padding-right: 6px; margin-right: 1px; border-right: 1px solid var(--line); }
 .ps-good { width: 32px; height: 32px; border-radius: 8px; background: var(--fam-bg); border: 1px solid var(--fam-line); font-size: 21px; line-height: 1; padding: 0; }
 .ps-good:hover { border-color: var(--fam); }
-.ps-good.active { background: var(--fam); border-color: var(--fam); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--navy); }
+.ps-good.active { background: var(--navy); border-color: var(--navy); }
 .ps-chips .chip.ps-excl { color: var(--navy); border: 2px solid var(--navy); background: var(--paper-3); padding: 3px 9px; }
 .ps-chips .chip.ps-size { padding: 4px 8px; }
 .chip.ps-size.active .grade { color: #fff; }
@@ -3025,7 +3024,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 [data-fam="avenir"] { --fam: #3d6b4f; --fam-bg: #e5f0e8; --fam-line: #bcd6c3; } /* marchandises d'avenir : contrats seulement */
 .good-tile { width: 84px; height: 70px; padding: 5px 4px 4px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px;
   background: var(--fam-bg); border-color: var(--fam-line); }
-.good-tile.active { background: var(--fam); border-color: var(--fam); color: #fff; }
 .good-tile .gi { font-size: 28px; line-height: 32px; height: 32px; } /* dessin de 32 px */
 .good-tile .gn { font-size: 11px; line-height: 1.15; text-align: center; font-weight: 600; }
 /* Conseils d'équipage (mécaniciens, entretien), ui/intel.js. */

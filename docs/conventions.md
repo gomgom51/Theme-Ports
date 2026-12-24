@@ -116,10 +116,11 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.loan` teal (it borrows money,
   nothing else does), `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
-  the other. The relief is drawn inside the button's box,
-  so no frame cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
-  `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters (`.chip`) and switches (`.seg`)
-  stay flat, navy when chosen. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
+  the other. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
+  cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
+  `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
+  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is
+  never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
 - Section titles (owner's pick 2026-12-24): one kind, the Fleet page's: Stardos Stencil, 15 px, capitals, teal. One rule in `style.css` (`h3,
   .order-head, .goods-fam, .ps-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
 - Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
