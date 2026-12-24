@@ -315,7 +315,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   human). $5M start, same two worlds, no miss on either side, 8 companies: worth after two years, middle of the eight, 14 M$ with the first
   experts, 22 with the new ones (average 16 and 26). Eight full games of seven to nine years, four at each level, played **before** the last
   correction (cargo money in steps) and the Mafia's cover: first win on Hard at 5.0 and 7.8 years (both shadow), nobody in nine years in the third, nobody after seven in
-  the fourth (stopped there); on Very hard at 4.8, 6.5, 7.8 (legend) and 6.9 years (shadow). The sole master bought four rivals out, never all of them;
+  the fourth (stopped there); on Very hard at 4.8, 6.5, 7.8 (legend) and 6.9 years (shadow). Four rivals bought out in the eight games, never all three of one game;
   respect stuck at 50 to 60 %. No win and no buyout in the first two years. Very hard is worth 1.3 to 2 times Hard from year
   three on. Before the brakes the new experts were worth 93 M$ after 18 months ($8M start), the first ones 19: the brakes took most of that
   gap. Not balance-tested: no population, strategies or victories run.
