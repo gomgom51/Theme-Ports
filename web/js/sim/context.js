@@ -11,40 +11,43 @@ export const CANAL_DRAFT = { suez: 20.1, panama: 15.2, nsr: 14 };
 export const CANAL_NAMES = { suez: 'canal de Suez', panama: 'canal de Panama', nsr: 'passage du Nord-Est' };
 const CANAL_POINT = { suez: [32.4, 30.5], panama: [-79.7, 9.1], nsr: [104, 77.7] };
 
+// Canaux fermés pour un navire donné (événement en cours ou tirant d'eau trop fort), et
+// passage du Nord-Est s'il n'est pas sûr (glaces) pour ce navire (classe glace ou non).
+// who : le navire, avec son vrai tirant d'eau (option « Faible tirant d'eau », comme eco.fitsPort) ; ou un tirant
+// d'eau seul, pour un modèle ou un navire de référence.
+export function closedCanals(state, who) {
+  const ship = typeof who === 'object' ? who : null, draft = ship ? shipDraft(ship) : who;
+  const closed = [];
+  for (const c of Object.keys(CANAL_DRAFT)) {
+    if (c === 'nsr') { if (draft > CANAL_DRAFT.nsr || !nsrUsable(state, ship)) closed.push(c); continue; }
+    const ev = state.canals?.[c];
+    if (ev?.closed) { closed.push(c); continue; }
+    const limit = ev?.draftLimit ?? CANAL_DRAFT[c];
+    if (draft > limit) closed.push(c);
+  }
+  if (draft > REEF.draft) closed.push('recifs'); // il contourne les récifs de lui-même (sim/routing.js)
+  return closed;
+}
+// La distance d'un port à l'autre, canaux fermés compris : lue dans les tables, sans calculer de route.
+export function distanceInfo(from, to, closed = []) {
+  // Tables des passages fermés : seulement les trajets qui changent (tools/build_distances.mjs). Un navire profond contourne
+  // aussi les récifs : sa table, sinon le détour des récifs seuls si aucun canal fermé ne touche ce trajet.
+  const canals = closed.filter((c) => c !== 'recifs').sort().join(','), deep = closed.includes('recifs');
+  const at = (key) => { const t = DISTANCES_CLOSED[key]?.[from]; return t && to in t ? t[to] : undefined; };
+  const shut = canals ? at(canals) : undefined;
+  let d = deep ? at([...closed].sort().join(',')) : shut;
+  if (d === undefined) d = shut === undefined && deep ? at('recifs') : shut;
+  if (d === undefined) d = DISTANCES[from]?.[to];
+  if (d == null) return null;
+  return typeof d === 'number' ? { nm: d, canals: [] } : { nm: d[0], canals: d[1] };
+}
+
 export function makeContext() {
   const router = new Router();
   const shipRoutes = new Map();
   const ctx = {
     router,
-    // Canaux fermés pour un navire donné (événement en cours ou tirant d'eau trop fort), et
-    // passage du Nord-Est s'il n'est pas sûr (glaces) pour ce navire (classe glace ou non).
-    // who : le navire, avec son vrai tirant d'eau (option « Faible tirant d'eau », comme eco.fitsPort) ; ou un tirant
-    // d'eau seul, pour un modèle ou un navire de référence.
-    closedCanals(state, who) {
-      const ship = typeof who === 'object' ? who : null, draft = ship ? shipDraft(ship) : who;
-      const closed = [];
-      for (const c of Object.keys(CANAL_DRAFT)) {
-        if (c === 'nsr') { if (draft > CANAL_DRAFT.nsr || !nsrUsable(state, ship)) closed.push(c); continue; }
-        const ev = state.canals?.[c];
-        if (ev?.closed) { closed.push(c); continue; }
-        const limit = ev?.draftLimit ?? CANAL_DRAFT[c];
-        if (draft > limit) closed.push(c);
-      }
-      if (draft > REEF.draft) closed.push('recifs'); // il contourne les récifs de lui-même (sim/routing.js)
-      return closed;
-    },
-    distanceInfo(from, to, closed = []) {
-      // Tables des passages fermés : seulement les trajets qui changent (tools/build_distances.mjs). Un navire profond contourne
-      // aussi les récifs : sa table, sinon le détour des récifs seuls si aucun canal fermé ne touche ce trajet.
-      const canals = closed.filter((c) => c !== 'recifs').sort().join(','), deep = closed.includes('recifs');
-      const at = (key) => { const t = DISTANCES_CLOSED[key]?.[from]; return t && to in t ? t[to] : undefined; };
-      const shut = canals ? at(canals) : undefined;
-      let d = deep ? at([...closed].sort().join(',')) : shut;
-      if (d === undefined) d = shut === undefined && deep ? at('recifs') : shut;
-      if (d === undefined) d = DISTANCES[from]?.[to];
-      if (d == null) return null;
-      return typeof d === 'number' ? { nm: d, canals: [] } : { nm: d[0], canals: d[1] };
-    },
+    closedCanals, distanceInfo,
     route(from, to, closed = []) {
       const r = router.route(from, to, closed);
       return r && !r.canalAt ? withCanals(r) : r;

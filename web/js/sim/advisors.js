@@ -32,9 +32,10 @@ import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TECH_STEPS } from '../data/tech.js';
-import { BALLAST_HOLD } from './economy.js';
+import { BALLAST_HOLD, holdFor, fitsPort, portHandles } from './economy.js';
+import { closedCanals, distanceInfo } from './context.js';
 import { inspectionThreshold } from './incidents.js';
-import { sealedTransponder } from './tech.js';
+import { sealedTransponder, shipDwt } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { seizureFine, FINE_SHARE } from './shady.js';
 import { money, pctOf, dec, oddsText } from './format.js';
@@ -286,6 +287,19 @@ function loadedRun(state, c) {
   const trips = fleetTrips(state, c).sort((a, b) => b.d0 - a.d0), i = trips.findIndex(isEmpty);
   return i < 0 ? trips.length : i;
 }
+// Un appel à l'aide ouvert dans le monde (sim/dark.js openAid) qu'un navire de la compagnie peut servir : la bonne cale, assez
+// grand, il entre dans les deux ports, il est au chargement avant la fin de l'offre et livre à temps. Le même tri que la carte
+// des opportunités (ui/opps.js) ; sinon Grace parle du prochain appel, jamais d'une aide impossible.
+function aidCall(state, c) {
+  const free = shipsOf(state, c.id).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked && !(s.status === 'port' && (s.cargo || s.dark)));
+  return state.contracts.find((k) => k.charity && !k.charity.relief && !k.charity.reef && k.takenBy == null && k.expires > state.t && free.some((s) => {
+    const T = SHIP_TYPES[s.type], hold = holdFor(s.type, k.good);
+    if (!hold || shipDwt(s) < k.qty || ![k.from, k.to].every((p) => fitsPort(p, s) && portHandles(p, hold))) return false;
+    const at = s.status === 'sea' ? s.voyage.to : s.port, since = s.status === 'sea' ? s.voyage.eta : Math.max(state.t, s.busyUntil || 0), closed = closedCanals(state, s);
+    const there = at === k.from ? { nm: 0 } : distanceInfo(at, k.from, closed), leg = distanceInfo(k.from, k.to, closed);
+    return !!there && !!leg && since + there.nm / T.speed <= k.expires && leg.nm / T.maxSpeed < (k.charity.leg ?? Infinity);
+  }));
+}
 // Le plus petit navire de la flotte (jauge) : relevé à l'ouverture de l'étape « Échanger pour plus gros ».
 const gtOf = (s) => SHIP_TYPES[s.type].gt;
 function smallest(state, c) {
@@ -454,8 +468,7 @@ function routeOf(state, c, id) {
     const months = holdMonthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, deeds = deedCount(c), had = H.deeds || {};
     const cheated = Object.values(c.clients || {}).reduce((k, r) => k + (r.incidents || 0), 0), show = showOf(state), up = VICTORY.repLevel;
     const near = () => DEED_IDS.filter((d) => !had[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
-    // Un appel à l'aide ouvert dans le monde (sim/dark.js openAid), que personne n'a encore pris en entier.
-    const call = state.contracts.find((k) => k.charity && !k.charity.relief && !k.charity.reef && k.takenBy == null && k.expires > state.t);
+    const call = aidCall(state, c);
     const cleanMonths = Math.round(HONOURS.cleanDays / 30);
     return [
       B.time,
