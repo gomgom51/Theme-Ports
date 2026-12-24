@@ -736,7 +736,7 @@ export class MapView {
 
     // Zones de piraterie actives aujourd'hui (ui/mapzones.js) : l'eau noire ; leurs pavillons viennent après les routes.
     const zones = activeZones(state), seaT = reducedMotion() ? 0 : performance.now() / 1000;
-    // Les récifs (ui/mapreefs.js), dessous : leurs coraux s'effacent sous ce qui reste de vos routes et de celle du navire choisi
+    // Les récifs (ui/mapreefs.js), dessous : leurs bancs de corail s'effacent sous ce qui reste de vos routes et de celle du navire choisi
     // (par pas de 120 milles : la toile d'un récif ne se repeint pas à chaque image).
     const left = (route, nm) => { const p = pointAlong(route, nm); return [[p.lon, p.lat], ...route.points.filter((_, i) => route.cum[i] > nm)]; };
     const lines = state.ships.filter((s) => s.status === 'sea' && (s.owner === ui.activeCompany || s.id === ui.selectedShip)).map((s) => ctx.shipRoute(s) && left(ctx.shipRoute(s), Math.floor(s.voyage.progress / 120) * 120));
