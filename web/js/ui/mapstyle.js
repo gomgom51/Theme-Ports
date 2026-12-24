@@ -15,7 +15,7 @@ import { mapSize } from './mapships.js';
 import { monthOf } from '../sim/util.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Carte marine'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['hd', 'Pixel HD'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+export const MAP_STYLES = [['seasons', 'Carte marine'], ['classic', 'Classique'], ['political', 'Politique'], ['paper', 'Papier découpé'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['hd', 'Pixel HD']];
 const RENAMED = { painted: 'seasons' }; // la carte marine a remplacé la carte peinte (2026-12-22)
 const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'hd', 'paper']); // la neige y suit le mois de la partie
 // Les saisons (choix du propriétaire, 2026-12-22 : « can we have a separated button for seasons? ») : un réglage à part du

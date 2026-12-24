@@ -8,10 +8,10 @@ import { HOLDS, GOODS } from '../data/goods.js';
 import { COMPANY_COLORS, COMPANY_LOGOS, DEFAULT_YEARS, DIFFICULTIES, DURATIONS, ranking } from '../sim/game.js';
 import { START_TRUST, startVirtue } from '../sim/core.js';
 import { VICTORY_KINDS, VICTORY_INFO } from '../sim/victory.js';
-import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
+import { logoBadge, initialLogo, isInitialLogo } from './logos.js';
+import { emblemGrid, colorGrid, moodGrid } from './identity.js';
 import { guideDefault } from './guide.js';
 import { CAPTAIN_MOODS } from './captains.js';
-import { companyFigure } from './figures.js';
 import { flagEl } from './flags.js';
 import { yearOf } from '../sim/util.js';
 import { fuelPrice } from '../sim/economy.js';
@@ -143,15 +143,6 @@ export function loadScreen(app) {
   ]));
 }
 
-// Les quatre humeurs du capitaine, sur une rangée (130 : en pixels fins à partir de 2560 × 1440, et les quatre tiennent partout).
-function moodGrid(s, render) {
-  const option = ([mood, name]) => h('button.mood-option', {
-    class: mood === s.mood ? 'active' : '', type: 'button', title: name, 'aria-label': name, 'aria-pressed': mood === s.mood ? 'true' : 'false',
-    onclick: () => { s.mood = mood; render(); },
-  }, companyFigure({ human: true, mood, color: s.color, logo: s.logo }, 130));
-  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).map(option));
-}
-
 // ---------- Nouvelle partie ----------
 export function setupScreen(app) {
   const cfg = app.setupCfg || (app.setupCfg = {
@@ -189,10 +180,7 @@ export function setupScreen(app) {
           const taken = new Set(cfg.slots.filter((o, j) => j !== i && o.kind !== 'none').map((o) => o.color));
           // L'emblème « initiale » suit le nom de la compagnie pendant qu'on le tape.
           const pick = h('button.logo-option.active', { title: 'Choisir l\'emblème et la couleur', 'aria-label': 'Emblème et couleur', disabled: s.kind === 'none', onclick: () => { s.open = !s.open; render(); }, html: logoBadge(s.logo, s.color, 52) });
-          const initial = h('button.logo-option', {
-            class: isInitialLogo(s.logo) ? 'active' : '', title: 'Initiale', 'aria-label': 'Initiale',
-            onclick: () => { s.logo = initialLogo(s.name); render(); }, html: logoBadge(initialLogo(s.name), s.color, 44),
-          });
+          const set = (k, v) => { s[k] = v; render(); }, emblems = emblemGrid(s, set); // ui/identity.js
           // Nom refusé (data/eggs.js, refusedName) : le champ tremble, le nom repart, le mot du refus s'affiche dessous.
           const refused = h('div.slot-note.small.warn-text', { hidden: true, role: 'status' });
           // Nom qui impose une marque (brandFor) : Ferrari ne court qu'en rouge, Warhammer porte le marteau.
@@ -218,7 +206,7 @@ export function setupScreen(app) {
               s.name = e.target.value;
               if (brandFor(s.name) !== before) { applyBrand(i, before); return; }
               if (isInitialLogo(s.logo)) { s.logo = initialLogo(s.name); pick.innerHTML = logoBadge(s.logo, s.color, 52); }
-              initial.innerHTML = logoBadge(initialLogo(s.name), s.color, 44);
+              emblems.retype();
             } }),
             h('div.seg', [['human', 'Joueur'], ['ai', 'Ordinateur'], ['none', 'Aucune']].map(([k, label]) => h('button', {
               class: s.kind === k ? 'active' : '',
@@ -228,17 +216,10 @@ export function setupScreen(app) {
             refused,
             s.kind === 'ai' ? leaderCard(cfg, s, i) : h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
-              h('div.logo-grid', [...LOGO_IDS, ...(brand?.logo ? [brand.logo] : [])].map((id) => h('button.logo-option', {
-                class: id === s.logo ? 'active' : '', title: LOGOS[id].name, 'aria-label': LOGOS[id].name,
-                onclick: () => { s.logo = id; render(); }, html: logoBadge(id, s.color, 44),
-              })).concat(initial)),
-              h('div.color-grid', COLORS.map((c) => h('button.color-option', {
-                class: c.id === s.color ? 'active' : '', title: c.name, 'aria-label': c.name,
-                disabled: taken.has(c.id) || (brand?.color === s.color && c.id !== s.color),
-                onclick: () => { s.color = c.id; render(); },
-              }, h('span', { style: { background: c.id } })))),
-              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, huit humeurs, à votre emblème et votre couleur.
-              s.open && s.kind === 'human' ? moodGrid(s, render) : null,
+              emblems,
+              colorGrid(s, taken, set),
+              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, quatre humeurs, à votre emblème et votre couleur.
+              s.open && s.kind === 'human' ? moodGrid(s, set) : null,
             ]),
           ]);
         })),

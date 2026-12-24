@@ -20,6 +20,7 @@ import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_S
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
+import { lookTick } from './ui/lookcard.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
 import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
 import { adoptGuide, quietNote } from './ui/firstgame.js';
@@ -1544,6 +1545,7 @@ function loop(now) {
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guideTick(app);
+  lookTick(app); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
 }
