@@ -1,4 +1,4 @@
-// Mode sombre (choix du propriétaire, 2026-12-22 ; ☰ → Affichage → Mode sombre) : la carte de nuit (ui/tilechart.js) et les
+// Mode sombre (choix du propriétaire, 2026-12-22 ; une des cartes du panneau « L'apparence du jeu », ui/looks.js) : la carte de nuit (ui/tilechart.js) et les
 // panneaux foncés, en un seul réglage. Un décor : la simulation ne le lit jamais.
 // Les panneaux n'ont pas de seconde feuille de style à tenir à jour : celle du jeu (css/style.css) est relue et recolorée
 // quand le mode s'allume (papier → bleu nuit, encre → crème, filets → bleu gris ; les couleurs vives gardent leur teinte).

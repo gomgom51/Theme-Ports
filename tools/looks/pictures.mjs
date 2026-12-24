@@ -1,6 +1,6 @@
 // Les petites images du panneau « L'apparence du jeu » (web/js/ui/looks.js), prises dans le jeu lui-même : web/img/looks/*.webp.
 // À refaire quand un style de carte, une mer, les navires de la carte ou les portraits changent de dessin.
-// Usage : node tools/looks/pictures.mjs [map] [sea] [view] [draw] [face] [look]   (rien : tout ; environ deux minutes sans carte
+// Usage : node tools/looks/pictures.mjs [map] [sea] [view] [draw] [face] [look]   (rien : tout ; une dizaine de minutes sans carte
 // graphique ; Playwright : déjà là dans les sessions Claude Code). Une famille seule, ou une image : « look-owner ».
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -15,12 +15,19 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url)), WEB = join(ROOT, 
 const SAVE = 'tests/saves/v11-bundle65.json.gz', SHIP = 'Estrella del Mar'; // une partie avec un navire en Méditerranée
 const asked = process.argv.slice(2), wanted = (family, id) => !asked.length || asked.includes(family) || asked.includes(`${family}-${id}`);
 const W = 2560, H = 1440; // l'écran de référence : une image y est posée pixel pour pixel (4 pixels pour 3 de l'interface)
-const PAINT = 13000, PAPER = 20000; // le temps de peindre une carte sans carte graphique (ms)
+const PAINT = 32000, PAPER = 40000; // le temps de peindre une carte quand le processeur fait aussi l'eau et les tempêtes (ms)
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
+// L'eau vivante et les tempêtes demandent une carte graphique (ui/mapgl.js) : ici le processeur les calcule, lentement, pour que
+// les images montrent ce que voit un joueur et non le dessin de remplacement.
+function anyCard(code) {
+  const out = code.replace('failIfMajorPerformanceCaveat: true', 'failIfMajorPerformanceCaveat: false').replace('|| SOFT.test(cardName(gl))', '').replace(/slow: \d+/, 'slow: 1e9');
+  if (out.length === code.length || /SOFT\.test/.test(out)) throw new Error('ui/mapgl.js a changé : revoir anyCard');
+  return out;
+}
 const server = createServer(async (req, res) => {
   const f = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '') || 'index.html';
-  try { const b = await readFile(join(WEB, f)); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); }
+  try { let b = await readFile(join(WEB, f)); if (f.endsWith('ui/mapgl.js')) b = anyCard(b.toString()); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); }
 });
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const browser = await pw.chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
@@ -50,23 +57,26 @@ const look = (set) => page.evaluate(async (set) => { (await import('/js/ui/looks
 const go = (lon, lat, scale) => page.evaluate(([lon, lat, scale]) => window.__app.map.setView(lon, -lat, scale), [lon, lat, scale]);
 const bare = (on) => page.evaluate((on) => window.__app.map.setBare(on), on);
 const wait = (ms) => page.waitForTimeout(ms);
+// La carte se peint d'abord avec une mer légère : l'eau vivante, calculée par le processeur, la ralentirait.
+async function scene(set, lon, lat, scale) { await look({ ...set, sea: 'small' }); await go(lon, lat, scale); await wait(set.map === 'paper' ? PAPER : PAINT); await look(set); await wait(5000); }
 // Le milieu de l'écran (w × h, décalé de dx, dy), ramené à la largeur `to`.
 async function snap(w, h, dx = 0, dy = 0) {
   const shot = await page.screenshot({ clip: { x: (W - w) / 2 + dx, y: (H - h) / 2 + dy, width: w, height: h } });
   return `data:image/png;base64,${shot.toString('base64')}`;
 }
 const keep = async (name, { w, h, dx, dy, to = w, sharp = false }) => encode(name, await snap(w, h, dx, dy), { w, h, to, sharp });
-// before : la même vue un moment plus tôt ; on garde alors le coin de la grande image où il a bougé le plus de choses (les vagues).
+// before : la même mer un moment plus tôt ; on garde alors le coin où il y a le plus de vagues (des bords nets qui ont bougé), bien au milieu.
 async function encode(name, url, o) {
   const out = await page.evaluate(async ([url, { w, h, to, sharp, before }]) => {
     const read = async (u) => { const im = new Image(); im.src = u; await im.decode(); return im; }, im = await read(url);
     const canvas = (a, b) => { const c = document.createElement('canvas'); c.width = a; c.height = b; return c; };
     let best = [0, 0], most = -1;
     if (before) {
-      const [a, b] = [im, await read(before)].map((x) => { const g = canvas(im.width, im.height).getContext('2d'); g.drawImage(x, 0, 0); return g.getImageData(0, 0, im.width, im.height).data; });
-      for (let y = 0; y + h <= im.height; y += 20) for (let x = 0; x + w <= im.width; x += 20) {
+      const [now, old] = [im, await read(before)].map((x) => { const g = canvas(im.width, im.height).getContext('2d'); g.drawImage(x, 0, 0); return g.getImageData(0, 0, im.width, im.height).data; });
+      const at = (px, x, y) => px[(y * im.width + x) * 4], edge = (x, y) => Math.abs(at(now, x, y) - at(now, x + 2, y)) + Math.abs(at(now, x, y) - at(now, x, y + 2));
+      for (let y = 0; y + h <= im.height; y += 10) for (let x = 0; x + w <= im.width; x += 10) {
         let sum = 0;
-        for (let v = y; v < y + h; v += 2) for (let u = x; u < x + w; u += 2) sum += Math.abs(a[(v * im.width + u) * 4] - b[(v * im.width + u) * 4]);
+        for (let v = y + 12; v < y + h - 12; v += 2) for (let u = x + 24; u < x + w - 24; u += 2) sum += Math.min(edge(u, v), Math.abs(at(now, u, v) - at(old, u, v)));
         if (sum > most) { most = sum; best = [x, y]; }
       }
     }
@@ -86,13 +96,14 @@ for (const id of ids.map) { // les côtes d'Italie, sans rien dessus
   await look({ ...DEFAULTS, map: id }); await bare(true); await go(11, 42.6, 14.7); await wait(id === 'paper' ? PAPER : PAINT);
   await keep(`map-${id}`, { w: 320, h: 180, sharp: PIXELS.has(id) }); await bare(false);
 }
+const SEAS = [...ids.sea].sort((a, b) => (a === 'living') - (b === 'living')); // l'eau vivante en dernier
 if (ids.sea.some((id) => wanted('sea', id))) {
-  await look(DEFAULTS); await go(-125, -28, 14); await wait(PAINT);
-  for (const id of ids.sea) { if (!wanted('sea', id)) continue; await look({ ...DEFAULTS, sea: id }); await wait(3000); const before = await snap(800, 500); await wait(2000); await encode(`sea-${id}`, await snap(800, 500), { w: 240, h: 100, to: 240, before }); }
+  await scene({ ...DEFAULTS, sea: 'small', surf: false }, -156, 40, 14); // le large du Pacifique nord
+  for (const id of SEAS) { if (!wanted('sea', id)) continue; await look({ ...DEFAULTS, sea: id, surf: false }); await wait(3000); const before = await snap(700, 420); await wait(2500); await encode(`sea-${id}`, await snap(700, 420), { w: 240, h: 100, to: 240, before }); }
 }
 if (ids.view.some((id) => wanted('view', id))) {
-  await look(DEFAULTS); await go(4.4, 37.7, 22); await wait(PAINT);
-  for (const id of ids.view) { if (!wanted('view', id)) continue; await look({ ...DEFAULTS, view: id }); await wait(2500); await keep(`view-${id}`, { w: 320, h: 180 }); }
+  await scene(DEFAULTS, 4.4, 37.7, 22);
+  for (const id of ids.view) { if (!wanted('view', id)) continue; await look({ ...DEFAULTS, view: id }); await wait(4000); await keep(`view-${id}`, { w: 320, h: 180, dy: id === 'side' ? -18 : -4 }); }
 }
 for (const id of ids.draw) { // la poupe d'un cargo, telle que dans les panneaux
   if (!wanted('draw', id)) continue;
@@ -125,7 +136,7 @@ for (const { id, set } of LOOKS) { // un navire au large d'Alger, et quelqu'un
   if (!wanted('look', id)) continue;
   const [who, at] = WHO[id];
   await face(`who-${id}`, set.face, who, at);
-  await look(set); await go(6.5, 41, 22); await wait(set.map === 'paper' ? PAPER : PAINT);
+  await scene(set, 6.5, 41, 22);
   await keep(`look-${id}`, { w: 500, h: 300, dx: -5, dy: 72, to: 305 });
 }
 await browser.close(); server.close();

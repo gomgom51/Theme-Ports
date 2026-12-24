@@ -1,6 +1,6 @@
-// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte marine, celle par défaut,
+// Styles de la carte (choix du propriétaire ; panneau « L'apparence du jeu », ui/looks.js) : la carte marine, celle par défaut,
 // puis pixel, pixel fin, pixel HD, papier découpé (ces cinq-là suivent le mois de la partie, la neige avance et recule, tant que
-// ☰ → Affichage → Saisons est allumé),
+// « Saisons » y est allumé),
 // politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
 // Ce fond se calcule pixel par pixel (ui/maptiles.js), en tuiles posées sur le monde, gardées en cache et peintes par

@@ -27,7 +27,7 @@ const FAMILIES = {
   map: { name: 'Carte', options: [...MAP_STYLES, ['dark', 'Mode sombre']], get: mapStyle, set: setMap },
   sea: { name: 'Mer', options: SEA_LOOKS, get: seaLook, set: setSeaLook },
   view: { name: 'Navires sur la carte', options: [...MAP_SHIP_VIEWS].reverse(), get: mapShipView, set: setMapShipView },
-  draw: { name: 'Images des navires', options: SHIP_STYLES, get: shipStyle, set: setShipStyle },
+  draw: { name: 'Dessin des navires', options: SHIP_STYLES, get: shipStyle, set: setShipStyle },
   face: { name: 'Portraits', options: FACE_STYLES, get: faceStyle, set: setFaceStyle },
 };
 // Les petits détails, allumés ou éteints. wait : sans effet sur la carte choisie, la ligne attend, et la raison est au survol.

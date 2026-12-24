@@ -2280,10 +2280,10 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-grid.g-map, .lk-grid.g-sea { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lk-grid.g-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lk-grid.g-face { grid-template-columns: repeat(4, 106px); }
+.lk-grid.g-face { grid-template-columns: repeat(4, minmax(0, 106px)); }
 .lk-two { display: flex; gap: 18px; }
 .lk-two > div { min-width: 0; }
-.lk-view { flex: 3; } .lk-draw { flex: 2; } .lk-touches { flex: 1; }
+.lk-view { flex: 3; } .lk-draw { flex: 2; } .lk-touches { flex: 1 0 auto; }
 .lk-tile { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 2px solid var(--line-2); border-radius: 7px; overflow: hidden; background: var(--paper-2); color: var(--ink); cursor: var(--cursor-click); }
 .lk-pic { display: block; width: 100%; background-position: center; background-repeat: no-repeat; background-size: max(100%, 240px) auto; }
 .lk-pic.p-map { height: 88px; } .lk-pic.p-view { height: 74px; }

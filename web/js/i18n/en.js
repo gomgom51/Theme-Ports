@@ -9215,7 +9215,7 @@ export default {
   "Votre couleur": "Your colour",
   "Votre emblème": "Your emblem",
   "Aspects tout prêts": "Ready-made looks",
-  "Images des navires": "Ship pictures",
+  "Dessin des navires": "Ship pictures",
   "Petits détails": "Small touches",
   "Choix de l'armateur": "Shipowner's choice",
   "Vieille console": "Old console",

@@ -121,6 +121,7 @@ Key cross-links (each is explained in the target file):
 | Top bar: speed of a flip, of a box unrolling, turns of a big sum | `FLAP` in `ui/flap.js` |
 | Top bar: the pen's paper (off by default; px per day, days of ink, how long « Arrivé » stays, room under which it rolls up) | `PEN`, `penOn` in `ui/hudpen.js` |
 | Newspaper: days of news on the page, lines per column, when the lead's text counts as long | `FRONT_DAYS`, `RIVALS_MAX`, `MARKETS_MAX`, `BRIEFS_MAX`, `OWN_MAX`, `LONG` in `ui/newspaper.js` |
+| Look of the game: the ready-made looks, a new choice in the panel, its pictures; when Petruța's card shows | `LOOKS`, `FAMILIES`, `TOUCHES` in `ui/looks.js`; `node tools/looks/pictures.mjs`; `QUIET` in `ui/lookcard.js` |
 | Dark mode: palette, exceptions, what stays as by day | `web/css/dark.css`, `OBJECTS` in `ui/darkmode.js`; map inks in `ui/mapink.js`, night ground `DARK` in `ui/tilechart.js` |
 | Pixel maps: size of a dot, size and density of the small drawings | `DOT` in `ui/mapstyle.js`; `KINDS` in `ui/tilepixel.js`, `HD` in `ui/tilehd.js` |
 | First game: when each part of the screen opens, when the goal is chosen, when the guide ends, days between two cards, when a repair is advised | `GATES`, `END_DAYS`, `QUIET` in `ui/firstgame.js`; `GAP`, `STEPS`, `WORN`, `REPAIR_SHARE` in `ui/guide.js` |
