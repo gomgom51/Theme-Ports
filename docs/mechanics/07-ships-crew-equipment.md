@@ -92,9 +92,9 @@ price, speed or delay. `YARD_PAINTS` in `data/paints.js` holds the sets, `ui/pai
 | Singapour | chevrons | Bleu des détroits, Lion, Maison-boutique |
 | Dubaï | lozenges | Teck, Perle, Nuit du désert |
 | Rotterdam | river barge (white bulwark, coloured bow) | Vert des canaux, Delft, Vieille brique |
-| Ras Laffan (national) | row of domes | Grenat, Dune, Mangrove |
-| Haïfa (national) | the mountain | Olivier, Pierre blanche, Figue |
-| Gdańsk (national) | gabled houses | Ambre, Baltique, Vert-de-gris |
+| Ras Laffan (national) | three gas spheres on their legs | Grenat, Dune, Mangrove |
+| Haïfa (national) | Mount Carmel, a long ridge with cypresses coming down to the sea | Olivier, Pierre blanche, Figue |
+| Gdańsk (national) | three houses with stepped gables | Ambre, Baltique, Vert-de-gris |
 
 « De série » (the model's own livery) is the default, and the only livery of the rivals, the used ships and every ship ordered before. The
 paint is an id like `busan2`, checked by `paintOf` in `orderNewShip` (another yard's paint counts as none), kept on the order
@@ -102,6 +102,9 @@ paint is an id like `busan2`, checked by `paintOf` in `orderNewShip` (another ya
 side, bow, sea, quay, dry dock, yard hall, films and the map's turned models. It replaces the hull, deck gear and hatch colours, never the
 funnel, the company's emblem or the neon light, so the company is still read at the same places. On the map only the colours show, not
 the drawing (`map` tones, all 16 or more CIEDE2000 from the seven company colours). The map's side view keeps its company-colour hull.
+A drawing stops before the ship's name and the pictogram of the gas and car carriers (`ptLim` in `ui/pixelship.js`, passed to `paintAt` as
+`lim`). On a low hull (under 12 rows of dots) the three national drawings use small hand-drawn versions (`HOUSES`, `SPHERES`, `RIDGE`), and
+the bow view always takes those, stretched along the hull (`ui/shipbow.js`), so that they stay readable at the far end of the ship.
 
 ## Used market (broker, `state.used`)
 

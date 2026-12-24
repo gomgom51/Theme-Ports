@@ -101,7 +101,9 @@ function deriveShape(key) {
     const c = base.containers;
     A.containers = c.segments ? { ...c, segments: c.segments.map(([a, b]) => [a, clampX(b)]) } : { ...c, to: clampX(c.to) };
   }
-  let gear = (base.gear || []).map((g) => (g.kind === 'mast' ? { ...g, x: clampX(g.x) } : g));
+  // Le mât d'étrave recule avec le pont ; s'il tombe sur une passerelle posée à l'avant, elle porte déjà le sien sur son toit.
+  const inHouse = (x) => A.house && x > A.house.x - 0.01 && x < A.house.x + A.house.w + 0.015;
+  let gear = (base.gear || []).map((g) => (g.kind === 'mast' ? { ...g, x: clampX(g.x) } : g)).filter((g) => g.kind !== 'mast' || !inHouse(g.x));
   const S = base.sails || SAILS[typeId];
   if (sails && S && !(elec && HOVER[typeId])) {
     gear = gear.filter((g) => !(S.drop || []).some((x) => Math.abs(x - g.x) < 0.01));

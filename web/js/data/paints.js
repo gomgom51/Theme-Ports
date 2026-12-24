@@ -32,18 +32,18 @@ export const YARD_PAINTS = {
     { name: 'Delft', hull: '#34507f', mark: '#f0eee6', mark2: '#9db4cc', boot: '#6e2f28', gear: '#f0eee6', hatch: '#7588a2', map: { hull: '#4a5f82', hatch: '#929ca8' } },
     { name: 'Vieille brique', hull: '#743d32', mark: '#ece3d0', mark2: '#26333b', boot: '#26333b', gear: '#ece3d0', hatch: '#8a6a5e', map: { hull: '#70493f', hatch: '#8c746a' } }] },
   // Chantiers nationaux (sim/home.js) : ouverts seulement à la compagnie du port.
-  ras_laffan: { kind: 'domes', sets: [
-    { name: 'Grenat', hull: '#54213a', mark: '#dcb9a0', boot: '#2b3036', gear: '#e6d3c2', hatch: '#7a5767', map: { hull: '#603a4a', hatch: '#86707a' } },
+  ras_laffan: { kind: 'spheres', sets: [
+    { name: 'Grenat', hull: '#6d1f2b', mark: '#e3c6a8', boot: '#2b3036', gear: '#e8d6c2', hatch: '#86565a', map: { hull: '#74343c', hatch: '#8c6c6e' } },
     { name: 'Dune', hull: '#bf9f72', mark: '#5a3d28', boot: '#3b3230', gear: '#5a3d28', hatch: '#97825f', map: { hull: '#b39a76', hatch: '#96876d' } },
     { name: 'Mangrove', hull: '#3d4a38', mark: '#d5d3b0', boot: '#6e3a34', gear: '#d5d3b0', hatch: '#6a7560', map: { hull: '#4d5847', hatch: '#7d8574' } }] },
   haifa: { kind: 'mount', sets: [
-    { name: 'Olivier', hull: '#6b7047', mark: '#e6e2c6', boot: '#35302c', gear: '#e6e2c6', hatch: '#8a8c6c', map: { hull: '#73785a', hatch: '#8d8f78' } },
+    { name: 'Olivier', hull: '#a3a884', mark: '#4b5636', boot: '#4a332c', gear: '#4b5636', hatch: '#868a70', map: { hull: '#a6aa88', hatch: '#8b8e78' } },
     { name: 'Pierre blanche', hull: '#ddd6c4', mark: '#5f6b45', boot: '#54302c', gear: '#5f6b45', hatch: '#a7a28f', map: { hull: '#d6d0bf', hatch: '#a5a190' } },
-    { name: 'Figue', hull: '#43323f', mark: '#c9b78c', boot: '#28343a', gear: '#d8ccb0', hatch: '#6f6069', map: { hull: '#54444d', hatch: '#7f7279' } }] },
+    { name: 'Figue', hull: '#513b3b', mark: '#aebd8c', boot: '#28343a', gear: '#ccd3ae', hatch: '#77645f', map: { hull: '#5c4a49', hatch: '#837672' } }] },
   gdansk: { kind: 'gables', sets: [
     { name: 'Ambre', hull: '#33241b', mark: '#c98f3c', boot: '#7a3129', gear: '#d9b877', hatch: '#6d5a48', map: { hull: '#453528', hatch: '#7d6d5d' } },
     { name: 'Baltique', hull: '#466066', mark: '#e9e3d1', boot: '#6e2f28', gear: '#e9e3d1', hatch: '#6f8488', map: { hull: '#526a6f', hatch: '#82908f' } },
-    { name: 'Vert-de-gris', hull: '#86a795', mark: '#26332f', boot: '#5a2c28', gear: '#26332f', hatch: '#6f8579', map: { hull: '#8aa496', hatch: '#788b80' } }] },
+    { name: 'Vert-de-gris', hull: '#74b498', mark: '#22342f', boot: '#5a2c28', gear: '#22342f', hatch: '#6a8a7b', map: { hull: '#7ab79b', hatch: '#748d81' } }] },
 };
 /** La peinture d'une clé (« busan2 ») : { yard, kind, name, hull… }, ou null. */
 export function paintInfo(id) {

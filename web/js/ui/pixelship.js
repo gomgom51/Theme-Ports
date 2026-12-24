@@ -171,6 +171,7 @@ function nameGlyphs(name) {
   }
   return out;
 }
+const nameWidth = (name) => nameGlyphs(name).reduce((n, g) => n + g.w + 1, -1); // en pixels du dessin
 
 // ---------- Pictogrammes de cargaison peints sur la coque ----------
 const PICTO = {
@@ -1080,8 +1081,12 @@ function buildShip(typeId, o) {
       for (let k = 1; k <= 8; k++) { const f = k / 8, xm = G.sternWL * (1 - f ** 0.55); stern.push([X(xm), Y(G.topAt(0) * f * 0.97, C2 - G.half(xm) * (0.75 + 0.25 * f))]); }
     } else stern.push([X(L * 0.009), Y(Math.min(0.8, G.fb * 0.3), C2 - G.half(L * 0.009) * 0.75)], [X(L * 0.001), Y(Math.min(2, G.fb * 0.6), nearZ(0))]);
     const trimRows = 1, lightHull = luma(C.hull) > 0.8;
+    const nameEnd = A.lift ? 0.8 : A.box ? 0.84 : 0.87; // où finit le nom ; coque portée : le dessous remonte vers l'étrave
     // Peinture d'un chantier (paints.js) : comptée depuis la ligne des œuvres vives, droite, jamais sur les marches du pont.
     const ptFoot = Math.round(Y(G.bootTop, 0)), ptH = Math.max(4, Math.round(Y(G.bootTop) - Y(G.deckAt(L / 2)))), ptX = Math.round(X(0));
+    // Le dessin s'arrête avant le nom et le pictogramme qui le précède, à leur place habituelle (plus bas).
+    const ptName = PT && o.name && W >= (o.nameFrom ?? (fine ? 200 : 150)) ? Math.round(X(L * nameEnd)) - nameWidth(o.name) : X(L * 0.66);
+    const ptLim = (A.emblem && !tiny ? Math.min(X(L * 0.62), ptName - (fine ? 8 : 10)) - (fine ? 10 : 8) : ptName - 5) - ptX;
     // Ligne blanche du haut des œuvres vives (flottaison lège) : première rangée peinte en blanc.
     const bootRow = (xm) => Math.round(Y(G.keel(xm) + G.bootTop, nearZ(xm) * 0.5 + (C2 - G.halfWL(xm)) * 0.5));
     poly(b, [...top, ...wl, ...stern], (x, y) => {
@@ -1095,8 +1100,9 @@ function buildShip(typeId, o) {
         return y >= Math.round(wlY) - 1 ? BOOT[1] : BOOT[turn > 0.5 ? 1 : 2];
       }
       if (d <= 0) return tiny ? HULL[3] : A.box ? HULL[4] : P.white[fine ? 2 : 3];
-      const pm = PT && paintAt(PT, d, ptH, x - ptX, L / mpp, ptH - (ptFoot - y)), HL = (pm && PAINT[pm]) || HULL;
+      const pm = PT && paintAt(PT, d, ptH, x - ptX, L / mpp, ptH - (ptFoot - y), ptLim), HL = (pm && PAINT[pm]) || HULL;
       if (d <= trimRows && pm) return HL[3];
+      if (pm === 'mark' && ptH < 16 && PT.kind !== 'whale' && PT.kind !== 'barge') return HL[2]; // flanc bas : le motif à plat, l'ombre tramée de la coque le brouillerait
       if (d <= trimRows) return TRIM && !tiny ? TRIM[3] : HULL[tiny ? 2 : 3];
       if (TRIM2 && d === trimRows + 1) return TRIM2[2];
       let k = 2;
@@ -1180,10 +1186,10 @@ function buildShip(typeId, o) {
     let nameStart = L;
     const nameJob = [];
     if (o.name && W >= (o.nameFrom ?? (fine ? 200 : 150))) {
-      const width = nameGlyphs(o.name).reduce((s, g) => s + g.w + 1, -1);
+      const width = nameWidth(o.name);
       const light = luma(C.hull) > 0.55;
       const ink = light ? INK : P.white[fine ? 3 : 4];
-      const endX = Math.round(X(L * (A.lift ? 0.8 : A.box ? 0.84 : 0.87))); // coque portée : le dessous remonte vers l'étrave
+      const endX = Math.round(X(L * nameEnd));
       const topFree = (x) => Math.round(topY(xmOf(x))) + trimRows + 2 + (TRIM2 ? 1 : 0);
       const wlRow = (x) => { const xm = xmOf(x); return Math.round(Y(G.keel(xm), C2 - G.halfWL(xm))); };
       const lineFree = (x) => bootRow(xmOf(x)) - 2; // au-dessus de la ligne blanche

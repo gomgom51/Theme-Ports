@@ -106,9 +106,13 @@ function buildModel(key, o) {
   const bootTop = Math.max(0.5, A.T - T + 0.6); // œuvres vives visibles à vide
   const fineH = !!o.fine, mGlass0 = mat(GLASS, true), mGlassHi0 = mat(GLASS_HI, true);
   const coBand = A.box?.band === 'company', mBand = A.box ? mat(coBand ? o.color || '#c4372c' : A.box.band || '#203a63') : 0; // électrique : la bande aux couleurs de la compagnie
-  // Peinture d'un chantier (paints.js), sur une grille de 300 points de long et 16 de haut, comme un profil moyen.
+  // Peinture d'un chantier (paints.js), sur une grille de 300 points de long et 16 de haut, comme un profil moyen. Les motifs des
+  // chantiers nationaux sont à la poupe, loin de l'œil : ils prennent leur dessin le plus simple (9 rangées), étiré le long de la
+  // coque pour ne pas finir en taches.
   const PT = CL.paint || null, mPt = PT && { low: PT.low && mat(PT.low), mark: PT.mark && mat(PT.mark), mark2: PT.mark2 && mat(PT.mark2) };
-  const ptU = Math.max(0.3, (F - bootTop) / 16), painted = (x, z, deck) => mPt[paintAt(PT, (deck - z) / ptU, 16, (x * 300) / L, 300, (F - z) / ptU)] || mHull;
+  const ptFar = /^(spheres|gables|mount)$/.test(PT?.kind), ptN = ptFar ? 9 : 16, ptU = Math.max(0.3, (F - bootTop) / ptN);
+  const ptX = ptFar ? Math.min(ptU * 3, (0.45 * L) / (PT.kind === 'mount' ? 40 : 30)) : L / 300;
+  const painted = (x, z, deck) => mPt[paintAt(PT, (deck - z) / ptU, ptN, x / ptX, L / ptX, (F - z) / ptU)] || mHull;
   const mDeck = CL.deck ? mat(CL.deck) : mat('#723526', false, ['#3a1a14', '#55261c', '#723526', '#8c4733', '#a65d45']);
   for (let X = 0; X < nx; X++) {
     const x = X * q, deck = deckAt(Math.min(L, x));
