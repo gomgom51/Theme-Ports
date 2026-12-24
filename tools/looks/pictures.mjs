@@ -58,7 +58,8 @@ const go = (lon, lat, scale) => page.evaluate(([lon, lat, scale]) => window.__ap
 const bare = (on) => page.evaluate((on) => window.__app.map.setBare(on), on);
 const wait = (ms) => page.waitForTimeout(ms);
 // La carte se peint d'abord avec une mer légère : l'eau vivante, calculée par le processeur, la ralentirait.
-async function scene(set, lon, lat, scale) { await look({ ...set, sea: 'small' }); await go(lon, lat, scale); await wait(set.map === 'paper' ? PAPER : PAINT); await look(set); await wait(5000); }
+let more = PAINT / 2; // la première carte attend aussi ses textures
+async function scene(set, lon, lat, scale) { await look({ ...set, sea: 'small' }); await go(lon, lat, scale); await wait((/paper|dark/.test(set.map) ? PAPER : PAINT) + more); more = 0; await look(set); await wait(5000); }
 // Le milieu de l'écran (w × h, décalé de dx, dy), ramené à la largeur `to`.
 async function snap(w, h, dx = 0, dy = 0) {
   const shot = await page.screenshot({ clip: { x: (W - w) / 2 + dx, y: (H - h) / 2 + dy, width: w, height: h } });
