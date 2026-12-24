@@ -41,7 +41,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   below 0.75 on small screens (`MIN`), adjustable in the ☰ menu. On other shapes the interface keeps that 16:9 size, anchored
   to the edges, and the map fills the rest (no black bars); dialogs and scenes stay centred cards of bounded width. On a screen
   wider than about 2.5:1 (32:9), the fully zoomed-out map still shows the whole world top to bottom (dragged down, its top stops under the top bar, `topInset`, so the Arctic route can always be seen; owner's pick 2026-12-14) and repeats at the sides
-  like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`.
+  like an online map (owner's pick 2026-11-30): anything drawn at a point of the world goes through `eachCopy` in `map.js`. A line
+  through several points keeps each one next to the last (`polyline` in `map.js`): `toScreen` alone puts a point past the edge on the
+  other side of the map, and the line then crosses the whole screen.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`; dry dock of the Chantier tab, owner's pick 2026-12-23, `ui/livingdock.js`; the small painted scenes of

@@ -145,7 +145,8 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
     eye opens last; at the end the eye closes, the clouds tear into streaks, the sea clears. At least 2 seconds each on screen
     (`LIFE.least`), because 18 hours last 0.75 s at speed 3. Streaks stay while the simulation still keeps the storm (`LIFE.rest`: a weak
     wind blows there until the next daily tick). The tag and the track come at once, before the clouds: they are the warning.
-  - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; up to
+  - **Track**: from `HURRICANE.force`, the eye's forecast (`drawTrack`: the same `stepStorm` as the simulation, so it is exact; past
+    the edge of the world map it runs on straight, off the screen: up to v0.103 it came back on the other side and barred the map; up to
     72 h, an ink line on a cream halo, an arrow, ink diamonds « 1 » « 2 » at 24 and 48 h, cut around every port ring so no home ring is
     crossed out).
   - **Lightning** at force 11–12 (`flashes`, `bolt`): **white** (owner, 2026-12-23: « We need to put back white lightining »; light yellow
