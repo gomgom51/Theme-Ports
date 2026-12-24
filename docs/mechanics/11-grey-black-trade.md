@@ -1,6 +1,6 @@
 # 11 · Grey and black trade, gangs, blacklist
 
-Files: `sim/shady.js` (embargo, parcels, customs), `sim/bribe.js` (the customs bribe), `sim/gangstars.js` (gang cities, a company's star), `sim/dark.js` (gangs, dark jobs, seizures,
+Files: `sim/shady.js` (embargo, parcels, customs), `sim/bribe.js` (the customs bribe), `sim/gangstars.js` (gang cities, a company's star), `sim/cover.js` (the first catch hushed up by the Mafia), `sim/dark.js` (gangs, dark jobs, seizures,
 aftermath, charity), `sim/mafia.js` (stars, contacts, favours, the partnership), `sim/shadow.js` (blacklist), `sim/bigjob.js` (the blacklisted company's yearly big job),
 `sim/patrols.js`, `data/sanctions.js`, UI: `ui/shady.js`, `ui/dark.js`, `ui/bigjob.js`. Intended strength (CLAUDE.md): small general cargo ships are the
 best tools for grey and black trade (`CONCEALMENT`, `darkCapable`).
@@ -223,6 +223,21 @@ wait on a board you can see and plan around, and saying no costs nothing.
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). War room ties:
   +`MAFIA.ties` 5 % on the loss of « Frapper ses affaires » under the table per star above ★1, all gangs together, cap `MAFIA.tiesMax` 80 % (`mafiaTies`,
   [14](14-rivalry-takeovers.md)).
+- **The first catch, hushed up** (`COVER` in `sim/cover.js`, owner's pick 2026-12-24): from its first star with any gang (`star` 1), a company is
+  covered ONCE per game. The first parcel or dark cargo found on one of its ships, by customs (`contrabandOnArrival`,
+  `darkCaught`, the yearly big job too), by a patrol at sea (`patrolHour`) or by the coast guard at an offshore drop (`darkDrop`),
+  is hushed up (`hushUp`): no fine, no bail, no virtue lost, no infamy, secret file kept secret, no star or mission lost, order of the
+  seas unmoved, no news, the ship sails on. Only the goods and their pay are lost. In return the company owes one job to any gang (`onMission`:
+  a parcel from a gang city delivered, a favour, a dark job) within `days` 90 days (`coverPaid`); if not, the bill comes (`coverDaily`):
+  the fine it was spared, plus the bail for a dark cargo, and the virtue (15 for a parcel, `DARK.caughtVirtue` 25 for a dark cargo).
+  Infamy, star and order of the seas do not come back with the bill. Never covered, and never using the cover up: the embargo fine of a
+  marked ship, and a VIP passenger. Every company, computers included; a computer does not take more risk because of it.
+  `company.cover` = null, then { t, until, port (the gang), bill, virtue, end: null / 'paid' / 'late', endT }; a save from before still has its cover.
+  The gang named is the one that gave the goods if it knows you, else the one with the most stars (`coverGang`).
+  On screen (rule 1, `ui/cover.js`): the line « Première prise : la Mafia l'étouffe » under every search risk (parcel card, spontaneous
+  offer, Appareiller, dark job, big job), the state of the cover on the gang's card and on the Shadow Fleet page (covered, job owed, or
+  how to get it), the job owed with its date and its bill in the important notifications (urgent in the last 30 days). Note `hushed`, step
+  'ready' (first star ever), 'found' (the film `SCENES.hushed` when it exists, else a toast), 'paid', 'late' (a loss: time stops).
 - **Activate your contacts** (from ★2, `MAFIA.contactsFrom`; card « Vos contacts » at the top of the Contracts tab of a ship
   docked in a gang city, `contactsCard` in `ui/mafia.js`, the gang's star, the three perks, what the next star needs and the
   button, disabled with its reason): a ship at the quay, holds empty, no order, once per call (`contactsWhy`) waits
@@ -619,3 +634,8 @@ above say how the code does it). Keep them up to date with the code like the res
   explain it ». The explanation: **the gangs' shell companies sign the honest sales in the company's place**, the buyer in Shanghai
   reads another name. Said when a star is gained (`told` in `sim/mafia.js`), on the gang's card (`frontsText`), on the Shadow Fleet
   page (`starsLine`, both in `ui/lowrespect.js`), beside the sale prices and once per game by Viktor ([15](15-victories-honours.md)).
+- The Mafia hushes up your first catch (owner's pick 2026-12-24): « there should be an option where you could have like a shield for your
+  first bad control for shadow players. only the first one, they need just this tiny shield », then « probably make the 1st star mafia
+  protecting you provided you go further the dark side path ». On the card he picked « The first hidden cargo found », parcels and big
+  cargoes alike; his other choice was the very first bad control of any kind, embargo fines included (used up early on a small
+  embargo fine in 14 of 19 test games). The bill's content (fine, bail, virtue, not the infamy) and « one job for any gang » are my reading, told to him.

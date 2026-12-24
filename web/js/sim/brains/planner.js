@@ -62,7 +62,7 @@ export const PLAN = {
   years: 2,            // les années sur lesquelles la part du bénéfice paie les points qui manquent
   regain: 6,           // les mois qu'il faut pour regagner un point de vertu perdu, quand il coûte à chaque vente (saleCost)
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
-  steps: [2e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
+  steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
 const monthKey = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -131,29 +131,37 @@ export class Planner extends Expert {
     if (this.sights.size > 240) for (const [k, h] of this.sights) if (day - h.day > 8) this.sights.delete(k);
     return v;
   }
-  // Ce que gagne un navire selon l'argent de sa cargaison : les premiers dollars (du grain, du ciment) rapportent bien plus que
-  // les derniers (une cale pleine d'électronique). { bare : sans argent, need : un plein, segs : [argent, gain par jour et par
-  // dollar], de moins en moins }.
-  curve(s) {
-    const f = this.sight(s, 'full'), b = this.sight(s, 'bare'), pts = [[0, b.rate]];
-    for (const x of PLAN.steps) if (x < f.need * 0.9) pts.push([x, this.sight(s, x).rate]);
-    pts.push([f.need, f.rate]);
-    const segs = [];
-    for (let i = 0; i < pts.length - 1;) { // toujours la pente la plus forte qui reste
-      let k = i + 1, top = -Infinity;
-      for (let j = i + 1; j < pts.length; j++) { const v = (pts[j][1] - pts[i][1]) / Math.max(1, pts[j][0] - pts[i][0]); if (v >= top) { top = v; k = j; } }
-      if (!(top > 0)) break;
-      segs.push([pts[k][0] - pts[i][0], top]); i = k;
-    }
-    return { bare: b.rate, need: f.need, segs };
+  // Ce que gagne un navire selon l'argent de sa cargaison : pts [argent, gain par jour], de rien au plein, aux sommes
+  // PLAN.steps utiles à une bourse de `have` dollars. Peu d'argent n'ajoute souvent rien : les contrats paient mieux que la petite
+  // cargaison qu'il achète ; il faut assez pour une vraie cargaison, et les derniers dollars (une cale d'électronique) rapportent moins.
+  curve(s, have = Infinity) {
+    const f = this.sight(s, 'full'), pts = [[0, this.sight(s, 'bare').rate]], add = (x, r) => pts.push([x, Math.max(r, pts[pts.length - 1][1])]);
+    for (const x of PLAN.steps) if (x < f.need * 0.9 && x > have * 0.05 && x < have * 2.5) add(x, this.sight(s, x).rate);
+    if (f.need > 0) add(f.need, f.rate);
+    return { need: f.need, pts };
   }
-  // `have` dollars répartis au mieux entre les cales de ces navires : { rate (le gain par jour), need, back (le dollar suivant) }.
+  // `have` dollars répartis au mieux entre les cales de ces navires, chaque fois le palier qui rapporte le plus par dollar parmi
+  // ceux que l'argent restant paie en entier, puis ce qui reste sur la courbe d'un navire : { rate (le gain par jour), need (un
+  // plein de tous), back (ce que rapporterait un dollar de plus) }.
   spread(ships, have) {
-    let rate = 0, need = 0, left = Math.max(0, have), back = 0;
-    const segs = [];
-    for (const s of ships) { const q = this.curve(s); rate += q.bare; need += q.need; segs.push(...q.segs); }
-    for (const [w, v] of segs.sort((a, b) => b[1] - a[1])) { const n = Math.min(w, left); rate += n * v; left -= n; if (n < w) { back = v; break; } }
-    return { rate, need, back };
+    const rows = ships.map((s) => ({ ...this.curve(s, have), at: 0 }));
+    let left = Math.max(0, have), back = 0;
+    for (;;) {
+      let best = null;
+      for (const r of rows) for (let k = r.at + 1; k < r.pts.length; k++) {
+        const w = r.pts[k][0] - r.pts[r.at][0], v = (r.pts[k][1] - r.pts[r.at][1]) / Math.max(1, w);
+        if (w <= left && v > 0 && (!best || v > best.v)) best = { r, k, w, v };
+      }
+      if (!best) break;
+      best.r.at = best.k; left -= best.w;
+    }
+    const rate = rows.reduce((a, r) => a + r.pts[r.at][1], 0);
+    let more = 0;
+    for (const r of rows) if (r.at + 1 < r.pts.length) {
+      const [x, y] = r.pts[r.at], [u, v] = r.pts[r.at + 1], k = (v - y) / Math.max(1, u - x);
+      if (k * left > more || (!more && k > back)) { more = k * left; back = k; }
+    }
+    return { rate: rate + more, need: rows.reduce((a, r) => a + r.need, 0), back };
   }
   // Ce que rapporte une flotte par jour avec `have` dollars à mettre dans ses cales.
   earn(ships, have) { return this.spread(ships, have).rate; }

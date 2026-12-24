@@ -90,6 +90,7 @@ Key cross-links (each is explained in the target file):
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
 | How often the dark jobs' song may play again with the same gang | `SONG_EVERY` in `web/js/ui/dark.js` |
 | What a low reputation costs honest trade, what a gang star makes up for | `LOW_RESPECT` in `web/js/sim/lowrespect.js` |
+| The first catch the Mafia hushes up: the star that opens it, days to do the job owed | `COVER` in `web/js/sim/cover.js` |
 | How many profitable sales a gang city lets pass before its partnership, the loads, the cut kept, the star cap | `PARTNER` in `web/js/sim/mafia.js` |
 | Ship names by language, AI company names, trading houses of bargain lots | `web/js/data/names.js` |
 | Opportunity frequencies (tenders, bargain and dubious lots, auctions, golden and express deals) and the open cap | `OPPS`, `TENDER`, `TENDER_WHY`, `LOT`, `DUBIOUS` in `sim/trade.js`; `AUCTION` in `sim/auction.js`; `YARD_DEAL` in `sim/yarddeal.js`; `GOLDEN_CHANCE`, `GOLDEN_EXPRESS`, `GOLDEN_LEAD` (golden deals' lead over the port's other contracts) in `sim/economy.js`; event asks (`asks` on `EVENTS`) in `sim/events.js` |
@@ -167,6 +168,7 @@ Key cross-links (each is explained in the target file):
 | `customs[port]` | an officer who knows the company (`until`, `n` arrangements) or a refusal (`until`, `no`) (`sim/bribe.js`) |
 | `mafia[port]` | the gang's star for this company, ★1–★4, and its mission counters `p` (not reputation!); `favours`, `mafiaLoans`: favours found and loans out (`sim/mafia.js`); ships carry `envelope`, `hideout`, `contacted` |
 | `partner[port]` | the gang's partnership in an embargoed city: profitable sales it saw `deals`, loads `owed` before `until`, a load's minimum `min`, pay-off price per load `unit`, last racket `last` and its loads `n` (`sim/mafia.js PARTNER`) |
+| `cover` | the one catch the Mafia hushed up for this company: null while unused, then the job owed (`until`, `bill`, `virtue`) and how it ended `end` (`sim/cover.js`) |
 | `trust[port]` | old gangs' trust, read once by `mafiaFromTrust` to convert a save |
 | `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |
 | `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
@@ -226,6 +228,7 @@ A new knob gets its line here in the PR that adds it.
   embargoed city (`PARTNER`: profitable sales let pass `free` in `window` days, the warning sale `warn`, loads `loads` and
   `more` per repeat within `again` days, days to run them `days`, share kept `keep` (`homeKeep` at the company's own home port), a load's minimum value `loadMin`,
   star cap `starCap`, the refusal grudge `grudgeDays`, AI pay-off cash `ai.payCash`) in `web/js/sim/mafia.js`,
+  the first catch hushed up by the Mafia (`COVER`: the `star` that opens it, the `days` to do the job owed) in `web/js/sim/cover.js`, virtue lost when a dark cargo is found `DARK.caughtVirtue` in `web/js/sim/dark.js`,
   low reputation on honest trade (`LOW_RESPECT`: reputation it starts under `from`, price lost per missing point `perPoint`,
   points a silver star is worth `perStar`) in `web/js/sim/lowrespect.js`,
   the family's moves of a shadow company on the blacklist and ✮4 in all four countries (`FAMILY`: days each lasts, days

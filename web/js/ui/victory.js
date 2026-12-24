@@ -17,6 +17,7 @@ import { DARK_FLAGS, starIn, familyIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
+import { coverNote } from './cover.js';
 import { starsLine } from './lowrespect.js';
 import { honourWarLine } from './warroom.js';
 import { TAKEOVER } from '../sim/takeover.js';
@@ -142,6 +143,7 @@ function shadowStatus(app, state, c) {
     // Les quatre pays, et leurs gangs : la victoire demande ✮4 dans chacun (n'importe quelle ville de Russie). Les avantages
     // des étoiles, une fois en tête (les mêmes dans chaque ville).
     h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
+    coverNote(c), // la première prise étouffée (sim/cover.js)
     starsLine(c), // la réputation de l'ombre, aux yeux des acheteurs honnêtes (ui/lowrespect.js)
     ...DARK_FLAGS.map((f) => h('div.mafia-country', [
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),

@@ -12,6 +12,7 @@ import { SHIP_TYPES } from '../../../data/ships.js';
 import { OFFICE_TIERS } from '../../../data/offices.js';
 import * as eco from '../../economy.js';
 import * as act from '../../actions.js';
+import { coverReady, coverOwed } from '../../cover.js';
 import { assetWorth, creditRoom, infamyTotal } from '../../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, vendettaOf, jobKind, jobLv, sanctionCapable, darkFine, bailOf } from '../../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, ladderOf, contactsWhy, contactsDays, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../mafia.js';
@@ -76,21 +77,31 @@ export const ghost = Object.assign(Object.create(shadow), {
     const { st, c } = x, liquid = Math.max(0, c.cash) + creditRoom(st, c) * 0.8;
     return finesAtSea(x) + fine <= liquid * 0.8 * x.R.odds && loss <= WORST * Math.max(5e6, assetWorth(st, x.cid));
   },
+  // La première prise étouffée par la Mafia (sim/cover.js) : tant qu'elle n'a pas servi et qu'aucun autre de ses navires ne
+  // cache rien, une fouille ne coûte presque que la marchandise ; un quart de la peine reste compté, la couverture ne sert qu'une fois.
+  shield(x, ship) { return coverReady(x.c) && !x.ships.some((s) => s.id !== ship.id && (s.contraband || s.dark)) ? 0.25 : 1; },
+  // Une mission due contre une prise étouffée : l'addition qu'elle évite, tant qu'aucun navire n'en fait déjà une.
+  owed(x) {
+    const C = coverOwed(x.c);
+    return C && !x.ships.some((s) => s.dark || s.envelope || (s.contraband && darkPort(s.contraband.from))) ? C.bill + C.virtue * x.virtueCost() : 0;
+  },
   // Une affaire noire pour ce navire : ce qu'elle rapporte en moyenne ({ p, ev }), null si le pire ne se paie pas.
   worth(x, ship, j, pay) {
     const { st, c } = x, p = jobOdds(st, x.ctx, ship, j);
     if (p > this.riskCap(x, j.from) * 1.4) return null; // shadow.js : la seule ville ✮4 d'un pays, le compte à rebours
     const fine = darkFine(pay), loss = fine + Math.min(eco.shipValue(st, ship), bailOf(st, ship));
-    if (!this.stakeOk(x, fine, loss)) return null;
+    const k = this.shield(x, ship);
+    if (k === 1 && !this.stakeOk(x, fine, loss)) return null;
     const star = starAt(c, j.from) > MAFIA.keep && this.cities(x)[flagOf(j.from)] === j.from ? x.worthOfGain(COUNTRY * 0.5) : x.worthOfGain(STEP);
-    const ev = pay * (1 - p) - p * (loss + star) - (jobKind(j).virtue ? -jobKind(j).virtue * this.virtueCost(x) : 0);
+    const ev = pay * (1 - p) - p * k * (loss + star) + this.owed(x) * (1 - p) - (jobKind(j).virtue ? -jobKind(j).virtue * this.virtueCost(x) : 0);
     return ev > 0 ? { p, ev } : null;
   },
   parcel(x, ship, o) {
     const { st, c } = x, route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(st, ship)), pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
     const p = 1 - (1 - detectionChance(ship, o.to, c, cargoSteps(st, ship), cargoCustomsK(st))) * (1 - (pr?.caught || 0)), fine = seizureFine(o.pay);
-    if (p > 0.3 || !this.stakeOk(x, fine, fine)) return null;
-    const gain = darkPort(o.from) ? this.mission(x, o.from, 'parcel') : 0, ev = o.pay * (1 - p) - p * (fine + x.worthOfGain(STEP));
+    const k = this.shield(x, ship);
+    if (p > 0.3 || (k === 1 && !this.stakeOk(x, fine, fine))) return null;
+    const gang = darkPort(o.from), gain = gang ? this.mission(x, o.from, 'parcel') : 0, ev = (o.pay + (gang ? this.owed(x) : 0)) * (1 - p) - p * k * (fine + x.worthOfGain(STEP));
     return ev + x.worthOfGain(gain) > 0 ? { p, ev, gain: gain * (1 - p) } : null;
   },
   extra(x, ship, out) {
@@ -155,6 +166,7 @@ export const ghost = Object.assign(Object.create(shadow), {
     let v = 0;
     const E = ship.envelope;
     if (E && (E.back ? E.from : E.to) === p) v += x.worthOfGain(STEP) + 300000;
+    if (darkPort(p) && p !== ship.port && !sealedTransponder(ship) && (st.offers || []).some((q) => q.from === p && q.deadline > st.t + (days + 3) * D)) v += this.owed(x) * 0.4; // un colis y attend, pour la mission due
     const list = this.waiting(x)[p];
     if (!list || p === ship.port || sealedTransponder(ship)) return v;
     const fits = list.filter((j) => j.until > st.t + (days + 1) * D && jobLv(j) <= starAt(c, p) && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : kindCapable(ship, j.kind)));
