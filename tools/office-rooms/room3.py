@@ -118,7 +118,7 @@ def build(o, W, H):
     box(rx0 + .02, ry + .2, .8, rx1 - .02, ry + .23, 1.04, WD['x'], .012, rot=(math.radians(-16), 0, 0), id=87)
     box(rx0 + .1, ry - .2, .8, rx1 - .1, ry + .16, .806, WDd['x'], 0, id=88); cyl(rx0 + .5, ry - .02, .806, .83, .17, black, id=89, seg=28); cyl(rx0 + .5, ry - .02, .83, .836, .06, mat('label', '#d83a2e'), id=91); rod((rx0 + .84, ry + .08, .87), (rx0 + .6, ry - .08, .85), .012, brass, id=92)
     # Demi-coque sur sa planche, deux appliques, trois horloges
-    if SH: framed(-4.56, 2.1, .74, .84, portraitpic(), id=177)
+    if SH: framed(-4.56, 2.1, .74, .84, portraitpic(3), id=177)
     else: box(-5.42, -.06, 1.78, -3.7, 0, 2.3, WD['x'], .03, id=100); box(-5.36, -.07, 1.84, -3.76, -.01, 2.24, WDd['x'], .02, id=101)
     def halfhull(x0, x1, z, dep=.16, hh=.26):
         bm = bmesh.new(); n, m = 48, 12; g = []
