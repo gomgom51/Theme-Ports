@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.103 (23 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.104 (24 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -115,6 +115,7 @@ that the release replaces.
 | v0.101 | 23 Dec | A moving sea and real ship models on the map, every film redrawn, choices with a memory |
 | v0.102 | 23 Dec | A small Christmas update: Santa answers |
 | v0.103 | 23 Dec | Living coral reefs, storms from space, Pixel HD, a control panel, a real newspaper, the dry dock |
+| v0.104 | 24 Dec | New faces, ten repainted offices, the moral compass, a ribbon about time, yard colours, five rule changes against one path winning everything |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -126,9 +127,9 @@ The short history of the rules that moved the most. If you remember an old versi
 |---|---|---|
 | Winning as « Seul maître à bord » | Start: outlast or buy every rival<br>v0.026: buy or ruin one, outweigh all the others together, hold 24 months<br>v0.046: hold 8 of 16 sea regions for 6 months<br>v0.049: 4 of 7 seas, in tonnes, one sea per office level, once a sea sees 100 000 t<br>v0.050: local shipowners replace the 100 000 t floor<br>v0.051: 5 seas, the floor is back<br>v0.053: dues for holding several seas<br>v0.054: held 12 months | Since v0.055: no more seas. Buy or break every rival, blacklisted ones included, from office level 3 |
 | Winning as « La plus respectée » | Start: a perfect reputation held 6 months<br>v0.030: each deed lifts the trust target<br>v0.037: office level 3 instead of 4<br>v0.051: under 100, 30 days to get back (it was « never under 95 »); the council can back you | Reputation 100, five deeds and office level 3, then six months at 100 with that 30-day grace. « Semer le doute » (v0.058) makes the clock wait |
-| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder | Five records of nine kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them |
-| Winning as « La flotte fantôme » | Start: the international blacklist, then holding a shadow fleet for years<br>v0.033: blacklist, a dark job from each embargoed country, order of the seas down to 10<br>v0.037: ✮4 in each of the four countries, held 6 months | As in v0.037. Bringing down a gang contact (v0.058) makes the clock wait |
-| Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more | Same offer and vote, but from office level 3 and only with buyout attempts granted by your own board (v0.055) |
+| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places | Five records of nine kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104) |
+| Winning as « La flotte fantôme » | Start: the international blacklist, then holding a shadow fleet for years<br>v0.033: blacklist, a dark job from each embargoed country, order of the seas down to 10<br>v0.037: ✮4 in each of the four countries, held 6 months<br>v0.104: a contact falls only on a company at ✮4 everywhere, once per country | As in v0.037. Bringing down a gang contact (v0.058) makes the clock wait, once per country (v0.104) |
+| Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more<br>v0.104: twice its size, infamy counts up to 100, attempts kept until used | Twice its size, the same offer and vote, from office level 3 and only with buyout attempts granted by your own board (v0.055) |
 | Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | Since v0.058: five War room moves, each aimed at one victory path |
 | How big a fleet can get | Start: no limit<br>v0.033: twelve ships free, each one beyond costs more<br>v0.053: the shareholders' pact, 4 ships in year 1 and promises to grow<br>v0.056: first promise at the end of June of year 1 | Both rules together, with higher goals since v0.100. A broken promise costs 1, 2 or 3 ships in the next pact, and since v0.101 the board sells one ship if you are over the limit at the meeting |
 | What the bank lends | Start: 60 % of the fleet's value<br>v0.026: 14 days' notice before a seizure<br>v0.053: 20 / 30 / 45 / 60 % by promise | 30 / 40 / 50 / 60 % (v0.056). « Sans tache » adds 10 %; on the blacklist, 40 or 60 % (v0.057) |
@@ -139,7 +140,7 @@ The short history of the rules that moved the most. If you remember an old versi
 | « Discreet » transponder | v0.002: a switch, off at delivery<br>v0.029: also at sea, leaving a gap in the track | Always on once fitted (v0.043) |
 | Armada record | Start: the biggest fleet, 26 ships<br>v0.033: 18 ships<br>v0.037: kept 6 months and all at work together twice | 15 ships (v0.053), same proof |
 | Computer players | Start: temperaments<br>v0.014: six play styles that renew their fleets<br>v0.016: mistakes by difficulty | Four named leaders with plans A, B and C since v0.051; more computer seats than leaders fall back on the older rivals |
-| Advisors | v0.030: five, two first moves each<br>v0.031: « La route » in stages<br>v0.046: Petruța replaces Prince Zafir<br>v0.060: Max and Petruța swap roles | 49 short steps with a « Show me » button (v0.100) |
+| Advisors | v0.030: five, two first moves each<br>v0.031: « La route » in stages<br>v0.046: Petruța replaces Prince Zafir<br>v0.060: Max and Petruța swap roles<br>v0.104: the next right move first, in about 15 words | 49 short steps with a « Show me » button (v0.100), in short lines (v0.104) |
 | Tabs of the office | Start: nine<br>v0.001: four<br>v0.037, v0.053, v0.058: Concurrents, Actionnaires, War room added | Four: Money, Shareholders, Reputation, War room (v0.100) |
 | News in the top bar | Start: a pill on the map<br>v0.016: a scrolling line | « En ce moment » chips and « Le Perroquet bourré » (v0.027) |
 | Ships on the map | v0.006: larger<br>v0.026: three-quarter view by default<br>v0.027: side view by default | Seen from above by default since v0.031, the two others in the menu |
@@ -168,7 +169,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.029 | « Compagnie légendaire » asks for five records kept 6 months, with a warning to all when the countdown starts | |
 | v0.030 | Each victory gets its own colour, texture and outline | |
 | v0.033 | « La flotte fantôme »: blacklist, a dark job from each embargoed country, then the order of the seas down to 10. The company that pulled hardest over the year takes it | ✮4 in the four countries and a 6-month hold since v0.037 |
-| v0.034 | A silver line marks 10 on the order card; a click lists who pulled the order down over 12 months | |
+| v0.034 | A silver line marks 10 on the order card; a click lists who pulled the order down over 12 months | A silver star on the compass since v0.104 |
 | v0.037 | « La flotte fantôme »: blacklist, ✮4 in each of the four embargoed countries, order at 10 or less for 6 months | |
 | v0.037 | « La plus respectée » from office level 3 (4 before) | |
 | v0.046 | « Seul maître à bord » becomes « Maître des mers »: 8 of 16 sea regions for 6 months, one region table, a map tinted by holder | Seven seas in v0.049, gone in v0.055 |
@@ -189,6 +190,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.061 | The legend medal's outline turns from yellow to greyed verdigris | |
 | v0.100 | Victory percentage in fixed points: 0 to 75 % is getting ready, 75 to 100 % is the last stage. It only falls when something is really lost | |
 | v0.103 | Eight lamps around each medal show the progress, one lamp for 12.5 % | |
+| v0.104 | An inquiry stops the legend's countdown only when it leaves fewer than five safe record places | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -265,6 +267,7 @@ How it works today: [13-reputation.md](mechanics/13-reputation.md).
 | v0.100 | Everyone starts at trust 50, whatever the flag (35 to 68 before) | |
 | v0.100 | The payment window says what the delivery did to your trust | |
 | v0.103 | The first company to replant a hurt coral reef gains virtue: +8 for $4M, +6 for carrying young corals | |
+| v0.104 | Denouncing shippers wears out: each new time within a year counts half of the one before (+2, +1, +0.5…), for virtue and for the moral compass | |
 
 ## 6. Order of the seas and maritime council
 
@@ -272,7 +275,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 
 | Since | Change | What became of it |
 |---|---|---|
-| v0.033 | The order of the seas: one world gauge from « Sans loi » to « Sous contrôle ». Dark work wears it down, good conduct builds it up. Fines, customs, inspections, pirates, insurance and premium contracts slide with it | |
+| v0.033 | The order of the seas: one world gauge from « Sans loi » to « Sous contrôle ». Dark work wears it down, good conduct builds it up. Fines, customs, inspections, pirates, insurance and premium contracts slide with it | Named « Boussole morale » since v0.104 |
 | v0.033 | The maritime council: at reputation 90 with three deeds, choose one measure a year for the whole world | |
 | v0.035 | Sanctions on Iran and Venezuela are lifted when the order holds at 75 for six months, and come back under 40 | |
 | v0.035 | Pirates follow the tension: new zones wake up under 40 and under 25 | |
@@ -281,7 +284,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.035 | An odd dark job barely moves the gauge, a shadow career pulls hard | |
 | v0.036 | Hover the knife or the star to read what pulls each way, and your own weight | |
 | v0.036 | *Fix:* small moves were rounded away, so ten parcels left the gauge at 60 | |
-| v0.040 | Each move shows its arrow and cause; a dotted needle keeps where the month started; the marker is a compass needle that leans | |
+| v0.040 | Each move shows its arrow and cause; a dotted needle keeps where the month started; the marker is a compass needle that leans | Drawn as a turning compass since v0.104 |
 | v0.047 | World news moves the gauge by 3 points, only inside the middle stage | |
 | v0.047 | *Fix:* the first move of a month could hide its own ▼ or ▲ | |
 | v0.050 | A ship newly stamped by an embargo moves it down 0.5, rewritten papers 1 | |
@@ -289,6 +292,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.051 | Shadow families can buy the council's silence for six months (« Conseil acheté ») | |
 | v0.057 | « Le fossoyeur »'s holder pushes toward disorder 30 % harder | |
 | v0.100 | Special jobs: under 40, danger convoys (+50 %, one risk in three of an attack); above 75, State cargoes (+30 %, a sure inspection). They never move the gauge | |
+| v0.104 | « L'ordre des mers » becomes « la boussole morale »: a compass band behind glass, black tiles that say what just moved it. Same stages, same rules | |
 
 ## 7. Rivalry: War room, buyouts, claims
 
@@ -302,7 +306,7 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | Start | Buying a rival: net worth plus a reputation markup, in cash | Rules changed in v0.026, v0.048 and v0.055 |
 | Start | A financial centre that buys a company from an embargoed country is fined and expelled | |
 | v0.006 | The middlemen « La zone » are renamed « La Mafia » | |
-| v0.026 | Buyouts by size: 2.5 times the target's worth, office level 5, one a year, +15 to +35 % | The size rule stands; level 3 and the board's attempts since v0.055 |
+| v0.026 | Buyouts by size: 2.5 times the target's worth, office level 5, one a year, +15 to +35 % | Twice the size since v0.104; level 3 and the board's attempts since v0.055 |
 | v0.026 | A rival's first offer on you plays an office scene; blacklisted companies stay out of buyouts | Blacklisted companies can be bought since v0.055 |
 | v0.032 | Campaigns: one per rival, three fronts (ships, customers, image), three steps, a price that follows the target's size, hits on its real ships, a parry | Replaced by the War room in v0.058 |
 | v0.032 | Infamy makes your campaigns hit harder, up to +80 % | Your Mafia stars instead, from v0.037 |
@@ -315,7 +319,7 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.051 | Loyal shareholders: each reputation point above 85 protects much more | |
 | v0.051 | *Fix:* a computer rival smeared the respected company every day, a hundred times in two and a half years | |
 | v0.055 | Breaking a rival (« créance »): claim a company whose debt passes its limit; 30 days to save itself, then it is handed over; the claimant loses 10 virtue | |
-| v0.055 | Buyout attempts are granted by your own board (1, 2 or 3 by promise) instead of one a year | |
+| v0.055 | Buyout attempts are granted by your own board (1, 2 or 3 by promise) instead of one a year | They stay until used since v0.104 |
 | v0.055 | Buyouts open from office level 3 | |
 | v0.055 | Blacklisted companies are taken apart: their stamped ships turn pirate and hunt the buyer for 120 days | |
 | v0.058 | War room « QG stratégique »: five moves (contest a record, sow doubt, bar buyouts, bring down a contact, hit business), each aimed at one victory path, paid openly or under the table with money, trust, virtue, stars, ships… | |
@@ -324,6 +328,9 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.060 | Buyouts and claims move to 🚩 → Classement, with every leader's portrait | |
 | v0.060 | *Fix:* with nothing ticked, the effect line said the rival's defence stopped you | |
 | v0.061 | The five moves become push buttons on a console | |
+| v0.104 | A buyout asks for twice the target's size, and the attempts stay until used | |
+| v0.104 | Infamy counts up to 100 in the shareholders' vote. It had no ceiling, so a shadow company could never be bought | |
+| v0.104 | « Faire tomber un contact » works only on a company at ✮4 in the four countries, once per country | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -359,7 +366,7 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.054 | The board's March letter: what the June meeting will cost, and what to set aside | |
 | v0.054 | The shadow bank's rate follows your stars: 10 % at ✮1 down to 7 % at ✮4 | |
 | v0.054 | *Fix:* a promise that would have failed last year read as safe | |
-| v0.055 | A promise can pay in buyout attempts instead of ships | |
+| v0.055 | A promise can pay in buyout attempts instead of ships | The attempts stay until used since v0.104 |
 | v0.055 | *Fix:* « null » printed in the meeting window, which also scrolled sideways | |
 | v0.056 | Bank ceilings of 30, 40, 50 and 60 % | |
 | v0.056 | First promise at the end of June of year 1 (year 2 before) | |
@@ -451,6 +458,8 @@ How it works today: [06-trade-tenders-finance.md](mechanics/06-trade-tenders-fin
 | v0.101 | Opportunities out of reach are greyed, and the reason stays sharp | |
 | v0.101 | « Max, voyage payé »: buy the most that still leaves the money for the trip | |
 | v0.101 | The embargo question and the pirates come before you pay for the goods | |
+| v0.104 | The opportunities fold while « Là où vous en étiez » is open | |
+| v0.104 | *Fix:* a reef whose corals were on their way kept an opportunity place with no card; aid to a city and to a reef on the same day at the same port were mixed up; the embargo warning could be skipped for a later cargo | |
 
 ## 11. Ships: broker, yards, technology
 
@@ -470,7 +479,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.012 | Technology race: a ship keeps the generation of its order year, one step a year from 2028 | Calendar changed in v0.037 and v0.038 |
 | v0.012 | Build options: economy engine, stronger engine, bigger holds, shallow draught, ice class. One year of free repairs | |
 | v0.012 | Broker alerts, « borrow and buy », resale value on every price | |
-| v0.012 | New ships look their year: pale bows, wing sails, hydrofoils | |
+| v0.012 | New ships look their year: pale bows, wing sails, hydrofoils | They keep their model's own hull colour since v0.104 |
 | v0.022 | The broker shows what you can afford first | |
 | v0.026 | Green cities get electric ships two years early | |
 | v0.037 | Shipyard showrooms, one per yard; watch your ship being built | |
@@ -487,10 +496,14 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.048 | Augustin warns about the single-hull tanker | |
 | v0.050 | Click a ship type to see what it can carry | |
 | v0.060 | The broker alert becomes a real menu, by category | |
-| v0.100 | Augustin redrawn, and he speaks his line aloud | |
+| v0.100 | Augustin redrawn, and he speaks his line aloud | A new face since v0.104 |
 | v0.100 | *Fix:* a ship on a dark job could be sold or laid up | |
 | v0.100 | *Fix:* the shallow-draught option did not count for canals | |
 | v0.103 | The build options of a new ship are cards with a moving picture | |
+| v0.104 | Yard colours: a new ship can wear one of its yard's three sets, free, looks only | |
+| v0.104 | Every model has several looks: older until 2013, newer from 2019; four for the coaster, the multi-purpose ship and the old cargo ship | |
+| v0.104 | The refrigerated ship's cranes work | |
+| v0.104 | *Fix:* the ship the board is selling could take a black job | |
 
 ## 12. Condition, repairs, equipment
 
@@ -594,6 +607,8 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.101 | A port left without aid draws pirates within 100 nm for up to a year, then in its whole region | |
 | v0.103 | Ships deeper than 12 m go around the coral reefs by themselves, except in the Red Sea. The departure box says the extra miles | |
 | v0.103 | An oil spill on a reef: clean-up × 3, 30 virtue, and a grey reef for two years. Said before you sign and before you leave | |
+| v0.104 | A sail unfurls when Set sail opens on a city chosen elsewhere | |
+| v0.104 | *Fix:* with the cash below zero, a ship that already had its fuel could not leave | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -626,7 +641,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.036 | The VIP passenger, and the vendetta if customs find him | |
 | v0.037 | The vendetta shows on the map as a lit stick of dynamite | |
 | v0.036 | *Fix:* « next dark job » dated year −112053, and a sanctioned cargo priced for the wrong ship | |
-| v0.037 | The Mafia's stars, ✮1 to ✮4 per city, with favours, contacts and perks | |
+| v0.037 | The Mafia's stars, ✮1 to ✮4 per city, with favours, contacts and perks | A catch at ✮3 costs the missions, not the star, since v0.104 |
 | v0.037 | Three new jobs: counterfeits, cigarettes, toxic waste. Customs odds differ per kind | |
 | v0.037 | Blacklisted companies can drop drugs at sea and use back-door ports | |
 | v0.037 | *Fix:* most of the board was out of reach once blacklisted | |
@@ -637,6 +652,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.100 | *Fix:* a customs window left unanswered held the ship 60 days | |
 | v0.101 | The customs bribe: three envelopes (20, 35 or 65 % of the fine), a chance between 5 and 90 % with its reasons. Accepted, that port searches you half as often for a year and the next price rises by 25 %; refused, nobody there takes your money for a year | |
 | v0.103 | The gang of Puerto La Cruz is « la Cofradía del Jaguar » (it was « del Faro Rojo ») | |
+| v0.104 | A catch by customs at ✮3 clears the missions toward ✮4 but leaves the star | |
 
 ## 16. Ports, home ports, goods, world events
 
@@ -732,12 +748,15 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.060 | Max and Petruța swap roles: Max guides the buyouts, Petruța guides « Le plus riche » and the tour | |
 | v0.060 | *Fix:* Petruța's button called her « conseiller » | |
 | v0.100 | Guided first game: the screen opens step by step, one card from Petruța at a time | An easier first hour since v0.101 |
-| v0.100 | 49 short steps in the order that pays, with a « Show me » button and fewer messages | |
+| v0.100 | 49 short steps in the order that pays, with a « Show me » button and fewer messages | New order and shorter lines in v0.104 |
 | v0.100 | Letters every month, quarter and year, and « Là où vous en étiez » when you load a game | |
 | v0.100 | *Fix:* a tip blamed late rivals when a bonus simply wore off | |
 | v0.100 | *Fix:* the Crew tab was hidden in a guided game when the first ship had a skill to choose | |
 | v0.101 | An easier first hour: you pick your goal after the first month, the first contracts are paid without trouble, the guide never points at a losing contract, the second ship opens one thing at a time | |
 | v0.101 | Your advisor says when a rival is worth stopping, when it is too early, and what you can pay with | |
+| v0.104 | Advisors say the next right move first, in about 15 words; new roads for Max, Leo and Grace; « pay cash » while freight falls, « buy nothing » below zero | |
+| v0.104 | Petruța talks on her first-game cards, the monthly letter too | |
+| v0.104 | Your advisor speaks the day the cash goes below zero, and the day you leave their road | |
 
 ## 19. Screens, menus, time
 
@@ -800,12 +819,15 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.100 | Dark mode | |
 | v0.100 | Games last ten years by default | |
 | v0.100 | *Fix:* closing and reopening a panel quickly could leave the game page | |
-| v0.101 | You are the old captain: eight moods to pick for a new game, seen in the ranking and the War room | |
+| v0.101 | You are the old captain: eight moods to pick for a new game, seen in the ranking and the War room | Four moods and a new face since v0.104 |
 | v0.101 | *Fix:* side panels lost their width in dark mode, and black outlines of icons turned pale | |
 | v0.101 | *Fix:* small texts: worn engines named in the alerts, trust points a late contract costs, the Panama drought | |
 | v0.103 | The side bar is a steel control panel: seven lit push buttons, the music switch, the four medals. The newspaper opens from the top bar only | |
 | v0.103 | « Le Perroquet bourré » becomes a classical daily, in colour: one headline, three columns of short lines | |
 | v0.103 | *Fix:* the newspaper led with events that were over | |
+| v0.104 | The top bar is a white ribbon about time: black flip tiles, and a pen that draws the cash while what is coming rides toward it | |
+| v0.104 | One look for all screens: the sunset behind the menus, raised buttons, one kind of section title, a full-width ship picture, a dark side panel in dark mode | |
+| v0.104 | Portraits in fine or chunky pixels, a choice of the menu | |
 
 ## 20. Map
 
@@ -851,11 +873,13 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.101 | Santa's sled over the night side, from 23 to 25 December | |
 | v0.101 | *Fix:* the map stopped for a moment when many ships were first drawn | |
 | v0.102 | Santa answers a click, on him or his reindeer, and comes back into view sooner on most zoomed maps | |
-| v0.103 | Six coral reefs with atolls and a reserve flag, grey when they are hurt | |
-| v0.103 | Storms seen from space, that gather, turn slowly and tear apart | |
+| v0.103 | Six coral reefs with atolls and a reserve flag, grey when they are hurt | Calm patches under the water since v0.104 |
+| v0.103 | Storms seen from space, that gather, turn slowly and tear apart | They glide, and turn about three times faster, since v0.104 |
 | v0.103 | A seventh style, Pixel HD | |
 | v0.103 | Fragile-coast ports share the green and the coral of the reefs | |
 | v0.103 | *Fix:* a storm was drawn narrower than its wind far from the equator; the pirates' water read as a mesh on the pixel maps; port tags were hard to read in dark mode | |
+| v0.104 | The map turns half as white while a waiting ship's contracts show | |
+| v0.104 | *Fix:* a storm's forecast path drew a line across the whole map; zooming out froze the map for half a second; storms and ships stepped back on pause | |
 
 ## 21. Films, pictures, icons
 
@@ -867,14 +891,14 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | Start | Company emblems | Redrawn in v0.005 |
 | v0.004 | Ships in pixel art, on the map and in the panels | |
 | v0.005 | 25 emblems like house flags; a colour icon font of 99 pictures | |
-| v0.007 | Six pixel office rooms, one view per level, behind every tab | |
+| v0.007 | Six pixel office rooms, one view per level, behind every tab | Ten rooms repainted in depth since v0.104 |
 | v0.007 | Goods icons readable at small size | |
 | v0.009 | Scenes show your real ship, to scale, and your real office | |
 | v0.015 | The film of a rival buying a ship can become a line of news | |
-| v0.016 | A wider office with one more piece at each level | |
+| v0.016 | A wider office with one more piece at each level | Repainted in v0.104 |
 | v0.017 | Broker alert scene on the quay | |
 | v0.017 | A new suit for the broker in the purchase scene | |
-| v0.018 | Lift ride for a new office level; departure board for the blacklist | |
+| v0.018 | Lift ride for a new office level; departure board for the blacklist | The lift ride is redone in v0.104 |
 | v0.019 | An oiled seagull for the spill ban | |
 | v0.021 | A dock rat for the informant | |
 | v0.022 | World events can be a line of news instead of a scene | |
@@ -895,16 +919,20 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.060 | A rival's ship purchase shows its leader; a mist between the side view and the bow view | |
 | v0.100 | The six endings, the storm, the sinking, the fire and three news films in big fine pictures; nine new films for rates | |
 | v0.100 | Living pictures: the opening, your ship at sea with the real coast around it, 66 harbours | |
-| v0.100 | Leaders and advisors redrawn, and they talk; a picture for every company | |
+| v0.100 | Leaders and advisors redrawn, and they talk; a picture for every company | New faces since v0.104 |
 | v0.100 | Trust is a handshake; buyout alerts show the domination medal | |
 | v0.100 | *Fix:* the sky was missing in two news films | |
 | v0.101 | About 45 more events redrawn as big pictures: five ways to be offered a parcel and five handovers, one boss and one emblem per gang, a fourth-star rite per country, three council films | |
 | v0.101 | A ship keeps its size and its picture in port, at the quay of the port it is in. The cranes work only while it loads or unloads | |
-| v0.101 | Petruța's portrait redrawn | |
+| v0.101 | Petruța's portrait redrawn | A new face since v0.104 |
 | v0.101 | *Fix:* a film could freeze on its first picture; the first misdeed landed in mid-air; the heavy-lift ship's cranes were cut off | |
 | v0.103 | The ship goes into the dry dock on the Shipyard tab | |
 | v0.103 | Three endings follow their song (legend, shadow, the richest), four new pirates, maps and portraits at the council | |
 | v0.103 | *Fix:* the ship bent like rubber in the storm film; the council's delegates looked like they were standing | |
+| v0.104 | New faces, in the style of 1990s anime, for the leaders, the advisors, the broker and the captain | |
+| v0.104 | Ten office rooms repainted in depth, with a moving view; new rooms at levels 2 and 3 of the blacklist | |
+| v0.104 | The film of a new office level is set in your real office; Grace on the council's wall; a pirate flag with real folds; two endings closer to their song | |
+| v0.104 | *Fix:* the film of a sinking ship built from 2028 showed the old hull; its bow stayed grey in the yard hall | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -946,6 +974,9 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.102 | A sound for Santa | |
 | v0.103 | « The Solemn Vow » for the fourth star in North Korea | |
 | v0.103 | Three clicks for the control panel | |
+| v0.104 | « The Brother's Oath », « Ceremonial Resolve » and « Dawn Call » for the fourth star in Russia, Iran and Venezuela; « The Ring and the Star » for a dark job | |
+| v0.104 | A telegraph taps along when a character speaks, after two rising notes. *Fix:* sounds no longer cut into each other there | |
+| v0.104 | A sail, and the clicks of the flip tiles | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -977,6 +1008,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.100 | *Fix:* the English game froze for seconds on some news, and more French left on screens | |
 | v0.101 | This catalogue | |
 | v0.101 | *Fix:* three texts still in French, « machines » shown as "engine" in the English trading tab, and the letter Ł missing on hulls | |
+| v0.104 | A check that counts the words of every advisor line, in French and in English | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 11 since v0.060.
 
@@ -998,6 +1030,7 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.100 | The estimated time before a victory | One sentence on what is missing |
 | v0.100 | The victory guide in the game's help | The advisors' steps |
 | v0.100 | Country names on the map | An option since v0.101, off at the start |
+| v0.104 | Four of the captain's eight moods | The nearest of the four left: happy, angry, sleepy, scared |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1029,3 +1062,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | Special jobs, the gang partnership, the collections, crew experience in new ports, trust 50 at the start | v0.100 |
 | Consequences of opportunities, the customs bribe, the ship the board sells, the computer players' War room, the easier first hour | v0.101 |
 | Coral reefs: the detour, the price and virtue of replanting, how often one is hurt | v0.103 |
+| The legend's sixth record, denunciations that wear out, the star kept at ✮3, infamy up to 100, twice the size and attempts that stay; the refrigerated ship's cranes | v0.104 |

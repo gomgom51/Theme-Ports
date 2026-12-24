@@ -72,7 +72,7 @@ function paintContext(app, fresh) {
     h('span', [sea ? '→ ' : '⚓ ', port, ' ', flag(), line ? ` · ${line}` : null]),
   ])];
   if (!el.firstChild) el.append(h('span.flap'));
-  el.title = sea ? 'Carburant à bord / nécessaire pour finir le voyage' : '';
+  el.title = sea ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''; // la plaque est data-no-tr : l'infobulle se traduit ici
   el.style.width = `${widthOf('hud-context', key, build)}px`;
   flap(el.firstChild, key, { build, quiet: was === trip || !el.dataset.open });
   unroll(el, true, fresh);
