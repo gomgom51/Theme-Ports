@@ -718,6 +718,7 @@ export default {
   "Des intermédiaires y proposent des colis discrets.": "Middlemen offer discreet parcels here.",
   "Douane {0}{1}.{2}": "Customs: {0}{1}.{2}",
   "La douane a trouvé le colis": "Customs found the parcel",
+  "L'affaire est étouffée": "It never happened",
   "À {0}, les douaniers ont découvert le colis caché à bord du {1}.": "In {0}, customs officers discovered the parcel hidden on board the {1}.",
   "Un douanier laisse entendre qu'un arrangement est possible. Combien glissez-vous dans l'enveloppe ?": "A customs officer hints that an arrangement is possible. How much do you slip into the envelope?",
   "Amende : {0}, {1} jours à quai, vertu −{2}.": "Fine: {0}, {1} days at the quay, virtue −{2}.",

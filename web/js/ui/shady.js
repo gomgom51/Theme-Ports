@@ -15,7 +15,7 @@ import { showScene, scenesOn, nextOffer } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
-import { parcelScene, parcelMini, STREETS } from './parcelart.js';
+import { parcelLook, parcelScene, parcelMini, STREETS } from './parcelart.js';
 import { animationsOn } from './motion.js';
 import { pro, but, reasonsEl, lockEl } from './tile.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
@@ -286,7 +286,7 @@ export async function maybeProposeParcel(app, ship, to) {
       { label: `Accepter · ${money(offer.pay)}`, value: 'oui', kind: 'primary' },
     ];
     // Avec les illustrations, un film annonce la proposition, jamais deux fois de suite le même (pas quand il insiste).
-    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), variant: nextOffer(), next: true });
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), variant: nextOffer(), parcel: parcelLook(offer), next: true });
     return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);

@@ -45,7 +45,7 @@ const KINDS = [
   { box: [[26, 19], [37, 27], [50, 35]], tones: ['#b98a55', '#4f8a86', '#a8553c'], draw(g, w, hh, c, s) {
     const [x, y, fw, fh] = block(g, w, hh, c), p = s ? 5 : 4;
     for (let j = y + p; j < y + fh - 1; j += p + 1) R(g, x, j, fw, 1, deep(c, 0.5));
-    for (let i = 0; i < 26 + s * 14; i++) R(g, x + (hash(i, 3) % fw), y + (hash(i, 9) % fh), 2, 1, i % 3 ? deep(c, 0.18) : lite(c, 0.2));
+    for (let i = 0; i < 26 + s * 14; i++) R(g, x + Math.min(hash(i, 3) % fw, fw - 2), y + (hash(i, 9) % fh), 2, 1, i % 3 ? deep(c, 0.18) : lite(c, 0.2));
     const b = 3 + s;
     for (const X of [x, x + fw - b]) { R(g, X, y - 1, b, fh + 1, lite(c, 0.18)); R(g, X + (X === x ? b - 1 : 0), y, 1, fh, deep(c, 0.55)); for (const Y of [y + 1, y + fh - 3]) R(g, X + 1, Y, 1, 1, '#f0e2c0'); }
     if (s) { const X = x + Math.round(fw / 2) - 3, Y = y + Math.round(fh / 2) - 5, k = deep(c, 0.75); R(g, X, Y, 7, 1, k); R(g, X, Y, 1, 4, k); R(g, X + 6, Y, 1, 4, k); R(g, X + 1, Y + 4, 5, 1, k); R(g, X + 3, Y + 5, 1, 3, k); R(g, X + 1, Y + 8, 5, 1, k); }
@@ -119,12 +119,13 @@ function blown(src, dots) {
   c.style.width = `${c.width / pixelRatio()}px`;
   return c;
 }
-const sprite = ({ kind, size, tone }) => kept(`p${kind}|${size}|${tone}`, () => { const K = KINDS[kind], [w, hh] = K.box[size]; return sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[tone], size)); });
+// Le colis seul, un pixel par pixel : aussi pour les films (ui/bigmob.js, `parcel`).
+export const parcelSprite = ({ kind, size, tone }) => kept(`p${kind}|${size}|${tone}`, () => { const K = KINDS[kind], [w, hh] = K.box[size]; return sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[tone], size)); });
 
 // Le même, à sa vraie taille à côté des autres : un cadeau n'est pas grand comme un tonneau, même bien payé.
 function onCard(look) {
   const K = KINDS[look.kind], [w, hh] = (K.card || K.box)[look.size];
-  if (!K.card) return sprite(look);
+  if (!K.card) return parcelSprite(look);
   const fine = K === GIFT ? look.size - 2 : Math.max(0, look.size - 1); // moins de détails : le nœud et les étiquettes suivent la taille
   return kept(`c${look.kind}|${look.size}|${look.tone}`, () => sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[look.tone], fine)));
 }
@@ -202,7 +203,7 @@ const PLACES = {
     if (x % 34 < 3) return '#5c4a50'; // les membrures
     return (y % 11 === 10) ? '#33353f' : hash(Math.floor(x / 3), Math.floor(y / 3)) % 17 === 0 ? '#7a4a3a' : '#565c6a';
   }, extra(g) {
-    for (const [X, Y, k, t, s] of [[14, 60, 1, 0, 2], [20, 28, 0, 1, 1], [150, 62, 1, 2, 2], [144, 27, 1, 0, 1], [114, 54, 0, 2, 0]]) { const p = sprite({ kind: k, tone: t, size: s }); g.drawImage(p, X, Y - p.height); } // la cargaison
+    for (const [X, Y, k, t, s] of [[14, 60, 1, 0, 2], [20, 28, 0, 1, 1], [150, 62, 1, 2, 2], [144, 27, 1, 0, 1], [114, 54, 0, 2, 0]]) { const p = parcelSprite({ kind: k, tone: t, size: s }); g.drawImage(p, X, Y - p.height); } // la cargaison
     R(g, 63, FLOOR + 6, 7, 2, INK); R(g, 62, 38, 9, 2, INK); R(g, 64, 36, 5, 2, INK); R(g, 63, 40, 7, 16, '#2a2a34'); R(g, 64, 41, 5, 14, '#ffe6a0'); R(g, 66, 45, 1, 7, '#fffbe6'); // la lampe d'équipage
   } },
 };
@@ -240,4 +241,4 @@ export function parcelScene(o, { street = STREETS[0], aboard = false } = {}) {
   return h('div.parcel-pic', { 'aria-hidden': 'true', class: aboard ? 'aboard' : null, style: { '--foot': `${(H - (up ? TOP : STAND)) * px}px`, '--tall': `${H * px}px` } }, [back, front]);
 }
 // Le colis seul, en petit : sur le bouton « Cacher à bord ».
-export const parcelMini = (o) => { const c = blown(sprite({ ...parcelLook(o), size: 0 }), Math.max(1, Math.round(pixelRatio()))); c.className = 'parcel-mini'; return c; };
+export const parcelMini = (o) => { const c = blown(parcelSprite({ ...parcelLook(o), size: 0 }), Math.max(1, Math.round(pixelRatio()))); c.className = 'parcel-mini'; return c; };

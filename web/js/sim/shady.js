@@ -308,6 +308,8 @@ export function acceptProposal(state, shipId, offer) {
   return { ok: true };
 }
 
+// Ce qu'un message garde d'un colis qui n'est plus à bord : de quoi lui rendre son allure dans le film (ui/parcelart.js).
+export const parcelTrace = ({ to, deadline, pay }) => ({ to, deadline, pay });
 // À chaque escale avec un colis à bord : fouille possible, puis livraison à destination.
 // onNote(kind, text, extra) ; pour un joueur humain, une saisie dans un port corrompu ouvre un choix.
 export function contrabandOnArrival(state, rng, ship, port, onNote) {
@@ -334,10 +336,10 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
       ship.busyUntil = c.until;
-      onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id });
+      onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id, offer: parcelTrace(cb) });
       return { caught: true, pending: c };
     }
-    applySeizure(state, ship, company, port, fine, days, onNote);
+    applySeizure(state, ship, company, port, fine, days, (kind, text, extra) => onNote?.(kind, text, { ...extra, offer: parcelTrace(cb) }));
     return { caught: true };
   }
   if (port === cb.to) {
@@ -349,7 +351,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, offer: parcelTrace(cb) }); // port : le papier sans reçu (ui/parcelpay.js) ; offer : le colis du film
     return { delivered: true };
   }
   return null;

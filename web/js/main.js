@@ -63,6 +63,7 @@ import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
 import { favourDialog, partnerDialog } from './ui/mafia.js';
+import { parcelLook } from './ui/parcelart.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
@@ -802,7 +803,8 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), logo: app.state.companies[n.company ?? app.ui.activeCompany]?.logo, ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
+  const parcelOf = (n) => { const o = n.offer || n.report?.offer; return o && parcelLook(o); }; // le colis de l'offre, le même dans tous ses films
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), parcel: parcelOf(n), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
@@ -1092,7 +1094,7 @@ function handleNotes(notes) {
       const quip = out === 'searched' ? searchQuip(app.state, n.company) : null; // œuf de Pâques : « Rien à déclarer » (ui/eggs.js)
       toast(quip ? h('span', [h('span', n.text), ' ', h('span', quip)]) : n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
       // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
-      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { parcel: parcelOf(n), buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
       continue;
     }
     if (n.kind === 'pirates') {
@@ -1104,7 +1106,7 @@ function handleNotes(notes) {
     if (n.kind === 'customs') {
       app.speed = 0;
       toast(n.text, { kind: 'bad', timeout: 20000, action: 'Décider', onAction: () => openCase(app, n.caseId) });
-      if (scenes) playScene('customs', sceneOpts(n, { next: true }), async () => { await openCase(app, n.caseId); return true; });
+      if (scenes) playScene('customs', sceneOpts(n, { next: true, parcel: parcelOf(n) }), async () => { await openCase(app, n.caseId); return true; });
       else openCase(app, n.caseId);
       continue;
     }
@@ -1355,7 +1357,7 @@ function handleNotes(notes) {
     const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
-      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', n.sceneTitle ? { title: n.sceneTitle } : {}]
+      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', { parcel: parcelOf(n), ...(n.sceneTitle ? { title: n.sceneTitle } : {}) }]
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
