@@ -4,6 +4,18 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.106
+
+A small release for the curious: more hidden names. No rule, number or saved game changes. **Not seen in Firefox yet**, nor on a
+real graphics card.
+
+### Changes
+
+- **Hidden names:** ten more are recognised, and 31 more effects follow a ship on the map. Some ships now move in their own way;
+  only the picture does, the position and the speed stay the same.
+- **The people of the port have a word to say:** 33 lines in French and in English when you give one of these names to a ship or to
+  its captain, five of them for a ship and a captain who belong together.
+
 ## v0.105
 
 The whole game's look on one panel, a sea comic for the faces, trade on credit that obeys the shareholders, a Mafia that
