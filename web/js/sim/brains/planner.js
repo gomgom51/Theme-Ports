@@ -67,6 +67,7 @@ export const PLAN = {
   regain: 6,           // les mois qu'il faut pour regagner un point de vertu perdu, quand il coûte à chaque vente (saleCost)
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
   steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
+  opening: 1.4e6,      // le premier navire, travaux compris, au plus autant au-dessus de la caisse (192 débuts d'experts : 5 ruinés sur 19 au-delà de 1,5 M$, aucun des 173 autres)
   chest: 0.2,          // une enquête contre la légende : au plus cette part des actifs
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
@@ -622,10 +623,12 @@ export class Planner extends Expert {
     }
     this.swap(P, budget);
   }
-  // Plus un seul navire (le premier perdu en mer, par exemple) : toute la caisse va au prochain, sans coussin ni travaux comptés
-  // d'avance. Avant le 2026-12-25, une compagnie qui perdait son premier navire gardait 3 M$ et ne rachetait rien pendant quatre ans.
+  // Plus un seul navire (le début de la partie, ou le premier perdu en mer) : toute la caisse va au prochain, sans coussin.
+  // D'abord ceux dont les travaux de suite (upfront) ne la mettent pas à plus de PLAN.opening sous zéro ; sinon, tout ce qu'elle
+  // peut acheter (sans cela, une compagnie qui perdait son premier navire gardait 3 M$ et ne rachetait rien pendant quatre ans).
   startOver() {
-    const { st } = this, budget = this.c.cash - 150000, l = st.used.filter((u) => act.listingOpen(st, u, this.cid) && u.price <= budget && u.condition >= 35);
+    const { st } = this, budget = this.c.cash - 150000, open = st.used.filter((u) => act.listingOpen(st, u, this.cid) && u.price <= budget && u.condition >= 35);
+    const sound = open.filter((u) => u.price + this.upfront(u) <= this.c.cash + PLAN.opening), l = sound.length ? sound : open;
     const rows = l.map((u) => ({ l: u, price: u.price, gain: this.sight(this.asShip(u.type, u.age, Math.max(80, u.condition), u.gen || 0), 'bare').rate * 365 - Math.max(0, this.upfront(u)) * 0.5 })).sort((a, b) => b.gain - a.gain);
     if (rows[0]) this.buy(rows[0]);
   }
