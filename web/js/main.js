@@ -48,13 +48,14 @@ import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
 import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
-import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, nextPaid, shipKind } from './ui/scenes.js';
+import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, playsSmall, nextPaid, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/bigboard.js';
 import { hurricaneWindow } from './ui/hurricane.js';
 import { reefWindow, openReef } from './ui/reefs.js';
 import { pactMeeting, pactIntroText, pactFilm, verdictFilm, pickFilms, paintHudPact } from './ui/pact.js';
 import { sceneShipOf, sceneListing, LISTING_COLOR } from './ui/sceneship.js';
-import { EVENT_SCENES } from './ui/scenes-world.js';
+import { EVENT_SCENES, BIG_EVENTS } from './ui/scenes-world.js';
+import { smallFilm, filmTick, keepSpeed } from './ui/smallfilm.js';
 import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
@@ -511,8 +512,7 @@ function honourNote(n, scenes, prefix) {
   const co = app.state.companies[n.company];
   if (n.kind !== 'evil') app.audio.play('cash');
   else if (!scenes || !co) app.audio.play('bell'); // la scène du méfait s'ouvre sur le projecteur, sans cloche
-  toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open });
-  if (!scenes || n.kind === 'deed' || !co) return;
+  if (!scenes || n.kind === 'deed' || !co) { toast(prefix + n.text, { kind: n.kind === 'evil' ? 'warn' : 'money', timeout: 12000, action: label, onAction: open }); return; }
   const kind = n.kind === 'evil' ? 'evil' : 'record';
   const tier = shownTier(co, assetWorth(app.state, co.id));
   const held = { record: recordsHeld(app.state, co.id), evil: recordsHeld(app.state, co.id, 'evil') };
@@ -522,7 +522,7 @@ function honourNote(n, scenes, prefix) {
   const item = new Image(); item.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(honourSVG(kind, n.record, { size: 192 }));
   const logo = new Image(); logo.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoBadge(co.logo, co.color, 96).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   const name = (kind === 'evil' ? EVIL : RECORDS)[n.record]?.name || '';
-  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, !!co.blacklisted, kind, n.record, held[kind]), id: n.record } });
+  playScene(kind === 'evil' ? 'grim' : 'trophy', { title: kind === 'evil' ? `Méfait : « ${name} »` : `Record : « ${name} »`, text: prefix + n.text, color: co.color, variant: { office, item, logo, slot: honourSpot(tier, !!co.blacklisted, kind, n.record, held[kind]), id: n.record }, buttons: [{ label, value: 'see', kind: 'ghost' }] }, (v) => { if (v !== 'see') return false; open(); return true; });
 }
 // Le navire le plus cher d'une compagnie : la maquette du bureau, et celui qui la représente dans un film.
 const flagship = (co) => shipsOf(app.state, co.id).sort((a, b) => eco.shipValue(app.state, b) - eco.shipValue(app.state, a))[0];
@@ -646,9 +646,11 @@ app.setSpeed = (v) => {
   updateHud();
 };
 
+// Une vitesse choisie à la main l'emporte sur le ralenti d'un petit film (ui/smallfilm.js) ; la pause, non.
+const pickSpeed = (v) => { if (v) keepSpeed(); app.setSpeed(v); };
 $('#hud').addEventListener('click', (e) => {
   const b = e.target.closest('[data-speed]');
-  if (b) app.setSpeed(+b.dataset.speed);
+  if (b) pickSpeed(+b.dataset.speed);
 });
 // Double-clic sur ▶, ▶▶ ou ▶▶▶ : devient la vitesse par défaut (contour rouge sombre). La pause ne peut pas l'être.
 $('#hud').addEventListener('dblclick', (e) => {
@@ -716,8 +718,9 @@ function switchCompany(id, { banner = true } = {}) {
 
 // ---------- Notifications ----------
 // ---------- Scènes d'événements et fenêtres qui s'ouvrent seules ----------
-// Une petite animation (ou l'encaissement d'un contrat livré) arrête le temps ; les fenêtres
-// passent l'une après l'autre. Choix du propriétaire (2026-12-07) : une scène ne relance plus le temps d'elle-même,
+// Un petit film qui ne demande rien joue à gauche sans arrêter la partie (ui/smallfilm.js, choix du propriétaire, 2026-12-25).
+// Un grand moment, une décision (`big` ou `next`) ou l'encaissement d'un contrat livré arrêtent le temps ; les fenêtres
+// passent l'une après l'autre. Choix du propriétaire (2026-12-07) : une scène au milieu ne relance plus le temps d'elle-même,
 // le joueur choisit la vitesse sous la scène (ui/scenes.js, app.sceneSpeed), appliquée quand la dernière fenêtre se
 // ferme ; fermée sans choix, le jeu reste en pause. Sans scène dans la file (encaissement seul), le temps repart à la
 // vitesse par défaut, sauf si l'une des fenêtres demande de rester en pause (décision prise, navire qui attend ses ordres).
@@ -727,7 +730,13 @@ function popup(show, after = null) {
   app.speed = 0;
   if (app.sceneQueue.length === 1) nextScene();
 }
-const playScene = (kind, opts, after = null) => popup(() => showScene(app, kind, opts), after);
+app.bigFilm = (kind, opts, after = null) => popup(() => showScene(app, kind, opts), after);
+// Rend true si le film joue en petit : sa légende et son bouton remplacent alors le message.
+function playScene(kind, opts, after = null) {
+  const small = playsSmall(kind, opts);
+  if (small) smallFilm(app, kind, opts, after); else app.bigFilm(kind, opts, after);
+  return small;
+}
 async function nextScene() {
   const s = app.sceneQueue[0];
   if (!s) return;
@@ -1039,10 +1048,10 @@ function handleNotes(notes) {
       continue;
     }
     if (n.kind?.startsWith('entrepot-') || n.kind === 'depotBank') {
-      const cid = n.company;
-      toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); } });
+      const cid = n.company, see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('port', n.port); return true; };
       const film = !n.hurricane && depotFilm(n); // le petit film (ui/scenes.js, scène « warehouse ») ; la vente par la banque n'en a pas, l'ouragan a le sien
-      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid), logo: app.state.companies[cid]?.logo });
+      if (scenes && film && depotScenesOn()) playScene('warehouse', { variant: film[0], title: film[1], text: prefixOf(n) + n.text, color: companyColor(cid), logo: app.state.companies[cid]?.logo, buttons: [{ label: 'Entrepôt', value: 'see', kind: 'ghost' }] }, (v) => v === 'see' && see());
+      else toast(prefixOf(n) + n.text, { kind: n.kind === 'entrepot-construit' ? 'money' : n.kind === 'depotBank' ? 'bad' : 'warn', timeout: 12000, action: 'Entrepôt', onAction: see });
       continue;
     }
     if (n.kind === 'aftermath') {
@@ -1081,7 +1090,7 @@ function handleNotes(notes) {
       // Sous l'image : l'événement, puis ce qu'il change pour vous (« Pour vous : … »).
       if (!worldScenesOn()) continue; // « nouvelle » (menu ☰ → Scènes) : la plaque et le journal suffisent, pas de pause
       const film = EVENT_SCENES[n.reef ? `${n.id}_${n.variant}` : n.id];
-      if (scenes && film) playScene(film, { title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
+      if (scenes && film) playScene(film, { big: BIG_EVENTS.has(n.id), title: n.title, text: n.body, content: n.you ? [h('p', n.body), h('p.scene-you', `Pour vous : ${n.you}`)] : null, variant: n.variant, color: companyColor() });
       else {
         if (n.reef) toast(`${n.title}. ${n.body}`, { timeout: 12000, action: 'Voir', onAction: () => openReef(app, n.reef) });
         if (app.state.settings.autoPause) paused = true;
@@ -1101,14 +1110,14 @@ function handleNotes(notes) {
       const out = n.report?.outcome;
       if (out === 'seized') { app.speed = 0; app.audio.play('sunk'); }
       const quip = out === 'searched' ? searchQuip(app.state, n.company) : null; // œuf de Pâques : « Rien à déclarer » (ui/eggs.js)
-      toast(quip ? h('span', [h('span', n.text), ' ', h('span', quip)]) : n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
       // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
-      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { parcel: parcelOf(n), buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      const small = scenes && (out === 'seized' || out === 'searched') && playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { parcel: parcelOf(n), buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      if (!small) toast(quip ? h('span', [h('span', n.text), ' ', h('span', quip)]) : n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
       continue;
     }
     if (n.kind === 'pirates') {
-      toast(n.text, { kind: n.report?.outcome === 'repelled' ? 'info' : 'warn', timeout: 12000, action: 'Le combat', onAction: () => showBattle(app, n) });
-      if (scenes && n.report) playScene(n.report.outcome === 'repelled' ? 'repelled' : 'looted', sceneOpts(n, { buttons: [{ label: 'Le combat', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showBattle(app, n); return false; });
+      const small = scenes && n.report && playScene(n.report.outcome === 'repelled' ? 'repelled' : 'looted', sceneOpts(n, { buttons: [{ label: 'Le combat', value: 'more', kind: 'ghost' }] }), async (v) => { if (v === 'more') await showBattle(app, n); return false; });
+      if (!small) toast(n.text, { kind: n.report?.outcome === 'repelled' ? 'info' : 'warn', timeout: 12000, action: 'Le combat', onAction: () => showBattle(app, n) });
       if (n.report) piratesAttacked(app, shipById(app.state, n.shipId), n.report.outcome === 'repelled'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
       continue;
     }
@@ -1317,17 +1326,18 @@ function handleNotes(notes) {
       // Colis caché ou cargaison noire livrés : la scène, puis le papier sans reçu ou l'enveloppe (ui/parcelpay.js),
       // dont le bouton joue la caisse ; ☰ → Scènes « Paie discrète : message » garde le message d'avant.
       if (n.parcel && parcelPayOn()) {
-        const cid = n.company;
+        const cid = n.company, film = scenes && !n.noFilm, small = film && !n.darkKind && playsSmall('paid');
         popup(async () => {
           if (cid !== app.ui.activeCompany) switchCompany(cid);
-          if (scenes && !n.noFilm) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit ; pas de film pour le brut volé ni la grève (sim/bigjob.js)
+          if (film && !small) await showScene(app, ...paidScene(n, { next: true })); // la scène se ferme seule, la paie suit ; pas de film pour le brut volé ni la grève (sim/bigjob.js)
           await parcelPay(app, n);
         });
+        if (small) playScene(...paidScene(n)); // un simple colis : la paie tout de suite, le petit film ensuite
         continue;
       }
       app.audio.play('cash');
-      toast(n.gang ? h('span', [h('span', n.text), ' ', h('span', n.gang)]) : n.text, { kind: 'money', timeout: n.gang ? 12000 : 7000 });
-      if (scenes && n.parcel && !n.noFilm) playScene(...paidScene(n));
+      const small = scenes && n.parcel && !n.noFilm && playScene(...paidScene(n, n.gang ? { content: [h('p', prefixOf(n) + n.text), h('p.scene-you', n.gang)] } : {}));
+      if (!small) toast(n.gang ? h('span', [h('span', n.text), ' ', h('span', n.gang)]) : n.text, { kind: 'money', timeout: n.gang ? 12000 : 7000 });
       continue;
     }
     if (n.kind === 'payment') {
@@ -1363,7 +1373,7 @@ function handleNotes(notes) {
     // des frigos ; la cargaison qui ripe ou des conteneurs perdus par gros temps : la tempête.
     const incShip = n.incident ? shipById(app.state, n.shipId) : null;
     const incScene = INCIDENT_SCENES[n.incident];
-    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
+    const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', { big: true, ...(n.spill ? { content: spillReport(n.spill) } : {}) }] // la vôtre
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
       : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', { parcel: parcelOf(n), ...(n.sceneTitle ? { title: n.sceneTitle } : {}) }]
@@ -1373,23 +1383,20 @@ function handleNotes(notes) {
       : n.kind === 'campaign' && n.hit && campaignScenesOn() ? ['campaign', campaignSceneOpts(n.hit, n.company)] // un coup de « Frapper ses affaires », sur son navire
       : n.kind === 'brawl' && SCENES.brawl && brawlScenesOn() ? ['brawl', brawlSceneOpts(n)] // bagarre sur les quais (sim/brawl.js) : gagnée ou perdue
       : n.newbuild && shipById(app.state, n.shipId) ? ['newbuild', { variant: shipKind(shipById(app.state, n.shipId).type) }] : [null];
-    if (scene) playScene(scene, sceneOpts(n, extra));
+    const go = () => {
+      if (n.company != null && n.company !== app.ui.activeCompany) switchCompany(n.company);
+      // Départ annulé faute d'argent pour le carburant : il part plus lentement, avec ce qu'il a (sim/game.js, note slow).
+      if (n.slow) app.act(() => act.depart(app.state, ctx, n.shipId, n.to, n.slow));
+      app.open('ship', n.shipId);
+      app.focusShip(n.shipId);
+    };
+    const action = !n.shipId || !shipById(app.state, n.shipId) ? null : n.slow ? `Ralentir à ${num1(n.slow)} nœuds` : 'Voir';
+    const small = scene && playScene(scene, sceneOpts(n, { ...extra, ...(action && playsSmall(scene, extra) ? { buttons: [{ label: action, value: 'see', kind: 'ghost' }] } : {}) }), (v) => { if (v !== 'see') return false; go(); return true; });
     if (n.kind === 'brawl') brawlVoices(app, shipById(app.state, n.shipId), shipById(app.state, n.rivalShipId), n.won, scene === 'brawl'); // œufs de Pâques : Goku, Vegeta, Ichigo (ui/eggs.js)
     const company = n.company != null ? app.state.companies[n.company] : null;
     const prefix = company && app.state.companies.filter((c) => c.human).length > 1 ? `${company.name} : ` : '';
     const kind = ['sunk', 'bankrupt', 'bank', 'banker', 'detention', 'pollution', 'sanction', 'scandal'].includes(n.kind) ? 'bad' : ['storm', 'breakdown', 'fuel', 'incident', 'threat', 'campaignHit'].includes(n.kind) || (n.kind === 'brawl' && !n.won) ? 'warn' : 'info';
-    toast(prefix + n.text, {
-      kind,
-      timeout: PAUSE_KINDS.has(n.kind) ? 12000 : 7000,
-      action: !n.shipId || !shipById(app.state, n.shipId) ? null : n.slow ? `Ralentir à ${num1(n.slow)} nœuds` : 'Voir',
-      onAction: () => {
-        if (n.company != null && n.company !== app.ui.activeCompany) switchCompany(n.company);
-        // Départ annulé faute d'argent pour le carburant : il part plus lentement, avec ce qu'il a (sim/game.js, note slow).
-        if (n.slow) app.act(() => act.depart(app.state, ctx, n.shipId, n.to, n.slow));
-        app.open('ship', n.shipId);
-        app.focusShip(n.shipId);
-      },
-    });
+    if (!small) toast(prefix + n.text, { kind, timeout: PAUSE_KINDS.has(n.kind) ? 12000 : 7000, action, onAction: go });
     if (PAUSE_KINDS.has(n.kind) && app.state.settings.autoPause) {
       paused = true;
       // Partie à plusieurs : c'est au tour de la compagnie dont le navire attend.
@@ -1523,6 +1530,7 @@ function loop(now) {
   stepWorldNow(app, now); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
   stepPen(app, now, app.speed > 0 ? acc : 0);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  filmTick(app, dt); // les petits films, et la vitesse du temps pendant qu'ils jouent
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guideTick(app);
@@ -1635,7 +1643,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea')) return;
   if (app.mode !== 'game') return;
   if (e.key === ' ') { e.preventDefault(); app.setSpeed(app.speed ? 0 : defaultSpeed()); }
-  else if (e.key >= '1' && e.key <= '3') app.setSpeed(+e.key);
+  else if (e.key >= '1' && e.key <= '3') pickSpeed(+e.key);
   else if (e.key === 'Escape') {
     // Échap : ferme le panneau ouvert ; rien d'ouvert, il ouvre le menu ☰, et le referme comme « Reprendre ».
     const menu = document.querySelector('.game-menu');

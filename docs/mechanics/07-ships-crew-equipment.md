@@ -820,6 +820,9 @@ tile, laying up and selling on Navire.
   (`layUpOrSell`: greyed with the reason at sea, laden or busy), the log folded. Laying up jumps to the Désarmé tab.
 - **Équipage**: the seven specialties show only when there is a point to place (`crew.pointsFree`); otherwise the ones the crew
   has, the next point's date, and the list folded.
+  A point to place shows on **every other tab** as a gold strip under the header, « N points d'équipage à attribuer · Choisir », that
+  opens this tab (`crewDue` in `ui/panel-ship.js`; owner's ask 2026-12-25: « we need a reminder on the boat screen, so players dont
+  forget to give them. (its only a dot now) »).
 - **Appareiller**: the list opens on the ports worth a look (`DEST_SHORT`: the chosen city, a prospecting lead, a dark delivery,
   the 8 nearest with a contract this ship can take, the 5 nearest that buy the cargo on board, the 5 nearest); « Tous les
   ports » and the search show the rest.

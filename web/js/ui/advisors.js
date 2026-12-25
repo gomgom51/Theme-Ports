@@ -26,6 +26,7 @@ import { SHADY_PORTS } from '../data/sanctions.js';
 import { PORTS } from '../data/ports.js';
 import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
+import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
 
@@ -383,7 +384,7 @@ export function advisorTick(app) {
   if (cur) {
     place(app);
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
-  } else if (queue.length && !app.audio.busy()) start(app, queue.shift()); // un son finit d'abord (ui/audio.js)
+  } else if (queue.length && !app.audio.busy() && !filmOn()) start(app, queue.shift()); // un son, un petit film finissent d'abord (ui/audio.js, ui/smallfilm.js)
   const A = c?.advisor;
   if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }

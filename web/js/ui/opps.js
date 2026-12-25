@@ -29,6 +29,7 @@ import { reasonsEl, lockEl, pro, but, risk } from './tile.js';
 import { buyingPower } from '../sim/actions.js';
 import { etaOf } from './panel-ship.js';
 import { localRect, viewport } from './scale.js';
+import { filmRoom } from './smallfilm.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { auctionDialog } from './auction.js';
 import { shipDwt } from '../sim/tech.js';
@@ -563,10 +564,11 @@ const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: d
 let lastKey = '';
 // « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
 // (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
-let aside = false;
-export function oppsTick(app) { if (aside !== backOpen()) renderOpps(app); }
+// Un petit film joue au-dessus du classement (ui/smallfilm.js) : la colonne s'arrête plus haut.
+let aside = false, room = 0;
+export function oppsTick(app) { if (aside !== backOpen() || room !== filmRoom()) renderOpps(app); }
 export function renderOpps(app) {
-  aside = backOpen();
+  aside = backOpen(); room = filmRoom();
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
@@ -582,7 +584,7 @@ export function renderOpps(app) {
   // Toute la hauteur entre la barre du haut (qui porte « En ce moment ») et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
-  root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;
+  root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8 + room) : 46 + room}px`;
   const hudEl = document.getElementById('hud');
   const hud = hudEl ? localRect(hudEl) : null;
   const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut

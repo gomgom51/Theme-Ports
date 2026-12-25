@@ -6,6 +6,7 @@ import { KEYS, readFlag, writeFlag } from './storage.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
 import { guideFace, cardSays } from './advisors.js';
 import { readyLooks } from './looks.js';
+import { filmOn } from './smallfilm.js';
 import { toast } from './dom.js';
 import { shipsOf } from '../sim/core.js';
 
@@ -21,7 +22,7 @@ export function lookTick(app) {
   const open = calmKey() === KEY, now = performance.now();
   if (app.mode !== 'game') { since = 0; if (open) hideCalm(KEY); return; }
   if (app.ui.panel?.type === 'looks') { looksTold(); return; }
-  const c = app.company(), free = c?.human && !app.state.over && !app.ui.panel && (open || (!calmKey() && app.speed > 0 && !app.audio.busy()))
+  const c = app.company(), free = c?.human && !app.state.over && !app.ui.panel && (open || (!calmKey() && app.speed > 0 && !app.audio.busy() && !filmOn()))
     && !app.sceneQueue?.length && !document.querySelector('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') && shipsOf(app.state, c.id).some((s) => s.status === 'sea');
   if (!free) { since = 0; if (open) hideCalm(KEY); return; }
   since ||= now;

@@ -20,9 +20,9 @@ export const WORLD_SCENES = {
   // Plan de relance : l'aciérie tourne à plein, le minerai arrive par vraquier.
   steelBoom: { title: 'Plan de relance en Asie', mood: 'good', still: 9.5, draw: paintBigSteel },
   // Ralentissement industriel : un chien dort ; on recule : le parking est vide, toutes les usines aussi.
-  steelDown: { title: 'Ralentissement industriel', mood: 'bad', still: 12, draw: paintBigSlow },
+  steelDown: { title: 'Ralentissement industriel', mood: 'bad', wait: 13, still: 12, draw: paintBigSlow },
   // Flambée de l'acier : la plaque remonte à chaque hausse ; il reste la poêle du cuisinier.
-  steelPrice: { title: 'Flambée de l\'acier', mood: 'bad', still: 6.45, draw: paintBigPatch },
+  steelPrice: { title: 'Flambée de l\'acier', mood: 'bad', wait: 12, still: 6.45, draw: paintBigPatch },
   // Ruée sur les conteneurs : le portique décharge sans arrêt, les camions se relaient.
   containers: { title: 'Ruée sur les conteneurs', mood: 'good', still: 5, draw: paintBigBoxes },
   // Récession : pluie, grues relevées, navires désarmés au mouillage.
@@ -57,3 +57,7 @@ export const EVENT_SCENES = {
   brut_vole: 'oilDown', // grosse affaire de l'ombre (sim/bigjob.js) : le fret pétrolier tombe
   embargo_leve: 'embargoLift', embargo_retour: 'embargoBack', // l'ordre des mers lève ou rétablit les sanctions (sim/events.js)
 };
+// Les événements qui changent la partie de tout le monde (les taux de fret partout, une route fermée, un commerce interdit ou
+// rouvert, les pirates) : leur film s'ouvre au milieu et arrête le temps (choix du propriétaire, 2026-12-25 : « pirate wave… »).
+// Les autres (un prix qui bouge, un port en grève, une côte salie) passent dans le petit écran (ui/smallfilm.js).
+export const BIG_EVENTS = new Set(['pirates', 'recession', 'surcapacite', 'reprise', 'crise_raffinage', 'suez_ferme', 'panama_secheresse', 'embargo_leve', 'embargo_retour']);
