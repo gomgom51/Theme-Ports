@@ -26,6 +26,10 @@ cards and today's target with its parts.
   (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port
   inspections and the oil loss read it capped at 100), it only keeps virtue losses off the reputation while virtue stays
   above trust. An official « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits trust, so it still reaches the reputation.
+- **A doubt is answered by deliveries** (`sowDoubt`, `answerDoubt`, `doubtLeft` in `sim/core.js`; owner's pick 2026-12-25): the trust an
+  official doubt takes is owed back (`company.rumor` = `{ left, each }`), a tenth of it at each on-time contract (`TRUST.answer` 10), on
+  top of the ordinary step. A second doubt adds to what is left, and the whole comes back in ten deliveries again. Nothing is owed
+  past the trust cap. For every company, the player included.
 - `earnTrust` / `earnVirtue` gains shrink near the top: `× (1 − score/110)`.
 - On-time deliveries no longer add a fixed amount: they pull trust toward a target set against the rivals
   (see "Trust vs rivals" below).
@@ -64,7 +68,7 @@ AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |
 | Takeover | blend toward target (weighted by fleet value, 50 %) | takeover.executeTakeover |
 | Deed (first five) | +1 (both) | honours.checkDeeds |
-| « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100 | warroom.launchWar |
+| « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100; given back by the next ten on-time contracts (`TRUST.answer`, `'doute démenti'`) | warroom.launchWar |
 | Trust paid for a war room move (official) | −4 (`WAR.trust`, `'QG stratégique'`, not a slip) | warroom.launchWar |
 
 ## Trust vs rivals (owner's choice, 2026-11-28)
@@ -218,7 +222,7 @@ above say how the code does it). Keep them up to date with the code like the res
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
   lower it. Reputation = the lower of the two; it judges the reputation victory and, from 60, the trusted carrier pay (and shows as ★ next to the cash,
-  the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table.
+  the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table; the trust comes back in ten on-time deliveries.
   Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
   delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
   shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).

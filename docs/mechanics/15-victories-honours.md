@@ -425,7 +425,7 @@ balance-measured.
   open on a record it needs (« Contester un record », `legendFrozen`: fewer than five record places free of any inquiry left,
   `legendClear`) it waits (or does not start) until the proof is done (owner's picks 2026-12-20 and 2026-12-24: any record
   before, so a sixth and a seventh protected nothing). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
-  lost), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
+  lost; ten on-time contracts give the trust back, [13](13-reputation.md)), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
   (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
   and a note to every human when it starts (the others: take one of its records by doing more than it, a collection excepted, or contest one),
   told again on loss, a restart within `VICTORY.retell` (90) days not announced twice (`legendTold`); the important notifications

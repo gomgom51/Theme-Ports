@@ -26,7 +26,7 @@ rule: never slow a victory with waiting time).
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
 |---|---|---|---|
 | 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts |
-| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost |
+| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost. Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
 | 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
@@ -203,6 +203,10 @@ reduced motion.
   offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in all four countries and one
   has not been hit yet (`contactFlags`; from a single country until 2026-12-24). « Frapper
   ses affaires » always counts.
+- **The new experts** (Hard, Very hard; `planner.js warMove`, `warRecord`, `warCash`, 2026-12-25) add three habits: « Frapper ses affaires »
+  waits when a rival's victory is imminent and its own move could be played within the quarter; a contest names the record slowest to
+  prove again among those that really stop the countdown (`contestPick` in `brains/records.js`; the other brains take the first of
+  the list), and waits when none does; against a countdown the money may come from all their cash above the floor.
 - **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
   all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
@@ -572,3 +576,8 @@ above say how the code does it). Keep them up to date with the code like the res
   Shadow. What was said before he picked: a Shadow gets easier to buy, his own included (in 4 of its 11 wins a sole master
   had been twice its size for seven months or more), and size stays a wall of its own (about twice only in 2 of the 7 games). The
   Shadow's answer: « Semer le doute » on the buyer lowers the reputation that cancels its infamy. Not measured in games.
+- A doubt answered by deliveries (owner's pick 2026-12-25, « Go with A » on a card of three; the others: only a better Respect player, or
+  only this rule). In the 48 expert games of the same day sixteen Respect companies started their six months and three finished: the
+  first doubt fell within two weeks every time, and the trust took 4.4 months (middle) to climb back, a fortieth of the gap per
+  delivery, so the next doubt came first. Same idea as his rule of 2026-12-20 for the Legend: the countdown is « suspended until he
+  performs the required action ». The rivals' attack is unchanged; under the table, the virtue it takes comes back as before.
