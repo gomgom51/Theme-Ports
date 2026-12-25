@@ -48,6 +48,8 @@ branch, a bundle). The thread answers with the cost before anything starts. Exam
 Four bots in a player's seat, one per victory: they act only through the player's actions, read risks from the same
 functions the cards use, and get nothing the AI gets for free. They play like a Spike who knows every rule. Code
 `tools/experts/`, playbooks and results [../balance/experts.md](../balance/experts.md).
+Since 2026-12-24 `--new` seats the new experts (mechanics doc 16, « The new experts »), the rivals of Hard and Very hard;
+without it, the first ones, the rivals of Easy and Normal.
 
 | Profile | Who | Knows | Long-run aim | When it turns to its path | Plays as |
 | --- | --- | --- | --- | --- | --- |

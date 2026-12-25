@@ -79,6 +79,7 @@ export const DIFFICULTIES = {
   facile: { label: 'Facile', cash: 12e6, aiSkill: 0.7, text: '12 M$ au départ, concurrents prudents' },
   normal: { label: 'Normal', cash: 8e6, aiSkill: 1, text: '8 M$ au départ' },
   difficile: { label: 'Difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents redoutables' },
+  tresdifficile: { label: 'Très difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents qui ne se trompent jamais' }, // les mêmes experts, sans raté (data/aistyles.js)
 };
 // Durée d'une partie, proposée d'abord : 10 ans (choix du propriétaire, 2026-12-22 ; 5 avant : la première victoire tombe vers
 // l'an 9 ou 10, docs/balance/history.md).

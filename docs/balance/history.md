@@ -311,3 +311,39 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   company. Covered from the first star: 1 game under 10 M$ after one year against 4, worth after two years × 1.6 (0.9 to 2.8: not a
   proof). The job owed was done in 17 games of 19. The rule in the game also covers patrols at sea and bills the virtue, which the copy did not:
   not balance-tested as written.
+- **New expert rivals, Hard and Very hard** (2026-12-24, on the trade brakes and the low-reputation cut above; computer rivals only, no
+  human). $5M start, same two worlds, no miss on either side, 8 companies: worth after two years, middle of the eight, 14 M$ with the first
+  experts, 22 with the new ones (average 16 and 26). Eight full games of seven to nine years, four at each level, played **before** the last
+  correction (cargo money in steps) and the Mafia's cover: first win on Hard at 5.0 and 7.8 years (both shadow), nobody in nine years in the third, nobody after seven in
+  the fourth (stopped there); on Very hard at 4.8, 6.5, 7.8 (legend) and 6.9 years (shadow). Four rivals bought out in the eight games, never all three of one game;
+  respect stuck at 50 to 60 %. No win and no buyout in the first two years. Very hard is worth 1.3 to 2 times Hard from year
+  three on. Before the brakes the new experts were worth 93 M$ after 18 months ($8M start), the first ones 19: the brakes took most of that
+  gap. Not balance-tested: no population, strategies or victories run.
+- **New experts against the first ones, at the same table** (2026-12-24, owner's ask « Make games against their old counterparts »;
+  `node tools/experts/play.mjs --versus A,B --seed N [--swap] --difficulty tresdifficile --years 10`; the code of PR #408, trade
+  brakes and Mafia's cover included). 12 games, the six pairs of victories (domination,reputation 1; legend,shadow 2;
+  domination,legend 3; reputation,shadow 4; domination,shadow 5; reputation,legend 6), each played twice with old and new swapping
+  seats; one old and one new expert per victory, $5M start, no miss on either side, stopped at the first win.
+  - First wins: new 10, old 0, nobody in ten years twice. Shadow 5 (4.7 to 7.5 years), legend 4 (5.7 to 8.4), sole master 1 (5.1), respect 0.
+  - Worth, middle company, new against old: 11 and 7 M$ after one year, 30 and 12 after two, 63 and 18 after three, 207 and 35 after five
+    (companies still there). Same victory, same game: the new one is ahead 17 times of 24 after one year, 20 of 21 after five.
+  - Where it comes from, first three years, average per company: goods trade earns 64 M$ net against 5, freight 105 against 76; 8.5 ships against 5.
+    The new ones promise something at 77 of 96 yearly meetings, the old at 51 of 95.
+  - Buyouts: 6, five by the new sole master (one of them the new respect expert), one by the old. The earliest at 2.6 years, for 5 M$. No bankruptcy.
+  - The old shadow expert was close: 95, 95 and 99 % when its counterpart won three of the games.
+  - **Weak spot: respect.** The new expert is far richer but not nearer its victory: at the end of the four games where both were
+    still there, 44, 50, 57 and 54 % against 72, 74, 68 and 43 % for the old one. It ends at level 3 to 5 (level 3 is enough) with
+    trust 80 to 90 and virtue 66 to 90; the old one has both close to 100 in three of the four but stays at level 1 to 3. Neither won any
+    of its six games.
+  - **Shadow against respect** (owner's remark on these games, 2026-12-25: « there's probably an imbalance between the 2 »; the records above and
+    four of the same games replayed with a count of who moves the order of the seas).
+    - Reports wear out for good: `denouncedLately` counts every report of the last 365 days, also those worth nothing, so a company that
+      keeps reporting never gets its first one back. 343 reports in the two games with both paths moved the order by 8.6 points in all,
+      7.9 of them in the first year. On v0.103 each was worth a whole point (about 14 a year), and 2 of virtue.
+    - In its strongest year, one shadow expert pulls the order down by 15 to 40 points (eight seats, middle 26); the old respect expert pushes it up by 8 to 10 a year,
+      the new one by 3, the drift by 12. One shadow player is enough: in the six earlier games that started with one shadow and one respect
+      leader (`--path leaders`, new experts), the order was at 10 or less by year five in five.
+    - But respect did not win the four games without a shadow player either. The new expert loses 45 to 135 points of virtue a game to
+      oil cargoes and fines, and has one or two deeds of five after five years. The old one had five deeds and 100 at 5.4 years in one game,
+      too poor for level 3 (the shadow won at 6.5); in the other its countdown began at 7.1 and the shadow won at 7.2.
+    - Not measured: the race with a respect expert that plays its path well.

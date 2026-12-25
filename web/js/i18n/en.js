@@ -981,6 +981,8 @@ export default {
   "8 M$ au départ": "$8M to start",
   "Difficile": "Hard",
   "5 M$ au départ, concurrents redoutables": "$5M to start, formidable competitors",
+  "Très difficile": "Very hard",
+  "5 M$ au départ, concurrents qui ne se trompent jamais": "$5M to start, competitors who never make a mistake",
   "2 ans": "2 years",
   "5 ans": "5 years",
   "10 ans": "10 years",

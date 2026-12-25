@@ -10,6 +10,8 @@
 // est dans la course ; s'il n'y en a pas et qu'il suit un plan B, il revient à son plan A (ce qu'il sait le mieux faire).
 // Au plus une fois tous les deux ans. Une nouvelle le dit, sans nommer le plan (les médailles et les alertes à 75 et 90 % montrent déjà où
 // va un concurrent, règle n° 1). Les ratés de l'IA (difficulté) restent : sim/brains/base.js.
+// Aux niveaux Difficile et Très difficile (data/aistyles.js AI_EXPERTS), les mêmes personnages et les mêmes plans, joués par
+// les nouveaux experts (sim/brains/planner.js et ses routes ; choix du propriétaire 2026-12-24).
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { LEADER_ROSTER, LEADER_IDS, planA } from '../data/leaders.js';
 import { HOURS_PER_DAY, dateOf } from './util.js';
@@ -23,9 +25,14 @@ import { domination } from './brains/domination.js';
 import { reputation } from './brains/reputation.js';
 import { legend } from './brains/legend.js';
 import { shadow } from './brains/shadow.js';
+import { Planner } from './brains/planner.js';
+import { ROADS } from './brains/roads/index.js';
+import { AI_EXPERTS } from '../data/aistyles.js';
 
 const MONTH = (365 / 12) * HOURS_PER_DAY;
 const BRAINS = { domination, reputation, legend, shadow };
+const expert = (state) => AI_EXPERTS.includes(state.settings?.difficulty);
+const brainOf = (state, plan) => (expert(state) ? ROADS : BRAINS)[plan];
 // Le tempérament de l'IA qui va avec chaque plan (sim/ai.js AI_LEANINGS).
 export const PLAN_LEANING = { domination: 'conquerant', reputation: 'vertueux', legend: 'batisseur', shadow: 'ombre' };
 
@@ -69,8 +76,8 @@ function engine(state, ctx, c) {
   let m = engines.get(state);
   if (!m) engines.set(state, (m = new Map()));
   let x = m.get(c.id);
-  if (!x || x.brain !== BRAINS[L.plan] || x.mind !== L.mind || x.ctx !== ctx) {
-    x = new Expert(state, ctx, c.id, BRAINS[L.plan], { mind: L.mind, leader: true, risk: LEADER_ROSTER[L.id]?.risk });
+  if (!x || x.road !== brainOf(state, L.plan) || x.mind !== L.mind || x.ctx !== ctx) {
+    x = new (expert(state) ? Planner : Expert)(state, ctx, c.id, brainOf(state, L.plan), { mind: L.mind, leader: true, risk: LEADER_ROSTER[L.id]?.risk });
     m.set(c.id, x);
   }
   return x;
@@ -88,7 +95,7 @@ export function leaderShipIdle(state, ctx, rng, ship) {
 // cerveau n'a pas encore pris son premier jour.
 export function leaderDenounces(state, c, incident) {
   const x = engines.get(state)?.get(c.id);
-  if (!x || x.brain !== BRAINS[c.ai.leader.plan]) return null;
+  if (!x || x.road !== brainOf(state, c.ai.leader.plan)) return null;
   return !!(x.brain.denounce?.(x, incident) || counterDenounce(x));
 }
 // Chaque jour (à la place de sim/ai.js aiDaily, aiPlots et aiTakeover) : le cap le 1er des jours de relevé, puis le
@@ -127,6 +134,6 @@ function steer(state, c) {
   L.far = 0;
   L.switched = state.t;
   c.ai.leaning = PLAN_LEANING[to];
-  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM, showY: L.mind.showY, base: L.mind.base }; // un nouveau cerveau : ses projets repartent de zéro (la bourse, les inscrits du salon et les bénéfices des douze derniers mois restent à la compagnie)
+  L.mind = { wait: L.mind.wait, idle: L.mind.idle, from: L.mind.from, purse: L.mind.purse, purseM: L.mind.purseM, showY: L.mind.showY, base: L.mind.base, k: L.mind.k, sure: L.mind.sure }; // un nouveau cerveau : ses projets repartent de zéro (la bourse, les inscrits du salon et les bénéfices des douze derniers mois restent à la compagnie)
   news(state, `${R.name} (${c.name}) change de cap.`, { company: c.id });
 }

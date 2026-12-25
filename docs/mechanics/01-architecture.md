@@ -42,7 +42,7 @@ The other repository (`Rocket-to-planet`, "Fusée Planètes") is a separate kids
 ## Simulation entry points (`web/js/sim/game.js`)
 
 - `newGame(opts, ctx)` → state. Seeds `Rng`, `initMarket`, creates companies (cash from
-  `DIFFICULTIES`: facile 12 M$, normal 8 M$, difficile 5 M$; AI skill 0.7 / 1 / 1.3), assigns AI
+  `DIFFICULTIES`: facile 12 M$, normal 8 M$, difficile and tresdifficile 5 M$; AI skill 0.7 / 1 / 1.3 / 1.3; the last two seat the new experts, [16](16-ai.md)), assigns AI
   leanings (shuffled, then swapped so a shadow home port gets `ombre` and a hub gets `conquerant`),
   starting trust = virtue = `rating × 0.5 + 25`, 3 market days, contracts, 3 starter contracts per
   home port (2 `caboteur` + 1 `polyvalent`, `minRep 0`), starter used ships at each (start) home port.
