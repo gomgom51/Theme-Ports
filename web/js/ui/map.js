@@ -23,7 +23,7 @@ import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapa
 import { drawSea } from './mapsea.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
-import { eggFx, eggAlpha, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
+import { eggFx, eggAlpha, eggPose, smokeless, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { followStorms, drawStorms } from './mapstorm.js';
 import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './mapstyle.js';
@@ -880,7 +880,7 @@ export class MapView {
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
           // Le navire choisi repasse au-dessus des noms des ports, son nom sur un fanion de toile pointé sur lui.
-          const hf = fx?.skin === 'ghost' ? first : drawn(true); // un vaisseau fantôme redessiné ne serait plus transparent
+          const hf = eggAlpha(fx, t, (ship.id * 0.618) % 1 * 6.28) < 1 ? first : drawn(true); // un vaisseau fantôme redessiné ne serait plus transparent
           this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
@@ -1000,7 +1000,7 @@ export class MapView {
     const view = mapShipView();
     const opts = { moving: speed > 0, speed, pace: paceOf(ship.type, speed), soot: this.state ? sootOf(this.state, ship) : 0, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28, smoke: this.view.scale >= 10, zoom: this.shipZ };
     const fx = eggFx(this.state, ship);
-    const half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare, alpha: eggAlpha(fx, opts.t, opts.seed), smokeless: !!fx?.has('rings') }); // des ronds à la place de la fumée
+    const half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare, alpha: eggAlpha(fx, opts.t, opts.seed), pose: eggPose(fx, opts.t, opts.seed), smokeless: smokeless(fx) });
     half.dir = headingDir(heading, view);
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     return half;

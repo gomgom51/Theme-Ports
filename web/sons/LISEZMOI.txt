@@ -140,6 +140,24 @@ oeufs/octobre-rouge-sonar.mp3  Octobre Rouge au départ, au lieu de la corne : f
             (3 s, choix de l'auteur), fondu sur la fin, -21 LUFS
 oeufs/hyperion-*.mp3, oeufs/raynor-nom-*.mp3, oeufs/raynor-*.mp3, oeufs/raynor-hyperion-*.mp3  l'Hypérion au baptême,
             Raynor au baptême et au départ, Raynor sur l'Hypérion (voix « Michel Nice » / « Boone »)
+Légendes, dessins animés et équipages de pirates (2026-12-25) : au baptême, les gens du port parlent du navire ou du
+            capitaine, qui ne parle jamais lui-même (nos répliques, acceptées par l'auteur ; celle de Flam est la sienne),
+            faites avec ElevenLabs comme ci-dessus (une prise par personnage et par langue, découpée aux silences,
+            fr / en), -21 LUFS :
+oeufs/moby-dick-*.mp3, oeufs/oro-jackson-*.mp3, oeufs/sinbad-*.mp3, oeufs/roger-*.mp3,
+oeufs/roger-oro-jackson-*.mp3  en français un capitaine à la retraite (voix « François Louis - Deep, Warm and Poised »), en
+            anglais un vieux docker (« Jack Smith - Pirate Storyteller »)
+oeufs/usopp-*.mp3, oeufs/brook-*.mp3, oeufs/jinbe-*.mp3, oeufs/barbe-blanche-*.mp3, oeufs/barbe-blanche-moby-dick-*.mp3
+            en français la patronne du café (voix « Ingrid - Warm, Calm and Authentic »), en anglais le même vieux docker
+oeufs/polar-tang-*.mp3, oeufs/barbe-noire-*.mp3, oeufs/neptune-*.mp3, oeufs/cobra-*.mp3, oeufs/nami-*.mp3,
+oeufs/franky-*.mp3, oeufs/baggy-*.mp3, oeufs/achab-moby-dick-*.mp3  l'habitué du bar (voix « Gaspard - Theatrical and
+            Wry » / « Northern Terry »)
+oeufs/goldorak-*.mp3, oeufs/robinson-*.mp3, oeufs/pere-noel-*.mp3, oeufs/actarus-*.mp3, oeufs/zoro-*.mp3,
+oeufs/chopper-*.mp3, oeufs/law-*.mp3, oeufs/law-polar-tang-*.mp3  l'employée de la capitainerie (voix « Sarah - Expressive
+            and Modulated » / « Caty - Droll, Wry and Dry »)
+oeufs/mary-celeste-*.mp3, oeufs/sanji-*.mp3, oeufs/nico-robin-*.mp3, oeufs/shanks-*.mp3, oeufs/ace-*.mp3,
+oeufs/actarus-goldorak-*.mp3  le jeune matelot (voix « Antoine » / « Matthias »)
+oeufs/flam-*.mp3  un narrateur de dessin animé (voix « Troy - Cartoon Hero » / « Alaric - Intense and Theatrical »)
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
