@@ -132,7 +132,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
 | Replanting a grey reef, first company only (owner's idea 2026-12-23) | +8 by paying (`REEF.payVirtue`); by sea, the +6 of an aid delivered on time | reefs.payReef, dark.charityDelivered ([09](09-sea-risks.md)) |
 | Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
-| Denouncing a dishonest shipper | +2, × 0.5 per earlier report within a year (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
+| Denouncing a dishonest shipper | +2, × 0.5 per earlier report since 1 January (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
@@ -234,11 +234,15 @@ above say how the code does it). Keep them up to date with the code like the res
   `company.mafia` is something else: the gangs' stars, port by port (`sim/mafia.js`). Knobs: `STANDING`, `VIRTUE_SOURCES`
   in `core.js`; `FOSSIL_GOODS`, `USEFUL_GOODS` in `data/goods.js`.
 - Repeat reports count less (owner's pick 2026-12-24, « Build all five » on the card of the balance check): each
-  denunciation of a dishonest shipper within 365 days counts half of the one before, for virtue and for the order of the
+  denunciation of a dishonest shipper within a year counts half of the one before, for virtue and for the order of the
   seas (`DENOUNCE_WEAR` in `sim/clients.js`). On the v0.103 rules a respect leader reported about 14 shippers a year, +2
   virtue each and +13.8 points of order a year, which cancelled a shadow company's dark jobs on its own. Two reports a year
   still bring most of it (+3 of the +4 that no number of reports passes), the deed « Lanceur d'alerte » still counts every
   report, and the shipper loses its reliability in full each time.
+  The count starts fresh every 1 January (owner's « let's go », 2026-12-25). Counted over the last 365 days, as built first, it never came
+  back for a company that keeps reporting: every report, even one worth nothing, pushed its next full one away. 343 reports in two games
+  moved the order of the seas by 9 points, nearly all in the first year ([history](../balance/history.md)). Now about +4 virtue and +2
+  points of order a year, however many reports.
 - Low reputation and honest trade (owner's picks 2026-12-24, after the full-game playtest): « we give huge debuffs to players that
   have low respect. Let's make sure that legal trade is not interesting if you have low respect. (illegal trade doesnt care) ». He
   picked « under 40, −5 % per 10 points » among three scales, then: « I like your A, but i think Shadow should have a way out,

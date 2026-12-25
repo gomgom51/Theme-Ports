@@ -35,7 +35,7 @@ export const master = {
   init(x) { x.mem = {}; },
   denounce: () => false,
   mustFix: (x, ship) => imageDefects(ship),
-  share: () => 0.1, // rien à acheter sur la route que des rachats, payés en trésorerie nette ; un dixième pour le QG stratégique
+  monthShare: () => 0.1, // rien à acheter sur la route que des rachats, payés en trésorerie nette ; un dixième pour le QG stratégique
   purseCap(x) { const { st, cid } = x; return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, warPrice(st, r.id) * (365 / WAR.aiEvery)), 0); },
   rivals(x) { return x.st.companies.filter((r) => r.id !== x.cid && !r.bankrupt); },
   // L'offre : la chance d'être acceptée × ce que vaut la cible, moins son prix ; null si aucune ne passe ou ne se paie.

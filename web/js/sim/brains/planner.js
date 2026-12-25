@@ -74,6 +74,12 @@ export class Planner extends Expert {
   //  money(x)          les jours qu'il faut encore à la partie argent de la route (null : aucune) ;
   //  virtueCost(x)     ce que vaut un point de vertu, en dollars ;
   //  loss(x, ship, o)  ce que ce chargement coûte à la route, en dollars (un haut fait remis à zéro) ;
+  //  portBlocked(x, ship, p), goodBlocked(x, g) un port, une marchandise que la route s'interdit : hors des tables et des choix ;
+  //  monthShare(x, v)  la part du bénéfice que la route prend, quand elle en veut une autre que le calcul commun (v) ;
+  //  price(x)          ses bornes à elle du prix d'un point de route (PLAN.price sinon) ;
+  //  tank              la marge de son plein, en plus de celle du jeu ;
+  //  guards(x, ship, to, speed) vrai si elle veut des gardes armés pour ce départ ;
+  //  vowKey(x)         ce qu'elle s'interdit aujourd'hui, en un mot (les tables se gardent par mot) ;
   //  lure(x, ship, p, days) ce qui attend ce navire dans ce port, en dollars, et que les tables ne voient pas ;
   //  extra(x, ship, out) d'autres gestes possibles à ce quai (affaire noire, colis, contacts), avec leur run() ;
   //  hullGain(x, l)    la part de la route que fait gagner un modèle de navire ; hullK(x, l) : ce que vaut pour elle son travail ;
@@ -115,7 +121,7 @@ export class Planner extends Expert {
   sight(ship, mode) {
     const { st, c } = this, day = Math.floor(st.t / D), age = Math.round(eco.ageYears(st, ship) / 6);
     const mark = Math.round(markedValue(st, ship) / 2e6);
-    let own = 0, room = 0, key = `${mode}|${ship.type}|${age}|${mark}|${ship.gen || 0}|${ship.cert ? 1 : 0}${ship.equip?.length || 0}`;
+    let own = 0, room = 0, key = `${mode}|${ship.type}|${age}|${mark}|${ship.gen || 0}|${ship.cert ? 1 : 0}${ship.equip?.length || 0}|${this.brain.vowKey?.(this) ?? ''}`;
     if (mode === 'full') own = Infinity;
     else if (mode > 0) own = mode;
     if (mode === 'share') {
@@ -213,7 +219,7 @@ export class Planner extends Expert {
     // elle attend le reste (réputation, hauts faits, records, étoiles) : elle y met plus.
     const cal = this.calendar(), money = this.road.money?.(this, cal) ?? cal.level?.left ?? 0;
     const other = Math.max(0, ...Object.entries(cal).filter(([k]) => k !== 'level' && k !== 'hold').map(([, v]) => v.left));
-    const E = this.enough(), lo = PLAN.share[0], hi = PLAN.share[1] + (0.95 - PLAN.share[1]) * E, grow = this.growth() * (1 - E), share = this.road.share?.(this, cal) ?? lo + (hi - lo) * (other / Math.max(1, other + money * 2)) * (1 - grow);
+    const E = this.enough(), lo = PLAN.share[0], hi = PLAN.share[1] + (0.95 - PLAN.share[1]) * E, grow = this.growth() * (1 - E), all = lo + (hi - lo) * (other / Math.max(1, other + money * 2)) * (1 - grow), share = this.road.monthShare?.(this, all) ?? all;
     M.share = share;
     const was = M.purse || 0;
     M.purse = Math.max(0, Math.min(was + Math.max(0, result) * share, spare, Math.max(0, result) * share * 6 + was, this.road.purseCap?.(this) ?? Infinity));
@@ -222,7 +228,8 @@ export class Planner extends Expert {
     const flow = Math.max(1, Math.max(0, result) * share), w = netWorth(st, this.cid);
     const left = Math.max(8, Object.entries(cal).reduce((a, [k, v]) => a + (k === 'level' || k === 'hold' ? 0 : v.pts * (1 - v.done)), 0));
     M.rate = Math.max(0.5, Math.min(3, (M.rate ?? 1) * (was > flow * 3 ? 1.25 : was < flow * 0.2 ? 0.85 : 1)));
-    M.pi = Math.max(20000, w * PLAN.price[0], Math.min(w * PLAN.price[1], (M.rate * share * Math.max(0, this.yearProfit()) * PLAN.years * (1 + E)) / left));
+    const [low, top] = this.road.price?.(this) || PLAN.price;
+    M.pi = Math.max(20000, w * low, Math.min(w * top, (M.rate * share * Math.max(0, this.yearProfit()) * PLAN.years * (1 + E)) / left));
     const road = Object.entries(cal).filter(([k]) => k !== 'hold').map(([, v]) => v), done = road.reduce((a, v) => a + v.pts * v.done, 0) / Math.max(1, road.reduce((a, v) => a + v.pts, 0));
     M.near = 1 + PLAN.near * Math.max(0, (done - 0.6) / 0.4) ** 2;
     const past = (M.past ??= []);
@@ -235,13 +242,16 @@ export class Planner extends Expert {
     const P = this.purse(), roi = this.fleetCount() < this.shipTarget() ? this.mind.roi || 0 : 0;
     return Math.max(0, Math.min(1, Math.max(roi, P.back * 365 * this.trueK) / PLAN.grow));
   }
+  // Les actifs vers ce que demande la route (road.needs), de 0 à 1, sans regarder les autres.
+  wealth() {
+    const need = this.road.needs, start = Math.min(8e6, need / 4);
+    return need ? Math.max(0, Math.min(1, Math.log(Math.max(start, this.assets()) / start) / Math.log(need / start))) ** 2 : 0;
+  }
   // De quoi tenir la route sans plus d'argent, de 0 à 1 : les actifs vers ce qu'elle demande (road.needs), et assez gros pour
   // qu'aucun concurrent dont ses actionnaires accepteraient l'offre ne puisse le racheter (sim/takeover.js). Au-delà, grandir ne sert plus la victoire.
   enough() {
-    const need = this.road.needs;
-    if (!need) return 0;
-    const start = Math.min(8e6, need / 4), mine = Math.max(start, this.assets());
-    const rich = Math.max(0, Math.min(1, Math.log(mine / start) / Math.log(need / start))) ** 2;
+    const rich = this.wealth(), mine = this.assets();
+    if (!rich) return 0;
     const top = Math.max(1, ...this.st.companies.filter((r) => r.id !== this.cid && !r.bankrupt && takeoverOdds(this.st, r, this.c, TAKEOVER.offerMax).p > 0.15).map((r) => assetWorth(this.st, r.id)));
     return Math.min(rich, Math.max(0, Math.min(1, (TAKEOVER.size * mine) / top - 0.5)));
   }
@@ -317,6 +327,7 @@ export class Planner extends Expert {
     const show = showOpen(st) && entered(st, ship) ? showOf(st) : null;
     const late = (days, to) => show && st.t + (days + 2) * D + this.legHours(to, show.port, T) > show.t;
     const add = (o) => {
+      if (o.kind !== 'empty' && !o.run && B.goodBlocked?.(this, o.kind === 'contract' ? o.c.good : o.good)) return;
       if (late(o.days, o.to) || (B.keep && o.kind !== 'empty' && !B.keep(this, ship, o))) return;
       const g = (o.kind === 'empty' ? 0 : B.gain?.(this, ship, o) || 0) + (B.pull?.(this, ship, o.to, o) || 0);
       const k = o.kind === 'empty' ? 0 : counterGain(this, ship, o), r = counterReposition(this, ship, o.to) ? 0.004 : 0;
@@ -341,7 +352,7 @@ export class Planner extends Expert {
     // Négoce : tous les trajets d'ici, vite ; puis les meilleurs aux devis exacts du jeu.
     if (money.own > 200000 && S.E.open[i]) {
       const M = marketOf(st), rows = [];
-      for (const L of lanesOf(M, ship.type)) if (L.i === i) { const d = laneDeal(this, E, M, L, money); if (d && d.profit > 0) { d.rank = d.net + Math.exp(-d.days / AHEAD.look) * S.V[d.j] + this.worthOfGain(B.gain?.(this, ship, d) || 0); rows.push(d); } }
+      for (const L of lanesOf(M, ship.type)) if (L.i === i && !B.goodBlocked?.(this, L.g)) { const d = laneDeal(this, E, M, L, money); if (d && d.profit > 0) { d.rank = d.net + Math.exp(-d.days / AHEAD.look) * S.V[d.j] + this.worthOfGain(B.gain?.(this, ship, d) || 0); rows.push(d); } }
       for (const d of rows.sort((a, b) => b.rank - a.rank).slice(0, PLAN.exact)) { const o = this.exact(ship, d, P, money.cash); if (o) add(o); }
     }
     // À vide.
@@ -382,7 +393,6 @@ export class Planner extends Expert {
   // avec sa part du bénéfice (spendable) ; sans elle, l'argent décide. Raté : le deuxième meilleur choix.
   choose(ship, opts) {
     if (!opts.length) return null;
-    this.brain.seen?.(this, ship, opts);
     const jobs = opts.filter((o) => o.kind !== 'empty' && o.net > 0), empty = opts.filter((o) => o.kind === 'empty');
     const came = this.cameFrom.has(ship.id) ? 1.6 : 1; // arrivé à vide : il ne repart pas à vide pour un rien
     const bestJob = jobs[0], bestEmpty = empty.filter((o) => o.to !== this.cameFrom.get(ship.id))[0];
@@ -418,9 +428,15 @@ export class Planner extends Expert {
     }
     return best;
   }
+  // Au départ, les gardes que la route demande (guards).
+  fuelFor(ship, to, speed) {
+    if (!super.fuelFor(ship, to, speed)) return false;
+    if (this.brain.guards) ship.guardsNext = this.brain.guards(this, ship, to, speed);
+    return true;
+  }
   // Le plein d'abord, puis la cargaison : payé au départ, après le chargement, l'argent du plein partait entre-temps dans la
   // cale d'un autre navire, et le chargement se revendait à perte au port d'achat.
-  fill(ship, p) { const n = act.fuelToBuy(ship, p.needFuel || 0); if (n >= 1) act.buyFuel(this.st, ship.id, n); }
+  fill(ship, p) { const n = act.fuelToBuy(ship, (p.needFuel || 0) * (this.brain.tank || 1)); if (n >= 1) act.buyFuel(this.st, ship.id, n); }
   take(ship, o) {
     const { st, ctx, c } = this, T = SHIP_TYPES[ship.type], B = this.brain, contract = o.kind === 'contract';
     const until = contract ? o.c.deadline - (eco.handlingHours(ship.port, o.c.hold, o.c.qty, ship.type) + eco.handlingHours(o.to, o.c.hold, o.c.qty, ship.type)) - 1.5 * D : null;
