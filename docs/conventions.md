@@ -147,7 +147,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   control panel. A white ribbon; everything that moves or changes is written in ivory on a black flip tile, like a departure board; names
   that never change are printed on the white. No gold and no green on the tiles. One piece of information = one tile: icon, words, arrows
   and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
-  zone is not (it stays as it was). Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
+  zone is not: it is printed, two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its
+  width is fixed and it may not push the news. Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
   Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
   animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
   (cash register, pump), then the tiles turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else

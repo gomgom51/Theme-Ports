@@ -19,7 +19,9 @@ let timer = 0, watchTimer = 0, hideTimer = 0;
 let press = null; // appui en cours { x, y, el }
 let swallowClick = false; // le clic qui suit un appui long ne doit pas déclencher le bouton
 
-const titled = (el) => el?.closest?.('[title]:not([title=""])') || null;
+// Un élément marqué data-own-tip montre sa propre carte (la réputation, ui/respect.js) : ni sa bulle, ni celle de ce qui l'entoure.
+const ownTip = (el) => !!el?.closest?.('[data-own-tip]');
+const titled = (el) => (ownTip(el) ? null : el?.closest?.('[title]:not([title=""])')) || null;
 
 function bubble() {
   if (!tip) {
@@ -106,7 +108,7 @@ export function initTooltips() {
     const el = titled(e.target);
     // Toujours dans le même élément, sauf si l'on entre dans un élément titré qu'il contient
     // (ex. la phrase sous la réputation, dans la barre du haut) : sa bulle prend le relais.
-    if (target && target.contains(e.target) && !(el && el !== target && target.contains(el))) return;
+    if (target && target.contains(e.target) && !ownTip(e.target) && !(el && el !== target && target.contains(el))) return;
     hide();
     if (!el) return;
     target = el;
