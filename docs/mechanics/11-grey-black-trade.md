@@ -132,7 +132,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   picture never reads `nature`: nothing on screen may tell what is inside. Sizes are true to one another (owner's pick
   2026-12-25, « Real sizes », after « these are not all at the same scale » about the films): the gift and the suitcase have
   their own smaller drawings on the cards (`card` beside `box` in `KINDS`, about half and two thirds of the others' scale),
-  so a well-paid gift is still smaller than a small barrel; the small ones stand on a dustbin, a bollard or a stool
+  so the best-paid gift is about as big as the smallest keg; the small ones stand on a dustbin, a bollard or a stool
   (`STANDS`, `raised`) to be seen in the lamplight.
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
