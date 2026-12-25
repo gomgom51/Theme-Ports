@@ -83,7 +83,7 @@ export function yardDealDaily(state, rng, notes) {
   }
   if (d) {
     if (!rng.chance(YARD_DEAL.aiOdds)) return;
-    const able = state.companies.filter((c) => aiTakesDeal(state, c, d));
+    const able = state.companies.filter((c) => aiTakesDeal(state, c, d, yardDealPrice(state, d, c.id)));
     if (able.length) takeYardDeal(state, rng.pick(able).id);
     return;
   }

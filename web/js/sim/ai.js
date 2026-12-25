@@ -645,8 +645,8 @@ const aiYard = (typeId, opts) => (act.yardSooner('busan', typeId) ? 'busan'
 // Commande annulée dans un chantier (sim/yarddeal.js) : l'ordinateur la prend si le modèle est des siens, sous sa
 // limite de navires, avec de quoi payer comptant et garder une marge.
 export const AI_YARD_DEAL = { cash: 1.5 };
-export function aiTakesDeal(state, company, d) {
-  if (!company.ai || company.bankrupt || company.cash < yardDealPrice(state, d, company.id) * AI_YARD_DEAL.cash) return false;
+export function aiTakesDeal(state, company, d, price) {
+  if (!company.ai || company.bankrupt || company.cash < price * AI_YARD_DEAL.cash) return false;
   if (company.ai.pool && !company.ai.pool.includes(d.type)) return false;
   if (company.ai.leaning === 'vertueux' && SHIP_TYPES[d.type].holds.includes('liquide')) return false;
   const fleet = shipsOf(state, company.id).length + state.orders.filter((o) => o.owner === company.id).length;
