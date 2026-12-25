@@ -383,7 +383,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     3.0. « Never » is reputation,shadow 4 a: the two respect players lifted it by 10 to 18 points a year from the second one on (estimated from their monthly scores), it stayed
     between 42 and 71, the shadow player had its four stars at 3.9 years and stayed at 53 %, and respect won at 9.4. The mirror game has a similar lift and
     the shadow won at 4.8. Legend and sole master players lift it by 0 to 4 points a year: they sit between 40 and 60 of respect.
-  - **Respect pay** (estimated: monthly freight × step): 26 to 32 M$ in the two games respect won, 22 to 27 of them from the old step at 90; 0 to 3 M$ in a whole game
+  - **Respect pay** (estimated: monthly freight × step): 26 to 32 M$ in the two games respect won, 22 to 27 of them from the old step at 90; 0 to 5 M$ in a whole game
     for legend and sole master players. The new steps are felt early by respect players and hardly by the others.
   - **Odd parcels**: the new legend and sole master experts, who took none before, earned 10 to 22 M$ a game with them, 11 players of 12 (fines not
     taken off). The twelfth is a legend player that went bankrupt: 540 k$ of ransom, then its first parcel found (880 k$) in its second month, on a company worth
