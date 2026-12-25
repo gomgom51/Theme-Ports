@@ -45,11 +45,13 @@ function neonOf(color) {
   return q.map((v) => Math.round((v + l - C / 2) * 255));
 }
 
+// Le métal liquide : pour chaque clarté, sa couleur.
+const CHROME = [[0, 26, 34, 46], [0.24, 66, 80, 96], [0.4, 176, 194, 210], [0.5, 240, 246, 251], [0.6, 122, 140, 158], [0.74, 214, 226, 236], [0.86, 255, 255, 255]];
 /**
  * Un navire vers le cap theta (0 : haut de l'écran, sens horaire), sous une caméra à pitch radians au-dessus de l'horizon.
  * len : longueur en points ; ss : échantillons par côté de point ; ink : contour encré (gros pixels) ; u : points par point
- * de base (vue du monde) ; side : la vue de profil (SIDE_SUN, RISE, le trait des néons sous la coque) ; skin : 'snow', enneigé, ou
- * 'ghost', un vaisseau fantôme sans ombre (ui/mapeggs.js). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes
+ * de base (vue du monde) ; side : la vue de profil (SIDE_SUN, RISE, le trait des néons sous la coque) ; skin : 'snow', enneigé ;
+ * 'white', tout blanc ; 'chrome', en métal liquide ; 'ghost', un vaisseau fantôme sans ombre (ui/mapeggs.js). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes
  * sous les autres, l'ombre du navire comprise ; plus les repères (center, funnel, mast : son plus haut point, beam), en points du dessin.
  */
 export function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u, side = false, skin }) {
@@ -113,6 +115,11 @@ export function renderShip({ key, color, laden, own, night, theta, pitch, len, s
         C[i * 3 + j] = lit ? lerp(o, glow[j], lit) : o;
       }
       if (skin === 'snow' && t.n[2] > 0.7 && noise(gx * ppm / (3.2 * u), gy * ppm / (3.2 * u) + 30) > 0.36) for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp(C[i * 3 + j], (dark ? [196, 216, 236] : [252, 254, 255])[j], 0.86); // neige sur ce qui regarde le ciel
+      else if (skin === 'white') { const l = clamp((C[i * 3] * 0.35 + C[i * 3 + 1] * 0.5 + C[i * 3 + 2] * 0.15) / 235); for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp([112, 136, 160][j], [255, 255, 252][j], l ** 0.42); } // blanc comme une baleine
+      else if (skin === 'chrome') { // métal liquide : des bandes claires et sombres, qui ondulent
+        const v = clamp((C[i * 3] * 0.35 + C[i * 3 + 1] * 0.5 + C[i * 3 + 2] * 0.15) / 235) ** 0.8 * 0.66 + 0.08 + 0.2 * Math.sin((gx + gy * 1.3 + gz * 1.8) * ppm / (6.5 * u)), e = CHROME.findIndex((c) => c[0] >= v), [a0, ...c0] = CHROME[Math.max(0, e - 1)], [a1, ...c1] = CHROME[e < 0 ? CHROME.length - 1 : e], q = a1 > a0 ? clamp((v - a0) / (a1 - a0)) : 1;
+        for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp(c0[j], c1[j], q);
+      }
       else if (skin === 'ghost') { const l = clamp((C[i * 3] * 0.35 + C[i * 3 + 1] * 0.5 + C[i * 3 + 2] * 0.15) / 235); for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp([10, 74, 66][j], [226, 255, 242][j], l ** 0.8); } // vert d'outre-tombe
     });
   }

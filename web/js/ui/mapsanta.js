@@ -234,3 +234,14 @@ function paintTeam(g, dpr, x0, y0, k, now, { a, dir, slope }) {
   glow(rx + NOSE[0] * k * dir, ry + NOSE[1] * k, 9 * k, '255,70,50', 0.75 + 0.2 * Math.sin(now * 6));
   g.restore();
 }
+
+/**
+ * Un renne de l'attelage, au galop, de profil : son corps au point (x, y), en pixels de l'écran (sans transformation).
+ * k : un pixel du dessin ; side : 1 vers la droite, -1 vers la gauche ; step : son pas ; far : du côté le plus loin.
+ */
+export function drawDeer(g, x, y, k, side, step, far) {
+  const f = ((step % 4) + 4) % 4, [w, h] = DEER;
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(side, 1); g.imageSmoothingEnabled = false;
+  g.drawImage(sprite(`${far ? 'far' : 'deer'}${f}`, w, h, (b) => deerSide(b, f, false, far)).c, (-w / 2) * k, (-h / 2) * k, w * k, h * k);
+  g.restore();
+}

@@ -25,14 +25,26 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             navire enneigé), 'halo' (vaisseau fantôme : coque transparente, brume verte), 'aura' (voile de lumière à pleine
 //             vitesse, couleur `aura` : 'gold' sans rien dire, 'blue', 'white'), 'bubbles' (bulles, fanal devant l'étrave, il
 //             plonge de temps en temps), 'cola' (à bulles), 'tide' (eau turquoise et fleurs), 'ribbon' (deux rubans),
-//             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge). Par-dessus le sillage : 'glint' (poudre d'or et
-//             reflets, une affaire en or à bord), 'speed' (coups de pinceau à pleine vitesse), 'sway' (il titube).
+//             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge), 'comet' (queue de comète). Par-dessus le sillage : 'glint' (poudre d'or et
+//             reflets, une affaire en or à bord), 'speed' (coups de pinceau à pleine vitesse), 'sway' (il titube),
+//             'treasure' (l'or de 'glint', toujours).
 //             Autour du navire : 'stelmo' (feux aux mâts la nuit), 'flag' (pavillon pirate), 'whale' (baleine blanche),
 //             'clone' (jusqu'à quatre doubles pendant 4 s), 'fishing' (il pêche à la poupe), 'gleam' (si propre qu'il
 //             brille : petites étoiles sur le dessus), 'rings' (ronds au lieu de sa fumée, lumière à l'étrave), 'notes'
 //             (notes de musique), 'doves', 'parrot' (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil),
 //             'iceberg' (il le suit, plus près chaque année), 'dragon' (un voyage sur `breathEvery`, des flammes
-//             jaillissent de l'étrave 3 s ; sa voix `breathFile`, un fichier pour les deux langues, part avec elles)
+//             jaillissent de l'étrave 3 s ; sa voix `breathFile`, un fichier pour les deux langues, part avec elles),
+//             'requiem' (notes blanches), 'white' (coque toute blanche) ; et, dessinés dans ui/eggtouches.js : 'spout' (il
+//             souffle comme une baleine), 'fog' (la brume l'avale et le rend), 'roc' (l'ombre d'un oiseau géant), 'fuses'
+//             (mèches allumées à l'étrave), 'dolphins', 'islet' (son île le suit), 'garland' (guirlande, cadeaux à l'eau,
+//             rennes attelés), 'sirens' (deux sirènes sur un rocher), 'caravels', 'fighters' (deux qui l'escortent), 'saucer' (une soucoupe
+//             tourne autour), 'beams' (salves de lumière), 'transport' (il scintille, s'efface et revient), 'eyes' (deux
+//             yeux rouges s'allument à l'étrave et balaient la mer), 'liquid' (navire de métal liquide : il fond en flaque
+//             et se relève), 'cuts' (trois coups de sabre dans l'eau), 'tangerines' (mandarines dans le
+//             sillage), 'bloom' (tirs qui s'ouvrent en fleur), 'hearts' (cœurs au lieu de sa fumée), 'petals' (pluie de
+//             pétales), 'arms' (des bras rament), 'shark' (un requin-baleine sous l'eau), 'haki' (éclairs noirs),
+//             'fireflies' (lucioles de feu), 'room' (un dôme où il change de place), 'cracks' (l'air se fend). Le navire
+//             lui-même bouge : 'stretch' (il s'étire), 'leap' (il bondit hors de l'eau), 'pieces' (il se démonte)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -83,7 +95,7 @@ export const EASTER_EGGS = [
   // Pixabay). Jamais « Perle Noire » : c'est un nom que le jeu donne tout seul.
   { id: 'black-pearl', kind: 'ship', names: ['Black Pearl'], file: 'black-pearl', on: ['rename', 'depart'], every: 10, replaceHorn: true, toast: 'Pavillon noir hissé, capitaine.', map: 'flag' },
   { id: 'going-merry', kind: 'ship', names: ['Going Merry', 'Vogue Merry'], file: 'going-merry', voice: true, on: ['rename'], toast: 'Petit navire, grand cœur.', map: 'flag' },
-  { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], file: 'thousand-sunny', voice: true, on: ['rename'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola'] },
+  { id: 'thousand-sunny', kind: 'ship', names: ['Thousand Sunny'], file: 'thousand-sunny', voice: true, on: ['rename'], toast: 'Le plein de cola, et en avant !', map: ['flag', 'cola', 'leap'] },
   // Vaisseaux : une lueur de réacteur à la poupe. Salve de laser au lieu de la corne, un départ sur dix (« laser 1 »,
   // freesound_community, Pixabay : six tirs). Pour l'Empereur, un départ sur vingt. Voix faites par l'auteur du jeu (Suno) :
   // l'Empereur et Valve en une prise (anglais, pour les deux langues), Serenity en deux (fr / en).
@@ -93,7 +105,7 @@ export const EASTER_EGGS = [
   { id: 'falcon', kind: 'ship', names: ['Millennium Falcon', 'Millenium Falcon', 'Faucon Millenium', 'Faucon Millennium'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'falcon', nameVoice: true, toast: 'Un vieux tas de boulons… mais le plus rapide du port.', map: 'reactor', glow: '#b4ecff' },
   // L'Arcadia et l'Hypérion : le son et la lueur des autres vaisseaux ; l'Arcadia hisse en plus le pavillon noir (choix du
   // propriétaire, 2026-12-14). Leurs capitaines (Albator, Raynor) plus bas, et leur voix ensemble dans COMBOS.
-  { id: 'arcadia', kind: 'ship', names: ['Arcadia'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'arcadia', nameVoice: true,
+  { id: 'arcadia', kind: 'ship', names: ['Arcadia', 'Atlantis', 'Atlantide'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'arcadia', nameVoice: true,
     toast: 'Un pavillon à tête de mort flotte à la poupe.', map: ['flag', 'reactor'], glow: '#9dffc4' },
   { id: 'hyperion', kind: 'ship', names: ['Hyperion', 'Hypérion'], file: 'salve-laser', on: ['rename', 'depart'], every: 10, replaceHorn: true, nameFile: 'hyperion', nameVoice: true,
     toast: 'Un vieux croiseur cabossé, mais toujours debout.', map: 'reactor', glow: '#ffa66b' },
@@ -108,12 +120,19 @@ export const EASTER_EGGS = [
   // Skynet (choix du propriétaire, 2026-12-15) : un mot au baptême, navire ou capitaine (plus bas) ; leur compagnie, Cyberdyne.
   // Le navire choisit lui-même sa première route (`pickRoute`, ui/eggs.js) : une destination réglée, il ne part pas seul.
   { id: 'skynet', kind: 'ship', names: ['Skynet'], toast: 'Le navire a choisi sa première route tout seul. Personne n\'a osé le contredire.', pickRoute: true,
-    toastBusy: 'Le navire calcule déjà sa prochaine route. Personne n\'ose lui demander laquelle.' },
+    toastBusy: 'Le navire calcule déjà sa prochaine route. Personne n\'ose lui demander laquelle.', map: 'liquid' },
   // Grand Taurus (choix du propriétaire, 2026-12-16) : sa chanson « Level Up » passe une fois à la place de la musique
   // de la partie et se débloque au juke-box, navire ou capitaine (plus bas).
   { id: 'grand-taurus', kind: 'ship', names: ['Grand Taurus'], song: 'levelUp', toast: 'Une nouvelle chanson se débloque au juke-box du bureau.', map: 'notes' },
   // Sailor Moon (choix du propriétaire, 2026-12-15) : sa phrase, navire ou capitaine (plus bas).
   { id: 'sailor-moon', kind: 'ship', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…', map: 'ribbon' },
+  // Encore des légendes et des équipages de dessins animés (choix du propriétaire, 2026-12-25 : « All ») ; la suite plus bas.
+  // Leur voix au baptême : les gens du port parlent d'eux, jamais eux-mêmes (choix du propriétaire, même jour).
+  { id: 'moby-dick', kind: 'ship', names: ['Moby Dick', 'Moby-Dick'], file: 'moby-dick', voice: true, on: ['rename'], toast: 'Tout blanc, et pas commode.', map: ['white', 'spout'] },
+  { id: 'mary-celeste', kind: 'ship', names: ['Mary Celeste', 'Marie Céleste'], file: 'mary-celeste', voice: true, on: ['rename'], toast: 'La table est mise. Il n\'y a personne.', map: 'fog' },
+  { id: 'goldorak', kind: 'ship', names: ['Goldorak', 'Grendizer'], file: 'goldorak', voice: true, on: ['rename'], toast: 'Il va falloir un quai plus grand.', map: 'saucer' },
+  { id: 'oro-jackson', kind: 'ship', names: ['Oro Jackson'], file: 'oro-jackson', voice: true, on: ['rename'], toast: 'Un navire qui a tout vu, même le bout du monde.', map: 'treasure' },
+  { id: 'polar-tang', kind: 'ship', names: ['Polar Tang'], file: 'polar-tang', voice: true, on: ['rename'], toast: 'Un sous-marin jaune vif. Pour la discrétion, on repassera.', map: 'bubbles' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -138,14 +157,14 @@ export const EASTER_EGGS = [
     arriveFile: 'fogg-arrivee', arriveVoice: true, arriveEvery: 20, map: 'balloon' },
   // Luffy : son cri japonais au baptême, sa voix (même comédienne) au départ, le premier puis un sur 10 (choix du propriétaire, 2026-12-14).
   { id: 'luffy', kind: 'captain', names: ['Luffy', 'Monkey D. Luffy'], toast: 'Un chapeau de paille sur la passerelle.', nameFile: 'luffy',
-    file: 'luffy-depart', voice: true, on: ['depart'], every: 10, map: 'flag' },
+    file: 'luffy-depart', voice: true, on: ['depart'], every: 10, map: ['flag', 'stretch'] },
   { id: 'gandalf-cap', kind: 'captain', names: ['Gandalf', 'Gandalf le Gris', 'Gandalf the Grey', 'Gandalf le Blanc', 'Gandalf the White', 'Mithrandir'],
     toast: 'Un capitaine au chapeau pointu prend la barre.', arriveFile: 'gandalf', arriveVoice: true, arriveEvery: 20, map: 'rings' },
   { id: 'ulysse', kind: 'captain', names: ['Ulysse', 'Ulysses', 'Odysseus', 'Ulisse'], toast: 'Le plus long chemin vers le port d\'attache.', file: 'ulysse', voice: true, on: ['depart'], every: 10,
-    homeFile: 'ulysse-retour', homeVoice: true, homeEvery: 5, homeToast: 'Ithaque, enfin : le capitaine est rentré au port d\'attache.' },
-  { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'] },
-  { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'] },
-  { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'] },
+    homeFile: 'ulysse-retour', homeVoice: true, homeEvery: 5, homeToast: 'Ithaque, enfin : le capitaine est rentré au port d\'attache.', map: 'sirens' },
+  { id: 'kirk', kind: 'captain', names: ['Kirk', 'James Kirk', 'James T. Kirk'], toast: 'Le capitaine prend la passerelle, un sourire en coin.', file: 'enterprise', voice: true, on: ['rename'], map: 'transport' },
+  { id: 'picard', kind: 'captain', names: ['Picard', 'Jean-Luc Picard'], toast: 'Le capitaine tire sur sa vareuse, et l\'on met le cap.', file: 'enterprise', voice: true, on: ['rename'], map: 'transport' },
+  { id: 'spock', kind: 'captain', names: ['Spock'], toast: 'Un capitaine d\'une logique implacable.', file: 'enterprise', voice: true, on: ['rename'], map: 'transport' },
   { id: 'elsa', kind: 'captain', names: ['Elsa'], toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
   // Le même effet pour un navire dont le nom contient le mot Elsa (choix du propriétaire, 2026-12-13 : mot entier).
   { id: 'elsa-navire', kind: 'ship', names: ['Elsa'], word: true, toast: 'Un vent glacé se lève dans les voiles.', file: 'elsa', voice: true, on: ['rename'], map: 'snow' },
@@ -159,7 +178,7 @@ export const EASTER_EGGS = [
   { id: 'gohan', kind: 'captain', names: ['Gohan', 'Son Gohan', 'Sangohan', 'San Gohan'], toast: 'Calme en apparence, redoutable quand il le faut.', file: 'goku', voice: true, on: ['depart'], every: 10, map: 'aura', aura: 'white' },
   { id: 'noe', kind: 'captain', names: ['Noé', 'Noah'], toast: 'Un capitaine qui a déjà transporté bien pire.', arriveFile: 'noe', arriveVoice: true, arriveEvery: 20, map: ['rainbow', 'doves'] },
   { id: 'colomb', kind: 'captain', names: ['Christophe Colomb', 'Colomb', 'Christopher Columbus', 'Columbus', 'Cristoforo Colombo'],
-    toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20 },
+    toast: 'Cap à l\'ouest, pour rejoindre l\'est.', arriveFile: 'colomb', arriveVoice: true, arriveEvery: 20, map: 'caravels' },
   { id: 'jack-sparrow', kind: 'captain', names: ['Jack Sparrow', 'Sparrow'], toast: 'Le capitaine prend la barre, d\'un pas un peu chaloupé.', file: 'jack', voice: true, on: ['rename'],
     arriveFile: 'jack-arrivee', arriveVoice: true, arriveEvery: 20, map: 'flag' },
   { id: 'naruto', kind: 'captain', names: ['Naruto', 'Naruto Uzumaki', 'Uzumaki Naruto', 'Uzumaki'], toast: 'Le nouveau capitaine semble être partout à la fois sur le pont.',
@@ -182,12 +201,39 @@ export const EASTER_EGGS = [
   { id: 'ramius', kind: 'captain', names: ['Ramius', 'Marko Ramius'], toast: 'Un vieux loup de mer, calme et impénétrable, prend le commandement.',
     nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10, map: 'silent' },
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
-    nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10 },
-  { id: 'skynet-cap', kind: 'captain', names: ['Skynet'], toast: 'Le nouveau capitaine ne dort jamais. L\'équipage non plus, désormais.' },
+    nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10, map: 'fighters' },
+  { id: 'skynet-cap', kind: 'captain', names: ['Skynet'], toast: 'Le nouveau capitaine ne dort jamais. L\'équipage non plus, désormais.', map: 'eyes' },
   { id: 'grand-taurus-cap', kind: 'captain', names: ['Grand Taurus'], song: 'levelUp', toast: 'Une nouvelle chanson se débloque au juke-box du bureau.', map: 'notes' },
   { id: 'sailor-moon-cap', kind: 'captain', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…', map: 'ribbon' },
   { id: 'tatiana-cap', kind: 'captain', names: ['Tatiana'], toast: 'La capitaine prend la barre.', nameFile: 'tatiana-capitaine', file: 'tatiana-bon-vent', on: ['depart'], every: 10,
     arriveFile: 'tatiana-arrivee', arriveEvery: 15, map: 'dragon', breathFile: 'tatiana-magie', breathEvery: 10 },
+  // Légendes, et capitaines des dessins animés de l'enfance (choix du propriétaire, 2026-12-25 : « All »). « Capitaine Flam »
+  // se lit « Flam » (le titre en tête est ignoré).
+  { id: 'sinbad', kind: 'captain', names: ['Sinbad', 'Sindbad', 'Sinbad le Marin', 'Sindbad le Marin', 'Sinbad the Sailor', 'Sindbad the Sailor'], file: 'sinbad', voice: true, on: ['rename'], toast: 'Sept voyages derrière lui. Le huitième commence ici.', map: 'roc' },
+  { id: 'barbe-noire', kind: 'captain', names: ['Barbe Noire', 'Blackbeard', 'Edward Teach', 'Marshall D. Teach'], file: 'barbe-noire', voice: true, on: ['rename'], toast: 'Des mèches fument dans sa barbe. Tout le port regarde ailleurs.', map: ['flag', 'fuses'] },
+  { id: 'neptune', kind: 'captain', names: ['Neptune', 'Poséidon'], file: 'neptune', voice: true, on: ['rename'], toast: 'Le propriétaire des lieux prend la barre.', map: 'dolphins' },
+  { id: 'robinson', kind: 'captain', names: ['Robinson Crusoé', 'Robinson Crusoe'], file: 'robinson', voice: true, on: ['rename'], toast: 'Vingt-huit ans sur une île, et il veut déjà repartir en mer.', map: 'islet' },
+  { id: 'pere-noel', kind: 'captain', names: ['Père Noël', 'Papa Noël', 'Santa Claus', 'Santa', 'Father Christmas'], file: 'pere-noel', voice: true, on: ['rename'], toast: 'Une seule livraison par an, mais quel carnet d\'adresses.', map: 'garland' },
+  { id: 'flam', kind: 'captain', names: ['Capitaine Flam', 'Captain Future'], file: 'flam', voice: true, on: ['rename'], toast: 'Quand il ne reste plus qu\'un seul espoir…', map: 'comet' },
+  { id: 'actarus', kind: 'captain', names: ['Actarus', 'Duke Fleed'], file: 'actarus', voice: true, on: ['rename'], toast: 'Un prince venu de très loin, très à l\'aise avec les chevaux.', map: 'saucer' },
+  { id: 'cobra', kind: 'captain', names: ['Cobra'], file: 'cobra', voice: true, on: ['rename'], toast: 'Un cigare, un sourire, et un bras gauche dont il ne parle jamais.', map: 'beams' },
+  // L'équipage au chapeau de paille et ceux qu'il croise (choix du propriétaire, 2026-12-25 : « more from one piece »).
+  // Jamais « Ace », « Law » ni « Robin » seuls : des noms de tous les jours.
+  { id: 'zoro', kind: 'captain', names: ['Zoro', 'Roronoa Zoro', 'Zoro Roronoa'], file: 'zoro', voice: true, on: ['rename'], toast: 'Le nouveau capitaine est parti vers la gauche. Le port est à droite.', map: 'cuts' },
+  { id: 'nami', kind: 'captain', names: ['Nami'], file: 'nami', voice: true, on: ['rename'], toast: 'Elle a déjà lu le vent, et recompté la caisse.', map: 'tangerines' },
+  { id: 'usopp', kind: 'captain', names: ['Usopp', 'Ussop'], file: 'usopp', voice: true, on: ['rename'], toast: 'À l\'entendre, il a déjà commandé toute une flotte.', map: 'bloom' },
+  { id: 'sanji', kind: 'captain', names: ['Sanji', 'Vinsmoke Sanji'], file: 'sanji', voice: true, on: ['rename'], toast: 'On va très bien manger à bord.', map: 'hearts' },
+  { id: 'chopper', kind: 'captain', names: ['Chopper', 'Tony Tony Chopper'], file: 'chopper', voice: true, on: ['rename'], toast: 'Le plus petit du bord est aussi le médecin.', map: 'petals' },
+  { id: 'nico-robin', kind: 'captain', names: ['Nico Robin'], file: 'nico-robin', voice: true, on: ['rename'], toast: 'Elle lit trois livres à la fois, et il lui reste une main libre.', map: 'arms' },
+  { id: 'franky', kind: 'captain', names: ['Franky', 'Cutty Flam'], file: 'franky', voice: true, on: ['rename'], toast: 'Il a déjà démonté le moteur. Il marche mieux depuis.', map: 'leap' },
+  { id: 'brook', kind: 'captain', names: ['Brook'], file: 'brook', voice: true, on: ['rename'], toast: 'Il n\'a plus que la peau sur les os. Enfin, sans la peau.', map: 'requiem' },
+  { id: 'jinbe', kind: 'captain', names: ['Jinbe', 'Jinbei', 'Jimbei'], file: 'jinbe', voice: true, on: ['rename'], toast: 'Il parle à la mer, et la mer lui répond.', map: 'shark' },
+  { id: 'shanks', kind: 'captain', names: ['Shanks', 'Shanks le Roux', 'Red-Haired Shanks'], file: 'shanks', voice: true, on: ['rename'], toast: 'Tout le port s\'est tu quand il est monté à bord.', map: ['flag', 'haki'] },
+  { id: 'ace', kind: 'captain', names: ['Portgas D. Ace', 'Fire Fist Ace', 'Ace aux poings ardents'], file: 'ace', voice: true, on: ['rename'], toast: 'Il fait soudain bien chaud sur la passerelle.', map: 'fireflies' },
+  { id: 'law', kind: 'captain', names: ['Trafalgar Law', 'Trafalgar D. Law', 'Trafalgar D. Water Law'], file: 'law', voice: true, on: ['rename'], toast: 'Un chirurgien à la barre. Personne n\'a osé demander son diplôme.', map: 'room' },
+  { id: 'baggy', kind: 'captain', names: ['Baggy', 'Baggy le Clown', 'Buggy', 'Buggy the Clown'], file: 'baggy', voice: true, on: ['rename'], toast: 'Un capitaine en plusieurs morceaux, mais bien là.', map: ['flag', 'pieces'] },
+  { id: 'barbe-blanche', kind: 'captain', names: ['Barbe Blanche', 'Whitebeard', 'Edward Newgate'], file: 'barbe-blanche', voice: true, on: ['rename'], toast: 'Il traite déjà tout l\'équipage comme ses enfants.', map: 'cracks' },
+  { id: 'roger', kind: 'captain', names: ['Gol D. Roger', 'Gold Roger', 'Gold D. Roger'], file: 'roger', voice: true, on: ['rename'], toast: 'Il dit avoir caché quelque chose, quelque part.', map: ['flag', 'treasure'] },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au
@@ -199,6 +245,11 @@ const COMBOS = [
   { ship: 'enterprise', captain: 'picard', toast: 'L\'Enterprise a retrouvé son capitaine.', file: 'picard-enterprise', voice: true },
   { ship: 'enterprise', captain: 'spock', toast: 'L\'Enterprise a retrouvé son officier le plus logique.', file: 'spock-enterprise', voice: true },
   { ship: 'black-pearl', captain: 'jack-sparrow', toast: 'Le Black Pearl retrouve son capitaine légitime… Son capitaine tout court.', file: 'jack-black-pearl', voice: true },
+  { ship: 'moby-dick', captain: 'achab', toast: 'Il l\'a enfin attrapé. Ou l\'inverse.', file: 'achab-moby-dick', voice: true },
+  { ship: 'moby-dick', captain: 'barbe-blanche', toast: 'Le vieux capitaine a retrouvé son navire, et toute sa famille.', file: 'barbe-blanche-moby-dick', voice: true },
+  { ship: 'goldorak', captain: 'actarus', toast: 'Le prince a retrouvé sa soucoupe.', file: 'actarus-goldorak', voice: true },
+  { ship: 'polar-tang', captain: 'law', toast: 'Le chirurgien a retrouvé son sous-marin.', file: 'law-polar-tang', voice: true },
+  { ship: 'oro-jackson', captain: 'roger', toast: 'Le vieux navire et son capitaine repartent, pour voir s\'il reste quelque chose à trouver.', file: 'roger-oro-jackson', voice: true },
   { ship: 'going-merry', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'arcadia', captain: 'harlock', toast: 'Le corsaire a retrouvé son navire.', file: 'harlock-arcadia', voice: true },
