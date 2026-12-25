@@ -1,0 +1,41 @@
+// Ce qui fait reconnaître une compagnie : son emblème, sa couleur et l'humeur de son capitaine. Les mêmes choix sur l'écran
+// « Nouvelle partie » (ui/screens.js) et en cours de partie (ui/looks.js) : des images, jamais une règle du jeu.
+// x : { name, color, logo, mood } ; set(clé, valeur) : le choix du joueur.
+import { h } from './dom.js';
+import { LOGOS, LOGO_IDS, COLORS, logoBadge, initialLogo, isInitialLogo } from './logos.js';
+import { CAPTAIN_MOODS, moodOf } from './captains.js';
+import { companyFigure } from './figures.js';
+import { brandFor } from '../data/eggs.js';
+
+const EMBLEM = 44; // médaillon d'un choix, en pixels de l'interface
+
+// Les emblèmes, celui qu'un nom impose (data/eggs.js), puis l'initiale du nom ; retype() : le nom vient de changer.
+export function emblemGrid(x, set) {
+  const brand = brandFor(x.name), option = (id, name, on) => h('button.logo-option', {
+    type: 'button', class: on ? 'active' : '', title: name, 'aria-label': name, 'aria-pressed': on ? 'true' : 'false',
+    onclick: () => set('logo', id === 'initial' ? initialLogo(x.name) : id), html: logoBadge(id === 'initial' ? initialLogo(x.name) : id, x.color, EMBLEM),
+  });
+  const initial = option('initial', 'Initiale', isInitialLogo(x.logo));
+  const grid = h('div.logo-grid', [...[...LOGO_IDS, ...(brand?.logo ? [brand.logo] : [])].map((id) => option(id, LOGOS[id].name, id === x.logo)), initial]);
+  grid.retype = () => { initial.innerHTML = logoBadge(initialLogo(x.name), x.color, EMBLEM); };
+  return grid;
+}
+
+// taken : les couleurs des autres compagnies ; un nom qui impose la sienne (Ferrari en rouge) ferme les autres.
+export function colorGrid(x, taken, set) {
+  const brand = brandFor(x.name);
+  return h('div.color-grid', COLORS.map((c) => h('button.color-option', {
+    type: 'button', class: c.id === x.color ? 'active' : '', title: c.name, 'aria-label': c.name, 'aria-pressed': c.id === x.color ? 'true' : 'false',
+    disabled: taken.has(c.id) || (brand?.color === x.color && c.id !== x.color),
+    onclick: () => set('color', c.id),
+  }, h('span', { style: { background: c.id } }))));
+}
+
+// Les quatre humeurs du capitaine, sur une rangée (130 : en pixels fins à partir de 2560 × 1440, et les quatre tiennent partout).
+export function moodGrid(x, set) {
+  const mine = moodOf(x.mood);
+  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).map(([mood, name]) => h('button.mood-option', {
+    type: 'button', class: mood === mine ? 'active' : '', title: name, 'aria-label': name, 'aria-pressed': mood === mine ? 'true' : 'false',
+    onclick: () => set('mood', mood),
+  }, companyFigure({ human: true, mood, color: x.color, logo: x.logo }, 130))));
+}

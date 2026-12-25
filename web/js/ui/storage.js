@@ -32,6 +32,7 @@ export const KEYS = {
   mapStyle: 'pda-map-style', // ui/mapstyle.js (style de carte : carte marine par défaut, classique, pixel, pixel fin, papier découpé, politique)
   mapSea: 'pda-map-sea', // ui/mapsea.js (la mer : eau vivante par défaut, rouleaux, à la plume, petites vagues)
   hudPen: 'pda-hud-pen', // ui/hudpen.js (plume et papier de la barre du haut : éteints au départ)
+  looksTold: 'pda-looks-told', // ui/lookcard.js (la carte qui montre les aspects tout prêts a été vue)
   mapSurf: 'pda-map-surf', // ui/mapsea.js (écume sur les côtes : allumée au départ)
   panelWidth: 'pda-panel-w', // ui/panelsize.js
   panelRoomWidth: 'pda-panel-room-w', // ui/panelsize.js (largeur du Bureau)

@@ -108,7 +108,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
-  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
+  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button. What only
+  changes how the game looks goes in the look panel (`ui/looks.js`, owner's pick 2026-12-24), as a picture taken in the game
+  (`tools/looks/pictures.mjs`), never as a row of words in the menu;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - **Fewer pages** (owner's pick 2026-12-22, « Do all 17 lines », from https://claude.ai/artifact/6x12BJ665kLgr8Ddh2tVcH: 48 pages
   became 34, the earnings view of the fleet being a second tab). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is

@@ -1,5 +1,5 @@
 // Les portraits qui parlent : quatre dirigeants rivaux, cinq conseillers et le courtier ; tous ouvrent la bouche, clignent des yeux et
-// bougent. Au choix du joueur (menu ☰, « Portraits », choix du propriétaire, 2026-12-24) : la bande dessinée, par défaut, en 160 × 160
+// bougent. Au choix du joueur (ui/looks.js, « Portraits », choix du propriétaire, 2026-12-24) : la bande dessinée, par défaut, en 160 × 160
 // seulement (là où il n'y a de place que pour 80, un gros plan du visage, sans rien réduire) ; le tatouage de marin, en 160 × 160, et en
 // 80 × 80 dans les petites places ; ou le dessin animé des années 1990, en 160 × 160 ou en 80 × 80, gros pixels. Ils sont dessinés dans
 // tools/portraits/ et rangés en calques dans portraitdata*.js (le tatouage et l'anime chargés seulement pour qui les choisit) ; ici, on
@@ -14,7 +14,8 @@ const W = 80, B = 4, FRAMED = W + B * 2; // le dessin, l'épaisseur du cadre, le
 const rgba = ([r, g, b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
 // ---------- Réglage du joueur ----------
-const STYLES = ['comic', 'tattoo', 'fine', 'chunky'], known = (s) => (STYLES.includes(s) ? s : 'comic'); // fine, chunky : l'anime, en 160 et en 80
+export const FACE_STYLES = [['comic', 'Bande dessinée'], ['tattoo', 'Tatouage de marin'], ['fine', 'Anime'], ['chunky', 'Anime, gros pixels']]; // fine, chunky : l'anime, en 160 et en 80
+const known = (s) => (FACE_STYLES.some(([id]) => id === s) ? s : 'comic');
 // Les styles à charger : leurs deux tailles, 160 et 80, une fois là.
 const FILES = {
   tattoo: () => Promise.all([import('./portraitdatatattoo160.js'), import('./portraitdatatattoo.js')]),

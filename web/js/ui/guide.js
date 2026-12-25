@@ -265,8 +265,8 @@ export function guideTick(app) {
   const g = firstGame(app);
   if (!g) { if (current) hide(); return; }
   for (const s of STEPS) if (!g.done[s.id] && s.done?.(app)) g.done[s.id] = true;
-  // Une fenêtre, une scène, la lettre du mois ou la boîte du conseiller parlent déjà : la carte attend.
-  if ($('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length || calmKey()?.startsWith('letter')) { ring(null); hideCalm('guide'); return; }
+  // Une fenêtre, une scène, la lettre du mois, les aspects du jeu ou la boîte du conseiller parlent déjà : la carte attend.
+  if ($('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length || calmKey()?.startsWith('letter') || calmKey() === 'looks') { ring(null); hideCalm('guide'); return; }
   let pick = null, view = null;
   for (const s of STEPS) {
     if (g.done[s.id] || !s.when(app) || (s.info && current?.id !== s.id && app.state.t - (g.said ?? -1e9) < GAP)) continue;

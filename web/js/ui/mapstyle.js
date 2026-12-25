@@ -1,6 +1,6 @@
-// Styles de la carte (choix du propriétaire : options de ☰ → Affichage → Style de carte) : la carte marine, celle par défaut,
+// Styles de la carte (choix du propriétaire ; panneau « L'apparence du jeu », ui/looks.js) : la carte marine, celle par défaut,
 // puis pixel, pixel fin, pixel HD, papier découpé (ces cinq-là suivent le mois de la partie, la neige avance et recule, tant que
-// ☰ → Affichage → Saisons est allumé),
+// « Saisons » y est allumé),
 // politique et classique ; et la carte de nuit du mode sombre, qui prend la place du style choisi tant qu'il est allumé.
 // Seuls la mer, la terre et le relief changent : ports, noms, navires, zones, glaces et nuit restent ceux de la carte.
 // Ce fond se calcule pixel par pixel (ui/maptiles.js), en tuiles posées sur le monde, gardées en cache et peintes par
@@ -15,7 +15,7 @@ import { mapSize } from './mapships.js';
 import { monthOf } from '../sim/util.js';
 import { paintTile, styleData, hasStyleData, TEX, NEED } from './maptiles.js';
 
-export const MAP_STYLES = [['classic', 'Classique'], ['seasons', 'Carte marine'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['hd', 'Pixel HD'], ['paper', 'Papier découpé'], ['political', 'Politique']];
+export const MAP_STYLES = [['seasons', 'Carte marine'], ['classic', 'Classique'], ['political', 'Politique'], ['paper', 'Papier découpé'], ['pixel', 'Pixel'], ['fine', 'Pixel fin'], ['hd', 'Pixel HD']];
 const RENAMED = { painted: 'seasons' }; // la carte marine a remplacé la carte peinte (2026-12-22)
 const SEASONAL = new Set(['seasons', 'pixel', 'fine', 'hd', 'paper']); // la neige y suit le mois de la partie
 // Les saisons (choix du propriétaire, 2026-12-22 : « can we have a separated button for seasons? ») : un réglage à part du

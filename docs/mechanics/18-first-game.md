@@ -3,7 +3,7 @@
 Files: `ui/firstgame.js` (what is open, what Petruța advises), `ui/guide.js` (the moments, their words), `ui/calm.js` (the
 one cream card at the top left), `sim/letter.js`, `sim/periods.js`, `ui/letter.js` and `ui/recap.js` (the letters and the short
 summaries), `ui/payment.js` (trust on the
-collection window), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
+collection window), `ui/lookcard.js` (the look of the game), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
 2026-12-22 (« Build all eight moments »): https://claude.ai/artifact/NvpmMMaQc9LxLuVs34MngE
 
 **Why.** The owner, 2026-12-22: « the main feedback i get from new players is : too many informations in front of me, and
@@ -68,6 +68,12 @@ again. Animations off: still portrait, whole text.
 closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
 the choice of a goal → `vertu` → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
 `commerce` → `affaires` (opportunities) → `monde` → `fin`. `repartir` comes back if the last ship is lost.
+
+**The look of the game** (`ui/lookcard.js`, owner's pick 2026-12-24 « First ship at sea »): the first time a ship of the player is at sea, time
+runs and nothing else has asked for the player for 3 seconds (`QUIET`), a card « Pendant la traversée » shows the five ready-made looks. A click tries
+one at once; « Garder cet aspect » closes the card and says where to change it later, « Plus de choix » opens the panel (`ui/looks.js`, [01](01-architecture.md)).
+Once per device (`pda-looks-told`), guided game or not, a game already running too; a player who opens the panel alone never sees it. It
+steps aside for a window, a film, the letter, a panel or a ship that arrives, and comes back at the next quiet moment. The guide's own cards wait while it is there.
 
 - **First ship** (`adviseShips`, `firstShips`): three used ships, the cheapest once repaired first, waiting in the home port,
   insurable, no survey due; « Voir les N navires à vendre » opens the full broker. The reason of the advice sits under its ribbon
