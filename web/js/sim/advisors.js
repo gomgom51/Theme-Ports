@@ -25,6 +25,7 @@ import { TAKEOVER, BREAK, OFFERS, sizeRatio, netCash, takeoverOdds, takeoverPric
 import { SANCTION, DARK_KINDS, CHARITY, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
 import { MAFIA, STAR_NAMES, starAt, starIn, familyIn, DARK_FLAGS } from './mafia.js';
+import { lowRespect } from './lowrespect.js';
 import { SHADY_PORTS } from '../data/sanctions.js';
 import { BLACKLIST } from './shadow.js';
 import { shadowHome } from './home.js';
@@ -127,7 +128,7 @@ export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed:
 
 // Dit une fois par partie, quel que soit le conseiller du moment : le retour à vide normal ; Viktor : le navire au transpondeur
 // scellé, le douanier qui vous connaît, celui qui refuse.
-const ONCE = ['oneWay', 'sealed', 'officer', 'officerNo'];
+const ONCE = ['oneWay', 'sealed', 'officer', 'officerNo', 'fronts'];
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -909,10 +910,10 @@ function pathTip(state, c) {
 
 // ---------- Viktor : les gangs qui vous font confiance ----------
 // Choix du propriétaire, 2026-12-10 (« il relance les joueurs comme un disque rayé ») : Viktor dit une seule fois par ville
-// et par étoile gagnée (✮2, ✮3, ✮4, sim/mafia.js) ce que le gang vous ouvre, et c'est tout ; pour voir ses affaires, on va
-// à quai. A.gangs : { port: étoile déjà dite }, jamais oubliée (une étoile perdue puis regagnée n'est pas redite). Une
-// vendetta de la Mafia dans le pays : rien d'annoncé tant qu'elle dure, la ville est dite à sa fin. opened : l'étape de la
-// route ouverte aujourd'hui ; si c'est elle qui explique cette étoile (les services à ✮2, l'affaire noire à ✮3) et nomme
+// et par étoile gagnée (✮2, ✮3, ✮4, sim/mafia.js) ce que le gang vous ouvre, et une fois par partie les sociétés-écrans ;
+// pour voir ses affaires, on va à quai. A.gangs : { port: étoile déjà dite }, jamais oubliée (une étoile perdue puis regagnée
+// n'est pas redite). Une vendetta de la Mafia dans le pays : rien d'annoncé tant qu'elle dure, la ville est dite à sa fin.
+// opened : l'étape de la route ouverte aujourd'hui ; si c'est elle qui explique cette étoile (les services à ✮2, l'affaire noire à ✮3) et nomme
 // la ville, l'étoile n'est pas redite.
 const darkTitle = 'Affaires noires';
 const starSay = (star, p, home) => sayOf('viktor', star === 2 && home ? 'star2Home' : `star${star}`, { p: portName(p) });
@@ -934,6 +935,11 @@ function viktorDark(state, notes, c, opened) {
     heard[p] = s;
     if (opened && opened === STAR_STEP[s] && p === (s === 3 ? starPorts(c, 3)[0] : named)) continue;
     speak(state, notes, c, starSay(s, p, shadowHome(c, p)), darkTitle, { go: 'gangs' });
+  }
+  // Une fois par partie, au calme : une réputation basse, et des étoiles d'argent qui la rachètent déjà (sim/lowrespect.js).
+  if (!A.done.fronts && !spokeLately(state, A) && lowRespect(c)?.stars) {
+    A.done.fronts = true;
+    speak(state, notes, c, sayOf('viktor', 'fronts'), 'Les sociétés-écrans', { go: 'gangs' });
   }
 }
 

@@ -227,6 +227,7 @@ export const ADVISOR_LINES = {
     star2: (x) => `Activez vos contacts à ${x.p}, navire à quai, cales vides : vous y êtes ✮2.`,
     star3: (x) => `Amenez un navire vide à ${x.p} : à ✮3, leurs affaires noires vous attendent. Lisez le risque.`,
     star4: (x) => `Faites passer vos affaires par ${x.p} : à ✮4, personne n'y fouille plus vos navires.`,
+    fronts: 'Vendez aussi des marchandises honnêtes : nos sociétés-écrans signent les papiers. Vos acheteurs ne liront jamais votre nom.',
     lift: (x) => `Gardez l'Iran et le Venezuela : l'embargo y finit le ${x.date}, mais la victoire les compte toujours.`,
     big: 'Amenez cargo, porte-conteneurs ou pétrolier, cales vides, dans une ville ✮4 : gros coup. Lisez le risque d\'abord.',
     parcelBig: (x) => `Prenez un petit colis à ${x.p}, vers une douane clémente. Le plus gros, pris, vous coûterait ${x.sum}.`,

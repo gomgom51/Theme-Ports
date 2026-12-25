@@ -129,7 +129,11 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
 - **The parcels** (`ui/parcelart.js`, pixel art): eight packages (box, crate, trunk, suitcase, bag, keg, rug, gift), three sizes
   that follow the pay (under 450 k$, under 800 k$, more) and three colours, in front of an alley, a quay or a shed at night,
   then the hold. Package and colour come from the destination and the deadline, which the offer keeps once on board. The
-  picture never reads `nature`: nothing on screen may tell what is inside.
+  picture never reads `nature`: nothing on screen may tell what is inside. Sizes are true to one another (owner's pick
+  2026-12-25, « Real sizes », after « these are not all at the same scale » about the films): the gift and the suitcase have
+  their own smaller drawings on the cards (`card` beside `box` in `KINDS`, about half and two thirds of the others' scale),
+  so the best-paid gift is about as big as the smallest keg; the small ones stand on a dustbin, a bollard or a stool
+  (`STANDS`, `raised`) to be seen in the lamplight.
 - **The parcel in the films** (`ui/bigparcel.js`; owner, 2026-12-24: « you cannot keep a barrel in hand. these are not all at the
   same scale »): every package has its real size next to a man of 1.75 m (`REAL`, per kind and size) and its way of travelling
   (`wayOf`): box, crate, trunk, suitcase, bag and keg stand on the ground (a hand on the lid, a hand truck, a café trolley under
@@ -628,4 +632,7 @@ above say how the code does it). Keep them up to date with the code like the res
   (`docs/balance/history.md`).
 - Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum
   of a company's gang stars, 3 points each, makes up for a low reputation when it sells honest goods ([06](06-trade-tenders-finance.md)
-  « Selling », `sim/lowrespect.js`). The Shadow Fleet page says so under the perks (`starsLine` in `ui/lowrespect.js`).
+  « Selling », `sim/lowrespect.js`). They count in every port, gang or no gang: « I'm tempted to say A, but we need something to
+  explain it ». The explanation: **the gangs' shell companies sign the honest sales in the company's place**, the buyer in Shanghai
+  reads another name. Said when a star is gained (`told` in `sim/mafia.js`), on the gang's card (`frontsText`), on the Shadow Fleet
+  page (`starsLine`, both in `ui/lowrespect.js`), beside the sale prices and once per game by Viktor ([15](15-victories-honours.md)).

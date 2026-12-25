@@ -2556,7 +2556,7 @@ html.no-motion .opp-flash { display: none; }
 .parcel-pic { position: relative; height: var(--tall); overflow: hidden; background: #17131b; border: 2px solid #1c2a33; border-radius: 8px; }
 .parcel-pic canvas { position: absolute; left: 50%; transform: translateX(-50%); max-width: none; image-rendering: pixelated; }
 .parcel-back { top: 0; transition: filter 0.15s steps(2); }
-.parcel-box { bottom: var(--foot); transition: transform 0.18s steps(3); }
+.parcel-box { bottom: calc(var(--foot) - 4px); /* le cadre, haut et bas */ transition: transform 0.18s steps(3); }
 .parcel-card:not(.disabled, .owned):hover .parcel-back { filter: brightness(1.16); }
 .parcel-card:not(.disabled, .owned):hover .parcel-box { transform: translate(-50%, -9px); }
 /* Prise : le colis est soulevé hors de l'image, vers le navire. */
