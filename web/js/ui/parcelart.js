@@ -1,5 +1,5 @@
 // Les colis des offres discrètes, en pixels (choix du propriétaire, 2026-12-24 : « a rework on the parcels […] size, color
-// and package »). La taille dit la paie, jamais le contenu : emballage et couleur sortent du port d'arrivée et de la date
+// and package »). La taille suit la paie, jamais le contenu : emballage et couleur sortent du port d'arrivée et de la date
 // limite, que l'offre garde une fois le colis à bord. Ce qu'il contient vraiment (`nature`) n'est lu nulle part ici : personne
 // ne le dit. Le décor (ruelle, quai, hangar, cale) est peint une fois par décor et gardé ; le colis est posé dessus, sur sa
 // propre toile, pour bouger au survol de la carte (style.css).
@@ -31,6 +31,8 @@ function block(g, w, hh, c, top = Math.max(3, Math.round(hh * 0.24))) {
 }
 const scrawl = (g, x, y, w, rows, c = '#6a6470') => { for (let i = 0; i < rows; i++) R(g, x, y + i * 2, w - (i % 2 ? 2 : 0), 1, c); };
 
+// box : les trois dessins. card : la taille sur la carte de ce qui est plus petit que les autres pour de vrai (choix du
+// propriétaire, 2026-12-25 : les tailles vraies des films aussi sur les cartes) ; les six autres y sont déjà.
 const KINDS = [
   // Le carton : ruban adhésif, étiquette griffonnée, ficelle.
   { box: [[24, 18], [35, 25], [47, 33]], tones: ['#c08b52', '#d3cbb8', '#6d8fae'], draw(g, w, hh, c, s) {
@@ -57,7 +59,7 @@ const KINDS = [
     const m = x + Math.round(fw / 2) - 3 - s; R(g, m, y + Math.round(fh * 0.55), 7 + 2 * s, 1, INK); R(g, m, y + Math.round(fh * 0.55), 1, 3, INK); R(g, m + 6 + 2 * s, y + Math.round(fh * 0.55), 1, 3, INK); R(g, m, y + Math.round(fh * 0.55) + 3, 7 + 2 * s, 1 + (s > 1), '#5a3a22');
   } },
   // La valise : deux sangles, une poignée, les étiquettes de voyages qu'elle n'a pas faits.
-  { box: [[24, 20], [33, 27], [44, 35]], tones: ['#9a5a30', '#c08a4a', '#5b4a78'], draw(g, w, hh, c, s) {
+  { box: [[24, 20], [33, 27], [44, 35]], card: [[18, 16], [24, 20], [33, 27]], tones: ['#9a5a30', '#c08a4a', '#5b4a78'], draw(g, w, hh, c, s) {
     const top = 4 + s, m = Math.round(w / 2);
     R(g, m - 5 - s, 0, 10 + 2 * s, top + 1, INK); g.clearRect(m - 3 - s, 2, 6 + 2 * s, top - 1);
     R(g, 1, top, w - 2, hh - top, INK); R(g, 0, top + 1, w, hh - top - 2, INK);
@@ -97,7 +99,7 @@ const KINDS = [
     const q = Math.round(e * 0.55); R(g, e - q, Math.round(hh / 2) - q, 2 * q, 2 * q, deep(c, 0.6)); R(g, e - q + 1, Math.round(hh / 2) - q + 1, 2 * q - 2, 2 * q - 2, lite(c, 0.3)); R(g, e - 1, Math.round(hh / 2) - 1, 2, 2, INK);
   } },
   // Le paquet cadeau : le moins discret de tous.
-  { box: [[22, 22], [30, 30], [40, 39]], tones: ['#d2517a', '#2f9a8a', '#e0ac34'], draw(g, w, hh, c, s) {
+  { box: [[22, 22], [30, 30], [40, 39]], card: [[15, 16], [18, 19], [22, 23]], tones: ['#d2517a', '#2f9a8a', '#e0ac34'], draw(g, w, hh, c, s) {
     const bow = 5 + s, k = c === '#e0ac34' ? '#c0392b' : '#ffe08a', t = 3 + s;
     g.save(); g.translate(0, bow); const [x, y, fw, fh] = block(g, w, hh - bow, c); const m = Math.round(w / 2);
     for (let i = 0; i < 9 + s * 9; i++) { const X = x + 1 + (hash(i, 5) % (fw - 3)), Y = y + 1 + (hash(i, 11) % (fh - 4)); R(g, X, Y, 1 + (s > 0), 1 + (s > 0), lite(c, 0.6)); }
@@ -106,6 +108,7 @@ const KINDS = [
     R(g, m - 2, 1, 4, bow + 1, INK); R(g, m - 1, 2, 2, bow - 1, lite(k, 0.4));
   } },
 ];
+const GIFT = KINDS[7];
 
 const memo = new Map();
 const kept = (key, f) => { let v = memo.get(key); if (!v) memo.set(key, v = f()); return v; };
@@ -117,6 +120,39 @@ function blown(src, dots) {
   return c;
 }
 const sprite = ({ kind, size, tone }) => kept(`p${kind}|${size}|${tone}`, () => { const K = KINDS[kind], [w, hh] = K.box[size]; return sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[tone], size)); });
+
+// Le même, à sa vraie taille à côté des autres : un cadeau n'est pas grand comme un tonneau, même bien payé.
+function onCard(look) {
+  const K = KINDS[look.kind], [w, hh] = (K.card || K.box)[look.size];
+  if (!K.card) return sprite(look);
+  const fine = K === GIFT ? look.size - 2 : Math.max(0, look.size - 1); // moins de détails : le nœud et les étiquettes suivent la taille
+  return kept(`c${look.kind}|${look.size}|${look.tone}`, () => sheet(w, hh, (g) => K.draw(g, w, hh, K.tones[look.tone], fine)));
+}
+const raised = (look) => { const K = KINDS[look.kind]; return !!K.card && K.card[look.size][0] < 30; }; // posé sur quelque chose, à hauteur de lampe
+
+// ---------- Ce qui porte un petit colis ----------
+const LIFT = 21, TOP = STAND - LIFT, MID = W / 2; // la hauteur du support, son dessus, son milieu
+function stool(g) {
+  const x = MID - 15;
+  for (const X of [2, 24]) { R(g, x + X, TOP + 4, 5, LIFT, INK); R(g, x + X + 1, TOP + 4, 3, LIFT - 1, '#8a6440'); }
+  R(g, x + 5, TOP + 13, 20, 4, INK); R(g, x + 5, TOP + 14, 20, 2, '#7a5636');
+  R(g, x - 1, TOP - 2, 32, 8, INK); R(g, x, TOP - 1, 30, 3, '#c09462'); R(g, x, TOP + 2, 30, 3, '#8f6a42');
+}
+const STANDS = {
+  ruelle(g) { // une poubelle et son couvercle
+    const x = MID - 14;
+    R(g, x, TOP + 4, 28, LIFT, INK); R(g, x + 1, TOP + 5, 26, LIFT - 2, '#5d6472'); R(g, x + 22, TOP + 5, 5, LIFT - 2, '#454c58'); R(g, x + 2, TOP + 7, 2, LIFT - 5, '#8b94a2');
+    for (const X of [5, 10, 15, 20]) R(g, x + X, TOP + 7, 1, LIFT - 5, '#444b57');
+    R(g, x - 2, TOP - 2, 32, 7, INK); R(g, x - 1, TOP - 1, 30, 3, '#9aa3b0'); R(g, x - 1, TOP + 2, 30, 2, '#6c7482');
+  },
+  quai(g) { // une bitte d'amarrage, son cordage
+    const x = MID - 9;
+    R(g, x, TOP + 6, 18, LIFT - 3, INK); R(g, x + 1, TOP + 6, 16, LIFT - 4, '#4b5160'); R(g, x + 2, TOP + 6, 3, LIFT - 4, '#7a8292'); R(g, x - 4, STAND - 3, 26, 5, INK); R(g, x - 3, STAND - 2, 24, 3, '#5a6070');
+    R(g, x - 6, TOP - 2, 30, 9, INK); R(g, x - 5, TOP - 1, 28, 3, '#8a92a2'); R(g, x - 5, TOP + 2, 28, 4, '#565d6c');
+    for (let i = 0; i < 3; i++) { R(g, x - 1, TOP + 10 + i * 3, 20, 2, '#b79c68'); R(g, x - 1, TOP + 11 + i * 3, 20, 1, '#8a7248'); }
+  },
+  hangar: stool, cale: stool,
+};
 
 // ---------- Les décors ----------
 // Chaque décor rend la teinte d'un point sous une lumière blanche ; la lampe (x, y), chaude et tramée, fait le reste.
@@ -177,13 +213,13 @@ function lightAt([lx, ly], x, y) {
   const cone = dy > 0 ? Math.max(0, 1 - Math.abs(x - lx) / (12 + dy * 1.15)) * (1 - dy / 190) : 0; // l'abat-jour envoie la lumière vers le bas
   return Math.max(0, Math.min(1, cone * 1.15 + Math.max(0, 1 - Math.hypot(x - lx, dy) / 26) * 0.7));
 }
-const backdrop = (id, foot) => kept(`d${id}|${foot}`, () => sheet(W, H, (g) => {
+const backdrop = (id, foot, up) => kept(`d${id}|${foot}|${up}`, () => sheet(W, H, (g) => {
   const P = PLACES[id], under = sheet(W, H, (u) => {
     const im = u.createImageData(W, H), glow = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let c = P.at(x, y); const own = c[0] === '!'; if (own) c = c.slice(1); const i = (y * W + x) * 4; rgb(c).forEach((v, k) => { im.data[i + k] = v; }); im.data[i + 3] = 255; if (own) glow.push([x, y, c]); }
     u.putImageData(im, 0, 0); P.extra(u); u.glow = glow;
-    // L'ombre du colis, au sol.
-    for (let y = -4; y <= 4; y++) for (let x = -foot; x <= foot; x++) if (Math.hypot(x / foot, y / 4) < 1 && BAYER[((y + 8) % 4) * 4 + ((x + foot) % 4)] / 16 > Math.hypot(x / foot, y / 4) - 0.35) R(u, W / 2 + x + 3, STAND + y, 1, 1, '#241c2c');
+    // L'ombre du colis : un trait sur son support, ou une tache au sol.
+    if (up) { STANDS[id](u); R(u, MID - foot + 1, TOP, 2 * foot + 1, 1, '#241c2a'); } else for (let y = -4; y <= 4; y++) for (let x = -foot; x <= foot; x++) if (Math.hypot(x / foot, y / 4) < 1 && BAYER[((y + 8) % 4) * 4 + ((x + foot) % 4)] / 16 > Math.hypot(x / foot, y / 4) - 0.35) R(u, W / 2 + x + 3, STAND + y, 1, 1, '#241c2c');
   });
   const ug = under.getContext('2d'), im = ug.getImageData(0, 0, W, H), d = im.data;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -199,9 +235,9 @@ const backdrop = (id, foot) => kept(`d${id}|${foot}`, () => sheet(W, H, (g) => {
 // L'image d'une carte : le décor (`street`, ou la cale une fois à bord) et le colis posé devant, chacun sur sa toile.
 export function parcelScene(o, { street = STREETS[0], aboard = false } = {}) {
   const dots = Math.ceil(PARCEL_PX * pixelRatio() - 0.05), px = dots / pixelRatio();
-  const s = sprite(parcelLook(o)), back = blown(backdrop(aboard ? 'cale' : street, Math.round(s.width / 2) + 2), dots), front = blown(s, dots);
+  const look = parcelLook(o), up = raised(look), s = onCard(look), back = blown(backdrop(aboard ? 'cale' : street, Math.round(s.width / 2) + (up ? 0 : 2), up), dots), front = blown(s, dots);
   back.className = 'parcel-back'; front.className = 'parcel-box';
-  return h('div.parcel-pic', { 'aria-hidden': 'true', class: aboard ? 'aboard' : null, style: { '--foot': `${(H - STAND) * px}px`, '--tall': `${H * px}px` } }, [back, front]);
+  return h('div.parcel-pic', { 'aria-hidden': 'true', class: aboard ? 'aboard' : null, style: { '--foot': `${(H - (up ? TOP : STAND)) * px}px`, '--tall': `${H * px}px` } }, [back, front]);
 }
 // Le colis seul, en petit : sur le bouton « Cacher à bord ».
 export const parcelMini = (o) => { const c = blown(sprite({ ...parcelLook(o), size: 0 }), Math.max(1, Math.round(pixelRatio()))); c.className = 'parcel-mini'; return c; };
