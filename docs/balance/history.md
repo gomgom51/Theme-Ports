@@ -393,3 +393,21 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     and late, without a win, by the sole master and legend players of domination,legend 3 a. In the two games won by a legend player, its real records
     came at the same time or two months later.
   - Still open: the shadow wins five of the six games it plays; the new respect expert is still the poorest until year three.
+- **Sixty games at Very hard** (2026-12-25, owner's « Can you make a bigger test? »), on the five changes above, after two corrections: the seats answer
+  buyout offers like computer rivals ([experts.md](experts.md), `--human-bids`), and the sole master saves for its buyouts ([16](../mechanics/16-ai.md), `target`,
+  `shipMoney`, `sellFleet`). No rule of the game changed. 48 tables with one new expert per victory (`--path all --new --rotate --seed 101…148 --years 10
+  --difficulty tresdifficile`) and the same 12 old-against-new games, each played once, stopped at the first win. Not a population, strategy or full balance pass.
+  - **First wins of the 48 tables**: legend **27** (4.7 to 8.5 years, middle 6.1; 25 by the legend player, 2 by the sole master), shadow **11** (3.9 to 6.6, middle 5.8),
+    respect **3** (5.7 to 7.6), sole master **1** (1.6 years), nobody in ten years 6. The same 12 games, before then now: shadow 5 and 3, legend 3 and 4,
+    respect 2 and 2, sole master 0 and 1 (3.5 years), nobody 2 and 2. The pairs hid the legend's lead: it sat in half of them only.
+  - **Sole master**: 67 offers in the 48 tables, 33 rivals bought (21 respect, 11 legend, 1 shadow). In seven games it had bought two and only the shadow was left:
+    none won as sole master. The shadow is blacklisted at the end of 47 games of 48 (year 2.5 to 4 in the three games read out), and its infamy then takes 60 points off the vote
+    (`odds.rep` × 100, the ceiling of 2026-12-24): the best offer goes from about 70 % to 11 to 24 % (mostly under 17), and to nothing for a while after « Barrer ses rachats » (−15). In seed 111 the sole
+    master ended 11 times bigger, with the price in cash, at 0 %. Money is the other brake: the price counts the target's image (up to half as much again as its assets) and is due in cash, so at
+    twice the size an offer at +100 % asks for more than the buyer owns.
+  - Its win at 1.6 years (seed 137): the three rivals were worth 2, 5 and 8 M$ after one year, it was worth 28; three attempts at the second June meeting, three
+    votes won in a row at 60, 34 and 56 % (one chance in nine).
+  - **Legend**: worth 243 M$ after four years in the games it wins (middle), 36 in the others. Two deeds for one record (`BADGES`) started its countdown earlier in 12 of its 27 wins, by 0.2
+    to 1.1 years (middle 0.7; two of them had not five real record points at the end); no effect in the other 15. So the rule helps it, but does not explain its lead.
+  - **Respect** is bought out in 21 games of 48 and is still the poorest: 22 M$ after three years, against 72 to 110 for the others (middle).
+  - A company that lost its only ship at sea never bought another (3 M$ asleep for four years, one practice game): fixed (`startOver`).

@@ -29,6 +29,7 @@ const AHEAD = 12;     // il épargne pour un rachat qu'il paiera en moins de ces
 const WAIT = 0.93;    // ce que garde un rachat remis d'un mois : la cible grandit, la partie avance
 const FLEET = 0.35;   // il ne vend pas sa flotte pour une chance plus petite
 const FLOOR = 0.15;   // sous cette chance, il garde sa tentative
+const LAST = 0.03;    // …sauf pour le dernier concurrent : une tentative gardée n'y sert plus à rien
 // Ce que pesait une compagnie il y a un an (relevés hebdomadaires), ou à son plus ancien relevé, rapporté à un an.
 function growthOf(st, c) {
   const H = c.history || [], old = H.find((e) => e.t >= st.t - YEAR) || H[0], now = netWorth(st, c.id);
@@ -49,12 +50,12 @@ export const master = {
   rivals(x) { return x.st.companies.filter((r) => r.id !== x.cid && !r.bankrupt); },
   // L'offre : la chance d'être acceptée × ce que vaut la cible, moins son prix ; null si aucune ne passe ou ne se paie.
   offerFor(x, r, cash) {
-    const { st, c } = x;
+    const { st, c } = x, floor = this.rivals(x).length === 1 ? LAST : FLOOR;
     let best = null;
     for (const offer of OFFERS) {
       const p = takeoverOdds(st, c, r, offer).p, price = takeoverPrice(st, r, c, offer), fee = takeoverFee(st, r);
       const fine = canTakeover(st, x.cid, r.id, { offer }).embargo?.fine || 0;
-      if (p < FLOOR || (price + fee + fine) * KEEP > cash) continue;
+      if (p < floor || (price + fee + fine) * KEEP > cash) continue;
       const v = p * (PRIZE * Math.max(TAKEOVER.minWorth, netWorth(st, r.id)) - price - fine) - fee;
       if (!best || v > best.v) best = { offer, p, price, fee, fine, v };
     }
