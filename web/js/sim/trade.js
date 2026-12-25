@@ -24,6 +24,7 @@ import { shipDwt } from './tech.js';
 import { HONOURS, onTenderWon } from './honours.js';
 import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
+import { respectCut } from './lowrespect.js';
 import { reefOpen } from './reefs.js';
 
 const D = HOURS_PER_DAY;
@@ -125,8 +126,10 @@ function sellQuote(state, p, g, qty, days, shipId, from, today) {
   const market = rest <= 0 ? { total: 0, avg: 0 } : today ? eco.quoteTrade(state, p, g, rest, 'sell') : eco.quoteTradeAt(state, p, g, rest, 'sell', days);
   const onboard = from === undefined && ship?.cargo && !ship.cargo.contractId && ship.cargo.good === g;
   const grade = !ship ? 0 : onboard ? ship.cargo.grade || 0 : gradeBonus(company, from ?? ship.port, g);
-  const total = (part * (tender?.unit || 0) + market.total) * (1 + grade);
-  return { total, avg: qty ? total / qty : 0, tenderQty: part, tender: part ? tender : null, grade };
+  // Mauvaise réputation (sim/lowrespect.js), au niveau d'aujourd'hui ; un lot louche à bord n'y perd rien.
+  const cut = onboard && ship.cargo.dubious ? 0 : respectCut(company, onboard ? ship.cargo.boughtAt : from ?? ship?.port, p);
+  const total = (part * (tender?.unit || 0) + market.total) * (1 + grade) * (1 - cut);
+  return { total, avg: qty ? total / qty : 0, tenderQty: part, tender: part ? tender : null, grade, cut };
 }
 
 // Tendance du cours d'ici l'arrivée, sentie par les vieux briscards (spécialité au niveau 3) : 'fixed' si
@@ -167,8 +170,11 @@ export const VERDICT = { cuts: [-0.08, -0.03, 0.03, 0.08], names: ['Nez bouché'
 // l'arrivée, pour savoir si l'appel d'offres de ce port sera encore ouvert).
 export function cargoUnitNow(state, ship, p, days = 0) {
   const c = ship.cargo;
-  return quoteSellNow(state, p, c.good, c.qty * (1 - (c.damage || 0)), days, ship.id).avg;
+  return courseOf(quoteSellNow(state, p, c.good, c.qty * (1 - (c.damage || 0)), days, ship.id));
 }
+// Le prix du marché derrière une vente, sans ce que coûte une mauvaise réputation (sim/lowrespect.js, dit à part) : le pari et
+// son verdict jugent le flair, pas la réputation.
+const courseOf = (q) => q.avg / (1 - (q.cut || 0));
 // Appelé au départ (actions.launch) : le premier port visé reste celui du pari, même après une escale.
 export function aimCargo(state, ship, to, days) {
   const c = ship.cargo;
@@ -182,12 +188,12 @@ export function tradeVerdict(state, ship, q) {
   if (!aim || !q || q.buyBack || !(aim.unit > 0) || !(q.avg > 0)) return null;
   const sound = c.qty * (1 - (c.damage || 0));
   const fixed = !!q.tender && q.tender.qty >= sound - 1;
-  const ratio = q.avg / aim.unit - 1;
+  const unit = courseOf(q), ratio = unit / aim.unit - 1;
   const elsewhere = ship.port !== aim.port;
   return {
-    aim, unit: q.avg, ratio, fixed, elsewhere, days: (state.t - aim.t) / D,
+    aim, unit, ratio, fixed, elsewhere, days: (state.t - aim.t) / D,
     step: fixed ? 0 : 1 + VERDICT.cuts.filter((x) => ratio >= x).length,
-    aimNow: elsewhere ? cargoUnitNow(state, ship, aim.port) : q.avg,
+    aimNow: elsewhere ? cargoUnitNow(state, ship, aim.port) : unit,
   };
 }
 

@@ -3,7 +3,7 @@ import { startPort } from './sim/home.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
-import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap } from './sim/core.js';
+import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap, STANDING_DRIFT } from './sim/core.js';
 import { repQuote } from './ui/reputation.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
@@ -544,35 +544,40 @@ function levelUp(co, from, to) {
   playScene('office', { title: several ? `Un nouveau bureau pour ${co.name} !` : 'Un nouveau bureau !', text: `Niveau ${to + 1}/${n} atteint : ${T.name}. ${T.text}`, color: co.color, variant: { rooms, from, to, levels: n } });
 }
 
-// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait s'envoler
-// un petit chiffre au-dessus de la note, avec son son (hausse ou baisse), même sous un point.
-// La lente dérive quotidienne (conduite propre, oubli) reste muette : son chiffre n'apparaît
-// qu'à chaque point cumulé.
+// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait descendre sous la note un
+// chiffre et sa cause (choix du propriétaire 2026-12-24 : la note bougeait sans qu'on sache pourquoi), avec son son (hausse
+// ou baisse), même sous un point. La lente dérive quotidienne (conduite propre, oubli) reste muette : son chiffre et sa
+// cause n'apparaissent qu'à chaque point cumulé.
 const standingSeen = new WeakMap();
 function standingFloats(c, trEl, viEl) {
-  const pings = c.standingPings || { confidence: 0, virtue: 0 };
-  c.standingPings = { confidence: 0, virtue: 0 };
+  const pings = c.standingPings || {};
+  c.standingPings = null;
   const prev = standingSeen.get(c);
-  if (!prev) { standingSeen.set(c, { t: c.confidence, v: c.virtue }); return; }
+  if (!prev) { standingSeen.set(c, { t: c.confidence, v: c.virtue, slow: { t: {}, v: {} } }); return; }
+  // La cause qui a le plus pesé dans le sens du chiffre montré (« Bureau → Réputation » les donne toutes).
+  const why = (by, d) => Object.entries(by).filter(([, v]) => v * d > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
   let delay = 0;
-  const float = (el, d, icon) => {
+  const float = (el, d, icon, cause) => {
     const r = localRect(el); // en px de l'interface (zoom de ui/scale.js)
-    const f = h('span.float-delta', { class: d > 0 ? 'pos' : 'neg', style: { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.bottom + 6 + (delay / 180) * 24)}px` } }, `${d > 0 ? '+' : '−'}${num1(Math.abs(d))} ${icon}`);
+    const f = h('span.float-delta', { class: d > 0 ? 'pos' : 'neg', style: { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.bottom + 6 + (delay / 180) * 34)}px` } }, [h('b', `${d > 0 ? '+' : '−'}${num1(Math.abs(d))} ${icon}`), cause ? h('span', cause) : null]);
     document.body.append(f);
-    setTimeout(() => f.remove(), 1700);
+    setTimeout(() => f.remove(), 4600);
     delay += 180;
   };
   for (const [k, key, el, icon, up, down] of [['t', 'confidence', trEl, '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', viEl, '💚', 'virtueUp', 'virtueDown']]) {
-    const e = pings[key] || 0;
+    const all = Object.entries(pings[key] || {}), now = Object.fromEntries(all.filter(([src]) => !STANDING_DRIFT.has(src)));
+    for (const [src, v] of all) if (STANDING_DRIFT.has(src)) prev.slow[k][src] = (prev.slow[k][src] || 0) + v;
+    const e = Object.values(now).reduce((a, v) => a + v, 0);
     if (Math.abs(e) >= 0.05) {
-      float(el, e, icon);
+      float(el, e, icon, why(now, e));
       app.audio.play(e > 0 ? up : down); // la file de ui/audio.js joue cloche, puis confiance, puis vertu
     }
     prev[k] += e;
     const d = c[key] - prev[k]; // dérive lente, sans son
     if (Math.abs(d) < 1) continue;
     prev[k] += d;
-    float(el, d, icon);
+    float(el, d, icon, why(prev.slow[k], d));
+    prev.slow[k] = {};
   }
 }
 // Jauge de la barre du haut : dix cases (une par dizaine), un trait doré au plafond, la note et la

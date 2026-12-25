@@ -55,10 +55,11 @@ export function taintActive(state, ship) {
 }
 // Valeur déjà marquée : le tampon, ou la piste de papiers réécrits (qu'un nouveau commerce sous embargo ferait tomber).
 export const markedValue = (state, ship) => (taintActive(state, ship)?.value || 0) + (papersActive(state, ship)?.taint.value || 0);
-export function sanctionFine(company, taint) {
-  const base = Math.min(12e6, Math.max(500000, taint.value * 0.25));
-  return ENFORCING.has(company.flag) ? base : base * 0.7; // les compagnies sous pavillon « sanctionneur » paient plein tarif
-}
+// L'amende : share de tout ce que le navire a commercé avec ces pays pendant son marquage, entre min et max ; × offFlag sous un
+// pavillon qui n'applique pas les sanctions (les autres paient plein tarif).
+export const SANCTION = { share: 0.25, min: 500000, max: 12e6, offFlag: 0.7 };
+export const sanctionK = (company) => (ENFORCING.has(company.flag) ? 1 : SANCTION.offFlag);
+export const sanctionFine = (company, taint) => Math.min(SANCTION.max, Math.max(SANCTION.min, taint.value * SANCTION.share)) * sanctionK(company);
 // Risque d'amende à l'arrivée dans un port (affiché avant le départ) ; le transpondeur « discret » le réduit, toujours
 // actif une fois posé (choix du propriétaire 2026-12-13 : plus d'interrupteur ni de trou dans la trace).
 // ord : l'ordre des mers du jour du départ (sim/order.js, 35 % des escales au repos) ; sans lui, celui du voyage en

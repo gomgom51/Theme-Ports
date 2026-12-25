@@ -41,7 +41,7 @@ credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.le
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
 shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`), [14](14-rivalry-takeovers.md)
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
-AI conqueror prey choice.
+AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT`, [06](06-trade-tenders-finance.md) « Selling »).
 
 ## Trust sources
 
@@ -109,7 +109,9 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
 of each quarter `monthly` calls `closeTrustQuarter`, which stores `state.trustReport = { t, rows }`: per company the
 trust, its change over the quarter, reliability vs the market, the shipper with the most on-time deliveries, its
 target with its parts (frozen at the close), then the virtue, its change and the cause that weighed most, signed
-(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`).
+(`company.trustQ` counts the quarter: `vStart`, and `vBy` per virtue cause, fed by `logStanding` in `core.js`; `vPay`, the dollars virtue
+added to or took from the freight of image-minded shippers, `imageK`, booked at each payment: the quarterly letter says « elle vous a
+rapporté 120 k$ de fret »).
 Virtue is the press image, so every company's line is public like trust. Reports saved before show dashes in the
 virtue columns. `vWhy` is the cause going the same way as the change (the quarterly letter's line). The letters of April, July and October link to it (« Le rapport du trimestre » → Office → Compagnie). The
 drift back to the target is silent in the top bar (`STANDING_DRIFT`): an on-time delivery never sounds like a fault.
@@ -179,10 +181,11 @@ printed, never on the black tiles of the rest of the bar (owner 2026-12-24, on t
 looks better than the original »). The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
 HUD feedback (`main.js` `standingFloats`): each one-off change (any source except the daily drift
-`STANDING_DRIFT` = clean conduct, forgetting) is queued in `company.standingPings` (humans only) and
-shown at once as a floating "±x 🤝/💚" with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / a man doing the Japanese cartoon crow, « ahô… ahô »
+`STANDING_DRIFT` = clean conduct, forgetting) is queued by cause in `company.standingPings` (`{confidence: {cause: v}, virtue: {…}}`, humans
+only) and shown at once on a small pill under the gauge, the figure and the cause that weighed most (« −2,3 🤝 retards », 4.6 s;
+owner's pick 2026-12-24: the scores moved and nobody saw why), with its sound (trust: a bowling strike `sons/confiance-plus.mp3` (1.3 s; owner's pick 2026-12-09, in place of the eagle's cry) / a man doing the Japanese cartoon crow, « ahô… ahô »
 `sons/confiance-moins.mp3` (4 s, ElevenLabs sound effect; owner's pick 2026-12-12, in place of the real crow's caws), levelled together and played at the same gain; virtue: harp up / down),
-even under one point. The daily drift stays silent and only floats a number per whole point. These sounds never overlap the
+even under one point. The daily drift stays silent and only shows its pill (and cause) per whole point. These sounds never overlap the
 bell (owner's pick 2026-12-09): the bell, trust and virtue sounds that arrive together play one after the other, in that
 order (`SEQ_ORDER` queue in `ui/audio.js`, below).
 
@@ -229,3 +232,19 @@ above say how the code does it). Keep them up to date with the code like the res
   virtue each and +13.8 points of order a year, which cancelled a shadow company's dark jobs on its own. Two reports a year
   still bring most of it (+3 of the +4 that no number of reports passes), the deed « Lanceur d'alerte » still counts every
   report, and the shipper loses its reliability in full each time.
+- Low reputation and honest trade (owner's picks 2026-12-24, after the full-game playtest): « we give huge debuffs to players that
+  have low respect. Let's make sure that legal trade is not interesting if you have low respect. (illegal trade doesnt care) ». He
+  picked « under 40, −5 % per 10 points » among three scales, then: « I like your A, but i think Shadow should have a way out,
+  provided they play their path », and « What if we just counted the sum of their silver stars (after all, it's their own
+  reputation system) ». Asked whether the stars also count in the 22 ports without a gang (24 of the shadow players' 35 best honest
+  trades were sold there): « I'm tempted to say A [yes, everywhere], but we need something to explain it », hence the gangs' shell
+  companies ([11](11-grey-black-trade.md)). On the sale price only: reading reputation for the whole economy once crushed every risk-taker (see
+  above), so contracts and the bank do not move. Replayed on the playtesters' own honest trades, the profit of a run of trades
+  fell by half to three quarters at 30, to about nothing or a loss at 20, to a clear loss at 10. The value of a star (3 points)
+  comes from 52 computer games on the v0.103 rules: shadow players spend nearly all their time under 40 (median 5) with a
+  median of 12 stars (at least: best star per country); without stars they would lose 15.9 % on average, with them 1.3 %
+  (4 % in the second year, 1 % by the fifth). Players of the other paths under 40 hold almost no star and keep most of the loss
+  (sole master 5.9 of 6.5 %, legend 4.3 of 6.5 %). At 2 points a shadow company would still lose about 4 % in the tenth year; at
+  5, four first parcels in four cities would lift a reputation of 20 out of it. A flag's starting virtue puts a few home ports
+  under 40 on day one: Es Sider loses 3.5 %, Nampo 3 %, the Russian ports without a gang of their own 1 %, Puerto La Cruz 0.5 %,
+  on honest goods only, until virtue drifts back up. Not balance-tested.

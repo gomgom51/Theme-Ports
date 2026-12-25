@@ -20,7 +20,7 @@
 //   ans d'avance sur l'électrique (choix du propriétaire, 2026-12-01).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, SHADY_PORTS } from '../data/sanctions.js';
-import { standing, netWorth, SHADOW_LENDER, bookTotal, shadowRate } from './core.js';
+import { standing, netWorth, SHADOW_LENDER, bookTotal, bookNow, shadowRate } from './core.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
 import { HOURS_PER_DAY, formatDate, dateOf } from './util.js';
@@ -144,13 +144,13 @@ export const taxRate = (company) => FLAGS[company.flag].tax * (1 - greenTaxCut(c
 // Impôt sur les bénéfices, prélevé le 1er sur le mois écoulé (game.monthly) et annoncé avant (Bureau, alertes) : le
 // taux × le résultat du mois, rachats de compagnies mis à part (un achat, comme un navire, sinon un rachat effacerait
 // l'impôt des années), moins les pertes des mois d'avant pas encore déduites (company.taxLoss). Un mois en perte ne
-// paie rien et reporte sa perte. Sans ce report (choix du propriétaire, 2026-12-10), une cargaison achetée un mois et
-// vendue le suivant était imposée sur toute sa vente : 4,84 M$ au lieu de 2,7 dans la partie qui l'a montré.
+// paie rien et reporte sa perte (choix du propriétaire, 2026-12-10). Une cargaison achetée et pas encore vendue compte à
+// son prix d'achat (core.bookNow, 2026-12-24) : l'impôt ne prend que sur la marge, le mois de la vente.
 // `note` : un prélèvement à partir de ce montant est dit au joueur ; `warnDays` : jours d'avance de l'avertissement
 // quand l'impôt estimé dépasse la trésorerie.
 export const TAX = { note: 500000, warnDays: 7 };
-export function taxDue(company) {
-  const result = bookTotal(company.month) - (company.month.rachats || 0) - (company.month.impots || 0);
+export function taxDue(state, company) {
+  const month = bookNow(state, company), result = bookTotal(month) - (month.rachats || 0) - (month.impots || 0);
   const carried = company.taxLoss || 0, rate = taxRate(company);
   const used = result > 0 ? Math.min(carried, result) : 0;
   return { result, carried, used, rate, tax: Math.max(0, result - used) * rate, carryAfter: carried - used + Math.max(0, -result) };

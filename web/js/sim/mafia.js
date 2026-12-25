@@ -33,6 +33,7 @@ import { closedPort } from './shadow.js';
 import { concealFactor, concealLevel, cargoSteps, isEmbargoed } from './shady.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { darkPort, darkPorts, entryOf, starAt, HOME_STAR } from './gangstars.js';
+import { LOW_RESPECT } from './lowrespect.js';
 import { vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer, grudgeAt, DARK } from './dark.js';
 import { isSeasonal, iceOpen } from './ice.js';
 
@@ -96,7 +97,7 @@ function told(state, company, port, from, to) {
   const flag = PORTS[port].flag, up = to > from;
   if (company.human) {
     const text = up
-      ? `À ${portName(port)}, ${gangName(port)} vous voit désormais ✮${to} : ${STAR_NAMES[to]}. ${STAR_PERKS[to]}`
+      ? `À ${portName(port)}, ${gangName(port)} vous voit désormais ✮${to} : ${STAR_NAMES[to]}. ${STAR_PERKS[to]} Partout ailleurs, ses sociétés-écrans signent vos ventes honnêtes : ${LOW_RESPECT.perStar} points de réputation de plus aux yeux des acheteurs.` // sim/lowrespect.js
       : `À ${portName(port)}, ${gangName(port)} vous retire sa confiance : retour à ✮${to}, ${STAR_NAMES[to]}.`;
     (state.queuedNotes ??= []).push({ kind: 'gangLevel', company: company.id, port, flag, from, to, text });
   } else if (up && to >= 4) news(state, `${company.name} est désormais « de la famille » pour ${gangName(port)} (${portName(port)}).`, { company: company.id });

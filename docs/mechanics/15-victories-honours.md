@@ -308,7 +308,8 @@ honours tabs (`ui/victory.js`) reads, top to bottom:
 4. the advantage (`perkLine`), a few words (`perk`, owner's ask 2026-12-20 « rework the bonus phrasing to make it shorter
    (hoover extra details if needed) »: « Contrats : +3 % », « Crédit : +10 % de la flotte »); the full sentence is on
    hover (`perkMore`), also in the office room's pop-up and on the Salon naval screen. Notes still quote `perk`.
-Headers are one line (deeds: « Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum. »;
+The deeds page's title says what the victory needs (« Hauts faits · 0 sur 5 nécessaires, 9 au choix »; « 0 / 9 » read as nine
+needed, owner's pick 2026-12-24). Headers are one line (deeds: « Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum. »;
 records and misdeeds: « Un seul détenteur : faites plus que lui pour le lui prendre. »), the full rule on hover, then the
 image line in money (below). The victory guide that repeated all of it (`ui/codex.js`) was removed (owner's pick 2026-12-22): the medal pages say it once.
 
@@ -553,8 +554,9 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   stage's card, opens the screen the line talks about. The simulation gives a key (`go` on a stage, a tip, a moment, a War
   room hit; kept in the log so the line heard again has it too), `showMe` in `ui/advisors.js` opens it: `SCREENS` (broker,
   Office pages `results` / `finance` / `pact` / `war`, medal pages `rank` / `deeds` / `records` / `misdeeds` / `gangs` /
-  `shadow`), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` (a
-  ship of yours at the quay, empty holds first, in a shady port first for `parcels`; none docked: the next one to arrive),
+  `shadow`), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` / `gangship` (a
+  ship of yours at the quay, empty holds first, in a shady port first for the last two; none docked: the next one to arrive; `parcels` opens
+  the « Offres discrètes » tab when the port has some, `gangship` the Contracts tab, where the gang's cards are),
   or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads). It changes nothing in the game. No button on a line that names no screen.
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
@@ -646,7 +648,9 @@ Petruța: a ship bought with a debt of `creditShare` (half) of its price or more
 still unused while a rival can be bought today (`canTakeover`; attempts no longer expire since v0.104). Grace: an embargo or grey deal (« Le Juste » restarts its two years), once
 a year. Leo: an on-time streak of 5 or more broken. Petruța and Leo wait `offDays` (90) days before saying it again. Viktor: a first ship with a sealed
 transponder, once per game. Viktor also says once per game that a customs officer now knows the company, and that one refused its money
-(`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`).
+(`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`), and that the gangs' shell companies sign honest sales, once
+reputation is under 40 and a silver star makes up for it (end of `viktorDark`, `A.done.fronts`, title « Les sociétés-écrans »,
+[11](11-grey-black-trade.md)).
 
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
 only when a check fires, most useful first, never the same one two months in a row, and none when the advisor spoke in

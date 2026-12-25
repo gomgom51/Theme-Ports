@@ -8,6 +8,7 @@ import * as dep from '../sim/depot.js';
 import { portName } from '../sim/core.js';
 import { h, money, tonnes, pctOf, chance, num, bar, confirmBox } from './dom.js';
 import { gradeEl } from './grade.js';
+import { RESPECT_TIP } from './lowrespect.js';
 
 // Chance par mois → cran de l'échelle à barres (1 à 5) et « environ une fois tous les N ans ».
 const level = (monthly) => Math.max(1, Math.min(5, Math.ceil(dep.yearlyChance(monthly) * 10)));
@@ -79,6 +80,7 @@ export function depotSection(app) {
       h('span.goods-icon', G.icon),
       h('span.grow', [h('b', G.name), h('span.muted.small', ` ${tonnes(l.qty)} · payé ${money(l.cost / l.qty)}/t`), l.from !== d.port ? h('span.muted.small', ` · de ${portName(l.from)}`) : null]),
       q.buyBack ? h('span.tag', { title: 'Achetée ici : reprise au plus au prix payé. Le bénéfice se fait dans un autre port.' }, 'achetée ici') : null,
+      q.lost ? h('span.tag.warn', { title: RESPECT_TIP }, `★ ${money(-q.lost)}`) : null, // mauvaise réputation
       h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true)),
       h('button.btn.small.danger', { onclick: async () => {
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur ce stock.`, 'Vendre'))) return;

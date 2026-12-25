@@ -1,5 +1,5 @@
 import { pactLine, pactAfter } from './pact.js';
-import { buysLeft } from '../sim/pact.js';
+import { buysLeft, grantedNext } from '../sim/pact.js';
 import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { shipsOf, rivalsOf, imageValue } from '../sim/core.js';
@@ -63,10 +63,11 @@ export function rankingTab(app) {
   const T = TK.TAKEOVER;
   const box = h('div.rivals');
   // La règle des deux portes : la carte de la victoire au-dessus, et le survol de chaque porte (2026-12-22).
-  const left = buysLeft(me);
+  const left = buysLeft(me), waiting = grantedNext(me);
   box.append(h('div.rank-top', [
     Number.isFinite(left) ? h('div.small.grow', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.' }, left
       ? `Tentatives de rachat : ${left}, à utiliser quand vous voulez.`
+      : waiting ? `${waiting} tentative(s) de rachat vous attendent : signez votre prochaine promesse (Bureau → Actionnaires).`
       : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.') : h('div.grow'),
     h('button.war-link', { type: 'button', title: 'Les coups contre un concurrent et vos défenses (Bureau)', onclick: () => app.open('office', null, 'concurrents') }, [h('span', '⚔'), h('span', 'QG stratégique')]),
   ]));
@@ -288,12 +289,13 @@ export async function takeoverDialog(app, targetId) {
   let offer = Math.min(top, TK.offerOf(0.5));
   const pv = TK.takeoverPreview(state, me, targetId, offer);
   const sell = new Set(), gone = TK.dismantled(c); // liste noire : démantelée, pas reprise
-  const offerBox = h('div.buyout-offer');
+  const offerBox = h('div.buyout-offer'), warnBox = h('div'); // l'amende d'une place financière suit le prix offert
   const slider = h('input.range', { type: 'range', min: Math.round(T.offerMin * 100), max: Math.round(top * 100), step: Math.round(T.offerStep * 100), value: Math.round(offer * 100), disabled: top <= T.offerMin, 'aria-label': 'Votre offre' });
   const go = h('button.btn.primary');
   const drawOffer = () => {
     const x = TK.takeoverPreview(state, me, targetId, offer), odds = TK.takeoverOdds(state, buyer, c, offer);
-    const fine = TK.canTakeover(state, me, targetId, { offer }).embargo?.fine || 0;
+    const embargo = TK.canTakeover(state, me, targetId, { offer }).embargo, fine = embargo?.fine || 0;
+    warnBox.replaceChildren(...(embargo ? [embargoWarning(state, embargo, buyer)] : []));
     offerBox.replaceChildren(...[
       h('div.buyout-offer-top', [h('span', 'Votre offre : '), h('b', `sa valeur nette + ${pctOf(offer)}`), h('span', ' = '), h('b', money(x.price))]),
       slider,
@@ -322,7 +324,7 @@ export async function takeoverDialog(app, targetId) {
       h('p.small.muted', `L'offre use une tentative de rachat accordée par vos actionnaires, qu'ils vendent ou non. S'ils refusent, pas de nouvelle offre à ces actionnaires avant ${Math.round(T.waitDays / 30)} mois.`),
       c.human ? h('p.warn-text', `${c.name} est dirigée par un joueur : ses actionnaires voteront dans ${T.bidDays} jours, avec la chance affichée ici, si votre offre tient toujours (taille, trésorerie). D'ici là, son dirigeant peut leur demander six mois.`)
         : h('p.warn-text', `Ses actionnaires se réunissent et votent dans ${T.voteDays} jours, avec la chance affichée ici, si votre offre tient toujours : gardez la taille et le prix en trésorerie nette jusque-là. Une offre en attente à la fois.`),
-      chk.embargo ? embargoWarning(state, chk.embargo, buyer) : null,
+      warnBox,
       h('div.dialog-buttons', [h('button.btn.ghost', { onclick: () => close(false) }, 'Annuler'), go]),
     ]);
   } });

@@ -33,12 +33,12 @@ import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuel
 import { reefLine, reefDetour } from './reefs.js';
 import { reefName } from '../sim/reefs.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
-import { shadyLines, offersSection, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
+import { shadyLines, offersTab, offersLink, hasOffersTab, papersCard, maybeProposeParcel, embargoStamp, riskWords } from './shady.js';
 import { piracyLine, patrolLine, guardFixes } from './piracy.js';
 import { jobTag, jobWarn, jobReasons } from './seajobs.js';
 import { withJob, stateBill } from '../sim/seajobs.js';
 import { portServicesLink } from './plots.js';
-import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION_VIRTUE } from '../sim/shady.js';
+import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK } from '../sim/shady.js';
 import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic, trendTag, trendReason, hasFlair, feelsTrend, repairTipCard, fuelTipLine } from './intel.js';
@@ -47,6 +47,7 @@ import { isSeasonal, iceRisk, forecastText, escortText, iceClass } from '../sim/
 import { darkLines, seizedDialog, boardCard, vendettaAsk } from './dark.js';
 import { contactsCard, partnerLine, partnerTag, partnerReason, gangCutLine } from './mafia.js';
 import { partnerCut } from '../sim/mafia.js';
+import { respectLine, respectReason } from './lowrespect.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
@@ -80,12 +81,17 @@ async function embargoOk(app, ship, port, value, gain, after = 'une fois le voya
   if (taintActive(app.state, ship)) return !justWarn(co) || confirmBox(`Commercer avec ${PORTS[port] ? portName(port) : 'ce pays'} ?`, h('div', [justWarn(co)]), 'Oui, commercer'); // « Le Juste » se perd même navire déjà marqué
   const risk = sanctionPreview(app.state, ship, value);
   openGate(app, 'virtue'); // première partie : la vertu entre en scène le jour où elle est en jeu
-  const months = Math.round(markDays(app.state, ship) / 30);
+  const months = Math.round(markDays(app.state, ship) / 30), top = SANCTION.max * sanctionK(co);
+  // L'amende grandit avec chaque affaire du navire sous embargo : le chiffre d'aujourd'hui est un minimum (choix du
+  // propriétaire 2026-12-24 : « just add minimum, hover to know more »).
+  const grows = [`L'amende vaut ${pctOf(SANCTION.share * sanctionK(co))} de tout ce que ce navire commerce avec ces pays pendant ces ${months} mois (achats, ventes et frets), et au moins ${money(SANCTION.min * sanctionK(co))}.`,
+    `Si la douane vous prend après celle-ci : ${money(risk.fine)}. Chaque nouvelle affaire sous embargo avec ce navire s'y ajoute, jusqu'à ${money(top)}.`,
+    'Une fois l\'amende payée, la marque du navire s\'efface.'];
   // Deux colonnes, ce qu'on gagne et ce qu'on risque, puis la vertu (choix du propriétaire, 2026-12-22).
   return dialog({ title: `${portName(port)} : un pays sous embargo`, cls: 'embargo-ask', body: h('div', [
     h('div.gain-risk', [
       h('div', [h('div.gr-k', gain >= 0 ? 'Vous gagnez' : 'Vous perdez'), h('div.gr-v', { class: gain >= 0 ? 'pos' : 'neg' }, `≈ ${money(Math.abs(gain))}`), h('div.small', after)]),
-      h('div', { title: 'L\'amende vaut le quart de la valeur commercée avec ces pays pendant le marquage (de 0,5 à 12 M$, 30 % de moins sous un pavillon qui n\'applique pas les sanctions).' }, [h('div.gr-k', `Vous risquez, pendant ${months} mois`), h('div.gr-v.neg', `${money(risk.fine)} d'amende`),
+      h('div', { title: tips(grows) }, [h('div.gr-k', `Vous risquez, pendant ${months} mois`), h('div.gr-v.neg', [h('span.gr-pre', risk.fine < top ? 'amende minimum' : 'amende'), money(risk.fine)]),
         h('div.small', `${pct(risk.odds * 100)} de risque à chaque escale du ${ship.name} en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie`)]),
     ]),
     h('div.standing-block', [h('span.sb-icon', { 'aria-hidden': 'true' }, '💚'), h('div', [h('b', 'La vertu : votre nom dans la presse'), h('div.small', `Si vous êtes pris, la presse en parle et vous perdez ${SANCTION_VIRTUE} points de vertu. Certains chargeurs paient mieux un nom propre.`)])]),
@@ -320,7 +326,8 @@ export function shipPanel(app, id, tab) {
     // Navire d'un rival ou désarmé : pas de rangée d'ordres, l'état seul.
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
-    mine ? portServicesLink(app, ship) : null, // l'informateur du port : un clic mène à la fiche du port
+    // Sur un même rang : l'informateur du port (un clic mène à la fiche du port) et les offres discrètes, quand il y en a (leur onglet).
+    mine ? h('div.services-row', [portServicesLink(app, ship), !ship.busyWhat && !onOrders(ship) ? offersLink(app, ship) : null]) : null,
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
       ship.contraband ? h('div.risk-line', { title: `Colis discret à bord pour ${portName(ship.contraband.to)} : ${money(ship.contraband.pay)} à la livraison, avant le ${date(ship.contraband.deadline, true)}.` }, `📦 Colis pour ${portName(ship.contraband.to)} · ${money(ship.contraband.pay)} · avant le ${date(ship.contraband.deadline, true)}`) : null,
       ...darkLines(state, ship, at, { short: true }),
@@ -360,7 +367,8 @@ export function shipPanel(app, id, tab) {
       ['negoce', 'Négoce', () => tradeTab(app, ship)],
       yardTabDef,
       ['depart', 'Appareiller', () => departTab(app, ship)],
-    ];
+      hasOffersTab(state, ship) ? ['discret', 'Offres discrètes', () => offersTab(app, ship)] : null,
+    ].filter(Boolean);
     if (ship.cargo?.contractId && !tab) tab = 'depart';
     if (ship.cargo && !ship.cargo.contractId && !tab) tab = 'negoce';
   }
@@ -391,11 +399,11 @@ export function shipPanel(app, id, tab) {
 }
 
 // ---------- Contrats ----------
-// Contrats du port, puis propositions discrètes s'il y en a.
+// Contrats du port (les offres discrètes ont leur onglet, ui/shady.js offersTab).
 // Revue débutants (2026-11-30) : d'abord les contrats que ce navire peut prendre, puis le démarchage, puis
 // les autres, repliés avec leur raison (ouverts quand aucun ne convient : on voit pourquoi).
 function contractsTab(app, ship) {
-  return h('div', [oilCrisisLine(app, ship), contactsCard(app, ship), boardCard(app, ship), papersCard(app, ship), briscardCard(app, ship), ...contractsBase(app, ship), offersSection(app, ship)]);
+  return h('div', [oilCrisisLine(app, ship), contactsCard(app, ship), boardCard(app, ship), papersCard(app, ship), briscardCard(app, ship), ...contractsBase(app, ship)]);
 }
 // Crise mondiale du raffinage : dite là où elle se voit (règle n° 1).
 function oilCrisisLine(app, ship) {
@@ -697,6 +705,7 @@ function tradeTab(app, ship) {
           q.possible ? stat('Résultat', h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, `${money(q.profit, true)}`), h('div.stat-sub', q.profit >= 0 ? `bénéfice de ${pct(q.profit / ship.cargo.cost * 100)}` : `perte de ${pct(-q.profit / ship.cargo.cost * 100)}`)) : null,
         ]),
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
+        q.possible && q.cut ? respectLine(company, ship.cargo.boughtAt, here, { lost: q.lost }) : null, // mauvaise réputation (ui/lowrespect.js)
         // Le gang de la ville (sim/mafia.js PARTNER) : sa part sur cette vente, ou les ventes qu'il a déjà vues.
         q.possible ? gangCutLine(state, ship, q) : null,
         q.possible && q.gang?.kind !== 'racket' ? partnerLine(state, company, here) : null,
@@ -750,6 +759,8 @@ function tradeTab(app, ship) {
     outlets.sort((a, b) => b.net - a.net);
     box.append(h('h3', 'Meilleurs débouchés (après frais de voyage, au cours d\'aujourd\'hui)'));
     box.append(swingHint(state, ship, ship.cargo.good));
+    const lowRep = q.cut || dub ? null : respectLine(company, ship.cargo.boughtAt, null); // déjà dite sur la carte si l'on peut vendre ici
+    if (lowRep) box.append(lowRep);
     box.append(embargoFilter(app));
     box.append(h('div.list.compact', outlets.slice(0, 6).map((o) => pressRoute(app, h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
       h('span.grow', [portName(o.p), isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, partnerTag(state, company, o.p) ? [' ', partnerTag(state, company, o.p)] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
@@ -949,6 +960,7 @@ function tradeSlider(app, ship, g, full, dests) {
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
+      respectReason(company, ship.port, d.p),
       partnerReason(state, company, d.p),
       oil ? virtueLine({ good: g }) : null,
     ], oil ? 4 : 3) || '');
@@ -1030,7 +1042,7 @@ async function buyDialog(app, ship, g, q, dests) {
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id), sell = fq.total - q * eco.HANDLING_COST[quote.hold];
-    return { d, sell, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
+    return { d, sell, lost: fq.total / (1 - fq.cut) * fq.cut, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
   };
   let dest = dests[0].p, mode = null, buyBtn = null, reveal = false, short = null;
   const body = h('div.buy-dialog');
@@ -1108,6 +1120,7 @@ async function buyDialog(app, ship, g, q, dests) {
         e.gang ? ` (${money(e.gang)} pour ${gangName(dest)})` : null,
         '.',
       ]),
+      respectLine(company, ship.port, dest, { lost: e.lost }),
       partnerLine(state, company, dest),
       e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
         : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
@@ -2034,5 +2047,6 @@ function tradeAtSea(state, ship) {
       stat('Visé au départ', `${money(aim.unit)}/t`, h('div.stat-sub', portName(aim.port))),
       stat(`${portName(aim.port)} aujourd'hui`, `${money(now)}/t`, h('div.stat-sub', move)),
     ]),
+    c.dubious ? null : respectLine(state.companies[ship.owner], c.boughtAt, aim.port, { counted: false }), // mauvaise réputation, en plus du cours
   ])]);
 }
