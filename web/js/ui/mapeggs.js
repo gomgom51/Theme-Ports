@@ -5,7 +5,8 @@
 // 2026-12-24, « B : the wake too »). Trois sortes, qui se cumulent :
 //   la traîne (TRAIL)  : une eau peinte à la place du sillage, ou par-dessus (`foam`) ; ui/eggpaint.js, paintTrail
 //   le manteau (COAT)  : ce qui épouse la coque, derrière et devant le navire ; ui/eggpaint.js, paintCoat
-//   le reste, ici      : ce qui vole, tombe ou saute autour de lui (neige, pavillon, baleine, pêche, double, dragon…)
+//   le reste, ici      : ce qui vole, tombe ou saute autour de lui (neige, pavillon, baleine, pêche, double, dragon…), et la
+//                        suite dans ui/eggtouches.js (TOUCHES), où un effet peut aussi faire bouger le navire lui-même (eggPose)
 // Les mêmes dans les trois vues du navire (☰ → Affichage) : tout se règle sur le dessin qu'on vient d'en poser (frame).
 import { contractById } from '../sim/core.js';
 import { ICEBERG } from '../data/eggs.js';
@@ -14,6 +15,7 @@ import { shipEgg, captainEgg, eggDue } from './eggs.js';
 import { isNight } from './mapambient.js';
 import { drawCoat, drawPuff, drawHeadingWake } from './mapheading.js';
 import { drawPirateFlag } from './mapflag.js';
+import { TOUCHES, TAU, hash, glow, star } from './eggtouches.js';
 import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
 
@@ -30,9 +32,13 @@ const TRAIL = {
   silent: 'hush', // Octobre Rouge
   glint: 'dust', // Argo, une affaire en or à bord
   speed: 'slash', // Ichigo
+  comet: 'comet', // Capitaine Flam
+  treasure: 'dust', // Oro Jackson
 };
-const FOAM = new Set(['glint', 'speed']); // ceux qui se posent sur le sillage habituel
-const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt' };
+const FOAM = new Set(['glint', 'speed', 'treasure']); // ceux qui se posent sur le sillage habituel
+const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt', treasure: 'gilt' };
+const SKIN = { snow: 'snow', halo: 'ghost', white: 'white', liquid: 'chrome' };
+const SMOKELESS = ['rings', 'hearts']; // ce qui monte de la cheminée à la place de la fumée
 const AURA_WATER = { gold: '#ffd040', blue: '#4f8cff', white: '#ffffff' };
 // Il plonge de temps en temps : toutes les `every` s de jeu animé, pour `len` s ; la mer le recouvre en `fade` s.
 const DIVE = { bubbles: { every: 34, len: 8 }, silent: { every: 26, len: 13 }, fade: 1.2, early: 4 };
@@ -51,8 +57,6 @@ const FISHING = { every: 38, len: 6, cast: 0.6, bite: 3, jump: [3.6, 5.1] };
 // 2026-12-14). `reach` : leur longueur, `width` : leur largeur au bout (en u, la taille des navires).
 const DRAGON = { wait: 6, back: 1.5, retry: 0.5, len: 3, grow: 0.35, fade: 0.6, reach: 58, width: 25 };
 const FIRE = ['255,252,226', '255,226,92', '255,170,44', '244,104,34', '186,52,28']; // du cœur jaune pâle au bord rouge sombre
-const TAU = Math.PI * 2;
-const hash = (n) => Math.abs(Math.sin(n) * 43758.5453) % 1;
 const seedOf = (ship) => ((ship.id * 0.618) % 1) * TAU;
 
 // Les effets d'un navire (un Set), ou null. Navires des joueurs seulement. Appelé à chaque image pour chaque navire : ceux
@@ -65,7 +69,7 @@ function dress(names, glow, tint) {
   if (!fx.size) return null;
   const color = kind === 'reactor' ? glow : kind === 'aura' ? AURA_WATER[tint] : null;
   return Object.assign(fx, {
-    glow, tint, foam: !kind || FOAM.has(kind), skin: fx.has('snow') ? 'snow' : fx.has('halo') ? 'ghost' : null, coat: names.map((n) => COAT[n]).find(Boolean) || null,
+    glow, tint, foam: !kind || FOAM.has(kind), skin: names.map((n) => SKIN[n]).find(Boolean) || null, touches: [...fx].map((n) => TOUCHES[n]).filter(Boolean), coat: names.map((n) => COAT[n]).find(Boolean) || null,
     trails: kind ? [{ egg: TRAIL[kind], color }, ...(kind === 'bubbles' ? [{ egg: 'beam', ahead: 1.8 }] : [])] : [],
   });
 }
@@ -98,9 +102,10 @@ const zigzag = (t, seed) => (a) => Math.sin(a * 4.4 - t * 1.3 + seed) * 0.11 * M
 
 // Le sillage d'un navire à effet (map.js, shipWake). opts : ceux de drawHeadingWake.
 export function drawEggWake(map, g, fx, x, y, spr, dir, L, opts) {
-  const bend = fx.has('sway') && !reducedMotion() ? zigzag(opts.t, opts.seed) : null, d = dive(fx, opts.t, opts.seed);
+  const bend = fx.has('sway') && !reducedMotion() ? zigzag(opts.t, opts.seed) : null, d = dive(fx, opts.t, opts.seed), pose = eggPose(fx, opts.t, opts.seed);
+  if (pose?.aside) { const q = [Math.cos(spr.th), Math.sin(spr.th) * Math.sin(spr.pitch)], b = (q[1] >= 0 ? 1 : -1) * pose.aside * L; x += q[0] * b; y += q[1] * b; } // il a changé de place, son sillage le suit
   g.save();
-  g.globalAlpha *= 1 - 0.75 * d.a;
+  g.globalAlpha *= (1 - 0.75 * d.a) * (1 - Math.min(0.85, 3 * (pose?.lift || 0))) * (pose?.alpha ?? 1);
   if (fx.foam) drawHeadingWake(g, map.dpr, x, y, spr, { ...opts, bend });
   g.restore();
   for (const { ahead, ...trail } of fx.trails) {
@@ -119,8 +124,17 @@ function dive(fx, t, seed) {
 // propriétaire, 2026-12-24 : « actually transparent, like a ghost ») ; un navire qui plonge pâlit sous l'eau.
 export function eggAlpha(fx, t, seed) {
   if (fx?.skin === 'ghost') return GHOST[0] + (GHOST[1] - GHOST[0]) * (reducedMotion() ? 0.6 : 0.5 + 0.5 * Math.sin(t * 0.7 + seed));
-  return 1 - 0.5 * dive(fx, t, seed).a;
+  return (1 - 0.5 * dive(fx, t, seed).a) * (eggPose(fx, t, seed)?.alpha ?? 1);
 }
+
+// Ce que ses effets font faire au navire lui-même (ui/eggtouches.js, pose ; ui/mapheading.js, posed), ou null.
+export function eggPose(fx, t, seed) {
+  if (!fx?.touches.length || reducedMotion()) return null;
+  let out = null;
+  for (const { pose } of fx.touches) { const p = pose?.(t, seed); if (p) out = { ...out, ...p }; }
+  return out;
+}
+export const smokeless = (fx) => !!fx && SMOKELESS.some((n) => fx.has(n));
 
 // Le dessin du navire à l'image d'avant (taille, allure, sens) : ce qui passe sous la coque se pose avant que le dessin de
 // cette image ne dise sa taille. Un navire qui vient de prendre la mer a son manteau à l'image suivante.
@@ -129,17 +143,30 @@ const lastHalf = new Map();
 // Repères en pixels de l'écran : centre, demi-tailles, sens de l'étrave (u, normé), poupe, étrave, mât (le plus haut point
 // du navire), cheminée ; U : un pixel d'un navire à la vue du monde en 2560 × 1440, L : longueur du navire ; S : la plus petite
 // de ses demi-tailles (de profil, sa demi-hauteur) ; beam : demi-largeur de la coque ;
-// high : sa hauteur au-dessus de la mer ; side : la vue de profil.
+// high : sa hauteur au-dessus de la mer ; side : la vue de profil ; a, q : sur l'eau, une longueur vers l'étrave, vers tribord
+// (couchées par la caméra, de sinus sp).
 function frame(map, x, y, { spr, hw, hh, top, dir: [dx, dy], pace, beam, mast, funnel }) {
-  const dpr = map.dpr, cx = Math.round(x * dpr), cy = Math.round(y * dpr), n = Math.hypot(dx, dy) || 1, L = spr.len * spr.k;
+  const dpr = map.dpr, cx = Math.round(x * dpr), cy = Math.round(y * dpr), n = Math.hypot(dx, dy) || 1, L = spr.len * spr.k, sp = Math.sin(spr.pitch);
   const at = (p, d) => (p ? [cx + p[0] * dpr, cy + p[1] * dpr] : d), end = (s) => [cx + (s * dx * L) / 2, cy + (s * dy * L) / 2], tip = at(mast, [cx, cy - hh * dpr]);
-  return { dpr, cx, cy, hw: hw * dpr, hh: hh * dpr, u: [dx / n, dy / n], S: Math.min(hw, hh) * dpr, pace, L, U: spr.u * spr.k, beam: beam * dpr, stern: end(-1), bow: end(1), mast: tip, funnel: at(funnel, tip), high: Math.max(hh, y - top) * dpr, side: spr.side };
+  return { dpr, cx, cy, hw: hw * dpr, hh: hh * dpr, u: [dx / n, dy / n], S: Math.min(hw, hh) * dpr, pace, L, U: spr.u * spr.k, beam: beam * dpr, stern: end(-1), bow: end(1), mast: tip, funnel: at(funnel, tip), high: Math.max(hh, y - top) * dpr, side: spr.side, sp, a: [Math.sin(spr.th), -Math.cos(spr.th) * sp], q: [Math.cos(spr.th), Math.sin(spr.th) * sp] };
 }
 
 // Sous la coque, avant le dessin du navire.
 export function drawEggUnder(map, g, fx, x, y, ship, t, moving) {
   const half = fx && lastHalf.get(ship.id);
-  if (half) coat(g, map, fx, x, y, half, 0, t, seedOf(ship), moving);
+  if (!half) return;
+  coat(g, map, fx, x, y, half, 0, t, seedOf(ship), moving);
+  touch(map, g, fx, frame(map, x, y, half), 'under', t, seedOf(ship), { moving, dark: darkMode() });
+}
+// Les effets de ui/eggtouches.js, sous la coque ou par-dessus : animations coupées, seuls ceux qui savent rester immobiles.
+function touch(map, g, fx, f, layer, t, seed, { moving, dark }) {
+  const still = reducedMotion(), all = fx.touches.filter((e) => e[layer] && (!still || e.still));
+  if (!all.length) return;
+  const m = { moving, dark, sea: (X, Y) => map.atSea(X / map.dpr, Y / map.dpr) };
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (const e of all) { g.save(); e[layer](g, f, still ? 0 : t, seed, m); g.restore(); }
+  g.restore();
 }
 function coat(g, map, fx, x, y, half, part, t, seed, moving) {
   const at = [g, map.dpr, x, y, half.spr], opts = { pace: half.pace, t, seed };
@@ -163,11 +190,12 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   if (fx.has('flag')) blackFlag(g, f, tt + seed);
   if (fx.has('rings')) smokeRings(g, f, tt, seed, dark);
   if (fx.has('snow')) flakes(g, f, tt, seed, still);
-  if (fx.has('glint')) twinkles(g, f, tt, seed);
+  if (fx.has('glint') || fx.has('treasure')) twinkles(g, f, tt, seed);
   if (fx.has('gleam')) sparkles(g, f, tt, seed);
   if (fx.has('iceberg')) iceberg(map, g, f, ship, tt, seed);
   if (!still) {
     if (fx.has('notes')) notes(g, f, t, seed);
+    if (fx.has('requiem')) notes(g, f, t, seed, ['rgba(30,44,66,0.8)', '#fbfaf0']); // Brook : des notes blanches comme un os
     if (fx.has('doves')) for (const n of [0, 1]) bird(g, f, t + n * 1.9, seed + n * 2.6, DOVE);
     if (fx.has('parrot')) bird(g, f, t, seed, PARROT);
     if (fx.has('balloon')) balloon(g, f, t, seed);
@@ -176,6 +204,7 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
     if (fx.has('clone')) for (const c of clones(map, f, ship, t)) cloneSmoke(map, g, f, half, c, dark);
     if (fx.has('fishing') && !(fx.has('whale') && whaleAt(t, seed, fx.has('whales')).el < WHALE.len + 0.5)) fishing(map, g, f, t, seed);
   }
+  touch(map, g, fx, f, 'over', t, seed, { moving, dark });
   if (fx.has('dragon')) { const e = breathAt(map, ship, f, t); if (e >= 0 && !still) dragonBreath(g, f, e, seed, dark); }
   g.restore();
 }
@@ -221,21 +250,6 @@ function cloneSmoke(map, g, f, half, { el, ox, oy }, night) {
 }
 
 // ---------- Ce qui vole, tombe, flotte autour du navire ----------
-// Une lumière ronde : du centre (opacité a) au bord.
-function glow(g, x, y, r, rgb, a) {
-  const G = g.createRadialGradient(x, y, 0, x, y, r);
-  G.addColorStop(0, `rgba(${rgb},${a})`); G.addColorStop(0.4, `rgba(${rgb},${a * 0.45})`); G.addColorStop(1, `rgba(${rgb},0)`);
-  g.fillStyle = G; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-}
-// Étoile à quatre branches.
-function star(g, x, y, r, color, core = '#ffffff') {
-  for (const [s, c] of [[1, color], [0.55, core]]) {
-    g.fillStyle = c; g.beginPath();
-    for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8, q = (i % 2 ? 0.2 : 1) * r * s; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
-    g.fill();
-  }
-}
-
 // Pavillon noir à tête de mort, en haut du mât, flottant vers la poupe (Black Pearl, Going Merry, Thousand Sunny, Arcadia,
 // capitaines Luffy, Albator, Jack Sparrow) : l'étoffe des zones de piraterie (ui/mapflag.js), en petit.
 function blackFlag(g, f, t) {
@@ -336,12 +350,12 @@ function smokeRings(g, f, t, seed, night) {
   star(g, bx, by, 9 * U * b, '#ffe98a');
 }
 
-// Grand Taurus : sa chanson s'envole du navire, en notes dorées.
-function notes(g, f, t, seed) {
+// Grand Taurus : sa chanson s'envole du navire, en notes dorées ([contour, couleur]).
+function notes(g, f, t, seed, [rim, fill] = ['rgba(60,34,8,0.75)', '#ffc936']) {
   const { U } = f;
   for (let i = 0; i < 5; i++) {
     const ph = (t * 0.2 + i / 5 + seed) % 1, x = f.funnel[0] - f.u[0] * ph * 34 * U + Math.sin(t * 1.6 + i * 2) * 5 * U, y = f.funnel[1] - (5 + ph * 34) * U, two = i % 2, s = 1.5 * U, stem = 6.4 * s;
-    for (const [c, w] of [['rgba(60,34,8,0.75)', 1.9], ['#ffc936', 0]]) {
+    for (const [c, w] of [[rim, 1.9], [fill, 0]]) {
       g.globalAlpha = Math.min(1, ph * 6) * (1 - ph) ** 0.6; g.fillStyle = g.strokeStyle = c; g.lineWidth = w ? 2.6 * U : 1.1 * U; g.lineJoin = 'round';
       for (const n of two ? [0, 1] : [0]) { g.beginPath(); g.ellipse(x + n * 5 * s, y - n * s * 0.8, 1.7 * s, 1.2 * s, -0.4, 0, TAU); g.fill(); if (w) g.stroke(); g.beginPath(); g.moveTo(x + (n * 5 + 1.5) * s, y - n * s * 0.8); g.lineTo(x + (n * 5 + 1.5) * s, y - stem - n * s * 0.8); g.stroke(); }
       g.lineWidth += U; g.beginPath(); g.moveTo(x + 1.5 * s, y - stem);
