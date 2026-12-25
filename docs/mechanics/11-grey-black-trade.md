@@ -129,7 +129,11 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
 - **The parcels** (`ui/parcelart.js`, pixel art): eight packages (box, crate, trunk, suitcase, bag, keg, rug, gift), three sizes
   that follow the pay (under 450 k$, under 800 k$, more) and three colours, in front of an alley, a quay or a shed at night,
   then the hold. Package and colour come from the destination and the deadline, which the offer keeps once on board. The
-  picture never reads `nature`: nothing on screen may tell what is inside.
+  picture never reads `nature`: nothing on screen may tell what is inside. Sizes are true to one another (owner's pick
+  2026-12-25, « Real sizes », after « these are not all at the same scale » about the films): the gift and the suitcase have
+  their own smaller drawings on the cards (`card` beside `box` in `KINDS`, about half and two thirds of the others' scale),
+  so the best-paid gift is about as big as the smallest keg; the small ones stand on a dustbin, a bollard or a stool
+  (`STANDS`, `raised`) to be seen in the lamplight.
 - At **every** arrival with a parcel (`contrabandOnArrival`):
   `detectionChance = customsLevel(flag) × concealFactor(ship) × (own shadow home ? 0.3 : 1) × (an officer knows you ? 0.5 : 1)`, with
   `concealFactor = CONCEALMENT[type] × crewDiscretion × equip conceal × skillConceal`; a rival's tip-off
