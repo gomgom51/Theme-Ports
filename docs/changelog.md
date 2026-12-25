@@ -4,6 +4,77 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.105
+
+The whole game's look on one panel, a sea comic for the faces, trade on credit that obeys the shareholders, a Mafia that
+covers your first slip, and new computer rivals for Hard and Very hard. **Not balance-tested**: the three brakes on trade, the
+price of a low reputation, the Mafia's cover and the new rivals. Trial versions were played by computers (figures in
+[balance/history.md](balance/history.md)); the rules as they are here, all together, were not. The new rivals' eight long practice
+games were played before their last correction and before the Mafia's cover. **Known weakness**: the new rival who goes for « La plus
+respectée » puts none of its profit into that victory, a mistake in its code, so it is no real contender for it on Hard and Very
+hard; the fix comes next. **Not seen in Firefox yet**: this version's new screens, films and faces.
+
+### Rule changes
+
+- **One credit limit for the bank and for goods.** What you owe the bank and what you owe on cargoes now share your credit limit.
+  Cargo loans had a limit of their own on top: half your assets, and at least $3M.
+- **A fee for short loans on goods:** 4 % of the loan if you pay it back at once, one point less every 5 days, nothing after 20
+  days. Undoing a purchase in the loading port costs no fee. The loans already running in your saved games have none.
+- **Prices remember what you did.** The mark a purchase or a sale leaves on a port's price is twice as deep and fades over 60
+  days (12 before). The price of the trade itself does not change.
+- **A low reputation costs honest trade.** Under 40, buyers pay 5 % less for each 10 points missing, on goods bought and sold in
+  ports without an embargo. Contracts, embargo trade, dubious lots and buy-backs lose nothing.
+- **Your silver stars make up for it:** each star held with a gang, all cities added up, counts as 3 points of reputation, because
+  the gangs' shell companies sign the papers in your place.
+- **The Mafia hushes up your first catch.** From your first star with any gang, once per game, the first parcel or dark cargo found
+  costs you the goods only: no fine, no virtue lost, the ship goes free. In return you owe a gang one job within 90 days, or the
+  bill comes. Embargo fines and VIP passengers are never covered. Every search risk says so beforehand.
+- **Goods you have not sold yet count at the price you paid,** in every account: your results, the profit tax, the shareholders'
+  monthly cut and the letters. Buying a cargo no longer reads as a loss. Saved games are converted when you load them.
+- **Hard has new rivals, and there is a fourth level, « Très difficile ».** They look past the next port, keep one purse for goods,
+  ships and debt, and put part of each month's profit into their victory. On Hard they get it wrong one time in five, on Very hard
+  never. Easy and Normal keep the rivals they had. A game already running on Hard goes on with the new ones.
+
+### Changes
+
+- **« L'apparence du jeu »:** every choice of look on one side panel, as pictures, with the map changing beside it (☰ →
+  Affichage → « Changer l'apparence du jeu »). Five ready-made looks in one click, then the map, the sea, the ships, the faces and
+  the small touches one by one. Petruța tells you about it the first time one of your ships is at sea.
+- **Your captain, your colour and your emblem can be changed during a game,** in the same panel.
+- **New faces:** a seafaring comic, now the one you start with, and old sailor tattoos. The 1990s anime stays as a choice, in fine
+  or chunky pixels; if you had picked a setting for the portraits, you keep the anime.
+- **Your reputation at a glance:** two named bars in the top bar, trust and virtue, and a gold star with your reputation that stops
+  at the end of the shorter one. Point at them to see what each one changes today, what moved it this month and what it costs or pays.
+- **Reasons shown:** a move of trust or virtue gives its cause, the quarterly letter says what virtue brought or cost in dollars,
+  and the deeds page says « 0 sur 5 nécessaires, 9 au choix ».
+- **Discreet offers have a tab of their own,** opened by a button beside the informant. Eight kinds of parcels at their real size,
+  and a hatch to hide them on board. The picture never tells what is inside.
+- **The parcel you accept is the one you see in the films,** at its real size: the five offers, the five handovers and the three
+  customs films. A new film for the catch the Mafia hushes up.
+- **The purchase window tells the whole cost of a loan:** interest and fee for the trip, the result once the loan is paid, what
+  recent trades did to both prices, and the credit you use.
+- **War room, the same room, a bit fancier:** ten painted versions, a live table with the ships at sea and a radar, a pair of
+  scales, a typewriter and a padlock for your defences, a push button to launch.
+- **The news in the top bar always keep their room.** The pen that draws your cash is now off at the start; if you had used its
+  switch, your choice is kept. Switched on, its paper rolls up when the news need the space.
+- **The tiles of the top bar sound like a real station board,** and far less often. A big sum waits for its own sound (the cash
+  register, a horn, the pump), then the tiles turn.
+- **Ships in side view** are the new 3D models too: their own livery, the company on the funnel, empty ships riding high.
+- **Hidden names:** their effects on the map are redrawn to fit the new ships, and twelve more names have one.
+- **Embargo:** the window says « amende minimum » above the figure, with the details when you point at it.
+- **Buyout attempts:** clearer words. They are handed over when the next promise is signed (same rule).
+
+### Bug fixes
+
+- **A click on a port's name in the purchase window did nothing.** It works now.
+- **The shadow lender's warning stayed hidden** (parcels still to deliver before the date). Cause: it only showed when bank debt
+  was above 85 % of the limit. It now always shows in its last 45 days.
+- **The buyout window warned about a finance hub's fine for the wrong offer.** The warning now follows the offer you chose.
+- **A dark figure on a dark tile** in the promise card, and French words left in the English game.
+- **A selected ship's fuel in the top bar was written the French way in the English game** (« 1 248 t »). Cause: that tile is not
+  translated by itself. It now goes through the translation, like its hover text.
+- **The effects of hidden names floated beside the ships,** in bigger pixels. Cause: they were drawn for the old ship pictures.
+
 ## v0.104
 
 New faces, ten repainted offices, a compass for the world's morals, and five rule changes so that « La plus respectée » stops

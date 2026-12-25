@@ -98,7 +98,7 @@ function paintContext(app, fresh) {
   const line = sea ? tr(`arrivée le ${formatDate(etaOf(s, app.ctx, ship), true)}`) : mine ? '' : s.companies[ship.owner].name;
   const need = sea ? fuelToFinish(s, app.ctx, ship, v.speed) : 0;
   const build = () => [h('span.ctx-ship', [
-    h('span', [h('b', ship.name), sea ? h('span.ctx-fuel', { class: need > ship.fuel ? 'bad' : null }, [h('span.flap-ic', '⛽'), ` ${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`]) : null]),
+    h('span', [h('b', ship.name), sea ? h('span.ctx-fuel', { class: need > ship.fuel ? 'bad' : null }, [h('span.flap-ic', '⛽'), ' ', tr(`${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`)]) : null]),
     h('span', [sea ? '→ ' : '⚓ ', port, ' ', flag(), line ? ` · ${line}` : null]),
   ])];
   if (!el.firstChild) el.append(h('span.flap'));
