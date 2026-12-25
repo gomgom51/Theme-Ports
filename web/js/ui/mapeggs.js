@@ -6,7 +6,7 @@
 //   la traîne (TRAIL)  : une eau peinte à la place du sillage, ou par-dessus (`foam`) ; ui/eggpaint.js, paintTrail
 //   le manteau (COAT)  : ce qui épouse la coque, derrière et devant le navire ; ui/eggpaint.js, paintCoat
 //   le reste, ici      : ce qui vole, tombe ou saute autour de lui (neige, pavillon, baleine, pêche, double, dragon…)
-// Le navire de profil (☰) garde ses touches d'origine (ui/mapeggsside.js), sauf ce qui vole autour, commun aux deux.
+// Les mêmes dans les trois vues du navire (☰ → Affichage) : tout se règle sur le dessin qu'on vient d'en poser (frame).
 import { contractById } from '../sim/core.js';
 import { ICEBERG } from '../data/eggs.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
@@ -14,7 +14,6 @@ import { shipEgg, captainEgg, eggDue } from './eggs.js';
 import { isNight } from './mapambient.js';
 import { drawCoat, drawPuff, drawHeadingWake } from './mapheading.js';
 import { drawPirateFlag } from './mapflag.js';
-import { sideOver, sidePoof, sideUnder } from './mapeggsside.js';
 import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
 
@@ -97,7 +96,7 @@ export function swayOffset(fx, t, seed, u) {
 // Son sillage zigzague : écart de l'axe (en longueurs de navire) à la distance a derrière lui (de même).
 const zigzag = (t, seed) => (a) => Math.sin(a * 4.4 - t * 1.3 + seed) * 0.11 * Math.min(1, a * 1.2);
 
-// Le sillage d'un navire à effet, dans les vues tournées (map.js, shipWake). opts : ceux de drawHeadingWake.
+// Le sillage d'un navire à effet (map.js, shipWake). opts : ceux de drawHeadingWake.
 export function drawEggWake(map, g, fx, x, y, spr, dir, L, opts) {
   const bend = fx.has('sway') && !reducedMotion() ? zigzag(opts.t, opts.seed) : null, d = dive(fx, opts.t, opts.seed);
   g.save();
@@ -128,29 +127,19 @@ export function eggAlpha(fx, t, seed) {
 const lastHalf = new Map();
 
 // Repères en pixels de l'écran : centre, demi-tailles, sens de l'étrave (u, normé), poupe, étrave, mât (le plus haut point
-// du navire), cheminée ; U : un pixel d'un navire à la vue du monde en 2560 × 1440, L : longueur du navire ; k : sa grille
-// de profil ; S : sa hauteur à l'écran ; beam : demi-largeur de la coque (vues tournées).
-function frame(map, x, y, half) {
-  const dpr = map.dpr, k = half.k || Math.max(1, Math.round(dpr)), cx = Math.round(x * dpr), cy = Math.round(y * dpr), hw = half.hw * dpr, hh = half.hh * dpr;
-  const [dx, dy] = half.dir || [1, 0], n = Math.hypot(dx, dy) || 1, u = [dx / n, dy / n], base = { dpr, k, cx, cy, hw, hh, u, S: Math.min(hw, hh), pace: half.pace || 'service' };
-  if (half.spr) {
-    const L = half.spr.len * half.spr.k, at = (p, d) => (p ? [cx + p[0] * dpr, cy + p[1] * dpr] : d);
-    const stern = [cx - (dx * L) / 2, cy - (dy * L) / 2], bow = [cx + (dx * L) / 2, cy + (dy * L) / 2], mast = at(half.mast, [cx, cy - hh]);
-    return { ...base, side: false, L, U: half.spr.u * half.spr.k, beam: half.beam * dpr, stern, bow, mast, funnel: at(half.funnel, mast) };
-  }
-  const L = hw * 2, stern = [cx - u[0] * hw * 0.92, cy + hh * 0.3], bow = [cx + u[0] * hw * 0.92, cy + hh * 0.15], mast = [cx - u[0] * hw * 0.5, cy - hh * 0.6];
-  return { ...base, side: true, L, U: k * 0.75, beam: 0, stern, bow, mast, funnel: mast };
+// du navire), cheminée ; U : un pixel d'un navire à la vue du monde en 2560 × 1440, L : longueur du navire ; S : la plus petite
+// de ses demi-tailles (de profil, sa demi-hauteur) ; beam : demi-largeur de la coque ;
+// high : sa hauteur au-dessus de la mer ; side : la vue de profil.
+function frame(map, x, y, { spr, hw, hh, top, dir: [dx, dy], pace, beam, mast, funnel }) {
+  const dpr = map.dpr, cx = Math.round(x * dpr), cy = Math.round(y * dpr), n = Math.hypot(dx, dy) || 1, L = spr.len * spr.k;
+  const at = (p, d) => (p ? [cx + p[0] * dpr, cy + p[1] * dpr] : d), end = (s) => [cx + (s * dx * L) / 2, cy + (s * dy * L) / 2], tip = at(mast, [cx, cy - hh * dpr]);
+  return { dpr, cx, cy, hw: hw * dpr, hh: hh * dpr, u: [dx / n, dy / n], S: Math.min(hw, hh) * dpr, pace, L, U: spr.u * spr.k, beam: beam * dpr, stern: end(-1), bow: end(1), mast: tip, funnel: at(funnel, tip), high: Math.max(hh, y - top) * dpr, side: spr.side };
 }
 
 // Sous la coque, avant le dessin du navire.
-export function drawEggUnder(map, g, fx, x, y, ship, t, moving, pos) {
+export function drawEggUnder(map, g, fx, x, y, ship, t, moving) {
   const half = fx && lastHalf.get(ship.id);
-  if (!half) return;
-  const seed = seedOf(ship);
-  if (half.spr) { coat(g, map, fx, x, y, half, 0, t, seed, moving); return; }
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  sideUnder(map, g, fx, frame(map, x, y, half), t, seed, moving, !!pos && isNight(pos.lon, pos.lat));
-  g.restore();
+  if (half) coat(g, map, fx, x, y, half, 0, t, seedOf(ship), moving);
 }
 function coat(g, map, fx, x, y, half, part, t, seed, moving) {
   const at = [g, map.dpr, x, y, half.spr], opts = { pace: half.pace, t, seed };
@@ -166,11 +155,10 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
   lastHalf.set(ship.id, half);
   if (lastHalf.size > 400) lastHalf.delete(lastHalf.keys().next().value);
   const still = reducedMotion(), tt = still ? 0 : t, f = frame(map, x, y, half), seed = seedOf(ship), night = isNight(pos.lon, pos.lat), dark = night || darkMode();
-  if (half.spr) coat(g, map, fx, x, y, half, 1, t, seed, moving);
+  coat(g, map, fx, x, y, half, 1, t, seed, moving);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = false;
-  if (f.side) sideOver(g, fx, f, t, seed, moving);
   if (fx.has('stelmo') && dark) stElmo(g, f, tt, seed);
   if (fx.has('flag')) blackFlag(g, f, tt + seed);
   if (fx.has('rings')) smokeRings(g, f, tt, seed, dark);
@@ -184,7 +172,7 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
     if (fx.has('parrot')) bird(g, f, t, seed, PARROT);
     if (fx.has('balloon')) balloon(g, f, t, seed);
     if (fx.has('whale')) whale(map, g, f, t, seed, fx.has('whales'));
-    if (fx.has('clone') && half.spr) drawPuff(g, 0, 0, half.spr, -1, dark); // le nuage se prépare avant le premier double
+    if (fx.has('clone')) drawPuff(g, 0, 0, half.spr, -1, dark); // le nuage se prépare avant le premier double
     if (fx.has('clone')) for (const c of clones(map, f, ship, t)) cloneSmoke(map, g, f, half, c, dark);
     if (fx.has('fishing') && !(fx.has('whale') && whaleAt(t, seed, fx.has('whales')).el < WHALE.len + 0.5)) fishing(map, g, f, t, seed);
   }
@@ -201,16 +189,16 @@ export function eggClones(map, fx, ship, t, x, y) {
   return clones(map, frame(map, x, y, half), ship, t).filter((c) => c.el >= CLONE.show && c.el <= CLONE.show + CLONE.len).map((c) => ({ dx: c.ox / map.dpr, dy: c.oy / map.dpr }));
 }
 // Les doubles du moment : el, secondes depuis son premier nuage ; (ox, oy), son décalage en pixels de l'écran. En escadre
-// derrière le navire, deux par côté, là où il y a de l'eau libre ; de profil, un seul.
+// derrière le navire, deux par côté, là où il y a de l'eau libre.
 function clones(map, f, ship, t) {
   const seed = seedOf(ship), at = t + seed * 7, el = at % CLONE.every;
   if (el > CLONE.show + CLONE.len + CLONE.puff + CLONE.apart * CLONE.most) return [];
-  const { u, hw, S, L, cx, cy, beam, k } = f, out = [], first = hash(Math.floor(at / CLONE.every) * 12.9898 + seed * 78.233) < 0.5 ? 1 : -1;
-  for (let i = 0; i < (f.side ? 2 : CLONE.most) && out.length < (f.side ? 1 : CLONE.most); i++) {
+  const { L, cx, cy, beam } = f, out = [], first = hash(Math.floor(at / CLONE.every) * 12.9898 + seed * 78.233) < 0.5 ? 1 : -1;
+  for (let i = 0; i < CLONE.most; i++) {
     const side = i % 2 ? -first : first, rank = 1 + (i >> 1);
     // Sur l'eau : tant de demi-largeurs à côté, tant de longueurs en arrière, couchés comme elle par la caméra.
-    const p = f.side ? [-u[1], u[0]] : [-f.bow[1] + cy, f.bow[0] - cx].map((v) => v / (L / 2)), away = f.side ? 2 * S + 3 * k : rank * 5.2 * beam, back = f.side ? hw * 0.4 : rank * L * 0.34;
-    const ox = Math.round(p[0] * side * away - (f.side ? u[0] : (f.bow[0] - cx) / (L / 2)) * back), oy = Math.round(p[1] * side * away - (f.side ? u[1] : (f.bow[1] - cy) / (L / 2)) * back);
+    const p = [-f.bow[1] + cy, f.bow[0] - cx].map((v) => v / (L / 2)), away = rank * 5.2 * beam, back = rank * L * 0.34;
+    const ox = Math.round(p[0] * side * away - ((f.bow[0] - cx) / (L / 2)) * back), oy = Math.round(p[1] * side * away - ((f.bow[1] - cy) / (L / 2)) * back);
     if (clearSpot(map, f, cx + ox, cy + oy)) out.push({ el: el - out.length * CLONE.apart, ox, oy });
   }
   return out;
@@ -218,7 +206,7 @@ function clones(map, f, ship, t) {
 // La place d'un double (son centre) : toute sa coque en pleine eau, de l'étrave à la poupe et d'un bord à l'autre, et sur
 // aucun nom de port ni sa pastille (map.labelBoxes, de l'image d'avant).
 function clearSpot(map, f, X, Y) {
-  const { u, stern, cx, cy, dpr, beam, hh, k } = f, p = [-u[1], u[0]], L = Math.hypot(stern[0] - cx, stern[1] - cy) + 2 * k, W = (beam || hh * 0.8) + 2 * k, boxes = map.labelBoxes || [];
+  const { u, stern, cx, cy, dpr, beam, U } = f, p = [-u[1], u[0]], L = Math.hypot(stern[0] - cx, stern[1] - cy) + 2 * U, W = beam + 2 * U, boxes = map.labelBoxes || [];
   for (const a of [-1, -0.5, 0, 0.5, 1]) for (const b of [-1, 0, 1]) {
     const x = (X + u[0] * L * a + p[0] * W * b) / dpr, y = (Y + u[1] * L * a + p[1] * W * b) / dpr;
     if (!map.atSea(x, y) || boxes.some((o) => x > o.x1 - 4 && x < o.x2 + 4 && y > o.y1 - 4 && y < o.y2 + 4)) return false;
@@ -229,8 +217,7 @@ function clearSpot(map, f, X, Y) {
 function cloneSmoke(map, g, f, half, { el, ox, oy }, night) {
   const out = CLONE.show + CLONE.len - CLONE.puff * 0.35, a = el < CLONE.puff ? el / CLONE.puff : (el - out) / CLONE.puff;
   if (a < 0 || a >= 1) return;
-  if (half.spr) drawPuff(g, f.cx + ox, f.cy + oy - f.beam * 0.4, half.spr, a, night);
-  else sidePoof(g, f, f.cx + ox, f.cy + oy, a);
+  drawPuff(g, f.cx + ox, f.cy + oy - f.beam * 0.4, half.spr, a, night);
 }
 
 // ---------- Ce qui vole, tombe, flotte autour du navire ----------
@@ -426,7 +413,7 @@ function whale(map, g, f, t, seed, often) {
   const { n, el } = whaleAt(t, seed, often), { U, L, u, dpr } = f;
   if (el > WHALE.len) return;
   const ease = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); }, lw = Math.max(46 * U, L * 0.62), dir = u[0] < 0 ? -1 : 1, below = hash(n * 12.9898 + seed * 78.233) < 0.65;
-  const side = f.hh + lw * (below ? 0.24 : 0.1), x = f.cx + dir * (el / WHALE.len - 0.55) * lw * 0.6, y = f.cy + (below ? side : -side);
+  const side = below ? f.hh + lw * 0.24 : f.high + lw * 0.1, x = f.cx + dir * (el / WHALE.len - 0.55) * lw * 0.6, y = f.cy + (below ? side : -side);
   if (![-0.65, -0.3, 0, 0.3, 0.65].every((k) => map.atSea((x + lw * k) / dpr, y / dpr) && map.atSea((x + lw * k) / dpr, (y - lw * 0.2) / dpr))) return;
   const up = ease(el / 1) * ease((WHALE.len - 1.5 - el) / 0.8), tail = ease((el - 2.7) / 0.6) * ease((WHALE.len - el) / 0.7), P = (list, X, Y, k) => { g.beginPath(); for (const [a, b] of list) g.lineTo(X + a * dir * k, Y + b * k); g.closePath(); };
   g.save();
@@ -465,7 +452,8 @@ function whale(map, g, f, t, seed, often) {
 function fishing(map, g, f, t, seed) {
   const { U, u, stern } = f, el = (t + seed * 3) % FISHING.every, [j0, j1] = FISHING.jump;
   if (el > FISHING.len) return;
-  const side = hash(Math.floor((t + seed * 3) / FISHING.every) * 5.1 + seed) < 0.5 ? -1 : 1, p = [-u[1] * side, u[0] * side], rod = [stern[0], stern[1] - 9 * U], reach = Math.max(26 * U, f.L * 0.4);
+  // De profil, toujours du côté qu'on regarde : derrière la coque, le bouchon semblerait flotter en l'air.
+  const side = f.side ? u[0] / 2 : hash(Math.floor((t + seed * 3) / FISHING.every) * 5.1 + seed) < 0.5 ? -1 : 1, p = [-u[1] * side, u[0] * side], rod = [stern[0], stern[1] - 9 * U], reach = Math.max(26 * U, f.L * 0.4);
   const bx = stern[0] - u[0] * reach * 0.75 + p[0] * reach * 0.6, by = stern[1] - u[1] * reach * 0.75 + p[1] * reach * 0.6;
   if (!map.atSea(bx / f.dpr, by / f.dpr)) return;
   const cast = Math.min(1, el / FISHING.cast), home = Math.max(0, (el - j0) / (j1 - j0)), bob = el > FISHING.bite && el < j0 ? Math.sin(el * 26) * 1.8 * U : Math.sin(el * 3) * 0.7 * U;

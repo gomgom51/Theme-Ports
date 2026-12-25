@@ -158,13 +158,13 @@ const TRAILS = {
   rainbow: { paint: rainbow, frames: 24, fps: 10, long: PACED(2.2), wide: 3 },
   hush: { paint: hush, frames: 24, fps: 7, long: PACED(1), wide: 3 },
 };
-/** La traîne d'un navire de len points et de demi-largeur hb, vue d'aplomb, l'étrave à gauche : mêmes repères que renderWake. */
-export function paintTrail({ egg, color, len: L, hb, pace, night, u }) {
+/** La traîne d'un navire de len points et de demi-largeur hb, vue d'aplomb (flat : déjà couchée, pour la vue de profil), l'étrave à gauche : mêmes repères que renderWake. */
+export function paintTrail({ egg, color, len: L, hb, pace, night, u, flat = 1 }) {
   const T = TRAILS[egg], long = L * T.long[pace], a0 = Math.floor(T.ahead ? -L * (0.5 + T.ahead) : T.flanks ? -L / 2 - 6 * u : L / 2 - hb * 1.2), end = T.ahead ? -L * 0.4 : L / 2 + long;
-  const w = Math.ceil(end) - a0, wd = Math.ceil(hb * T.wide + 7 * u), h = wd * 2, N = T.frames, data = new Uint8ClampedArray(w * h * N * 4);
+  const w = Math.ceil(end) - a0, wd = Math.ceil(hb * T.wide + 7 * u), wf = Math.ceil(wd * flat), h = wf * 2, N = T.frames, data = new Uint8ClampedArray(w * h * N * 4);
   const ink = T.paint({ L, hb, u, long, pace, night, wd, N, tones: color && ionTones(color) });
-  for (let f = 0; f < N; f++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ink(data, ((f * h + y) * w + x) * 4, x + a0 + 0.5, y - wd + 0.5, f / N, f);
-  return { w, h, data, a0, wd, frames: N, fps: T.fps };
+  for (let f = 0; f < N; f++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) ink(data, ((f * h + y) * w + x) * 4, x + a0 + 0.5, (y - wf + 0.5) / flat, f / N, f);
+  return { w, h, data, a0, wd: wf, frames: N, fps: T.fps };
 }
 // Des cases irrégulières qui défilent vers l'arrière et bouclent (plaques, bulles, pétales) : pour chaque point d'une boucle,
 // sa case : son milieu, son numéro (0 à 1), et la marge jusqu'à la voisine. look(a, b, f) : la case de ce point à cette image.
@@ -179,7 +179,7 @@ function cells({ wd, u, N }, size, pace) {
     gap[o] = (d2 - d1) / u;
   }
   return (a, b, f) => {
-    const x = a - 0.5 - f * step, xm = ((x % run) + run) % run, o = (b - 0.5 + wd) * run + xm;
+    const x = a - 0.5 - f * step, xm = ((x % run) + run) % run, o = clamp(Math.round(b - 0.5 + wd), 0, wd * 2 - 1) * run + xm;
     hit.x = cx[o] - xm + a - 0.5; hit.y = cy[o]; hit.id = id[o]; hit.gap = gap[o]; hit.dx = a - 0.5 - hit.x; hit.dy = b - hit.y;
     return hit;
   };
