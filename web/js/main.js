@@ -125,7 +125,7 @@ const PAUSE_KINDS = new Set(['idle', 'prospect', 'contacts', 'sunk', 'bank', 'ba
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
 const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs', 'depotBank', 'vendetta']);
-const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
+const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'hushed' && n.step === 'late') || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
 const app = {
@@ -868,6 +868,15 @@ function handleNotes(notes) {
         if (scenes && SCENES.partner) playScene('partner', sceneOpts(n, { variant: PORTS[n.port]?.flag, title: 'Le partenariat', next: true }), decide);
         else popup(decide);
       } else toast(prefixOf(n) + n.text, { kind: n.step === 'done' ? 'money' : 'warn', timeout: n.step === 'warn' ? 15000 : 10000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // La première prise étouffée par la Mafia (sim/cover.js) : le film (SCENES.hushed) quand elle étouffe l'affaire, sinon un mot ;
+    // un mot aussi quand la compagnie devient couverte, quand la mission due est faite, ou quand l'addition arrive.
+    if (n.kind === 'hushed') {
+      const cid = n.company, see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('alerts'); };
+      if (n.step === 'late') { app.speed = 0; app.audio.play('sunk'); } else app.audio.play('bell');
+      if (n.step === 'found' && scenes && SCENES.hushed) playScene('hushed', sceneOpts(n, { variant: n.flag, parcel: n.offer && parcelLook(n.offer), cargo: n.darkKind }));
+      else toast(prefixOf(n) + n.text, { kind: n.step === 'late' ? 'bad' : n.step === 'found' ? 'warn' : 'info', timeout: n.step === 'found' ? 20000 : 14000, action: n.step === 'found' ? 'Voir' : null, onAction: see });
       continue;
     }
     // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.

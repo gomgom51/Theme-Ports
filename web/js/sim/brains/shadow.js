@@ -8,7 +8,7 @@ import { PORTS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { assetWorth, shipsOf, creditLimit } from '../core.js';
+import { assetWorth, shipsOf, creditRoom } from '../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
@@ -97,7 +97,7 @@ export const shadow = {
     const p = jobOdds(st, x.ctx, ship, j);
     const value = eco.shipValue(st, ship), fine = darkFine(pay), loss = fine + Math.min(value, Math.max(1e6, value * 0.6));
     const ev = pay * (1 - p) - p * loss;
-    const liquid = c.cash + Math.max(0, creditLimit(st, c) - c.debt);
+    const liquid = c.cash + creditRoom(st, c);
     if (p > this.riskCap(x, j.from) || fine > FINE_CASH * liquid || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },

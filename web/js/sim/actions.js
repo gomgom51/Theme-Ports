@@ -7,7 +7,7 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditLimit, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, loanOwedAt, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, HELD_WHY } from './pact.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
@@ -18,7 +18,7 @@ import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
-import { lenderTerms, openLoan, settleLoan, tenderShare, deliverTender, commitOnDeparture, FINANCE, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
+import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
@@ -630,7 +630,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
     terms = { ...lenderTerms(company, lender, finance.source === 'dest'), destPort: finance.source === 'dest' ? lender : null };
     if (terms.why) return fail(`Les prêteurs de ${portName(lender)} refusent : ${terms.why}.`);
     terms.share = financedShare(state, company, terms, q.total);
-    if (terms.share < 0.1) return fail('Plafond de vos prêts sur cargaison atteint : vendez d\'abord une cargaison financée.');
+    if (terms.share < 0.1) return fail('Plafond de crédit atteint, dette bancaire et prêts sur cargaison ensemble : remboursez la banque ou vendez une cargaison financée.');
   }
   const down = terms ? q.total - Math.round((q.total * terms.share) / 1000) * 1000 : q.total;
   if (down > company.cash) return fail(terms ? `Il faut ${money(down)} d'apport pour cet achat.` : `Il faut ${money(q.total)} pour cet achat.`);
@@ -707,18 +707,17 @@ export function quoteSale(state, ship) {
   const paid = Math.max(0, ship.cargo.cost - handling); // la marchandise seule, sans la manutention de l'achat
   if (buyBack && total > paid) total = paid;
   const net = total - handling;
-  // Prêt sur la cargaison : remboursé sur la vente (intérêts, et frais si ce n'est pas le port promis).
-  const loan = ship.cargo.loan;
-  const interest = loan ? loanOwedAt(loan, state.t) - loan.amount : 0;
-  const fee = loan?.dest && loan.dest !== ship.port ? loan.amount * FINANCE.destFee : 0;
+  // Prêt sur la cargaison : remboursé sur la vente (intérêts, frais de prêt court, et frais si ce n'est pas le port promis).
+  const loan = ship.cargo.loan, owed = loan ? loanCost(state, loan, ship.port, buyBack) : null;
+  const lent = owed ? owed.interest + owed.short + owed.fee : 0;
   // Le partenariat du gang de la ville (sim/mafia.js PARTNER) : sa part du bénéfice, prise sur la vente. `net` et `profit`
   // sont ce qui reste à la compagnie ; gang.taken : ce qu'il garde.
-  const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - interest - fee);
+  const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - lent);
   const taken = gang?.taken || 0;
   return {
     ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0, cut, lost,
-    loan: loan ? { amount: loan.amount, interest, fee, lender: loan.lender, dest: loan.dest } : null,
-    profit: net - ship.cargo.cost - interest - fee - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
+    loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
+    profit: net - ship.cargo.cost - lent - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
     dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
@@ -1023,9 +1022,8 @@ export function renameShip(state, shipId, name) {
 // ---------- Banque ----------
 export function borrow(state, companyId, amount) {
   const company = state.companies[companyId];
-  const room = creditLimit(state, company) - company.debt;
-  amount = Math.floor(Math.min(amount, room) / 10000) * 10000;
-  if (amount <= 0) return fail('La banque refuse : plafond de crédit atteint.');
+  amount = Math.floor(Math.min(amount, creditRoom(state, company)) / 10000) * 10000;
+  if (amount <= 0) return fail('La banque refuse : plafond de crédit atteint, prêts sur cargaison compris.');
   company.debt += amount;
   company.cash += amount;
   return { ok: true, amount };
@@ -1034,7 +1032,7 @@ export function borrow(state, companyId, amount) {
 // De quoi payer un achat : la trésorerie, puis la marge de crédit. `miss` = ce qu'il faudrait emprunter,
 // `short` = ce qui manque même avec le crédit (bouton grisé, avec sa raison).
 export function buyingPower(state, company, price) {
-  const room = Math.max(0, creditLimit(state, company) - company.debt);
+  const room = creditRoom(state, company);
   const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
   return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: (miss * interestRate(company)) / 365 };
 }

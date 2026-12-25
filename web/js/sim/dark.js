@@ -49,6 +49,7 @@ import { reefById, reefName, reefAid, canHelp, replantEnd, healReef } from './re
 import { boardHeld, HELD_WHY } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
+import { hushUp } from './cover.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -59,7 +60,8 @@ export const DARK = {
   grudgeDays: 150,   // rancune contre la compagnie après une affaire livrée en retard
   grudgeSeize: 0.3,  // risque de saisie à chaque escale pendant la rancune
   detect: 1.7,       // une cargaison entière se cache moins bien qu'un colis (sans poids propre : la grosse affaire)
-  caughtInfamy: 10,  // scandale public quand la douane trouve la cargaison
+  caughtInfamy: 10,  // scandale public quand la douane trouve la cargaison…
+  caughtVirtue: 25,  // …et la vertu perdue
   aiAccept: 0.45,    // compagnie IA audacieuse : chance d'accepter
   aiAcceptShadow: 0.75, // compagnie IA de l'ombre (elle vise la flotte fantôme)
   aiMaxDetect: 0.22, // une IA refuse une affaire trop exposée à la douane
@@ -479,14 +481,16 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
 }
 
 // La douane trouve une cargaison noire (name : ce qu'elle est, au milieu d'une phrase) : dossier secret dévoilé, scandale, amende de la moitié
-// de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon.
+// de la paie, navire confisqué par la justice. Une grosse affaire (sim/bigjob.js) finit de la même façon. Rend true si la Mafia
+// étouffe l'affaire (première prise de la partie, sim/cover.js) : seule la marchandise est perdue.
 export function darkCaught(state, rng, ship, port, name, notes, note, extra = null) {
-  const company = companyOf(state, ship), fine = darkFine(ship.dark.pay);
+  const company = companyOf(state, ship), dk = ship.dark, fine = darkFine(dk.pay);
+  if (hushUp(state, company, ship, { from: dk.from, port, drop: !!extra?.land, bill: fine + bailOf(state, ship), virtue: DARK.caughtVirtue, darkKind: dk.kind, good: dk.good })) { ship.dark = null; return true; }
   loseStar(state, company, ship.dark.from, { caught: true }); // le gang qui l'avait confiée vous retire une étoile, sauf ✮3 (sim/mafia.js)
   ship.dark = null;
   revealFile(state, company, 'douane'); // découverte : le dossier secret sort avec le scandale
   company.infamy = (company.infamy || 0) + DARK.caughtInfamy;
-  changeVirtue(company, -25, 'affaires noires');
+  changeVirtue(company, -DARK.caughtVirtue, 'affaires noires');
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
@@ -495,6 +499,7 @@ export function darkCaught(state, rng, ship, port, name, notes, note, extra = nu
   cutPull(state, company.id, ORDER.moves.caught);
   news(state, `Scandale : la douane de ${portName(port)} découvre à bord du ${ship.name} (${company.name}) ${name}. Amende de ${money(fine)}, l'équipage est arrêté.`, { company: company.id, kind: 'disaster' });
   seize(state, rng, ship, 'justice', notes, note, true, extra);
+  return false;
 }
 
 // ---------- Escale ----------
@@ -559,8 +564,7 @@ export function darkDrop(state, rng, ship, notes, note) {
   if (tr && tr.d1 == null) tr.d1 = state.t;
   if (state.t > dk.deadline) darkLate(state, ship, notes, note);
   else if (rng.chance(darkOddsAt(state, ship, at))) {
-    darkCaught(state, rng, ship, at, jobKind(dk).low, notes, note, { land: dk.land });
-    return null;
+    if (!darkCaught(state, rng, ship, at, jobKind(dk).low, notes, note, { land: dk.land })) return null; // étouffée : il repart seul, comme après une livraison
   } else darkPaid(state, rng, ship, at, notes, note);
   shipLog(state, ship, `Au large de ${portName(at)}, sans accoster`);
   return dk.land;

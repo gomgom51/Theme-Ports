@@ -19,6 +19,7 @@ import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
+import { hushUp } from './cover.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
@@ -325,8 +326,9 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
   const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
   if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;
-    if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     const fine = seizureFine(cb.pay);
+    if (hushUp(state, company, ship, { from: cb.from, port, bill: fine, virtue: SEIZURE_VIRTUE, offer: cb })) return { caught: true, hushed: true }; // la première prise : la Mafia l'étouffe (sim/cover.js)
+    if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     tipReward(state, ship, fine);
     const days = rng.int(...PARCEL_HOLD);
     if (company.human && canBribe(company, port)) {

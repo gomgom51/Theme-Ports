@@ -20,6 +20,7 @@
 //  Chaque étoile donne un avantage, et ils s'ajoutent : ✮2 papiers réécrits moins chers partout (un pas vers l'amitié de
 //  la Mafia, mafiaFriend), ✮3 un retard pardonné dans sa ville, ✮4 aucune fouille de vos navires dans sa ville. « Frapper ses affaires » sous la table (sim/warroom.js) frappe plus fort avec vos étoiles.
 //  La flotte fantôme (sim/victory.js) demande ✮4 dans chacun des quatre pays.
+//  ✮1 : la première prise de la partie est étouffée, contre une mission (sim/cover.js).
 //  Le partenariat (PARTNER, plus bas) : le gang d'une ville sous embargo qui voit une compagnie y vendre trop souvent avec
 //  bénéfice s'invite dans ses affaires ; le faire jusqu'au bout vaut une étoile, jusqu'à ✮2 seulement.
 // Tout est dit avant la décision (règle n° 1) : chances, conséquences, et comment les éviter.
@@ -34,6 +35,7 @@ import { concealFactor, concealLevel, cargoSteps, isEmbargoed } from './shady.js
 import { SHIP_TYPES } from '../data/ships.js';
 import { darkPort, darkPorts, entryOf, starAt, HOME_STAR } from './gangstars.js';
 import { LOW_RESPECT } from './lowrespect.js';
+import { coverReady, coverPaid, coverOpens, coverDaily } from './cover.js';
 import { vendettaOf, oneLeg, contactJob, landFor, maybeDarkOffer, grudgeAt, DARK } from './dark.js';
 import { isSeasonal, iceOpen } from './ice.js';
 
@@ -106,7 +108,9 @@ function told(state, company, port, from, to) {
 // l'étoile monte quand toutes ses missions sont faites (compteurs remis à zéro). Rend la nouvelle étoile, ou null.
 export function onMission(state, company, port, kind, n = 1) {
   if (!company || !darkPort(port)) return null;
-  const e = ensure(company, port), need = MAFIA.ladder[e.lv]?.[kind];
+  coverPaid(state, company, port); // la mission due pour une prise étouffée (sim/cover.js)
+  const covered = coverReady(company), e = ensure(company, port), need = MAFIA.ladder[e.lv]?.[kind];
+  if (!covered && coverReady(company)) coverOpens(state, company, port); // sa toute première étoile
   if (!need) return null;
   e.p[kind] = Math.min(need, (e.p[kind] || 0) + n);
   const all = MAFIA.ladder[e.lv];
@@ -220,7 +224,8 @@ export function partnerState(state, company, port) {
 function partnerStar(state, company, port) {
   const from = starAt(company, port);
   if (from >= PARTNER.starCap) return null;
-  const e = ensure(company, port);
+  const covered = coverReady(company), e = ensure(company, port);
+  if (!covered && coverReady(company)) coverOpens(state, company, port);
   e.lv = from + 1; e.p = {};
   told(state, company, port, from, e.lv);
   return e.lv;
@@ -483,13 +488,15 @@ export function envelopeOnArrival(state, ship, port, notes) {
     say(`Le ${ship.name} rapporte l'enveloppe à ${gangName(E.from)} : rien de perdu, rien de gagné.`);
   }
 }
-// Chaque jour : prêts échus (rendus, en retard ou jamais), enveloppes en retard, missions trouvées échues, partenariats échus.
+// Chaque jour : prêts échus (rendus, en retard ou jamais), enveloppes en retard, missions trouvées échues, partenariats échus,
+// mission due pour une prise étouffée (sim/cover.js).
 export function mafiaDaily(state, rng, notes) {
   for (const c of state.companies) {
     if (c.bankrupt) continue;
     const say = (text, extra = {}) => { if (c.human) notes.push({ kind: 'favour', company: c.id, text, ...extra }); };
     if (c.favours?.length) c.favours = c.favours.filter((f) => f.until > state.t);
     partnerDaily(state, c, notes);
+    coverDaily(state, c);
     for (const L of [...(c.mafiaLoans || [])]) {
       if (L.due > state.t) continue;
       const r = rng.next();

@@ -7,7 +7,7 @@ import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, creditLimit, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
+import { shipsOf, creditLimit, cargoLoans, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
 import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn } from '../sim/pact.js';
@@ -42,6 +42,7 @@ import { tipK } from '../sim/plots.js';
 import { seizedDialog, vendettaDialog } from './dark.js';
 import { partnerDialog } from './mafia.js';
 import { PARTNER, partnerState, partnerKeep } from '../sim/mafia.js';
+import { COVER_JOBS, coverOwed, coverReady } from '../sim/cover.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
@@ -203,13 +204,14 @@ export function computeAlerts(state, ctx, companyId) {
     add('urgent', '🏦', `Plus aucun navire, et votre dette (${money(company.debt)}) dépasse votre limite de crédit (${money(credit)}) : faillite le ${day}, sauf si vous achetez ou commandez un navire, ou remboursez jusqu'à la limite.`,
       { panel: 'office' }, [`Faillite le ${day}`, `dette ${money(company.debt)} · limite ${money(credit)}`]);
   }
-  if (company.debt > 0 && company.debt > credit * 0.85) {
-    add('watch', '💳', `Emprunts à ${pct((company.debt / Math.max(1, credit)) * 100)} de votre plafond de crédit : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((company.debt / Math.max(1, credit)) * 100)} du plafond utilisé`]);
+  const owed = company.debt + cargoLoans(state, companyId); // un seul plafond pour les deux (core.js creditRoom)
+  if (company.debt > 0 && owed > credit * 0.85) {
+    add('watch', '💳', `Emprunts à ${pct((owed / Math.max(1, credit)) * 100)} de votre plafond de crédit, prêts sur cargaison compris : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((owed / Math.max(1, credit)) * 100)} du plafond utilisé`]);
+  }
   // Prêteur de l'ombre : quota de colis avant l'échéance (règle n° 1).
   const L = company.lender;
   if (L && L.done < SHADOW_LENDER.quota && L.due - state.t < 45 * 24) {
     add(L.due - state.t < 15 * 24 ? 'urgent' : 'watch', '💀', `Prêteur de l'ombre : encore ${SHADOW_LENDER.quota - L.done} colis discret(s) à livrer avant le ${date(L.due, true)}, sinon votre taux remonte à celui de la banque (${Math.round(FLAGS[company.flag].rate * 100)} %).`, { panel: 'office' }, ['Prêteur de l\'ombre', `${SHADOW_LENDER.quota - L.done} colis avant le ${date(L.due, true)}`]);
-  }
   }
 
   for (const s of shipsOf(state, companyId)) {
@@ -235,6 +237,9 @@ export function computeAlerts(state, ctx, companyId) {
     if (P?.owed) add('watch', '🕴', `Associé de ${gangName(port)} à ${PORTS[port].name} : ${P.owed} cargaison${P.owed > 1 ? 's' : ''} d'au moins ${money(P.min)} à y vendre avant le ${date(P.until, true)}, dont elle garde ${pctOf(1 - partnerKeep(company, port))} du bénéfice. Ou payer ${money(P.cost)} pour en finir. Refus ou retard : sa rancune.`, { partner: port }, [`Partenariat · ${PORTS[port].name}`, `${P.owed} cargaison${P.owed > 1 ? 's' : ''} due${P.owed > 1 ? 's' : ''} · avant le ${date(P.until, true)}`]);
     else if (P?.deals >= PARTNER.free) add('watch', '🕴', `À ${PORTS[port].name}, ${gangName(port)} a vu ${P.deals} ventes avec bénéfice : la prochaine avant le ${date(P.fades, true)} sera pour elle (tout son bénéfice), et un partenariat commencera.`, { panel: 'port', id: port }, [`Gang de ${PORTS[port].name}`, `prochaine vente pour le gang · jusqu'au ${date(P.fades, true)}`]);
   }
+  // Une prise étouffée par la Mafia (sim/cover.js) : la mission due, sa date, et l'addition sinon.
+  const C = coverOwed(company);
+  if (C) add(C.until - state.t < 30 * 24 ? 'urgent' : 'watch', '🕴', `La Mafia a étouffé une prise pour vous. Faites une mission pour elle avant le ${date(C.until, true)} : ${COVER_JOBS}. Sinon, l'addition arrive : ${money(C.bill)} et vertu −${C.virtue}.`, { panel: 'port', id: C.port }, ['Mission due à la Mafia', `avant le ${date(C.until, true)} · sinon ${money(C.bill)}`]);
   // Vendetta de la Mafia (passager de marque arrêté) : les ports du pays, la date, le prix du sang qui l'arrête.
   for (const [flag, v] of Object.entries(company.vendetta || {})) {
     if (v.until > state.t) add('urgent', '🧨', `Vendetta de ${gangName(v.from)} : jusqu'au ${date(v.until, true)}, le premier de vos navires à quai cales vides dans un port de ${FLAGS[flag].name} explosera ou disparaîtra. Chargés, vos navires ne risquent rien. Prix du sang pour l'arrêter : ${money(v.price)}.`, { vendetta: flag }, [`Vendetta · ${FLAGS[flag].name}`, `navires vides à quai visés · jusqu'au ${date(v.until, true)}`]);
@@ -306,6 +311,7 @@ export function computeAlerts(state, ctx, companyId) {
     if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
       const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company, ship.dark.steps || 0, ship.dark.customsK ?? 1, ship.dark.kind));
       if (ship.dark.kind === 'vip') add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Passager de marque à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} le trouve dans ${Math.round(p * 100)} % des cas (vendetta de la Mafia).`, go, [ship.name, `passager de marque · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
+      else if (coverReady(company)) add('watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (première prise : la Mafia l'étouffe).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
       else add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (confiscation, scandale).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     }
     // L'enveloppe d'un gang (sim/mafia.js) : à remettre avant sa date ; en retard, à rapporter, sinon une étoile perdue.

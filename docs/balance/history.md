@@ -295,3 +295,19 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   middle case, against a ship worth 5 to 9); pirate attacks up from 2.6 to 3.9 a year per company; the boldest profit
   promise (75 %) out of reach after about ten years; gas and chemical ships last in 12 of 16 single-family games. Not
   measured: the gang partnership (never happened), paying to replant a reef, the first hour, the four ice-bound home ports.
+- **Trade on credit, three brakes** (2026-12-24, throwaway copies of v0.104 and PR 398, before the rules were written in the game; a
+  computer trader borrowing like the playtesters; records in `/mnt/project-files/balance/trade-nerf-2026-12-24/`). After 18 months
+  the big trader on loans is worth 110 M$ (the two playtesters: 113 and 142), without loans 27, a contract player 18. Effect of each
+  rule on that trader, 64 games of 16 rule sets pooled, give or take 13 points: one limit for bank and cargo loans −34 %, price memory
+  (mark × 2, 60 days) −37 %, lenders' fee (then a 60-day minimum) −24 %. Contract and cash traders: no clear change.
+  All three with the low-reputation cut of PR 398, 20 worlds, worth after two years: big trader on loans 189 → 47 M$, trading shadow
+  player 105 → 49, contracts 24 → 26. Weak spot: the shadow player's first years (4 of 20 under 10 M$ after two years against 1; 3 of 8
+  bankrupt within five years against 0; too few games to be sure). A shadow player living off gang jobs is not hurt. Bulk carriers and
+  tankers were not looked at. The rules as written in the game play these games to the same dollar as the copies measured (two worlds,
+  one year each).
+- **The Mafia's cover** (2026-12-24, same throwaway copies, `mafia-cover/` in the same folder; 80 two-year games of a trading shadow player,
+  computers at the wheel). The very first control is an embargo fine in 14 games of 19 (median 0.6 M$, day 113): covering it wastes the cover.
+  The first parcel or dark cargo found comes in 20 games of 20 (median day 416, 9 in the first year) and costs a median 2.1 M$, 12 % of the
+  company. Covered from the first star: 1 game under 10 M$ after one year against 4, worth after two years × 1.6 (0.9 to 2.8: not a
+  proof). The job owed was done in 17 games of 19. The rule in the game also covers patrols at sea and bills the virtue, which the copy did not:
+  not balance-tested as written.

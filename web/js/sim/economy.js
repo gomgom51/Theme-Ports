@@ -102,6 +102,10 @@ export function midPrice(state, p, g) { return basePrice(state, p, g) * (1 + sta
 export function buyPrice(state, p, g) { return midPrice(state, p, g) * (1 + BID_ASK); }
 export function sellPrice(state, p, g) { return midPrice(state, p, g) * (1 - BID_ASK); }
 
+// La marque qu'un achat ou une vente laisse sur le prix d'un port (choix du propriétaire 2026-12-24 : « prices should be
+// influenced more by past trades, and longer ») : `mark` fois l'effet de cette transaction sur son propre prix, puis elle
+// s'efface avec une constante de temps de `days` jours (moitié en six semaines, un tiers au bout de deux mois).
+export const TRADE_MARK = { mark: 2, days: 60 };
 // Prix moyen obtenu pour une transaction, en tenant compte de l'effet sur le marché.
 export function quoteTrade(state, p, g, qty, side) {
   const e = state.ports[p][g];
@@ -117,16 +121,18 @@ export function quoteTradeAt(state, p, g, qty, side, days = 0) {
   if (!(days > 0)) return quoteTrade(state, p, g, qty, side);
   const G = GOODS[g], e = state.ports[p][g];
   const world = Math.exp(Math.log(state.market.world[g]) * Math.exp(-days / 180));
-  const ou = e.ou * Math.exp(-days / 20), imp = e.imp * Math.exp(-days / 12);
+  const ou = e.ou * Math.exp(-days / 20), imp = e.imp * Math.exp(-days / TRADE_MARK.days);
   const base = G.price * world * (1 + role(p, g) * goodSpread(g) * TUNING.spread / 2) * (1 + ou) * embargoFactor(p, g);
   const delta = (side === 'buy' ? 1 : -1) * qty * 0.1 / depth(p, g);
   const avg = base * (1 + imp + delta / 2) * (side === 'buy' ? 1 + BID_ASK : 1 - BID_ASK);
   return { avg: Math.max(avg, 1), total: Math.max(avg, 1) * qty, delta };
 }
+// La marque d'aujourd'hui sur un prix, en part de ce prix (0,03 : 3 % plus cher) ; déjà comptée partout où l'on lit ce prix.
+export const tradeMark = (state, p, g) => state.ports[p][g].imp;
 export function applyTrade(state, p, g, qty, side) {
   const q = quoteTrade(state, p, g, qty, side);
   const e = state.ports[p][g];
-  e.imp = clamp(e.imp + q.delta, -0.5, 0.9);
+  e.imp = clamp(e.imp + q.delta * TRADE_MARK.mark, -0.5, 0.9);
   if (side === 'buy') e.stock = Math.max(0, e.stock - qty);
   return q;
 }
@@ -159,7 +165,7 @@ export function dailyMarketUpdate(state, rng) {
   m.shipIndex = clamp(m.shipIndex + (Math.pow(avgFreight / FREIGHT_NORMAL, 0.9) - m.shipIndex) / 75 + 0.004 * rng.normal(), 0.5, 1.8);
   m.fuelPremium = clamp(m.fuelPremium + (1 - m.fuelPremium) / 40 + 0.004 * rng.normal(), 0.8, 1.4);
   m.repairLoad = clamp(m.repairLoad + (1 - m.repairLoad) / 60 + 0.004 * rng.normal(), 0.8, 1.4);
-  const impDecay = Math.exp(-1 / 12);
+  const impDecay = Math.exp(-1 / TRADE_MARK.days);
   for (const p of PORT_IDS) {
     for (const g of GOOD_IDS) {
       const e = state.ports[p][g];
