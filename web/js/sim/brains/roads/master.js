@@ -8,14 +8,19 @@
 // - Il épargne pour un rachat dès qu'il peut le payer dans l'année (saving : le prix, qui monte avec la cible, contre sa
 //   trésorerie et son bénéfice) : plus un navire de plus, mais les cargaisons continuent ; il ne vide ses cales qu'au dernier
 //   mois (reserve).
+// - Un concurrent sur la liste noire ne se vend qu'à un acheteur respecté (sim/takeover.js clearedInfamy) : dès qu'il le dépasse en
+//   taille, un point de vertu a pour lui un prix (cleanWorth), et le pétrole, les amendes et les colis lui coûtent ce prix-là. Aux
+//   48 parties du 2026-12-25, c'est la vertu qui tenait sa réputation basse neuf mois sur dix, et le pétrole d'abord.
 import * as eco from '../../economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf, tradeStock } from '../../core.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
+import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue } from '../../core.js';
+import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
 import { buysLeft, PACT } from '../../pact.js';
 import { dateOf } from '../../util.js';
 import { warPrice, WAR } from '../../warroom.js';
 import { dominationRivals } from '../../victory.js';
 import { OFFICE_TIERS } from '../../../data/offices.js';
+import { OIL_GOODS } from '../../../data/goods.js';
+import { SHIP_TYPES } from '../../../data/ships.js';
 import { imageDefects } from '../../defects.js';
 import { domination } from '../domination.js';
 import { m, D, YEAR } from '../base.js';
@@ -30,6 +35,7 @@ const WAIT = 0.93;    // ce que garde un rachat remis d'un mois : la cible grand
 const FLEET = 0.35;   // il ne vend pas sa flotte pour une chance plus petite
 const FLOOR = 0.15;   // sous cette chance, il garde sa tentative
 const LAST = 0.03;    // …sauf pour le dernier concurrent : une tentative gardée n'y sert plus à rien
+const CLEAN = { goal: 70, top: 0.005 }; // la réputation qu'il vise contre la liste noire, et le prix d'un point au plus, en part de sa valeur
 // Ce que pesait une compagnie il y a un an (relevés hebdomadaires), ou à son plus ancien relevé, rapporté à un an.
 function growthOf(st, c) {
   const H = c.history || [], old = H.find((e) => e.t >= st.t - YEAR) || H[0], now = netWorth(st, c.id);
@@ -42,6 +48,20 @@ export const master = {
   avoidEmbargo: () => false, // l'embargo se paie à son vrai prix (planner.js taxOf)
   finance: true,
   init(x) { x.mem = {}; },
+  // Ce que vaut un point de réputation face au plus à portée des concurrents de la liste noire : ce qu'il ajoute à la chance du vote
+  // (de TAKEOVER.odds.cleanFrom à CLEAN.goal), fois ce que le rachat lui rapporte, de plus en plus quand sa taille approche celle
+  // qu'il faut. Le but atteint, il n'en paie plus que le quart, pour le garder. 0 : personne sur la liste noire, ou plus gros que lui.
+  cleanWorth(x) {
+    const { st, c } = x, O = TAKEOVER.odds, s = standing(c);
+    if (c.blacklisted || s.virtue > s.confidence + 2) return 0;
+    const at = (r, rep) => takeoverOdds(st, { ...c, confidence: rep, virtue: rep, voteMalus: null }, r, TAKEOVER.offerMax).p;
+    const best = Math.max(0, ...this.rivals(x).filter((r) => r.blacklisted).map((r) => sizeGauge(st, c, r) * ((at(r, CLEAN.goal) - at(r, O.cleanFrom)) / (CLEAN.goal - O.cleanFrom))
+      * Math.max(0, PRIZE * netWorth(st, r.id) - takeoverPrice(st, r, c, TAKEOVER.offerMax))));
+    return Math.min(best, CLEAN.top * netWorth(st, x.cid)) * (s.virtue >= CLEAN.goal ? 0.25 : 1);
+  },
+  virtueCost: (x) => Math.max(x.mem.clean || 0, x.plainVirtue()),
+  loss: (x, ship, o) => (x.mem.clean && OIL_GOODS.includes(o.kind === 'contract' ? o.c.good : o.good) ? oilVirtueLoss(x.c) * x.mem.clean : 0),
+  slowGain: (x, ship, v, days) => slowVirtue(x.c, v, SHIP_TYPES[ship.type].speed, days) * (x.mem.clean || 0),
   denounce: () => false,
   afterLoad: oddParcel,
   mustFix: (x, ship) => imageDefects(ship),
@@ -129,6 +149,7 @@ export const master = {
   day(x) {
     const { st, cid, c } = x;
     x.mem.target = this.target(x);
+    x.mem.clean = this.cleanWorth(x);
     domination.pushDebt(x); // pousser dans la dette celui qu'il ne pourra pas racheter (choix du propriétaire 2026-12-20)
     if (levelOf(c) < TAKEOVER.minLevel || buysLeft(c) <= 0) return;
     this.sellFleet(x);

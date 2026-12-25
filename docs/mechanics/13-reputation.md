@@ -39,7 +39,7 @@ is only read once, to convert a save.)
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
-shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`), [14](14-rivalry-takeovers.md)
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`); against a blacklisted company, each point of the buyer's reputation above 50 cancels one point of that infamy (owner's pick 2026-12-25, `odds.cleanFrom`, `clearedInfamy`), [14](14-rivalry-takeovers.md)
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT`, [06](06-trade-tenders-finance.md) « Selling »).
 

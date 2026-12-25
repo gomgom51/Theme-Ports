@@ -11,7 +11,9 @@
 //  Vote : les actionnaires vendent avec une chance affichée avant de tenter (takeoverOdds) : l'offre la monte, la réputation
 //    de la cible la baisse, et son infamie publique autant, sur la même échelle (ses actionnaires la gardent comme ceux
 //    d'une compagnie respectée ; le dossier secret ne compte qu'une fois sorti) ; la réputation de l'acheteur l'ajuste un
-//    peu, son infamie publique la baisse. Après un refus, plus d'offre à ces actionnaires avant trois mois.
+//    peu, son infamie publique la baisse. Face à une compagnie de la liste noire, une bonne réputation fait plus : au-dessus
+//    de odds.cleanFrom, chaque point de l'acheteur efface un point de l'infamie de la cible (clearedInfamy). Après un refus,
+//    plus d'offre à ces actionnaires avant trois mois.
 //    Ils se réunissent et votent une semaine après l'offre (TAKEOVER.voteDays ; choix du propriétaire, 2026-12-17 : « so
 //    the player has to wait a bit »), à la chance affichée ce jour-là, si l'offre tient toujours (taille, trésorerie) ;
 //    un acheteur n'a qu'une offre en attente à la fois, et un joueur est prévenu dès que la sienne ne tient plus.
@@ -74,6 +76,8 @@ export const TAKEOVER = {
     infamyMax: 100,      //   …et s'arrête à 100, comme elle (choix du propriétaire 2026-12-24) : l'infamie ne redescend
                          //   jamais, et à 300 ou 900 personne ne pouvait plus racheter une compagnie de l'ombre
     buyerRep: 0.2,       //   la réputation de l'acheteur : de −10 points (0) à +10 (100)
+    cleanFrom: 50,       //   face à la liste noire, chaque point de sa réputation au-dessus de 50 efface un point de l'infamie
+                         //   de la cible (choix du propriétaire 2026-12-25) : à +100 %, 17 % de chances à 50, 57 % à 70
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
     max: 0.9,            //   jamais plus de 90 %
   },
@@ -117,13 +121,17 @@ export function repShield(r) {
   const O = TAKEOVER.odds;
   return Math.min(r, O.repKnee) * O.rep + Math.max(0, r - O.repKnee) * O.repTop;
 }
+// Les points d'infamie d'une compagnie de la liste noire que la réputation de l'acheteur efface dans ce vote.
+export function clearedInfamy(buyer, target) {
+  return target.blacklisted ? Math.min(infamyOf(target), Math.max(0, repOf(buyer) - TAKEOVER.odds.cleanFrom)) : 0;
+}
 // La chance que les actionnaires de la cible vendent à cette offre, et ce qui la fait (parts en fraction, signées).
 export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
   const O = TAKEOVER.odds;
   const parts = [
     { key: 'offer', v: offerOf(offer) * O.offer },
     { key: 'rep', v: -repShield(repOf(target)) },
-    { key: 'infamy', v: -repShield(infamyOf(target)) },
+    { key: 'infamy', v: -repShield(infamyOf(target) - clearedInfamy(buyer, target)) },
     { key: 'buyerRep', v: (repOf(buyer) / 100 - 0.5) * O.buyerRep },
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
     // « Barrer ses rachats » (QG stratégique, sim/warroom.js) : des points en moins au prochain vote de l'acheteur.
@@ -184,7 +192,9 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   const wait = !feePaid && bidWaitOf(state, buyer, targetId);
   if (wait) return { ...base, wait, why: `Ses actionnaires ont refusé votre dernière offre : pas de nouvelle offre avant le ${formatDate(wait, true)}.` };
   // Même à l'offre la plus haute, ses actionnaires ne vendraient pas : pas de tentative perdue d'avance (règle n° 4).
-  if (!feePaid && takeoverOdds(state, buyer, target, TAKEOVER.offerMax).p <= 0) return { ...base, never: true, why: 'Même à +100 %, ses actionnaires refuseraient : sa réputation et son infamie les retiennent.' };
+  if (!feePaid && takeoverOdds(state, buyer, target, TAKEOVER.offerMax).p <= 0) return { ...base, never: true, why: target.blacklisted
+    ? `Même à +100 %, ses actionnaires refuseraient : son infamie les retient. Au-dessus de ${TAKEOVER.odds.cleanFrom}, votre réputation en efface une partie.`
+    : 'Même à +100 %, ses actionnaires refuseraient : sa réputation et son infamie les retiennent.' };
   const need = price + fee + (embargo?.fine || 0);
   if (cash < need) {
     return { ...base, why: embargo
@@ -607,7 +617,12 @@ export function takeoverDaily(state, notes, ctx, rng) {
       if (o === c || !mayBuy(o)) continue;
       const able = o.id === bidBy || canTakeover(state, o.id, c.id).ok;
       if (able) {
-        if (o.id !== bidBy && (risk[o.id] == null || state.t - risk[o.id] >= TAKEOVER.rewarnDays * D)) notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: `${o.name} a désormais la taille et les moyens de faire une offre à vos actionnaires. À ${pctOf(TAKEOVER.offerMax)} au-dessus de votre valeur nette, ils vendraient avec ${oddsText(takeoverOdds(state, o, c, TAKEOVER.offerMax).p)} de chances : votre réputation et votre infamie les retiennent. Pour lui échapper : grandir plus vite que lui (il doit peser ${numMax1(TAKEOVER.size)} fois votre valeur nette) ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.` });
+        if (o.id !== bidBy && (risk[o.id] == null || state.t - risk[o.id] >= TAKEOVER.rewarnDays * D)) {
+          const p = oddsText(takeoverOdds(state, o, c, TAKEOVER.offerMax).p);
+          notes.push({ kind: 'takeoverRisk', company: c.id, other: o.id, text: c.blacklisted
+            ? `${o.name} a désormais la taille et les moyens de faire une offre à vos actionnaires. À ${pctOf(TAKEOVER.offerMax)} au-dessus de votre valeur nette, ils vendraient avec ${p} de chances : votre infamie les retient, mais sa réputation au-dessus de ${TAKEOVER.odds.cleanFrom} en efface une partie (« Semer le doute » la fait baisser). Pour lui échapper : grandir plus vite que lui (il doit peser ${numMax1(TAKEOVER.size)} fois votre valeur nette) ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.`
+            : `${o.name} a désormais la taille et les moyens de faire une offre à vos actionnaires. À ${pctOf(TAKEOVER.offerMax)} au-dessus de votre valeur nette, ils vendraient avec ${p} de chances : votre réputation et votre infamie les retiennent. Pour lui échapper : grandir plus vite que lui (il doit peser ${numMax1(TAKEOVER.size)} fois votre valeur nette) ; si son offre arrive, vous pourrez demander six mois à vos actionnaires.` });
+        }
         risk[o.id] = state.t;
         if (!warned.includes(o.id)) warned.push(o.id);
       } else if (!warned.includes(o.id) && levelOf(o) >= TAKEOVER.minLevel && sizeRatio(state, o, c) >= TAKEOVER.size * TAKEOVER.warnAt) {

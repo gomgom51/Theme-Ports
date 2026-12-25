@@ -257,11 +257,14 @@ price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never b
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
 odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
          both infamies count up to 100 (odds.infamyMax, 2026-12-24)
+         target on the blacklist: infamy(target) − max(0, rep(buyer) − 50) goes through the shield (odds.cleanFrom,
+         clearedInfamy, 2026-12-25). Target ★10 at infamy 100 or more, +100 %: 17 % at buyer ★50 or less (minus its own
+         infamy), 30 % at ★55, 42 % at ★60, 57 % at ★70, 62 % at ★80, 67 % at ★90
          (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
          only once revealed; shield = repShield: 0.3 point per point up to 85, 2.3 per point above; the target's infamy
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
-         target (infamy 80, ★20): +100 % → 58 %; the same at infamy 100 or more: 22 %
+         target (infamy 80, ★20): +100 % → 70 %; the same at infamy 100 or more: 64 % (58 and 22 % before 2026-12-25)
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
 gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
@@ -561,3 +564,11 @@ above say how the code does it). Keep them up to date with the code like the res
   Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. That zero is
   the computer players', not the path's: two blind playtesters won it in nineteen months the same day
   (`docs/balance/history.md`), so it should not be made easier before goods trade is measured.
+- A clean buyer and a blacklisted company (owner's pick 2026-12-25, « Your respect wears down its infamy » on a card of three;
+  the others: infamy counted up to 85 only, for every buyer; or no change). In the sixty expert games of the same day
+  (`docs/balance/history.md`) the Shadow was blacklisted in 47 of 48 tables, its vote then stood at 11 to 24 % at best, and none of the
+  seven games where it was the last rival ended in « Seul maître à bord ». It follows his words of the same day: « let respect players to
+  wheight more on the game (even players not focusing on respect victory) », « High reputation should help itself », and never a lighter
+  Shadow. What was said before he picked: a Shadow gets easier to buy, his own included (in 4 of its 11 wins a sole master
+  had been twice its size for seven months or more), and size stays a wall of its own (about twice only in 2 of the 7 games). The
+  Shadow's answer: « Semer le doute » on the buyer lowers the reputation that cancels its infamy. Not measured in games.

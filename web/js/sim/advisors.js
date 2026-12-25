@@ -15,7 +15,7 @@
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
@@ -422,9 +422,12 @@ function routeOf(state, c, id) {
     };
     const promised = c.pact?.kind != null && c.pact.reward === 'buys';
     const sizeUp = () => (prey ? sayOf(id, 'prey', { r: prey.name, need: numMax1(size), have: dec(Math.max(0, ratio), 1) }) : sayOf(id, 'noPrey'));
-    // Ses actionnaires refuseraient à toute offre : le doute fait baisser une bonne réputation ; une infamie, non : la briser.
+    // Ses actionnaires refuseraient à toute offre : le doute fait baisser une bonne réputation ; l'infamie d'une compagnie de la
+    // liste noire s'efface avec la vôtre (sim/takeover.js clearedInfamy), si vos propres affaires noires la laissent monter ; sinon, la briser.
+    const from = TAKEOVER.odds.cleanFrom, clean = (r) => r.blacklisted && repCap(c) > from;
     const vote = () => {
       if (!prey || ratio < size) return sizeUp();
+      if (!sells(prey) && clean(prey)) return sayOf(id, 'voteClean', { r: prey.name, n: from });
       if (!sells(prey)) return sayOf(id, Math.max(0, prey.infamy || 0) > (prey.reputation ?? 0) ? 'voteBreak' : 'voteNever', { r: prey.name });
       return cash < price ? sayOf(id, 'voteCash', { r: prey.name, sum: money(price) }) : null;
     };
@@ -440,7 +443,8 @@ function routeOf(state, c, id) {
         () => (prey ? `${prey.name} : vous pesez ${dec(Math.max(0, ratio), 1)} / ${numMax1(size)} fois sa valeur` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || ratio >= size),
       stage('vote', 'Le vote et le prix', 'Des actionnaires prêts à vendre, et le prix en caisse', 'rank',
-        () => 'Les actionnaires votent selon votre offre, votre réputation et celle de leur compagnie : une bonne réputation ou une forte infamie les retient. Le prix se paie comptant : ce que vous avez en caisse, moins vos dettes.',
+        () => prey && clean(prey) ? `Les actionnaires d'une compagnie de la liste noire tiennent à son infamie : au-dessus de ${from}, chaque point de votre réputation en efface un. Le prix se paie comptant : ce que vous avez en caisse, moins vos dettes.`
+          : 'Les actionnaires votent selon votre offre, votre réputation et celle de leur compagnie : une bonne réputation ou une forte infamie les retient. Le prix se paie comptant : ce que vous avez en caisse, moins vos dettes.',
         () => vote() ?? sizeUp(),
         () => (prey ? `${prey.name} : ${oddsText(takeoverOdds(state, c, prey, ask).p)} de chances à +${pctOf(ask)} · en caisse, dettes déduites : ${money(Math.max(0, cash))} / ${money(price)}` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || (!!prey && !vote()), { wait: ADVISE.wait.grow }),

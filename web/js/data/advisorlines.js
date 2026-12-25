@@ -76,6 +76,7 @@ export const ADVISOR_LINES = {
     noPrey: 'Grossissez encore, capitaine : personne n\'est à votre portée !',
     voteNever: (x) => `Semez le doute sur ${x.r}, capitaine : trop respectée, ses actionnaires refuseraient de vendre !`,
     voteBreak: (x) => `Frappez les affaires de ${x.r}, capitaine : ses actionnaires ne vendront pas, mais trop endettée, elle se brise !`,
+    voteClean: (x) => `Soignez votre réputation, capitaine : au-dessus de ${x.n}, elle efface l'infamie de ${x.r}, et ses actionnaires vendront !`,
     voteCash: (x) => `Mettez ${x.sum} de côté pour ${x.r}, capitaine : un rachat se paie comptant, sans emprunt !`,
     promise: 'En juin, promettez des rachats, capitaine : promesse tenue, vos offres s\'ouvrent l\'année suivante !',
     promiseShips: 'Promettez des navires en juin, capitaine, pas des rachats : personne n\'est encore à votre portée !',

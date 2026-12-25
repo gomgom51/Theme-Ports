@@ -260,10 +260,9 @@ export class Planner extends Expert {
   worthOfGain(g) { return g > 0 ? g * 100 * (this.mind.pi ?? 30000) * Math.max(this.mind.near ?? 1, this.sprint() ? 3 : 1) : 0; }
 
   // ---------- Les risques ----------
-  virtueCost() {
-    const v = this.road.virtueCost?.(this), w = Math.max(3e6, netWorth(this.st, this.cid)); // un peu de respect sert à tous : la limite de navires, les votes, les chargeurs
-    return (v ?? w * (this.c.reputation < 45 ? 0.0012 : 0.0004)) + this.saleCost();
-  }
+  virtueCost() { return (this.road.virtueCost?.(this) ?? this.plainVirtue()) + this.saleCost(); }
+  // Un peu de respect sert à tous : la limite de navires, les votes, les chargeurs.
+  plainVirtue() { return Math.max(3e6, netWorth(this.st, this.cid)) * (this.c.reputation < 45 ? 0.0012 : 0.0004); }
   // Ce que coûte aux ventes honnêtes un point de vertu perdu (sim/lowrespect.js) : la part du prix, sur les ventes du mois
   // passé, les mois qu'il faut pour le regagner (PLAN.regain) ; de plus en plus à l'approche du seuil, rien quand la vertu n'est
   // pas la note la plus basse ou que les étoiles d'argent suffisent.
