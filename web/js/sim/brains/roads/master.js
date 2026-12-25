@@ -14,6 +14,7 @@
 import * as eco from '../../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue } from '../../core.js';
 import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
+import { saleOn } from '../../forcedsale.js';
 import { buysLeft, PACT } from '../../pact.js';
 import { dateOf } from '../../util.js';
 import { warPrice, WAR } from '../../warroom.js';
@@ -159,9 +160,12 @@ export const master = {
       const k = fileBreak(st, cid, r.id);
       if (k.ok) { x.note(`créance déposée sur ${r.name} (${m(k.claim.price)})`); return; }
     }
+    // Sa meilleure offre a moins de FORCED.aiOdds de chances : un navire pris de force d'abord (sim/forcedsale.js), et pas de tentative
+    // gâchée tant que ce navire n'est pas parti.
+    x.forceOne();
     let best = null;
     for (const r of this.rivals(x)) {
-      if (!canTakeover(st, cid, r.id).ok) continue;
+      if (saleOn(st, r.id)?.by === cid || !canTakeover(st, cid, r.id).ok) continue;
       const o = this.offerFor(x, r, netCash(st, c)), t = x.mem.target;
       if (!o) continue;
       if (t?.id === r.id && t.at > 0 && t.v * WAIT ** t.at > o.v) continue; // une tentative est rare : la meilleure offre, payable bientôt, vaut mieux

@@ -14,7 +14,7 @@ import { SHADY_PORTS } from '../data/sanctions.js';
 import * as eco from './economy.js';
 import { book, shipById, companyOf, portName, shipLog, news } from './core.js';
 import { notReady, startBusy } from './actions.js';
-import { boardHeld, HELD_WHY } from './pact.js';
+import { heldWhy } from './pact.js';
 import { familyDiscount, gradeBonus } from './home.js';
 import { respectCut } from './lowrespect.js';
 import { taintShip, isEmbargoed } from './shady.js';
@@ -243,7 +243,8 @@ export function storeCargo(state, ctx, shipId) {
 export function loadWhy(state, ship, i) {
   const err = notReady(ship);
   if (err) return err;
-  if (boardHeld(state, ship)) return HELD_WHY; // mis en vente par le conseil (sim/pact.js) : il ne prend plus rien
+  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js) : il ne prend plus rien
+  if (held) return held;
   const c = companyOf(state, ship), d = depotOf(c), l = d?.lots[i];
   if (!l) return 'Rien à charger.';
   if (ship.port !== d.port || c.homePort !== d.port) return 'L\'entrepôt est à votre port d\'attache.';

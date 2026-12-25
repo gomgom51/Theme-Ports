@@ -18,7 +18,7 @@ import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, companyOf, lastTrip, rivalsOf, companyName } from './core.js';
 import * as eco from './economy.js';
 import { DARK, darkPort, darkCapable, darkDetect, darkCaught, lateGrudge, scheduleAftermath, vendettaOf } from './dark.js';
-import { boardHeld, HELD_WHY } from './pact.js';
+import { heldWhy } from './pact.js';
 import { starAt } from './mafia.js';
 import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
@@ -123,7 +123,7 @@ function makeBigOffer(state, ctx, rng, ship, from) {
 export function maybeBigOffer(state, ctx, rng, ship, port, notes, note) {
   const company = companyOf(state, ship);
   if (!rng || !bigReady(state, company) || !darkPort(port) || starAt(company, port) < 4) return false; // ✮4 : « de la famille » (sim/mafia.js)
-  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized || boardHeld(state, ship)) return false; // un colis discret voyage avec
+  if (ship.status !== 'port' || ship.dark || ship.cargo || ship.seized || heldWhy(state, ship)) return false; // un colis discret voyage avec
   if (vendettaOf(state, company, port)) return false; // la Mafia de ce pays veut du sang, pas des affaires
   if (state.t - (company.bigAskAt ?? -1e9) < BIG.reoffer * D || !BIG_IDS.some((k) => bigFits(ship, k))) return false;
   const o = makeBigOffer(state, ctx, rng, ship, port);
@@ -142,7 +142,8 @@ export function acceptBig(state, shipId, o, kind, targetId = null) {
   const ship = shipById(state, shipId);
   const company = ship ? companyOf(state, ship) : null;
   if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
-  if (boardHeld(state, ship)) return fail(HELD_WHY); // mis en vente par le conseil (sim/pact.js)
+  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js)
+  if (held) return fail(held);
   if (ship.cargo || ship.dark) return fail('Les cales doivent être vides.');
   if (!bigReady(state, company)) return fail('Une seule grosse affaire par an.');
   const j = o.jobs.find((x) => x.kind === kind);

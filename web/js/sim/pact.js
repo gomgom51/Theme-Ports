@@ -149,9 +149,15 @@ export const meetingShips = (state, c) => c.pact?.open?.ships ?? shipsOf(state, 
 export const boardPick = (state, c) => shipsOf(state, c.id).sort((a, b) => (b.boughtT ?? 0) - (a.boughtT ?? 0) || b.id - a.id)[0] || null;
 // Le navire que le conseil a mis en vente et pas encore vendu (il finit ce qu'il transporte, sans rien prendre de plus).
 export const boardHeld = (state, ship) => !!ship && state.companies[ship.owner]?.pact?.sale?.id === ship.id;
-export const HELD_WHY = 'Le conseil a mis ce navire en vente : il ne prend plus rien et part dès que ses cales sont vides.';
+const HELD_WHY = 'Le conseil a mis ce navire en vente : il ne prend plus rien et part dès que ses cales sont vides.';
+// La vente forcée en cours sur ce navire (QG stratégique, sim/forcedsale.js ; state.war lu tel quel, sans importer le module), ou null.
+export const forcedOn = (state, ship) => (ship && (state.war || []).find((m) => m.move === 'vente' && m.open && m.ship === ship.id)) || null;
+// Pourquoi ce navire ne prend plus rien (null : il travaille comme les autres) : vendu par le conseil, ou parti de force, son
+// préavis passé.
+export const heldWhy = (state, ship) => (boardHeld(state, ship) ? HELD_WHY
+  : forcedOn(state, ship)?.leaving ? 'Vendu de force : ce navire ne prend plus rien et change de compagnie dès que ses cales sont vides.' : null);
 // Libre d'être vendu : au port ou désarmé, sans travail en cours, cales vides (comme une vente, actions.sellShip).
-const saleFree = (ship) => (ship.status === 'port' || ship.status === 'laidup') && !ship.busyWhat && !hasCargo(ship) && !ship.seized && !ship.hijacked;
+export const saleFree = (ship) => (ship.status === 'port' || ship.status === 'laidup') && !ship.busyWhat && !hasCargo(ship) && !ship.seized && !ship.hijacked;
 // La vente : le navire quitte la flotte, le prix va aux actionnaires (rien aux comptes de la compagnie, rien de rendu).
 function boardSell(state, ctx, c, ship, notes = null) {
   const price = salePrice(state, ship);

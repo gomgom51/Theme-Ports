@@ -67,6 +67,7 @@ import { parcelLook } from './ui/parcelart.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
+import { saleDialog } from './ui/forcedsale.js';
 import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, roadPct } from './sim/victory.js';
@@ -1304,6 +1305,15 @@ function handleNotes(notes) {
       const action = !j || j.status !== 'open' ? null : mine ? (n.shipId != null ? 'Jeter la cargaison' : null) : !j.watch ? `Guetter · ${money(watchPrice(j))}` : null;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpDialog(app, n.shipId); else watchDialog(app, n.bigJob); } });
       if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Un concurrent force la vente d'un de vos navires (sim/forcedsale.js) : une semaine pour le garder ou le laisser partir.
+    // Le temps s'arrête, comme pour une offre de rachat : un navire est en jeu (règle n° 1).
+    if (n.kind === 'threat' && n.saleId != null) {
+      const cid = n.company, react = async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); await saleDialog(app, n.saleId); };
+      app.speed = 0;
+      toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 20000, action: 'Répondre', onAction: react });
+      app.audio.play('pause'); popup(react);
       continue;
     }
     // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
