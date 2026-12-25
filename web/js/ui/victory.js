@@ -6,7 +6,7 @@ import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, levelOf } from '../sim/victory.js';
 import { closeness } from '../sim/closeness.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
-import { repCap, TRUST, imageValue, infamyTotal } from '../sim/core.js';
+import { repCap, TRUST, imageValue, infamyTotal, doubtLeft } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -67,6 +67,7 @@ const NEXT_RIVAL = {
 // La phrase sous la barre : ce qui attend (un compte à rebours arrêté), sinon ce qui manque, sinon la date de la victoire
 // (le compte à rebours court : elle est sûre si rien ne l'arrête).
 function roadLine(state, c, kind, p) {
+  if (kind === 'reputation' && c.repHold && c.doubt && c.rumor) return `Compte à rebours en attente : encore ${doubtLeft(c)} livraisons à l'heure pour effacer le doute.`;
   if (kind === 'reputation' && c.repHold && c.doubt) return 'Compte à rebours en attente : réputation à ramener à 100.';
   if (kind === 'reputation' && repGraceLeft(state, c) != null) return `Réputation à ramener à 100 d'ici ${repGraceLeft(state, c)} j, sinon le compte à rebours repart de zéro.`;
   if (kind === 'shadow' && state.shadowHold && c.blacklisted && shadowFrozen(c)) return 'Compte à rebours en attente : une étoile de gang à regagner.';

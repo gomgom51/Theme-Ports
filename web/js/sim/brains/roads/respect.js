@@ -3,10 +3,14 @@
 // - La compagnie grandit d'abord, comme toutes : la part de son bénéfice qui va à la réputation monte quand un dollar remis
 //   dans la flotte rapporte moins (planner.js growth), et un point de vertu se paie au prix du moment (M.pi).
 // - Les deux hauts faits « propres » (Mers propres : rien de ☣ ; Le Juste : rien de gris) se tiennent quand elle peut se le
-//   permettre (commit) : petite, elle prend tous les travaux ; riche, une cargaison sale de temps en temps ne vaut plus les deux
-//   ans qu'elle remet à zéro. Aux douze parties du 2026-12-25, trois ou quatre par an sur soixante l'en privaient encore à cinq ans.
+//   permettre (commit) : petite, elle prend tous les travaux, pétrole et colis de passage compris ; riche, une cargaison sale de
+//   temps en temps ne vaut plus les deux ans qu'elle remet à zéro. Aux 48 parties du 2026-12-25, elle avait 20 M$ à deux ans quand les
+//   trois autres en avaient 37 à 46 : aucun colis, trois fois moins de pétrole, et un renoncement qu'elle croyait presque gratuit,
+//   parce qu'elle ne comptait que ses navires du jour, pas ceux qu'elle s'interdisait d'acheter (blocked).
 // - Un pas vers un haut fait (une aide, un chargeur fidèle, un équipage formé) se paie comme les autres pas ; un appel d'aide
 //   attire un navire libre même s'il est loin (pull).
+// - Les concurrents sèment le doute dès le cinquième haut fait (sim/warroom.js moveBites) : le service de presse est en place avant
+//   (press ; aux 48 parties, trois fois sur seize seulement).
 // - Pendant les six mois de tenue, rien qui coûte ou risque un point.
 import { SHIP_TYPES } from '../../../data/ships.js';
 import { PORTS } from '../../../data/ports.js';
@@ -20,7 +24,7 @@ import { TECH_TRUST } from '../../../data/tech.js';
 import { EQUIPMENT } from '../../../data/equipment.js';
 import { genNow, isElectric } from '../../tech.js';
 import { TRUST, standing, oilVirtueLoss, slowVirtue, virtueCap, shipsOf, netWorth, levelOf } from '../../core.js';
-import { hon, HONOURS, deedCount, justAtRisk } from '../../honours.js';
+import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../../honours.js';
 import { pointsEarned, XP_STEPS } from '../../crew.js';
 import { aidVirtue, aidCompletes } from '../../dark.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../../plots.js';
@@ -29,12 +33,14 @@ import { SHOW } from '../../boatshow.js';
 import { payBlock, payReef, reefName } from '../../reefs.js';
 import { REEF } from '../../../data/reefs.js';
 import { VICTORY } from '../../victory.js';
+import { WAR, defenceOn, defencePrice, buyDefence } from '../../warroom.js';
 import { ROAD } from '../../closeness.js';
 import { trustTarget } from '../../trust.js';
 import { dateOf } from '../../util.js';
 import { reputation } from '../reputation.js';
 import { D, YEAR, m } from '../base.js';
 import { PLAN } from '../planner.js';
+import { oddParcel } from './parcel.js';
 
 const R = ROAD.reputation, POINT = R.rep / (100 - R.from) / 100, DEED = R.deed / 100; // un point de réputation, un haut fait, sur la route
 const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui remet « Mers propres » à zéro
@@ -60,7 +66,10 @@ export const respect = Object.assign(Object.create(reputation), {
   needs: OFFICE_TIERS[VICTORY.repLevel].min * 1.5, // planner.js enough
   init(x) { x.mem = { rep: [], vow: { mers: false, mains: false } }; },
   avoidEmbargo: () => false, // compté au voyage (loss, taxOf)
-  keep: null, slow: null, buyFilter: null, shipWish: null, keepShip: null, afterLoad: null, skip: null,
+  keep: null, slow: null, buyFilter: null, shipWish: null, keepShip: null, skip: null,
+  // Un colis de passage, comme les autres chemins (parcel.js) : tant qu'elle n'a pas renoncé au travail gris, au prix de ce qu'il
+  // remet à zéro vers « Le Juste ».
+  afterLoad(x, ship, o) { if (!x.c.repHold && !this.gives(x, 'mains')) oddParcel(x, ship, o, this.handsLoss(x)); },
   deedTarget(x, id) { return !hon(x.c).deeds[id] && deedCount(x.c) < VICTORY.repDeeds; },
   // La réputation s'achète peu : elle vient des voyages (à l'heure, propres) et des hauts faits, et le reste de la route est de
   // l'argent (niveau 3). Une grosse part du bénéfice, ou un point payé trop cher, arrêtait la croissance sans la rapprocher : la
@@ -117,7 +126,8 @@ export const respect = Object.assign(Object.create(reputation), {
     const g = reputation.gain.call(this, x, ship, o);
     if (o.kind !== 'contract') return g;
     const s = standing(x.c), T = x._trust?.t === x.st.t ? x._trust.v : (x._trust = { t: x.st.t, v: trustTarget(x.st, x.c).value }).v;
-    return g + this.lift(x, 0, TRUST.step * Math.max(0, T - s.confidence)) * (1 - this.lateRisk(x, o)) * (x.c.repHold ? RISKY : 1);
+    // Après un doute semé, chaque livraison à l'heure rend aussi sa part de ce qu'il a pris (sim/core.js answerDoubt).
+    return g + this.lift(x, 0, TRUST.step * Math.max(0, T - s.confidence) + (x.c.rumor?.each || 0)) * (1 - this.lateRisk(x, o)) * (x.c.repHold ? RISKY : 1);
   },
   // Le risque d'arriver en retard, selon les jours de marge (avaries, pirates, attente à quai) : aux parties du 2026-12-25, une
   // compagnie riche avait moins d'un retard par an. Compté trop haut, un contrat coûtait plus qu'il ne rapportait, et la flotte n'en prenait plus.
@@ -138,25 +148,38 @@ export const respect = Object.assign(Object.create(reputation), {
   vowKey(x) { return `${this.gives(x, 'mers') ? 1 : 0}${this.gives(x, 'mains') ? 1 : 0}${x.c.repHold ? 1 : 0}`; },
   goodBlocked(x, g) { return (dirty(g) || OIL_GOODS.includes(g)) && this.gives(x, 'mers'); }, // pendant la tenue, au prix (loss) : interdits d'office, les pétroliers restaient à quai deux ans
   portBlocked(x, ship, p) { return eco.isEmbargoedPort(p) && (!!x.c.repHold || this.gives(x, 'mains')); },
-  // Une fois par mois : ce que toute la flotte gagnerait avec et sans ce travail, lu dans les tables du jour.
+  // Ce qu'un renoncement ferme à la flotte de demain, par mois : le bénéfice du mois remis dans le meilleur navire permis plutôt que dans
+  // le meilleur tout court, sur l'année qui vient. Le calcul d'avant ne regardait que la flotte du jour : sans pétrolier, renoncer au
+  // pétrole y semblait gratuit.
+  blocked(x, vow, k) {
+    if (x.fleetCount() >= x.shipTarget()) return 0;
+    const P = x.purse(), year = Math.max(0, x.yearProfit()), budget = Math.max(0, x.freeCash() + x.room()) + year / 2;
+    const best = (trial) => { x.mem.trial = trial; const r = Math.max(0, ...x.market(budget, { have: P.have + year / 2 }).map((l) => l.gain / l.price)); x.mem.trial = null; return r; };
+    return (year / 12) * Math.max(0, best({ ...vow, [k]: false }) - best({ ...vow, [k]: true }));
+  },
+  // Une fois par mois : ce que toute la flotte gagnerait avec et sans ce travail, lu dans les tables du jour, et ce qu'il lui ferme (blocked).
   commit(x) {
     const { st, c, mem } = x, H = hon(c), old = mem.vow || { mers: false, mains: false }, vow = { ...old }, month = Math.max(netWorth(st, x.cid) * 0.01, x.yearProfit() / 12);
     const rate = (trial) => { mem.trial = trial; const v = x.ships.reduce((a, s) => a + x.sight(s, 'share').rate, 0); mem.trial = null; return v; };
     for (const [k, id] of [['mers', 'merspropres'], ['mains', 'mainspropres']]) {
       const won = !!H.deeds[id], need = deedCount(c) - (won ? 1 : 0) < VICTORY.repDeeds;
       if (!need || (won && k === 'mers')) { vow[k] = false; continue; } // « Mers propres » ne se perd plus ; un haut fait de trop se paie au voyage (loss)
-      const C = ((mem.cost ??= {})[k] = [...(mem.cost[k] || []), Math.max(0, rate({ ...vow, [k]: false }) - rate({ ...vow, [k]: true })) * 30 * x.trueK].slice(-6)), cost = C.reduce((a, v) => a + v, 0) / C.length;
+      const C = ((mem.cost ??= {})[k] = [...(mem.cost[k] || []), Math.max(0, rate({ ...vow, [k]: false }) - rate({ ...vow, [k]: true })) * 30 * x.trueK + this.blocked(x, vow, k)].slice(-6)), cost = C.reduce((a, v) => a + v, 0) / C.length;
       const done = won ? 1 : Math.min(1, (st.t - ((k === 'mers' ? H.lastPolluting : H.lastDirty) ?? st.t)) / YEAR / (k === 'mers' ? HONOURS.seasYears : HONOURS.handsYears));
       vow[k] = cost < month * (VOW[0] + (VOW[1] - VOW[0]) * this.ready(x)) * (1 + done) * (old[k] ? KEEP : 1); // repris puis lâché tous les trois mois, il coûtait sans jamais tenir deux ans
       if (vow[k] !== !!old[k]) x.note(`${vow[k] ? 'renonce au' : 'reprend le'} travail ${k === 'mers' ? 'polluant' : 'gris'} (${m(cost)} par mois)`);
     }
     mem.vow = vow;
   },
+  // Ce que vaut un haut fait : peu tant que l'argent manque à la route.
+  deedWorth(x) { return x.worthOfGain(DEED) * (0.1 + 0.9 * this.ready(x)); },
+  // Ce qu'une affaire grise remet à zéro vers « Le Juste », quand il lui faut encore des hauts faits.
+  handsLoss(x) { return deedCount(x.c) < VICTORY.repDeeds ? this.deedWorth(x) * Math.min(1, (x.st.t - (hon(x.c).lastDirty || 0)) / YEAR / HONOURS.handsYears) : 0; },
   loss(x, ship, o) {
     const { st, c } = x, H = hon(c), g = goodOf(o), hold = !!c.repHold;
     let v = o.c?.special ? 0 : this.raid(x, ship, o.to, SHIP_TYPES[ship.type].speed)?.cost || 0; // un convoi compte déjà son risque (sim/seajobs.js)
     if (OIL_GOODS.includes(g)) v += oilVirtueLoss(c) * this.virtueCost(x);
-    const deed = x.worthOfGain(DEED) * (0.1 + 0.9 * this.ready(x)), need = deedCount(c) < VICTORY.repDeeds;
+    const deed = this.deedWorth(x), need = deedCount(c) < VICTORY.repDeeds;
     if (dirty(g) && !H.deeds.merspropres && need) {
       const y = Math.min(1, (st.t - (H.lastPolluting ?? st.t)) / YEAR / HONOURS.seasYears);
       v += deed * y;
@@ -164,7 +187,7 @@ export const respect = Object.assign(Object.create(reputation), {
     if (dirty(g) && hold) v += deed * 0.2; // une marée noire pendant la tenue
     if (grey(ship, o)) {
       if (justAtRisk(c)) v += deed + HONOURS.justLoss * this.virtueCost(x);
-      else if (need) { const y = Math.min(1, (st.t - (H.lastDirty || 0)) / YEAR / HONOURS.handsYears); v += deed * y; }
+      else v += this.handsLoss(x);
     }
     // Un contrat sans marge : le retard coûte de la confiance, et remet « Sans tache » à zéro.
     if (o.kind === 'contract') {
@@ -217,6 +240,16 @@ export const respect = Object.assign(Object.create(reputation), {
   // Petite, elle choisit ses équipages comme les autres (base.js crew) : un confirmé sur chaque caboteur mangeait sa croissance.
   crewLevel(x, sh) { const small = 1 - (this.deedTarget(x, 'ecole') ? x.wealth() : this.ready(x) * 0.7), p = SHIP_TYPES[sh.type].price; return p >= 120 * small ? 2 : p >= 55 * small ? 1 : 0; },
   respectAhead(x) { const h = x.mem.rep || []; return h.length > 6 ? Math.max(3, ((x.c.reputation - h[0]) * 9) / (h.length - 1)) : 5; },
+  // Le service de presse (sim/warroom.js DEFENCES), avant le cinquième haut fait : dès qu'il ne manque que la fin du dernier, au prix des
+  // points qu'un doute prendrait. Payé par la caisse au-dessus de la sécurité : la bourse du plan, souvent vide, l'achetait trop tard.
+  press(x) {
+    const { st, c } = x, left = VICTORY.repDeeds - deedCount(c);
+    if (left > 1 || defenceOn(st, c, 'presse')) return;
+    const next = left > 0 ? Math.max(0, ...DEED_IDS.filter((id) => !hon(c).deeds[id]).map((id) => Math.min(1, DEEDS[id].progress(st, c)?.frac || 0))) : 1;
+    const saved = 2 * (WAR.doubt[2] - WAR.doubt[1]) * next ** 4, price = defencePrice(st, c.id); // deux doutes dans l'année, un cran de moins chacun
+    if (saved * x.worthOfGain(POINT) * RISKY < price || c.cash - x.safety() < price || !buyDefence(st, c.id, 'presse').ok) return;
+    x.note(`QG stratégique : service de presse pour un an (${m(price)}), ${deedCount(c)} hauts faits`);
+  },
   day(x) {
     const now = monthOf(x.st), ready = this.ready(x);
     x.K.repairBelow = KEPT[0] + (KEPT[1] - KEPT[0]) * ready; // des coques mieux tenues à mesure qu'elle en a les moyens
@@ -224,6 +257,7 @@ export const respect = Object.assign(Object.create(reputation), {
       x.mem.planM = now;
       x.mem.rep = [...(x.mem.rep || []), x.c.reputation].slice(-13);
       this.commit(x);
+      this.press(x);
     }
     // Un récif gris à replanter : sa vertu, au prix du moment (sim/reefs.js).
     const s = standing(x.c), room = Math.min(REEF.payVirtue, virtueCap(x.c) - s.virtue);

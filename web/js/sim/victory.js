@@ -14,7 +14,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { assetWorth, news, chron, levelOf } from './core.js';
+import { assetWorth, news, chron, levelOf, doubtLeft } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, legendCount, badgePlaces, recordWeight, RECORD_IDS, doublesNote, badgesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
@@ -102,7 +102,8 @@ export function victoryProgress(state, company, kind) {
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
       part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
-        : company.doubt ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : revenir à 100 (doute semé)`
+        : company.doubt ? (company.rumor ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
+          : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : revenir à 100 (doute semé)`)
         : company.repHold.below == null ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours`
         : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];

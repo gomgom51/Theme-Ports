@@ -52,7 +52,7 @@ import { canProspect, startProspect } from '../prospect.js';
 import { tankOf, genNow } from '../tech.js';
 import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
 import { isSeasonal } from '../ice.js';
-import { deedCount, recordCount, legendCount } from '../honours.js';
+import { deedCount, recordCount, legendCount, RECORDS } from '../honours.js';
 import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurricanes.js';
 import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
@@ -686,16 +686,20 @@ export class Expert {
     if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D || !moveBites(st, target, move)) return false;
     const pays = AI_PAYS[this.brain.kind] || { route: 'official', never: [] };
     const price = warPrice(st, target.id);
-    const cash = price <= c.cash * this.R.campaign && price <= this.spendable();
-    const plan = aiPlan(st, this.cid, target.id, move, { n: Math.max(1, Math.min(3, n)), never: pays.never, route: pays.route, cash });
+    const record = move === 'contester' ? this.warRecord(target, n) : undefined;
+    if (record === null) return false;
+    const plan = aiPlan(st, this.cid, target.id, move, { n: Math.max(1, Math.min(3, n)), never: pays.never, route: pays.route, cash: this.warCash(price, target), record });
     if (!plan) return false;
     const r = this.withRng((rng) => launchWar(st, rng, this.cid, plan));
     if (!r.ok) return false;
     c.warLast = st.t;
     if (plan.kinds.includes('argent')) this.spend(price, 'campagnes');
-    this.note(`QG stratégique : « ${MOVES[move].name} » contre ${target.name}, ${plan.route === 'official' ? 'officiel' : 'sous la table'}, cran ${r.move.level} (${plan.kinds.join(', ')})`);
+    this.note(`QG stratégique : « ${MOVES[move].name} » contre ${target.name}, ${plan.route === 'official' ? 'officiel' : 'sous la table'}, cran ${r.move.level} (${plan.kinds.join(', ')})${plan.record ? `, ${RECORDS[plan.record]?.name}` : ''}`);
     return true;
   }
+  warCash(price) { return price <= this.c.cash * this.R.campaign && price <= this.spendable(); }
+  // Le record à contester : le premier de la liste (undefined : sim/warroom.js aiPlan) ; null : aucun, le coup attend (planner.js).
+  warRecord() { return undefined; }
 
   // ---------- Le pacte des actionnaires (sim/pact.js) ----------
   // La réunion de fin juin (la même pour un joueur expert et un dirigeant) : dédommager une promesse d'argent rompue quand

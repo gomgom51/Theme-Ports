@@ -23,7 +23,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeTrust, changeVirtue, standing, shipsOf, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
+import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, shipsOf, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
 import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
@@ -75,7 +75,7 @@ export const MOVES = {
   contester: { name: 'Contester un record', icon: '🏆', path: 'legend', official: ['argent', 'record', 'confiance'], under: ['argent', 'vertu', 'mefait'],
     get line() { return `Une enquête sur un de ses records : s'il lui en reste moins de ${VICTORY.legendRecords} sûrs, son compte à rebours attend qu'il refasse la preuve.`; } },
   doute: { name: 'Semer le doute', icon: '🌟', path: 'reputation', official: ['argent', 'hautfait', 'confiance'], under: ['argent', 'vertu', 'infamie'],
-    line: 'Sa confiance (officiel) ou sa vertu (sous la table) baisse ; sa tenue à 100 attend son retour.' },
+    get line() { return `Sa confiance (officiel) ou sa vertu (sous la table) baisse ; sa tenue à 100 attend son retour. La confiance prise revient en ${TRUST.answer} livraisons à l'heure.`; } },
   barrer: { name: 'Barrer ses rachats', icon: '🚩', path: 'domination', official: ['confiance', 'tentative', 'place'], under: ['argent', 'vertu', 'mefait'],
     line: 'Des points de chance en moins au vote de sa prochaine offre de rachat.' },
   contact: { name: 'Faire tomber un contact', icon: '🗡', path: 'shadow', official: ['argent', 'navire', 'hautfait'], under: ['etoile', 'argent', 'infamie'],
@@ -350,7 +350,7 @@ export function effectText(state, f, move, tg) {
       : `Enquête sur « ${RECORDS[f.record].name} » : ${f.proof}. Elle n'arrête pas son compte à rebours « ${VICTORY_INFO.legend.name} » : il lui reste ${VICTORY.legendRecords} records sûrs ou plus.`;
   }
   if (move === 'doute') {
-    const lost = f.score === 'vertu' ? `Sa vertu −${f.points}` : `Sa confiance −${f.points}`;
+    const lost = f.score === 'vertu' ? `Sa vertu −${f.points}` : `Sa confiance −${f.points}, rendue par ses ${TRUST.answer} prochaines livraisons à l'heure`;
     return f.hold ? `${lost} ; son compte à rebours « ${VICTORY_INFO.reputation.name} » attend son retour à 100.` : `${lost}.`;
   }
   if (move === 'barrer') return `−${f.points} points de chance au vote de sa prochaine offre de rachat, d'ici le ${formatDate(f.until, true)}.`;
@@ -391,7 +391,7 @@ export function launchWar(state, rng, byId, plan) {
   if (f.level) {
     if (plan.move === 'contester') { const k = openContest(state, rng, tg, record, f.level, byId); m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
     if (plan.move === 'doute') {
-      if (plan.route === 'official') changeTrust(tg, -f.points, 'doute semé'); else changeVirtue(tg, -f.points, 'doute semé');
+      if (plan.route === 'official') sowDoubt(tg, f.points); else changeVirtue(tg, -f.points, 'doute semé');
       m.points = f.points;
       if (tg.repHold) { tg.doubt = { by: byId, t: state.t }; todo = `Votre compte à rebours « ${VICTORY_INFO.reputation.name} » attend votre retour à 100, sans repartir de zéro.`; }
     }
@@ -715,7 +715,7 @@ function aiCan(state, c, id) {
 // Une défense en face : une sorte de plus pour la passer, et pas de coup qu'elle arrêterait (choix du propriétaire
 // 2026-12-23 ; 109 coups sur 415 ne faisaient rien dans run-bundle-33b972a). « Barrer ses rachats » ne paie pas la sorte de
 // plus : 16 offres de rachat sur 20 y étaient déjà refusées.
-export function aiPlan(state, cid, targetId, move, { n = 1, never = [], route = 'official', cash = true } = {}) {
+export function aiPlan(state, cid, targetId, move, { n = 1, never = [], route = 'official', cash = true, record } = {}) { // record : le record à contester (le premier de la liste sinon)
   const c = state.companies[cid], tg = state.companies[targetId], price = warPrice(state, targetId);
   for (const r of [route, route === 'official' ? 'under' : 'official']) {
     const shield = shieldOf(state, tg, move, r) ? 1 : 0;
@@ -724,7 +724,7 @@ export function aiPlan(state, cid, targetId, move, { n = 1, never = [], route = 
     if (kinds.length <= shield) return null;
     const picks = {};
     for (const id of kinds) { const ch = resChoices(state, c, id); if (ch?.length) picks[id] = ch[0].v; }
-    const plan = { target: targetId, move, route: r, kinds, picks, partner: null, record: move === 'contester' ? contestable(state, tg)[0] : null };
+    const plan = { target: targetId, move, route: r, kinds, picks, partner: null, record: move === 'contester' ? record ?? contestable(state, tg)[0] : null };
     if (!warCheck(state, cid, plan)) return plan;
   }
   return null;

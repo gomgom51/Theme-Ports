@@ -300,9 +300,9 @@ export const SHARED = {
   hit: {
     contestHold: (x) => `Refaites la preuve de « ${x.p} » : une enquête arrête votre compte à rebours.`,
     contest: (x) => `Refaites la preuve de « ${x.p} » : une enquête vise ce record.`,
-    doubtHoldTrust: 'Livrez à l\'heure jusqu\'à revenir à 100 : on sème le doute sur vous.',
+    doubtHoldTrust: (x) => `Livrez ${x.k} fois à l'heure : on sème le doute, et votre compte à rebours attend cette confiance.`,
     doubtHoldVirtue: 'Portez des cargaisons utiles jusqu\'à revenir à 100 : on sème le doute sur vous.',
-    doubtTrust: (x) => `Livrez à l'heure : on sème le doute, ${x.n} points de confiance en moins.`,
+    doubtTrust: (x) => `Livrez ${x.k} fois à l'heure : on sème le doute, et ces livraisons rendent les ${x.n} points de confiance perdus.`,
     doubtVirtue: (x) => `Portez des cargaisons utiles : on sème le doute, ${x.n} points de vertu en moins.`,
     vote: (x) => `Offrez ${x.share} de plus : votre prochaine offre est barrée, ${x.n} points de chance perdus.`,
     contact: 'Regagnez cette étoile avec des colis et des affaires : un gang vous a lâché.',

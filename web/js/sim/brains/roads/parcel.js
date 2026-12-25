@@ -13,14 +13,15 @@ export function parcelOdds(x, ship, o) {
   const { st, ctx, c } = x, route = ctx.route(ship.port, o.to, ctx.closedCanals(st, ship)), pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
   return 1 - (1 - detectionChance(ship, o.to, c, cargoSteps(st, ship), cargoCustomsK(st))) * (1 - (pr?.caught || 0));
 }
-// Un seul à la fois (la première prise de l'année est la seule légère), et pas au prix du haut fait « Le Juste ».
-export function oddParcel(x, ship, o) {
+// Un seul à la fois (la première prise de l'année est la seule légère), et pas au prix du haut fait « Le Juste ». cost : ce qu'il
+// coûte à la route, pris ou non (respect.js handsLoss).
+export function oddParcel(x, ship, o, cost = 0) {
   const { st, c } = x;
   if (o.kind !== 'contract' || justAtRisk(c) || x.ships.some((s) => s.contraband)) return;
   const offer = x.withRng((rng) => proposeParcel(st, x.ctx, rng, ship, o.to));
   if (!offer) return;
   const p = parcelOdds(x, ship, offer), first = firstCatch(st, c), fine = seizureFine(offer.pay, first);
   const idle = ((PARCEL_HOLD[0] + PARCEL_HOLD[1]) / 2 / 365) * Math.max(0, x.shipYearly(ship)); // le navire retenu
-  if (fine > FINE_SHARE.sink * assetWorth(st, x.cid) || offer.pay * (1 - p) <= p * (fine + idle + seizureVirtue(first) * x.virtueCost())) return;
+  if (fine > FINE_SHARE.sink * assetWorth(st, x.cid) || offer.pay * (1 - p) <= p * (fine + idle + seizureVirtue(first) * x.virtueCost()) + cost) return;
   if (acceptProposal(st, ship.id, offer).ok) x.note(`colis de passage : ${m(offer.pay)}, fouille ${Math.round(p * 100)} %`);
 }

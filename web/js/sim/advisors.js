@@ -15,7 +15,7 @@
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
@@ -778,7 +778,7 @@ function hitLine(state, c, m) {
   if (m.move === 'contester') return say(c.legendHold && legendFrozen(state, c) ? 'contestHold' : 'contest', { p: RECORDS[m.record]?.name });
   if (m.move === 'doute') {
     const note = m.route === 'official' ? 'Trust' : 'Virtue';
-    return say(c.repHold ? `doubtHold${note}` : `doubt${note}`, { n: m.points });
+    return say(c.repHold ? `doubtHold${note}` : `doubt${note}`, { n: m.points, k: TRUST.answer });
   }
   if (m.move === 'barrer') { const pts = c.voteMalus?.pts || 0; return say('vote', { n: pts, share: pctOf(pts / 100 / TAKEOVER.odds.offer) }); }
   if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact');

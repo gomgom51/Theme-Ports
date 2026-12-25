@@ -6,7 +6,7 @@
 // Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
-import { rivalsOf, companyName } from '../sim/core.js';
+import { rivalsOf, companyName, doubtLeft } from '../sim/core.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { VICTORY_INFO, legendFrozen } from '../sim/victory.js';
 import { RECORDS } from '../sim/honours.js';
@@ -40,6 +40,7 @@ function moveState(state, m) {
     const p = W.proofProgress(state, tg, m.record);
     return p ? `Enquête sur « ${RECORDS[m.record]?.name || m.record} » · preuve : ${p.text}.` : `Enquête sur « ${RECORDS[m.record]?.name || m.record} » levée.`;
   }
+  if (m.move === 'doute' && m.route === 'official' && tg.rumor) return `Confiance −${m.points} ; encore ${doubtLeft(tg)} livraisons à l'heure pour la retrouver.`;
   if (m.move === 'doute') return tg.doubt?.t === m.t ? `${m.route === 'official' ? 'Confiance' : 'Vertu'} −${m.points} ; sa tenue à 100 attend son retour.` : `${m.route === 'official' ? 'Confiance' : 'Vertu'} −${m.points}.`;
   if (m.move === 'barrer') return `−${tg.voteMalus?.pts ?? 0} points au vote de sa prochaine offre, jusqu'au ${date(m.until, true)}.`;
   if (m.move === 'contact') {
