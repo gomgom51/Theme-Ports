@@ -373,3 +373,22 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     −1.25 was proposed to the owner and **refused** (2026-12-25: « The goal is not really to numb the shadow mechanic, but rather to let respect
     players to wheight more on the game […] I would rather make the compass more more towards order than making the shadow swing less. »). Mind the
     lesson of 2026-12-09: a stronger pull-back to 60 made the line at 10 a wall (one shadow win in 64).
+- **The same 12 games, with the five changes « every path worth some of every player's time »** (2026-12-25, owner's pick « All five »: the trusted
+  carrier paid from 60, respected companies lifting the compass under 60, a light first catch each year, La flotte complète 5 % off new ships,
+  two deeds or misdeeds as one record twice at most; [13](../mechanics/13-reputation.md), [11](../mechanics/11-grey-black-trade.md),
+  [15](../mechanics/15-victories-honours.md)). Same command, seeds and seats as the two entries above, on v0.106, each game played once. Not a balance test.
+  - First wins, before then after: shadow 5 and **5** (4.8 to 7.3 years, 4.8 to 6.0 before), legend 4 and **3** (5.4, 6.2, 6.2; 5.7 to 8.1 before),
+    respect 1 and **2** (8.7 and 9.4; 8.5 before), sole master 0 and 0, nobody 2 and 2. No old expert won. One win more or less is chance in 12 games.
+  - **The compass** (six games with shadow players). It first reached 10 at 3.8, 3.0, 2.4, 2.8, 3.7 and 2.1 years before; now 3.5, 3.2, 5.3, 2.5, never and
+    3.0. « Never » is reputation,shadow 4 a: the two respect players lifted it by 10 to 18 points a year from the second one on (estimated from their monthly scores), it stayed
+    between 42 and 71, the shadow player had its four stars at 3.9 years and stayed at 53 %, and respect won at 9.4. The mirror game has a similar lift and
+    the shadow won at 4.8. Legend and sole master players lift it by 0 to 4 points a year: they sit between 40 and 60 of respect.
+  - **Respect pay** (estimated: monthly freight × step): 26 to 32 M$ in the two games respect won, 22 to 27 of them from the old step at 90; 0 to 3 M$ in a whole game
+    for legend and sole master players. The new steps are felt early by respect players and hardly by the others.
+  - **Odd parcels**: the new legend and sole master experts, who took none before, earned 10 to 22 M$ a game with them, 11 players of 12 (fines not
+    taken off). The twelfth is a legend player that went bankrupt: 540 k$ of ransom, then its first parcel found (880 k$) in its second month, on a company worth
+    4.5 M$; it never recovered and closed in year four. The offer said 18 % and the fine: a fair bet lost, and a reminder that a parcel is dear for a very young company.
+  - **Two for one**: in domination,legend 3 b the **sole master expert won as a legend** at 6.2 years, its fifth place filled by deeds or misdeeds half a year before
+    its fifth real record. A respect player and a shadow player also reached five places, in 4 a and 2 a. In the two games won by a legend player, its real records
+    came at the same time or two months later.
+  - Still open: the shadow wins five of the six games it plays; the new respect expert is still the poorest until year three.
