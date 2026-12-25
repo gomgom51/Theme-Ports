@@ -192,7 +192,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
   game's hours glides between two hours (`frac`), as the ships do. Clouds turn slowly but visibly: a turn in 1 to 1.5 minutes.
-- Portraits (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
+- Portraits, anime style (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
   flat faces of 2026-12-22): leaders, advisors, the ship broker and the player's captain share one style: the face of a 1990s anime (own
   proportions, sharp jaws, real ages, never everyone young and pretty), black outline, flat tones, a backdrop with the light and the
   place of the person, brought down to pixels. Two sizes of each, both good enough to stand alone: 160 × 160 and 80 × 80 (« We'll propose 80x80
@@ -205,6 +205,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   watch, not its face, and is an archetype, never an actor's likeness. A new person follows the style, and he sees the picture before it
   ships. The stills are painted by ElevenLabs from a text description, on his credits: **ask him before every generation**; pixels, corrections
   and animation are done by code, for free. How they are made: `docs/mechanics/01-architecture.md`.
+- Portraits, comic style, **the default** (owner's picks 2026-12-24: « i fear some people might not like anime style », « Seafaring is great, it
+  keeps consitency with the anime style », then, once the whole set was in front of him, « they actually look better than the anime, and more on
+  point about the style. Make them the default »; the anime stays as a choice of the menu): the same people and the same captain as an old
+  seafaring adventure comic: inked grown-up faces, normal eyes, old printed colours. In 160 × 160 **only**
+  (« they work in 160, unlike anime, they don't work in 80 »): never reduce one to 80; where 160 does not fit, show a close-up of the face, cut
+  out of the 160. Every rule above about a person holds in every style; each keeps their own place, light and skin tone (not everyone at sunset).
+- Portraits, sailor tattoo style, a third choice of the menu (owner's picks 2026-12-24: « Something that would move quite much away from this? », then
+  the whole set, card « Yes, add them »): the same people as the flash sheets on a port tattooist's wall. One thick black line, few flat inks (red,
+  green, gold, blue), solid black shadows, plain cream paper with no backdrop, and two or three small emblems that belong to the person (Lucía's
+  rose and swallow, Viktor's iceberg and anchor); each keeps their own skin tone, never the colour of the paper. In 160 × 160 and in 80 × 80:
+  small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
 - The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
   as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
   the company colour on something he wears or holds. A cast of different people was refused. Four moods (`ui/captains.js`): happy, angry,

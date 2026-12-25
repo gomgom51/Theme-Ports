@@ -4,7 +4,7 @@
 // Un nouvel emblème de ui/logos.js a besoin de sa figure ici (sans elle : l'ancre).
 import { Pix, mix, W, H } from './advisorkit.js';
 import { poly, blob, oval, ringOf, box, or, and, turn, ramp4, shape, flat, rect, disc, put, stroke, ribbon, bands, backdrop, ink } from './flatkit.js';
-import { drawFace, fitFace, framed } from './portraits.js';
+import { drawFace, fitFace, framed, shownStyle } from './portraits.js';
 import { captainImage } from './captains.js';
 import { INITIAL, isInitialLogo, initialOf } from './logos.js';
 import { h } from './dom.js';
@@ -585,7 +585,7 @@ function figureOf(logoId, color) {
   if (!letter || document.fonts.check(LETTER_FONT)) keep(key, img);
   return img;
 }
-const captainOf = (mood, color, logo, side) => { const key = `${mood}|${color}|${logo}|${side}`; return drawn.get(key) || keep(key, captainImage(mood, color, logo, side)); };
+const captainOf = (mood, color, logo, side) => { const key = `${mood}|${color}|${logo}|${side}|${shownStyle()}`; return drawn.get(key) || keep(key, captainImage(mood, color, logo, side)); };
 // La figure d'une compagnie, à peu près `want` pixels de l'interface de côté (comme leaderPortrait). Les scènes des
 // rivales anonymes n'existent qu'en gros pixels.
 export function companyFigure(c, want) {

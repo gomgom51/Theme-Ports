@@ -1,5 +1,5 @@
 // Écrit par tools/portraits/bake.py, ne pas retoucher à la main : les portraits en 160 × 160, dessinés dans tools/portraits/.
-// Même écriture que portraitdata.js.
+// Même écriture que portraitdatacomic.js.
 export const PORTRAITS = {
   lucia: {
     pal: '543f8d050307501e140c060aa8481f1b0b0b2d13101f1827ad4b6d9d4877c85a284537713e1a1376311abf744468428c0f0e1894582f814729a967387b4584e0662e23213390488087436a1216266a4074e36044ef6e3d6e3f22d25454f9f9f8c04e63d1bba53a603dff9a4af77e3ebb8134fdf2cf392224fdce62302b3d751517fdbd51faa84af7f7f48a8aa25a5a6e4c2d265d361fa9a9bd4e3a4b3f384846404ecf83484a4759ffd166f3e6da3a0810c048488c1c1ca83c3cb0683a',

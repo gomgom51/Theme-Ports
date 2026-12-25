@@ -141,7 +141,7 @@ the bow view always takes those, stretched along the hull (`ui/shipbow.js`), so 
 - **The broker, Augustin Carène « le Sommelier »** (owner's pick 2026-12-13, cosmetic only: no price or rule depends on
   him; `ui/broker.js`, portrait in `tools/portraits/`, repainted 2026-12-24 with the others). At the top of the Occasion tab: his bust in
   a brass frame (not the advisors' wood: he keeps a shop, he does not advise; `fitFace` in `portraits.js`: 240 screen pixels at
-  1080p, 320 at 1440p, in fine or chunky pixels like the portraits; owner's pick
+  1080p, 320 at 1440p, in the style picked for the portraits; owner's pick
   2026-12-13, « il est si petit ! », twice the first size; he says his line aloud, mouth, eyelids and brows moving like the advisors', when you reach him or when the
   line changes, then rests; still with animations off), his name, one line in a speech bubble, then beside the bust,
   under the bubble, two hint lines (cash and credit, large-fleet costs) and the filters (Abordables,
