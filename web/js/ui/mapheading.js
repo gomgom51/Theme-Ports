@@ -8,7 +8,8 @@
 // Allure (paceOf, mapships.js) : un court sillon pâle en vitesse économique ; écume et V en service ; longue traînée et
 // vague d'étrave à plein régime ; la fumée noire dit un vieux navire ou un navire usé (sootOf).
 import { mapLength } from './shipmesh.js';
-import { paintJob } from './shiprender.js';
+import { paintJob } from './shipjobs.js';
+import { EGG_FINE } from './eggpaint.js';
 import { shipStyle } from './pixelship.js';
 import { mapSize, chunkPx, smokePlan } from './mapships.js';
 import { darkMode } from './darkmode.js';
@@ -69,35 +70,38 @@ function keep(key, out) {
   }
 }
 
-// Le travailleur, une commande à la fois ; les navires passent avant les sillages, et une commande qui n'est plus à l'écran
-// est oubliée. Sans travailleur (navigateur ancien, erreur), la page peint elle-même, une commande par image.
-let worker = null, busy = null;
+// Deux travailleurs, une commande à la fois chacun : l'un pour les navires, qui passent avant les sillages, l'autre pour les
+// effets des œufs de Pâques (rang EGG), plus longs à peindre : ils ne font jamais attendre un navire. Une commande qui n'est
+// plus à l'écran est oubliée. Sans travailleur (navigateur ancien, erreur), la page peint elle-même, une commande par image.
+const EGG = 3;
+const desks = [{ worker: null, busy: null }, { worker: null, busy: null }], deskOf = (rank) => desks[+(rank >= EGG)];
 const failed = new Set();
-function hire() {
-  if (worker !== null) return worker;
+function hire(desk) {
+  if (desk.worker !== null) return desk.worker;
+  const fire = () => { if (desk.worker) desk.worker.terminate(); desk.worker = false; desk.busy = null; };
   try {
-    worker = new Worker(new URL('./mapship-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
-      busy = null;
+    desk.worker = new Worker(new URL('./mapship-worker.js', import.meta.url), { type: 'module' });
+    desk.worker.onmessage = ({ data }) => {
+      desk.busy = null;
       if (data.out) { asked.delete(data.id); keep(data.id, data.out); } else fire();
-      next();
+      next(desk);
     };
-    worker.onerror = fire;
-  } catch { worker = false; }
-  return worker;
+    desk.worker.onerror = fire;
+  } catch { desk.worker = false; }
+  return desk.worker;
 }
-function fire() { if (worker) worker.terminate(); worker = false; busy = null; }
-function next() {
-  if (busy || !asked.size) return;
+function next(desk) {
+  if (desk.busy || !asked.size) return;
   const now = performance.now();
   let first = null;
   for (const [id, j] of asked) {
+    if (deskOf(j.rank) !== desk) continue;
     if (now - j.at > 1000) { asked.delete(id); continue; }
     if (!first || j.rank < first[1].rank) first = [id, j];
   }
   if (!first) return;
   const [id, { job }] = first;
-  if (hire()) { busy = id; worker.postMessage({ id, job }); return; }
+  if (hire(desk)) { desk.busy = id; desk.worker.postMessage({ id, job }); return; }
   asked.delete(id);
   try { keep(id, paintJob(job)); } catch (e) { failed.add(id); console.error(e); } // il garde sa coque simple, la carte continue
 }
@@ -108,7 +112,7 @@ function want(key, rank, job) {
   if (failed.has(key)) return null;
   const j = asked.get(key);
   if (j) j.at = now; else asked.set(key, { job: job(), rank, at: now });
-  next();
+  next(deskOf(rank));
   return null;
 }
 
@@ -117,18 +121,47 @@ const last = new Map(); // navire sans son zoom → sa dernière clé peinte
 /**
  * Un navire de la carte pour ce cap, ce zoom et cet écran : tout ce qu'il faut pour le poser (drawHeadingWake,
  * drawHeadingShip). key : artKey ; zoom : shipZoom. Les points gardent leur taille (un pixel de l'écran, ou un bloc en gros
- * pixels) : quand on zoome, le navire grandit et gagne des détails.
+ * pixels) : quand on zoome, le navire grandit et gagne des détails. skin : la peinture d'un œuf de Pâques (ui/mapeggs.js).
  */
-export function headingSprite({ key, color, laden, own, theta, view: v = mapShipView(), dpr, zoom }) {
+export function headingSprite({ key, color, laden, own, theta, view: v = mapShipView(), dpr, zoom, skin = null }) {
   const fine = shipStyle() === 'fine', size = mapSize().ship, night = darkMode(), th = nearest(theta), pitch = PITCH[v] || PITCH.top;
   const k = fine ? Math.max(1, Math.floor(dpr)) : Math.max(1, Math.round(dpr * chunkPx(size))); // pixels d'écran par point
   const u = ((size / 2) * dpr * zoom) / k, len = mapLength(key) * u; // points par point de base (vue du monde, 2560 × 1440)
-  const id = `${key}|${color}|${+laden}|${+own}|${+night}|${v}|${fine ? 1 : 0}|${th.toFixed(2)}|`, full = id + len.toFixed(1);
-  const art = want(full, own ? 0 : 1, () => ({ kind: 'ship', key, color, laden, own, night, theta: th, pitch, len, ss: len > 300 ? 2 : len > 150 ? 3 : 4, ink: !fine, u: Math.max(0.6, u) }));
+  const id = `${key}|${color}|${+laden}|${+own}|${+night}|${v}|${fine ? 1 : 0}|${th.toFixed(2)}|${skin || ''}`, full = id + len.toFixed(1);
+  const job = (n = 1) => ({ key, color, laden, own, night, theta: th, pitch, len: len / n, ss: len / n > 300 ? 2 : len / n > 150 ? 3 : 4, ink: !fine, u: Math.max(0.6, u / n), skin });
+  const art = want(full, own ? 0 : 1, () => ({ kind: 'ship', ...job() }));
   // Pas encore peint : le même navire à un autre zoom, étiré, le temps que le bon arrive.
   if (art) last.set(id, full);
   const old = art ? null : kept.get(last.get(id));
-  return { art: art || old, scale: art || !old ? 1 : len / old.len, k, len, u, th, pitch, night, unit: Math.max(1, Math.round(dpr * (fine ? 1 : chunkPx(size)) * zoom)), beam: len * 0.09 };
+  return { id, job, art: art || old, scale: art || !old ? 1 : len / old.len, k, len, u, th, pitch, night, unit: Math.max(1, Math.round(dpr * (fine ? 1 : chunkPx(size)) * zoom)), beam: len * 0.09 };
+}
+
+// Le dernier dessin gardé d'une même chose (le navire a tourné, la carte a zoomé), le temps que le bon arrive.
+function wantOr(name, key, rank, job) {
+  const e = want(key, rank, job);
+  if (e) { last.set(name, key); return e; }
+  return kept.get(last.get(name)) || null;
+}
+
+/** Le manteau d'un œuf de Pâques (ui/eggpaint.js) autour du navire : part 0, derrière lui ; part 1, devant lui. */
+export function drawCoat(g, dpr, x, y, spr, egg, part, { pace = 'service', t = 0, seed = 0, alpha = 1, tint = null } = {}) {
+  const half = Math.max(1, Math.ceil(spr.len / EGG_FINE));
+  const e = want(`coat|${egg}|${tint}|${pace === 'full'}|${spr.id}${spr.len.toFixed(1)}`, EGG, () => ({ kind: 'coat', egg, tint, pace, ship: spr.job(half) }));
+  if (!e || alpha <= 0) return;
+  const p = e.parts[part], z = spr.k * half;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = false; g.globalAlpha *= alpha;
+  g.drawImage(p.c, 0, shot(p, (reducedMotion() ? 0 : t) * e.fps + seed * 2), p.w, p.h, Math.round(x * dpr) - Math.round(e.center[0] * z), Math.round(y * dpr) - Math.round(e.center[1] * z), p.w * z, p.h * z);
+  g.restore();
+}
+/** Un nuage de fumée (les doubles d'un capitaine) à l'instant a (0 à 1), son milieu à (X, Y), en pixels de l'écran ; a < 0 : le préparer. */
+export function drawPuff(g, X, Y, spr, a, night) {
+  const half = Math.max(1, Math.ceil(spr.len / EGG_FINE)), len = Math.round(spr.len / half), z = spr.k * half;
+  const e = want(`puff|${len}|${+night}`, EGG, () => ({ kind: 'puff', len, u: Math.max(0.6, spr.u / half), night }));
+  if (!e || a < 0) return;
+  const [p] = e.parts;
+  g.drawImage(p.c, 0, shot(p, Math.min(0.999, a) * p.frames), p.w, p.h, Math.round(X - (p.w * z) / 2), Math.round(Y - (p.h * z) / 2), p.w * z, p.h * z);
 }
 
 // Une image d'un dessin animé (les images sont les unes sous les autres).
@@ -136,12 +169,15 @@ const shot = (p, t) => (Math.floor(t) % p.frames) * p.h;
 
 /**
  * Le sillage d'un navire en marche, sous tous les navires. run : longueur d'eau libre derrière son milieu (pixels CSS), pour
- * qu'il ne passe jamais sur une côte. Un seul dessin par modèle, allure et zoom, tourné ici sans lissage : des points nets.
+ * qu'il ne passe jamais sur une côte. egg, color : la traîne d'un œuf de Pâques à sa place (ui/eggpaint.js) ; bend : son écart
+ * de l'axe, en longueurs de navire, à tant de longueurs derrière son milieu (il zigzague). Un seul dessin par modèle, allure
+ * et zoom, tourné ici sans lissage : des points nets.
  */
-export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run = Infinity }) {
+export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run = Infinity, egg = null, color = null, bend = null }) {
   if (!spr.art) return;
-  const half = Math.max(1, Math.ceil(spr.len / 330)), len = Math.round(spr.len / half), hb = Math.max(2, Math.round(spr.art.beam * spr.scale) / half), k = spr.k * half, u = Math.max(0.6, spr.u / half);
-  const w = want(`wake|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, 2, () => ({ kind: 'wake', len, hb, pace, night: spr.night, u, loops: len > 150 ? 2 : 3 }));
+  const half = Math.max(1, Math.ceil(spr.len / (egg ? EGG_FINE : 330))), len = Math.round(spr.len / half), hb = Math.max(2, Math.round(spr.art.beam * spr.scale) / half), k = spr.k * half, u = Math.max(0.6, spr.u / half);
+  const w = egg ? wantOr(`trail|${egg}|${color}|${seed}`, `trail|${egg}|${color}|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, EGG, () => ({ kind: 'trail', egg, color, len, hb, pace, night: spr.night, u }))
+    : want(`wake|${len}|${hb}|${pace}|${+spr.night}|${u.toFixed(2)}`, 2, () => ({ kind: 'wake', len, hb, pace, night: spr.night, u, loops: len > 150 ? 2 : 3 }));
   if (!w) return;
   const [p] = w.parts, wide = Math.min(p.w, Math.round((run * dpr) / k - w.a0));
   if (wide < 2) return;
@@ -149,20 +185,23 @@ export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run 
   g.save();
   g.imageSmoothingEnabled = false;
   g.setTransform(k * bx, k * by * sp, -k * by, k * bx * sp, Math.round(x * dpr), Math.round(y * dpr)); // l'axe du sillage, puis son travers, couchés sur l'eau
-  g.drawImage(p.c, 0, shot(p, T * w.fps + seed), wide, p.h, w.a0, -w.wd, wide, p.h);
+  const y0 = shot(p, T * w.fps + seed), cut = bend ? Math.max(2, Math.round(len / 40)) : wide; // zigzag : par tranches, chacune à son écart
+  for (let i = 0; i < wide; i += cut) { const n = Math.min(cut + (bend ? 1 : 0), wide - i); g.drawImage(p.c, i, y0, n, p.h, w.a0 + i, -w.wd + (bend ? bend((w.a0 + i) / len) * len : 0), n, p.h); }
   g.restore();
 }
 
 /**
  * Pose un navire orienté, sa ligne de flottaison centrée sur (x, y) : sa lumière sur l'eau, le navire, sa fumée.
- * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), bare (le navire seul).
- * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam, top, mid } (k : pixels d'écran par point de base ; beam :
- * demi-largeur de la coque sur l'eau ; top, mid : haut et milieu du navire, où pointe le fanion du navire choisi).
+ * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), smokeless (sans fumée), bare (le navire seul),
+ * alpha (opacité du navire et de sa lumière ; sa fumée pâlit encore plus).
+ * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam, top, mid, spr, mast, funnel } (k : pixels d'écran par point de base ; beam :
+ * demi-largeur de la coque sur l'eau ; top, mid : haut et milieu du navire, où pointe le fanion du navire choisi ;
+ * mast, funnel : son plus haut point et sa cheminée, depuis (x, y)).
  */
-export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, bare = false } = {}) {
+export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, smokeless = false, bare = false, alpha = 1 } = {}) {
   const { art, k, th, pitch, unit } = spr, L = spr.len * k, sf = Math.abs(Math.sin(th)), cf = Math.abs(Math.cos(th)), sp = Math.sin(pitch), cp = Math.cos(pitch);
   const X = Math.round(x * dpr), Y = Math.round(y * dpr), still = reducedMotion(), tt = still ? seed : t;
-  const beam = (art ? art.beam * spr.scale : spr.beam) * k, box = (hw, hh, top, mid) => ({ hw, hh, r: Math.max(hw, hh), k: unit, beam: beam / dpr, top, mid });
+  const beam = (art ? art.beam * spr.scale : spr.beam) * k, box = (hw, hh, top, mid) => ({ hw, hh, r: Math.max(hw, hh), k: unit, beam: beam / dpr, top, mid, spr });
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.imageSmoothingEnabled = false;
@@ -175,11 +214,14 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     return box(hw / dpr, hh / dpr, (Y - hh) / dpr, X / dpr);
   }
   const z = k * spr.scale, [ship, neon] = art.parts, bob = moving && !still ? Math.round(Math.sin(tt * 2.4 + seed) * 0.6) * unit : 0;
+  const full = g.globalAlpha;
+  g.globalAlpha = full * alpha;
   if (!bare) g.drawImage(neon.c, 0, shot(neon, tt * 4 + seed), neon.w, neon.h, X + Math.round(neon.dx * z), Y + Math.round(neon.dy * z), Math.round(neon.w * z), Math.round(neon.h * z));
   const dx = X - Math.round(art.center[0] * z), dy = Y - Math.round(art.center[1] * z) + bob;
   g.drawImage(ship.c, dx, dy, Math.round(ship.w * z), Math.round(ship.h * z));
+  g.globalAlpha = full * alpha ** 3;
   // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
-  const fume = moving && speed > 0 && art.funnel && smokePlan(pace, soot, smoke);
+  const fume = moving && speed > 0 && art.funnel && !smokeless && smokePlan(pace, soot, smoke);
   if (fume) {
     const S = spr.u * 2 * k, { n, rgb, a, big, reach } = fume, bx = -Math.sin(th), by = Math.cos(th) * sp; // S : un pixel du dessin à 1920 × 1080
     for (let i = 0; i < n; i++) {
@@ -190,6 +232,6 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     }
   }
   g.restore();
-  const [x0, y0, x1, y1] = art.box;
-  return box(((x1 - x0) * z) / 2 / dpr, ((y1 - y0) * z) / 2 / dpr, (dy + y0 * z) / dpr, (dx + ((x0 + x1) / 2) * z) / dpr);
+  const [x0, y0, x1, y1] = art.box, mark = (p) => p && [(dx + p[0] * z - X) / dpr, (dy + p[1] * z - Y) / dpr];
+  return { ...box(((x1 - x0) * z) / 2 / dpr, ((y1 - y0) * z) / 2 / dpr, (dy + y0 * z) / dpr, (dx + ((x0 + x1) / 2) * z) / dpr), mast: mark(art.mast), funnel: mark(art.funnel) };
 }

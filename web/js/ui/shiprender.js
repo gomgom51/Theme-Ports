@@ -4,10 +4,10 @@
 // ou sur la page en secours. Des points nets : chaque cap est rendu, jamais une image tournée.
 import { shipMesh } from './shipmesh.js';
 
-const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const colours = new Map();
-const rgb = (h) => { let v = colours.get(h); if (!v) { v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); colours.set(h, v); } return v; };
+export const rgb = (h) => { let v = colours.get(h); if (!v) { v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); colours.set(h, v); } return v; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // Lumière du nord-ouest, comme sur la carte (x est, y sud, z haut), et les deux axes du plan vu depuis elle.
@@ -43,14 +43,15 @@ function neonOf(color) {
 /**
  * Un navire vers le cap theta (0 : haut de l'écran, sens horaire), sous une caméra à pitch radians au-dessus de l'horizon.
  * len : longueur en points ; ss : échantillons par côté de point ; ink : contour encré (gros pixels) ; u : points par point
- * de base (vue du monde). Renvoie { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du
- * navire comprise ; plus les repères (center, funnel, beam), en points du dessin.
+ * de base (vue du monde) ; skin : 'snow', enneigé, ou 'ghost', un vaisseau fantôme sans ombre (ui/mapeggs.js). Renvoie
+ * { ship, neon } : ship { w, h, data } ; neon : ses images les unes sous les autres, l'ombre du navire comprise ; plus les repères (center, funnel, mast : son plus haut point, beam), en points du dessin.
  */
-function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u }) {
+export function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink, u, skin }) {
   const M = shipMesh(key, color, laden), ppm = len / M.L, k = ppm * ss, L = NEON[(own ? 'own' : 'rival') + (isBlue(color) ? 'Blue' : '')];
   const sf = Math.sin(theta), cf = Math.cos(theta), sp = Math.sin(pitch), cp = Math.cos(pitch), view = [0, cp, sp];
   const G = (p) => [p[0] * sf + p[1] * cf, -p[0] * cf + p[1] * sf, p[2]]; // sur l'eau : x est, y sud
   const n = M.T.length, tris = new Array(n), min = [1e9, 1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9, -1e9];
+  let peak = [0, 0, -1e9];
   for (let i = 0; i < n; i++) {
     const t = M.T[i], a = G(t.a), b = G(t.b), c = G(t.c);
     let nn;
@@ -65,6 +66,7 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
     for (const g of [a, b, c]) {
       const s = [g[0] * k, (g[1] * sp - g[2] * cp) * k, g[1] * cp + g[2] * sp], q = [dot(g, LU) * k * 0.8, dot(g, LV) * k * 0.8, dot(g, LIGHT)];
       S.push(s); Q.push(q);
+      if (g[2] > peak[2]) peak = g;
       const v = [s[0], s[1], q[0], q[1]];
       for (let j = 0; j < 4; j++) { if (v[j] < min[j]) min[j] = v[j]; if (v[j] > max[j]) max[j] = v[j]; }
     }
@@ -103,6 +105,8 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
         const o = dark ? lerp(base, cool, 0.18) : nl <= 0.02 ? lerp(base, cool, 0.07) : Math.min(255, base * (j === 0 ? 1.03 : j === 1 ? 1 : 0.95) + 4);
         C[i * 3 + j] = lit ? lerp(o, glow[j], lit) : o;
       }
+      if (skin === 'snow' && t.n[2] > 0.7 && noise(gx * ppm / (3.2 * u), gy * ppm / (3.2 * u) + 30) > 0.36) for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp(C[i * 3 + j], (dark ? [196, 216, 236] : [252, 254, 255])[j], 0.86); // neige sur ce qui regarde le ciel
+      else if (skin === 'ghost') { const l = clamp((C[i * 3] * 0.35 + C[i * 3 + 1] * 0.5 + C[i * 3 + 2] * 0.15) / 235); for (let j = 0; j < 3; j++) C[i * 3 + j] = lerp([10, 74, 66][j], [226, 255, 242][j], l ** 0.8); } // vert d'outre-tombe
     });
   }
   // Échantillons → points : un point est plein ou vide, jamais à moitié.
@@ -117,34 +121,36 @@ function renderShip({ key, color, laden, own, night, theta, pitch, len, ss, ink,
   let x0 = w, y0 = h, x1 = 0, y1 = 0; // le cadre du navire sans ses marges
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid[y * w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = y + 1; }
   const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && solid[y * w + x] === 1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid[y * w + x] && (at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1))) { const o = (y * w + x) * 4; data[o] = 16; data[o + 1] = 28; data[o + 2] = 40; data[o + 3] = ink ? 235 : 158; }
-  const place = (p) => { const g = G(p); return [(g[0] * k) / ss - ox, ((g[1] * sp - g[2] * cp) * k) / ss - oy]; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid[y * w + x] && (at(x + 1, y) || at(x - 1, y) || at(x, y + 1) || at(x, y - 1))) { const o = (y * w + x) * 4; [data[o], data[o + 1], data[o + 2]] = skin === 'ghost' ? [206, 255, 232] : [16, 28, 40]; data[o + 3] = ink ? 235 : 158; }
+  const place = (g) => [(g[0] * k) / ss - ox, ((g[1] * sp - g[2] * cp) * k) / ss - oy];
   const foot = M.foot.map((p) => { const g = G(p); return [g[0] * ppm, g[1] * ppm]; });
-  const neon = light({ foot, glow, sp, night, u, r: Math.max(2.5, L.r * u ** 0.8), L, shade: (x, y) => shaded(x / ppm, y / ppm, 0, 0.5) });
-  return { ship: { w, h, data }, neon, center: [-ox, -oy], funnel: M.funnel && place(M.funnel), beam: (M.B * ppm) / 2, box: [x0, y0, x1, y1], len };
+  const neon = light({ foot, glow, sp, night, u, r: Math.max(2.5, L.r * u ** 0.8), L, hollow: skin === 'ghost', shade: (x, y) => shaded(x / ppm, y / ppm, 0, 0.5) });
+  return { ship: { w, h, data }, neon, center: [-ox, -oy], funnel: M.funnel && place(G(M.funnel)), mast: place(peak), beam: (M.B * ppm) / 2, box: [x0, y0, x1, y1], len };
 }
 
 // Bruit doux, périodique le long de x (l'animation boucle sans saut).
 const PER = 64, hash = (i, j) => { const x = Math.sin((((i % PER) + PER) % PER) * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
-const noise = (x, y) => {
+export const noise = (x, y) => {
   const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, s = fx * fx * (3 - 2 * fx), t = fy * fy * (3 - 2 * fy);
   return lerp(lerp(hash(i, j), hash(i + 1, j), s), lerp(hash(i, j + 1), hash(i + 1, j + 1), s), t);
 };
 
 // La lumière sur l'eau, autour de la ligne de flottaison (pas autour du dessin) : un trait chaud au ras de la coque, puis une
-// nappe que les rides brisent. L'ombre du navire sur la mer est dessous, dans les mêmes images.
-function light({ foot, glow, sp, night, u, r, L, shade }) {
+// nappe que les rides brisent. L'ombre du navire sur la mer est dessous, dans les mêmes images. hollow : ni ombre ni lumière
+// sous la coque, on verra la mer à travers le navire.
+function light({ foot, glow, sp, night, u, r, L, hollow, shade }) {
   const reach = r * 1.9, m = Math.ceil(reach + 14 * u), X = foot.map((p) => p[0]), Y = foot.map((p) => p[1] * sp);
   const x0 = Math.floor(Math.min(...X)) - m, y0 = Math.floor(Math.min(...Y)) - m, w = Math.ceil(Math.max(...X)) + m - x0, h = Math.ceil(Math.max(...Y)) + m - y0, N = NEON.frames;
   const data = new Uint8ClampedArray(w * h * N * 4), E = foot.length;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const gx = x + x0 + 0.5, gy = (y + y0 + 0.5) / sp, sh = shade(gx, gy) ? 0.37 : 0;
+    const gx = x + x0 + 0.5, gy = (y + y0 + 0.5) / sp, sh = !hollow && shade(gx, gy) ? 0.37 : 0;
     let d = 1e9, ins = false;
     for (let i = 0, j = E - 1; i < E; j = i++) {
       const ax = foot[j][0], ay = foot[j][1], ex = foot[i][0] - ax, ey = foot[i][1] - ay, q = ex * ex + ey * ey, t = q ? clamp(((gx - ax) * ex + (gy - ay) * ey) / q) : 0, dx = gx - ax - t * ex, dy = gy - ay - t * ey, e = dx * dx + dy * dy;
       if (e < d) d = e;
       if ((ay > gy) !== (ay + ey > gy) && gx < (ex * (gy - ay)) / ey + ax) ins = !ins;
     }
+    if (ins && hollow) continue;
     d = ins ? 0 : Math.sqrt(d);
     if (d > reach && !sh) continue;
     const core = Math.exp(-((d / (2.3 * u)) ** 2)), white = L.hot * Math.exp(-((d / (1.9 * u)) ** 2)), nx = (x + x0) / (5 * u), ny = (y + y0) / (1.7 * u) + 40;
@@ -173,7 +179,7 @@ const WAKE = {
  * autres. ui/mapheading.js le tourne et l'écrase au moment de le poser : un seul dessin sert à tous les caps et à toutes les
  * compagnies. a0 : distance de son bord gauche au milieu du navire (vers l'arrière) ; loops : pas de l'animation (4 images chacun).
  */
-function renderWake({ len: L, hb, pace, night, u, loops }) {
+export function renderWake({ len: L, hb, pace, night, u, loops }) {
   const p = WAKE[pace], N = loops * 4, cell = 4 * p.step * u;
   const a0 = Math.floor(p.bow ? -L / 2 - 4 * u : L / 2 - hb * 1.4), end = Math.ceil(L / 2 + L * p.trail + 4), wd = Math.ceil(hb * 1.8 + p.arms * L * 0.3 + 6 * u), w = end - a0, h = wd * 2, ar = L * (1 + p.arms), data = new Uint8ClampedArray(w * h * N * 4);
   for (let f = 0; f < N; f++) {
@@ -206,11 +212,4 @@ function renderWake({ len: L, hb, pace, night, u, loops }) {
     }
   }
   return { w, h, data, a0, wd, frames: N, fps: p.fps };
-}
-
-/** Une commande de ui/mapheading.js : { kind: 'ship' | 'wake', … } → { parts : images { w, h, data }, …repères }. */
-export function paintJob(job) {
-  if (job.kind === 'wake') { const { a0, wd, fps, ...strip } = renderWake(job); return { parts: [strip], a0, wd, fps }; }
-  const { ship, neon, ...marks } = renderShip(job);
-  return { parts: [ship, neon], ...marks };
 }

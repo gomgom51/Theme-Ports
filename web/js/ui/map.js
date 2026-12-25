@@ -23,7 +23,7 @@ import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapa
 import { drawSea } from './mapsea.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
-import { eggFx, swayOffset, drawEggFx, drawEggUnder, eggClone } from './mapeggs.js';
+import { eggFx, eggAlpha, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { followStorms, drawStorms } from './mapstorm.js';
 import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './mapstyle.js';
@@ -863,10 +863,9 @@ export class MapView {
         const fx = eggFx(state, ship), t = this.animT || 0;
         const [ox, oy] = swayOffset(fx, t, (ship.id * 0.618) % 1 * 6.28, this.shipZ);
         const drawn = (sel) => {
-          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving, pos); // halos, traits de vitesse, sous la coque
-          // Le double du capitaine Naruto, avant le navire (sa fumée vient avec les autres touches).
-          const twin = !sel && eggClone(this, fx, ship, t, x + ox, y + oy);
-          if (twin) {
+          if (!sel) drawEggUnder(this, g, fx, x + ox, y + oy, ship, t, moving, pos); // auras, brumes, sous la coque
+          // Les doubles du capitaine Naruto, avant le navire (leur fumée vient avec les autres touches).
+          for (const twin of sel ? [] : eggClones(this, fx, ship, t, x + ox, y + oy)) {
             const at = [g, x + ox + twin.dx, y + oy + twin.dy, ship, heading, company.color, own];
             if (moving) this.shipWake(...at, v.speed);
             this.drawShip(...at, moving ? v.speed : 0);
@@ -878,11 +877,11 @@ export class MapView {
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
           return hf;
         };
-        drawn(false);
+        const first = drawn(false);
         this.shipScreenPos.push({ id: ship.id, x, y, own });
         if (ship.id === ui.selectedShip) late.push(() => {
           // Le navire choisi repasse au-dessus des noms des ports, son nom sur un fanion de toile pointé sur lui.
-          const hf = drawn(true);
+          const hf = fx?.skin === 'ghost' ? first : drawn(true); // un vaisseau fantôme redessiné ne serait plus transparent
           this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
@@ -1011,16 +1010,17 @@ export class MapView {
       half = drawMapShip(g, this.dpr, x, y, mapShipSprite(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, hasCargo(ship), own), { left, ...opts });
       half.dir = [left ? -1 : 1, 0];
     } else {
-      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare });
+      const fx = eggFx(this.state, ship);
+      half = drawHeadingShip(g, this.dpr, x, y, this.turned(ship, heading, color, own), { ...opts, bare, alpha: eggAlpha(fx, opts.t, opts.seed), smokeless: !!fx?.has('rings') }); // des ronds à la place de la fumée
       half.dir = headingDir(heading, view);
     }
     half.pace = opts.pace; // pour les touches des œufs de Pâques (ui/mapeggs.js) : l'allure et le sens de l'étrave
     return half;
   }
 
-  // Le dessin d'un navire tourné vers son cap (ui/mapheading.js).
+  // Le dessin d'un navire tourné vers son cap (ui/mapheading.js), avec la peinture de son œuf de Pâques (neige, fantôme).
   turned(ship, theta, color, own) {
-    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ });
+    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ, skin: eggFx(this.state, ship)?.skin });
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ. De profil, il vient avec le navire.
@@ -1029,7 +1029,8 @@ export class MapView {
     const spr = this.turned(ship, heading, color, own), pace = paceOf(ship.type, speed), [dx, dy] = headingDir(heading), L = (spr.len * spr.k) / this.dpr;
     let run = L / 2;
     for (const end = Math.min(L * 3.3, L / 2 + sailed); run < end && this.atSea(x - dx * run, y - dy * run); run += 5);
-    drawHeadingWake(g, this.dpr, x, y, spr, { pace, run, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28 });
+    const opts = { pace, run, t: this.animT || 0, seed: (ship.id * 0.618) % 1 * 6.28 }, fx = eggFx(this.state, ship);
+    if (fx) drawEggWake(this, g, fx, x, y, spr, [dx, dy], L, opts); else drawHeadingWake(g, this.dpr, x, y, spr, opts);
   }
 
   // Étiquette de vos navires à quai, au bout du nom du port : taille (k : échelle des noms des ports).

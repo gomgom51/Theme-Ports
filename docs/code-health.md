@@ -39,7 +39,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing; a model's other looks; the drawing of one ship (generation, options, look, paint) | `SHIP_ART`; `LOOKS`; `artOf(artKey(type, gen, opts, look, paint))` | `ui/shipshapes.js`; `ui/futureships.js` |
 | A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
-| A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
+| A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js`, `ui/shipjobs.js` |
 | A ship in a film (real model, fine drawing, hull cut at the waterline); a ship on the chronicle's small pictures | `vessel` + `sail` (its look from `sceneShipOf`); `sceneShip` | `ui/bigfilm.js`, `ui/sceneship.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
 | A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player, Augustin, the banker, sailors, pirates, camera moves: `captain`, `augustin`, `pullBack`, `cut`…; never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcast.js` |
