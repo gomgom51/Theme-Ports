@@ -197,7 +197,8 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
-    const wrap = h('div.dialog-wrap.scene-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
+    const asks = buttons.length > 0 || typeof content === 'function' || !clickClose; // une question : la somme du haut reste à jour (ui/ribbon.js)
+    const wrap = h('div.dialog-wrap.scene-wrap', { class: asks ? 'asks' : null, onclick: (e) => { if (e.target === wrap) close(null); } }, [
       h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
         h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),

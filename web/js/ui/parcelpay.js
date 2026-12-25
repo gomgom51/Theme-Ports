@@ -62,6 +62,7 @@ function scrap(app, ship, n) {
         gone = true;
         // L'allumette, la flamme, puis la caisse quand le papier a fini de brûler (choix de Clement, 2026-12-10).
         app.audio.play('burn');
+        app.audio.expect(BURN_MS - 100);
         setTimeout(() => app.audio.play('cash'), BURN_MS - 100);
         if (!animationsOn()) { close('take'); return; }
         paper.classList.add('burning');
@@ -96,6 +97,7 @@ async function envelope(app, ship, n) {
   if (v === 'take') {
     // La compteuse de billets, puis la caisse à la fin du comptage (choix de Clement, 2026-12-10).
     app.audio.play('count');
+    app.audio.expect(COUNT_MS);
     setTimeout(() => app.audio.play('cash'), COUNT_MS);
   }
   return v;

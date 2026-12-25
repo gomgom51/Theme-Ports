@@ -41,7 +41,7 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initRail, paintMusic, paintRail } from './ui/rail.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { paintRibbon } from './ui/ribbon.js';
-import { stepPen, penOut } from './ui/hudpen.js';
+import { stepPen } from './ui/hudpen.js';
 import { paintTimeKeys } from './ui/timekeys.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
@@ -1538,7 +1538,8 @@ function loop(now) {
   // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
   if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0); }
   updateHud();
-  stepPen(app, now, app.speed > 0 ? acc : 0, stepWorldNow(app, now, penOut())); // les nouvelles, puis la plume qui en prend sa part
+  stepWorldNow(app, now); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
+  stepPen(app, now, app.speed > 0 ? acc : 0);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »

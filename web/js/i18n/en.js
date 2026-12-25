@@ -9227,7 +9227,6 @@ export default {
   "{0} doit livrer à {1} avant le {2}.": "{0} must deliver to {1} before {2}.",
   "Arrivé": "Arrived",
   "Livré": "Delivered",
-  "C'est fini": "It is over",
   "Promesse de bénéfice": "Profit promise",
   "Promesse de respect": "Respect promise",
   "Promesse de dividende": "Dividend promise",
