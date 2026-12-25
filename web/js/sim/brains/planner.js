@@ -566,8 +566,9 @@ export class Planner extends Expert {
     const { st } = this, M = this.mind, wk = Math.floor(st.t / (5 * D));
     if (M.fleetT === wk || this.retire.keys().length) return;
     M.fleetT = wk;
-    const P = this.purse(), budget = Math.max(0, this.freeCash() + this.room()), free = this.shipTarget() - this.fleetCount();
-    if (this.reserved() > 0 && budget <= 0) return;
+    if (!this.fleetCount()) { this.startOver(); return; }
+    const keep = this.shipMoney(), P = this.purse(), budget = Math.min(keep, Math.max(0, this.freeCash() + this.room())), free = this.shipTarget() - this.fleetCount();
+    if ((keep < Infinity || this.reserved() > 0) && budget <= 0) return;
     if (free > 0) {
       const rows = this.market(budget, { have: P.have });
       const tight = (r) => r.price * free > P.have + this.yearProfit() * 0.5;
@@ -580,6 +581,13 @@ export class Planner extends Expert {
     }
     this.swap(P, budget);
   }
+  // Plus un seul navire (le premier perdu en mer, par exemple) : toute la caisse va au prochain, sans coussin ni travaux comptés
+  // d'avance. Avant le 2026-12-25, une compagnie qui perdait son premier navire gardait 3 M$ et ne rachetait rien pendant quatre ans.
+  startOver() {
+    const { st } = this, budget = this.c.cash - 150000, l = st.used.filter((u) => act.listingOpen(st, u, this.cid) && u.price <= budget && u.condition >= 35);
+    const rows = l.map((u) => ({ l: u, price: u.price, gain: this.sight(this.asShip(u.type, u.age, Math.max(80, u.condition), u.gen || 0), 'bare').rate * 365 - Math.max(0, this.upfront(u)) * 0.5 })).sort((a, b) => b.gain - a.gain);
+    if (rows[0]) this.buy(rows[0]);
+  }
   // Une place prise l'est pour deux ans (K.swapDays). Quand le bénéfice de l'année paierait plus de navires qu'il n'y a de places,
   // un petit navire aujourd'hui coûte la place d'un grand demain : il attend s'il gagnerait plus sur ces deux ans.
   better(pick, P, budget, free) {
@@ -588,6 +596,8 @@ export class Planner extends Expert {
     const wait = (r) => Math.max(0, r.price - budget) / year, two = this.K.swapDays / 365;
     return this.market(budget + year, { have: P.have + year }).some((r) => r.gain * Math.max(0, two - wait(r)) > pick.gain * two * 1.15);
   }
+  // Ce que la route laisse pour des navires (le seul maître à bord épargne pour un rachat : roads/master.js shipMoney).
+  shipMoney() { return this.brain.shipMoney?.(this) ?? Infinity; }
   buy(r) {
     if (r.days) return this.orderNew(r.l.type);
     return !!this.buyListing(r.l);
@@ -625,7 +635,7 @@ export class Planner extends Expert {
     const { st, c } = this, a = st.auction;
     if (!auctionOpen(st) || a.out.includes(this.cid) || a.leader === 'joueur' || this.fleetCount() >= this.shipTarget()) return;
     const bid = nextBid(a), s = this.asShip(a.type, a.age ?? 10, a.condition ?? 80);
-    if (bid > c.cash - this.safety() || this.gainOf(s, bid) < bid * PLAN.hurdle * 1.5 || !(this.brain.buyFilter?.(this, { type: a.type, age: a.age ?? 10 }) ?? true)) return;
+    if (bid > Math.min(this.shipMoney(), c.cash - this.safety()) || this.gainOf(s, bid) < bid * PLAN.hurdle * 1.5 || !(this.brain.buyFilter?.(this, { type: a.type, age: a.age ?? 10 }) ?? true)) return;
     const r = this.withRng((rng) => auctionBid(st, rng, this.cid));
     if (r.outcome === 'won') this.note(`emporte aux enchères un ${SHIP_TYPES[a.type].name} pour ${m(r.price)}`);
   }
@@ -633,7 +643,7 @@ export class Planner extends Expert {
     const { st, c } = this, d = st.yardDeal;
     if (!yardDealOpen(st)) return;
     const price = yardDealPrice(st, d, this.cid);
-    if (this.fleetCount() >= this.shipTarget() || price > this.budget() || !(this.brain.buyFilter?.(this, { type: d.type, age: 0 }) ?? true)) return;
+    if (this.fleetCount() >= this.shipTarget() || price > Math.min(this.shipMoney(), this.budget()) || !(this.brain.buyFilter?.(this, { type: d.type, age: 0 }) ?? true)) return;
     if (this.gainOf(this.asShip(d.type, 0, 100, genNow(st)), price) < price * PLAN.hurdle) return;
     const r = takeYardDeal(st, this.cid, { loan: price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
