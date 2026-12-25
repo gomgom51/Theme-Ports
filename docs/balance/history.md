@@ -346,4 +346,28 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     - But respect did not win the four games without a shadow player either. The new expert loses 45 to 135 points of virtue a game to
       oil cargoes and fines, and has one or two deeds of five after five years. The old one had five deeds and 100 at 5.4 years in one game,
       too poor for level 3 (the shadow won at 6.5); in the other its countdown began at 7.1 and the shadow won at 7.2.
-    - Not measured: the race with a respect expert that plays its path well.
+    - Not measured then: the race with a respect expert that plays its path well (next entry).
+- **The same 12 games, after two changes** (2026-12-25, owner's « let's go »): reports of shippers start fresh every 1 January
+  (`denouncedLately`, [13](../mechanics/13-reputation.md)) and a corrected respect expert (`roads/respect.js`, [16](../mechanics/16-ai.md)).
+  Same command, seeds and seats; stopped at the first win.
+  - First wins, before then after: shadow 5 and 5 (4.8 to 6.0 years, 4.7 to 7.5 before), legend 4 and 4 (5.7 to 8.1), respect 0 and **1** (8.5 years,
+    against the sole master), sole master 1 and 0, nobody 2 and 2. No old expert won. 12 games say who runs away, not who is one win better.
+  - New respect expert at the end of its six games: 74, 97, 62, 73, 72 and 55 % of its road (middle 72; 52 before), two to six deeds, trust 79 to 100,
+    virtue 89 to 110. Still the poorest of the four new ones early on: 14 M$ after two years (before 13), against 15, 32 and 46.
+  - What was wrong with it in v0.105: its share of the profit for the victory was **zero**, an old method of the same name (`share`) was inherited from the first
+    respect brain and returned 0. It also reported every shipper and entered every boat show whatever the freight lost, took oil and embargo work
+    until late, and once rich lost one or two ships a year to hijackers, three points of trust each.
+  - How it was corrected: about 36 practice games, several stopped early, and growth tests (eight companies on one road, two years, no other
+    victory at the table). On 24 companies each (seeds 11 to 13, geometric mean of the worths after two years): 13.1 M$ for a company that only makes
+    money, 10.7 for the corrected expert, a gap within the noise of that test. Smaller first tries put the v0.105 expert near 7, and near 11 to 13 once
+    it no longer entered every boat show or reported every shipper.
+  - **What makes the compass fall** (the six shadow games gone through again with every move logged; the log gives back the game's own compass).
+    Reports now lift it by 40 points over the two games with both paths, 9 before. One new shadow expert pushes it down by 44 to 56 points in its
+    strongest year, half to 70 % of all its pushes being ordinary dark jobs (`ORDER.moves.dark`, −1.5 each once it chains twelve a year; 48 to 88 jobs a
+    game). Of the helps of 2026-12-24: the Mafia hushed up one find in every game, and customs left a third star in place 15 times in the
+    six games (4 and 5 times in two of them, once and twice against respect). What each help is worth was not measured.
+  - **What another weight would have done** (arithmetic on those logs, not games: same jobs on the same days, only the weight changes; a real shadow
+    player would answer with more jobs). Year the compass first reaches 10, with a dark job at −1.5 (today), −1.25 and −1: against respect 3.7, 5.4, never and
+    2.1, 4.5, 5.0; against the sole master 3.8, 4.0, 4.3 and 3.0, 3.1, 3.3; against the legend 2.4, 2.4, 2.5 and 2.8, 3.5, 3.7. So a lighter job counts almost
+    only where someone pushes the other way. Taking the monthly −0.5 of the blacklist away, or halving misdeeds, gives about the same as −1.25.
+    Proposed to the owner: −1.25. Mind the lesson of 2026-12-09: a stronger pull-back to 60 made the line at 10 a wall (one shadow win in 64).
