@@ -38,7 +38,8 @@ import { lenderTerms, loanCost, loanQuote, quoteSellAt, buysHere } from '../trad
 import { LOW_RESPECT } from '../lowrespect.js';
 import { silverStars } from '../gangstars.js';
 import { canProspect, startProspect } from '../prospect.js';
-import { WAR, MOVE_OF, nextAt } from '../warroom.js';
+import { WAR, MOVE_OF, nextAt, moveBites, warPrice } from '../warroom.js';
+import { VICTORY } from '../victory.js';
 import { TAKEOVER, takeoverOdds } from '../takeover.js';
 import { hireGuards } from '../seajobs.js';
 import { tankOf, realKnots, genNow } from '../tech.js';
@@ -66,6 +67,7 @@ export const PLAN = {
   regain: 6,           // les mois qu'il faut pour regagner un point de vertu perdu, quand il coûte à chaque vente (saleCost)
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
   steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
+  chest: 0.2,          // une enquête contre la légende : au plus cette part des actifs
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
 const monthKey = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -99,7 +101,8 @@ export class Planner extends Expert {
   slip() { return this.misses(); }
 
   // ---------- L'argent : une seule bourse ----------
-  floor() { return PLAN.floor + this.monthlyFixed() * PLAN.floorMonth + this.dividendDue(); }
+  floor() { return PLAN.floor + this.monthlyFixed() * PLAN.floorMonth + this.dividendDue() + this.chest(); }
+  safety() { return super.safety() + this.chest(); }
   // Ce que chaque navire vaut plein (full) et sans argent pour des cargaisons (bare), et la situation de la bourse aujourd'hui :
   // need : un plein de toute la flotte sur ses meilleurs trajets, en argent à soi ; have : ce que la compagnie peut y mettre
   // (caisse, crédit qu'elle s'autorise, argent déjà dans les cales) ; back : ce que rapporterait par jour un dollar de plus en cargaison ;
@@ -494,15 +497,36 @@ export class Planner extends Expert {
   }
 
   // ---------- Le QG stratégique ----------
-  // Un coup par trimestre : « Frapper ses affaires » attend quand une concurrente approche d'une victoire qu'un autre coup peut arrêter
-  // d'ici là (aux 48 parties du 2026-12-25, le seul maître à bord avait souvent usé le sien quand la légende partait).
+  // Un coup par trimestre, pour ce qui retarde le plus : « Frapper ses affaires » attend quand une concurrente approche d'une victoire qu'un
+  // autre coup peut arrêter d'ici là, et « Semer le doute » quand une légende finira avant (une enquête l'arrête environ quatre mois,
+  // un doute se dément en dix livraisons). Aux parties du 2026-12-25, les trois rivales usaient leurs coups contre la plus respectée
+  // pendant que la légende finissait.
   warMove(target, move, n) {
     const { st, c } = this, next = (r, k) => nextAt(c, r.id, k) <= st.t + WAR.aiEvery * D;
     if (move === 'frapper' && st.companies.some((r) => r.id !== this.cid && !r.bankrupt && ((k) => !!k && next(r, MOVE_OF[k]))(this.imminent(r)))) return false;
+    if (move === 'doute') { const L = this.legend(); if (L && L.left <= (target.repHold ? VICTORY.repHoldDays - (st.t - target.repHold.since) / D : Infinity)) return false; }
     return super.warMove(target, move, n);
   }
+  // La légende à contester : cinq places de record, un record dont l'enquête l'arrêterait, le coup possible dans le trimestre et payable.
+  // { r, price, left (les jours qui lui restent), at (quand ce coup sera possible) } ou null.
+  legend() {
+    const { st, c } = this, day = Math.floor(st.t / D);
+    if (this._legend?.day === day) return this._legend.v;
+    let v = null;
+    for (const r of st.companies) {
+      if (r.id === this.cid || r.bankrupt || !moveBites(st, r, 'contester') || !contestPick(this, r)) continue;
+      const price = warPrice(st, r.id), at = Math.max(st.t, nextAt(c, r.id, 'contester'), (c.warLast ?? -Infinity) + WAR.aiEvery * D);
+      const left = VICTORY.legendHoldDays - (r.legendHold ? (st.t - r.legendHold.since) / D : 0);
+      if (at <= st.t + WAR.aiEvery * D && price <= PLAN.chest * this.assets() && (!v || left < v.left)) v = { r, price, left, at };
+    }
+    this._legend = { day, v };
+    return v;
+  }
+  // L'argent de cette enquête, gardé en caisse le mois d'avant plutôt que remis dans les cales : au départ du compte à rebours, la plus
+  // respectée n'avait de quoi la payer que quatre fois sur dix-sept, le seul maître à bord six fois.
+  chest() { const L = this.legend(); return L && L.at <= this.st.t + 30 * D ? L.price : 0; }
   // L'argent d'un coup : contre un compte à rebours, toute la caisse au-dessus du plancher ; la partie se joue là.
-  warCash(price, target) { return super.warCash(price, target) || (clockOf(this.st, target) && price <= this.c.cash - this.floor()); }
+  warCash(price, target) { return super.warCash(price, target) || (clockOf(this.st, target) && price <= this.c.cash - this.floor() + this.chest()); }
   // Le record à contester : le plus long à prouver, et seulement s'il arrête le compte à rebours (records.js). Un record ne se
   // conteste qu'une fois : mal choisi, ou trop tôt, il est perdu.
   warRecord(target, n) { return contestPick(this, target, n); }
