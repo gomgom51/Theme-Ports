@@ -42,8 +42,8 @@ const goalAdvice = (app, c) => (!c.advisor || c.advisor.picked || !c.delivered ?
 function resultRow(c, L) {
   const ok = L.result >= 0, year = L.span === 'year', gap = L.was == null ? null : L.result - L.was;
   const title = L.span === 'month' ? (ok ? 'Bénéfice du mois' : 'Perte du mois') : year ? (ok ? 'Bénéfice de l\'année' : 'Perte de l\'année') : ok ? 'Bénéfice du trimestre' : 'Perte du trimestre';
-  const more = L.span === 'month' ? null : L.stock >= 0.25 * Math.abs(L.result) && L.stock >= 100000 ? `et ${money(L.stock)} de marchandises à revendre`
-    : -L.stock >= 0.25 * Math.abs(L.result) && -L.stock >= 100000 ? `dont ${money(-L.stock)} de marchandises payées plus tôt`
+  const held = L.book?.stock || 0; // la marchandise achetée et pas encore vendue, comptée dans le résultat à son prix d'achat
+  const more = L.span === 'month' ? null : held >= 0.25 * Math.abs(L.result) && held >= 100000 ? `avec ${money(held)} de marchandises encore à vendre, au prix payé`
     : gap == null ? null : year ? (gap >= 0 ? `${money(gap)} de plus que l'année d'avant` : `${money(-gap)} de moins que l'année d'avant`) : gap >= 0 ? `${money(gap)} de plus que le trimestre d'avant` : `${money(-gap)} de moins que le trimestre d'avant`;
   return letterRow('💰', title, more ? [h('span', deliveries(L.runs)), ', ', h('span', more)] : deliveries(L.runs), money(L.result, true), ok ? 'pos' : 'neg', bookLines(L.span === 'month' ? c.lastMonth : L.book));
 }

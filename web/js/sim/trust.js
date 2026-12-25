@@ -50,10 +50,10 @@ export function closeTrustQuarter(state) {
     return { id: c.id, trust: c.confidence, delta: c.confidence - q.start, vsMarket: rivalsGap(state, c, m),
       target: { base: T.base, rivals: T.rivals, bonuses: T.bonuses, value: T.value }, // la cible et ses parts, figées à la clôture
       onTime: q.onTime, late: q.late, best: best ? best[0] : null, bestN: best ? best[1] : 0,
-      virtue: c.virtue, vDelta, vCause: cause ? { src: cause[0], v: cause[1] } : null,
+      virtue: c.virtue, vDelta, vPay: Math.round(q.vPay || 0), vCause: cause ? { src: cause[0], v: cause[1] } : null,
       vWhy: causes.find(([, v]) => Math.sign(v) === Math.sign(vDelta))?.[0] || null }; // la cause qui va dans le sens du trimestre (lettre, sim/letter.js)
   });
-  for (const c of state.companies) c.trustQ = { start: c.confidence, vStart: c.virtue, onTime: 0, late: 0, byClient: {}, vBy: {} };
+  for (const c of state.companies) c.trustQ = { start: c.confidence, vStart: c.virtue, onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 };
   state.trustReport = { t: state.t, rows };
   return state.trustReport;
 }

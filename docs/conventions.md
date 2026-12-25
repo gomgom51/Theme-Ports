@@ -63,8 +63,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   views (inspect, ship sheet, broker cards, thumbnails) use `ui/pixelship.js` (a `<span class="px-ship">` that gets a
   canvas, slot `big` animated at 8 fps; in the new-ship order window the ship floats in its yard's showroom, one country style
   per yard, owner's pick 2026-12-10: `room` option, `ui/showroompx.js`; a ship on order is built in the same hall, basin
-  drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map uses side-view sprites from `ui/mapships.js` (laden = company hull,
-  empty = pale hull with a company stripe, routes dashed in the company colour) or, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading (16), three-quarter or from above, rendered from small 3D models of the same `SHIP_ART` (`ui/shipmesh.js`, `ui/shiprender.js`, `ui/mapheading.js`; owner's pick 2026-12-23): the ship keeps its own livery, the company shows only on the funnel and in the neon light under the hull, a livery colour seen from above stays away from the seven company colours (`TONES`), empty = rides high on its red belly with no boxes; the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
+  drained, opened from My fleet or its 🚧 yard tag on the map, owner's ask 2026-12-11: `buildWindow`, `room: 'showroom:<yard>@<share>'`); the map (routes dashed in the company
+  colour) shows, at the player's choice (owner's pick 2026-12-04, ☰ → Affichage → Navires sur la carte; from above by default since owner's pick 2026-12-07, a player's own pick is kept), ships turned to their heading (16), three-quarter or from above, or ships from the side, facing east or west, all rendered from small 3D models of the same `SHIP_ART` (`ui/shipmesh.js`, `ui/shiprender.js`, `ui/mapheading.js`; owner's picks 2026-12-23, and 2026-12-24 for the side view): the ship keeps its own livery, the company shows only on the funnel and in the neon light under the hull, a livery colour seen from above stays away from the seven company colours (`TONES`), empty = rides high on its red belly with no boxes; the wake shows the pace relative to the ship (`paceOf`: eco = a short pale stub, no white foam, no smoke; service = white wake; full = long wake, bow wave, grey smoke), and black smoke at every zoom means an old (over 20 years) or worn ship, thicker when damaged (`sootOf`, owner's pick 2026-12-04). Two styles,
   fine (default) and chunky, switched in the ☰ menu (`pda-ship-style`); both must keep working. The Désarmé tab of a laid-up ship (and the Chantier tab when the dry dock can't be shown: animations off, no graphics card) shows the ship from the bow at about 20° (owner's pick 2026-12-13, `ui/shipbow.js`, `view: 'bow'`; finer pixels than the side view, one screen pixel each, owner's pick 2026-12-14); drawn off the page, with a slow harbour mist from the side view while it draws, `ui/shipmist.js`, owner's pick 2026-12-21):
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
   the camera's own horizon, so nothing floats (owner's ask). Event scenes
@@ -86,7 +86,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   per level (1 rain, 2 morning, 3 sunset, 4 clear day, 5 above the clouds), night when blacklisted (little red in those rooms, and other furniture at levels 2 and 3, owner's pick 2026-12-24), the light never follows the game's hour; the
   level-up, record, misdeed, buyout, evening-news and ruined-ending films show the same rooms (`ui/officescene.js`). Map sizes (owner's pick): ships ×1.5 and port names 13 px
   at 1920 × 1080, times `uiScale()` (`MAP_SHIPS`, `CITY_PX` in `mapships.js`); ships grow with the zoom by whole steps
-  (owner's pick: ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`; bigger pixels from the side, finer detail in the turned views); port names are drawn over the ships,
+  (owner's pick: ×1, ×2, ×3 by the rounded square root of the zoom, `shipZoom`; finer detail at each step, in the three views); port names are drawn over the ships,
   under the selected ship and the tags' badges; chunky blocks stop at 3 screen pixels before that zoom step. Docked ships
   are not drawn on the water (owner's pick 2026-12-05: zoomed out, the free water was often far from the port): ships
   in port make tags at the end of the port's name, one per company at every zoom (yours first: pill in your colour, 🚢,
@@ -108,7 +108,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
 - ☰ menu (owner's pick, `ui/gamemenu.js`): tabs at the top like the panels, ⚓ Partie, 👁 Affichage, 🎬 Scènes, 🔊 Son, 📖 Aide, language
-  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button;
+  button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button. What only
+  changes how the game looks goes in the look panel (`ui/looks.js`, owner's pick 2026-12-24), as a picture taken in the game
+  (`tools/looks/pictures.mjs`), never as a row of words in the menu;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
 - **Fewer pages** (owner's pick 2026-12-22, « Do all 17 lines », from https://claude.ai/artifact/6x12BJ665kLgr8Ddh2tVcH: 48 pages
   became 34, the earnings view of the fleet being a second tab). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is
@@ -119,7 +121,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   flag; QG stratégique: the War room in its own room, a tactical-screen table seen at an
   angle, entered through airlock doors from another Office tab; buyouts and claims live on the 🚩 medal's page, owner's asks
   2026-12-21; the two link to each other). Selected buttons fill with their colour, never only an outline (owner's ask
-  2026-12-21, War room first; there amber, as navy sat too close to the blue screen; its five move buttons light in the colour of
+  2026-12-21), navy with white text in the War room too since 2026-12-24 (amber before); its push buttons light in the colour of
   the victory they aim at instead, reputation white). Each victory has a
   medal button on the control panel (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; eight progress lamps around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
@@ -128,7 +130,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.loan` teal (it borrows money,
   nothing else does), `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
-  the other. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
+  the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
   switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is
@@ -145,11 +147,14 @@ Read the bullet for what you are changing before you start; a change to one of t
   control panel. A white ribbon; everything that moves or changes is written in ivory on a black flip tile, like a departure board; names
   that never change are printed on the white. No gold and no green on the tiles. One piece of information = one tile: icon, words, arrows
   and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
-  zone is not (it stays as it was). Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
+  zone is not: it is printed, two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its
+  width is fixed and it may not push the news. Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
   Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
-  animations off. A sound only for a big sum and, softly, for the day. Space is said in the pause button's hover bubble and nowhere else
+  animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
+  (cash register, pump), then the tiles turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
-  Whatever has a date can ride on the pen's paper, which the player can switch off: nothing may be told there only.
+  The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
+  only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
   effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
@@ -192,7 +197,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
   game's hours glides between two hours (`frac`), as the ships do. Clouds turn slowly but visibly: a turn in 1 to 1.5 minutes.
-- Portraits (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
+- Portraits, anime style (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
   flat faces of 2026-12-22): leaders, advisors, the ship broker and the player's captain share one style: the face of a 1990s anime (own
   proportions, sharp jaws, real ages, never everyone young and pretty), black outline, flat tones, a backdrop with the light and the
   place of the person, brought down to pixels. Two sizes of each, both good enough to stand alone: 160 × 160 and 80 × 80 (« We'll propose 80x80
@@ -205,6 +210,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   watch, not its face, and is an archetype, never an actor's likeness. A new person follows the style, and he sees the picture before it
   ships. The stills are painted by ElevenLabs from a text description, on his credits: **ask him before every generation**; pixels, corrections
   and animation are done by code, for free. How they are made: `docs/mechanics/01-architecture.md`.
+- Portraits, comic style, **the default** (owner's picks 2026-12-24: « i fear some people might not like anime style », « Seafaring is great, it
+  keeps consitency with the anime style », then, once the whole set was in front of him, « they actually look better than the anime, and more on
+  point about the style. Make them the default »; the anime stays as a choice of the menu): the same people and the same captain as an old
+  seafaring adventure comic: inked grown-up faces, normal eyes, old printed colours. In 160 × 160 **only**
+  (« they work in 160, unlike anime, they don't work in 80 »): never reduce one to 80; where 160 does not fit, show a close-up of the face, cut
+  out of the 160. Every rule above about a person holds in every style; each keeps their own place, light and skin tone (not everyone at sunset).
+- Portraits, sailor tattoo style, a third choice of the menu (owner's picks 2026-12-24: « Something that would move quite much away from this? », then
+  the whole set, card « Yes, add them »): the same people as the flash sheets on a port tattooist's wall. One thick black line, few flat inks (red,
+  green, gold, blue), solid black shadows, plain cream paper with no backdrop, and two or three small emblems that belong to the person (Lucía's
+  rose and swallow, Viktor's iceberg and anchor); each keeps their own skin tone, never the colour of the paper. In 160 × 160 and in 80 × 80:
+  small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
 - The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
   as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
   the company colour on something he wears or holds. A cast of different people was refused. Four moods (`ui/captains.js`): happy, angry,

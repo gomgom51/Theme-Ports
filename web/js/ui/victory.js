@@ -17,6 +17,8 @@ import { DARK_FLAGS, starIn, familyIn } from '../sim/mafia.js';
 import { flagEl } from './flags.js';
 import { boardLines, listLine } from './dark.js';
 import { perkChips } from './mafia.js';
+import { coverNote } from './cover.js';
+import { starsLine } from './lowrespect.js';
 import { honourWarLine } from './warroom.js';
 import { TAKEOVER } from '../sim/takeover.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
@@ -141,6 +143,8 @@ function shadowStatus(app, state, c) {
     // Les quatre pays, et leurs gangs : la victoire demande ✮4 dans chacun (n'importe quelle ville de Russie). Les avantages
     // des étoiles, une fois en tête (les mêmes dans chaque ville).
     h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
+    coverNote(c), // la première prise étouffée (sim/cover.js)
+    starsLine(c), // la réputation de l'ombre, aux yeux des acheteurs honnêtes (ui/lowrespect.js)
     ...DARK_FLAGS.map((f) => h('div.mafia-country', [
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
       h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
@@ -278,7 +282,8 @@ export function deedsTab(app) {
   const me = state.companies[app.ui.activeCompany];
   const H = hon(me), n = deedCount(me);
   const box = h('div.trophies');
-  box.append(h('h3.deeds-head', `Hauts faits · ${n} / ${DEED_IDS.length}`));
+  // Cinq suffisent, à choisir parmi neuf (« 0 / 9 » se lisait « il en faut neuf » ; choix du propriétaire 2026-12-24).
+  box.append(h('h3.deeds-head', n < VICTORY.repDeeds ? `Hauts faits · ${n} sur ${VICTORY.repDeeds} nécessaires, ${DEED_IDS.length} au choix` : `Hauts faits · ${n} sur ${DEED_IDS.length}, les ${VICTORY.repDeeds} nécessaires sont là`));
   // En une ligne (choix du propriétaire 2026-12-20) ; la règle entière au survol.
   box.append(h('p.small.muted', { title: `La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}. ${PERK_RULE.deed}` }, 'Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum.'));
   // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.

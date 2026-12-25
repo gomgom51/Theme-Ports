@@ -28,7 +28,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, fleetValue, isIdle, standing, seizureLimit, bookTotal, interestRate, shipYield } from '../core.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
@@ -105,7 +105,7 @@ export class Expert {
   // mind (la mémoire, un objet simple : celle d'un dirigeant vit dans la sauvegarde), leader (un dirigeant de l'IA), risk
   // (son appétit pour le risque, data/leaders.js ; neutre sans lui).
   constructor(st, ctx, cid, brain, { log = null, report = false, mind = {}, leader = false, risk = null } = {}) {
-    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = brain; this.log = log; this.report = report; this.leader = leader;
+    this.st = st; this.ctx = ctx; this.cid = cid; this.brain = this.road = brain; this.log = log; this.report = report; this.leader = leader;
     this.K = { ...BASE, ...(brain.knobs || {}) };
     this.R = { ...RISK_NEUTRAL, ...(risk || {}) };
     this.spent = {}; // ce que le plan a payé ce mois-ci, par poste (le relevé)
@@ -221,7 +221,7 @@ export class Expert {
   cashFor(amount) {
     const c = this.c;
     if (c.cash >= amount + 50000) return true;
-    const room = creditLimit(this.st, c) - c.debt;
+    const room = creditRoom(this.st, c);
     const need = amount + 200000 - c.cash;
     if (room >= need) act.borrow(this.st, this.cid, need);
     return c.cash >= amount;
@@ -462,13 +462,13 @@ export class Expert {
   // La trésorerie gardée pour les mauvais mois (R.months de frais), plus le coussin, plus le dividende promis aux
   // actionnaires mis de côté au fil de l'exercice (dividendDue).
   safety() { return this.costsMonth() * this.R.months + this.K.cushion + this.dividendDue(); }
-  // Le crédit qu'on s'autorise : la ligne moins sa part gardée libre (R.free), une dette au plus R.debt de la flotte.
+  // Le crédit qu'on s'autorise : la ligne, prêts sur cargaison déduits, moins sa part gardée libre (R.free), une dette au plus R.debt de la flotte.
   // Pendant qu'une offre de rachat ou une créance attend, ou qu'un rachat en vue s'épargne (brain.reserve), aucun emprunt :
   // un rachat se paie en trésorerie nette, et chaque dollar emprunté la baisse d'autant.
   room() {
     const { st, c, R } = this;
     if (this.reserved() > 0) return 0;
-    return Math.max(0, Math.min(creditLimit(st, c) * (1 - R.free) - c.debt, fleetValue(st, this.cid) * R.debt - c.debt));
+    return Math.max(0, Math.min(creditRoom(st, c) - creditLimit(st, c) * R.free, fleetValue(st, this.cid) * R.debt - c.debt));
   }
   // La caisse libre pour les navires : au-dessus de la sécurité et de la bourse du plan (choix du propriétaire, 2026-12-19,
   // carte « Protect it » : la bourse reste au plan, les navires s'achètent avec ce qui la dépasse ; avant, un navire qui
@@ -526,7 +526,7 @@ export class Expert {
     const { st, c } = this, day = Math.floor(st.t / D);
     if (this._pending?.day === day) return this._pending.v;
     const res = (b) => (b ? Math.max(0, bookTotal(b) - (b.rachats || 0)) : 0);
-    const v = this.growing() ? 0 : res(c.month) + (dateOf(st.t).getUTCDate() === 1 ? 0 : res(c.lastMonth));
+    const v = this.growing() ? 0 : res(bookNow(st, c)) + (dateOf(st.t).getUTCDate() === 1 ? 0 : res(c.lastMonth));
     this._pending = { day, v };
     return v;
   }
@@ -560,7 +560,7 @@ export class Expert {
     // Découvert que la banque ne couvre plus : vendre soi-même le navire qui rapporte le moins (à quai et vide), avant
     // qu'elle ne saisisse (elle vend au hasard, et chaque navire saisi baisse encore le plafond de crédit).
     // Même chose quand il ne reste ni trésorerie ni crédit pour le carburant du mois : les navires resteraient à quai.
-    const dry = c.cash + Math.max(0, creditLimit(st, c) - c.debt) < fixed * 0.5 + 300000 && st.t - (this.mind.rescue ?? -1e9) > 20 * D;
+    const dry = c.cash + creditRoom(st, c) < fixed * 0.5 + 300000 && st.t - (this.mind.rescue ?? -1e9) > 20 * D;
     if ((c.bankNotice || c.cash < -0.8 * seizureLimit(st, c) || dry) && this.ships.length > 1) {
       this.mind.rescue = st.t;
       const idle = this.ships.filter((s) => s.status !== 'sea' && !s.cargo && (!s.busyWhat || s.status === 'laidup') && !s.dark && !s.contraband);
@@ -940,7 +940,7 @@ export class Expert {
     for (const r of rows) {
       if (have.length + ok.length >= SHOW.max) break;
       const extra = have.length + ok.length > 0;
-      if (extra && (r.price > this.spendable() || c.debt >= creditLimit(st, c))) continue;
+      if (extra && (r.price > this.spendable() || !creditRoom(st, c))) continue;
       if (!enterShow(st, cid, r.s.id).ok) continue;
       if (extra) this.spend(r.price, 'salon');
       ok.push(r);

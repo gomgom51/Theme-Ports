@@ -114,8 +114,11 @@ const SAMPLES = {
   // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
   // de la musique (« click button », universfield).
   railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
-  // Une plaque de la barre du haut se pose (ui/flap.js) : un claquement sec, 0,15 s (ElevenLabs, 2026-12-24).
-  flap: 'sons/plaque.mp3',
+  // Une plaque de la barre du haut se pose (ui/flap.js) : quatre battements d'un vrai tableau des départs (« split flap
+  // display », freesound_community, Pixabay, fourni par Clement, 2026-12-25), pour ne jamais entendre deux fois le même.
+  flap1: 'sons/plaque-1.mp3', flap2: 'sons/plaque-2.mp3', flap3: 'sons/plaque-3.mp3', flap4: 'sons/plaque-4.mp3',
+  // Le grand brassage du même enregistrement, quand plusieurs plaques basculent ensemble (son choix, 2026-12-25) : deux longueurs.
+  shuffle: 'sons/plaques.mp3', shuffleLong: 'sons/plaques-longues.mp3',
   // Appareiller s'ouvre sur une ville choisie ailleurs (app.sailTo, main.js) : une voile qui claque, le premier des trois
   // mouvements de « saildeploy » (freesound_community, Pixabay, fourni par Clement, 2026-12-23).
   sail: 'sons/voile.mp3',
@@ -131,6 +134,7 @@ const HORN_FILES = new Set(['cargo', 'vapeur', 'vraquier', 'petrolier', 'gazier'
 // Clin d'œil : le plus gros navire du jeu a sa propre corne, jouée telle quelle (sans changer
 // sa hauteur). Tant que le fichier n'est pas chargé, il garde la corne de sa famille.
 const HORN_SPECIAL = { petrolier_ulcc: 'dramatique' };
+const SHUFFLE_END = { shuffle: 1.69, shuffleLong: 2.69 }; // secondes : le dernier battement de chaque grand brassage
 const HORN_MAX = 3; // secondes : durée maximale d'une corne de famille (la corne spéciale reste entière)
 export const HORN_FAMILIES = {
   cargo: { ref: 12500, types: ['caboteur', 'polyvalent', 'colis_lourds', 'frigorifique'] },
@@ -182,6 +186,10 @@ const SYNTH_LEN = { sonar: 2.6, ghost: 3.2, fanfare: 1.2 };
 const SEQ_ORDER = { bell: 0, pause: 0, trustUp: 1, trustDown: 1, virtueUp: 2, virtueDown: 2 };
 const SEQ_WINDOW = 120;
 const SEQ_GAP = 0.05;
+const HEARD = 0.02; // quiet() : niveau sous lequel un bruit ne s'entend plus (la caisse : 0,9 s après le début)
+const ATTACK = 0.4; // secondes : un bruit qui vient de partir compte, même encore faible
+const WORD_GAP = 0.4; // secondes : un personnage qui parle reprend son souffle entre deux mots
+const CLICKS = new Set(['flap', 'flap1', 'flap2', 'flap3', 'flap4', 'shuffle', 'shuffleLong', 'railKey', 'railMedal', 'railSwitch', 'press', 'telegraph']);
 
 export class AudioManager {
   constructor() {
@@ -245,6 +253,8 @@ export class AudioManager {
     this.sfxBus = c.createGain();
     this.sfxBus.gain.value = this.settings.sfxVol;
     this.sfxBus.connect(this.master);
+    this.meter = c.createAnalyser(); // ce qui s'entend des bruits du jeu, lu par quiet()
+    this.sfxBus.connect(this.meter);
     this.reverb = S.makeReverb(c);
     const wet = c.createGain();
     wet.gain.value = 0.55;
@@ -404,7 +414,7 @@ export class AudioManager {
 
   // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie, dès que possible ou à
   // l'instant `at` (horloge audio). Rend sa durée (s), ou false s'il manque.
-  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null } = {}) {
+  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null, from = 0 } = {}) {
     const buf = this.buffers?.[name];
     if (!buf) return false;
     const c = this.ctx, t = Math.max(at ?? 0, c.currentTime + 0.02);
@@ -412,12 +422,15 @@ export class AudioManager {
     src.buffer = buf;
     src.playbackRate.value = rate;
     const g = c.createGain();
-    const end = t + (duration ?? buf.duration / rate);
-    g.gain.setValueAtTime(gain, t);
+    const end = t + (duration ?? (buf.duration - from) / rate);
+    g.gain.setValueAtTime(from ? 0.0001 : gain, t);
+    if (from) g.gain.linearRampToValueAtTime(gain, t + 0.006); // pris en cours de route : pas de clic à l'attaque
     g.gain.setValueAtTime(gain, Math.max(t, end - fadeOut));
     g.gain.linearRampToValueAtTime(0.0001, end);
     src.connect(g).connect(this.sfxBus);
-    src.start(t);
+    this.stir(name);
+    if (name.startsWith('shuffle')) this.rolling = { gain: g.gain, end };
+    src.start(t, from);
     src.stop(end + 0.05);
     return end - t;
   }
@@ -427,6 +440,31 @@ export class AudioManager {
   busy() {
     const c = this.ctx;
     return !!c && this.settings.sfx && c.state === 'running' && (!!this.seq.batch || c.currentTime < Math.max(this.seq.end, this.tail));
+  }
+
+  // Aucun bruit du jeu ne s'entend (la musique et l'ambiance ne comptent pas) : les plaques de la barre du haut attendent leur
+  // tour (ui/ribbon.js). Mesuré sur ce qui joue vraiment : la fin presque muette d'un son ne fait pas attendre.
+  quiet() {
+    const c = this.ctx;
+    if (!c || !this.settings.sfx || c.state !== 'running') return true;
+    if (this.busy() || c.currentTime < Math.max(this.due || 0, (this.keyEnd || 0) + WORD_GAP)) return false;
+    const wave = this.wave ??= new Float32Array(this.meter.fftSize);
+    this.meter.getFloatTimeDomainData(wave);
+    return Math.sqrt(wave.reduce((s, x) => s + x * x, 0) / wave.length) < HEARD * this.settings.sfxVol;
+  }
+  // Un bruit va suivre dans `ms` (la caisse après la flamme ou le comptage, l'adjudication) : ce n'est pas encore le silence.
+  expect(ms) { if (this.ctx) this.due = this.ctx.currentTime + ms / 1000 + ATTACK; }
+  // Un bruit part (pas un simple déclic de bouton) : ce n'est plus le silence, même s'il commence en douceur (la corne), et le
+  // grand brassage des plaques lui laisse la place.
+  stir(name) {
+    if (CLICKS.has(name)) return;
+    const r = this.rolling, now = this.ctx.currentTime;
+    this.due = Math.max(this.due || 0, now + ATTACK);
+    this.rolling = null;
+    if (!r || now >= r.end) return;
+    r.gain.cancelScheduledValues(now);
+    r.gain.setTargetAtTime(0, now, 0.03);
+    this.tail = now;
   }
 
   // File cloche → confiance → vertu : on attend SEQ_WINDOW ms ceux qui arrivent ensemble, on les range dans
@@ -477,6 +515,7 @@ export class AudioManager {
     if (!c || !this.settings.sfx || c.state !== 'running') return;
     const t = c.currentTime + 0.03;
     const r = this.reverb, out = this.sfxBus;
+    this.stir(name);
     if (name in SEQ_ORDER) { this.queueSeq(name); return; }
     if (name === 'depart') {
       // arg : le navire qui appareille (sa famille, et sa hauteur à lui).
@@ -545,8 +584,16 @@ export class AudioManager {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'flap') {
-      // Une plaque se pose (ui/flap.js) ; arg : sa force, 1 pour le chiffre qui s'arrête. Jamais deux fois le même claquement.
-      this.playSample('flap', { gain: 0.62 * (arg ?? 1) * (0.8 + Math.random() * 0.4), rate: 0.95 + Math.random() * 0.1, fadeOut: 0.02, at: t + 0.04 });
+      // Une plaque se pose (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
+      this.lastFlap = ((this.lastFlap ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4;
+      this.playSample(`flap${this.lastFlap + 1}`, { gain: arg, fadeOut: 0.02, at: t + 0.04 });
+    } else if (name === 'shuffle') {
+      // Plusieurs plaques à la fois ; arg : ms pendant lesquelles elles bougent. Le dernier battement tombe avec la dernière
+      // plaque ; une bascule courte (le mois change) ne prend que le début.
+      const s = arg / 1000, id = s > 2.2 ? 'shuffleLong' : 'shuffle', gap = SHUFFLE_END[id] - s;
+      const len = s < 0.8 ? this.playSample(id, { gain: 0.5, duration: s, fadeOut: 0.15, at: t + 0.04 })
+        : this.playSample(id, { gain: 0.5, from: Math.max(0, gap), fadeOut: 0.03, at: t + 0.04 + Math.max(0, -gap) });
+      if (len) this.tail = Math.max(this.tail, this.rolling.end); // un personnage attend qu'il finisse pour parler (busy)
     } else if (name === 'railKey' || name === 'railMedal' || name === 'railSwitch') {
       // Le panneau de commande (ui/rail.js) ; le déclic des boutons, enregistré plus bas, est joué plus fort.
       this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });

@@ -236,11 +236,12 @@ function fillDefaults(state) {
     c.deliveredMark ??= c.delivered || 0; // livraisons au 1er du mois (lettre du mois, sim/letter.js)
     c.marks ??= null; c.lastLetter ??= null; // repères des lettres du trimestre et de l'année (sim/periods.js) : posés au premier 1er du mois ; le mois en mots, au Bureau
     c.trustQ ??= { start: c.confidence, onTime: 0, late: 0, byClient: {} }; // rapport du trimestre
-    c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; // sa vertu (départ, causes)
+    c.trustQ.vStart ??= c.virtue; c.trustQ.vBy ??= {}; c.trustQ.vPay ??= 0; // sa vertu (départ, causes)
     c.bans ??= {};
     c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.insurance ??= 'complete';
     c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
+    if (typeof c.standingPings?.confidence === 'number') delete c.standingPings; // chiffres pas encore montrés dans la barre du haut : par cause depuis v0.105 (core.logStanding)
     c.perShip ??= null; // résultat mensuel moyen d'un navire (frais de grande flotte : game.js, ai.js)
     c.siegeTold ??= false; // la règle des frais de grande flotte déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
     c.taxLoss ??= Math.max(0, -(bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0))); // pertes à déduire des prochains bénéfices (sim/home.js taxDue) ; une partie d'avant reporte la perte du mois dernier, pas encore déduite
@@ -278,6 +279,7 @@ function fillDefaults(state) {
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.100) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
+    c.cover ??= null; // première prise étouffée par la Mafia (sim/cover.js) : { t, until, port, bill, virtue, end, endT } ; une partie d'avant l'a encore devant elle
     c.bankNotice ??= 0; // préavis de la banque avant une saisie (game.checkBank) : date limite, 0 sans préavis
     c.autoFuel ??= { fuel: null, elec: null }; // prix au plus du plein automatique (actions.autoRefuel) : à tout prix, comme avant
     c.emptyUntil ??= 0; // sans navire ni commande, dette au-delà de la limite (game.checkEmpty) : date de la faillite, 0 sinon
@@ -313,11 +315,23 @@ function fillDefaults(state) {
     P.ceilings = 2;
   }
   for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
-  // Marchandise de négoce pas encore vendue, comptée dans le bénéfice de la promesse (sim/pact.js promiseProfit,
-  // 2026-12-21) : une partie d'avant ne sait pas ce qu'elle avait au début de l'exercice ni à la fin du dernier mois.
-  // Zéro : la marchandise déjà là au 1er juillet compte comme avant (sa vente entière sur l'exercice), celle achetée
-  // depuis ne compte plus comme une perte ; la fin du mois se pose au prochain 1er.
-  for (const c of state.companies) { const P = c.pact; P.stock ??= 0; P.start.stock ??= 0; if (P.open) P.open.start.stock ??= 0; }
+  // Marchandise pas encore vendue comptée à son prix d'achat dans tous les comptes (core.closeStock, v0.105). Avant, seule la
+  // promesse la comptait : P.stock était cette marchandise au dernier 1er du mois, P.start.stock celle du début de
+  // l'exercice. Les mois déjà clos l'avaient comptée comme une perte : le total, l'exercice et les pertes à déduire de
+  // l'impôt la reprennent une fois, et les repères des lettres (marks) aussi. Le bénéfice promis reste le même au centime.
+  for (const c of state.companies) {
+    const P = c.pact;
+    if (c.stockMark == null) {
+      const had = P.stock || 0;
+      c.stockMark = had;
+      c.month.stock ??= 0; c.total.stock ??= had;
+      P.profit += had - (P.start.stock || 0);
+      c.taxLoss = Math.max(0, c.taxLoss - had);
+      if (c.lastLetter) c.lastLetter.facts = c.lastLetter.facts.filter((f) => f.k !== 'sold'); // « Vous avez vendu votre stock » : plus dit, seule la marge compte
+      for (const M of [c.marks?.m, c.marks?.q, c.marks?.y]) if (M) M.total.stock ??= M.stock || 0;
+    }
+    for (const x of [P, P.start, P.open?.start, c.marks?.m, c.marks?.q, c.marks?.y]) if (x) delete x.stock;
+  }
   // Le navire que le conseil vend après une promesse rompue (sim/pact.js boardSales, 2026-12-23) : aucun dans une partie
   // d'avant ; une réunion déjà ouverte compte la flotte du jour du choix (meetingShips).
   for (const c of state.companies) c.pact.sale ??= null;

@@ -15,3 +15,5 @@ export function starAt(company, port) {
   if (!company || !darkPort(port)) return 0;
   return Math.max(entryOf(company, port)?.lv || 0, shadowHome(company, port) ? HOME_STAR : 0);
 }
+// Ses étoiles d'argent, toutes villes de gang additionnées (sim/lowrespect.js : la réputation de l'ombre).
+export const silverStars = (company) => darkPorts().reduce((n, p) => n + starAt(company, p), 0);

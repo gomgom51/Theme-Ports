@@ -8,7 +8,7 @@ import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
-  book, news, emptyBook, bookTotal, companyOf, shipsOf, isIdle, netWorth, interestRate,
+  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
@@ -79,6 +79,7 @@ export const DIFFICULTIES = {
   facile: { label: 'Facile', cash: 12e6, aiSkill: 0.7, text: '12 M$ au départ, concurrents prudents' },
   normal: { label: 'Normal', cash: 8e6, aiSkill: 1, text: '8 M$ au départ' },
   difficile: { label: 'Difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents redoutables' },
+  tresdifficile: { label: 'Très difficile', cash: 5e6, aiSkill: 1.3, text: '5 M$ au départ, concurrents qui ne se trompent jamais' }, // les mêmes experts, sans raté (data/aistyles.js)
 };
 // Durée d'une partie, proposée d'abord : 10 ans (choix du propriétaire, 2026-12-22 ; 5 avant : la première victoire tombe vers
 // l'an 9 ou 10, docs/balance/history.md).
@@ -156,8 +157,8 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], partner: {}, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {} },
-      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), history: [], marks: null, lastLetter: null,
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
+      month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
@@ -902,6 +903,7 @@ function deliverContract(state, ship, rng, notes) {
       reportClient(state, rng, company, r.incident, say ? 'denoncer' : 'discret');
     }
   }
+  if (c.imageK) company.trustQ.vPay = (company.trustQ.vPay || 0) + pay * (1 - 1 / c.imageK); // ce que la vertu a ajouté à ce fret (ou coûté) : dit dans la lettre du trimestre
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
   onPortDeal(state, company, c.to, ship); // « Toutes les escales »
@@ -1149,7 +1151,7 @@ function taxWarn(state, notes) {
   if (due - state.t > TAX.warnDays * D) return;
   for (const c of state.companies) {
     if (!c.human || c.bankrupt || c.taxWarned === due) continue;
-    const T = taxDue(c);
+    const T = taxDue(state, c);
     if (T.tax <= Math.max(0, c.cash)) continue;
     c.taxWarned = due;
     notes.push({ kind: 'taxWarn', company: c.id, text: `Impôts du ${taxDateText(state)} : environ ${money(T.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(c.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.` });
@@ -1166,7 +1168,8 @@ function monthly(state, notes) {
     company.rel.d *= TRUST.memory; company.rel.s *= TRUST.memory; // les chargeurs oublient peu à peu
     // Impôt du mois écoulé (sim/home.js taxDue) : pertes des mois d'avant déduites, rachats à part ; ville verte : moins
     // d'impôt avec la vertu. Un gros prélèvement est dit au joueur, avec son calcul (lettre du mois).
-    const T = taxDue(company);
+    closeStock(state, company); // la marchandise pas encore vendue, à son prix d'achat, dans les comptes du mois (core.js)
+    const T = taxDue(state, company);
     if (T.tax > 0) book(state, company, -T.tax, 'impots');
     company.taxLoss = T.carryAfter;
     const tax = T.tax >= TAX.note ? { tax: T.tax, how: T.used

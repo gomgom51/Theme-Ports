@@ -29,7 +29,8 @@ node tools/balance/compare.mjs \
   4 cores; run it in the background).
 - `--only pop,strat,fleet,vic`: pick parts. Skip `vic` when the change cannot touch victories.
 - `--difficulty facile|normal|difficile`: rival difficulty in the population games (default `normal`, misses
-  included, like the game). `difficile` turns the rivals' misses (`AI_MISS`) off, to tell weaker AIs from a slower economy.
+  included, like the game). `tresdifficile` turns the rivals' misses (`AI_MISS`) off, to tell weaker AIs from a slower economy
+  (the population's rivals have no leader: the brains do not change with the level).
 - `--jobs N`: parallel simulations (default: all cores).
 - Versions are checked out as detached git worktrees in the system temp folder and removed at the
   end; your working tree is not touched.

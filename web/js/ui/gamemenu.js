@@ -10,19 +10,11 @@ import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
-import { shipStyle, setShipStyle } from './pixelship.js';
-import { faceStyle, setFaceStyle } from './portraits.js';
-import { nightPicked, setNightShown } from './mapambient.js';
-import { countryNamesOn, setCountryNamesOn } from './mapnames.js';
-import { MAP_STYLES, pickedStyle, setMapStyle, styleChanged, seasonsOn, setSeasonsOn, canShowSeasons } from './mapstyle.js';
-import { darkMode, setDarkMode } from './darkmode.js';
-import { SEA_LOOKS, seaLook, setSeaLook, surfOn, setSurfOn } from './mapsea.js';
-import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
-import { mapKey } from './maptiles.js';
+import { choice, YES_NO } from './choice.js';
+import { looksButton } from './looks.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
-import { penOn, setPenOn } from './hudpen.js';
 import { saleReceiptOn, setSaleReceiptOn } from './salereceipt.js';
 import { parcelPayOn, setParcelPayOn } from './parcelpay.js';
 
@@ -31,31 +23,6 @@ import { parcelPayOn, setParcelPayOn } from './parcelpay.js';
 const TABS = [['partie', '⚓', 'Partie'], ['affichage', '👁', 'Affichage'], ['scenes', '🎬', 'Scènes'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
 // Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
 const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];
-const YES_NO = [[true, 'oui'], [false, 'non']];
-
-// Une ligne de réglage : son nom, puis le sélecteur à cases du jeu (.seg, comme « Joueur / Ordinateur » de la
-// nouvelle partie ; la case choisie en bleu marine), qui bascule sur place.
-// wide : les cases passent sous le nom et prennent toute la largeur (beaucoup de choix, comme le style de carte).
-function choice(label, options, get, set, wide = false) {
-  const seg = h('span.seg', { role: 'radiogroup', 'aria-label': label });
-  const paint = () => seg.replaceChildren(...options.map(([value, text]) => h('button', {
-    type: 'button', role: 'radio', class: value === get() ? 'active' : '', 'aria-checked': value === get() ? 'true' : 'false',
-    onclick: () => { if (value !== get()) { set(value); paint(); } },
-  }, text)));
-  paint();
-  return h('div.menu-row', { class: wide ? 'wide' : null }, [h('span.menu-label', label), seg]);
-}
-
-// Légende du style de carte choisi (pixel fin, papier découpé, politique : une couleur, un sens), sous son choix ;
-// vide pour les autres styles. paint() la refait quand le style change.
-function mapKeyBox() {
-  const box = h('div.menu-key');
-  box.paint = () => box.replaceChildren(...mapKey(darkMode() ? null : pickedStyle()).map(([color, label, hatch]) => h('span.menu-key-item', [
-    h('span.menu-key-sw', { class: hatch ? 'hatch' : null, style: { backgroundColor: color } }), label,
-  ])));
-  box.paint();
-  return box;
-}
 
 // Une piste du son : curseur et valeur ; aperçu (la cloche) au relâché pour le général et les bruitages.
 function volume(audio, kind, label) {
@@ -114,17 +81,7 @@ function sceneRows() {
 
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.
 function panes(app, act) {
-  const st = app.state.settings, key = mapKeyBox();
-  const style = choice('Style de carte', MAP_STYLES, pickedStyle, (v) => { setMapStyle(v); app.map.dirty = true; key.paint(); wait(); }, true);
-  // La neige suit le mois de la partie, sur les cinq styles qui la dessinent ; sur les autres, la ligne le dit et attend.
-  const seasons = choice('Saisons', YES_NO, seasonsOn, (v) => { setSeasonsOn(v); app.map.dirty = true; });
-  const why = h('span.small.muted', 'pas sur cette carte');
-  seasons.firstChild.after(why);
-  const night = choice('Nuit à l\'heure réelle', YES_NO, nightPicked, (v) => { setNightShown(v); app.map.dirty = true; });
-  // En mode sombre, la carte de nuit prend la place du style choisi et il fait nuit partout : ces deux lignes attendent.
-  const hold = (row, off) => { row.classList.toggle('off', off); for (const b of row.querySelectorAll('button')) b.disabled = off; };
-  const wait = () => { hold(style, darkMode()); hold(night, darkMode()); hold(seasons, !canShowSeasons()); why.hidden = canShowSeasons(); };
-  wait();
+  const st = app.state.settings;
   return {
     partie: [
       h('div.menu-btns', [
@@ -139,24 +96,10 @@ function panes(app, act) {
       choice('Colis proposés', YES_NO, () => !st.noParcelOffers, (v) => { st.noParcelOffers = !v; }),
     ],
     affichage: [
+      looksButton(() => act('looks')), // tout ce qui ne change que l'image : le panneau « L'apparence du jeu »
       // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
-      choice('Plume et papier en haut', YES_NO, penOn, setPenOn), // la trésorerie à l'encre et ce qui vient (ui/hudpen.js)
-      choice('Navires', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], shipStyle, setShipStyle),
-      choice('Portraits', [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']], faceStyle, setFaceStyle), // ui/portraits.js
-      // Navires en mer : de profil, ou tournés vers leur cap (ui/mapheading.js) ; à quai, une étiquette au bout du
-      // nom du port (ui/map.js), quelle que soit la vue.
-      choice('Navires sur la carte', MAP_SHIP_VIEWS, mapShipView, setMapShipView),
-      // Style de carte (ui/mapstyle.js) et nuit à l'heure de l'ordinateur (ui/mapambient.js) ; le fond est redessiné.
-      style, key, seasons, night,
-      // La mer (ui/mapsea.js) : comment elle bouge, et l'écume des côtes ; la carte suit à l'image suivante.
-      choice('Mer', SEA_LOOKS, seaLook, setSeaLook, true),
-      choice('Écume sur les côtes', YES_NO, surfOn, setSurfOn),
-      // Noms des pays (ui/mapnames.js) : éteints au départ.
-      choice('Noms des pays', YES_NO, countryNamesOn, (v) => { setCountryNamesOn(v); app.map.dirty = true; }),
-      // Mode sombre (ui/darkmode.js) : la carte de nuit et les panneaux foncés.
-      choice('Mode sombre', YES_NO, darkMode, (v) => { setDarkMode(v); styleChanged(); app.map.dirty = true; key.paint(); wait(); }),
     ],
     scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),
@@ -212,7 +155,7 @@ export async function gameMenu(app) {
     const slot = await dialog({ title: 'Charger', cls: 'save-dialog', body: (close) => loadList(close), buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }] });
     if (slot && (await confirmBox('Charger cette partie ?', 'La partie en cours non sauvegardée sera perdue.', 'Charger'))) app.loadSlot(slot);
   } else if (v === 'export') exportFile(app.state);
-  else if (v === 'help') app.open('help');
+  else if (v === 'help' || v === 'looks') app.open(v);
   else if (v === 'title') { if (await confirmBox('Retour au menu principal ?', 'La partie est sauvegardée automatiquement.', 'Quitter')) app.toTitle(); }
   else if (v === 'resume') app.speed = wasSpeed;
 }

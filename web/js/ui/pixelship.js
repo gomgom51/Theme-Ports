@@ -19,6 +19,7 @@ import { KEYS, read, write } from './storage.js';
 import { BAYER } from './pixel.js';
 
 // ---------- Réglage du joueur ----------
+export const SHIP_STYLES = [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']];
 let style = null;
 export function shipStyle() {
   if (style) return style;

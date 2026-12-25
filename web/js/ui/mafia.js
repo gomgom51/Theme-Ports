@@ -9,10 +9,13 @@ import { h, money, num, date, dialog, toast, pctOf } from './dom.js';
 import { starEl } from './mafiastar.js';
 import { risk } from './tile.js';
 import { riskWords } from './shady.js';
+import { RESPECT_TIP, frontsText } from './lowrespect.js';
 import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, partnerKeep, payOffPartner, refusePartner } from '../sim/mafia.js';
 import { darkPort, vendettaOf, DARK } from '../sim/dark.js';
+import { coverOwed } from '../sim/cover.js';
 import { gangName } from '../data/sanctions.js';
 import { portName, shipById } from '../sim/core.js';
+import { coverNote } from './cover.js';
 
 // Les avantages en deux mots (le texte entier au survol).
 const PERK_SHORT = { 2: 'Papiers moins chers', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
@@ -50,6 +53,8 @@ export function gangCard(state, company, port, extra = [], { compact = false } =
     gangHead(company, port),
     perkChips(lv),
     lv < MAFIA.contactsFrom ? h('p.small.mafia-dim', 'Livrez des colis discrets partis d\'ici pour ouvrir vos contacts.') : null,
+    lv ? h('p.small.mafia-dim', { title: RESPECT_TIP }, frontsText(lv)) : null, // partout : ses sociétés-écrans (sim/lowrespect.js)
+    coverNote(company), // la première prise étouffée (sim/cover.js)
     ...extra,
   ]);
 }
@@ -84,8 +89,9 @@ export function contactsCard(app, ship) {
   if (!port || ship.status !== 'port' || !darkPort(port) || !company?.human) return null;
   const lv = starAt(company, port);
   const box = h('div.mafia-card.contacts', [gangHead(company, port), perkChips(lv)]);
-  if (!lv) { box.append(h('p.small.mafia-dim', 'Ce gang ne vous connaît pas. Livrez un colis discret parti d\'ici (Propositions discrètes, plus bas).')); return box; }
+  if (!lv) { box.append(h('p.small.mafia-dim', 'Ce gang ne vous connaît pas. Livrez un colis discret parti d\'ici (onglet « Offres discrètes »).')); return box; }
   box.append(ladderRow(company, port));
+  if (coverOwed(company)) box.append(coverNote(company));
   const v = vendettaOf(state, company, port);
   // L'attente en cours : les contacts, ou la planque (l'arrêter ne coûte rien, mais la planque ne compte pas).
   if (ship.busyWhat === 'contacts') {

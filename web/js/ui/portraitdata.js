@@ -1,10 +1,5 @@
 // Écrit par tools/portraits/bake.py, ne pas retoucher à la main : les portraits en 80 × 80, dessinés dans tools/portraits/.
-// Par personne : pal = les couleurs (rrggbb à la suite) ; at[0] tête droite, at[1] tête baissée d'un pixel (le hochement).
-// cut (les conseillers) = la personne sans son fond : longueurs alternées dehors, dedans, sur les 80 × 80 pixels.
-// Un calque se lit de gauche à droite et de haut en bas : un signe de SIGNS par pixel, suivi du nombre de répétitions s'il y en a ;
-// « ~ » = la couleur du pixel du dessus ; l'espace laisse voir le calque du dessous.
-// Par humeur du capitaine : tint = les dernières couleurs de pal, combien prennent celle de la compagnie ; badge = où va le centre de son emblème.
-export const SIGNS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}àâäçèéêëîïôöùûüÀÂÄÇÈÉÊËÎÏÔÖÙÛÜαβγδεζηθικλμνξπρσςτυφχψωΓΔΘΛΞΠΣΦΨΩбвгджзийклмнптфцчшщъыьэюя', ABOVE = '~';
+// Même écriture que portraitdatacomic.js ; cut porte ici sur les 80 × 80 pixels.
 export const PORTRAITS = {
   lucia: {
     pal: '543f8d501e140c060a050307a8481f1b0b0bc85a28453771ad4b6d76311a68428c0f0e183e1a13bf744494582f8147292d13107b45849048801216269d4877a967386a4074e36044eadccb1f5a385cb070c04e63e0662ed1bba53a603def6e3dd254542f7a4c1f1827c88c2cff9a4abb8134fff0c4232133fdf2cffdce628c1a1a2a0a0c751517302b3df77e3e87436afdbd51f7f7f43922245a5a6efaa84a8a8aa2a9a9bd4e3a4b3f384893522c46404ea5623a5a2c18ffd1663a0810f3e6da8c1c1cb0683a6e3f22',

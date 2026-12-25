@@ -8,7 +8,7 @@ import { LAND_COARSE } from '../data/world.js';
 import { hash, R } from './pixel.js';
 import { GW, GH, keep, sheet, shine, oval } from './bigfilm.js';
 import { FONT, beam } from './bigcast.js';
-import { bareImage } from './portraits.js';
+import { bareImage, shownStyle } from './portraits.js';
 
 // ---------- Planisphère (masque des terres, rendu une fois) ----------
 export function landMask(w, h, lat0 = 78, lat1 = -58) {
@@ -104,7 +104,8 @@ const harrison = (g) => { // l'horloger dont la montre donna la longitude en mer
   R(g, 22, 54, 11, 18, '#f4f0e4'); R(g, 24, 58, 7, 2, D); R(g, 23, 64, 9, 2, D); oval(g, 27, 21, 14, 8, W); for (const e of [-1, 1]) for (let j = 0; j < 4; j++) { oval(g, 27 + e * 14, 27 + j * 7, 4, 4, e < 0 ? W : D); R(g, 27 + e * 14 - 2, 28 + j * 7, 4, 1, D); } R(g, 20, 29, 6, 2, D); R(g, 29, 29, 6, 2, D);
   oval(g, 46, 66, 12, 12, '#8a6a2a'); oval(g, 46, 66, 11, 11, '#e0b84c'); oval(g, 46, 66, 8, 8, '#faf6e8'); R(g, 45, 52, 3, 4, '#e0b84c'); R(g, 45, 60, 2, 7, '#22181a'); R(g, 45, 66, 6, 2, '#22181a'); for (const [a, b] of [[45, 59], [45, 72], [39, 65], [52, 65]]) R(g, a, b, 2, 1, '#22181a');
 };
-const GRACE = [5, 67, 1, 54, 80], grace = (st) => (g) => { // la Grande Dame du Conseil : son vrai portrait (ui/portraits.js), recadré, à sa taille : presque un pixel pour un pixel
+const GRACE = [5, 67, 1, 54, 80], grace = (st) => (g) => { // la Grande Dame du Conseil : son vrai portrait (ui/portraits.js), recadré, à sa taille : presque un pixel pour un pixel ; en bande dessinée (160 seulement), la tête et le collier, un peu réduits
+  if (shownStyle() === 'comic') { g.imageSmoothingEnabled = true; g.drawImage(sheet(160, 160, (q) => q.putImageData(bareImage('grace', st, 160), 0, 0)), 42, 4, 81, 120, 0, 0, 54, 80); return; }
   g.drawImage(sheet(80, 80, (q) => q.putImageData(bareImage('grace', st), 0, 0)), -11, 0);
 };
 

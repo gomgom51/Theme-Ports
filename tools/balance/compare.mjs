@@ -32,7 +32,7 @@ const SUITES = {
 };
 const suite = SUITES[suiteName];
 const only = one('only', 'pop,strat,fleet,vic').split(',');
-const difficulty = one('difficulty', 'normal'); // population seulement : « difficile » = rivales sans erreurs (AI_MISS)
+const difficulty = one('difficulty', 'normal'); // population seulement : « tresdifficile » = rivales sans erreurs (AI_MISS)
 
 // ---------- Versions : un worktree git détaché par version ----------
 const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

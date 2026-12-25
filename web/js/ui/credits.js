@@ -29,7 +29,7 @@ const SECTIONS = [
     ['Compteuse de billets', '« 100 bank notes counted on loose note counter », arunangshubanerjee'],
     ['Harpe', '« harp transition music cue », freesound_community'],
     ['Monte-charge', '« freight elevator »'],
-    ['Tableau des départs', '« split flap display »'],
+    ['Tableau des départs', '« split flap display », freesound_community'],
     ['Tableau de la liste noire', '« dark mystery intro »'],
     ['Projecteur', '« 8mm Film Camera », JamesMontour (Freesound)'],
     ['Bouton du QG stratégique', '« cassette recorder stop button mechanical click sound », arunangshubanerjee'],

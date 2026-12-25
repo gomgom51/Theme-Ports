@@ -28,7 +28,7 @@ const homesAll = PORT_IDS.filter((p) => !isSeasonal(p)).sort();
 const homes = [0, 1, 2, 3].map((i) => homesAll[((seed - 1) * 4 + i) % homesAll.length]);
 const ctx = makeContext();
 const state = newGame({
-  seed, duration: 0, difficulty: arg('difficulty', 'normal'), // --difficulty difficile : rivales sans erreurs (AI_MISS)
+  seed, duration: 0, difficulty: arg('difficulty', 'normal'), // --difficulty tresdifficile : rivales sans erreurs (AI_MISS)
   victories: { domination: false, reputation: false, legend: false, shadow: false },
   companies: homes.map((h) => ({ name: 'IA ' + h, human: false, homePort: h })),
 }, ctx);

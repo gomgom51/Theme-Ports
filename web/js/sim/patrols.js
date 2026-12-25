@@ -8,7 +8,8 @@ import { haversineNm } from './routing.js';
 import { book, news, changeVirtue, shipLog, companyOf } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { equipMod, hasEquip } from './equipment.js';
-import { seizureFine, crewDiscretion } from './shady.js';
+import { seizureFine, crewDiscretion, parcelTrace, SEIZURE_VIRTUE } from './shady.js';
+import { hushUp } from './cover.js';
 import { onStain } from './honours.js';
 import { money } from './format.js';
 
@@ -68,19 +69,20 @@ export function patrolHour(state, rng, ship, pos) {
   const steps = [];
   const evaded = rng.chance(p.evade);
   steps.push({ label: 'Repérage', ok: evaded, text: evaded ? 'Le navire file sans répondre aux appels et se perd dans le trafic.' : 'Une vedette rattrape le navire et monte à bord.' });
-  const report = { zone: z.name, phases: steps, outcome: 'evaded' };
+  const report = { zone: z.name, phases: steps, outcome: 'evaded', offer: parcelTrace(ship.contraband) }; // offer : le colis du film
   if (evaded) { shipLog(state, ship, `Contrôle des ${z.name} évité`); return report; }
   const hidden = rng.chance(p.hidden);
   steps.push({ label: 'Fouille', ok: hidden, text: hidden ? 'Les agents fouillent les cales sans rien trouver.' : 'Les agents trouvent le colis.' });
   if (hidden) { report.outcome = 'searched'; shipLog(state, ship, `Fouillé par les ${z.name} : rien trouvé`); return report; }
   // Colis trouvé : saisie, amende, navire dérouté et retenu.
-  const company = companyOf(state, ship);
-  const fine = seizureFine(ship.contraband.pay);
-  const days = rng.int(10, 25);
+  const company = companyOf(state, ship), cb = ship.contraband;
+  const fine = seizureFine(cb.pay);
   ship.contraband = null;
+  if (hushUp(state, company, ship, { from: cb.from, zone: z.name, bill: fine, virtue: SEIZURE_VIRTUE, offer: cb })) return null; // la première prise : la Mafia l'étouffe, la route continue (sim/cover.js)
+  const days = rng.int(10, 25);
   book(state, company, -fine, 'sinistres', ship);
   onStain(state, company); // comme le même colis trouvé au port (sim/shady.js applySeizure)
-  changeVirtue(company, -15, 'contrebande');
+  changeVirtue(company, -SEIZURE_VIRTUE, 'contrebande');
   ship.voyage.stalledUntil = state.t + days * D;
   report.outcome = 'seized';
   report.fine = fine;

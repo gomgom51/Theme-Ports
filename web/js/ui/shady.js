@@ -1,4 +1,4 @@
-// Interface du commerce gris et noir : propositions discrètes, risques affichés
+// Interface du commerce gris et noir : offres discrètes, risques affichés
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { PORTS, FLAGS } from '../data/ports.js';
 import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
@@ -15,10 +15,14 @@ import { showScene, scenesOn, nextOffer } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
 import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
-import { pro, but, reasonsEl } from './tile.js';
+import { parcelLook, parcelScene, parcelMini, STREETS } from './parcelart.js';
+import { animationsOn } from './motion.js';
+import { pro, but, reasonsEl, lockEl } from './tile.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 import { orderOf } from '../sim/order.js';
+import { coverReady } from '../sim/cover.js';
+import { coverLine, COVER_TIP } from './cover.js';
 
 // Le risque, dit par l'équipage : avis général, arrondi, ou précis selon son expérience.
 export function riskWords(p, crewLevel) {
@@ -69,6 +73,7 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
       canBribe(state.companies[ship.owner], to) ? h('span', ' Un arrangement sera peut-être possible.') : null,
       memoryText(state.companies[ship.owner], to) ? h('span', ` ${memoryText(state.companies[ship.owner], to)}`) : null,
     ]));
+    if (!ship.dark || ship.dark.kind === 'vip') out.push(coverLine(state.companies[ship.owner])); // cargaison noire à bord : déjà dit (ui/dark.js darkLines)
   }
   // Retour des sanctions annoncé (sim/events.js) : y commercer après la date marquera le navire (règle n° 1).
   const back = state.embargo?.next?.kind === 'back' ? state.embargo.next : null;
@@ -99,7 +104,7 @@ function shadyShort(state, ship, to) {
   const out = [];
   if (ship.contraband && to) {
     const p = detectionChance(ship, to, state.companies[ship.owner], ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
-    out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
+    out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: coverReady(state.companies[ship.owner]) ? COVER_TIP : `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
   }
   const taint = taintActive(state, ship);
   if (taint) {
@@ -115,40 +120,80 @@ function shadyShort(state, ship, to) {
   return out;
 }
 
-// Propositions discrètes du port (onglet Contrats).
-export function offersSection(app, ship) {
-  const { state } = app;
-  const here = ship.port;
-  if (!SHADY_PORTS.includes(here)) return null;
-  const offers = (state.offers || []).filter((o) => o.from === here);
-  const box = h('div');
-  box.append(h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Propositions discrètes'])); // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
+// Les offres discrètes du port où le navire est à quai. Un navire suivi en permanence n'en prend jamais : pas d'offre pour lui.
+const offersHere = (state, ship) => (ship.status !== 'port' || !SHADY_PORTS.includes(ship.port) || sealedTransponder(ship) ? []
+  : (state.offers || []).filter((o) => o.from === ship.port).sort((a, b) => a.id - b.id));
+// L'onglet « Offres discrètes » (choix du propriétaire, 2026-12-24) : là quand il y en a, et tant que le colis pris ici est à
+// bord, pour que la carte ne disparaisse pas sous le clic.
+export const hasOffersTab = (state, ship) => offersHere(state, ship).length > 0 || (ship.status === 'port' && ship.contraband?.from === ship.port);
+// Le lien de la fiche du navire, à côté de l'informateur : seulement quand il y a des offres à prendre.
+export function offersLink(app, ship) {
+  const n = ship.contraband ? 0 : offersHere(app.state, ship).length;
+  return n ? h('button.services-link', { type: 'button', title: 'Un petit colis à cacher à bord, payé en liquide à la livraison.', onclick: () => app.openTab('discret') }, [
+    h('span.services-icon', SKILLS.contrebande.icon), h('b.grow', 'Offres discrètes disponibles ici'), n > 1 ? h('span.services-count', String(n)) : null, h('span.services-go', '→'),
+  ]) : null;
+}
+
+const STOW_MS = 460; // le colis est soulevé, monte à bord (style.css .parcel-card.stowing), puis l'offre est prise
+export function offersTab(app, ship) {
+  const { state } = app, company = state.companies[ship.owner], here = ship.port, steps = cargoSteps(state, ship);
+  const box = h('div.parcel-tab', [h('div.parcel-head', [
+    h('h3.pic-title', [crewPic(SKILLS.contrebande.icon), 'Offres discrètes']), // le contrebandier de l'équipage (choix du propriétaire, 2026-12-02)
+    concealEl(ship, steps, { short: true }),
+  ])]);
   box.append(h('p.hint', { title: 'Un intermédiaire cherche un navire pour un petit colis, à cacher à bord en plus de votre cargaison. Payé en liquide à la livraison. Les cargos le cachent bien mieux que les pétroliers ; un équipage aguerri est plus discret.' }, 'Un petit colis à cacher à bord, payé en liquide à la livraison.'));
   // Dans un port noir, le colis est aussi la clé du tableau du gang (sim/dark.js) : le dire là où on le prend.
-  if (darkPort(here) && starAt(state.companies[ship.owner], here) < MAFIA.contactsFrom) {
-    const L = ladderOf(state.companies[ship.owner], here), n = L.need.parcel - (L.have.parcel || 0);
+  if (darkPort(here) && starAt(company, here) < MAFIA.contactsFrom) {
+    const L = ladderOf(company, here), n = L.need.parcel - (L.have.parcel || 0);
     box.append(h('p.hint', n > 1 ? `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore ${n} colis, et vous serez ✮${MAFIA.contactsFrom}.` : `Un colis livré au départ d'ici gagne la confiance de ${gangName(here)} : encore un, et vous serez ✮${MAFIA.contactsFrom}.`));
   }
-  if (sealedTransponder(ship)) { box.append(h('p.muted', '🔒 Transpondeur scellé : ce navire est suivi en permanence, aucun colis discret.')); return box; }
-  box.append(concealEl(ship, cargoSteps(state, ship)));
-  if (ship.contraband) { box.append(h('p.muted', `Un colis est déjà caché à bord (pour ${portName(ship.contraband.to)}).`)); return box; }
-  if (!offers.length) { box.append(h('p.muted', 'Personne ne vous a approché aujourd\'hui.')); return box; }
-  const darkLine = darkAboardLine(state.companies[ship.owner], ship); // une cargaison noire à bord : un colis peut voyager avec
+  const darkLine = darkAboardLine(company, ship); // une cargaison noire à bord : un colis peut voyager avec
   if (darkLine) box.append(darkLine);
-  for (const o of offers) {
-    const p = detectionChance(ship, o.to, state.companies[ship.owner], cargoSteps(state, ship), cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay);
-    box.append(h('div.card', [
-      h('div.card-main', [
-        h('div.card-title', ['📦 Colis pour ', flagEl(PORTS[o.to].flag), ` ${portName(o.to)}`, h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
-        h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}. Risque de fouille à l'arrivée : `),
-        h('div.card-sub', [h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(pay))}, navire immobilisé ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu entachée.`, crewHint(ship.crew)]),
-        fineShareLine(state, ship.owner, seizureFine(pay)),
-        justWarn(state.companies[ship.owner]),
-      ]),
-      h('div.card-side', [h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)), h('button.btn.small', { onclick: () => app.act(() => acceptOffer(state, ship.id, o.id)) }, 'Accepter')]),
-    ]));
+  const just = justWarn(company); // une fois pour toutes les offres : le haut fait perdu au premier colis (règle n° 1)
+  if (just) box.append(just);
+  const cover = coverLine(company); // une fois pour toutes les offres, elle aussi : elle couvre la compagnie, pas un colis
+  if (cover) box.append(cover);
+  const cards = h('div.parcel-cards'), cb = ship.contraband;
+  if (cb) cards.append(h('div.card.parcel-card.owned', [
+    h('div.parcel-top', [parcelScene(cb, { aboard: true }), parcelTag(cb.to)]),
+    h('div.parcel-row', [h('span.tag.good', 'caché à bord'), h('div.price', money(cb.pay))]),
+    h('div.card-sub', `À livrer avant le ${date(cb.deadline, true)}.`),
+  ]));
+  // Un décor par offre, jamais deux fois de suite le même ; le colis pris garde sa place dans le compte, les autres leur décor.
+  let last = -1;
+  for (const o of [...offersHere(state, ship), ...(cb ? [cb] : [])].sort((a, b) => a.id - b.id)) {
+    last = (o.id + (o.id % STREETS.length === last ? 1 : 0)) % STREETS.length;
+    if (o !== cb) cards.append(offerCard(app, ship, o, { street: STREETS[last], steps }));
   }
+  box.append(cards);
   return box;
+}
+// L'étiquette de carton nouée au colis : où il va.
+const parcelTag = (to) => h('div.parcel-tag', [flagEl(PORTS[to].flag), ' ', h('span', portName(to))]);
+function offerCard(app, ship, o, { street, steps }) {
+  const { state } = app, company = state.companies[ship.owner];
+  const p = detectionChance(ship, o.to, company, steps, cargoCustomsK(state)), pay = gangPay(state, ship.owner, o.pay), level = ship.crew || 0;
+  const take = () => {
+    if (card.classList.contains('stowing')) return; // déjà en route
+    card.classList.add('stowing');
+    setTimeout(() => app.act(() => acceptOffer(state, ship.id, o.id), { sound: 'crates' }), animationsOn() ? STOW_MS : 0);
+  };
+  const card = h('div.card.parcel-card', { class: ship.contraband ? 'disabled' : null }, [
+    h('div.parcel-top', [parcelScene({ ...o, pay }, { street }), parcelTag(o.to)]),
+    h('div.parcel-row', [
+      h('div.parcel-risk', { title: `Risque de fouille à l'arrivée, et à chaque escale en route.${level ? '' : ' Un équipage plus expérimenté saurait le chiffrer.'}` }, [
+        h('span', 'Risque de fouille :'), ' ', h('b', { class: levelClass(p) }, riskWords(p, level)), ' ', h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
+      h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)),
+    ]),
+    h('div.card-sub', { title: 'Si la douane trouve le colis, à l\'arrivée ou en route.' }, `Pris : amende de ${money(seizureFine(pay))}, navire retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu −${SEIZURE_VIRTUE}.`),
+    fineShareLine(state, ship.owner, seizureFine(pay)),
+    ship.contraband ? h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`) : null,
+    ship.contraband ? lockEl('Un seul colis à la fois') : h('div.parcel-row.end', [
+      h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`),
+      h('button.btn.stow', { onclick: take }, [h('span.stow-hole', parcelMini(o)), h('span', 'Cacher à bord')]),
+    ]),
+  ]);
+  return card;
 }
 
 // Papiers réécrits (sim/shady.js) : dans un port louche, le gang rebaptise un navire marqué par l'embargo.
@@ -237,6 +282,7 @@ export async function maybeProposeParcel(app, ship, to) {
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
       h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(offer.pay))}, ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
+      coverLine(state.companies[ship.owner]),
       concealEl(ship, cargoSteps(state, ship)),
       darkAboardLine(state.companies[ship.owner], ship),
     ])]);
@@ -246,7 +292,7 @@ export async function maybeProposeParcel(app, ship, to) {
       { label: `Accepter · ${money(offer.pay)}`, value: 'oui', kind: 'primary' },
     ];
     // Avec les illustrations, un film annonce la proposition, jamais deux fois de suite le même (pas quand il insiste).
-    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), variant: nextOffer(), next: true });
+    if (!insisting && scenesOn()) await showScene(app, 'offer', { color: state.companies[ship.owner]?.color, ship: sceneShipOf(state, ship), variant: nextOffer(), parcel: parcelLook(offer), next: true });
     return dialog({ title, body, buttons, wide: true });
   };
   let choice = await ask(o, false);

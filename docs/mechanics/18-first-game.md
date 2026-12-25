@@ -3,7 +3,7 @@
 Files: `ui/firstgame.js` (what is open, what Petruța advises), `ui/guide.js` (the moments, their words), `ui/calm.js` (the
 one cream card at the top left), `sim/letter.js`, `sim/periods.js`, `ui/letter.js` and `ui/recap.js` (the letters and the short
 summaries), `ui/payment.js` (trust on the
-collection window), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
+collection window), `ui/lookcard.js` (the look of the game), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
 2026-12-22 (« Build all eight moments »): https://claude.ai/artifact/NvpmMMaQc9LxLuVs34MngE
 
 **Why.** The owner, 2026-12-22: « the main feedback i get from new players is : too many informations in front of me, and
@@ -26,16 +26,16 @@ the moments follow the company at the helm.
 | Gate | Opens | Shows |
 |---|---|---|
 | `fleet` | first ship | Fleet |
-| `trust` | first delivery | the trust score in the top bar |
+| `trust` | first delivery | the trust bar in the top bar, alone and full-coloured (its column alone in the hover card) |
 | `port` | first delivery, or no contract here for the ship | the ship sheet's tabs: Contracts, Shipyard, Set sail, Ship (selling included) |
 | `alerts` | first delivery, or an urgent alert at once | the bell |
-| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue score |
+| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue bar, the reputation star at the end of the shorter bar, the sentence |
 | `office` | second month, a debt or a negative balance | the office |
 | `crew` | the first crew point earned, or fourth month | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
 | `rivals` | second ship, or fourth month | the ranking |
 | `trade` | the first delivery after `rivals`, or 30 days; the delivery after that one when it already opened `crew` | markets, trading, equipment, Fleet → Earnings and resale |
 | `opps` | an opportunity one of the ships can reach, once `trade` is open and its card read (or 30 days) | the opportunities column, only the cards within reach |
-| `world` | third month | news and the pen's paper in the top bar, ports |
+| `world` | third month | news in the top bar, ports |
 | `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card (« Moral compass ») |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
@@ -68,6 +68,12 @@ again. Animations off: still portrait, whole text.
 closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
 the choice of a goal → `vertu` → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
 `commerce` → `affaires` (opportunities) → `monde` → `fin`. `repartir` comes back if the last ship is lost.
+
+**The look of the game** (`ui/lookcard.js`, owner's pick 2026-12-24 « First ship at sea »): the first time a ship of the player is at sea, time
+runs and nothing else has asked for the player for 3 seconds (`QUIET`), a card « Pendant la traversée » shows the five ready-made looks. A click tries
+one at once; « Garder cet aspect » closes the card and says where to change it later, « Plus de choix » opens the panel (`ui/looks.js`, [01](01-architecture.md)).
+Once per device (`pda-looks-told`), guided game or not, a game already running too; a player who opens the panel alone never sees it. It
+steps aside for a window, a film, the letter, a panel or a ship that arrives, and comes back at the next quiet moment. The guide's own cards wait while it is there.
 
 - **First ship** (`adviseShips`, `firstShips`): three used ships, the cheapest once repaired first, waiting in the home port,
   insurable, no survey due; « Voir les N navires à vendre » opens the full broker. The reason of the advice sits under its ribbon
@@ -102,9 +108,9 @@ delivery, no result and no fact sends nothing.
 
 | Fact | Said when | Weight |
 |---|---|---|
-| trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause | points moved, × 1.5 when falling |
+| trust, virtue | moved by `LETTER.standing` (1 point) or more, with its main cause; in the quarterly letter, virtue also in dollars of freight (`vPay`, [13](13-reputation.md)) | points moved, × 1.5 when falling |
 | a cost | `LETTER.cost` (12 %) of the month's income or more and `LETTER.costUsual` (1.6 ×) its average; fines, damage and buyouts always | 2 to 12 |
-| goods bought and not sold yet, or an older stock sold | the change is `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least | 11 |
+| goods still to sell (« Marchandises encore à vendre, comptées au prix payé ») | the stock grew by `LETTER.stock` (25 %) of the income or of the result, 100 k$ at least; the result already counts them ([12](12-finance-bank.md), « Books ») | 11 |
 | payments to collect | over `LETTER.unpaid` (10 %) of the month's income | 6 |
 | an invoice a shipper pays later (`owed`), with its date | the same share; arbitration under way does not count | 6, or 12 (first line) when the month is a loss |
 | rank | changed since `LETTER.days` (28) days ago | 3 per place |
@@ -131,7 +137,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 | The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |
 
 - **How a period is counted.** The books only know this month, last month and the total. `company.marks` keeps the totals on the
-  1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books, deliveries, unsold goods at the price paid and one
+  1st of the month (`m`), of the quarter (`q`) and of the year (`y`): books (unsold goods included, `bookNow`), deliveries and one
   short record per ship; a period is today minus its mark (`periodOf`). `p` keeps last year's ship records, so a ship's logbook
   still says something in January (`PERIOD.young`). Humans only; about 3 kB in a save.
 - **A save from before** gets its marks on its first 1st of the month: it keeps monthly letters until a mark is old enough

@@ -19,6 +19,7 @@ import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
+import { hushUp } from './cover.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
@@ -55,10 +56,11 @@ export function taintActive(state, ship) {
 }
 // Valeur déjà marquée : le tampon, ou la piste de papiers réécrits (qu'un nouveau commerce sous embargo ferait tomber).
 export const markedValue = (state, ship) => (taintActive(state, ship)?.value || 0) + (papersActive(state, ship)?.taint.value || 0);
-export function sanctionFine(company, taint) {
-  const base = Math.min(12e6, Math.max(500000, taint.value * 0.25));
-  return ENFORCING.has(company.flag) ? base : base * 0.7; // les compagnies sous pavillon « sanctionneur » paient plein tarif
-}
+// L'amende : share de tout ce que le navire a commercé avec ces pays pendant son marquage, entre min et max ; × offFlag sous un
+// pavillon qui n'applique pas les sanctions (les autres paient plein tarif).
+export const SANCTION = { share: 0.25, min: 500000, max: 12e6, offFlag: 0.7 };
+export const sanctionK = (company) => (ENFORCING.has(company.flag) ? 1 : SANCTION.offFlag);
+export const sanctionFine = (company, taint) => Math.min(SANCTION.max, Math.max(SANCTION.min, taint.value * SANCTION.share)) * sanctionK(company);
 // Risque d'amende à l'arrivée dans un port (affiché avant le départ) ; le transpondeur « discret » le réduit, toujours
 // actif une fois posé (choix du propriétaire 2026-12-13 : plus d'interrupteur ni de trou dans la trace).
 // ord : l'ordre des mers du jour du départ (sim/order.js, 35 % des escales au repos) ; sans lui, celui du voyage en
@@ -307,6 +309,8 @@ export function acceptProposal(state, shipId, offer) {
   return { ok: true };
 }
 
+// Ce qu'un message garde d'un colis qui n'est plus à bord : de quoi lui rendre son allure dans le film (ui/parcelart.js).
+export const parcelTrace = ({ to, deadline, pay }) => ({ to, deadline, pay });
 // À chaque escale avec un colis à bord : fouille possible, puis livraison à destination.
 // onNote(kind, text, extra) ; pour un joueur humain, une saisie dans un port corrompu ouvre un choix.
 export function contrabandOnArrival(state, rng, ship, port, onNote) {
@@ -322,8 +326,9 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
   const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
   if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;
-    if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     const fine = seizureFine(cb.pay);
+    if (hushUp(state, company, ship, { from: cb.from, port, bill: fine, virtue: SEIZURE_VIRTUE, offer: cb })) return { caught: true, hushed: true }; // la première prise : la Mafia l'étouffe (sim/cover.js)
+    if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     tipReward(state, ship, fine);
     const days = rng.int(...PARCEL_HOLD);
     if (company.human && canBribe(company, port)) {
@@ -333,10 +338,10 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
       ship.busyUntil = c.until;
-      onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id });
+      onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id, offer: parcelTrace(cb) });
       return { caught: true, pending: c };
     }
-    applySeizure(state, ship, company, port, fine, days, onNote);
+    applySeizure(state, ship, company, port, fine, days, (kind, text, extra) => onNote?.(kind, text, { ...extra, offer: parcelTrace(cb) }));
     return { caught: true };
   }
   if (port === cb.to) {
@@ -348,7 +353,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     lenderParcel(state, company); // prêteur de l'ombre : quota de colis
     onMission(state, company, cb.from, 'parcel'); // une mission pour le gang d'un port sous embargo (sim/mafia.js)
     scheduleAftermath(state, rng, company, port, cb.nature); // ce qu'il contenait finira peut-être dans les nouvelles
-    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port }); // port : le papier sans reçu (ui/parcelpay.js)
+    onNote?.('paid', `Le colis caché à bord du ${ship.name} a été remis à ${portName(port)} : ${money(cb.pay)} en liquide.`, { amount: cb.pay, parcel: true, port, offer: parcelTrace(cb) }); // port : le papier sans reçu (ui/parcelpay.js) ; offer : le colis du film
     return { delivered: true };
   }
   return null;

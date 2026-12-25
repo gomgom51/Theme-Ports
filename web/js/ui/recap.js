@@ -30,20 +30,25 @@ const listed = (parts) => parts.filter(Boolean).flatMap((p, i) => (i ? [', ', h(
 const note = (f, delta) => [String(f.now), ' ', delta ? h('small', `(${signed(f.delta)})`) : null];
 const placed = (now, was) => (was == null ? 'Votre place au classement' : now < was ? 'Vous montez au classement' : now > was ? 'Vous reculez au classement' : 'Vous gardez votre place au classement');
 
+// La vertu du trimestre : sa cause, et ce qu'elle a ajouté (ou coûté) au fret des chargeurs qui la regardent (sim/clients.js
+// imageFactor), en dollars (choix du propriétaire 2026-12-24 : une note connue en mots, jamais sentie).
+const virtueSub = (f) => {
+  const pay = Math.abs(f.pay || 0) < 1000 ? null : f.pay > 0 ? `elle vous a rapporté ${money(f.pay)} de fret` : `elle vous a coûté ${money(-f.pay)} de fret`;
+  return f.delta || pay ? listed([f.delta ? f.why : null, pay]) : null;
+};
 // Une ligne par fait (sim/letter.js) ; span : 'month', 'quarter', 'year', ou 'office' (le mois dernier, relu au Bureau).
 export function factRow(f, span = 'month') {
   const before = span === 'year' ? (m) => `contre ${m} l'année d'avant` : (m) => `contre ${m} le trimestre d'avant`;
   if (f.k === 'confidence') return letterRow('🤝', f.delta > 0 ? 'La confiance monte' : 'La confiance baisse', f.why, note(f, true), tone(f.delta), TRUST_IS);
   if (f.k === 'virtue') return letterRow('💚', f.delta > 0 ? 'La vertu monte' : 'La vertu baisse', f.why, note(f, true), tone(f.delta), VIRTUE_IS);
   if (f.k === 'trustQ') return letterRow('🤝', f.delta > 0 ? 'La confiance monte' : f.delta < 0 ? 'La confiance baisse' : 'La confiance ne bouge pas', f.late && f.delta <= 0 ? count(f.late, '1 livraison en retard', `${f.late} livraisons en retard`) : f.onTime && f.delta >= 0 ? count(f.onTime, '1 livraison à l\'heure', `${f.onTime} livraisons à l'heure`) : null, note(f, f.delta), tone(f.delta), TRUST_IS);
-  if (f.k === 'virtueQ') return letterRow('💚', f.delta > 0 ? 'La vertu monte' : f.delta < 0 ? 'La vertu baisse' : 'La vertu ne bouge pas', f.delta ? f.why : null, note(f, f.delta), tone(f.delta), VIRTUE_IS);
+  if (f.k === 'virtueQ') return letterRow('💚', f.delta > 0 ? 'La vertu monte' : f.delta < 0 ? 'La vertu baisse' : 'La vertu ne bouge pas', virtueSub(f), note(f, f.delta), tone(f.delta), VIRTUE_IS);
   if (f.k === 'rank') return letterRow(f.now < f.was ? '📈' : '📉', placed(f.now, f.was), null, `${f.was} → ${f.now}`, f.now < f.was ? 'pos' : 'neg');
   if (f.k === 'place') return letterRow(f.was != null && f.now > f.was ? '📉' : '📈', placed(f.now, f.was), null, f.was != null && f.was !== f.now ? `${f.was} → ${f.now}` : `${f.now} / ${f.of}`, f.was == null ? '' : tone(f.was - f.now), 'Selon la valeur de chaque compagnie.');
   if (f.k === 'due' && span === 'office') return letterRow('💰', 'Livré, pas encore encaissé', 'compté le mois suivant', `+${money(f.amount)}`, 'pos');
   if (f.k === 'due') return letterRow('💰', 'Paiements à encaisser', 'dans Flotte', `+${money(f.amount)}`, 'pos', 'Livré, mais pas encore encaissé : le résultat du mois ne le compte pas.');
   if (f.k === 'owed') return letterRow('⏳', 'Facture encore à venir', `le client paie vers le ${date(f.due, true)}`, `+${money(f.amount)}`, 'pos', 'Livré, mais le client paie plus tard : le résultat ne le compte pas encore.');
-  if (f.k === 'bought') return letterRow('📦', 'Vous avez acheté plus que vendu', 'pas une perte : l\'argent revient à la vente', `−${money(f.amount)}`, '', 'Marchandises achetées et pas encore vendues, dans vos cales ou à l\'entrepôt, à leur prix d\'achat.');
-  if (f.k === 'sold') return letterRow('📦', 'Vous avez vendu votre stock', 'des marchandises payées avant ce mois', `+${money(f.amount)}`, '', 'Le résultat du mois compte la vente, pas l\'achat, payé plus tôt.');
+  if (f.k === 'bought') return letterRow('📦', 'Marchandises encore à vendre', 'comptées au prix payé', money(f.amount), '', 'Ce que vous avez acheté de plus que vendu, dans vos cales ou à l\'entrepôt. L\'argent est sorti de la caisse, mais ce n\'est pas une perte : le résultat ne bouge qu\'à la vente, de votre marge.');
   if (f.k === 'tax') return letterRow('🏛', 'Impôts du mois', null, `−${money(f.amount)}`, '', f.how);
   if (f.k === 'best') return letterRow('🚢', `Meilleur navire : ${f.name}`, f.goods.length ? listed(f.goods.map((g) => GOODS[g].name)) : f.runs ? count(f.runs, '1 voyage', `${f.runs} voyages`) : null, money(f.amount, true), 'pos', 'Ce qu\'il a rapporté, toutes ses dépenses payées, la marchandise à bord comptée à son prix d\'achat.');
   if (f.k === 'big') return letterRow(COST[f.book][0], COST[f.book][2], f.ship ? `surtout le ${f.ship}` : f.was ? before(money(f.was)) : null, `−${money(f.amount)}`, 'neg', 'En plus du carburant, des équipages, de l\'entretien et des impôts.');

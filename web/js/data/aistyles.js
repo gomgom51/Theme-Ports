@@ -91,10 +91,15 @@ export const styleOf = (company) => FULL[company?.ai?.style] || AI_STYLE_NEUTRAL
 // niveau de difficulté »). Sur quelques coups malins, un concurrent se trompe une fois sur tant selon la difficulté :
 // vendre ou remplacer un navire avant sa visite du chantier, le renouveler à temps (raté : AI_LATE_DAYS de retard),
 // parer une attaque (raté : il laisse passer ce coup-là), prendre le meilleur fret plutôt que le deuxième.
-// Le mode difficile ne rate rien.
-export const AI_MISS = { facile: 0.4, normal: 0.2, difficile: 0 };
+// Difficile et Très difficile : les nouveaux experts (AI_EXPERTS), 80 % puis 100 % de bonnes décisions (choix du propriétaire
+// 2026-12-24 : « Let's make your new expert the hard level at 80% perfect decision making, and then push them at 100% at
+// very hard »). Avant, Difficile avait les cerveaux de Normal, sans raté.
+export const AI_MISS = { facile: 0.4, normal: 0.2, difficile: 0.2, tresdifficile: 0 };
+// Les niveaux dont les dirigeants jouent avec les nouveaux experts (sim/brains/planner.js) ; ailleurs, les cerveaux d'avant
+// (sim/brains/base.js), « wonderfull for a normal difficulty game » (le propriétaire, 2026-12-24).
+export const AI_EXPERTS = ['difficile', 'tresdifficile'];
 export const AI_LATE_DAYS = 180;
 export function aiMisses(state, rng) {
   const p = AI_MISS[state.settings?.difficulty] ?? AI_MISS.normal;
-  return p > 0 && rng.chance(p); // sans tirage en difficile : son hasard reste celui d'avant les ratés
+  return p > 0 && rng.chance(p); // sans raté, pas de tirage
 }

@@ -35,15 +35,19 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Rivals of a company, office level of a company, a company's name from its id | `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` |
 | Is a port open for this ship today and still at a date (seasonal ice; an ice-class hull counts) | `iceOpenTill(state, port, t, ship)` | `sim/ice.js` |
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
-| A company's trade goods bought and not sold yet, at cost (holds and warehouse; read by the profit promise) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
+| A company's trade goods bought and not sold yet, at cost (holds and warehouse) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
+| A company's result for the running month or since the start (never `company.month` / `company.total` bare: unsold goods would read as a loss) | `bookNow(state, company, 'month' \| 'total')`, `bookTotal`; closed once a month by `closeStock` | `sim/core.js` |
 | Office level rules (tiers, music steps) | `OFFICE_TIERS`, `officeTier`, `musicStep`, `reachedTier`, `shownTier` | `data/offices.js` |
 | Ship proportions for every drawing; a model's other looks; the drawing of one ship (generation, options, look, paint) | `SHIP_ART`; `LOOKS`; `artOf(artKey(type, gen, opts, look, paint))` | `ui/shipshapes.js`; `ui/futureships.js` |
-| A map ship's pace, smoke, zoom step and block size (side view and turned views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
-| A ship as a 3D model in its own livery, painted dot by dot for a heading, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js` |
+| A map ship's pace, smoke, zoom step and block size (the three views) | `paceOf`, `sootOf`, `smokePlan`, `shipZoom`, `chunkPx` | `ui/mapships.js` |
+| A ship as a 3D model in its own livery, painted dot by dot for a heading and a view, and its wake | `shipMesh`, `paintJob` | `ui/shipmesh.js`, `ui/shiprender.js`, `ui/shipjobs.js` |
 | A ship in a film (real model, fine drawing, hull cut at the waterline); a ship on the chronicle's small pictures | `vessel` + `sail` (its look from `sceneShipOf`); `sceneShip` | `ui/bigfilm.js`, `ui/sceneship.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
 | A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player, Augustin, the banker, sailors, pirates, camera moves: `captain`, `augustin`, `pullBack`, `cut`…; never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcast.js` |
-| A talking portrait on screen (size, fine or chunky pixels, repainted when the setting changes) | `fitFace`, `drawFace`, `portraitImage` (`leaderPortrait`, `advisorPortrait`, `companyFigure` do it all) | `ui/portraits.js` |
+| A row of settings (name, then its buttons) | `choice(label, options, get, set)`, `YES_NO` | `ui/choice.js` |
+| Pick an emblem, a company colour, a captain (new game, look panel) | `emblemGrid`, `colorGrid`, `moodGrid` | `ui/identity.js` |
+| Ready-made looks as pictures to click, or set several settings of look at once | `readyLooks(app)`, `pose(set)` | `ui/looks.js` |
+| A talking portrait on screen (size, style picked by the player, repainted when the setting changes) | `fitFace`, `drawFace`, `portraitImage`, `shownStyle` in the key of a kept picture (`leaderPortrait`, `advisorPortrait`, `companyFigure` do it all) | `ui/portraits.js` |
 | Pixel colours in an `ImageData` drawing (hex → integer, mix two, 4 × 4 dither), a ship's sprite above the waterline | `toInt`, `mixInt`, `bay`; `shipSprite(S)`; the dither table `BAYER` | `ui/pixelship.js`; `ui/showroompx.js`; `ui/pixel.js` |
 | The office in a scene; for a picture taken only once, wait for its images | `officeShot`, `drawOfficeShot`; `officeReady(...shots)`; to play inside the room (lamps, someone at the desk): `officeLayers(shot)` | `ui/officescene.js` |
 | A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
@@ -138,7 +142,7 @@ for this file". If the helper is not in the table yet, add a row.
    - Sentences are whole templates (`…${x}…`), never glued with `+`.
    - `node tools/i18n-check.mjs 0` checks the code texts in a few seconds. Without the `0`, it also plays a game.
 10. **Art.**
-    - New art uses the pixel styles: ships with `ui/pixelship.js` / `ui/mapships.js` (and `ui/sceneship.js` in
+    - New art uses the pixel styles: ships with `ui/pixelship.js` / `ui/shipmesh.js` (and `ui/sceneship.js` in
         event scenes), and the office with `tools/office-rooms/`
         (the rooms) and `ui/officepx.js` (what belongs to the player, laid on them).
     - Both ship styles (fine and chunky) must keep working.

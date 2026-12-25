@@ -23,6 +23,7 @@ import { paintBigOffer, paintBigContacts, paintBigPaidHood } from './bigmeet.js'
 import { paintBigOfferPaper, paintBigOfferFish, paintBigOfferPram, paintBigOfferPort } from './bigoffers.js';
 import { paintBigPaidQuay, paintBigPaidCafe, paintBigPaidScooter, paintBigPaidTaxi, paintBigArms, paintBigDrugs, paintBigPassengers, paintBigFakes, paintBigSmokes, paintBigWaste } from './bigdark.js';
 import { paintBigNews } from './bignews.js';
+import { paintBigHushed } from './bighush.js';
 import { paintBigRacket, paintBigTrust } from './biggang.js';
 import { paintBigBanker, paintBigScandal, paintBigSanction, paintBigBrawl } from './bigpower.js';
 import { paintBigPrice, paintBigSabotage, paintBigSugar, paintBigHired, paintBigRedTape } from './bigplots.js';
@@ -84,6 +85,9 @@ export const SCENES = {
   // ---------- Contrôles, banque, justice ----------
   customs: { title: 'La douane a trouvé le colis', mood: 'bad', wait: 8, draw: paintBigCustoms },
   patrol: { title: 'Colis saisi par les garde-côtes', mood: 'bad', draw: paintBigPatrol },
+  // La première prise étouffée par la Mafia (note `hushed`, choix du propriétaire, 2026-12-24 : « this calls for a video »). variant : le
+  // pays du gang ; o.parcel : le colis trouvé, ou o.cargo : le genre de l'affaire noire.
+  hushed: { title: 'L\'affaire est étouffée', mood: 'info', draw: paintBigHushed },
   // Fouille sans résultat : l'inspecteur regarde sous la casquette du capitaine ; le casque qui cache le colis ne bouge qu'à la fin.
   searched: { title: 'Fouillé, rien trouvé !', mood: 'good', draw: paintBigSearched },
   detention: { title: 'Navire immobilisé par les inspecteurs', mood: 'bad', draw: paintBigDetention },
@@ -197,7 +201,8 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
-    const wrap = h('div.dialog-wrap.scene-wrap', { onclick: (e) => { if (e.target === wrap) close(null); } }, [
+    const asks = buttons.length > 0 || typeof content === 'function' || !clickClose; // une question : la somme du haut reste à jour (ui/ribbon.js)
+    const wrap = h('div.dialog-wrap.scene-wrap', { class: asks ? 'asks' : null, onclick: (e) => { if (e.target === wrap) close(null); } }, [
       h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
         h('button.dialog-close', { title: next ? 'Passer' : 'Fermer (le jeu reste en pause)', 'aria-label': 'Fermer', onclick: () => close(null) }, '✕'),
         h('h2', title || S.title),

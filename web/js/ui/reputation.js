@@ -7,6 +7,7 @@ import { h, num, num1, numMax1, pct, pctOf, bar, fold } from './dom.js';
 import { standingCauses } from './standing.js';
 import { standing, interestRate, shadowRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
 import { trustTarget } from '../sim/trust.js';
+import { RESPECT_TIP, respectNow } from './lowrespect.js';
 import { dateOf } from '../sim/util.js';
 import { gradeEl } from './grade.js';
 import { TAKEOVER, repShield } from '../sim/takeover.js';
@@ -155,7 +156,7 @@ export function reputationGuide(app) {
         'Les retards, les cargaisons avariées, les détentions, les pannes sèches, les contrats abandonnés, les naufrages, les litiges perdus, les navires détournés. Chacun abaisse aussi votre fiabilité, donc votre cible, pendant une dizaine de mois.',
         trustTargetEl(trustTarget(app.state, c))),
       scoreCard('💚', 'Vertu', 'Que dit la presse de vous ?', e.V, virtueCap(c),
-        'Votre image : on ne gagne pas en étant seulement efficace. Le reste de l\'économie ne la regarde pas : un armateur sans scrupules peut s\'enrichir, il ne sera simplement jamais « le plus respecté ».',
+        'Votre image : on ne gagne pas en étant seulement efficace. Le reste de l\'économie ne la regarde pas tant qu\'elle ne fait pas tomber votre réputation : un armateur sans scrupules peut s\'enrichir, mais les acheteurs honnêtes finissent par se méfier de lui.',
         [
           li('Victoire « La plus respectée » : c\'est souvent elle qui retient la réputation.'),
           IMAGE_CLIENTS.length ? li(`Chargeurs soucieux de leur image (${IMAGE_CLIENTS.length}, dont une major pétrolière) : leur fret va de −${pct(IMAGE_PAY.down * 100)} à vertu 0 à +${pct(IMAGE_PAY.up * 100)} à vertu 100, fixé à la signature.`, `Pour vous : ${signedPct(e.imagePay)}.`) : null,
@@ -166,7 +167,8 @@ export function reputationGuide(app) {
         h('p.small.good', `Rien n'est définitif : sous ${STANDING.forgiveTo}, on finit par oublier et elle y remonte d'elle-même.`)),
       scoreCard('★', 'Réputation', 'La plus basse des deux', Math.min(e.T, e.V), repCap(c),
         'Elle mène à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
-        [li(`Transporteur de confiance : à ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus, fixé à la signature (l'aide d'urgence exceptée).`, trustedK(c) > 1 ? `Pour vous : +${pctOf(TRUSTED.pay)}.` : 'Pas encore pour vous.')],
+        [li(`Transporteur de confiance : à ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus, fixé à la signature (l'aide d'urgence exceptée).`, trustedK(c) > 1 ? `Pour vous : +${pctOf(TRUSTED.pay)}.` : 'Pas encore pour vous.'),
+          li(RESPECT_TIP, respectNow(c))],
         null, null,
         h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.` },
           `Victoire : 100 aux deux notes, bureau niveau ${VICTORY.repLevel + 1}, puis ${Math.round(VICTORY.repHoldDays / 30)} mois à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`)),

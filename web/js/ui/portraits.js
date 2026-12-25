@@ -1,30 +1,48 @@
-// Les portraits qui parlent : quatre dirigeants rivaux, cinq conseillers et le courtier (choix du propriétaire, 2026-12-24 : des visages de
-// dessin animé des années 1990 ; tous ouvrent la bouche, clignent des yeux et bougent). Chacun existe en deux tailles, au choix du
-// joueur (menu ☰, « Portraits ») : 160 × 160, pixels fins, ou 80 × 80, gros pixels. Ils sont dessinés dans tools/portraits/ et
-// rangés en calques dans portraitdata.js et portraitdata160.js ; ici, on pose les calques et le cadre de bois.
+// Les portraits qui parlent : quatre dirigeants rivaux, cinq conseillers et le courtier ; tous ouvrent la bouche, clignent des yeux et
+// bougent. Au choix du joueur (ui/looks.js, « Portraits », choix du propriétaire, 2026-12-24) : la bande dessinée, par défaut, en 160 × 160
+// seulement (là où il n'y a de place que pour 80, un gros plan du visage, sans rien réduire) ; le tatouage de marin, en 160 × 160, et en
+// 80 × 80 dans les petites places ; ou le dessin animé des années 1990, en 160 × 160 ou en 80 × 80, gros pixels. Ils sont dessinés dans
+// tools/portraits/ et rangés en calques dans portraitdata*.js (le tatouage et l'anime chargés seulement pour qui les choisit) ; ici, on
+// pose les calques et le cadre de bois.
 import { hash, hex } from './advisorkit.js';
 import { crispSide, pixelRatio } from './scale.js';
 import { KEYS, read, write } from './storage.js';
-import * as big from './portraitdata.js';
-import * as fine from './portraitdata160.js';
+import * as comic from './portraitdatacomic.js';
 
-const { SIGNS, ABOVE } = big;
+const { SIGNS, ABOVE } = comic;
 const W = 80, B = 4, FRAMED = W + B * 2; // le dessin, l'épaisseur du cadre, le tout (en gros pixels ; deux fois plus en pixels fins)
 const rgba = ([r, g, b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
 // ---------- Réglage du joueur ----------
+export const FACE_STYLES = [['comic', 'Bande dessinée'], ['tattoo', 'Tatouage de marin'], ['fine', 'Anime'], ['chunky', 'Anime, gros pixels']]; // fine, chunky : l'anime, en 160 et en 80
+const known = (s) => (FACE_STYLES.some(([id]) => id === s) ? s : 'comic');
+// Les styles à charger : leurs deux tailles, 160 et 80, une fois là.
+const FILES = {
+  tattoo: () => Promise.all([import('./portraitdatatattoo160.js'), import('./portraitdatatattoo.js')]),
+  anime: () => Promise.all([import('./portraitdata160.js'), import('./portraitdata.js')]),
+};
+const setOf = (s) => (s === 'fine' || s === 'chunky' ? 'anime' : s), loaded = {}, loading = {};
 let style = null;
-export const faceStyle = () => (style ||= read(KEYS.faceStyle) === 'chunky' ? 'chunky' : 'fine');
+export const faceStyle = () => (style ||= known(read(KEYS.faceStyle)));
 export function setFaceStyle(s) {
-  style = s === 'chunky' ? 'chunky' : 'fine';
+  style = known(s);
   write(KEYS.faceStyle, style);
-  refitFaces();
+  loadFaces();
+  repaintFaces();
+}
+// Le style dessiné en ce moment : la bande dessinée en attendant que le style choisi soit chargé. Ce qui garde une image s'en sert de clé.
+export const shownStyle = () => (loaded[setOf(faceStyle())] ? faceStyle() : 'comic');
+function loadFaces() {
+  const set = setOf(faceStyle());
+  if (set === 'comic' || loaded[set]) return;
+  loading[set] ||= FILES[set]()
+    .then(([fine, small]) => { loaded[set] = { fine, small }; repaintFaces(); }, () => { loading[set] = null; }); // hors ligne, jamais chargé : on réessaiera
 }
 
 // ---------- Une toile à sa taille ----------
-// La toile d'un portrait fait à peu près `want` pixels de l'interface de côté : un nombre entier de pixels de l'écran par gros pixel, dans les
-// deux réglages (la mise en page ne bouge pas quand on en change). Les pixels fins demandent deux pixels de l'écran par gros pixel ;
-// plus petit (Classement, journal), le dessin en gros pixels reste. Un nombre impair (trois) : la toile prend la taille de l'écran, et les
+// La toile d'un portrait fait à peu près `want` pixels de l'interface de côté : un nombre entier de pixels de l'écran par gros pixel, dans tous
+// les réglages (la mise en page ne bouge pas quand on en change). Les pixels fins demandent deux pixels de l'écran par gros pixel ;
+// plus petit (Classement, journal), le dessin en gros pixels reste, ou le gros plan de la bande dessinée. Un nombre impair (trois) : la toile prend la taille de l'écran, et les
 // pixels fins à cheval sont mélangés (stretch). bare : sans cadre de bois ; coarse : ce dessin n'existe
 // qu'en gros pixels.
 export function fitFace(cv, want, { bare = false, coarse = false } = {}) {
@@ -39,8 +57,9 @@ export function drawFace(cv, draw) {
   cv.redraw = () => cv.getContext('2d').putImageData(draw(cv.width), 0, 0);
   cv.redraw();
 }
-function refitFaces() { for (const cv of document.querySelectorAll('.adv-face, .leader-face, .bk-face')) if (cv.fit) fitFace(cv, ...cv.fit); }
-if (typeof window !== 'undefined') window.addEventListener('uiscale', refitFaces);
+const shown = () => [...document.querySelectorAll('.adv-face, .leader-face, .bk-face')].filter((cv) => cv.fit);
+function repaintFaces() { for (const cv of shown()) { fitFace(cv, ...cv.fit); cv.redraw?.(); } }
+if (typeof window !== 'undefined') { window.addEventListener('uiscale', () => { for (const cv of shown()) fitFace(cv, ...cv.fit); }); loadFaces(); }
 
 // ---------- Le cadre de bois ----------
 // Peint une fois : clair en haut et à gauche, sombre en bas et à droite, veiné. grain : 1 en gros pixels, 2 en pixels fins (le même, doublé).
@@ -81,7 +100,17 @@ export function framed(draw, side = FRAMED) {
 }
 
 // ---------- Les calques ----------
-export const sheet = (grain) => (grain === 2 ? fine : big);
+// Le dessin d'une personne ou d'une humeur (kind : 'PORTRAITS' ou 'CAPTAINS') pour un côté de 80 × grain : draw(who, n) rend ses n × n pixels.
+// En bande dessinée, un côté de 80 montre un gros plan du 160.
+export function drawing(kind, id, grain, draw) {
+  const set = loaded[setOf(shownStyle())], strip = !set, from = strip ? comic : grain === 2 ? set.fine : set.small, who = from[kind][id], n = strip || grain === 2 ? W * 2 : W, px = draw(who, n);
+  return strip && grain === 1 ? crop(px, n, who.near) : px;
+}
+function crop(px, n, [x0, y0]) {
+  const out = new Uint32Array(W * W);
+  for (let y = 0; y < W; y++) out.set(px.subarray((y0 + y) * n + x0, (y0 + y) * n + x0 + W), y * W);
+  return out;
+}
 // Un calque déplié (n × n) : une couleur par pixel, 0 là où il laisse voir celui du dessous.
 export function unpack(pal, code, n) {
   const px = new Uint32Array(n * n);
@@ -105,8 +134,9 @@ function layer(who, code, n) {
 // Le portrait dans un état : { mouth : 'rest' | 'close' | 'half' | 'open' | 'oh' (et 'bine' pour Petruța), blink :
 // 'half' | 'closed', lift : sourcils levés, dy : 1 = la tête baisse d'un pixel, gy : -1 = le geste (le téléphone de Max, le
 // faucon de Zafir, le couteau de Lucía) }. Ce qu'une personne n'a pas (les sourcils de Viktor) reste au repos.
-function pixelsOf(id, st, grain) {
-  const who = sheet(grain).PORTRAITS[id], n = W * grain, { at } = who, dy = st.dy ? 1 : 0, L = at[dy], blink = st.blink || 'open';
+const pixelsOf = (id, st, grain) => drawing('PORTRAITS', id, grain, (who, n) => pose(who, st, n));
+function pose(who, st, n) {
+  const { at } = who, dy = st.dy ? 1 : 0, L = at[dy], blink = st.blink || 'open';
   const eyes = L.eyes[`${blink}${st.lift ? 'Up' : ''}`] ?? L.eyes[blink];
   const out = new Uint32Array(n * n);
   for (const code of [at[0].still, dy && L.still, L.mouth[st.mouth], eyes, st.gy && L.hand]) {
@@ -119,10 +149,10 @@ function pixelsOf(id, st, grain) {
 // Dans son cadre de bois, ou nu pour qui a un autre cadre (le courtier et son laiton) ; side : le côté de la toile (fitFace).
 export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => pixelsOf(id, st, grain), side);
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
-// La personne seule, sans son fond (`cut` dans portraitdata.js) : le bouton « Conseil » du panneau de commande (ui/railart.js).
+// La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
 export function cutImage(id) {
-  const px = pixelsOf(id, {}, 1);
+  const set = loaded[setOf(shownStyle())], strip = !set, who = (strip ? comic : set.small).PORTRAITS[id], n = strip ? W * 2 : W, px = pose(who, {}, n);
   let at = 0;
-  big.PORTRAITS[id].cut.split(' ').forEach((n, k) => { if (k % 2 === 0) px.fill(0, at, at + +n); at += +n; });
-  return imageOf(px, W);
+  who.cut.split(' ').forEach((k, i) => { if (i % 2 === 0) px.fill(0, at, at + +k); at += +k; });
+  return imageOf(strip ? crop(px, n, who.button) : px, W);
 }

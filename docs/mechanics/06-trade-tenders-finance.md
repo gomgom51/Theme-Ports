@@ -11,7 +11,8 @@ a cargo loan (best of this port's merchants and the best destination's buyers) a
 2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
 crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
 world price on hover of the price, and pirates on the route (`pirateReason`, ☠, owner's pick 2026-12-22: trading only, contract
-cards say nothing). All follow the slider; shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship
+cards say nothing). All follow the slider; when the quantity only fits with a cargo loan, the profit shown has its interest and
+short-loan fee taken off (« prêt payé », `loanPay`); shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship
 and good is remembered for the session (`app.form.tradeQty`).
 **The voyage is paid first** (owner's pick 2026-12-22): fuel, canals, crew and fixed costs until the sale are taken from the cash
 before the goods (`tripCash`). The slider starts at the most that still leaves them (`paidMax`), and so does « Max, voyage payé »
@@ -66,10 +67,25 @@ embargoed), loading time.
 
 Sound quantity = qty × (1 − damage). If the port has an open **tender** for that good, the tender
 part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`), the whole × (1 + `cargo.grade`). Old
-saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds (interest, plus 4 %
-fee if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
+saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds (`loanCost`: interest, the
+short-loan fee, plus 4 % if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
+
+**Low reputation costs honest trade** (owner's picks 2026-12-24, `LOW_RESPECT` in `sim/lowrespect.js`): under 40 of reputation
+★ (the lower of trust and virtue, rounded down as on screen), buyers pay 0.5 % less per missing point (5 % per 10 points, 20 %
+at 0), tenders included. Each silver star the company holds with a gang, all gang cities added up (`silverStars` in
+`sim/gangstars.js`), counts as 3 points of reputation in the buyers' eyes, in every port: the way out of a shadow company. The
+story told to the player: the gangs lend their shell companies (« sociétés-écrans »), which sign the papers, and the buyer reads
+another name. Only goods bought
+**and** sold in ports without an embargo (`honestTrade`; a lifted embargo makes its ports honest again): embargo trade, dubious
+lots, buy-backs and old guaranteed prices lose nothing, contracts neither. Same rule for every company. Counted in `quoteSale`
+(`cut`, `lost`), in `sellQuote` (so the outlets, the slider, the buy window, the captain and the AI), in `sim/intel.js` and in the
+warehouse sale (`quoteDepotSale`). On screen (`ui/lowrespect.js`): a reason on the buy card (« Réputation 22 : vos acheteurs
+paient 9 % de moins »), a line with the sum in the buy window, on the cargo card and in the trade report, a tag in the
+warehouse, the Reputation tab and the Shadow Fleet page. When the stars make up for the whole loss, the buy window and the cargo
+card say so too (« Les sociétés-écrans des gangs signent pour vous : vos acheteurs paient le plein prix »). The trade report's prices and verdict leave it out
+(`courseOf` in `sim/trade.js`): they judge the player's flair, the line under them says what the reputation took.
 
 **The gang's share in an embargoed gang city** (owner's picks 2026-12-21, `partnerQuote` in `sim/mafia.js`, rules in
 [11](11-grey-black-trade.md) « The partnership »): `quoteSale` returns `gang` { kind 'racket' | 'load', taken, kept } and
@@ -274,9 +290,22 @@ The cargo is the collateral. Lender = origin port traders (`source: 'origin'`) o
 ```
 ltv  = clamp((profile.ltv + dest 0.15 + track × 0.03) × clamp(0.75 + trust/200, 0.75, 1.15), 0.2, 0.95)
 rate = max(3 %, profile.rate − dest 0.03 − track × 0.005)      track = loans repaid to that port (≤ 5)
-exposure cap: total owed on cargo ≤ max(3 M$, 50 % × net worth)  → financedShare (refused under 10 %)
-owed(t) = amount × (1 + rate × max(1, days)/365)                 (simple interest)
+limit: bank debt + everything owed on cargo ≤ creditLimit (creditRoom, sim/core.js)  → financedShare (refused under 10 %)
+owed(t) = amount + amount × rate × max(1, days)/365              (simple interest, loanInterestAt)
+                 + amount × 4 % × max(0, 1 − max(1, days)/20)    (short-loan fee, loanFeeAt)
 ```
+
+- **One limit for the bank and the goods** (owner 2026-12-24: « If your shareholders limit your financing, why are you still able
+  to get credits to buy goods instead of the rest? »): cargo loans and bank debt share the credit limit of
+  [12](12-finance-bank.md). Before, cargo loans had their own, on top: half the assets, at least 3 M$.
+- **Short-loan fee** (`LOAN_FEE` in `sim/core.js`, « frais de prêt court »; owner 2026-12-24: « what if the loan companies had a % fee for each
+  loan bigger for shorter loans? », after « if someone is getting richer too fast, then probably in real life a service would come to
+  take its cut »): 4 % of the loan if repaid at once, a little less every day (one point per 5 days), nothing after 20 days.
+  A first version (60 days of interest as a minimum) was dropped: « Isn't 60 days a bit extreme? the small ships will always pay ».
+  The share is written on the loan (`loan.fee`), so a loan signed before the rule has none. Selling back at the loading port costs no
+  fee (undoing a purchase). Booked with the interest (`interets`, « Intérêts et frais de prêt »).
+- The buy window gives interest and fee for the trip on each loan, the result once the chosen loan is paid, and the credit used
+  against the shared limit; the sale card gives both to date.
 
 - Term 60 days. Unsold at term → becomes bank debt + 5 % fee (`loansDaily`, warned 7 days before).
 - Ship lost (sunk, seized, abandoned) → the loan becomes bank debt (`removeShip`).
@@ -362,7 +391,9 @@ had no button and was removed in v0.009. A floor stored by an old save (`cargo.f
 ## Design notes (CLAUDE.md)
 
 Plain arbitrage barely pays at a realistic budget outside embargoed countries; trade lives on
-tenders and loans; no guaranteed price. AI estimates must use arrival prices (`quoteTradeAt`, or the best outlet is a
+tenders and loans; no guaranteed price. Short trades on credit, repeated, paid far too well (two playtesters made 113 and
+142 M$ in eighteen months, 2026-12-24): the owner picked three brakes together, « Limit + lenders' fee + price memory » (cargo
+loans within the credit limit, `LOAN_FEE`, `TRADE_MARK`). Not to be proposed again: a cut on short hops, a 60-day minimum fee. AI estimates must use arrival prices (`quoteTradeAt`, or the best outlet is a
 port whose price is momentarily high); the player's screens show today's price and only Vieux briscards rank 3 feels
 the trend (owner's pick 2026-12-02).
 

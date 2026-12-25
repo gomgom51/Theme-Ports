@@ -3,8 +3,8 @@ import { startPort } from './sim/home.js';
 import { makeContext } from './sim/context.js';
 import { newGame, tick, ranking } from './sim/game.js';
 import { Rng, formatDate, HOURS_PER_DAY } from './sim/util.js';
-import { shipsOf, shipById, netWorth, assetWorth, standing, repLimit, portName, trustCap, virtueCap } from './sim/core.js';
-import { repQuote } from './ui/reputation.js';
+import { shipsOf, shipById, netWorth, assetWorth, repLimit, portName, STANDING_DRIFT } from './sim/core.js';
+import { paintRespect } from './ui/respect.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
@@ -20,6 +20,7 @@ import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_S
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
+import { lookTick } from './ui/lookcard.js';
 import { advisorSay, advisorTick, updateAdvisorRail, resetAdvisors } from './ui/advisors.js';
 import { letterTick, monthNote, resetLetters, leftOff } from './ui/letter.js';
 import { adoptGuide, quietNote } from './ui/firstgame.js';
@@ -41,7 +42,7 @@ import { initPanelSize, gripAfter } from './ui/panelsize.js';
 import { initRail, paintMusic, paintRail } from './ui/rail.js';
 import { initWorldNow, stepWorldNow } from './ui/worldnow.js';
 import { paintRibbon } from './ui/ribbon.js';
-import { stepPen, penOut } from './ui/hudpen.js';
+import { stepPen } from './ui/hudpen.js';
 import { paintTimeKeys } from './ui/timekeys.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
@@ -62,6 +63,7 @@ import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
 import { favourDialog, partnerDialog } from './ui/mafia.js';
+import { parcelLook } from './ui/parcelart.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
@@ -123,7 +125,7 @@ const PAUSE_KINDS = new Set(['idle', 'prospect', 'contacts', 'sunk', 'bank', 'ba
 // trésorerie sous BANK.lowCash. Le temps s'arrête, pause auto ou non, et ne repart que quand vous le relancez : ni la
 // fermeture d'une scène, ni le dernier navire qui reçoit ses ordres ne le relancent (app.moneyHold).
 const LOSS_KINDS = new Set(['lowCash', 'sanction', 'detention', 'sunk', 'pollution', 'bank', 'banker', 'bankrupt', 'seized', 'hijack', 'customs', 'depotBank', 'vendetta']);
-const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'patrol' && n.report?.outcome === 'seized');
+const lossNote = (n) => LOSS_KINDS.has(n.kind) || (n.kind === 'hushed' && n.step === 'late') || (n.kind === 'patrol' && n.report?.outcome === 'seized');
 
 const ctx = makeContext();
 const app = {
@@ -543,59 +545,43 @@ function levelUp(co, from, to) {
   playScene('office', { title: several ? `Un nouveau bureau pour ${co.name} !` : 'Un nouveau bureau !', text: `Niveau ${to + 1}/${n} atteint : ${T.name}. ${T.text}`, color: co.color, variant: { rooms, from, to, levels: n } });
 }
 
-// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait s'envoler
-// un petit chiffre au-dessus de la note, avec son son (hausse ou baisse), même sous un point.
-// La lente dérive quotidienne (conduite propre, oubli) reste muette : son chiffre n'apparaît
-// qu'à chaque point cumulé.
+// Confiance et vertu : chaque événement ponctuel (pétrole au départ, amende, aide…) fait descendre sous la réputation un
+// chiffre et sa cause (choix du propriétaire 2026-12-24 : la note bougeait sans qu'on sache pourquoi), avec son son (hausse
+// ou baisse), même sous un point. La lente dérive quotidienne (conduite propre, oubli) reste muette : son chiffre et sa
+// cause n'apparaissent qu'à chaque point cumulé.
 const standingSeen = new WeakMap();
-function standingFloats(c, trEl, viEl) {
-  const pings = c.standingPings || { confidence: 0, virtue: 0 };
-  c.standingPings = { confidence: 0, virtue: 0 };
+function standingFloats(c) {
+  const pings = c.standingPings || {};
+  c.standingPings = null;
   const prev = standingSeen.get(c);
-  if (!prev) { standingSeen.set(c, { t: c.confidence, v: c.virtue }); return; }
+  if (!prev) { standingSeen.set(c, { t: c.confidence, v: c.virtue, slow: { t: {}, v: {} } }); return; }
+  // La cause qui a le plus pesé dans le sens du chiffre montré (« Bureau → Réputation » les donne toutes).
+  const why = (by, d) => Object.entries(by).filter(([, v]) => v * d > 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0]?.[0];
   let delay = 0;
-  const float = (el, d, icon) => {
-    const r = localRect(el); // en px de l'interface (zoom de ui/scale.js)
-    const f = h('span.float-delta', { class: d > 0 ? 'pos' : 'neg', style: { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.bottom + 6 + (delay / 180) * 24)}px` } }, `${d > 0 ? '+' : '−'}${num1(Math.abs(d))} ${icon}`);
+  const float = (d, icon, cause) => {
+    const r = localRect($('#hud-rep')); // en px de l'interface (zoom de ui/scale.js)
+    const f = h('span.float-delta', { class: d > 0 ? 'pos' : 'neg', style: { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.bottom + 6 + (delay / 180) * 34)}px` } }, [h('b', `${d > 0 ? '+' : '−'}${num1(Math.abs(d))} ${icon}`), cause ? h('span', cause) : null]);
     document.body.append(f);
-    setTimeout(() => f.remove(), 1700);
+    setTimeout(() => f.remove(), 4600);
     delay += 180;
   };
-  for (const [k, key, el, icon, up, down] of [['t', 'confidence', trEl, '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', viEl, '💚', 'virtueUp', 'virtueDown']]) {
-    const e = pings[key] || 0;
+  for (const [k, key, icon, up, down] of [['t', 'confidence', '🤝', 'trustUp', 'trustDown'], ['v', 'virtue', '💚', 'virtueUp', 'virtueDown']]) {
+    const all = Object.entries(pings[key] || {}), now = Object.fromEntries(all.filter(([src]) => !STANDING_DRIFT.has(src)));
+    for (const [src, v] of all) if (STANDING_DRIFT.has(src)) prev.slow[k][src] = (prev.slow[k][src] || 0) + v;
+    const e = Object.values(now).reduce((a, v) => a + v, 0);
     if (Math.abs(e) >= 0.05) {
-      float(el, e, icon);
+      float(e, icon, why(now, e));
       app.audio.play(e > 0 ? up : down); // la file de ui/audio.js joue cloche, puis confiance, puis vertu
     }
     prev[k] += e;
     const d = c[key] - prev[k]; // dérive lente, sans son
     if (Math.abs(d) < 1) continue;
     prev[k] += d;
-    float(el, d, icon);
+    float(d, icon, why(prev.slow[k], d));
+    prev.slow[k] = {};
   }
 }
-// Jauge de la barre du haut : dix cases (une par dizaine), un trait doré au plafond, la note et la
-// variation du mois (bilan de company.standingMonth, dérive lente comprise).
-const monthDelta = (c, key) => Object.values(c.standingMonth?.[key] || {}).reduce((a, b) => a + b, 0);
-function hudGauge(el, icon, v, cap, delta, low, title) {
-  el.classList.toggle('low', low);
-  const d = Math.round(delta), top = Math.floor(cap);
-  const key = `${v}|${top}|${d}`;
-  if (el.dataset.key === key) return;
-  el.dataset.key = key;
-  const cells = [];
-  for (let i = 0; i < 10; i++) {
-    const f = Math.max(0, Math.min(1, (v - i * 10) / 10));
-    cells.push(f >= 1 ? h('i.on') : f > 0 ? h('i.part', { style: `--p:${Math.round(f * 100)}%` }) : h('i'));
-  }
-  el.replaceChildren(
-    h('span.hud-ico', { 'aria-hidden': 'true' }, icon),
-    h('span.hud-seg', { style: `--cap:${Math.min(100, top)}` }, [...cells, h('em')]), // « Mers propres » : plafond 110, le repère reste au bout
-    h('b', `${v}`),
-    h('small.hud-delta', { class: d > 0 ? 'up' : d < 0 ? 'down' : '' }, d > 0 ? `▲${d}` : d < 0 ? `▼${-d}` : ''),
-  );
-  el.title = title(top, d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
-}
+
 function updateHud() {
   if (app.mode !== 'game') return;
   const s = app.state, c = app.company();
@@ -604,22 +590,8 @@ function updateHud() {
   if (logoEl.dataset.key !== logoKey) { logoEl.innerHTML = logoBadge(c.logo, c.color, 42); logoEl.dataset.key = logoKey; }
   $('#hud-company-name').textContent = c.name;
   paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs plaques (ui/ribbon.js)
-  // Réputation : la plus basse des deux notes, celle qui la retient en rouge.
-  standing(c);
-  const R = Math.floor(c.reputation), T = Math.floor(c.confidence), V = Math.floor(c.virtue), lim = repLimit(c);
-  $('#hud-rep-val').textContent = R;
-  const tr = $('#hud-trust'), vi = $('#hud-virtue');
-  hudGauge(tr, '🤝', T, trustCap(c), monthDelta(c, 'confidence'), lim === 'trust',
-    (cap, d) => `Confiance : on peut compter sur vous (chargeurs, banques, acheteurs) · plafond ${cap} · ce mois ${d}`);
-  hudGauge(vi, '💚', V, virtueCap(c), monthDelta(c, 'virtue'), lim === 'virtue',
-    (cap, d) => `Vertu : votre image dans la presse · plafond ${cap} · ce mois ${d}`);
-  standingFloats(c, tr, vi);
-  // La phrase du milieu (celle du Bureau → Réputation) ; la clé évite de réécrire le texte une fois traduit.
-  const quote = $('#hud-quote'), qt = repQuote(c).main;
-  if (quote.dataset.key !== qt) { quote.dataset.key = qt; quote.textContent = qt; quote.title = qt; }
-  $('#hud-rep').title = lim === 'virtue' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre vertu la retient.`
-    : lim === 'trust' ? `Réputation ${R} : la plus basse de la confiance (${T}) et de la vertu (${V}). Votre confiance la retient.`
-    : `Réputation ${R} : confiance et vertu à égalité.`;
+  paintRespect(app, c); // la confiance, la vertu et l'étoile de la réputation (ui/respect.js)
+  standingFloats(c);
   paintHudPact(app, c); // la promesse aux actionnaires, dans son cadre (ui/pact.js)
   paintMusic(app); // aussi coupée ou remise par ☰ → Son ou le juke-box
   paintTimeKeys($('#hud .speed'), app.speed, defaultSpeed());
@@ -831,7 +803,8 @@ function handleNotes(notes) {
   const scenes = scenesOn();
   const prefixOf = (n) => (n.company != null && app.state.companies.filter((c) => c.human).length > 1 ? `${app.state.companies[n.company].name} : ` : '');
   const sceneOpts = (n, extra = {}) => ({ text: prefixOf(n) + n.text, color: companyColor(n.company), logo: app.state.companies[n.company ?? app.ui.activeCompany]?.logo, ship: noteShip(n), ...extra });
-  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), ...extra })];
+  const parcelOf = (n) => { const o = n.offer || n.report?.offer; return o && parcelLook(o); }; // le colis de l'offre, le même dans tous ses films
+  const paidScene = (n, extra = {}) => n.darkKind ? ['darkpaid', sceneOpts(n, { variant: n.darkKind, title: DARK_TITLES[n.darkKind], ...extra })] : ['paid', sceneOpts(n, { variant: nextPaid(), parcel: parcelOf(n), ...extra })];
   // Un navire qui vient de livrer : le message de paiement suffit.
   const delivered = new Set(notes.filter((n) => n.kind === 'payment').map((n) => n.shipId));
   const crewUps = []; // points de spécialité gagnés : une scène par compagnie (ou rien de plus que la ligne de nouvelles)
@@ -895,6 +868,15 @@ function handleNotes(notes) {
         if (scenes && SCENES.partner) playScene('partner', sceneOpts(n, { variant: PORTS[n.port]?.flag, title: 'Le partenariat', next: true }), decide);
         else popup(decide);
       } else toast(prefixOf(n) + n.text, { kind: n.step === 'done' ? 'money' : 'warn', timeout: n.step === 'warn' ? 15000 : 10000, action: 'Voir', onAction: see });
+      continue;
+    }
+    // La première prise étouffée par la Mafia (sim/cover.js) : le film (SCENES.hushed) quand elle étouffe l'affaire, sinon un mot ;
+    // un mot aussi quand la compagnie devient couverte, quand la mission due est faite, ou quand l'addition arrive.
+    if (n.kind === 'hushed') {
+      const cid = n.company, see = () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('alerts'); };
+      if (n.step === 'late') { app.speed = 0; app.audio.play('sunk'); } else app.audio.play('bell');
+      if (n.step === 'found' && scenes && SCENES.hushed) playScene('hushed', sceneOpts(n, { variant: n.flag, parcel: n.offer && parcelLook(n.offer), cargo: n.darkKind }));
+      else toast(prefixOf(n) + n.text, { kind: n.step === 'late' ? 'bad' : n.step === 'found' ? 'warn' : 'info', timeout: n.step === 'found' ? 20000 : 14000, action: n.step === 'found' ? 'Voir' : null, onAction: see });
       continue;
     }
     // Un service rendu, payé, en retard, ou la police à la planque (sim/mafia.js) : un mot.
@@ -1121,7 +1103,7 @@ function handleNotes(notes) {
       const quip = out === 'searched' ? searchQuip(app.state, n.company) : null; // œuf de Pâques : « Rien à déclarer » (ui/eggs.js)
       toast(quip ? h('span', [h('span', n.text), ' ', h('span', quip)]) : n.text, { kind: out === 'seized' ? 'bad' : 'info', timeout: 12000, action: 'Le contrôle', onAction: () => showPatrol(app, n) });
       // Colis saisi : la scène de la saisie ; fouille sans résultat : l'équipage éclate de rire (choix du propriétaire).
-      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
+      if (scenes && (out === 'seized' || out === 'searched')) playScene(out === 'seized' ? 'patrol' : 'searched', sceneOpts(n, { parcel: parcelOf(n), buttons: [{ label: 'Le contrôle', value: 'more', kind: 'ghost' }], content: quip ? [h('p', prefixOf(n) + n.text), h('p.scene-you', quip)] : null }), async (v) => { if (v === 'more') await showPatrol(app, n); return false; });
       continue;
     }
     if (n.kind === 'pirates') {
@@ -1133,7 +1115,7 @@ function handleNotes(notes) {
     if (n.kind === 'customs') {
       app.speed = 0;
       toast(n.text, { kind: 'bad', timeout: 20000, action: 'Décider', onAction: () => openCase(app, n.caseId) });
-      if (scenes) playScene('customs', sceneOpts(n, { next: true }), async () => { await openCase(app, n.caseId); return true; });
+      if (scenes) playScene('customs', sceneOpts(n, { next: true, parcel: parcelOf(n) }), async () => { await openCase(app, n.caseId); return true; });
       else openCase(app, n.caseId);
       continue;
     }
@@ -1384,7 +1366,7 @@ function handleNotes(notes) {
     const [scene, extra] = !scenes ? [null] : n.kind === 'sunk' ? [n.titanic && SCENES.titanic ? 'titanic' : 'sunk'] : n.kind === 'pollution' ? ['pollution', n.spill ? { content: spillReport(n.spill) } : {}]
       : incScene === 'storm' ? ['storm', { variant: n.lost, force: Math.max(n.force || 8, 8) }]
       : incScene && incShip ? [incScene, { variant: shipKind(incShip.type) }]
-      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', n.sceneTitle ? { title: n.sceneTitle } : {}]
+      : n.kind === 'detention' ? [n.seizure ? 'customs' : 'detention', { parcel: parcelOf(n), ...(n.sceneTitle ? { title: n.sceneTitle } : {}) }]
       : bigStorm ? ['storm', { variant: n.lost === 'boxes' ? 'boxes' : n.lost ? 'cargo' : null, force: n.force }]
       : n.kind === 'scandal' ? ['scandal'] : n.kind === 'banker' ? ['banker'] : n.kind === 'bank' ? ['seizure']
       : n.kind === 'sanction' && n.fine ? ['sanction'] // les trois amendes de l'embargo (la coque simple n'a pas de scène)
@@ -1538,11 +1520,13 @@ function loop(now) {
   // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
   if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0); }
   updateHud();
-  stepPen(app, now, app.speed > 0 ? acc : 0, stepWorldNow(app, now, penOut())); // les nouvelles, puis la plume qui en prend sa part
+  stepWorldNow(app, now); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
+  stepPen(app, now, app.speed > 0 ? acc : 0);
   stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guideTick(app);
+  lookTick(app); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
   advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
   requestAnimationFrame(loop);
 }
