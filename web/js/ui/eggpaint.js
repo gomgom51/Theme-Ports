@@ -157,6 +157,7 @@ const TRAILS = {
   ribbon: { paint: ribbon, frames: 24, fps: 14, long: PACED(2.1), wide: 3.4 },
   rainbow: { paint: rainbow, frames: 24, fps: 10, long: PACED(2.2), wide: 3 },
   hush: { paint: hush, frames: 24, fps: 7, long: PACED(1), wide: 3 },
+  comet: { paint: comet, frames: 32, fps: 16, long: PACED(2.5), wide: 4.2 },
 };
 /** La traîne d'un navire de len points et de demi-largeur hb, vue d'aplomb (flat : déjà couchée, pour la vue de profil), l'étrave à gauche : mêmes repères que renderWake. */
 export function paintTrail({ egg, color, len: L, hb, pace, night, u, flat = 1 }) {
@@ -352,6 +353,22 @@ function rainbow({ L, hb, u, long }) {
     const n = flowing(st / (8 * u), b / (1.5 * u) + 40, 5, fl);
     if (n < t * 0.85 - 0.12) return;
     put(data, o, n > 0.74 + 0.1 * t ? [255, 255, 255] : C[Math.floor(q * 6)], 0.82 * (1 - t) ** 0.6);
+  };
+}
+// Capitaine Flam : une queue de comète, un cœur blanc qui s'ouvre en éventail, du bleu au mauve, semée d'étoiles.
+function comet(o0) {
+  const { L, hb, u, long, night } = o0, look = cells(o0, 8, 1.7), A = [[255, 255, 255], [190, 240, 255], [110, 192, 255], [128, 134, 244], [176, 128, 228]], al = night ? [1, 0.9, 0.7, 0.5, 0.32] : [1, 0.92, 0.72, 0.5, 0.34];
+  return (data, o, a, b, fl, f) => {
+    const st = a - L / 2 + hb * 0.7;
+    if (st < 0) return;
+    // Des filets qui s'écartent en éventail : même place d'un filet à l'autre, en part de la largeur.
+    const t = clamp(st / long), W = (hb * 0.75 + 2 * u) * (1 + 2.3 * t), q = b / W, e = Math.abs(q), n = 0.6 * flowing(st / (19 * u), q * 5 + 40, 4, fl) + 0.4 * flowing(st / (9 * u), q * 11 + 90, 8, fl);
+    const v = (1 - t) ** 0.7 * Math.exp(-e * e * 1.7) * (0.25 + 1.45 * n * n + 0.35 * (1 - t)) * smooth(0, hb * 0.5, st), i = v > 0.8 ? 0 : v > 0.55 ? 1 : v > 0.34 ? 2 : v > 0.2 ? 3 : v > 0.12 ? 4 : -1;
+    if (i >= 0) put(data, o, A[i], al[i]);
+    const c = look(a, b, f), age = clamp((c.x - L / 2) / long);
+    if (Math.abs(c.y) > W * 1.15 || c.id > 0.42) return;
+    const s = spark(c.dx, c.dy, (2.2 + 3.4 * h2(c.id * 91, 4)) * (0.6 + 0.4 * Math.sin((fl * 2 + c.id * 9) * 6.283)) * u * (1 - age * 0.5), u);
+    if (s) over(data, o, s === 2 ? [255, 255, 255] : [255, 236, 150], 0.95);
   };
 }
 // Octobre Rouge : presque rien, deux rides qui s'écartent. Un navire silencieux ne brasse pas d'écume.

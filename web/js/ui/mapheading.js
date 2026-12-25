@@ -202,15 +202,50 @@ export function drawHeadingWake(g, dpr, x, y, spr, { pace, t = 0, seed = 0, run 
   g.restore();
 }
 
+// Un navire qui bouge autrement qu'en flottant (ui/eggtouches.js, pose), en longueurs de navire : lift, hors de l'eau ; aside,
+// décalé vers le bord que regarde le joueur ; stretch, étiré depuis la poupe ; parts, démonté en tranches { from, to (de -1, la
+// poupe, à 1, l'étrave), along, up } ; melt (0 à 1), il fond vers sa ligne de flottaison. Rend ce qu'il faut pour le dessiner : flat, le plan de l'eau ; sea, la force de sa lumière
+// dessus ; draw(g, hull) ; move(p), où est passé ce point du navire.
+function posed({ lift = 0, aside = 0, stretch = 1, parts = null, melt = 0 }, spr, X, Y) {
+  const L = spr.len * spr.k, sp = Math.sin(spr.pitch), cp = Math.cos(spr.pitch), a = [Math.sin(spr.th), -Math.cos(spr.th) * sp], q = [Math.cos(spr.th), Math.sin(spr.th) * sp], m = q[1] >= 0 ? 1 : -1;
+  const ox = Math.round(m * aside * L * q[0]), oy = Math.round(m * aside * L * q[1]), up = Math.round(lift * L * cp), D = a[0] * q[1] - a[1] * q[0], sx = X - (a[0] * L) / 2, sy = Y - (a[1] * L) / 2, e = stretch - 1;
+  const A = 1 + (e * a[0] * q[1]) / D, B = (e * a[1] * q[1]) / D, C = (-e * a[0] * q[0]) / D, E = 1 - (e * a[1] * q[0]) / D; // étirer selon a, sans toucher à q
+  const M = [A, B, C, E, sx - A * sx - C * sy + ox, sy - B * sx - E * sy + oy], to = ([x, y]) => [M[0] * x + M[2] * y + M[4], M[1] * x + M[3] * y + M[5] - up];
+  const along = ([x, y]) => ((x - X) * q[1] - (y - Y) * q[0]) / D / (L / 2), slip = (p) => [Math.round(p.along * L * a[0]), Math.round(p.along * L * a[1] - p.up * L * cp)];
+  return {
+    flat: M, sea: Math.max(0.15, 1 - lift * 2.4) * (parts ? 0.45 : 1) * (1 - melt),
+    move: (p) => { const s = parts && (parts.find((n) => along(p) < n.to) || parts.at(-1)), d = s ? slip(s) : [0, 0], w = to(p); return [w[0] + d[0], Y + (w[1] + d[1] - Y) * (1 - 0.92 * melt)]; },
+    draw(g, hull) {
+      if (melt) { // bande par bande : chacune ondule et s'affaisse vers la ligne de flottaison
+        const h = Math.max(2, Math.round(L / 34)), s = 1 - 0.92 * melt;
+        for (let y = -Math.ceil(L / h); y < L / h; y++) { g.save(); g.setTransform(1, 0, 0, s, Math.sin(y * 0.55 + melt * 8) * melt * L * 0.05, Y - Y * s); g.beginPath(); g.rect(X - 2 * L, Y + y * h, 4 * L, h + 1 / s); g.clip(); hull(); g.restore(); }
+        return;
+      }
+      for (const p of parts || [null]) {
+        g.save();
+        const d = p ? slip(p) : [0, 0];
+        g.setTransform(M[0], M[1], M[2], M[3], M[4] + d[0], M[5] - up + d[1]);
+        if (p) { // la tranche : entre deux coupes en travers du navire
+          const far = (v, w) => [X + (a[0] * v * L) / 2 + q[0] * w * L, Y + (a[1] * v * L) / 2 + q[1] * w * L], v0 = p.from <= -1 ? -3 : p.from, v1 = p.to >= 1 ? 3 : p.to;
+          g.beginPath(); for (const c of [far(v0, -4), far(v1, -4), far(v1, 4), far(v0, 4)]) g.lineTo(...c); g.clip();
+        }
+        hull();
+        g.restore();
+      }
+    },
+  };
+}
+
 /**
  * Pose un navire orienté, sa ligne de flottaison centrée sur (x, y) : sa lumière sur l'eau, le navire, sa fumée.
  * opts : moving, speed (nœuds), pace (paceOf), soot (sootOf), t (s), seed, smoke (de près), smokeless (sans fumée), bare (le navire seul),
- * alpha (opacité du navire et de sa lumière ; sa fumée pâlit encore plus).
+ * alpha (opacité du navire et de sa lumière ; sa fumée pâlit encore plus), pose (posed, plus bas : un œuf de Pâques le fait
+ * bondir, s'étirer ou se démonter).
  * Renvoie le demi-encombrement en pixels CSS : { hw, hh, r, k, beam, top, mid, spr, mast, funnel } (k : pixels d'écran par point de base ; beam :
  * demi-largeur de la coque sur l'eau ; top, mid : haut et milieu du navire, où pointe le fanion du navire choisi ;
  * mast, funnel : son plus haut point et sa cheminée, depuis (x, y)).
  */
-export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, smokeless = false, bare = false, alpha = 1 } = {}) {
+export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, pace = 'service', soot = 0, t = 0, seed = 0, smoke = false, smokeless = false, bare = false, alpha = 1, pose = null } = {}) {
   const { art, k, th, pitch, unit } = spr, L = spr.len * k, sf = Math.abs(Math.sin(th)), cf = Math.abs(Math.cos(th)), sp = Math.sin(pitch), cp = Math.cos(pitch);
   const X = Math.round(x * dpr), Y = Math.round(y * dpr), still = reducedMotion(), tt = still ? seed : t;
   const beam = (art ? art.beam * spr.scale : spr.beam) * k, box = (hw, hh, top, mid) => ({ hw, hh, r: Math.max(hw, hh), k: unit, beam: beam / dpr, top, mid, spr });
@@ -225,25 +260,31 @@ export function drawHeadingShip(g, dpr, x, y, spr, { moving = false, speed = 0, 
     const hw = (L / 2) * sf + beam * cf, hh = ((L / 2) * cf + beam * sf) * sp;
     return box(hw / dpr, hh / dpr, (Y - hh) / dpr, X / dpr);
   }
+  const P = pose && posed(pose, spr, X, Y);
   const z = k * spr.scale, [ship, neon] = art.parts, bob = moving && !still ? Math.round(Math.sin(tt * 2.4 + seed) * 0.6) * unit : 0;
   const full = g.globalAlpha;
-  g.globalAlpha = full * alpha;
+  g.globalAlpha = full * alpha * (P ? P.sea : 1);
+  if (P) g.setTransform(...P.flat);
   if (!bare) g.drawImage(neon.c, 0, shot(neon, tt * 4 + seed), neon.w, neon.h, X + Math.round(neon.dx * z), Y + Math.round(neon.dy * z), Math.round(neon.w * z), Math.round(neon.h * z));
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = full * alpha;
   const dx = X - Math.round(art.center[0] * z), dy = Y - Math.round(art.center[1] * z) + bob;
-  g.drawImage(ship.c, dx, dy, Math.round(ship.w * z), Math.round(ship.h * z));
+  const hull = () => g.drawImage(ship.c, dx, dy, Math.round(ship.w * z), Math.round(ship.h * z));
+  if (P) P.draw(g, hull); else hull();
   g.globalAlpha = full * alpha ** 3;
+  const at = (p) => { const q = [dx + p[0] * z, dy + p[1] * z]; return P ? P.move(q) : q; };
   // Fumée (smokePlan) : noire pour un vieux navire ou un navire usé, grise à plein régime, rien en allure économique.
   const fume = moving && speed > 0 && art.funnel && !smokeless && smokePlan(pace, soot, smoke);
   if (fume) {
-    const S = spr.u * 2 * k, { n, rgb, a, big, reach } = fume, bx = -Math.sin(th), by = Math.cos(th) * sp; // S : un pixel du dessin à 1920 × 1080
+    const [fx, fy] = at(art.funnel), S = spr.u * 2 * k, { n, rgb, a, big, reach } = fume, bx = -Math.sin(th), by = Math.cos(th) * sp; // S : un pixel du dessin à 1920 × 1080
     for (let i = 0; i < n; i++) {
       const ph = (tt * (pace === 'full' ? 0.9 : 0.7) + i / n + seed) % 1, q = k * Math.max(1, Math.round((1 + ph * 1.5 * big) * spr.u * 1.4));
-      const px = dx + art.funnel[0] * z + bx * ph * reach * S * 0.75, py = dy + art.funnel[1] * z + (by * reach - (6 * cp) / 0.87) * ph * S * 0.75;
+      const px = fx + bx * ph * reach * S * 0.75, py = fy + (by * reach - (6 * cp) / 0.87) * ph * S * 0.75;
       g.fillStyle = `rgba(${rgb},${((1 - ph * 0.8) * a).toFixed(2)})`;
       g.fillRect(X + Math.round((px - X - q / 2) / k) * k, Y + Math.round((py - Y - q / 2) / k) * k, q, q);
     }
   }
   g.restore();
-  const [x0, y0, x1, y1] = art.box, mark = (p) => p && [(dx + p[0] * z - X) / dpr, (dy + p[1] * z - Y) / dpr];
+  const [x0, y0, x1, y1] = art.box, mark = (p) => { const q = p && at(p); return q && [(q[0] - X) / dpr, (q[1] - Y) / dpr]; };
   return { ...box(((x1 - x0) * z) / 2 / dpr, ((y1 - y0) * z) / 2 / dpr, (dy + y0 * z) / dpr, (dx + ((x0 + x1) / 2) * z) / dpr), mast: mark(art.mast), funnel: mark(art.funnel) };
 }

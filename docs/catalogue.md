@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.105 (25 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.106 (25 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -117,6 +117,7 @@ that the release replaces.
 | v0.103 | 23 Dec | Living coral reefs, storms from space, Pixel HD, a control panel, a real newspaper, the dry dock |
 | v0.104 | 24 Dec | New faces, ten repainted offices, the moral compass, a ribbon about time, yard colours, five rule changes against one path winning everything |
 | v0.105 | 25 Dec | The whole look on one panel, comic and tattoo faces, trade on credit under one limit, the Mafia covers your first catch, new rivals for Hard and Very hard |
+| v0.106 | 25 Dec | More hidden names, with their effects on the map and voices of the port |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -905,6 +906,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.104 | *Fix:* a storm's forecast path drew a line across the whole map; zooming out froze the map for half a second; storms and ships stepped back on pause | |
 | v0.105 | The side view shows the 3D ship models too, with their livery, the light under the hull and the wake | |
 | v0.105 | The effects of hidden names on the map redrawn to fit the new ships, and twelve more names have one | |
+| v0.106 | 31 more effects of hidden names on the map; some ships now move in their own way, in the picture only | |
 
 ## 21. Films, pictures, icons
 
@@ -1005,6 +1007,7 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.104 | A telegraph taps along when a character speaks, after two rising notes. *Fix:* sounds no longer cut into each other there | |
 | v0.104 | A sail, and the clicks of the flip tiles | The tiles have a station board's sound since v0.105 |
 | v0.105 | The tiles of the top bar sound like a real station board, far less often, and a big sum waits for its own sound before the tiles turn | |
+| v0.106 | Ten more hidden names, and 33 lines spoken by the people of the port when a name is given | |
 
 ## 23. Saves, English version, code and test tools
 
