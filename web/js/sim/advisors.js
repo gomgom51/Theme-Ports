@@ -20,7 +20,7 @@ import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activ
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits } from './council.js';
-import { hon, deedCount, recordsHeld, recordCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
+import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, netCash, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { SANCTION, DARK_KINDS, CHARITY, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
@@ -38,7 +38,7 @@ import { closedCanals, distanceInfo } from './context.js';
 import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder, shipDwt } from './tech.js';
 import { bigReady } from './bigjob.js';
-import { seizureFine, FINE_SHARE } from './shady.js';
+import { firstCatch, seizureFine, FINE_SHARE } from './shady.js';
 import { money, pctOf, dec, numMax1, oddsText } from './format.js';
 import { COURSE, COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
@@ -518,7 +518,7 @@ function routeOf(state, c, id) {
   if (id === 'leo') {
     // Les collections d'abord (choix du propriétaire 2026-12-24) : elles restent au premier qui les complète. « Le coup de
     // l'année » attend de grands navires : aucun des huit dirigeants de la légende ne l'a eu en premier (run-bundle-33b972a).
-    const n = recordCount(state, c.id), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
+    const n = legendCount(state, c), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
     const prog = (k) => () => `Records : ${n} / ${k}`, count = (rid) => RECORDS[rid].value(state, c), mine = recordsHeld(state, c.id);
     // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.
     const gone = (rid) => { const o = state.companies[recordHolder(state, rid)?.holder]; return mine.includes(rid) || (!!o && !o.bankrupt); };
@@ -662,7 +662,7 @@ const BLOCK_HOW = {
 const BLOCK_EARLY = {
   domination: () => 'Frappez ses affaires au QG stratégique : trop endetté, il se brise. Barrez ses rachats quand il peut en faire un.',
   reputation: () => `Le doute ne l'arrête qu'après ses ${VICTORY.repDeeds} hauts faits. D'ici là, gardez votre coup du QG stratégique.`,
-  legend: (state, r) => (recordCount(state, r.id) < VICTORY.legendRecords ? `Battez un de ses records. L'enquête du QG stratégique attendra ses ${VICTORY.legendRecords} records : chacun ne se conteste qu'une fois.`
+  legend: (state, r) => (legendCount(state, r) < VICTORY.legendRecords ? `Battez un de ses records. L'enquête du QG stratégique attendra ses ${VICTORY.legendRecords} records : chacun ne se conteste qu'une fois.`
     : !contestable(state, r).length ? 'Battez un de ses records : tous ont déjà été contestés une fois au QG stratégique.'
       : 'Battez un de ses records. Il en a de trop : une enquête du QG stratégique n\'arrêterait pas encore son compte à rebours.'),
   shadow: () => 'Prévenez la douane de ses cargaisons noires. Au QG stratégique, ses contacts ne tombent qu\'une fois ✮4 dans les quatre pays, une fois par pays.',
@@ -900,7 +900,7 @@ function pathTip(state, c) {
       if (!o) continue;
       const go = `${docked ? 'load' : 'ship'}:${s.id}`;
       // Une prise qui coulerait la compagnie (FINE_SHARE.sink, sim/shady.js) : Viktor le dit, sans interdire (choix du propriétaire 2026-12-09).
-      const fine = seizureFine(o.pay);
+      const fine = seizureFine(o.pay, firstCatch(state, c));
       if (fine > FINE_SHARE.sink * Math.max(1, assetWorth(state, c.id))) return { key: 'colis', soon: docked, go, text: sayOf(id, 'parcelBig', { p: portName(p), sum: money(fine) }) };
       return { key: 'colis', soon: docked, go, text: sayOf(id, docked ? 'parcelDocked' : 'parcelSoon', { p: portName(p), s: s.name, sum: money(o.pay) }) };
     }

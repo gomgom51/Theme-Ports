@@ -30,7 +30,7 @@ import { shadowHome } from './home.js';
 import { addInfamy, crossesLine, closedPort } from './shadow.js';
 import { isEmbargoed } from './shady.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, dominationRivals, shadowReady, shadowFrozen, legendClear, legendFrozen } from './victory.js';
-import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, recordCount, recordWeight, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
+import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, legendCount, recordWeight, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
 import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
@@ -669,7 +669,7 @@ export function buyDefence(state, cid, id) {
 //  - Frapper ses affaires : toujours.
 export function moveBites(state, tg, move) {
   if (move === 'doute') return !!tg.repHold || deedCount(tg) >= VICTORY.repDeeds;
-  if (move === 'contester') return !!tg.legendHold || recordCount(state, tg.id) >= VICTORY.legendRecords;
+  if (move === 'contester') return !!tg.legendHold || legendCount(state, tg) >= VICTORY.legendRecords;
   if (move === 'barrer') return !!ownBid(state, tg.id) || state.companies.some((r) => r !== tg && canTakeover(state, tg.id, r.id).ok);
   if (move === 'contact') return contactFlags(tg).length > 0;
   return true;

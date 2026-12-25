@@ -131,6 +131,9 @@ Key cross-links (each is explained in the target file):
 | First game: when each part of the screen opens, when the goal is chosen, when the guide ends, days between two cards, when a repair is advised | `GATES`, `END_DAYS`, `QUIET` in `ui/firstgame.js`; `GAP`, `STEPS`, `WORN`, `REPAIR_SHARE` in `ui/guide.js` |
 | Letters (month, quarter, year): how many facts, from which size a move or a cost is said, how long they stay; when a ship's logbook names what held it back | `LETTER` in `sim/letter.js`, `PERIOD` in `sim/periods.js`, `SHOWN_MS` and `LONG_MS` in `ui/letter.js`, `FREE` in `ui/recap.js` |
 | The customs bribe: envelopes and odds, the seas, the hunt and the gang's stars, the year of memory, price rise, search factor, gauge that replaces the officers | `BRIBE` in `sim/bribe.js` |
+| What respect brings every company: the trusted carrier's pay by step (60, 70, 80, 90) and the monthly lift of the compass under 60 | `TRUSTED.steps` in `sim/clients.js`; `ORDER.lift` in `sim/order.js` |
+| A parcel found: the fine and the virtue of the year's first catch, then of the next ones, and the floor | `SEIZURE` in `sim/shady.js` |
+| Deeds and misdeeds that count as a record for the legend (how many for one, how many times) | `BADGES` in `sim/honours.js` |
 | Denouncing a shipper: virtue of the first one, how much each repeat since 1 January loses (half), its lift to the order of the seas | `DENOUNCE_REP`, `DENOUNCE_WEAR` (`k`) in `sim/clients.js`; `ORDER.moves.denounce` in `sim/order.js` |
 | The embargo fine: share of what the ship traded, floor, ceiling, cut under a flag that does not enforce | `SANCTION` in `sim/shady.js` |
 | Virtue lost when an embargo fine falls | `SANCTION_VIRTUE` in `sim/shady.js` |

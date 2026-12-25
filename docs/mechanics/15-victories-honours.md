@@ -358,9 +358,9 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Le brise-glace | « Maître du Nord »: the holder's ice-class ships use the Northern Sea Route all year, as if there were no ice (owner's pick 2026-12-20, « Your ships with ice hull can navigate through the artic pole as if there was no ice »; free escorts before). Escorts into a frozen port are still paid | — | `polarPass`, `ice.polarFree` in `iceOpen('nsr')` and `nsrUsable`; fixed on the voyage at departure (`voyage.polar`, read in `sailHour`) |
 | Tout ce qui flotte | Price trends shown: ▲ ▼ on every trade line of every ship (as Vieux briscards rank 3) and on the selling prices of Markets → Goods (one month ahead) | — | `seesTrends` in `ui/intel.js` (`feelsTrend`, `marketTrendTag`), `trade.marketTrend` |
 | Toutes les escales | No more port fees (owner's pick 2026-12-20, 15 % off before) | `portFees` 1 | `portFeeK` |
-| La flotte complète | Yards deliver 20 % sooner | `yard` 0.2 | `yardK` in `actions.buildDays`, fixed at the order |
+| La flotte complète | New ships cost 5 % less (owner's pick 2026-12-25) and yards deliver 20 % sooner | `newShip` 0.05, `yard` 0.2 | `newShipK` in `actions.newBuildQuote` and `yardDealPrice` (cancelled orders), `yardK` in `actions.buildDays`; fixed at the order. The ship keeps its full value and resells at 95 % of it, so buying to resell gains nothing |
 | Tout l'avenir à bord | Contracts of the future pay 20 % more (proposed 2026-12-20, kept by the owner without another pick) | `future` 0.2 | `contractK`, fixed at signing |
-| Menace mondiale | Gangs pay 15 % more (parcels and dark jobs; the fine, 3 × the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
+| Menace mondiale | Gangs pay 15 % more (parcels and dark jobs; the fine, a multiple of the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
 | Le passeur | Ships one step more discreet at port customs (not sea patrols) | `conceal` 1 | `shady.stepUp`, `cargoSteps`, see [11](11-grey-black-trade.md) |
 | Briseur d'embargo | On the blacklist, one ship every 30 days may sail into a port closed to you (owner's pick 2026-12-20, « allows 1 boat per month to go to a port that is excluding you »: the misdeed usually comes with the blacklist, so the old six-month mark did nothing). Voyages only: a contract to a closed port is still refused. The pass is taken at departure (`company.closedPass`, ship log line); the Set sail error gives the next pass date | `passDays` 30 | `closedPassReady`, `closedPassAt` in `actions.planVoyage`, `launch` |
 | Le marionnettiste | Under-the-table moves leak half as often | `leak` 0.5 | `leakK` in `warroom.warForecast` (`leak`), rolled at launch |
@@ -377,7 +377,7 @@ the next full balance check.
 |---|---|---|
 | domination | Seul maître à bord | « Racheter ou briser » (owner's pick 2026-12-19/20, replaced « Maître des mers », the seven seas of 2026-12-15 to 2026-12-19): every rival bought, broken or bankrupt (`dominationRivals`: every rival counts, blacklisted ones included since 2026-12-20), the winner at office level 3 (`TAKEOVER.minLevel` 2) or more, which buyouts and claims need anyway. No countdown |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
-| legend | Compagnie légendaire | hold 5 of the 9 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 11 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
+| legend | Compagnie légendaire | hold 5 of the 9 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 11 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), **two deeds or misdeeds held counting as one more, twice at most** (`BADGES`, `badgePlaces`, `legendCount`, `badgesNote`; owner's idea 2026-12-25: so at least three points of real records), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
 - Progress (`victoryProgress`): `parts` are the steps shown on the victory page (domination: « Concurrents éliminés »,
@@ -420,7 +420,7 @@ balance-measured.
   `domHold`, `domTold`) is deleted on load and a golden deal kept for a sea holder opens to all (`fillDefaults`); a game
   whose sole master was counting down simply goes on under the new rule.
 
-- The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records
+- The legend clock (`victoryDaily`, owner's pick 2026-12-06): it starts the day a company holds five records (deeds and misdeeds counted, `legendCount`)
   (`legendHold = { since, told }`) and restarts from zero the day it holds fewer; while an inquiry from the war room is
   open on a record it needs (« Contester un record », `legendFrozen`: fewer than five record places free of any inquiry left,
   `legendClear`) it waits (or does not start) until the proof is done (owner's picks 2026-12-20 and 2026-12-24: any record
@@ -747,7 +747,7 @@ rings, the 75 / 90 % alerts, the victory page, the judge above, the advisors, th
 | Path | Getting ready (75) | Last stage (25) |
 |---|---|---|
 | La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 |
-| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again, unless five others are free of any inquiry; the two double records fill two places (`recordWeight`) | days held out of `legendHoldDays` 180 |
+| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again, unless five others are free of any inquiry; the two double records fill two places (`recordWeight`), and two places may be two deeds or misdeeds each (`badgeRows`, `BADGES`: the most advanced ones, two by two) | days held out of `legendHoldDays` 180 |
 | La flotte fantôme | blacklist (infamy): 10; missions towards ✮4 in each of the four countries: 10 each; order of the seas from `ORDER.rest` 60 to 10: 25, counted only for a blacklisted company (it is the world's gauge) | days held out of `shadowHoldDays` 180, times its own pull over the strongest eligible pull (`shadowLead`) |
 | Seul maître à bord | office level 3: 10; 65 shared equally between all rivals (below) | cash to pay the last rival: 15; the offer or claim on him moving towards its vote or deadline: 10 |
 
@@ -953,7 +953,8 @@ above say how the code does it). Keep them up to date with the code like the res
   deeds stay, the aid deed gets easier (an aid call answered in full counts double, `HONOURS.aidFull`); more ways to earn
   virtue were asked (a parade, its own thread). Office level 3 stays: an AI that stays poor is an AI failure (« like a
   player in RTSs that is first taking some extra bases before switching to his win strategy »). Legend's bar is never
-  lowered (« make players do and achieve more things, not win more by just existing »). None of this was balance-tested
+  lowered (« make players do and achieve more things, not win more by just existing »; his own exception of 2026-12-25: two deeds or misdeeds as one
+  record, last note below). None of this was balance-tested
   before v0.051.
 - The Salon naval parade (owner's idea 2026-12-19: « a scheduled parade where you need to send a few ships to
   participate to an event? (you need your ships to look good) »). His picks on the proposal: « once a year is enough:
@@ -1037,3 +1038,10 @@ above say how the code does it). Keep them up to date with the code like the res
   master: infamy stops at 100 in the vote, attempts stay until used, twice the size is enough ([14](14-rivalry-takeovers.md),
   [12](12-finance-bank.md)). No waiting time added and no bar lowered, his rule of 2026-12-07. Games, causes and results:
   `docs/balance/history.md`.
+- Every path worth some of every player's time (owner, 2026-12-25): « The goal is to make each victory condition and perks interesting enough for
+  each player to spend some time on it. Small shadow actions should be worth it for anyone. High reputation should help itself. Some
+  records could be interesting to have regardless of legend. » His pick on the card: « All five ». Here: La flotte complète takes 5 % off new
+  ships (not 10 %: a new ship resells at 95 %, it would be free money); « Should we make 2 deeds / misdeeds count as records for legend? »,
+  built as two for one, twice at most, after he was told that it lowers the Legend's bar a little against his note of 2026-12-19. The
+  three others: the trusted carrier's steps and the lift of the compass ([13](13-reputation.md)), the light first catch
+  ([11](11-grey-black-trade.md)). The replay of 12 expert games: `docs/balance/history.md`.

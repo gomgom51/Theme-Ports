@@ -16,8 +16,8 @@ import { coverReady, coverOwed } from '../../cover.js';
 import { assetWorth, creditRoom, infamyTotal } from '../../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, vendettaOf, jobKind, jobLv, sanctionCapable, darkFine, bailOf } from '../../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, ladderOf, contactsWhy, contactsDays, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../mafia.js';
-import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../shady.js';
-import { patrolRisk } from '../../patrols.js';
+import { firstCatch, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../shady.js';
+import { parcelOdds } from './parcel.js';
 import { sealedTransponder } from '../../tech.js';
 import { ORDER, orderOf } from '../../order.js';
 import { ROAD } from '../../closeness.js';
@@ -97,8 +97,8 @@ export const ghost = Object.assign(Object.create(shadow), {
     return ev > 0 ? { p, ev } : null;
   },
   parcel(x, ship, o) {
-    const { st, c } = x, route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(st, ship)), pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
-    const p = 1 - (1 - detectionChance(ship, o.to, c, cargoSteps(st, ship), cargoCustomsK(st))) * (1 - (pr?.caught || 0)), fine = seizureFine(o.pay);
+    const { st, c } = x, p = parcelOdds(x, ship, o), light = firstCatch(st, c) && !x.ships.some((s) => s.id !== ship.id && s.contraband); // une seule prise par an est légère
+    const fine = seizureFine(o.pay, light);
     const k = this.shield(x, ship);
     if (p > 0.3 || (k === 1 && !this.stakeOk(x, fine, fine))) return null;
     const gang = darkPort(o.from), gain = gang ? this.mission(x, o.from, 'parcel') : 0, ev = (o.pay + (gang ? this.owed(x) : 0)) * (1 - p) - p * k * (fine + x.worthOfGain(STEP));

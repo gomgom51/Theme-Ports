@@ -22,7 +22,12 @@ export const ORDER = {
   // quand ça se répète ») : une affaire de l'ombre pèse × (affaires livrées sur pullMonths mois) / ramp, plein poids dès
   // ramp ; un colis compte rampParcel d'affaire. Mois sur la liste, méfaits et grosse affaire gardent leur poids.
   ramp: 12, rampParcel: 0.25,
-  renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois
+  renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois, même au-dessus du repos
+  // Sous le repos, chaque compagnie hors de la liste noire le remonte chaque mois selon sa réputation (choix du propriétaire
+  // 2026-12-25 : « let respect players weight more on the game (even players not focusing on respect victory). I would rather
+  // make the compass move more towards order than making the shadow swing less ») : rien à from, max point à 100, en ligne
+  // droite, sans jamais dépasser le repos.
+  lift: { from: 50, max: 1 },
   // Ce qui la fait bouger (points).
   moves: {
     dark: -1.5,      // une affaire de l'ombre livrée
@@ -39,7 +44,7 @@ export const ORDER = {
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
     fireship: -8,    // un brûlot fait annuler le défilé du salon naval (sim/boatshow.js)
     foiled: 3,       // un brûlot intercepté avant le défilé
-    renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie
+    renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie (au repos et au-dessus ; dessous : lift)
   },
   // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's
   // just sitting there… influenced by the random events that seem to impact the world order, shortages, pirates ») : un
@@ -240,13 +245,16 @@ export function orderCrossing(state) {
 }
 // La sorte de mission que la jauge ouvre aujourd'hui : 'convoy', 'state', ou null en Équilibre (ORDER.jobs).
 export const jobSide = (state) => { const b = orderBand(orderOf(state)); return b < 0 ? 'convoy' : b > 0 ? 'state' : null; };
+// Ce qu'une compagnie remonte l'ordre en un mois tant qu'il est sous son repos (points, 0 sur la liste noire ou sous lift.from).
+export const liftOf = (c) => (c.blacklisted ? 0 : ORDER.lift.max * clamp(((c.reputation ?? 0) - ORDER.lift.from) / (100 - ORDER.lift.from), 0, 1));
 // Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le repos, puis le bilan du mois se ferme.
 // companies : celles encore en jeu ({ blacklisted, reputation }).
 export function orderMonthly(state, companies) {
   const o = orderState(state);
   for (const c of companies) {
     if (c.blacklisted) moveOrder(state, 'blacklist', c.id);
-    if ((c.reputation ?? 0) >= ORDER.renown) moveOrder(state, 'renown', c.id);
+    const up = o.v < ORDER.rest ? Math.min(ORDER.rest - o.v, liftOf(c)) : (c.reputation ?? 0) >= ORDER.renown ? ORDER.moves.renown : 0;
+    if (up) moveOrder(state, 'renown', c.id, up);
   }
   const gap = ORDER.rest - o.v;
   if (gap) moveOrder(state, 'drift', null, Math.sign(gap) * Math.min(Math.abs(gap), ORDER.drift));

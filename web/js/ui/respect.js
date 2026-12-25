@@ -10,7 +10,7 @@ import { longPress } from './tooltip.js';
 import { standingCauses } from './standing.js';
 import { repQuote, standingEffects } from './reputation.js';
 import { standing, repLimit, trustCap, virtueCap } from '../sim/core.js';
-import { clientRefusal, TRUSTED } from '../sim/clients.js';
+import { clientRefusal, trustedPay, trustedNext } from '../sim/clients.js';
 import { lowRespect } from '../sim/lowrespect.js';
 
 const CELL = 12, GAP = 2; // dix cases, une par dizaine (mêmes nombres dans style.css, .hud-seg)
@@ -107,7 +107,9 @@ function starText(c, rep) {
   const L = lowRespect(c);
   if (L?.k) return `Les acheteurs honnêtes vous paient ${numMax1(L.k * 100)} % de moins`;
   if (L) return 'Les gangs signent pour vous : vos acheteurs paient le plein prix';
-  return rep >= TRUSTED.rep ? `Chaque chargeur vous paie ${pct(TRUSTED.pay * 100)} de plus` : `À ${TRUSTED.rep}, chaque chargeur vous paie ${pct(TRUSTED.pay * 100)} de plus`;
+  const pay = trustedPay(rep), next = trustedNext(rep);
+  if (!pay) return `À ${next[0]}, chaque chargeur vous paie ${pct(next[1] * 100)} de plus`;
+  return next ? `Chaque chargeur vous paie ${pct(pay * 100)} de plus (${pct(next[1] * 100)} à ${next[0]})` : `Chaque chargeur vous paie ${pct(pay * 100)} de plus`;
 }
 function column(app, c, side) {
   const S = SIDES[side], v = Math.floor(c[S.key]), causes = standingCauses(c.standingMonth, S.key).slice(0, 2);

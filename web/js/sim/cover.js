@@ -6,7 +6,7 @@
 // perdue, avec sa paie. En échange, une mission pour n'importe quel gang (onMission, sim/mafia.js) sous COVER.days jours ;
 // sinon l'addition arrive : l'amende étouffée (et la caution, pour une cargaison noire) et la vertu.
 // N'est jamais couvert, et n'use pas la couverture : l'amende d'un navire marqué par l'embargo, un passager de marque.
-// Toutes les compagnies, l'ordinateur aussi. company.cover : null, puis { t, until, port (le gang), bill, virtue, end, endT }.
+// Toutes les compagnies, l'ordinateur aussi. company.cover : null, puis { t, until, port (le gang), bill, virtue, parcel, end, endT }.
 import { PORTS } from '../data/ports.js';
 import { gangName } from '../data/sanctions.js';
 import { book, changeVirtue, costStat, portName, shipLog } from './core.js';
@@ -42,7 +42,7 @@ const say = (state, company, step, text, extra = {}) => { if (company.human) (st
 export function hushUp(state, company, ship, { from, bill, virtue, port = null, zone = null, drop = false, offer = null, darkKind = null, good = null }) {
   if (!coverReady(company)) return false;
   const gang = coverGang(company, from), until = state.t + COVER.days * D;
-  company.cover = { t: state.t, until, port: gang, bill: Math.round(bill), virtue, end: null, endT: null };
+  company.cover = { t: state.t, until, port: gang, bill: Math.round(bill), virtue, parcel: !!offer, end: null, endT: null };
   ship.tip = null; // le tuyau d'un concurrent, s'il y en avait un, a servi pour rien
   shipLog(state, ship, port ? `Prise étouffée par la Mafia à ${portName(port)}` : 'Prise en mer étouffée par la Mafia');
   const found = zone ? `Les ${zone} ont trouvé le colis du ${ship.name}.`
@@ -69,6 +69,7 @@ export function coverDaily(state, company) {
   const C = coverOwed(company);
   if (!C || C.until > state.t) return;
   C.end = 'late'; C.endT = state.t;
+  if (C.parcel) company.parcelCaught = state.t; // l'affaire ressort : c'est une prise de l'année (sim/shady.js firstCatch)
   book(state, company, -C.bill, 'sinistres');
   costStat(state, 'douane', C.bill);
   onStain(state, company);

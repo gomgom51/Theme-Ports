@@ -16,6 +16,7 @@ import { OFFICE_TIERS } from '../../../data/offices.js';
 import { imageDefects } from '../../defects.js';
 import { domination } from '../domination.js';
 import { m, D, YEAR } from '../base.js';
+import { oddParcel } from './parcel.js';
 
 const LEVEL = OFFICE_TIERS[TAKEOVER.minLevel].min, KEEP = TAKEOVER.aiReserve;
 const PRIZE = 4;      // ce que vaut un concurrent sorti de la course, en fois sa valeur nette (le choix de l'offre)
@@ -34,6 +35,7 @@ export const master = {
   finance: true,
   init(x) { x.mem = {}; },
   denounce: () => false,
+  afterLoad: oddParcel,
   mustFix: (x, ship) => imageDefects(ship),
   monthShare: () => 0.1, // rien à acheter sur la route que des rachats, payés en trésorerie nette ; un dixième pour le QG stratégique
   purseCap(x) { const { st, cid } = x; return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, warPrice(st, r.id) * (365 / WAR.aiEvery)), 0); },

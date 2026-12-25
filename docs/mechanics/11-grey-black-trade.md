@@ -158,8 +158,14 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
   cargo: `cargoSteps` gives the holder's step on an offer and the step frozen on `contraband.steps` / `dark.steps` once
   loaded, so a misdeed lost on the way changes nothing on board ([15](15-victories-honours.md)). The holder of « Menace mondiale »
   (« Le couteau dans le bureau » until 2026-12-20) is paid 15 % more by the gangs (`gangPay`: at the offer for a dark job or a quay proposal, at loading for
-  a parcel of the pool; the fine, 3 × the pay, follows).
-  - Found → fine `max(500 k, 3 × pay)`, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue −15, stain. In a corrupt port
+  a parcel of the pool; the fine, a multiple of the pay, follows).
+  - Found → fine, ship held 10–25 days (`PARCEL_HOLD` in `sim/shady.js`, written from it on screen), virtue, stain. **The first catch
+    of each year is light** (`SEIZURE`, owner's pick 2026-12-25): fine = the pay (`first.k` 1) and virtue −5; the next ones until
+    1 January cost 3 × the pay and −15 (`next`), never under 500 k$ (`min`) either way. `firstCatch(state, company)` reads
+    `company.parcelCaught`, the date of the last catch (`seizureFine(pay, first)`, `seizureVirtue(first)`); quay, patrol and drop at sea share it.
+    A catch hushed up by the Mafia (`COVER`, below) does not count, unless its bill comes due. Parcels only: dark jobs keep their own
+    fine. The Offres discrètes tab says the rule once above the offers (`lightLine`), and each card gives the fine of the day (rule 1).
+    In a corrupt port
     (`canBribe`: corruption above `BRIBE.from` 0.15, and nobody there refused you within the year) a human chooses: pay, or
     **bribe** (below). The answer
     is due by the end of the hold (`case.until`, shown in the window and on the alert; « Décider plus tard » closes the
@@ -176,7 +182,7 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
     - Accepted: virtue −2, out in 12 h. An officer knows you for `days` 365: at that port customs find your parcels and dark
       cargo half as often (`officerK` in `detectionChance`), and the price is × 1.25 per arrangement already made. Each new
       arrangement starts the year again; once the year is over the price starts from the beginning.
-    - Refused: fine × 1.5, days × 1.5, virtue −5 on top of the seizure's −15, and nobody there takes your money for a year:
+    - Refused: fine × 1.5, days × 1.5, virtue −5 on top of the seizure's (`caseVirtue`: −5 or −15), and nobody there takes your money for a year:
       a parcel found in that port is then fined at once, as in a strict port.
     - Order of the seas above `lostAt` 75: the officers who knew you are replaced (a note says so) and none can be won. A ship
       already sailing there keeps the halved search until it arrives (`ship.officer`, rule 1).
@@ -657,3 +663,8 @@ above say how the code does it). Keep them up to date with the code like the res
   protecting you provided you go further the dark side path ». On the card he picked « The first hidden cargo found », parcels and big
   cargoes alike; his other choice was the very first bad control of any kind, embargo fines included (used up early on a small
   embargo fine in 14 of 19 test games). The bill's content (fine, bail, virtue, not the infamy) and « one job for any gang » are my reading, told to him.
+- The first catch of the year is light (owner, 2026-12-25: « Small shadow actions should be worth it for anyone »; pick « All five »): at
+  3 × the pay, a bulk carrier or a tanker lost 130 to 280 k$ a parcel on average (searched one time in three), a cargo ship gained about 250;
+  with a first catch at 1 × every model gains (107 to 463 k$, cargo ships still best; sums on the formulas, ship days lost not counted).
+  A company that lives off parcels still pays the full price from its second catch. The computer rivals know it (`light` in `parcelOk`,
+  `oddParcel` in `sim/brains/roads/parcel.js`).

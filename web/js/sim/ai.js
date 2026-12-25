@@ -17,7 +17,7 @@ import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fa
 import { ENFORCING } from '../data/sanctions.js';
 import { hasEquip, installEquipment, canEquip } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
-import { acceptOffer, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
+import { acceptOffer, firstCatch, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
 import { grudgeAt, aidVirtue, vendettaOf } from './dark.js';
@@ -483,7 +483,7 @@ function takeParcel(state, ctx, company, ship, to) {
   const caught = 1 - (1 - detectionChance(ship, to, company, cargoSteps(state, ship), cargoCustomsK(state))) * (1 - (pr?.caught || 0));
   // Ce que coûterait une prise, à sa taille (choix du propriétaire 2026-12-09 : les jeunes compagnies de l'ombre mouraient
   // de leurs premiers colis) : la chance d'être pris avec ce navire et cet équipage × l'amende, puis l'amende seule.
-  const fine = seizureFine(o.pay), worth = Math.max(1, assetWorth(state, company.id));
+  const fine = seizureFine(o.pay, firstCatch(state, company)), worth = Math.max(1, assetWorth(state, company.id));
   if (fine > FINE_SHARE.sink * worth || caught * fine > FINE_SHARE.expect * worth) return;
   if (caught < (company.ai?.leaning === 'ombre' ? 0.1 : 0.08)) acceptOffer(state, ship.id, o.id);
 }
@@ -646,7 +646,7 @@ const aiYard = (typeId, opts) => (act.yardSooner('busan', typeId) ? 'busan'
 // limite de navires, avec de quoi payer comptant et garder une marge.
 export const AI_YARD_DEAL = { cash: 1.5 };
 export function aiTakesDeal(state, company, d) {
-  if (!company.ai || company.bankrupt || company.cash < d.price * AI_YARD_DEAL.cash) return false;
+  if (!company.ai || company.bankrupt || company.cash < yardDealPrice(state, d, company.id) * AI_YARD_DEAL.cash) return false;
   if (company.ai.pool && !company.ai.pool.includes(d.type)) return false;
   if (company.ai.leaning === 'vertueux' && SHIP_TYPES[d.type].holds.includes('liquide')) return false;
   const fleet = shipsOf(state, company.id).length + state.orders.filter((o) => o.owner === company.id).length;

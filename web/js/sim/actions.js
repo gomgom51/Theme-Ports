@@ -17,7 +17,7 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
+import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
@@ -526,7 +526,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
-  // Transporteur de confiance : réputation 90 ou plus, tout chargeur paie un peu plus (affiché avant).
+  // Transporteur de confiance : dès 60 de réputation, tout chargeur paie un peu plus (affiché avant).
   const tk = trustedK(companyOf(state, ship), c);
   if (tk !== 1) { c.pay = Math.round((c.pay * tk) / 1000) * 1000; c.trustedK = tk; }
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
@@ -940,7 +940,7 @@ export function newBuildQuote(state, company, typeId, yard, opts = []) {
   const Y = yardsFor(company)[yard];
   opts = withFree(Y, buildOpts(state, typeId, opts, electricLead(company)));
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
-  const gross = base * (1 + optsShare(paidOpts(Y, opts))) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
+  const gross = (base * (1 + optsShare(paidOpts(Y, opts))) + (opts.includes('glace') ? iceOptPrice(typeId) : 0)) * newShipK(state, company.id);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
   return { gross, aid, price: gross - aid, days: buildDays(state, company, yard, opts, typeId), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null, opts, free: Y.free || null };
 }

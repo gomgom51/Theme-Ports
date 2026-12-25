@@ -229,10 +229,11 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   (« Mers propres » lets it reach 110, [15](15-victories-honours.md); before 2026-12-20 that deed meant +12 % whatever the
   virtue). The deed « Partenaires fidèles » doubles the
   share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
-- **Trusted carrier** (`TRUSTED` in `sim/clients.js`, owner's pick 2026-12-10, to buff the most respected): at
-  reputation `TRUSTED.rep` (90) or more, every shipper pays `TRUSTED.pay` (5 %) more, on top of image pay; not
-  emergency aid (`trustedK`). `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
-  intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +5 % » on the contract
+- **Trusted carrier** (`TRUSTED.steps` in `sim/clients.js`, `trustedPay`; owner's picks 2026-12-10 and 2026-12-25): every
+  shipper pays more as reputation rises, 1 % from 60, 2 % from 70, 3 % from 80, 5 % from 90 (only the last step until
+  2026-12-25, which only an all-in respected company ever reached), on top of image pay; not
+  emergency aid (`trustedK`). `trustedNext` gives the next step, said on the contract tag and in the top bar. `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
+  intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +2 % » (its own %) on the contract
   card (`trustedTag` in `ui/panel-ship.js`), a line on the Réputation card of the reputation page.
 - **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
   a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale

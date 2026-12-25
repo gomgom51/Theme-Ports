@@ -42,7 +42,7 @@ import { hireGuards } from '../seajobs.js';
 import { tankOf, realKnots, genNow } from '../tech.js';
 import { burnMod } from '../equipment.js';
 import { auctionOpen, nextBid, auctionBid } from '../auction.js';
-import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
+import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking } from './counter.js';
 import { worthOfPorts, laneDeal, lanesOf, marketOf, legOf, AHEAD, IX } from './ahead.js';
 import { Expert, D, YEAR, m } from './base.js';
@@ -631,9 +631,11 @@ export class Planner extends Expert {
   }
   yardDeal() {
     const { st, c } = this, d = st.yardDeal;
-    if (!yardDealOpen(st) || this.fleetCount() >= this.shipTarget() || d.price > this.budget() || !(this.brain.buyFilter?.(this, { type: d.type, age: 0 }) ?? true)) return;
-    if (this.gainOf(this.asShip(d.type, 0, 100, genNow(st)), d.price) < d.price * PLAN.hurdle) return;
-    const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
+    if (!yardDealOpen(st)) return;
+    const price = yardDealPrice(st, d, this.cid);
+    if (this.fleetCount() >= this.shipTarget() || price > this.budget() || !(this.brain.buyFilter?.(this, { type: d.type, age: 0 }) ?? true)) return;
+    if (this.gainOf(this.asShip(d.type, 0, 100, genNow(st)), price) < price * PLAN.hurdle) return;
+    const r = takeYardDeal(st, this.cid, { loan: price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
   // Un navire du plan (buyPlan, buildPlan de base.js) se mesure à ces tables plutôt qu'à la fiche du courtier.

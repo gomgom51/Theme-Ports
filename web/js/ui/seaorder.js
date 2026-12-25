@@ -6,13 +6,14 @@
 // sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du monde), puis sur la nouvelle valeur. À droite, ce que le palier
 // change pour tout le monde. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
 // l'a fait bouger ce mois-ci. L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
-import { orderOf, orderRules, orderMonth, orderBand, pullOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
+import { orderOf, orderRules, orderMonth, orderBand, pullOf, liftOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { attackIn } from '../sim/seajobs.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
 import { EMBARGO_LIFT } from '../sim/events.js';
 import { SANCTION } from '../sim/dark.js';
 import { BIG } from '../sim/bigjob.js';
 import { h, dialog, numMax1, pctOf } from './dom.js';
+import { dec } from '../sim/format.js';
 import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
 import { flap, widthOf } from './flap.js';
@@ -56,7 +57,7 @@ const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good
 const WHY = {
   dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
   stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
-  aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Mois à réputation 90 ou plus',
+  aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Compagnies respectées',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
   contact: 'Contacts de l\'ombre tombés (QG stratégique)',
@@ -104,7 +105,8 @@ const UP = () => [
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
   ['Aide d\'urgence livrée', ORDER.moves.aid],
   ['Chargeur malhonnête dénoncé', ORDER.moves.denounce, 'moitié moins à chaque nouvelle fois dans l\'année'], // sim/clients.js DENOUNCE_WEAR
-  [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown],
+  ['Mois d\'une compagnie respectée', ORDER.lift.max, `sous ${ORDER.rest}, selon sa réputation, dès ${ORDER.lift.from}`],
+  [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown, `à ${ORDER.rest} et au-dessus`],
 ];
 function popOf(state, side, me) {
   const down = side === 'knife';
@@ -123,6 +125,10 @@ function popOf(state, side, me) {
     ])),
     // Le poids de vos propres coups de l'ombre (sim/order.js shadyWeight) : pourquoi quelques colis ne la font pas bouger.
     down && me ? h('span.so-pop-note.mine', `Vos coups pèsent ${pctOf(shadyWeight(state, me.id).k)} : ${numMax1(shadyWeight(state, me.id).n)} affaire(s) sur les ${ORDER.ramp} qu'il faut en ${ORDER.pullMonths} mois pour peser plein.`) : null,
+    // Ce que votre réputation y fait chaque mois (sim/order.js liftOf).
+    !down && me ? h('span.so-pop-note.mine', me.blacklisted ? 'Sur la liste noire, votre réputation ne la remonte pas.'
+      : liftOf(me) ? `Votre réputation la remonte de ${dec(liftOf(me), 1)} par mois tant qu'elle est sous ${ORDER.rest}.`
+        : `Dès ${ORDER.lift.from} de réputation, vous la remonterez un peu chaque mois tant qu'elle est sous ${ORDER.rest}.`) : null,
     ...notes.filter(Boolean).map((n) => h('span.so-pop-note', n)),
     h('span.so-pop-note.calm', `Toute seule, elle revient peu à peu vers ${ORDER.rest}, en Équilibre ; les nouvelles du monde l'y bousculent sans l'en faire sortir.`),
   ]);

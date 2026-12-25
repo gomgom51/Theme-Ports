@@ -83,7 +83,8 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   wreck is not six late deliveries). Not slips: the drift back to the target, a takeover, a change of flag. Both
   counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months. A late or damaged delivery
   forgiven by the moral credit of the deeds held ([15](15-victories-honours.md), `MORAL`) costs no trust and no slip.
-- **Trusted carrier**: reputation 90 or more makes every shipper pay 5 % more (`TRUSTED`, doc 05).
+- **Trusted carrier**: from reputation 60 every shipper pays more, 1 % then 2, 3 and 5 % at 70, 80 and 90 (`TRUSTED.steps`, doc 05). Under
+  60 on the moral compass, every respected company also lifts it a little each month (`ORDER.lift`, [10](10-world-events.md)).
 - **Small record, cautious judgement**: the gap to the market is weighed by d / (d + `TRUST.prior` 20), as if you
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
@@ -183,7 +184,7 @@ sides of the cells so it never covers a name or a score from 0 to 100). The zone
 the news beside it never move. This part is printed, never on the black tiles of the rest of the bar.
 Hover (or long press): a card (`.rep-tip`), one column per score, with one word for it (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
 image-minded shippers, inspections), the two causes that weighed most this month, and a last line for the reputation itself
-(honest buyers under `LOW_RESPECT.from`, trusted carrier at `TRUSTED.rep`). No animal and no character there: a dog for trust and the
+(honest buyers under `LOW_RESPECT.from`, trusted carrier from 60 and its next step, `trustedPay`, `trustedNext`). No animal and no character there: a dog for trust and the
 newspaper's parrot for virtue were tried and refused (« i dont like your dog and parrot thing »). Every figure is read from the rules, none is typed.
 A click opens Office → Compagnie. The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
@@ -216,11 +217,15 @@ above say how the code does it). Keep them up to date with the code like the res
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
-  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 90, the trusted carrier pay (and shows as ★ next to the cash,
+  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 60, the trusted carrier pay (and shows as ★ next to the cash,
   the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table.
   Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
   delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
   shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).
+  High reputation helps itself, for every company (owner, 2026-12-25: « The goal is not really to numb the shadow mechanic,
+  but rather to let respect players to wheight more on the game (even players not focusing on respect victory). I would rather make the
+  compass more more towards order than making the shadow swing less. », then « High reputation should help itself. »): the trusted carrier's pay starts at 60 in four steps, and every respected company off the
+  blacklist lifts the compass under 60. A lighter dark job (−1.25 instead of −1.5) was refused the same day.
   Virtue does reach the economy through a few image-minded actors only: six customers (`CLIENTS.image`, one of
   them an oil major polishing its window) pay from −6 % at virtue 0 to +12 % at 100 (`IMAGE_PAY` in `clients.js`,
   shown on the contract, fixed at signing), and image-minded ports (`IMAGE_PORT_FLAGS`: NL, DE, FR, CA, AU, SG, JP)

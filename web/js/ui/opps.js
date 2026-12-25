@@ -18,7 +18,7 @@ import { lotStory, dubiousStory, DUBIOUS, tenderSeen, lotSeen, tenderBonusShare 
 import { sequelWarn } from '../data/sequels.js';
 import { followLine } from './sequels.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
-import { yardDealOpen, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
+import { yardDealOpen, yardDealPrice, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
 import { dealWindow } from './panels.js';
 import { yardBrand } from './yards.js';
 import { yardMark } from './yardlogos.js';
@@ -484,10 +484,10 @@ function auctionCard(app, o) {
 // Commande annulée : un navire à moitié construit, au chantier ; la fenêtre ouvre sa salle, bassin à moitié vidé.
 function yardDealCard(app, o) {
   const { state } = app;
-  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, short = buyingPower(state, app.company(), d.price).short;
+  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = buyingPower(state, app.company(), price).short;
   return {
     head: [h('span.opp-icon.yard-mark', { html: yardMark(d.yard) }), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
-    sum: money(d.price), sub: h('span.pos', `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
+    sum: money(price), sub: h('span.pos', `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
     shut: short > 0 ? `Il manque ${money(short)}, crédit compris` : null,
     reasons: [
       pro(`Livré en ${yardDealDays(state, d, cid)} jours, à moitié construit`),

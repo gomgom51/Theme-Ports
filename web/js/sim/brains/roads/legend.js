@@ -13,15 +13,17 @@ import { OFFICE_TIERS } from '../../../data/offices.js';
 import { GOODS, FUTURE_GOODS } from '../../../data/goods.js';
 import { fleetOverhead, fleetFree } from '../../core.js';
 import { goodOpen, goodGen } from '../../tech.js';
-import { HONOURS, RECORDS, RECORD_IDS, recordHolder, recordsHeld, recordWeight, hon } from '../../honours.js';
+import { HONOURS, RECORDS, RECORD_IDS, BADGES, badgePlaces, legendCount, recordHolder, recordsHeld, recordWeight, hon } from '../../honours.js';
 import { recordReach, ROAD } from '../../closeness.js';
 import { VICTORY } from '../../victory.js';
 import { proofGain, proofPorts } from '../../warroom.js';
 import { imageDefects } from '../../defects.js';
 import { recordGain } from '../counter.js';
 import { D } from '../base.js';
+import { oddParcel } from './parcel.js';
 
-const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice)), CHASE = ROAD.legend.chase / 100;
+const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice)), CHASE = ROAD.legend.chase / 100, BADGE = ROAD.legend.place / 100 / BADGES.per; // un haut fait : la moitié d'une place
+const GRUDGE = 0.1; // ce que coûte un chargeur dénoncé (ses contrats pendant quatre mois), en part du bénéfice d'un mois
 const fam = (type) => SHIP_TYPES[type].holds[0];
 
 export const fame = {
@@ -30,7 +32,14 @@ export const fame = {
   finance: true,
   needs: OFFICE_TIERS[3].min, // une famille de chaque et des coques neuves pour les marchandises d'avenir (planner.js enough)
   init(x) { x.mem = {}; },
-  denounce: () => false,
+  // Deux hauts faits ou méfaits valent un record (sim/honours.js BADGES) : un chargeur malhonnête se dénonce quand le pas vers
+  // « Lanceur d'alerte » vaut plus que sa brouille (GRUDGE d'un mois de bénéfice, comme respect.js), tant qu'une place est à prendre.
+  denounce(x) {
+    const { st, c } = x;
+    if (hon(c).deeds.alerte || badgePlaces(st, c) >= BADGES.places || legendCount(st, c) >= VICTORY.legendRecords) return false;
+    return x.worthOfGain(BADGE / HONOURS.denounce) > (GRUDGE * Math.max(0, x.yearProfit())) / 12;
+  },
+  afterLoad: oddParcel,
   mustFix: (x, ship) => imageDefects(ship),
   // Ce que pèse un record dans ses choix : une collection encore libre, toujours ; un record de taille, selon sa portée
   // (au carré : à mi-chemin, un quart), et moitié moins si les collections suffisent déjà.
@@ -39,7 +48,7 @@ export const fame = {
     if (x._w?.day === day) return x._w.v;
     const v = {}, held = recordsHeld(st, cid);
     const taken = (id) => { const h = recordHolder(st, id); return !!h && h.holder !== cid && !st.companies[h.holder]?.bankrupt; };
-    const free = RECORD_IDS.filter((id) => RECORDS[id].binary && (held.includes(id) || !taken(id))).reduce((a, id) => a + recordWeight(id), 0);
+    const free = badgePlaces(st, c) + RECORD_IDS.filter((id) => RECORDS[id].binary && (held.includes(id) || !taken(id))).reduce((a, id) => a + recordWeight(id), 0);
     for (const id of RECORD_IDS) {
       if (held.includes(id)) v[id] = 0;
       else if (RECORDS[id].binary) v[id] = taken(id) ? 0 : 1;

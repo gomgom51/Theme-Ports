@@ -370,4 +370,6 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     player would answer with more jobs). Year the compass first reaches 10, with a dark job at −1.5 (today), −1.25 and −1: against respect 3.7, 5.4, never and
     2.1, 4.5, 5.0; against the sole master 3.8, 4.0, 4.3 and 3.0, 3.1, 3.3; against the legend 2.4, 2.4, 2.5 and 2.8, 3.5, 3.7. So a lighter job counts almost
     only where someone pushes the other way. Taking the monthly −0.5 of the blacklist away, or halving misdeeds, gives about the same as −1.25.
-    Proposed to the owner: −1.25. Mind the lesson of 2026-12-09: a stronger pull-back to 60 made the line at 10 a wall (one shadow win in 64).
+    −1.25 was proposed to the owner and **refused** (2026-12-25: « The goal is not really to numb the shadow mechanic, but rather to let respect
+    players to wheight more on the game […] I would rather make the compass more more towards order than making the shadow swing less. »). Mind the
+    lesson of 2026-12-09: a stronger pull-back to 60 made the line at 10 a wall (one shadow win in 64).
