@@ -389,6 +389,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     taken off). The twelfth is a legend player that went bankrupt: 540 k$ of ransom, then its first parcel found (880 k$) in its second month, on a company worth
     4.5 M$; it never recovered and closed in year four. The offer said 18 % and the fine: a fair bet lost, and a reminder that a parcel is dear for a very young company.
   - **Two for one**: in domination,legend 3 b the **sole master expert won as a legend** at 6.2 years, its fifth place filled by deeds or misdeeds half a year before
-    its fifth real record. A respect player and a shadow player also reached five places, in 4 a and 2 a. In the two games won by a legend player, its real records
+    its fifth real record. Five places were also reached by a respect player (4 a), a shadow player (2 a),
+    and late, without a win, by the sole master and legend players of domination,legend 3 a. In the two games won by a legend player, its real records
     came at the same time or two months later.
   - Still open: the shadow wins five of the six games it plays; the new respect expert is still the poorest until year three.
