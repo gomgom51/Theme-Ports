@@ -37,6 +37,7 @@ import { hasCargo } from '../sim/core.js';
 import { realKnots } from '../sim/tech.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
+import { summerMarks, summerKey, summerTip, placeMarks, leastCovered, drawMarks, drawDone } from './maptrident.js';
 import { drawSanta, santaAt } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
@@ -591,8 +592,13 @@ export class MapView {
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
     // L'épingle du siège, au-dessus de votre port d'attache, et celles des ports gagnés : aucun nom dessous.
     const pinned = new Set([this.state?.companies?.[this.ui?.activeCompany]?.homePort, ...(this.state?.companies || []).flatMap((c) => (c.bankrupt ? [] : c.harbours || []))]);
+    for (const b of placed) b.dot = true; // les points eux-mêmes (ui/maptrident.js les évite plus que le reste)
     for (const d of dots) if (pinned.has(d.id)) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
-    const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
+    // Le défi de l'été (ui/maptrident.js) : une première place pour ses marques, que les noms contournent ; un nom sans autre place
+    // passe quand même, et les marques choisissent la leur à nouveau, noms écrits.
+    const summer = summerMarks(this.state, this.ui), asBoxes = (list) => list.filter((m) => m.box).map((m) => ({ ...m.box, id: m.d.id, mark: true }));
+    placed.push(...asBoxes(placeMarks(dots, u, summer, placed)));
+    const free = (b, id, marks = true) => !placed.some((o) => (o.mark ? marks : o.id !== id) && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
     const me = this.state?.companies?.[this.ui?.activeCompany];
@@ -639,6 +645,7 @@ export class MapView {
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
+      if (!pick && summer?.at.size) pick = leastCovered(tries.map(([side, dy]) => box(side, dy)).filter((b) => free(b, id, false)), placed.filter((o) => o.mark), id);
       if (!pick) { if (!(hl || hit || marks.length || groups.length || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
@@ -652,6 +659,7 @@ export class MapView {
         ng.drawImage(flag, fx, fy, FW, FH);
         ng.strokeStyle = 'rgba(28,42,51,0.35)'; ng.lineWidth = 0.6;
         ng.strokeRect(fx, fy, FW, FH);
+        if (summer?.done.has(P.flag)) drawDone(ng, fx + FW / 2, fy - 2.5 * u, u);
       }
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
@@ -671,6 +679,11 @@ export class MapView {
         const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
+    }
+    if (summer?.at.size) {
+      const names = placed.filter((o) => !o.mark), marks = placeMarks(dots, u, summer, names);
+      placed.splice(0, placed.length, ...names, ...asBoxes(marks));
+      drawMarks(ng, u, marks);
     }
     // Les pavillons des zones de piraterie, puis les noms des mers et ceux des pays (une option), prennent la place qui reste.
     this.labelBoxes = placed;
@@ -1208,16 +1221,16 @@ export class MapView {
     const b = this.bare ? null : this.nameAt(x, y);
     this.over.style.cursor = b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id));
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), b && summerTip(this.state, this.ui, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
   pressAt(e) {
     if (!this.state || this.bare || this.pointers.size > 1) return false;
     const r = this.over.getBoundingClientRect(), b = this.nameAt(e.clientX - r.left, e.clientY - r.top);
-    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [];
-    if (!kinds.length) return false;
-    showPortTip(kinds, e.clientX, e.clientY, true, b && stoppedAt(this.state, b.id));
+    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [], extra = b && summerTip(this.state, this.ui, b.id);
+    if (!kinds.length && !extra) return false;
+    showPortTip(kinds, e.clientX, e.clientY, true, b && stoppedAt(this.state, b.id), extra);
     this.pressed = true;
   }
 
@@ -1232,6 +1245,8 @@ export class MapView {
       const me = st.companies[this.marksCo];
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
+      const summer = summerKey(st, this.ui); // un drapeau planté, un port fouillé, du grain déchargé, un pays de plus
+      if (summer !== this.summerSig) { this.summerSig = summer; this.dirty = true; }
       const pirates = activeZones(st).map((z) => z.id).join(); // une zone s'éveille ou s'endort : les noms des mers la laissent passer
       if (pirates !== this.zonesSig) { this.zonesSig = pirates; this.dirty = true; }
       const grey = Object.keys(st.reefs).join(); // un récif blanchit ou guérit : son pavillon change, et se voit de loin

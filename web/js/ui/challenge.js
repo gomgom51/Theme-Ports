@@ -20,6 +20,7 @@ import { genNow } from '../sim/tech.js';
 import { buyingPower } from '../sim/actions.js';
 import { contractById, isIdle, portName, shipById, shipsOf, standing } from '../sim/core.js';
 import { getLang, tr } from '../i18n.js';
+import { FEW } from './maptrident.js';
 import { advisorPortrait } from './advisors.js';
 import { animationsOn } from './motion.js';
 import { artForShip, shipMarkup } from './shipart.js';
@@ -50,7 +51,7 @@ function score(now, r, mine) {
   if (now.game === 'promise') return now.closed || mine ? `+${r.v} %` : 'Enveloppe scellée';
   return r.gone ? 'Navire vendu ou perdu' : signed(r.v);
 }
-const detail = (now, r) => ((now.game === 'ten' || now.game === 'crate' && !now.data.found) && !now.closed ? `${r.left} en réserve` : now.game === 'granary' ? tonnes(r.qty) : now.game === 'promise' && now.closed ? (r.ok ? `tenue : ${money(r.got)}` : `rompue : ${money(r.got)} sur ${money(r.need)}`)
+const detail = (now, r) => (!now.closed && (now.game === 'ten' || now.game === 'crate' && !now.data.found) ? `${r.left} en réserve` : now.game === 'granary' ? tonnes(r.qty) : now.game === 'promise' && now.closed ? (r.ok ? `tenue : ${money(r.got)}` : `rompue : ${money(r.got)} sur ${money(r.need)}`)
   : now.game === 'makeover' && !r.gone ? `état ${num(r.condition)} %` : null);
 // Une place se mérite : rien fait encore, des ports fouillés sans la caisse ou une promesse rompue ne classent personne.
 const ranked = (now, r) => r.ok || (now.game === 'makeover' ? !r.gone : now.game !== 'crate' && now.game !== 'promise' && r.v > 0);
@@ -118,7 +119,8 @@ const row = (state, s, sub, side, cls = '') => h('div.tri-row', { class: cls }, 
 const flagChip = (code) => h('span.tri-flag', { title: FLAGS[code].name, html: flagSVG(code) });
 
 // Aller voir un navire ou un port : la fenêtre du défi laisse la place à sa page.
-function leaveTo(app, kind, id) { document.querySelector('.tri-dialog')?.closest('.dialog-wrap')?.click(); app.open(kind, id); }
+const closeWindow = () => document.querySelector('.tri-dialog')?.closest('.dialog-wrap')?.click();
+function leaveTo(app, kind, id) { closeWindow(); app.open(kind, id); }
 
 const ACTIONS = {
   ninety(app, now, cid, redraw) {
@@ -137,6 +139,7 @@ const ACTIONS = {
     const c = state.companies[cid], pin = (cls) => h('span.tri-pin', { class: cls, style: { '--c': c.color } });
     return [h('h3', 'Vos drapeaux'),
       h('div.tri-pins', { title: `${n} debout, ${left} en réserve, ${TRIDENT.flags - n - left} tombés` }, [...Array.from({ length: n }, () => pin('up')), ...Array.from({ length: left }, () => pin('left')), ...Array.from({ length: Math.max(0, TRIDENT.flags - n - left) }, () => pin('down'))]),
+      h('p.muted.small', 'Les drapeaux de toutes les compagnies sont plantés sur la carte.'),
       up.length ? h('p.small', [h('b', 'Debout :'), ' ', h('span', up.map(portName).join(', '))]) : h('p.muted.small', 'Aucun drapeau debout. Cochez la case d\'un navire qui va livrer : le drapeau se plante au déchargement.'),
       going.length ? h('h3', 'Vos navires en route') : null, ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to)))];
   },
@@ -175,6 +178,7 @@ const ACTIONS = {
     return [h('h3', 'Ce que l\'on sait'), h('ol.tri-clues', X.clues.map((c) => h('li', c.text))),
       X.clues.length < TRIDENT.crate.clues ? h('p.muted.small', `Prochain indice le ${date(X.next, true)}.`) : null,
       h('h3', left.length > 1 ? `Encore ${left.length} ports possibles` : 'Un seul port possible'), h('div.tri-ports', left.map((p) => h('button.tri-port', { onclick: () => leaveTo(app, 'port', p) }, portName(p)))),
+      left.length > FEW ? h('button.btn.small', { onclick: () => { app.ui.crateShown = !app.ui.crateShown; app.map.dirty = true; if (app.ui.crateShown) closeWindow(); else redraw(); } }, app.ui.crateShown ? 'Ne plus les montrer sur la carte' : 'Les montrer sur la carte') : h('p.muted.small', 'La carte les montre.'),
       h('h3', tries > 1 ? `Il vous reste ${tries} fouilles` : tries ? 'Il vous reste une fouille' : 'Vos fouilles sont faites'),
       ...here.map((s) => row(state, s, `à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => searchPort(state, s.id)); redraw(); } }, 'Fouiller (1 jour)'))),
       ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to))),
@@ -318,14 +322,27 @@ function prizeFilm(state, cid, p, lang, me) {
   if (p.host === 'max') return tridentPrize({ ...o, cash: p.cash });
   return tridentPrize({ ...o, favour: p.favour, target: p.target != null ? who(state, p.target, me) : undefined, before: p.before, after: p.after, what: tr('La prochaine amende') });
 }
-// Le prix, en une phrase.
-function prizeText(state, p) {
-  if (p.host === 'leo') return p.cash ? `Le ${p.ship.name}, un ${SHIP_TYPES[p.ship.type].name.toLowerCase()} neuf, attend à ${portName(p.port)}, avec ${money(p.cash)} à bord.` : `Le ${p.ship.name}, un ${SHIP_TYPES[p.ship.type].name.toLowerCase()} neuf, attend à ${portName(p.port)}.`;
-  if (p.host === 'augustin') return `Le ${p.ship.name} attend à ${portName(p.port)}. Il ne s'usera jamais.`;
-  if (p.host === 'petruta') return `Le port de ${portName(p.port)}, pour de bon, avec son avantage de port d'attache.`;
-  if (p.host === 'grace') return p.side === 'order' ? `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre.` : `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers le chaos.`;
-  if (p.host === 'max') return `${money(p.cash)}, un dixième de ce que valent toutes les compagnies.`;
-  return p.favour === 'wipe' ? 'La prochaine amende, détention ou saisie sera effacée.' : p.favour === 'doubt' ? `La confiance de ${state.companies[p.target].name} tombe de ${num(p.before)} à ${num(p.after)}.` : `La confiance passe de ${num(p.before)} à ${num(p.after)}.`;
+// Le prix, en une phrase : qui y gagne et qui le paie, « vous » quand c'est vous (la carte se lit aussi quand on a passé les
+// films). tone : vert quand vous y gagnez, rouge quand c'est vous qui payez.
+function prizeLine(state, p, cid, me) {
+  const w = state.companies[cid].name, mine = cid === me, S = p.ship && SHIP_TYPES[p.ship.type].name.toLowerCase(), port = p.port && portName(p.port);
+  const say = (text, tone = mine ? 'pos' : null) => ({ text, tone });
+  if (p.host === 'leo') {
+    if (p.cash) return say(mine ? `Le ${p.ship.name}, un ${S} neuf, vous attend à ${port}, avec ${money(p.cash)} à bord.` : `${w} reçoit le ${p.ship.name}, un ${S} neuf, avec ${money(p.cash)} à bord.`);
+    return say(mine ? `Le ${p.ship.name}, un ${S} neuf, vous attend à ${port}.` : `${w} reçoit le ${p.ship.name}, un ${S} neuf.`);
+  }
+  if (p.host === 'augustin') return say(mine ? `Le ${p.ship.name} vous attend à ${port}. Il ne s'usera jamais.` : `${w} reçoit le ${p.ship.name}, un vieux cargo qui ne s'usera jamais.`);
+  if (p.host === 'petruta') return mine ? say(`Le port de ${port} est à vous, avec son avantage de port d'attache. Tous les concurrents vous y paient leurs droits de port.`) : say(`Le port de ${port} est à ${w}. Vous et les autres lui payez désormais vos droits de port là-bas.`, 'neg');
+  if (p.host === 'grace') {
+    if (p.side === 'chaos') return say(mine ? `Vous poussez la boussole morale de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.` : `${w} pousse la boussole morale de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.`, null);
+    return say(mine ? `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. Vous gagnez ${TRIDENT.compassVirtue} points de vertu.` : `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. ${w} gagne ${TRIDENT.compassVirtue} points de vertu.`);
+  }
+  if (p.host === 'max') return say(mine ? `Max vous verse ${money(p.cash)}, un dixième de ce que valent toutes les compagnies.` : `Max verse ${money(p.cash)} à ${w}, un dixième de ce que valent toutes les compagnies.`);
+  if (p.favour === 'wipe') return say(mine ? 'Viktor effacera votre prochaine amende, détention ou saisie.' : `Viktor effacera la prochaine amende, détention ou saisie de ${w}.`);
+  if (p.favour === 'trust') return say(mine ? `Votre confiance passe de ${num(p.before)} à ${num(p.after)}.` : `La confiance de ${w} passe de ${num(p.before)} à ${num(p.after)}.`);
+  const t = state.companies[p.target].name;
+  if (p.target === me) return say(`${w} vous vise : votre confiance tombe de ${num(p.before)} à ${num(p.after)}.`, 'neg');
+  return say(mine ? `Vous visez ${t} : sa confiance tombe de ${num(p.before)} à ${num(p.after)}.` : `${w} vise ${t} : sa confiance tombe de ${num(p.before)} à ${num(p.after)}.`);
 }
 // La carte du prix à choisir (vous avez gagné). host : 'any' = le second prix, chez un autre hôte. Rend { host, opt }, ou null (plus tard).
 function choiceCard(state, cid, host, last, done) {
@@ -357,7 +374,7 @@ function nightCard(state, last, me, done, tail = null) {
     h('h2', w ? (w.id === me ? `Vous soulevez ${H.of}` : `${w.name} soulève ${H.of}`) : `${H.name} garde son trident`),
     h('p.muted', `« ${TRIDENT_GAMES[last.game].name} »`),
     rankingEl(state, { ...last, closed: true, won: w ? { cid: w.id } : null }, me),
-    ...last.prizes.map((p) => h('p', [h('b', TRIDENT_HOSTS[p.host].prize), ' · ', prizeText(state, p)])),
+    ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text)]); }),
     tail,
     h('div.dialog-buttons', [h('button.btn.primary', { onclick: () => done(true) }, 'Continuer')]),
   ]);

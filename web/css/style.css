@@ -3144,7 +3144,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
   background: #fff; box-shadow: 0 1px 4px rgba(20, 30, 40, 0.3);
 }
 .port-tag canvas { flex: none; display: block; }
-.port-tag span {
+.port-tag > span {
   padding: 0 9px 0 7px; color: var(--t); font-size: 13px; font-weight: 700; line-height: 1;
   letter-spacing: 0.05em; text-transform: uppercase;
 }
@@ -3648,6 +3648,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 13px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font: inherit; text-align: left; }
 .tri-pick:hover { border-color: var(--navy); }
 .tri-pick.on { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, var(--paper)); }
+.tri-ports + .btn { margin-top: 10px; }
+.tri-won b { display: block; margin-bottom: 2px; color: var(--ink); }
+.tri-ranks + .tri-won { margin-top: 18px; }
+.tri-won.pos, .tri-won.neg { font-weight: 600; }
 .tri-next { display: flex; align-items: center; gap: 12px; }
 /* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
 .dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }

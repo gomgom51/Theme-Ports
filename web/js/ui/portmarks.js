@@ -175,9 +175,10 @@ function drawSquare(g, kind, w) {
 // gauche sur un carré plein, le mot-clé dans la couleur de l'état.
 const TEXT = { fragile: '#24703f', strike: '#8a5c08', works: '#a8245f', storm: '#1c1c90', stopped: '#55565a' }; // plus sombres que le trait, pour se lire sur le blanc
 let tip = null;
-// above : au-dessus du point (appui long au doigt, qui cache le dessous) ; stopped : le nom de l'activité fermée (stoppedAt).
-export function showPortTip(kinds, clientX, clientY, above = false, stopped = null) {
-  if (!kinds.length) { hidePortTip(); return; }
+// above : au-dessus du point (appui long au doigt, qui cache le dessous) ; stopped : le nom de l'activité fermée (stoppedAt) ;
+// extra : l'étiquette du défi de l'été (ui/maptrident.js summerTip), en tête.
+export function showPortTip(kinds, clientX, clientY, above = false, stopped = null, extra = null) {
+  if (!kinds.length && !extra) { hidePortTip(); return; }
   if (!tip) {
     tip = document.createElement('div');
     tip.className = 'game-tip port-tip';
@@ -185,15 +186,15 @@ export function showPortTip(kinds, clientX, clientY, above = false, stopped = nu
     tip.dataset.noTr = ''; // les noms arrivent déjà traduits
     document.body.append(tip);
   }
-  tip.replaceChildren(...kinds.map((kind) => {
+  tip.replaceChildren(...[...(extra ? [null] : []), ...kinds].map((kind) => {
     const tag = document.createElement('div'), c = document.createElement('canvas'), k = pixelRatio(), W = 22;
     tag.className = 'port-tag';
-    tag.style.setProperty('--c', COLOR[kind]);
-    tag.style.setProperty('--t', TEXT[kind] || COLOR[kind]);
+    tag.style.setProperty('--c', kind ? COLOR[kind] : extra.color);
+    tag.style.setProperty('--t', kind ? TEXT[kind] || COLOR[kind] : extra.ink);
     c.width = c.height = Math.round(W * k); c.style.width = c.style.height = `${W}px`;
     const g = c.getContext('2d'); g.scale(k, k);
-    drawSquare(g, kind, W);
-    const t = document.createElement('span'); t.textContent = tr(kind === 'stopped' ? stopped : LABEL[kind]);
+    if (kind) drawSquare(g, kind, W); else extra.draw(g, W);
+    const t = document.createElement('span'); t.textContent = kind ? tr(kind === 'stopped' ? stopped : LABEL[kind]) : extra.text;
     tag.append(c, t);
     return tag;
   }));

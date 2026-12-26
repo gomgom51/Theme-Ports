@@ -84,9 +84,16 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
 - **All summer**: an opportunity card (`challengeCard`), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
+- **On the map, all summer** (`ui/maptrident.js`, drawn with the port names): *Ten flags*, every company's pennant on its port, yours a bit
+  bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
+  montrer sur la carte » in the window; *The granary*, a sack on the three ports, as full as the granary; *Ninety days*, a tick on the flag of
+  the countries your ship has done. Nothing for the promise and the makeover. Hovering a port says it in words (`summerTip`). A mark takes
+  the spot that covers the least (`placeMarks`): names move around it, and no name is lost because of it.
 - **Won**: the special edition of « Le Perroquet bourré » (`specialEdition`), then the front page of the newspaper for 16 days.
 - **15 September**: `tridentEvening` chains `tridentNight`, the prize to choose (`choiceCard`) and `tridentNext`. Prize scenes the owner has not
   approved yet are switched off by `PRIZE_SCENES` in `ui/challenge.js`: the prize is then told by a card.
+  Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
+  is you, green when you gain, red when you are the one who pays (`prizeLine`).
 - Scenes or animations off: no film, the windows and cards alone.
 - The films' own words are bilingual inside their files (`tools/i18n-ignore.json`, `files`).
 
@@ -123,6 +130,8 @@ against the prize's worth × its odds (one in as many companies as are left).
 - Leo's prize: a ship that changes every year, announced at the start, no tanker, « i would scale it depending on the total asset of the
   players ». Viktor's: « I want to hit people », floor 30. Crate: « virtue AND REWARD ». Ten flags: « one of the ports with your flag
   should be the one you win ».
+- The games show on the map while they run (« B », 2026-12-26), and the ceremony is never shorter when a rival wins: « We need to show it's an
+  important event for the game. the ceremony stays, even if you lose. you can always close it, and read who gets affected by what. »
 - From the second year the June wheel stops on the game; the six lanterns name next year's host in September (2026-12-26).
 - Measured before writing the rules (test saves and eight recorded games, no new run): a company makes about 23 deliveries in 92 days, 7 per
   ship; a ship's best three months cover 6 countries, 11 at most, about 25 possible; all companies together are worth 148 M$ in the
