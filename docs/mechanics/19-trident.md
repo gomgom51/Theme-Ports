@@ -39,9 +39,12 @@ host who gave the ship). A company carries `favour` (Viktor's friend).
 | **Ten flags** (Petruța) | Tick « plant a flag » on a delivery; most flags standing on 31 August | Ten flags for the summer (`flags`); a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
 | **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); your three best ships count, most trips wins | Full holds, paid 45 % of the cost like emergency aid (`granary.pay`). Goal for everybody: 1.2 × what every grain ship in the world carries in one trip | `granary.js` |
 | **The sealed promise** (Max) | Seal, in %, how much better than last summer you will do; the highest promise **kept** wins | Bar: last summer's profit, or 5 % of net worth if higher (`promise.floor`); 0 to 500 % by steps of 5. What counts: every line of the books except buyouts and Trident prizes; buying or selling a ship is not in them | `promise.js` |
-| **The missing crate** (Viktor) | First ship to search the right port | A search keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
+| **The missing crate** (Viktor) | First ship to search the right port | Three searches per company for the summer (`crate.tries`), each keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
 | **The makeover** (Augustin) | Buy one tired ship before 1 July; on 31 August: its value, plus what it earned (repairs already out), minus its price, per dollar of price | 85 % condition or more at the end (`makeover.need`). Augustin's five wrecks are the same for everyone, each gets its own; a June purchase at the broker under 60 % can be entered too | `makeover.js` |
 
+- Why three searches: with a day's cost alone, computer companies searched every port they called at, and the crate was found in June, by
+  luck, after one or two clues, in 6 summers of 7 (first summers, seeds 1 to 7, 2026-12-26). With three, waiting for a clue is worth
+  something: found between 30 June and 26 July after three or four clues (seeds 1 to 6).
 - Ties: the first to reach the figure (first sealed, first bought).
 - **Rule 1, the granary**: if it is not full on 31 August nobody wins, and pirates stay around the three ports for a year
   (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper.
@@ -94,6 +97,8 @@ against the prize's worth × its odds (one in as many companies as are left).
   until August unless a rival's stands there).
 - `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain, repair the
   wreck.
+- The crate: a computer company waits for clues while the possible ports outnumber all the searches the companies still have (× its own
+  patience, drawn each summer), then goes (`crateHunt`).
 - `tridentLure`: dollars added to a voyage that **already pays** and helps the challenge. Used by the older AI (`ai.js`) and both kinds of
   leaders (`brains/base.js`, `brains/planner.js`).
 - Prize choices: `aiPrize`, `aiSecond` in `prizes.js`.
@@ -114,4 +119,4 @@ against the prize's worth × its odds (one in as many companies as are left).
 - Measured before writing the rules (test saves and eight recorded games, no new run): a company makes about 23 deliveries in 92 days, 7 per
   ship; a ship's best three months cover 6 countries, 11 at most, about 25 possible; all companies together are worth 148 M$ in the
   third summer, 581 in the sixth, 3 198 in the tenth; four companies call at about 36 of the 66 ports in a summer (hence the day a search
-  costs); summer profit beats the promise's bar 44 % of the time; second-hand ships earn 18 % of their price in three months.
+  costs, and the three searches); summer profit beats the promise's bar 44 % of the time; second-hand ships earn 18 % of their price in three months.

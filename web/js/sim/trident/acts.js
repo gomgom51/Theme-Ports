@@ -12,7 +12,7 @@ import { money } from '../format.js';
 import { tell } from '../trident.js';
 import { shipDwt } from '../tech.js';
 import { live, allWorth, rounded } from './kit.js';
-import { crateBack, crateFound, searched, searchWhy } from './crate.js';
+import { crateBack, crateFound, SEARCH, searched, searchWhy } from './crate.js';
 import { flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { makeoverOpen } from './makeover.js';
@@ -25,7 +25,7 @@ const fail = (msg) => ({ ok: false, msg });
 export const errandOf = (state) => { const g = live(state)?.game; return g === 'ten' ? 'flag' : g === 'crate' ? 'search' : null; };
 export function errandWhy(state, cid, port) {
   const k = errandOf(state);
-  return k === 'flag' ? flagWhy(state, cid, port) : k === 'search' ? searchWhy(state, port) : 'Rien à y faire pour le défi.';
+  return k === 'flag' ? flagWhy(state, cid, port) : k === 'search' ? searchWhy(state, cid, port) : 'Rien à y faire pour le défi.';
 }
 // Ce que ce navire débarquera dans ce port compte-t-il (un drapeau, un pays) ? null : oui.
 export function loadWhy(state, ship, port) {
@@ -45,24 +45,28 @@ export function setErrand(state, shipId, port, on = true) {
 }
 
 // ---------- La caisse disparue ----------
-export const SEARCH = 'fouille'; // ship.busyWhat pendant la fouille
+// La fouille commence : l'une des trois de l'été (TRIDENT.crate.tries).
+function startSearch(state, ship) {
+  const X = live(state, 'crate').data;
+  X.used[ship.owner] = (X.used[ship.owner] || 0) + 1;
+  startBusy(state, ship, SEARCH, TRIDENT.crate.search);
+  shipLog(state, ship, `Fouille du port de ${portName(ship.port)} pour la caisse de Viktor`);
+}
 export function searchPort(state, shipId) {
   const ship = shipById(state, shipId), err = notReady(ship);
   if (err) return fail(err);
-  const why = searchWhy(state, ship.port);
+  const why = searchWhy(state, ship.owner, ship.port);
   if (why) return fail(why);
   ship.errand = null;
-  startBusy(state, ship, SEARCH, TRIDENT.crate.search);
-  shipLog(state, ship, `Fouille du port de ${portName(ship.port)} pour la caisse de Viktor`);
+  startSearch(state, ship);
   return { ok: true };
 }
 // Le navire vient de se libérer dans le port qu'il devait fouiller : la fouille commence avant tout départ programmé.
 export function searchOnArrival(state, ship) {
   if (ship.errand?.k !== 'search' || ship.errand.port !== ship.port || ship.status !== 'port' || ship.busyWhat) return false;
   ship.errand = null;
-  if (searchWhy(state, ship.port)) return false;
-  startBusy(state, ship, SEARCH, TRIDENT.crate.search);
-  shipLog(state, ship, `Fouille du port de ${portName(ship.port)} pour la caisse de Viktor`);
+  if (searchWhy(state, ship.owner, ship.port)) { shipLog(state, ship, `Pas de fouille à ${portName(ship.port)} : un autre est passé avant, ou vos fouilles sont faites`); return false; }
+  startSearch(state, ship);
   return true;
 }
 // La fouille est finie (game.portHour). Trouvée : le vainqueur est connu, le journal sort une édition spéciale.

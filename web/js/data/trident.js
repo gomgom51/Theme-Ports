@@ -17,7 +17,7 @@ export const TRIDENT = {
   flags: 10,
   granary: { goal: 1.2, pay: 0.45, best: 3, ports: 3, virtue: 5, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
-  crate: { search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
+  crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
   makeover: { lots: 5, under: 60, need: 85, age: [0.55, 0.8], condition: [36, 56] }, // cinq épaves, les mêmes pour tous ; état de départ sous `under`, état exigé fin août ; age : part de la vie du modèle
   // Prix de Grace, de Viktor.
   compass: 20, compassVirtue: 15,
@@ -69,7 +69,7 @@ export const TRIDENT_GAMES = {
     host: 'viktor', name: 'La caisse disparue',
     say: 'J\'ai perdu une caisse. Ne demandez pas ce qu\'il y a dedans. Demandez où.',
     win: 'Fouillez les ports : le premier navire à fouiller le bon trouve la caisse.',
-    limit: 'Une fouille immobilise le navire un jour. Un indice tous les quinze jours.',
+    get limit() { return `Chaque compagnie a ${TRIDENT.crate.tries} fouilles pour l'été, un jour à quai chacune. Un indice tous les quinze jours.`; },
     tie: '',
   },
   makeover: {

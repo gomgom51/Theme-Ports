@@ -1,5 +1,6 @@
 // La caisse disparue (Viktor) : une caisse est cachée dans un port. Un navire à quai peut fouiller le port, un jour ; le
-// premier à fouiller le bon la trouve. Un indice le 1er juin, puis tous les quinze jours, écarte environ la moitié des ports ;
+// premier à fouiller le bon la trouve. Trois fouilles par compagnie pour l'été : tôt et au hasard, ou plus tard et mieux
+// renseigné, au risque qu'un autre passe avant (sans cette limite, les flottes la trouvaient en juin, par chance). Un indice le 1er juin, puis tous les quinze jours, écarte environ la moitié des ports ;
 // le sixième, début août, n'en laisse qu'un. Tout le monde voit les ports déjà fouillés. Celui qui la trouve choisit : la rendre, ou la vendre.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { GOODS } from '../../data/goods.js';
@@ -11,6 +12,7 @@ import { isSeasonal } from '../ice.js';
 import { alive, draw, live, oneOf } from './kit.js';
 
 const D = HOURS_PER_DAY, C = TRIDENT.crate;
+export const SEARCH = 'fouille'; // ship.busyWhat pendant la fouille
 // Ce qu'un indice peut dire d'un port : [oui, le texte si c'est vrai, le texte si c'est faux]. Que des choses que la page du
 // port ou la carte montrent, pour que chacun puisse vérifier.
 const SIGNS = {
@@ -36,7 +38,7 @@ export const CRATE = {
   // Un port où tout navire peut aller l'été : ni glaces, ni embargo.
   open(state, year) {
     const ports = PORT_IDS.filter((p) => !isSeasonal(p) && !embargoOn(PORTS[p].flag));
-    return { port: oneOf(ports, draw(state, year, 'caisse')), left: ports, clues: [], next: state.t, searched: {}, found: null };
+    return { port: oneOf(ports, draw(state, year, 'caisse')), left: ports, clues: [], next: state.t, searched: {}, used: {}, found: null }; // used : fouilles commencées par chaque compagnie
   },
   daily(state, now) {
     const X = now.data;
@@ -47,7 +49,7 @@ export const CRATE = {
   },
   // Le classement : la caisse trouvée, sinon les ports fouillés par chacun.
   rows: (state, now) => alive(state).map((c) => ({
-    cid: c.id, v: Object.values(now.data.searched).filter((s) => s.cid === c.id).length,
+    cid: c.id, v: Object.values(now.data.searched).filter((s) => s.cid === c.id).length, left: searchesLeft(now, c.id),
     t: now.data.found?.cid === c.id ? now.data.found.t : null, ok: now.data.found?.cid === c.id,
   })).sort((a, b) => (b.ok - a.ok) || b.v - a.v || a.cid - b.cid),
 };
@@ -64,12 +66,15 @@ function clue(state, now) {
   return { t: state.t, sign: best.k, text: SIGNS[best.k][best.yes ? 1 : 2] };
 }
 export const crateOf = (state) => live(state, 'crate')?.data || null;
-// Peut-on fouiller ici ? (null : oui)
-export function searchWhy(state, port) {
+export const searchesLeft = (now, cid) => C.tries - (now.data.used[cid] || 0);
+// Cette compagnie peut-elle fouiller ici ? (null : oui)
+export function searchWhy(state, cid, port) {
   const X = crateOf(state);
   if (!X) return 'Aucune caisse à chercher.';
   if (X.found) return 'La caisse est déjà trouvée.';
   if (X.searched[port]) return 'Ce port a déjà été fouillé.';
+  if (searchesLeft(live(state, 'crate'), cid) <= 0) return `Vos ${C.tries} fouilles de l'été sont faites.`;
+  if (state.ships.some((s) => s.busyWhat === SEARCH && s.port === port)) return 'Un navire fouille déjà ce port.';
   return null;
 }
 // La fouille d'un navire est finie (sim/trident/acts.js) : rend { found } ou null si un autre est passé avant.

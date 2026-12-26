@@ -19,7 +19,7 @@ import { chooseNinety } from './ninety.js';
 import { flagAt, flagsLeft, flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { promiseNeed, sealPromise, sealWhy } from './promise.js';
-import { crateOf, searchWhy } from './crate.js';
+import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, setErrand, takeGrain } from './acts.js';
 
@@ -67,12 +67,14 @@ function wreck(state, ctx, rng, now, c) {
   if (ok.length) buyWreck(state, ctx, rng, c.id, ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)].i);
 }
 
-// Les ports encore possibles pour la caisse (indices, moins les ports fouillés), et ce que vaut d'en fouiller un.
+// Les ports encore possibles pour la caisse (indices, moins les ports fouillés), et ce que vaut d'en fouiller un. Trois fouilles
+// seulement : tant que les ports sont plus nombreux que toutes les fouilles qui restent en mer, attendre un indice ne risque
+// presque rien ; chacun a sa patience (un tirage par compagnie et par été).
 function crateHunt(state, c) {
-  const X = crateOf(state);
-  if (!X || X.found) return null;
-  const ports = X.left.filter((p) => !X.searched[p]);
-  if (!ports.length) return null;
+  const X = crateOf(state), now = live(state, 'crate');
+  if (!X || X.found || searchesLeft(now, c.id) - shipsOf(state, c.id).filter((s) => s.errand?.k === 'search').length <= 0) return null;
+  const ports = X.left.filter((p) => !X.searched[p]), all = alive(state).reduce((a, o) => a + searchesLeft(now, o.id), 0);
+  if (!ports.length || ports.length > all * (0.4 + 0.8 * draw(state, now.year, 'patience', c.id))) return null;
   return { ports, worth: (allWorth(state) * TRIDENT.crate.back.share + prizeWorth(state, c, 'viktor')) / ports.length };
 }
 // Planter ou fouiller à l'arrivée ? Un drapeau ne coûte rien, mais il n'y en a que dix : jusqu'en août, on en garde trois ; ils
@@ -82,7 +84,7 @@ function wants(state, now, c, ship, port) {
     if (!ship.cargo || flagWhy(state, c.id, port)) return false;
     return flagsLeft(now, c.id) > 3 || flagAt(state, port) != null || state.t > now.end - 31 * D;
   }
-  if (searchWhy(state, port)) return false;
+  if (searchWhy(state, c.id, port)) return false;
   const H = crateHunt(state, c);
   return !!H && H.ports.includes(port) && H.worth > dayWorth(state, c, ship);
 }

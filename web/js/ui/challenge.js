@@ -11,7 +11,7 @@ import { chooseNinety, ninetyShip } from '../sim/trident/ninety.js';
 import { flagAt, flagsLeft, standing as flagsUp } from '../sim/trident/ten.js';
 import { GRAIN_PORTS, grainOffers } from '../sim/trident/granary.js';
 import { promiseNeed, sealPromise, sealWhy } from '../sim/trident/promise.js';
-import { searchWhy } from '../sim/trident/crate.js';
+import { searchWhy, searchesLeft } from '../sim/trident/crate.js';
 import { enterMakeover, makeoverOpen, makeoverResult } from '../sim/trident/makeover.js';
 import { harbourOwner, prizeChoices } from '../sim/trident/prizes.js';
 import { dayOf, live } from '../sim/trident/kit.js';
@@ -42,13 +42,13 @@ const badge = (c, size = 22) => h('span.opp-logo', { html: logoBadge(c.logo, c.c
 // Le compte d'une compagnie, selon le jeu. mine : le joueur (une promesse scellée ne se dit qu'à lui avant le 31 août).
 function score(now, r, mine) {
   if (now.game === 'ninety') return `${r.v} pays`;
-  if (now.game === 'ten') return r.v > 1 ? `${r.v} drapeaux debout` : `${r.v} drapeau debout`;
+  if (now.game === 'ten') return r.v > 1 ? `${r.v} drapeaux debout` : r.v ? '1 drapeau debout' : 'Aucun drapeau debout';
   if (now.game === 'granary') return r.v > 1 ? `${r.v} voyages` : `${r.v} voyage`;
-  if (now.game === 'crate') return r.ok ? 'Caisse trouvée' : r.v > 1 ? `${r.v} ports fouillés` : `${r.v} port fouillé`;
+  if (now.game === 'crate') return r.ok ? 'Caisse trouvée' : r.v > 1 ? `${r.v} ports fouillés` : r.v ? '1 port fouillé' : 'Aucun port fouillé';
   if (now.game === 'promise') return now.closed || mine ? `+${r.v} %` : 'Enveloppe scellée';
   return r.gone ? 'Navire vendu ou perdu' : signed(r.v);
 }
-const detail = (now, r) => (now.game === 'ten' && !now.closed ? `${r.left} en réserve` : now.game === 'granary' ? tonnes(r.qty) : now.game === 'promise' && now.closed ? (r.ok ? `tenue : ${money(r.got)}` : `rompue : ${money(r.got)} sur ${money(r.need)}`)
+const detail = (now, r) => ((now.game === 'ten' || now.game === 'crate' && !now.data.found) && !now.closed ? `${r.left} en réserve` : now.game === 'granary' ? tonnes(r.qty) : now.game === 'promise' && now.closed ? (r.ok ? `tenue : ${money(r.got)}` : `rompue : ${money(r.got)} sur ${money(r.need)}`)
   : now.game === 'makeover' && !r.gone ? `état ${num(r.condition)} %` : null);
 // Une place se mérite : rien fait encore, des ports fouillés sans la caisse ou une promesse rompue ne classent personne.
 const ranked = (now, r) => r.ok || (now.game === 'makeover' ? !r.gone : now.game !== 'crate' && now.game !== 'promise' && r.v > 0);
@@ -75,11 +75,11 @@ export function errandTick(app, ship, port) {
   const why = errandWhy(state, ship.owner, port) || (k === 'flag' ? loadWhy(state, ship, port) : null), on = ship.errand?.port === port;
   if (why) return h('div.tri-tick.off', `🔱 ${why}`);
   const now = live(state), at = k === 'flag' ? flagAt(state, port) : null, rival = at && state.companies[at.cid];
-  const left = k === 'flag' ? flagsLeft(now, ship.owner) : 0;
+  const left = k === 'flag' ? flagsLeft(now, ship.owner) : searchesLeft(now, ship.owner);
   return h('label.check.tri-tick', { title: k === 'flag' ? TRIDENT_GAMES.ten.limit : TRIDENT_GAMES.crate.limit }, [
     h('input', { type: 'checkbox', checked: on, onchange: (e) => app.act(() => setErrand(state, ship.id, port, e.target.checked)) }),
     ' ', h('span', k === 'search' ? `🔱 Fouiller ${portName(port)} à l'arrivée : un jour à quai` : `🔱 Planter un drapeau à ${portName(port)} en livrant`),
-    k === 'flag' ? h('span.muted', left > 1 ? ` · ${left} en réserve` : ' · votre dernier') : null,
+    h('span.muted', left > 1 ? ` · ${left} en réserve` : k === 'flag' ? ' · votre dernier' : ' · votre dernière'),
     rival ? h('span.muted', ` · celui de ${rival.name} tombera`) : null,
   ]);
 }
@@ -103,7 +103,7 @@ export function shipChallenge(app, ship) {
   }
   const tick = to ? errandTick(app, ship, to) : null;
   if (now.game === 'crate' && isIdle(ship) && !to) {
-    const why = searchWhy(state, ship.port);
+    const why = searchWhy(state, cid, ship.port);
     return why ? line('🔱 ', h('span.muted', why)) : line('🔱 ', h('span', 'La caisse de Viktor est peut-être ici.'), ' ', h('button.btn.small', { onclick: () => app.act(() => searchPort(state, ship.id)) }, 'Fouiller le port (1 jour)'));
   }
   return tick ? line(tick) : null;
@@ -169,14 +169,14 @@ const ACTIONS = {
   crate(app, now, cid, redraw) {
     const { state } = app, X = now.data, left = X.left.filter((p) => !X.searched[p]), poss = new Set(left);
     if (X.found) return [h('p', X.found.cid === cid ? `Vous l'avez trouvée à ${portName(X.found.port)}.` : `${state.companies[X.found.cid].name} l'a trouvée à ${portName(X.found.port)}.`), cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null];
-    const ships = shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked), here = ships.filter((s) => isIdle(s) && poss.has(s.port)), going = ships.map((s) => ({ s, to: headed(state, s) })).filter((x) => x.to && poss.has(x.to));
+    const tries = searchesLeft(now, cid), ships = tries > 0 ? shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked) : [], here = ships.filter((s) => isIdle(s) && poss.has(s.port)), going = ships.map((s) => ({ s, to: headed(state, s) })).filter((x) => x.to && poss.has(x.to));
     return [h('h3', 'Ce que l\'on sait'), h('ol.tri-clues', X.clues.map((c) => h('li', c.text))),
       X.clues.length < TRIDENT.crate.clues ? h('p.muted.small', `Prochain indice le ${date(X.next, true)}.`) : null,
       h('h3', left.length > 1 ? `Encore ${left.length} ports possibles` : 'Un seul port possible'), h('div.tri-ports', left.map((p) => h('button.tri-port', { onclick: () => leaveTo(app, 'port', p) }, portName(p)))),
-      here.length || going.length ? h('h3', 'Vos navires') : null,
+      h('h3', tries > 1 ? `Il vous reste ${tries} fouilles` : tries ? 'Il vous reste une fouille' : 'Vos fouilles sont faites'),
       ...here.map((s) => row(state, s, `à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => searchPort(state, s.id)); redraw(); } }, 'Fouiller (1 jour)'))),
       ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to))),
-      here.length || going.length ? null : h('p.muted.small', 'Aucun de vos navires n\'est dans l\'un de ces ports, ni en route vers l\'un d\'eux.')];
+      here.length || going.length || !tries ? null : h('p.muted.small', 'Aucun de vos navires n\'est dans l\'un de ces ports, ni en route vers l\'un d\'eux.')];
   },
   makeover(app, now, cid, redraw) {
     const { state, ctx } = app, c = state.companies[cid], p = now.data.pick[cid], s = p && shipById(state, p.ship), need = TRIDENT.makeover.need;
