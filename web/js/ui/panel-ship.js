@@ -1622,13 +1622,13 @@ function defectLossLine(state, ship, need, legDays, port = null) {
 
 // Premier choix (port d'attache) : la marchandise phare achetée chez soi se revend plus cher, partout.
 function gradeTag(G, k) {
-  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté à votre port d'attache, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
+  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté chez vous, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
 }
 
 // Ville verte (port d'attache) : marchandise utile depuis ou vers chez soi, plus de vertu à la livraison.
 function greenTag(company, c) {
   const k = USEFUL_GOODS.includes(c.good) ? greenVirtueK(company, c) : 1;
-  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers votre port d'attache rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
+  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers chez vous rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
 }
 
 // Records « Réglé comme une horloge », « Le coup de l'année » et « Tout l'avenir à bord » (sim/perks.js) : contrat mieux
@@ -1657,7 +1657,7 @@ function giantTag(c) {
 function winterTag(company, c) {
   const k = winterPayK(company, c);
   if (k === 1) return null;
-  return h('span.tag.good', { title: `Avantage de votre port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
+  return h('span.tag.good', { title: `Avantage d'un port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
 }
 
 // ---------- Appareiller ----------

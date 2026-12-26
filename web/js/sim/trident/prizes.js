@@ -1,7 +1,8 @@
 // Les prix du Trident, remis la nuit du 15 septembre (sim/trident.js). Chaque hôte a le sien :
 //  Leo : son navire de l'année, neuf, montré un an avant ; s'il vaut moins qu'un dixième de ce que valent toutes les
 //   compagnies ensemble, la différence vient avec lui en argent. Max : ce dixième, en argent.
-//  Petruța : un port à votre nom, pour de bon : vous n'y payez plus de droits de port, les concurrents vous versent les leurs.
+//  Petruța : un port à votre nom, pour de bon (company.harbours) : vous n'y payez plus de droits de port, les concurrents vous
+//   versent les leurs, et son avantage de port d'attache est à vous (sim/home.js isHome).
 //  Grace : la boussole morale bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
 //  Viktor : 20 points de confiance, 20 de moins pour un concurrent (jamais sous 30), ou la prochaine punition effacée.
 //  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
@@ -83,7 +84,7 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagge
   }
   if (host === 'petruta') {
     const port = ch.ports.includes(opt.port) ? opt.port : ch.ports[0] || c.homePort;
-    state.trident.harbours[port] = cid;
+    if (!c.harbours.includes(port)) c.harbours.push(port);
     return { host, port };
   }
   if (host === 'grace') {
@@ -114,7 +115,4 @@ export function aiPrize(state, cid, host, flagged = null) {
 }
 // Le second prix d'un ordinateur à partir de sa quatrième victoire : l'argent, sauf s'il vient d'en recevoir.
 export const aiSecond = (host) => (host === 'max' ? 'leo' : 'max');
-export const harbourOwner = (state, port) => {
-  const cid = state.trident?.harbours?.[port], c = cid == null ? null : state.companies[cid];
-  return c && !c.bankrupt ? c : null;
-};
+export const harbourOwner = (state, port) => state.companies.find((c) => !c.bankrupt && c.harbours?.includes(port)) || null;

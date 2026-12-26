@@ -24,12 +24,12 @@ game, the prizes, what a company does, the computer companies), `ui/challenge.js
 - A prize left unchosen, or a crate left undecided, can still be settled from the important notifications until the next 1 June; it is
   then settled for you (`settlePending`: what a computer company would choose; the crate goes back to Viktor).
 
-`state.trident = { next, now, last, wins, done, ships, harbours, summer, mark }`: `next` the host named in September (and Leo's ship),
+`state.trident = { next, now, last, wins, done, ships, summer, mark }`: `next` the host named in September (and Leo's ship),
 `now` this summer's challenge (`{ year, host, game, t0, end, gala, closed, rows, won, profit, ship, data }`), `last` the last evening
 (prizes given, `pending` choices, `crate`), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
-past ships, `harbours` `{ port: company }`, `summer` each company's profit last summer, `mark` its books on 1 June.
+past ships, `summer` each company's profit last summer, `mark` its books on 1 June.
 Ships carry `errand` (`{ k: 'flag' | 'search', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
-host who gave the ship). A company carries `favour` (Viktor's friend).
+host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
 
 ## The six games
 
@@ -61,7 +61,7 @@ host who gave the ship). A company carries `favour` (Viktor's friend).
 | Host | Prize |
 |---|---|
 | Leo | A new ship shown a year ahead (`yearShip`: never a tanker, never the one of an earlier year); if she is worth less than the tenth, the difference comes in cash with her |
-| Petruța | A harbour in your name for good, among the ports holding your flags (`state.trident.harbours`): you pay no port fee there and rivals pay you theirs (`game.arrive`, `portFeeK`). Nobody else can win it while your company exists (`harbourOwner`) |
+| Petruța | A harbour in your name for good, among the ports holding your flags (`company.harbours`): you pay no port fee there, rivals pay you theirs (`game.arrive`, `portFeeK`), and that port's home bonus is added to yours ([03](03-home-ports.md), the one exception to one bonus per company; the card shows each port's bonus before you choose, and says when it would add nothing). Its company's ring and a trident pin mark it on everybody's map. Nobody else can win it while your company exists (`harbourOwner`) |
 | Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos ([10](10-world-events.md)) |
 | Max | The tenth, in cash |
 | Viktor | +20 trust, or −20 trust for a rival (never under 30), or the next fine, detention or seizure wiped once (`favour.js` `spare`, read before the Mafia's own cover, [11](11-grey-black-trade.md)) |

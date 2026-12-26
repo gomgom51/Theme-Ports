@@ -589,8 +589,9 @@ export class MapView {
     // (il le sera en zoomant). Un port dans un état à connaître (glaces, embargo, gang, grève, marée noire :
     // ui/portmarks.js) passe juste après le port sélectionné et garde toujours son nom et son trait (règle n° 1).
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
-    // L'épingle du siège, au-dessus de votre port d'attache : aucun nom dessous.
-    for (const d of dots) if (this.state?.companies?.[this.ui?.activeCompany]?.homePort === d.id) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
+    // L'épingle du siège, au-dessus de votre port d'attache, et celles des ports gagnés : aucun nom dessous.
+    const pinned = new Set([this.state?.companies?.[this.ui?.activeCompany]?.homePort, ...(this.state?.companies || []).flatMap((c) => (c.bankrupt ? [] : c.harbours || []))]);
+    for (const d of dots) if (pinned.has(d.id)) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
     const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
@@ -778,16 +779,18 @@ export class MapView {
       }
 
       // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
-      // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles.
-      for (const co of state.companies) {
-        const P = PORTS[co.homePort];
-        if (co.bankrupt || !P) continue;
+      // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles. Un port gagné la nuit du Trident
+      // (company.harbours) a l'anneau et l'épingle de sa compagnie, un trident à la place de la maison, sur la carte de tous.
+      const siege = state.companies[ui.activeCompany]?.homePort;
+      for (const co of state.companies) for (const id of co.bankrupt ? [] : new Set([co.homePort, ...(co.harbours || [])])) {
+        const P = PORTS[id], won = id !== co.homePort;
+        if (!P) continue;
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -30 || x > this.w + 30 || y < -40 || y > this.h + 20) continue;
         const mine = co.id === ui.activeCompany, { r } = this.portDot(P), u = mapSize().ui;
         g.beginPath(); g.arc(x, y, r + (mine ? 4 : 3) * u, 0, Math.PI * 2);
         g.lineWidth = (mine ? 2.6 : 1.6) * u; g.strokeStyle = co.color; g.stroke();
-        if (mine) this.homePin(g, x, y - r - 5 * u, co.color);
+        if (mine || won) this.homePin(g, x + (won && id === siege ? 22 : 0), y - r - 5 * u, co.color, won);
       }
 
       drawStorms(this, g); // vues de l'espace (ui/mapstorm.js) ; elles tournent doucement, même à l'arrêt
@@ -1106,8 +1109,8 @@ export class MapView {
     g.restore();
   }
 
-  // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche.
-  homePin(g, x, tipY, color) {
+  // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche (un trident : port gagné).
+  homePin(g, x, tipY, color, won = false) {
     const R = 11.5, cy = tipY - 18;
     const shape = () => {
       g.beginPath();
@@ -1123,6 +1126,13 @@ export class MapView {
     g.shadowColor = 'transparent';
     g.lineWidth = 4; g.strokeStyle = 'rgba(28,42,51,0.85)'; g.stroke(); // contour sombre : se détache même d'un port rouge
     g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    if (won) {
+      g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(x, cy - 6.8); g.lineTo(x, cy + 7); g.moveTo(x - 5, cy - 5.2); g.lineTo(x - 5, cy - 2); g.quadraticCurveTo(x - 5, cy + 1.6, x, cy + 1.6);
+      g.quadraticCurveTo(x + 5, cy + 1.6, x + 5, cy - 2); g.lineTo(x + 5, cy - 5.2); g.stroke();
+      g.restore();
+      return;
+    }
     g.fillStyle = '#fff';
     g.beginPath(); g.moveTo(x - 7, cy + 0.5); g.lineTo(x, cy - 6.5); g.lineTo(x + 7, cy + 0.5); g.closePath(); g.fill(); // toit
     g.fillRect(x - 4.6, cy + 0.5, 9.2, 6); // murs

@@ -27,7 +27,7 @@ export const TRIDENT = {
 // Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi).
 export const TRIDENT_HOSTS = {
   leo: { name: 'Leo', of: 'le Trident de Leo', color: '#4a8ed8', games: ['ninety'], prize: 'Le navire de l\'année de Leo', what: 'Un navire neuf, le même quel que soit le vainqueur.' },
-  petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten'], prize: 'Un port rien qu\'à vous', what: 'Vous n\'y payez plus de droits de port, et les concurrents vous versent les leurs.' },
+  petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten'], prize: 'Un port rien qu\'à vous', what: 'Vous n\'y payez plus de droits, les concurrents vous versent les leurs, et son avantage de port d\'attache s\'ajoute au vôtre.' },
   grace: { name: 'Grace', of: 'le Trident de Grace', color: '#b9a68c', games: ['granary'], prize: 'Le monde tourne dans votre sens', get what() { return `Vous poussez la boussole morale de ${TRIDENT.compass} points le soir même : vers l'ordre, ou vers le chaos.`; } },
   max: { name: 'Max', of: 'le Trident de Max', color: '#d8443c', games: ['promise'], prize: 'Un gros sac d\'argent', what: 'Un dixième de ce que valent toutes les compagnies ensemble.' },
   viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate'], prize: 'Viktor connaît un type qui connaît un type…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },

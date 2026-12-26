@@ -184,6 +184,7 @@ Key cross-links (each is explained in the target file):
 | `trident` | the yearly challenge: next host, this summer's game, last evening, every win (`sim/trident.js`, [19](19-trident.md)); also its line in the books |
 | `errand` | what a ship will do on arrival for the summer's challenge: `{k: 'flag' \| 'search', port}` |
 | `gift` | the host who gave this ship as a prize: the shareholders do not count it |
+| `harbours` | the ports a company won from Petruța: no fee there, rivals' fees, the port's home bonus (`isHome` in `sim/home.js`) |
 | `favour` | Viktor's friend: wipes the next fine, detention or seizure, once (`sim/trident/favour.js`) |
 | `trust[port]` | old gangs' trust, read once by `mafiaFromTrust` to convert a save |
 | `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |

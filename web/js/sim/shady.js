@@ -3,7 +3,7 @@
 //         fait ensuite escale dans un pays qui applique les sanctions, il risque une amende.
 //  Noir : des intermédiaires confient un colis à cacher à bord, payé à la livraison.
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
-import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js';
+import { HOME, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
@@ -214,7 +214,7 @@ export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0
 // ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
 export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
   if (untouchable(company, port)) return 0;
-  const k = company?.homePort === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
+  const k = shadowHome(company, port) ? HOME.customs : 1;
   return k * ok * officerK(company, ship, port) * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,

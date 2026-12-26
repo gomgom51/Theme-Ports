@@ -1,6 +1,6 @@
 // Avantage du port d'attache : étiquette (liste des ports) et encadré (choix du port, Bureau).
 import { h, money, pctOf, dec } from './dom.js';
-import { HOME, homeKind, takeoverDiscount, START_PORT, embargoedPort, perkVal } from '../sim/home.js';
+import { HOME, homeKind, takeoverDiscount, START_PORT, embargoedPort, perkVal, perkTwice } from '../sim/home.js';
 import { SHADOW_LENDER, shadowRateAt } from '../sim/core.js';
 import { PAPERS } from '../sim/shady.js';
 import { YARDS } from '../sim/actions.js';
@@ -37,6 +37,16 @@ export function homeBonusBox(port, company = null) {
     h('div.card-title', '💀 Prêteur de l\'ombre, au choix'),
     h('div.card-sub', `La banque d'un pays sous embargo prête cher. Un prêteur de l'ombre prête de ${Math.round(shadowRateAt(1) * 100)} % (✮1) à ${Math.round(shadowRateAt(4) * 100)} % (✮4) selon vos étoiles auprès du gang de votre ville, tant que vous lui livrez ${SHADOW_LENDER.quota} colis discrets tous les ${Math.round(SHADOW_LENDER.days / 30)} mois (Bureau, onglet Argent).`),
   ])])]);
+}
+// Un port gagné la nuit du Trident (company.harbours) ou à choisir ce soir-là : son avantage, sans les revers, qui viennent
+// du pavillon et du siège.
+export function wonBonusBox(port, company, won = company.harbours.includes(port)) {
+  const box = kindBox(port, null), main = box?.querySelector('.card-main');
+  if (!main) return null;
+  box.querySelectorAll('.warn-text').forEach((e) => e.remove());
+  if (won) main.prepend(h('div.card-sub', `🔱 ${PORTS[port].name}, gagné la nuit du Trident`));
+  if (perkTwice(company, port)) main.append(h('div.card-sub.warn-text', 'Vous avez déjà cet avantage grâce à un autre port : les deux ne s\'additionnent pas.'));
+  return box;
 }
 function kindBox(port, company) {
   const k = homeKind(port);

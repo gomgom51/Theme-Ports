@@ -1,6 +1,6 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
+import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
@@ -897,10 +897,10 @@ export const yardTraits = (Y, free = Y.free || null) => ({ free, fullTank: !!Y.f
 // Les chantiers où cette compagnie peut commander : YARDS, plus le sien si son port d'attache est un chantier
 // national (home.js) : ouvert au prix catalogue là où il n'y en avait pas, livraison plus tôt, deux ans de garantie.
 export function yardsFor(company) {
-  const home = nationalYard(company);
-  if (!home) return YARDS;
-  const base = YARDS[home] || HOME.yardNew;
-  return { ...YARDS, [home]: { ...base, days: Math.round(base.days * (1 - perkVal(HOME.yardSooner, home))), home: true } };
+  const homes = nationalYards(company);
+  if (!homes.length) return YARDS;
+  const own = (p) => { const base = YARDS[p] || HOME.yardNew; return [p, { ...base, days: Math.round(base.days * (1 - perkVal(HOME.yardSooner, p))), home: true }]; };
+  return { ...YARDS, ...Object.fromEntries(homes.map(own)) };
 }
 // Chantier proposé par défaut : le chantier national, sinon celui du pays de la compagnie, sinon le moins cher.
 export const homeYard = (company) => nationalYard(company) || Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)

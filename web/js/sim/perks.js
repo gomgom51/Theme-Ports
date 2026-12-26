@@ -94,7 +94,7 @@ export const polarPass = (state, cid) => holdsRecord(state, cid, 'glace');
 export const seesTrends = (state, cid) => holdsRecord(state, cid, 'produits');
 // Droits de port : aucun dans une ville aidée (Main tendue) ; Toutes les escales : PERKS.portFees de moins partout (plus aucun).
 // Un port gagné au Trident (sim/trident/prizes.js) : aucun droit pour son propriétaire.
-export const portFeeK = (state, company, port) => (!company ? 1 : aidedPort(company, port) || state.trident?.harbours?.[port] === company.id ? 0 : holdsRecord(state, company.id, 'ports') ? 1 - PERKS.portFees : 1);
+export const portFeeK = (state, company, port) => (!company ? 1 : aidedPort(company, port) || company.harbours?.includes(port) ? 0 : holdsRecord(state, company.id, 'ports') ? 1 - PERKS.portFees : 1);
 // La flotte complète : délai de livraison des chantiers × 0,8.
 export const yardK = (state, cid) => (holdsRecord(state, cid, 'familles') ? 1 - PERKS.yard : 1);
 export const newShipK = (state, cid) => (holdsRecord(state, cid, 'familles') ? 1 - PERKS.newShip : 1);

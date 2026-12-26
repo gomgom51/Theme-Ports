@@ -23,9 +23,9 @@ import { MAKEOVER, foundWreck } from './trident/makeover.js';
 export const GAMES = Object.fromEntries([NINETY, TEN, GRANARY, PROMISE, CRATE, MAKEOVER].map((g) => [g.id, g]));
 
 // next : l'hôte annoncé en septembre ({ host, ship }) ; now : le défi de l'été ; last : la dernière soirée ; wins : toutes les
-// victoires ({ year, host, game, cid }) ; done : les jeux déjà joués ; ships : les navires déjà offerts par Leo ; harbours :
-// les ports gagnés ({ port: cid }) ; summer : le bénéfice du dernier été de chaque compagnie ; mark : ses comptes au 1er juin.
-export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], harbours: {}, summer: {}, mark: null });
+// victoires ({ year, host, game, cid }) ; done : les jeux déjà joués ; ships : les navires déjà offerts par Leo ;
+// summer : le bénéfice du dernier été de chaque compagnie ; mark : ses comptes au 1er juin.
+export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], summer: {}, mark: null });
 export const tridentNow = (state) => state.trident?.now || null;
 export const tridentWins = (state, cid) => (state.trident?.wins || []).filter((w) => w.cid === cid).length;
 

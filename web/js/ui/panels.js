@@ -1,5 +1,5 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
-import { homeBonusBox } from './homebonus.js';
+import { homeBonusBox, wonBonusBox } from './homebonus.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -1022,6 +1022,7 @@ function identity(c) {
     ]),
   ]));
   if (kind) box.append(homeBonusBox(c.homePort, c)); // l'avantage du port d'attache, s'il y en a un
+  for (const p of c.harbours) if (p !== c.homePort) box.append(wonBonusBox(p, c) || ''); // et ceux des ports gagnés la nuit du Trident
   return box;
 }
 function reputationTab(app) {

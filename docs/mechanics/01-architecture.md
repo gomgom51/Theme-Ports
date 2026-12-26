@@ -138,11 +138,11 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   works[] ({id, ann, open, told, done}: the game's Grands travaux, [02](02-ports-and-flags.md)),
   sequels ({wait, owed, closed[] ({id, port, good, out, from, until, done, k}), pirates[] ({port, t, spread, until, told, by}), grown[] ({port, side, good, what, until}), world[] ({id, ev, port})}:
   what follows an opportunity, `emptySequels` in `sim/sequels.js`, [06](06-trade-tenders-finance.md)),
-  trident ({next, now, last, wins[], done[], ships[], harbours{port: company}, summer{}, mark}: the yearly challenge, `newTrident` in
+  trident ({next, now, last, wins[], done[], ships[], summer{}, mark}: the yearly challenge, `newTrident` in
   `sim/trident.js`, [19](19-trident.md)) }
 ```
 
-Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
+Company: `id, name, human, homePort, harbours[] (ports won at the Trident, [19](19-trident.md)), flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 stockMark (unsold trade goods already in the books, at cost, [12](12-finance-bank.md)), standingPings (score moves by cause not shown yet, humans only), customs{port:{until,n}|{until,no}} (customs officers who know the company or refused it, `sim/bribe.js`; the ship's `officer` = port where the officer it counted on was replaced while it sailed), mafia{port:{lv,p}} (gangs' stars, sim/mafia.js), favours[], mafiaLoans[], trust{port} (old gang trust, read once by the save
 conversion), grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
 lenders{port:n}, lender (shadow lender), pact (shareholders' pact: `{stage, limit, prevLimit, bank, kind, tier, deal, reward, buys, start, last, chain, watch, pen, profit, paid, hold, wrote, open, over, days, lastCut}`, `sim/pact.js`, [12](12-finance-bank.md)), depot (home-port warehouse or null, sim/depot.js), bans{flag:until}, hullBans{port:until} (fragile coasts closed to its unreinforced tankers), insurance, level, hon{…}, rel{d,s} (reliability), trustQ (quarter: trust start, on-time, by client, virtue start `vStart`, causes `vBy`, dollars of freight `vPay`),

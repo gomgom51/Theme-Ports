@@ -23,6 +23,7 @@ import { getLang, tr } from '../i18n.js';
 import { advisorPortrait } from './advisors.js';
 import { animationsOn } from './motion.js';
 import { artForShip, shipMarkup } from './shipart.js';
+import { homeTag, wonBonusBox } from './homebonus.js';
 import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { logoBadge } from './logos.js';
@@ -282,7 +283,7 @@ export function challengeAlerts(state, cid, add) {
 export function harbourLine(state, port, cid) {
   const c = harbourOwner(state, port);
   if (!c) return null;
-  return h('div.tri-line', [badge(c, 18), ' ', h('span', c.id === cid ? 'Ce port est à votre nom : vous n\'y payez pas de droits, et les concurrents vous versent les leurs.' : `Ce port est au nom de ${c.name} : vos droits de port lui reviennent.`)]);
+  return h('div.tri-line', [badge(c, 18), ' ', h('span', c.id === cid ? 'Ce port est à votre nom : vous n\'y payez pas de droits, les concurrents vous versent les leurs, et son avantage de port d\'attache est à vous.' : `Ce port est au nom de ${c.name} : vos droits de port lui reviennent.`)]);
 }
 
 // ---------- 1er juin ----------
@@ -321,7 +322,7 @@ function prizeFilm(state, cid, p, lang, me) {
 function prizeText(state, p) {
   if (p.host === 'leo') return p.cash ? `Le ${p.ship.name}, un ${SHIP_TYPES[p.ship.type].name.toLowerCase()} neuf, attend à ${portName(p.port)}, avec ${money(p.cash)} à bord.` : `Le ${p.ship.name}, un ${SHIP_TYPES[p.ship.type].name.toLowerCase()} neuf, attend à ${portName(p.port)}.`;
   if (p.host === 'augustin') return `Le ${p.ship.name} attend à ${portName(p.port)}. Il ne s'usera jamais.`;
-  if (p.host === 'petruta') return `Le port de ${portName(p.port)}, pour de bon.`;
+  if (p.host === 'petruta') return `Le port de ${portName(p.port)}, pour de bon, avec son avantage de port d'attache.`;
   if (p.host === 'grace') return p.side === 'order' ? `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre.` : `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers le chaos.`;
   if (p.host === 'max') return `${money(p.cash)}, un dixième de ce que valent toutes les compagnies.`;
   return p.favour === 'wipe' ? 'La prochaine amende, détention ou saisie sera effacée.' : p.favour === 'doubt' ? `La confiance de ${state.companies[p.target].name} tombe de ${num(p.before)} à ${num(p.after)}.` : `La confiance passe de ${num(p.before)} à ${num(p.after)}.`;
@@ -330,13 +331,13 @@ function prizeText(state, p) {
 function choiceCard(state, cid, host, last, done) {
   const any = host === 'any', body = h('div.tri-choice'), foot = h('div.dialog-buttons');
   let at = any ? null : host, opt = null;
-  const tile = (title, sub, value, on) => h('button.tri-pick', { class: on ? 'on' : '', onclick: () => { opt = value; draw(); } }, [h('b', title), sub ? h('span.small', sub) : null]);
+  const tile = (title, sub, value, on, tag = null) => h('button.tri-pick', { class: on ? 'on' : '', onclick: () => { opt = value; draw(); } }, [h('b', title), sub ? h('span.small', sub) : null, tag]);
   const draw = () => {
     const kids = [];
     if (any && !at) kids.push(h('div.tri-picks', Object.entries(TRIDENT_HOSTS).filter(([id]) => id !== last.host).map(([id, H]) => h('button.tri-pick', { onclick: () => { at = id; opt = null; draw(); } }, [advisorPortrait(id, 88), h('b', H.prize), h('span.small', H.what)]))));
     else {
       const ch = prizeChoices(state, cid, at, at === last.host ? last.flagged : null), same = (v) => JSON.stringify(v) === JSON.stringify(opt);
-      if (at === 'petruta') kids.push(h('p', 'Quel port portera votre nom ? Vous n\'y paierez plus de droits, et chaque concurrent vous versera les siens.'), h('div.tri-picks.many', [...ch.ports].sort((a, b) => tr(portName(a)).localeCompare(tr(portName(b)))).map((p) => tile(portName(p), harbourOwner(state, p) ? `au nom de ${harbourOwner(state, p).name}` : FLAGS[PORTS[p].flag].name, { port: p }, same({ port: p })))));
+      if (at === 'petruta') kids.push(h('p', 'Quel port portera votre nom ? Vous n\'y paierez plus de droits, chaque concurrent vous versera les siens, et son avantage de port d\'attache s\'ajoutera au vôtre.'), h('div.tri-picks.many', [...ch.ports].sort((a, b) => tr(portName(a)).localeCompare(tr(portName(b)))).map((p) => tile(portName(p), harbourOwner(state, p) ? `au nom de ${harbourOwner(state, p).name}` : FLAGS[PORTS[p].flag].name, { port: p }, same({ port: p }), p === state.companies[cid].homePort ? h('span.small.muted', 'Votre port d\'attache : vous avez déjà son avantage') : homeTag(p)))));
       else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Boussole morale +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' })), tile('Vers le chaos', `Boussole morale −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }))]));
       else if (at === 'viktor') kids.push(h('p', 'Que demandez-vous à Viktor ?'), h('div.tri-picks', ch.favours.flatMap((f) => (f === 'trust' ? [tile('Un mot pour vous', `🤝 +${TRIDENT.trust} de confiance (vous : ${num(standing(state.companies[cid]).confidence)})`, { favour: 'trust' }, same({ favour: 'trust' }))] : f === 'wipe' ? [tile('Un ami haut placé', 'Votre prochaine amende, détention ou saisie est effacée, une fois', { favour: 'wipe' }, same({ favour: 'wipe' }))]
         : ch.targets.map((t) => tile(`Un doute sur ${state.companies[t].name}`, `Sa confiance −${TRIDENT.trust}, jamais sous ${TRIDENT.trustFloor} (aujourd'hui ${num(standing(state.companies[t]).confidence)})`, { favour: 'doubt', target: t }, same({ favour: 'doubt', target: t })))))));
@@ -344,7 +345,7 @@ function choiceCard(state, cid, host, last, done) {
       if (!ch) kids.push(h('p', TRIDENT_HOSTS[at].what));
     }
     body.replaceChildren(...kids);
-    foot.replaceChildren(...[h('button.btn.ghost', { onclick: () => done(null) }, 'Plus tard'), any && at ? h('button.btn', { onclick: () => { at = null; opt = null; draw(); } }, 'Un autre prix') : null, h('button.btn.primary', { disabled: !at || !opt, onclick: () => done({ host: at, opt }) }, 'C\'est mon choix')].filter(Boolean));
+    foot.replaceChildren(...[at === 'petruta' && opt && opt.port !== state.companies[cid].homePort ? wonBonusBox(opt.port, state.companies[cid], false) : null, h('button.btn.ghost', { onclick: () => done(null) }, 'Plus tard'), any && at ? h('button.btn', { onclick: () => { at = null; opt = null; draw(); } }, 'Un autre prix') : null, h('button.btn.primary', { disabled: !at || !opt, onclick: () => done({ host: at, opt }) }, 'C\'est mon choix')].filter(Boolean));
   };
   draw();
   return h('div.tri-card', { style: { '--host': TRIDENT_HOSTS[last.host].color } }, [h('h2', any ? 'Le grand capitaine : un second prix, au choix' : TRIDENT_HOSTS[last.host].prize), any ? h('p', `C'est votre ${last.n}e trident : ce soir, un second prix chez un autre hôte.`) : null, body, foot]);
