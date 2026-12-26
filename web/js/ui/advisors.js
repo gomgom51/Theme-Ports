@@ -22,7 +22,7 @@ import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
-import { SHADY_PORTS } from '../data/sanctions.js';
+import { gangHere } from '../sim/gangstars.js';
 import { PORTS } from '../data/ports.js';
 import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
@@ -177,7 +177,7 @@ const QUAY_TABS = { sail: 'depart', parcels: 'discret' }; // à quai, sinon Cont
 // Le navire où regarder les contrats ou la destination : à quai d'abord, cales vides d'abord, sinon le prochain à arriver ;
 // pour les colis et les gangs, dans un port louche d'abord.
 function shipFor(app, go) {
-  const score = (s) => (s.status === 'port' ? 4 : 0) + ((go === 'parcels' || go === 'gangship') && s.status === 'port' && SHADY_PORTS.includes(s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
+  const score = (s) => (s.status === 'port' ? 4 : 0) + ((go === 'parcels' || go === 'gangship') && s.status === 'port' && gangHere(app.state, s.port) ? 8 : 0) + (!s.cargo && !s.dark ? 2 : 0) + (s.id === app.ui.selectedShip ? 1 : 0) - (s.status === 'sea' ? Math.max(0, s.voyage.eta - app.state.t) / 1e5 : 0);
   return shipsOf(app.state, app.ui.activeCompany).sort((a, b) => score(b) - score(a))[0] || null;
 }
 export function showMe(app, go) {

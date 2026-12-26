@@ -239,6 +239,9 @@ costs); it adds to `hon.solid`: Le brise-glace counts them to or from an ice por
 marks its good (`solid.goods`). La flotte complète counts the families among ships kept `HONOURS.solidDays` (90) days
 (`keptShips`, from `ship.boughtT`). Toutes les escales counts business in a port (`onPortDeal`, which also gives the
 « nouveaux ports » trust and 5 days of experience to the crew, [07](07-ships-crew-equipment.md)). L'ami des villes, Le coup de l'année, Réglé comme une horloge and L'Armada are real by nature.
+**Reopened** (2026-12-26, [14](14-rivalry-takeovers.md) « Reopening a record »): a size record can also change hands when a rival has it reopened and
+proves it again first (`moveRecord`, `duel`); until the end, that record and the guarantee count for nobody's legend (`duelOf`, `legendClear`).
+
 The record's hover and the Records header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 
@@ -452,8 +455,9 @@ balance-measured.
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
   panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
-  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The three family moves stay one
-  🔒 line until the company is blacklisted with ✮4 in the four countries (`shadowReady`).
+  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
+  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`) and a button there, and the reputation and
+  legend pages have a button to their own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
@@ -672,8 +676,8 @@ makes less than `yieldShare` (half) of the fleet's median or has lost money sinc
 (6) months, never the same ship twice in a year (`A.said.rent`, `rent:<ship>`); one line per advisor (`rent`), none while freight falls or the cash is gone; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: « Le plus riche » (Petruța), cash over 20 %
 of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); « Seul maître à bord » (Max), your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
 pay back before it can break you), else a rival over its limit whose top spender is you (`breakNow`: the claim, in 🚩 →
-Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
-records; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
+Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room), else, with an attempt in hand, a rival small enough whose shareholders would refuse any offer and whom a forced sale would scare (`force`); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods), else the port she is freeing (`freeNow`, with its deadline; said even if she just spoke in the last two months), else, with no aid call to answer, a port to free (`free`); Leo, a record you have reopened (`reopenNow`), else a rival within 10 % of one of your (numbered)
+records, else a record you could reopen and prove first at your own pace (`reopen`); these tools of the war room ([14](14-rivalry-takeovers.md)) are suggested at most once a year each, the two paid 5 % of your value only with `ADVISE.toolCash` (3) times their price in cash; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best pay, read the search risk, then decide; last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months
 (`remindLast` 6 on the last stage), and not when the next stage opens within the month.
@@ -769,10 +773,10 @@ a size record held by another, its value towards the holder's kept value + 1; a 
 four of them since 2026-12-22) can't be taken any more: 0, unless its holder is gone; a record counted first by
 something else (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar.
 
-**Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
+**Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record, a reopened record or a lost
 gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
 under 100, the star, or `ROAD.legend.proof` (5) points for each contested record, given back as its proof is redone
-(`proofProgress`, which `warroom.js` hands over through `setProof`). Records free of any inquiry
+(`proofProgress`, which `proofs.js` hands over through `setProof`). Records free of any inquiry
 fill the five places first (since 2026-12-24): a contested one counts only when the company needs it, the day it really stops
 the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
 95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.

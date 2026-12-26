@@ -44,6 +44,8 @@ import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
 import { aiForce, forceSale, saleOn, wouldKeep, keepForced } from '../forcedsale.js';
+import { ownPrice, ownWhy } from '../owntools.js';
+import { aiReopen, startReopen } from '../reopen.js';
 import { aiPlan, aiDefence, launchWar, warPrice, moveBites, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
@@ -665,6 +667,7 @@ export class Expert {
       if (this.brain.defendWith) this.brain.defendWith(this, { c: r, kind, frac: this.progress(r, kind) });
       else this.warMove(r, MOVE_OF[kind], 3);
     }
+    if (st.t % (7 * D) === 0) this.reopenOne();
   }
   // Imminente : la concurrente est à l'alerte (VICTORY.alerts[0], 75 % : tout est prêt, sim/closeness.js ROAD), ou son compte
   // à rebours court, ou son offre ou sa créance. Une seule ligne pour les quatre chemins depuis l'échelle à points fixes
@@ -713,6 +716,17 @@ export class Expert {
     if (!k || !forceSale(st, cid, k.target.id, k.row.ship.id).ok) return false;
     this.note(`QG stratégique : force la vente du ${k.row.ship.name} de ${k.target.name} (${m(k.row.price)}, ${Math.round(k.row.share * 100)} % de sa flotte ; ${k.ships} navire(s) pour ${Math.round(k.p * 100)} % de chances)`);
     return true;
+  }
+
+  // Rouvrir un record (QG stratégique, sim/reopen.js aiReopen) : quand il lui manque une place à sa légende, ou que celle d'une autre
+  // tient à ce record, et que sa propre preuve irait plus vite. Payé par la bourse du plan.
+  reopenOne() {
+    const { st, cid, c } = this, price = ownPrice(st, c);
+    if (ownWhy(st, c, 'rouvrir') || price > this.spendable()) return;
+    const k = aiReopen(st, cid, this.brain.kind === 'legend');
+    if (!k || !this.withRng((rng) => startReopen(st, rng, cid, k.target.id, k.record, k.stake)).ok) return;
+    this.spend(price, 'campagnes');
+    this.note(`QG stratégique : rouvre « ${RECORDS[k.record].name} » de ${k.target.name} (${m(price)}, « ${RECORDS[k.stake].name} » en gage)`);
   }
 
   // ---------- Le pacte des actionnaires (sim/pact.js) ----------

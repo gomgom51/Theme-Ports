@@ -1,5 +1,6 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
+import { aidOpen } from './dark.js';
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -470,6 +471,7 @@ export function contractBlock(state, ctx, ship, contract) {
   if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
   if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
+  if (!aidOpen(contract, company.id)) return no('client', `Aide réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}, qui veut libérer ce port.`);
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
@@ -644,7 +646,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   // Premier choix (port d'attache) : marchandise phare achetée chez soi, revendue plus cher ; une cale mêlée ne l'est plus.
   const gb = gradeBonus(company, ship.port, good);
   const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, rawT: ship.cargo?.rawT ?? 0, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -722,7 +724,7 @@ export function quoteSale(state, ship) {
     loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - lent - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
-    dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
+    dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(state, ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
 }
 
@@ -793,7 +795,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
-  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', passed: [], aim: null };
+  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', rawT: state.t, passed: [], aim: null };
   taintShip(state, ship, ship.port, total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat discret de ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} à ${portName(ship.port)} (${money(total)}, ${papers ? 'papiers réécrits' : 'sans papiers'})`);

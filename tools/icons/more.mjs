@@ -25,7 +25,36 @@ const spark = (x, y, r) => {
   return `<path d="M${pts(r, r * 0.45)}Z" fill="${C.orange[1]}" ${S(2)}/><path d="M${pts(r * 0.55, r * 0.25)}Z" fill="#fbe38a"/>`;
 };
 
+// Les deux outils du QG stratégique (choix du propriétaire, 2026-12-26), lisibles à 16 px.
+// Un port sans gang : l'homme au chapeau de la Mafia, barré comme sur l'enseigne des chasseurs de fantômes (« Keep gold for the color,
+// but the circling and the diagonal should be enough ») : le manteau passe sous la barre, la tête et le chapeau par-dessus.
+const gangOut = () => {
+  const at = (b) => `<g transform="translate(39 25) scale(0.76) translate(-32 -28)">${b}</g>`, q = 26 * Math.SQRT1_2, [a, b] = [32 - q, 32 + q].map((v) => v.toFixed(1));
+  const sign = (c, w) => `<circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="${w}"/><path d="M${a} ${a}L${b} ${b}" stroke="${c}" stroke-width="${w}"/>`;
+  const coat = shape('M4 66Q8 43 32 42Q56 43 60 66Z', C.oil) + shape('M25 42.5L32 55L39 42.5Z', C.white, { w: 2.2 }) + shape('M30.2 45.5H33.8L34.8 53L32 56.5L29.2 53Z', C.red, { w: 1.6 });
+  const face = shape(circ(32, 31, 11.5), ['#b97a52', '#e2a878', '#f3c9a0'], { shade: 'M33 19H46V46H33Z' }) + `<path d="M21 30.5H43" stroke="${K}" stroke-width="2.2"/>` +
+    shape(rect(21.8, 28, 9.2, 6.6, 2.6), C.oil, { w: 1.4 }) + shape(rect(33, 28, 9.2, 6.6, 2.6), C.oil, { w: 1.4 });
+  const felt = shape('M18.5 21Q18 4 27 4.5Q30 5 32 7Q34 5 37 4.5Q46 4 45.5 21Z', C.oil, { light: 'M23 19Q22.5 10 27 8.5Q25.5 13 26.5 19Z' }) +
+    shape(rect(19, 15.5, 26, 5.4, 0.5), C.steel, { w: 1.8 }) + shape(rect(8, 20.5, 48, 6.2, 3.1), C.oil);
+  return `<clipPath id="gangout"><circle cx="32" cy="32" r="27"/></clipPath><circle cx="32" cy="32" r="26" fill="${C.white[1]}"/><g clip-path="url(#gangout)">${at(coat)}</g>` +
+    sign(K, 11) + sign(C.brass[1], 6.6) + `<path d="M9.2 25Q12.5 16 20 11" fill="none" stroke="${C.brass[2]}" stroke-width="2" stroke-linecap="round"/>` + at(face + felt);
+};
+// Les coups de la famille : l'anneau au loup du film de la quatrième étoile en Russie (ui/bigmarks.js), argent, yeux de glace, simplifié.
+const wolfRing = () => {
+  const SIL = ['#7d8995', '#b9c3cd', '#f4f7fa'], hoop = (c, w) => `<ellipse cx="32" cy="43.6" rx="17.5" ry="13.6" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+  const line = (pts) => `M${pts.map((p) => p.join(' ')).join('L')}Z`, both = (pts, f) => `<path d="${line(pts)}${line(pts.map(([x, y]) => [64 - x, y]))}" fill="${f}"/>`;
+  const head = line([[32, 15], [23, 12], [11, 0], [8, 17], [10, 26], [2, 36], [11, 38], [8, 47], [18, 48], [32, 62], [46, 48], [56, 47], [53, 38], [62, 36], [54, 26], [56, 17], [53, 0], [41, 12]]);
+  return hoop(K, 12.2) + hoop(SIL[1], 6.6) + `<path d="M16.95 50.67A17.5 13.6 0 0 0 47.05 50.67" fill="none" stroke="${SIL[0]}" stroke-width="2.8" stroke-linecap="round"/>` +
+    `<g transform="translate(32 25) scale(0.7) translate(-32 -31)"><path d="${head}" fill="${SIL[1]}" ${S(8.3)}/><path d="${head}" fill="${SIL[1]}"/>` +
+    both([[11, 0], [8, 17], [10, 26], [2, 36], [11, 38], [8, 47], [18, 48], [22, 52], [22, 44], [15, 32], [18, 18]], SIL[0]) + both([[13.5, 7], [12.6, 18], [21, 18], [20.6, 14]], K) +
+    both([[32, 18], [25.6, 24], [27, 36], [23, 45], [32, 47]], SIL[2]) + both([[21, 52], [15, 40], [19, 50]], SIL[2]) +
+    both([[30, 33], [11.6, 23], [15, 33], [23, 38]], K) + both([[26.6, 32.6], [16, 26.6], [18.4, 31.6], [23, 34.8]], '#5fd0ff') +
+    `<path d="M23 43H41L36 51L32 53.4L28 51Z" fill="${K}"/><path d="M32 50V57M24.6 53.6L32 58.6L39.4 53.6" fill="none" ${S(3)}/></g>`;
+};
+
 export const MORE = {
+  gang_chasse: gangOut,
+  anneau_loup: wolfRing,
   pirates: () => bone(12, 35, 52, 54) + bone(52, 35, 12, 54) +
     shape(SKULL, BONE, { shade: 'M36 4H54V50H36Z', light: 'M19 24C19 17 23 12 29 11C24 15 22 19 22 25Z' }) + skullFace(),
   infamie: () => `<g transform="translate(32 34) scale(1.12) translate(-32 -28)">` +

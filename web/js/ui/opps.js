@@ -9,7 +9,8 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
-import { aidVirtue, CHARITY } from '../sim/dark.js';
+import { aidVirtue, aidOpen, CHARITY } from '../sim/dark.js';
+import { freeOp, freeDone } from '../sim/freeport.js';
 import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
@@ -92,8 +93,8 @@ export function opportunities(state, ctx, cid) {
   const out = [];
   const aid = new Map();
   for (const c of state.contracts) {
-    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
-    const key = `aid:${c.to}:${c.charity.t ?? 0}`;
+    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t || !aidOpen(c, cid)) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
+    const key = c.charity.free ? `free:${c.charity.free}` : `aid:${c.to}:${c.charity.t ?? 0}`; // free : les cargaisons d'un port que vous libérez (sim/freeport.js)
     if (dismissed[key] != null) continue;
     if (!aid.has(key)) aid.set(key, { key, kind: 'aid', to: c.to, charity: c.charity, list: [] });
     aid.get(key).list.push(c);
@@ -206,7 +207,7 @@ const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'l
 const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
 function aidCard(app, o) {
   const { state } = app;
-  const cid = app.ui.activeCompany;
+  const cid = app.ui.activeCompany, op = o.charity.free ? freeOp(state, cid) : null; // le port qu'il libère (QG stratégique)
   const end = Math.max(...o.list.map((c) => c.expires));
   // Chaque navire capable qui peut signer avant la fin de l'appel, avec son délai jusqu'au port de départ le plus proche
   // (le délai de livraison court à partir de la signature : arriver tard ne met pas en retard).
@@ -221,7 +222,7 @@ function aidCard(app, o) {
   const refund = hasDeed(state.companies[cid], 'aide'); // « Main tendue » : le voyage payé à son coût (PERKS.aidPay)
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
-    head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
+    head: op ? [h('span.opp-icon', '🚷'), h('b', `Libérer ${portName(o.to)} · ${freeDone(op)} sur ${op.cargoes.length}`)] : [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
     ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: sequelWarn(null) } : {}),
     sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`, sub: h('span', 'de vertu'),
     shut: why,
@@ -236,7 +237,7 @@ function aidCard(app, o) {
     more: [
       h('b', 'Aide d\'urgence'),
       h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
-      h('div', 'Le délai de livraison court à partir de la signature.'),
+      h('div', op ? `Toutes doivent être arrivées le ${date(op.until, true)} : sinon le gang reste, et vos ${money(op.price)} sont perdus.` : 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
     ],

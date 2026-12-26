@@ -1,4 +1,4 @@
-// Forcer une vente (sixième coup du QG stratégique, sim/warroom.js MOVES.vente ; idée du propriétaire 2026-12-25 : « We should
+// Forcer une vente (QG stratégique, « Pour votre propre victoire » : sim/owntools.js ; sim/warroom.js MOVES.vente ; idée du propriétaire 2026-12-25 : « We should
 // be able as the sole master to buy a boat to another player at a very high price (like 5x). […] most of the money goes into
 // the crew […] its a grey move. This force buying would allow to weaken the position of players, when sole master is
 // struggling to win »). Un acheteur prend un navire à un concurrent qui ne le vend pas, en payant son équipage :
