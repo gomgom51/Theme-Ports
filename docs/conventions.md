@@ -235,8 +235,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - Newspaper (owner's pick 2026-12-23, « a more classical style »): its page alone has its own type, `--gothic` (Manufacturing Consent) for the title and
-  `--press` (Old Standard TT) for everything else, ship names included; black ink on cream, thin rules, double rules under the title and at the
-  foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
+  `--press` (Tinos, the free twin of Times New Roman, owner's pick 2026-12-26: Old Standard TT was « too round ») for everything else, ship names
+  included; black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
   teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
