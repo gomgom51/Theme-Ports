@@ -39,7 +39,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 |---|---|---|---|
 | **Ninety days around the world** (Leo) | One ship per company; each new **country** where it unloads counts for one | Cargo of at least a quarter of the hold (`load` 0.25). Changing ship before 1 July restarts the count | `ninety.js` |
 | **Ten flags** (Petruța) | Tick « plant a flag » on a delivery; most flags standing on 31 August | Ten flags for the summer (`flags`); a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
-| **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); your three best ships count, most trips wins | Full holds, paid 45 % of the cost like emergency aid (`granary.pay`). Goal for everybody: 1.2 × what every grain ship in the world carries in one trip | `granary.js` |
+| **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); your three best ships count, most trips wins | Full holds, paid 45 % of the cost like emergency aid (`granary.pay`). Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js` |
 | **The sealed promise** (Max) | Seal, in %, how much better than last summer you will do; the highest promise **kept** wins | Bar: last summer's profit, or 5 % of net worth if higher (`promise.floor`); 0 to 500 % by steps of 5. What counts: every line of the books except buyouts and Trident prizes; buying or selling a ship is not in them | `promise.js` |
 | **The missing crate** (Viktor) | First ship to search the right port | Three searches per company for the summer (`crate.tries`), each keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
 | **The makeover** (Augustin) | Buy one tired ship before 1 July; on 31 August: its value, plus what it earned (repairs already out), minus its price, per dollar of price | 85 % condition or more at the end (`makeover.need`). Augustin's five wrecks are the same for everyone, each gets its own; a June purchase at the broker under 60 % can be entered too | `makeover.js` |
@@ -148,8 +148,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 - Looked at on five test games (third and sixth summers, 2026-12-26), same summers with the old and the new code, too few to measure balance:
   keen leaders make 3.6 grain trips instead of 1.6, keep 4.7 flags instead of 3.9 and still have some to plant in August. *Ninety days*
   hardly moves (5.3 countries instead of 5.2): Leo's prize already pulled everybody. *The crate* hardly moves either.
-- **Open: the granary does not fill with computer companies alone.** At `granary.goal` 1.2 it ended between 6 and 59 % full in five summers,
-  even with the keen leaders above (12 to 43 % in four of them with the older code): nobody wins and the pirates come.
+- **The granary's goal**, 1.2 trips of every grain ship at first, now 0.5 (owner's pick, 2026-12-26): with computer companies alone it ended
+  between 6 and 59 % full in five test summers and nobody ever won; at 0.5 they fill it in two of the five, and a player's trips tip the others.
 - **Not balance-tested.**
 
 ## Owner's design notes

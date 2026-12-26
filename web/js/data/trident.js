@@ -15,7 +15,7 @@ export const TRIDENT = {
   record: 4,        // « Le grand capitaine » : victoires pour le record ; dès celle-ci, deux prix le même soir
   // Quatre-vingt-dix jours autour du monde (Leo) et Dix drapeaux (Petruța) n'ont pas d'autre nombre que ceux-ci.
   flags: 10,
-  granary: { goal: 1.2, pay: 0.45, best: 3, ports: 3, virtue: 5, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; pirates : jours si le grenier reste vide
+  granary: { goal: 0.5, pay: 0.45, best: 3, ports: 3, virtue: 5, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
   crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
   makeover: { lots: 5, under: 60, need: 85, age: [0.55, 0.8], condition: [36, 56] }, // cinq épaves, les mêmes pour tous ; état de départ sous `under`, état exigé fin août ; age : part de la vie du modèle
