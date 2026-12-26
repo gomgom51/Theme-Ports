@@ -358,7 +358,7 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.107 | The trust taken by an official « Semer le doute » is owed back over the target's next ten on-time contracts | |
 | v0.107 | *Fix:* after « Lancer » with the game paused, the War room's buttons still answered with the old choice | |
 | v0.108 | « Pour votre propre victoire », a second row in the War room, open to every player: « Forcer une vente » and « Coups de la famille » move there, same rules | |
-| v0.108 | « Libérer un port »: 5 % of your value to the police of one of 15 gang ports, then 4 aid cargoes in 4 months. All in, the gang is gone for a year and you gain about 20 virtue; one missing, the money is lost | |
+| v0.108 | « Libérer un port »: 5 % of your value to the police of one of 15 gang ports, then 4 aid cargoes in 4 months. All in, the gang is gone for a year and you gain up to about 20 virtue; one missing, the money is lost | |
 | v0.108 | « Rouvrir un record »: 5 % of your value and one of your size records as a guarantee. The first of the two companies to prove the rival's record again in 6 months keeps it | |
 
 ## 8. Money: bank, shareholders, taxes, costs

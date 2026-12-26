@@ -256,9 +256,11 @@ export async function crateDialog(app) {
 export const challengeOpen = (state) => { const now = live(state); return now ? { key: `trident:${now.year}`, kind: 'trident', n: now, open: true } : null; };
 export function challengeCard(app, o) {
   const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], place = placeOf(state, now, cid), todo = unsigned(state, cid);
+  // Sans place au classement : votre enveloppe est scellée, il est trop tard pour en être, ou c'est à vous de jouer.
+  const [sum, sub] = place ? [`${place} / ${alive(state).length}`, 'au classement'] : now.data.sealed?.[cid] ? ['✔', 'Enveloppe scellée'] : missed(state, now, cid) ? ['–', 'trop tard'] : ['À vous', 'de jouer'];
   return {
     head: [h('span.opp-icon', '🔱'), h('b', G.name)],
-    sum: place ? `${place} / ${alive(state).length}` : 'À vous', sub: place ? h('span', 'au classement') : h('span', 'de jouer'),
+    sum, sub: h('span', sub),
     shut: null,
     reasons: [pro(H.prize), todo ? but(todo) : null].filter(Boolean),
     facts: `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`,
@@ -266,6 +268,9 @@ export function challengeCard(app, o) {
     more: [h('b', `Le Trident des Sept Mers ${now.year}`), h('div', G.win), h('div', G.limit), h('div', 'Ne pas jouer ne coûte rien.')],
   };
 }
+// La date pour s'engager est passée sans vous (Leo et Augustin : un navire avant le 1er juillet ; Max : une promesse avant le 10 juin).
+const missed = (state, now, cid) => (now.game === 'ninety' ? now.data.ship[cid] == null && state.t >= dayOf(now.year, TRIDENT.signBy)
+  : now.game === 'promise' ? !!sealWhy(state, cid) : now.game === 'makeover' && !now.data.pick[cid] && !makeoverOpen(state));
 // Ce qu'il reste à faire pour en être, avec sa date ; null si vous en êtes, ou si c'est trop tard.
 function unsigned(state, cid) {
   const now = live(state);

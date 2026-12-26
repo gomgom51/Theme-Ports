@@ -43,7 +43,7 @@ few computer games while they were built, never over full games. **Not seen in F
 - **War room: « Pour votre propre victoire », one tool per victory,** under the five moves, open to every player:
   - « Forcer une vente » moves there, same rules.
   - **« Libérer un port »**, for « La plus respectée »: pay the police of one of 15 gang ports outside the four embargoed countries, then
-    bring 4 aid cargoes within 4 months, kept for you. All four in: about 20 virtue, and the gang is gone for a year, for everyone. One
+    bring 4 aid cargoes within 4 months, kept for you. All four in: up to about 20 virtue, and the gang is gone for a year, for everyone. One
     missing: your money is lost.
   - **« Rouvrir un record »**, for « Compagnie légendaire »: pick one of a rival's five size records, if you have done half of it. The first of the two
     companies to prove it again within 6 months keeps it. You leave one of your own size records as a guarantee, and neither counts for the
