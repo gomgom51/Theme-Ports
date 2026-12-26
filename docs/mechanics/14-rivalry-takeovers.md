@@ -60,7 +60,8 @@ Since 2026-12-24 (owner's pick) the countdown only waits for a record it needs: 
 left, an open one changes nothing (a double record is two places). `contestStops` says before the move whether it would stop
 it, and so do the effect line, the target's note and the honour card; the war room opens on a record whose inquiry stops the
 countdown, and the advisor names the move only when one does (`blockBites`). One attacker per lever still holds, so an
-inquiry that stops nothing also keeps the other rivals from contesting until it is proved.
+inquiry that stops nothing also keeps the other rivals from contesting until it is proved. On 2026-12-26 that
+shielded the Legend during its last six months in all 18 of its wins over 48 expert games ([history](../balance/history.md)).
 
 ### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
 
@@ -203,10 +204,12 @@ reduced motion.
   offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in all four countries and one
   has not been hit yet (`contactFlags`; from a single country until 2026-12-24). « Frapper
   ses affaires » always counts.
-- **The new experts** (Hard, Very hard; `planner.js warMove`, `warRecord`, `warCash`, 2026-12-25) add three habits: « Frapper ses affaires »
+- **The new experts** (Hard, Very hard; `planner.js warMove`, `warRecord`, `warCash`, 2026-12-25) add these habits: « Frapper ses affaires »
   waits when a rival's victory is imminent and its own move could be played within the quarter; a contest names the record slowest to
   prove again among those that really stop the countdown (`contestPick` in `brains/records.js`; the other brains take the first of
   the list), and waits when none does; against a countdown the money may come from all their cash above the floor.
+  « Semer le doute » waits too when a Legend that can be contested would finish first, and the inquiry's price is kept in cash a month
+  ahead (`legend`, `chest`, [16](16-ai.md)); a ship bought on credit can still take that cash (seen in one game).
 - **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
   all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month

@@ -411,3 +411,40 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     to 1.1 years (middle 0.7; two of them had not five real record points at the end); no effect in the other 15. So the rule helps it, but does not explain its lead.
   - **Respect** is bought out in 21 games of 48 and is still the poorest: 22 M$ after three years, against 72 to 110 for the others (middle).
   - A company that lost its only ship at sea never bought another (3 M$ asleep for four years, one practice game): fixed (`startOver`).
+- **The same 48 tables twice more: better Respect, rivals who go after the Legend** (2026-12-25 and 26, owner's « look closely about those 2. Try to find
+  angles to break legend (with potential plays from the others) and let's try to see if Respect misses something else. Go with A »). Same command and seeds
+  (101 to 148), each table played once per version, stopped at the first win. One rule changed: a doubt is answered by ten on-time deliveries
+  ([13](../mechanics/13-reputation.md), `TRUST.answer`). It also has the vote rule « Your respect wears down its infamy », not yet in the sixty games above. The rest is how
+  the experts play ([16](../mechanics/16-ai.md)). Expert players only, no human game: not a population, strategy or full balance pass.
+
+  | First win | Sixty games above | Doubt rule, better Respect, record race | And the inquiry's money, a sound first ship |
+  |---|---|---|---|
+  | Legend | 27 | 26 | **19** |
+  | Respect | 3 | 17 | **23** |
+  | Shadow | 11 | 3 | **5** |
+  | Sole master | 1 | 1 | **1** |
+  | Nobody in ten years | 6 | 1 | **0** |
+
+  - Beyond luck (Fisher's exact test, 48 against 48): Respect 3 to 17 and 3 to 23 (under 1 in 1,000). Not proven: the Legend's 27 to 19 (15 chances in 100 of
+    such a gap by luck), the Shadow's 11 to 5 (17 in 100), Respect's 17 to 23 (30 in 100). Wins come at 4.1 to 10 years; middle: Respect 6.4, Legend 6.6, Shadow 5.8.
+  - **Respect**, last set: countdown started 31 times and finished 23 (16 and 3 before), press office bought before it 29 times of 31 (4 of 16 before),
+    gone before the end 13 times (22 before). Growth alone (eight companies of one road, two years, geometric mean, 96 companies each): 16.6 M$ before, 19.1 now, about what a
+    pure money player makes from the same home ports. The gap (+15 %) is within the noise of that test.
+  - What it still lacks: the fifth deed comes last (middle 5.4 years) and the five are nearly always the same (Lanceur d'alerte, Le Juste, Mers propres,
+    Corsaire, Sans tache). « Partenaires fidèles » was never won in either set (6 or 7 shippers of 10 at best, 2 or 3 in the middle game), « Main tendue » 3 times, then once.
+  - **Legend**, last set: countdown started 24 times and finished 18; a win comes 5.3 months (middle) later than without inquiries (4.3 before). It earns no more per ship than the
+    Sole Master (year four, middle set: 16.1 M$ of freight a month on 11 ships, 11.8 on 8); it owns more ships, on credit (46 M$ of debt against 21). When its countdown starts it is 2 to 3.5
+    times richer than the Sole Master (middle): a buyout is out of reach by then.
+  - **Shadow**: over the three sets, 17 of its 19 wins came in games where the Respect player was gone before year four. Respect now lives longer, and the compass falls
+    more slowly: 28, 39 then 44.5 at year five (middle). That fits his « let respect players to wheight more on the game », but it leaves the Shadow few wins.
+  - **Sole master**: two rivals out in 4 games of 48 (7 before); Respect gets bought less often. Still one win.
+  - A first replay stopped after 18 games paid for records from the start: the Shadow and the Sole Master were about half as rich at year two. The race now waits
+    until a dollar no longer grows fast in the fleet. In the last set the Sole Master and the Legend are 10 and 9 % poorer at year two than in the sixty games, the Shadow 4 % and Respect 29 % richer
+    (48 tables, geometric mean): all within the noise, about a third either way.
+  - **The first ship** (192 starts of the first replay): 19 companies went more than 1.5 M$ past their cash with the price and the repairs; 5 of them were ruined in the
+    year, none of the 173 others. Corrected (`PLAN.opening`); none ruined in the last set.
+  - **One open inquiry shields the Legend** (its 18 wins of the last set played again, the war room read every five days). Its countdown runs again as soon as it has five
+    places free of inquiry, mostly when it wins one more record. The first inquiry then stops nothing but stays open until its record is proved again, and one attacker
+    per lever keeps every other rival out ([14](../mechanics/14-rivalry-takeovers.md)). In all 18 wins the lever was never free while the last six months ran. Another inquiry would have stopped the
+    countdown on 132 of these 180 days (middle), and a rival had both the money and the right to play it on 87 (middle; never in 2 games). Contesting the record slowest to prove, the
+    new experts' choice, keeps the lever longer: 15 countdowns of 24 met a single inquiry, against 4 of 29 in the sixty games. Proposed to the owner on a card, nothing built.
