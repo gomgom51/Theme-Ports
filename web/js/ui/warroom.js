@@ -23,6 +23,7 @@ import { LEADER_ROSTER } from '../data/leaders.js';
 import { reducedMotion, MOTION } from './motion.js';
 import { saleOrder, saleState, saleDialog, keepSaleList } from './forcedsale.js';
 import { saleToAnswer } from '../sim/forcedsale.js';
+import { regainLeft } from '../sim/mafia.js';
 
 const RIVALS = { panel: 'office', id: null, tab: 'concurrents' }; // l'onglet du QG stratégique (Bureau)
 const mult = (level) => `${dec(W.WAR.mult[level] || 0, level === 2 ? 1 : 0)}x`; // 1x, 1,5x, 2x, comme le propriétaire l'écrit
@@ -48,7 +49,10 @@ function moveState(state, m) {
   if (m.move === 'barrer') return `−${tg.voteMalus?.pts ?? 0} points au vote de sa prochaine offre, jusqu'au ${date(m.until, true)}.`;
   if (m.move === 'contact') {
     const left = (tg.contactDebt || []).filter((d) => d.id === m.id);
-    return left.length ? `Étoile à regagner : ${left.map((d) => `✮${d.back} ${flagName(d.flag)}`).join(', ')}.` : 'Étoiles regagnées.';
+    if (!left.length) return 'Étoiles regagnées.';
+    const n = Math.max(...left.map((d) => regainLeft(tg, d.flag, d.back))); // Infinity : l'étoile est tombée plus bas depuis
+    const stars = left.map((d) => `✮${d.back} ${flagName(d.flag)}`).join(', ');
+    return n === Infinity ? `Étoile à regagner : ${stars}.` : `Étoile à regagner : ${stars}. Missions qui restent : ${n}.`;
   }
   return `${money(m.dealt || 0)} perdus sur ≈ ${money(m.loss || 0)} · ${M.name.toLowerCase()} jusqu'au ${date(m.until, true)}.`;
 }

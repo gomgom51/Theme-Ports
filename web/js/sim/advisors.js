@@ -781,7 +781,7 @@ function hitLine(state, c, m) {
     return say(c.repHold ? `doubtHold${note}` : `doubt${note}`, { n: m.points, k: TRUST.answer });
   }
   if (m.move === 'barrer') { const pts = c.voteMalus?.pts || 0; return say('vote', { n: pts, share: pctOf(pts / 100 / TAKEOVER.odds.offer) }); }
-  if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact');
+  if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact', { k: MAFIA.regain });
   if (m.move === 'vente') return say(c.cash >= m.value ? 'sale' : 'salePoor', { ship: m.shipName, sum: money(m.value) });
   return say('business', { sum: money(m.loss || 0) });
 }

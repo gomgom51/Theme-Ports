@@ -16,7 +16,7 @@ import { defaultStyle } from '../data/aistyles.js';
 import * as eco from './economy.js';
 import { GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { goodOpen } from './tech.js';
-import { PORT_IDS } from '../data/ports.js';
+import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SURVEY, SHIP_TYPES } from '../data/ships.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { FUTURE_GEAR, gearOpen } from './equipment.js';
@@ -24,7 +24,7 @@ import { xpCap } from './crew.js';
 import { setLifted } from '../data/sanctions.js';
 import { newAdvisor } from './advisors.js';
 import { darkPorts } from './dark.js';
-import { mafiaFromTrust, starAt } from './mafia.js';
+import { mafiaFromTrust, starAt, MAFIA } from './mafia.js';
 import { drawWorks, syncWorks } from './works.js';
 import { emptySequels } from './sequels.js';
 import { icebergShip } from '../data/eggs.js';
@@ -275,6 +275,14 @@ function fillDefaults(state) {
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
     mafiaFromTrust(c, c.hon?.darkFrom);
+    // L'étoile qu'un rival a fait tomber revient en MAFIA.regain missions (sim/mafia.js, 0.108). Une partie d'avant : celles qui
+    // restaient à regagner passent à la règle, leurs missions déjà faites gardées (la dernière reste à faire) ; ailleurs, 0.
+    for (const [port, e] of Object.entries(c.mafia || {})) {
+      if (e.taken != null) continue;
+      const owed = c.contactDebt.some((d) => d.flag === PORTS[port]?.flag && d.back === e.lv + 1);
+      e.taken = owed ? e.lv : 0;
+      if (owed) e.p = { any: Math.min(MAFIA.regain - 1, Object.values(e.p || {}).reduce((a, n) => a + n, 0)) };
+    }
     c.favours ??= []; // services trouvés par les contacts, en attente de réponse
     c.mafiaLoans ??= []; // prêts aux gangs encore dus ({ id, port, amount, back, due, late })
     // Viktor : les villes et l'étoile qu'il a déjà dites ({ port: étoile }, 0.037) ; une partie en cours compte les étoiles
