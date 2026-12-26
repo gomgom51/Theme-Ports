@@ -61,7 +61,7 @@ left, an open one changes nothing (a double record is two places). `contestStops
 it, and so do the effect line, the target's note and the honour card; the war room opens on a record whose inquiry stops the
 countdown, and the advisor names the move only when one does (`blockBites`). One attacker per lever still holds, so an
 inquiry that stops nothing also keeps the other rivals from contesting until it is proved. On 2026-12-26 that
-shielded the Legend during its last six months in all 18 of its wins over 48 expert games ([history](../balance/history.md)).
+shielded the Legend during its last six months in 17 of its 18 wins over 48 expert games (about ten free days in the other) ([history](../balance/history.md)).
 
 ### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
 

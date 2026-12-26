@@ -445,6 +445,6 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     year, none of the 173 others. Corrected (`PLAN.opening`); none ruined in the last set.
   - **One open inquiry shields the Legend** (its 18 wins of the last set played again, the war room read every five days). Its countdown runs again as soon as it has five
     places free of inquiry, mostly when it wins one more record. The first inquiry then stops nothing but stays open until its record is proved again, and one attacker
-    per lever keeps every other rival out ([14](../mechanics/14-rivalry-takeovers.md)). In all 18 wins the lever was never free while the last six months ran. Another inquiry would have stopped the
-    countdown on 132 of these 180 days (middle), and a rival had both the money and the right to play it on 87 (middle; never in 2 games). Contesting the record slowest to prove, the
+    per lever keeps every other rival out ([14](../mechanics/14-rivalry-takeovers.md)). While the last six months ran, another inquiry would have stopped the countdown on 132 days of 180 (middle), and
+    the lever was taken on every one of them in 17 wins of 18 (free for about ten days in the other). A rival had both the money and the right to play it on 87 days (middle; never in 2 games). Contesting the record slowest to prove, the
     new experts' choice, keeps the lever longer: 15 countdowns of 24 met a single inquiry, against 4 of 29 in the sixty games. Proposed to the owner on a card, nothing built.
