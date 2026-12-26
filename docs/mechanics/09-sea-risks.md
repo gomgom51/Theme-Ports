@@ -184,7 +184,8 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
   close by without calling crosses it too. After `SEQUEL.pirates.spread` (180) days without aid the nearest zone within 900 nm wakes,
   or is × 1.5 if it is always on (`regionZone`). Any aid delivered to the port, even late, drives them away at once; one such
   contract always waits on the port's page (`openRelief`). The map paints the circle in the same dark water, cut by the coast; a ship in that
-  port, or on its way there, has an important notification. A ship already at sea keeps the risk of its departure day.
+  port, or on its way there, has an important notification. A ship already at sea keeps the risk of its departure day. The same circle comes
+  around the three ports of « Le grenier vide » when nobody filled the granary by 31 August ([19](19-trident.md)).
 - `piracyNow(state)` = `{ v, k, woke, ports }` (order, zone multipliers, zones woken by an event, ports ringed by pirates; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
   zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).

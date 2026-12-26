@@ -1,4 +1,4 @@
-// Le Trident des Sept Mers à l'écran (sim/trident.js, sim/trident/, doc 20) : la fenêtre du défi de l'été (l'hôte, la règle, ce que
+// Le Trident des Sept Mers à l'écran (sim/trident.js, sim/trident/, doc 19) : la fenêtre du défi de l'été (l'hôte, la règle, ce que
 // vous pouvez faire tout de suite, le classement), sa carte dans la colonne des opportunités, sa ligne sur la page d'un navire, ses
 // notifications importantes ; l'annonce du 1er juin et la nuit du 15 septembre (les films : ui/challengefilm.js).
 import { PORTS, FLAGS } from '../data/ports.js';

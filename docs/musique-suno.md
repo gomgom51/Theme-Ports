@@ -797,6 +797,35 @@ short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep
 
 ---
 
+## 7. Le Trident des Sept Mers
+
+### `trident.mp3` et `trident-court.mp3` : l'annonce du 1er juin (en jeu depuis la version 0.108)
+
+« Harbour at Dawn », 38,7 s, −16,8 LUFS, gain 0,44 : prise choisie par l'auteur le 2026-12-26, faite par Suno à partir du film muet et
+d'un texte minuté. Les premières prises sonnaient trop « fanfare » ; ce qui a changé la suite : dire « This is NOT a fanfare », rester
+sombre et lent, et garder le mode vidéo. Le dernier texte envoyé avant cette prise :
+
+```
+Score this 39-second film, hitting the cuts. Epic, dark, slow and massive, minor key. No lyrics, only a wordless choir. This is NOT a fanfare: no trumpets, no march, no circus, nothing cheerful.
+0-3 s, sunset, a question: near silence, low drone.
+3-15 s, six faces, one every 2 seconds: one deep war drum hit per face, low cellos growing.
+15-17 s: everything stops, one held breath.
+17-19 s, racing over the sea: drums roll, strings rise.
+19 s, a golden trident rises from the sea: huge choir and thundering drums, overwhelming.
+22.6-28 s: the choir soars, even bigger.
+28-33 s: choir drops low, drums pulse, tension climbs.
+33 s: one last colossal hit, long echo until 39 s.
+```
+
+Mesurée (une mesure = 1,893 s) ; le film (`ui/tridentfilm.js`) est coupé dessus : premier visage à 4,23 s, le vent à 17,6 s, le
+trident s'allume à 21,39 s, son nom à 25,17 s, les six pierres à 27,05 s, la roue de 28,93 à 34,14 s, le dernier coup à 35,08 s.
+
+La première année, tout le film. Les années suivantes, le trident monte et la roue s'arrête sur le jeu (`tridentYear`, 19,3 s) :
+`trident-court.mp3` garde 17,5 à 27,05 s, puis 28,93 s à la fin. Le raccord enlève une mesure entière, il ne s'entend pas dans les
+mesures. Les films de septembre n'ont pas de chanson.
+
+---
+
 ## Ensuite
 
 1. Télécharger les MP3 depuis Suno.

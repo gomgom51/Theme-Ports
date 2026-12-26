@@ -79,14 +79,14 @@ dailyMarketUpdate → dailyEvents (+ eventOpps: tenders / lots an event asks for
 → shadowDaily (blacklist) → iceDaily → reefsDaily (reefs healed, computer companies that replant one; sim/reefs.js) → endHullBans (fragile-coast tanker bans that end) → darkDaily (aftermath, disasters)
 → mafiaDaily (Mafia loans due, late envelopes, favours found that lapse; sim/mafia.js) → bigDaily → brawlDaily (crew brawls between rival ships in port, sim/brawl.js)
 → tradeDaily (tenders, bargain and dubious lots) → sequelsDaily (what follows an opportunity, answered or not: `sequel` and `piratePort` notes; sim/sequels.js, [06](06-trade-tenders-finance.md)) → auctionDaily (ship auction) → yardDealDaily (cancelled yard order, `sim/yarddeal.js`) → loansDaily
-→ homeDaily (family rival, family contracts, shadow lender) → boatShowDaily (the Salon naval parade: announced in November, a reminder a month before, judged on 1 January, `boatshow` note; sim/boatshow.js, [15](15-victories-honours.md)) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
+→ homeDaily (family rival, family contracts, shadow lender) → boatShowDaily (the Salon naval parade: announced in November, a reminder a month before, judged on 1 January, `boatshow` note; sim/boatshow.js, [15](15-victories-honours.md)) → tridentDaily (the Seven Seas Trident: opens on 1 June, closes on 31 August, the night of 15 September, `trident` notes with a `step`; sim/trident.js, [19](19-trident.md)) → techShow (1 January: the yards' new step, `techshow` note) → goodsArrive (a future good's arrival day: news, `newgood` note)
 → gearArrives (a future equipment's day, `state.gearOpen`: news, `newgear` note, film `newGear`; [07](07-ships-crew-equipment.md))
 → worksDaily (Grands travaux announced and opened, `works` note, opening film `portWorks` from `ui/bigworks.js`; [02](02-ports-and-flags.md))
 → per ship: insurance premium, crew wages, opex (laid up: crew ×0.2, opex ×0.3), captain's fee (`ordersDaily`),
    the defects logbook (`defectsDaily`: minors left 180 days turn serious; the onboard workshop and nanomachines fix a
    minor, `onboardFix` in `sim/defects.js`)
 → per company: debt interest, overdraft interest (20 %/yr), checkBank, checkEmpty (empty and over its limit), AI: aiDaily,
-   aiPlots, aiWar, aiDefence (day%30==15), aiTakeover (day%30==20); a computer leader: leaderDaily instead (its course on check days, then its brain)
+   aiPlots, aiWar, aiDefence (day%30==15), aiTakeover (day%30==20); a computer leader: leaderDaily instead (its course on check days, then its brain); for both, tridentDay (the summer's challenge, sim/trident/minds.js)
 → weekly (day%7==0): refreshUsedMarket, recordHistory
 → 1st of month: monthly (first `closenessMonthly`, each company's net cash in `closeLog`; quarterly report, trust and virtue, on the 1st of Jan/Apr/Jul/Oct, tax, books roll, standing summary note, reliability memory fades)
 → pactDaily (`sim/pact.js`, [12](12-finance-bank.md): on the 1st, the shareholders' cut for last month's ships past the limit, the June meeting on 1 July, board letters in January and April; every day, ships past the limit and the end of a player's 7 days to pick)
@@ -137,7 +137,9 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   until, status, price, sell}`, `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
   works[] ({id, ann, open, told, done}: the game's Grands travaux, [02](02-ports-and-flags.md)),
   sequels ({wait, owed, closed[] ({id, port, good, out, from, until, done, k}), pirates[] ({port, t, spread, until, told, by}), grown[] ({port, side, good, what, until}), world[] ({id, ev, port})}:
-  what follows an opportunity, `emptySequels` in `sim/sequels.js`, [06](06-trade-tenders-finance.md)) }
+  what follows an opportunity, `emptySequels` in `sim/sequels.js`, [06](06-trade-tenders-finance.md)),
+  trident ({next, now, last, wins[], done[], ships[], harbours{port: company}, summer{}, mark}: the yearly challenge, `newTrident` in
+  `sim/trident.js`, [19](19-trident.md)) }
 ```
 
 Company: `id, name, human, homePort, flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
@@ -186,7 +188,7 @@ generation) push to `state.queuedNotes`, flushed into the next day's notes by `p
 sanction, patrol, pirates, hijack, seized, darkoffer, paid, aftermath, golden, goldenTaken, aid,
 tender, tenderCommit, tenderDelivered, lot, lotCommit, lotSold, lotBought, threat, scandal, sabotage, bid, bidRisk, breakClaim, takeover, absorbed,
 takeoverRisk, victoryAlert, level, deed, record, recordLost, evil, blacklistWarn, blacklisted, brawl,
-ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, month, event, over, info, broker, techshow, works, sequel, piratePort, pactMeeting, pactLetter, pactAuto, pactSale, advisor, leader` (the `pact*` notes: the shareholders' meeting (`first`: the year-1 meeting, welcome film before the window) and letters, films from `ui/bigboard.js`, window from `ui/pact.js`; `pactSale`: the ship the board sold after a broken promise, a toast with the Actionnaires button, [12](12-finance-bank.md); `advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses; `leader`: a computer leader speaking to the player, `{leader, by, path, event, text}`, `sim/leadersay.js`, shown in the same box with its still portrait; a `victoryAlert` about a computer leader carries `voiced` and rings no bell, the leader's box does).
+ice, iceSoon, icecaught, crew, prospect, contacts, gangLevel, favour, banker, bank, bankDraw, bankrupt, lowCash, month, event, over, info, broker, techshow, works, sequel, piratePort, trident (`step`: open, tell, gala, favour…), pactMeeting, pactLetter, pactAuto, pactSale, advisor, leader` (the `pact*` notes: the shareholders' meeting (`first`: the year-1 meeting, welcome film before the window) and letters, films from `ui/bigboard.js`, window from `ui/pact.js`; `pactSale`: the ship the board sold after a broken promise, a toast with the Actionnaires button, [12](12-finance-bank.md); `advisor`: a line of the company's advisor, `{advisor, title, text, tip?}`, shown in the talking box, never pauses; `leader`: a computer leader speaking to the player, `{leader, by, path, event, text}`, `sim/leadersay.js`, shown in the same box with its still portrait; a `victoryAlert` about a computer leader carries `voiced` and rings no bell, the leader's box does).
 When an `idle`, `prospect` or `contacts` note stops time, `openWaitingShip` opens that ship's sheet (and centres
 the map on it), unless the player is already giving orders to another waiting ship.
 Fewer interruptions (owner's call, with standing orders): ships on a regular line or under the captain at the helm
@@ -365,7 +367,10 @@ language on screen; hovering one gives its date and the full sentence. Opportuni
 auctions) stay in their column and port-by-port ice dates (`topic` 'ice') on the port cards: neither makes the front page
 (`frontWorthy`). The page follows the panel's width (`@container`: under 610 px, the picture takes the full width and En bref goes
 under two columns). In dark mode it stays paper, a little less white. A teal diamond on the 📰 (`#news-new`) says something new
-reached the newspaper since it was last opened (`seen.news`, `hasUnread`). The special edition at the end of a game
+reached the newspaper since it was last opened (`seen.news`, `hasUnread`).
+A news of the Seven Seas Trident (`ev` 'trident', `host`) holds the front page `TRIDENT_DAYS` (16) days, or until the next one, over the
+host's trident (`tridentPicture`); the day the challenge is won, a special edition opens by itself (`ui/specialedition.js`, one front page
+per host and tone, texts in `data/tridentpress.js`, [19](19-trident.md)). The special edition at the end of a game
 (`ui/chronicle.js`) has the same title and parrot (`mastTitle`).
 Long explanations follow the same rule (owner's call, "all long paragraphs reduced"): one short line on screen, the
 full sentence in its `title` tooltip. Decision dialogs keep the probability, consequence and way out on screen (rule 1).
@@ -435,6 +440,11 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `pact.js` | the shareholders' pact on screen ([12](12-finance-bank.md)): Office → Actionnaires (`pactTab`: limits, the cut, the promise card `promiseCard` with its pace (`trackText`, also read by `alerts.js`), the promise grid `optionsTable` / `promiseTile` (risk tags `toneOf`, `SAFE` / `FAR`), shown level first in the meeting (`stepPicker`) while no promise runs or a meeting waits, last verdict, the board's rules), the promise box in the top bar (`paintHudPact`, called by `main.js`), the June meeting window (`pactMeeting`: verdict, make-good, the twelve promises), the year-1 welcome film's words (`pactIntroText`), the rival card line (`pactLine`), the buyout line (`pactAfter`), the films' options (`pactFilm`, `verdictFilm`, `pickFilms`) |
 | `boatshow.js` | the Salon naval parade on screen ([15](15-victories-honours.md)): the entry window (`boatShowDialog`), the opportunity card (`boatShowCard`), the important-notification lines (`boatShowAlerts`), the results at the top of the Salon naval window (`boatShowResults`), the anchors row (`anchorRow`, `web/img/salon/`) |
 | `salon.js` | the 1 January Salon naval ceremony ([15](15-victories-honours.md)): spotlights entry, frieze and flags, the year's curtain between acts (techs, the jury's marks, the favourite, the Pavillon d'honneur, the parade, « à l'an prochain ») (`salonCeremony`) |
+| `challenge.js` | the Seven Seas Trident on screen ([19](19-trident.md)): the challenge window (`challengeDialog`), the crate's choice (`crateDialog`), the opportunity card (`challengeCard`), the important-notification lines (`challengeAlerts`), a ship's line and its tick at departure (`shipChallenge`, `errandTick`), 1 June (`juneShow`) and the night of 15 September (`tridentEvening`, `choiceCard`, `PRIZE_SCENES`) |
+| `challengefilm.js` | the full-screen stage the Trident's films play on (`Passer`, letterbox, follows the song's position) |
+| `talker.js` | one of the advisors talking inside a film, in the portrait style the player chose |
+| `specialedition.js` | the newspaper's special edition the day the challenge is won |
+| `trident.js`, `tridentfilm.js`, `tridentgala.js`, `tridentprize.js`, `tridentgifts.js`, `tridentstage.js`, `tridentsea.js`, `tridentbay.js`, `tridentkit.js` | the Trident's films, painted by code: the tridents (`drawTrident`), June (`tridentFilm` the first year, `tridentYear` later), September (`tridentNight`, `tridentPrize`, `tridentNext`), their stage, sea and shared tools; their words are bilingual inside the files |
 | `salonart.js` | the ceremony's three pixel pictures (`paintJury`, `paintParade`, `paintStuck` for the winners' ships kept at the quay by a fire ship), painted by the scenes thread |
 | `salonopening.js` | the ceremony's first act ([15](15-victories-honours.md)): `hallAct` (the unveiling, western host ports) or `dawnAct` (the harbour at dawn, full screen, eastern ones), `isEastern`, `nationsOf`; `picture`, a painted canvas that runs while it is on screen |
 | `salonscenes.js` | its two big pictures, `paintHall` (683 × 284) and `paintHarbour` (853 × 480), on the big films' kit; `STAR`, the ship shown each year |

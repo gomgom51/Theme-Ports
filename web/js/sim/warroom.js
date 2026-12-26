@@ -150,9 +150,9 @@ const starFloor = (c, port) => (shadowHome(c, port) ? MAFIA.home : 1);
 const starPorts = (c) => darkPorts().filter((p) => starAt(c, p) > starFloor(c, p)).sort((a, b) => starAt(c, a) - starAt(c, b));
 const crewShips = (state, c) => shipsOf(state, c.id).filter((s) => pointsEarned(s) >= 1).sort((a, b) => pointsEarned(a) - pointsEarned(b));
 const wearShips = (state, c) => shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked).sort((a, b) => b.condition - a.condition);
-// Honneurs tenus et pas déjà en gage.
+// Honneurs tenus et pas déjà en gage. Un record dont l'avantage ne se perd pas (keeps) n'est pas un gage : il ne coûterait rien.
 const heldHonours = (state, c, kind) => (kind === 'deed' ? Object.keys(c.hon?.deeds || {}).filter((id) => DEEDS[id])
-  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null);
+  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null && !(kind === 'record' && RECORDS[id].keeps));
 const honourName = (kind, id) => (kind === 'deed' ? DEEDS : kind === 'evil' ? EVIL : RECORDS)[id]?.name || id;
 
 // Les choix d'une ressource (navire, port, honneur), le premier par défaut ; null si elle n'en demande pas.

@@ -241,6 +241,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Venezuela, blood from the machete and the jaguar in the sun, cut on « Dawn Call » (`SU`, `musique/etoile-venezuela.mp3`) (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
   v0.102: « Latinos will rarely take a building as an emblem »); a star
   lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
+- **A star without a mission**: whoever sells Viktor's crate gets one star with the gang of its choice (`grantStar`, [19](19-trident.md)).
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
   (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). War room ties:
@@ -254,7 +255,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   a parcel from a gang city delivered, a favour, a dark job) within `days` 90 days (`coverPaid`); if not, the bill comes (`coverDaily`):
   the fine it was spared, plus the bail for a dark cargo, and the virtue (15 for a parcel, `DARK.caughtVirtue` 25 for a dark cargo).
   Infamy, star and order of the seas do not come back with the bill. Never covered, and never using the cover up: the embargo fine of a
-  marked ship, and a VIP passenger. Every company, computers included; a computer does not take more risk because of it.
+  marked ship, and a VIP passenger. A friend of Viktor's, won at the Trident (`favour`, `spare` in `sim/trident/favour.js`, [19](19-trident.md)), is used
+  first and leaves the cover whole. Every company, computers included; a computer does not take more risk because of it.
   `company.cover` = null, then { t, until, port (the gang), bill, virtue, end: null / 'paid' / 'late', endT }; a save from before still has its cover.
   The gang named is the one that gave the goods if it knows you, else the one with the most stars (`coverGang`).
   On screen (rule 1, `ui/cover.js`): the line « Première prise : la Mafia l'étouffe », with what comes back if the job is not done, beside

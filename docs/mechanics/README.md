@@ -34,6 +34,7 @@ It exists so that a new task can start here instead of re-reading 30 simulation 
 | 16 | [ai.md](16-ai.md) | How AI companies decide: the computer leaders (roster, plans, brains, change of course) and the older AI (ship idle loop, daily fleet/treasury, new ships and fleet renewal, leanings, play styles), every AI-only knob | `sim/leaders.js`, `data/leaders.js`, `sim/brains/*.js`, `sim/ai.js`, `data/aistyles.js` + AI branches elsewhere |
 | 17 | [victory-paths-index.md](17-victory-paths-index.md) | Every function and value that depends on the victory path (rules, the one « how close » scale (the road), computer brains and counters, advisors, leaders' lines, alerts, panels, end films): walk it when a victory changes | `sim/victory.js`, `sim/closeness.js`, `sim/brains/counter.js`, `sim/advisors.js`, `sim/leadersay.js` and the rest it lists |
 | 18 | [first-game.md](18-first-game.md) | The guided first game (what opens when, Petruța's cards, advised first ship and contracts, goal chosen after the first month) and, for everyone, the monthly, quarterly and yearly letters and the short summaries | `ui/firstgame.js`, `ui/guide.js`, `ui/calm.js`, `sim/letter.js`, `sim/periods.js`, `ui/letter.js`, `ui/recap.js` |
+| 19 | [trident.md](19-trident.md) | The Seven Seas Trident: every summer an advisor sets one game for every company (six games, their prizes, the night of 15 September, the record « Le grand capitaine », how computer companies play it) | `data/trident.js`, `sim/trident.js`, `sim/trident/*`, `ui/challenge.js`, `ui/trident*.js` |
 | — | [../balance/README.md](../balance/README.md) | Balance simulation: comparing two versions of the game on the same seeds (population, strategies, fleet, victories) | `tools/balance/compare.mjs`, `tools/balance/population.mjs` |
 | — | [../balance/experts.md](../balance/experts.md) | Expert players: one per victory, in a player's seat, each trying to win its own path like someone who knows the rules (balance tool, not in CI); their brains also play the computer leaders | `tools/experts/play.mjs`, `sim/brains/*.js` |
 | — | [../testing/profiles.md](../testing/profiles.md) | Tester profiles: the twelve AI testers picked by name for a test (expert bots, blind player types, specialists), their briefs and how to launch them | `tools/playtest/serve.mjs`, `tools/playtest/pd.sh`, `docs/testing/briefs/` |
@@ -114,6 +115,8 @@ Key cross-links (each is explained in the target file):
 | Advantages of deeds, records and misdeeds | `PERKS` and one function per advantage in `sim/perks.js` (the shadow bank's 40 / 60 %: `SHADOW_BANK` in `sim/core.js`); texts `perk` (a few words) and its hover `perkMore`, one-line goal `text` and hover `more` in `sim/honours.js`; table in [15](15-victories-honours.md) |
 | The Salon naval parade (ports, notice, the reminder a month before, ships per company, anchors for age, virtue per anchor and cap, prize and its trust line, the jury's favourite, rivals' lead and repair budget, the fire ship: price, star, odds of being caught, virtue and fine, the virtue kept without a parade, the rivals' day and odds) | `SHOW` (`SHOW.fireship`) in `sim/boatshow.js`, its order moves `ORDER.moves.fireship` / `foiled`; the deed's wins `HONOURS.pavois`; its advantage `PERKS.press` |
 | The Salon naval ceremony's opening: which host ports get the harbour at dawn (`EAST_LON`), its timings; the ship shown each year (`STAR`); the four curtains with their friezes, their order and durations (`RIDEAUX`) | `web/js/ui/salonopening.js`; `web/js/ui/salonscenes.js`; `web/js/ui/salonrideau.js` ([15](15-victories-honours.md)) |
+| The Seven Seas Trident: dates, every number of the six games and of the prizes; the hosts, their games and their words | `TRIDENT`, `TRIDENT_HOSTS`, `TRIDENT_GAMES` in `data/trident.js`; texts of the special edition in `data/tridentpress.js` |
+| Which prize scenes the night of the Trident plays (the others are told by a card); how long its news holds the front page | `PRIZE_SCENES` in `ui/challenge.js`; `TRIDENT_DAYS` in `ui/newspaper.js` |
 | Shadow leader's big job (pay, yearly wait, date, customs watch price and odds, the three jobs and their events) | `BIG`, `BIG_KINDS` in `sim/bigjob.js`; events through `closeSuez`, `oilGlut` in `sim/events.js` |
 | The family's moves (prices, six months, once a year: silence, bought council, customs on the payroll) | `FAMILY`, `FAMILY_MOVES` in `sim/family.js` |
 | Order of the seas (what moves it, drift, world events' push, warnings, the six rules that slide) | `ORDER` (`world`: events and step), `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
@@ -178,12 +181,16 @@ Key cross-links (each is explained in the target file):
 | `mafia[port]` | the gang's star for this company, ★1–★4, and its mission counters `p` (not reputation!); `favours`, `mafiaLoans`: favours found and loans out (`sim/mafia.js`); ships carry `envelope`, `hideout`, `contacted` |
 | `partner[port]` | the gang's partnership in an embargoed city: profitable sales it saw `deals`, loads `owed` before `until`, a load's minimum `min`, pay-off price per load `unit`, last racket `last` and its loads `n` (`sim/mafia.js PARTNER`) |
 | `cover` | the one catch the Mafia hushed up for this company: null while unused, then the job owed (`until`, `bill`, `virtue`) and how it ended `end` (`sim/cover.js`) |
+| `trident` | the yearly challenge: next host, this summer's game, last evening, every win (`sim/trident.js`, [19](19-trident.md)); also its line in the books |
+| `errand` | what a ship will do on arrival for the summer's challenge: `{k: 'flag' \| 'search', port}` |
+| `gift` | the host who gave this ship as a prize: the shareholders do not count it |
+| `favour` | Viktor's friend: wipes the next fine, detention or seizure, once (`sim/trident/favour.js`) |
 | `trust[port]` | old gangs' trust, read once by `mafiaFromTrust` to convert a save |
 | `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |
 | `infamy`, `secretInfamy`, `blacklisted`, `crossed` | dark-job stain (public, secret file), international blacklist, has done a dark job |
 | `taint` | embargo mark on a ship (365 days) |
 | `contraband` / `dark` | discreet parcel on board / full dark cargo on board |
-| `busyWhat` | port activity: `chargement`, `déchargement`, `réparation`, `détention`, `saisie`, `retenue`, `otages`, `confisqué`, `recrutement`, `réarmement`, `installation`, `démarchage`, `inspection` / `refonte` (yard survey, end-of-life refit; older saves' `visite` is renamed by `fillDefaults`), `papiers réécrits` (rewritten papers), `convalescence` (crew recovering after a lost brawl, `sim/brawl.js`) |
+| `busyWhat` | port activity: `fouille` (looking for Viktor's crate), `chargement`, `déchargement`, `réparation`, `détention`, `saisie`, `retenue`, `otages`, `confisqué`, `recrutement`, `réarmement`, `installation`, `démarchage`, `inspection` / `refonte` (yard survey, end-of-life refit; older saves' `visite` is renamed by `fillDefaults`), `papiers réécrits` (rewritten papers), `convalescence` (crew recovering after a lost brawl, `sim/brawl.js`) |
 | `status` | `port`, `sea`, `laidup` |
 | `plan` | queued departure `{to, speed, autoRefuel}` |
 | `orders` | standing orders: `{kind, calling, …}` with kind `line` or `captain`, or `null` (by hand) |
@@ -298,4 +305,7 @@ A new knob gets its line here in the PR that adds it.
   `repKept`, `missShips` (short) / `brokenShips` (by broken tier) / `missBank` penalties, `brokenTrust`, `makeGood` multiple, `cut` per extra ship, meeting `month`,
   `letters`, `provide` (the March letter on what the meeting will cost), `pickDays`, `buys` attempts per tier for a « rachats »
   promise, `aiSight` share of the size rule at which a computer conqueror asks for attempts) in `web/js/sim/pact.js`, and the bank share outside the pact (`BANK.lend`, shadow lender and old
-  saves) in `web/js/sim/core.js`.
+  saves) in `web/js/sim/core.js`;
+  the Seven Seas Trident (`TRIDENT`: dates, `load` share of the hold a delivery needs, `share` of all companies' worth in Leo's and Max's
+  prizes, `record` wins, `flags`, `granary`, `promise`, `crate`, `makeover`, `compass` and `compassVirtue`, `trust` and `trustFloor`; [19](19-trident.md))
+  in `web/js/data/trident.js`.

@@ -3,7 +3,7 @@
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
 import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
-import { book, changeVirtue, contractById, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
+import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { darkPorts, starAt } from '../gangstars.js';
 import { grantStar } from '../mafia.js';
@@ -12,7 +12,7 @@ import { money } from '../format.js';
 import { tell } from '../trident.js';
 import { shipDwt } from '../tech.js';
 import { live, allWorth, rounded } from './kit.js';
-import { searched, searchWhy } from './crate.js';
+import { crateBack, crateFound, searched, searchWhy } from './crate.js';
 import { flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { makeoverOpen } from './makeover.js';
@@ -78,20 +78,14 @@ export function searchDone(state, ship, notes) {
   tell(state, notes, now);
   if (!c.human) { const bad = c.ai?.leaning === 'ombre' || c.blacklisted; crateChoice(state, c.id, bad ? 'sell' : 'back', bad ? starTowns(c)[0] : null); }
 }
-export const cratePending = (state, cid) => { const F = state.trident?.now?.game === 'crate' ? state.trident.now.data.found : null; return F?.cid === cid && !F.how ? F : null; };
+export const cratePending = (state, cid) => { const F = crateFound(state); return F?.cid === cid ? F : null; };
 // Les villes dont le gang peut encore donner une étoile, la mieux engagée d'abord.
 export const starTowns = (c) => darkPorts().filter((p) => starAt(c, p) < 4).sort((a, b) => starAt(c, b) - starAt(c, a));
 // how : 'back' (rendue : de la vertu et la récompense), 'sell' (vendue : le double, et une étoile auprès du gang choisi).
 export function crateChoice(state, cid, how, port = null) {
   const F = cratePending(state, cid), c = state.companies[cid];
   if (!F) return fail('Aucune caisse à remettre.');
-  if (how === 'back') {
-    F.how = 'back';
-    changeVirtue(c, TRIDENT.crate.back.virtue, 'Trident des Sept Mers');
-    book(state, c, F.back, 'trident');
-    news(state, `${c.name} rend sa caisse à Viktor, sans l'ouvrir.`, { company: cid, kind: 'event' });
-    return { ok: true, cash: F.back };
-  }
+  if (how === 'back') { crateBack(state, F); return { ok: true, cash: F.back }; }
   const towns = starTowns(c), at = towns.includes(port) ? port : towns[0] || null;
   F.how = 'sell'; F.gang = at;
   book(state, c, F.sell, 'trident');

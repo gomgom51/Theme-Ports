@@ -1,4 +1,4 @@
-// Le Trident des Sept Mers (choix du propriétaire, 2026-12-26 ; data/trident.js, doc 20) : l'année.
+// Le Trident des Sept Mers (choix du propriétaire, 2026-12-26 ; data/trident.js, doc 19) : l'année.
 //  1er juin : l'hôte de l'année (désigné en septembre, tiré au sort la première année) annonce son jeu à tout le monde.
 //  31 août au soir : le classement se ferme, le journal donne le vainqueur (la caisse de Viktor peut se trouver avant).
 //  15 septembre : la nuit du Trident. Le vainqueur reçoit le trident de l'hôte et son prix, l'hôte suivant est désigné ; seul
@@ -17,7 +17,7 @@ import { NINETY } from './trident/ninety.js';
 import { TEN } from './trident/ten.js';
 import { GRANARY } from './trident/granary.js';
 import { PROMISE } from './trident/promise.js';
-import { CRATE } from './trident/crate.js';
+import { CRATE, crateBack, crateFound } from './trident/crate.js';
 import { MAKEOVER, foundWreck } from './trident/makeover.js';
 
 export const GAMES = Object.fromEntries([NINETY, TEN, GRANARY, PROMISE, CRATE, MAKEOVER].map((g) => [g.id, g]));
@@ -65,6 +65,8 @@ function open(state, ctx, notes) {
   const T = state.trident, year = yearOf(state.t);
   if (alive(state).length < 2) return; // seul en mer : personne à battre
   if (T.last?.pending) settlePending(state, ctx); // le prix de l'an dernier jamais choisi : il l'est
+  const left = crateFound(state);
+  if (left && !state.companies[left.cid].bankrupt) crateBack(state, left); // la caisse jamais ouverte : rendue
   const host = T.next?.host || drawHost(state, year), games = gamesOf(state, host), game = oneOf(games, draw(state, year, 'jeu'));
   const now = { year, host, game, t0: state.t, end: dayOf(year, TRIDENT.closes), gala: dayOf(year, TRIDENT.gala), closed: false, rows: null, won: null, profit: {}, ship: T.next?.ship || (host === 'leo' ? yearShip(state, year) : null) };
   T.now = now; T.next = null;
@@ -104,10 +106,11 @@ export function tell(state, notes, now) {
 
 // ---------- 15 septembre ----------
 // last : la soirée, pour les films et l'écran : { …le défi, cid, n (sa combientième victoire), prizes : [ce qui a été remis],
-// pending : [les hôtes dont le vainqueur, un joueur, doit encore choisir le prix ; 'any' : un second prix au choix], next }.
+// pending : [les hôtes dont le vainqueur, un joueur, doit encore choisir le prix ; 'any' : un second prix au choix], next,
+// crate : la caisse trouvée cet été-là, tant que son sort peut rester à décider }.
 function gala(state, ctx, notes) {
   const T = state.trident, now = T.now, w = now.won && !state.companies[now.won.cid]?.bankrupt ? state.companies[now.won.cid] : null;
-  const last = T.last = { year: now.year, host: now.host, game: now.game, t: state.t, rows: now.rows, cid: w?.id ?? null, n: 0, ship: now.ship, flagged: null, prizes: [], pending: null, next: null };
+  const last = T.last = { year: now.year, host: now.host, game: now.game, t: state.t, rows: now.rows, cid: w?.id ?? null, n: 0, ship: now.ship, flagged: null, prizes: [], pending: null, next: null, crate: now.game === 'crate' ? now.data.found : null };
   T.now = null;
   if (w) {
     T.wins.push({ year: now.year, host: now.host, game: now.game, cid: w.id });

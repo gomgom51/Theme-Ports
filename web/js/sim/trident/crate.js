@@ -6,7 +6,7 @@ import { GOODS } from '../../data/goods.js';
 import { TRIDENT } from '../../data/trident.js';
 import { embargoOn } from '../../data/sanctions.js';
 import { HOURS_PER_DAY } from '../util.js';
-import { portName } from '../core.js';
+import { book, changeVirtue, news, portName } from '../core.js';
 import { isSeasonal } from '../ice.js';
 import { alive, draw, live, oneOf } from './kit.js';
 
@@ -80,4 +80,14 @@ export function searched(state, now, cid, port) {
   if (port !== X.port) return { found: false };
   X.found = { cid, t: state.t, port, how: null };
   return { found: true };
+}
+// La caisse trouvée dont le sort n'est pas décidé, jusqu'au défi suivant : dans le défi en cours, puis dans la dernière soirée.
+export const crateFound = (state) => { const T = state.trident, F = T?.now?.game === 'crate' ? T.now.data.found : !T?.now ? T?.last?.crate : null; return F && !F.how ? F : null; };
+// La rendre à Viktor : de la vertu et la récompense. Aussi ce qui arrive à une caisse oubliée quand l'été suivant commence.
+export function crateBack(state, F) {
+  const c = state.companies[F.cid];
+  F.how = 'back';
+  changeVirtue(c, C.back.virtue, 'Trident des Sept Mers');
+  book(state, c, F.back, 'trident');
+  news(state, `${c.name} rend sa caisse à Viktor, sans l'ouvrir.`, { company: c.id, kind: 'event' });
 }

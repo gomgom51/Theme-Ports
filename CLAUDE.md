@@ -92,6 +92,7 @@ Each system's picks (with the owner's words and dates) are at the end of its mec
 | Head-office costs past twelve ships; the shareholders' pact (yearly promise, ship limit, bank ceiling) | [12](docs/mechanics/12-finance-bank.md) |
 | Blacklist, dark jobs, the Mafia's stars, the VIP passenger | [11](docs/mechanics/11-grey-black-trade.md) |
 | Order of the seas and the maritime council | [10](docs/mechanics/10-world-events.md) |
+| The Seven Seas Trident (yearly challenge hosted by the advisors): what he turned down, the prizes | [19](docs/mechanics/19-trident.md) |
 | Rival play styles and misses by difficulty | [16](docs/mechanics/16-ai.md) |
 | Standing orders, ice (rule 1), map routing | [08](docs/mechanics/08-voyages-routing-ice.md) |
 | Ship readability (broker cards, scales, cranes, single-hull tanker) | [07](docs/mechanics/07-ships-crew-equipment.md) |
