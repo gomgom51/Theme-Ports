@@ -26,7 +26,7 @@ import { netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, 
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
-import { tridentLure, tridentMove } from '../trident/minds.js';
+import { sellOwn, tridentLure, tridentMove, tridentStays } from '../trident/minds.js';
 import { showOpen, entered, showOf } from '../boatshow.js';
 import { jobOptions, tripCost, carryCargo, aiShowMove, OUTLET_HOPS } from '../ai.js';
 import { strictRisk } from '../incidents.js';
@@ -299,7 +299,7 @@ export class Planner extends Expert {
     if ((this.wait.get(ship.id) || 0) > st.t) return;
     const pause = (h) => this.wait.set(ship.id, st.t + h);
     if (ship.dark) { if (!this.sail(ship, ship.dark.to, T.speed)) pause(24); return; }
-    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && act.sellShip(st, ctx, ship.id).ok) { this.retire.delete(ship.id); this.mind.fleetT = null; return; }
+    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && sellOwn(st, ctx, ship).ok) { this.retire.delete(ship.id); this.mind.fleetT = null; return; }
     if (!ship.cargo && aiShowMove(st, ctx, ship)) return;
     if (this.repair(ship, true)) return;
     if (ship.cargo?.contractId) {
@@ -549,6 +549,7 @@ export class Planner extends Expert {
     counterDay(this);
     if (c.human) { this.auction(); this.yardDeal(); }
     this.show();
+    this.summer();
     this.sabotage();
     this.fleetWeek();
     this.overLimit();
@@ -559,6 +560,8 @@ export class Planner extends Expert {
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
   }
+
+  wreckMoney() { return Math.min(super.wreckMoney(), this.shipMoney()); }
 
   // ---------- La flotte ----------
   // Un navire à vendre comme s'il était à soi (pour les tables).
@@ -654,7 +657,7 @@ export class Planner extends Expert {
   // faisait la moitié des échanges). L'écart d'une année paie ce que l'échange laisse au courtier et l'équipage à refaire.
   swap(P, budget) {
     const { st, ctx } = this, M = this.mind;
-    const mine = this.ships.filter((s) => s.status !== 'laidup' && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
+    const mine = this.ships.filter((s) => s.status !== 'laidup' && !tridentStays(st, s) && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
     mine.sort((a, b) => a.r - b.r);
     const weak = mine[0];
     if (!weak) return;

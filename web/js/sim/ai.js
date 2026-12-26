@@ -30,7 +30,7 @@ import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen }
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
-import { tridentLure, tridentMove } from './trident/minds.js';
+import { sellOwn, tridentLure, tridentMove } from './trident/minds.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
@@ -62,7 +62,7 @@ function aiSurvey(state, ctx, ship, company) {
   const T = SHIP_TYPES[ship.type];
   if (refitDue(ship) && shipsOf(state, company.id).length > 1) {
     const est = surveyEstimate(state, ship);
-    if (est && est.cost > eco.shipValue(state, { ...ship, condition: SURVEY.refitTo }) * AI_REFIT_MAX && act.sellShip(state, ctx, ship.id).ok) return true;
+    if (est && est.cost > eco.shipValue(state, { ...ship, condition: SURVEY.refitTo }) * AI_REFIT_MAX && sellOwn(state, ctx, ship).ok) return true;
   }
   const fake = company.ai?.leaning === 'ombre' ? fakeQuote(state, ship) : null;
   const q = fake || surveyQuote(state, ship);
@@ -114,7 +114,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (ship.dark) { if (!act.depart(state, ctx, ship.id, ship.dark.to, T.speed, true).ok) ship.aiWait = state.t + 24; return; }
 
   // Navire remplacé par un neuf (aiNewBuild) : vendu dès que le nouveau est livré et qu'il est vide.
-  if (ship.aiRetire && !ship.cargo && !state.orders.some((o) => o.id === ship.aiRetire) && act.sellShip(state, ctx, ship.id).ok) return;
+  if (ship.aiRetire && !ship.cargo && !state.orders.some((o) => o.id === ship.aiRetire) && sellOwn(state, ctx, ship).ok) return;
   const S = styleOf(company);
 
   // 0 bis. Près du seuil des inspecteurs et chantier sur place : réparer avant de repartir, même
@@ -173,7 +173,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     const rc = eco.repairCost(state, ship, here, S.repairTo);
     // Une vieille coque dont la remise en état coûte plus qu'elle ne vaudrait : à la casse (au courtier).
     if (rc && rc.cost > eco.shipValue(state, { ...ship, condition: 92 }) * 2 && eco.ageYears(state, ship) > T.life - 3 && shipsOf(state, company.id).length > 1) {
-      if (act.sellShip(state, ctx, ship.id).ok) return;
+      if (sellOwn(state, ctx, ship).ok) return;
     }
     if (rc && rc.points > 5) {
       if (rc.cost > company.cash - 100000) act.borrow(state, company.id, rc.cost - company.cash + 200000);
@@ -547,7 +547,7 @@ export function aiDaily(state, ctx, rng, company) {
     sh.laidAt ??= state.t;
     const cost = 20000 + SHIP_TYPES[sh.type].opex * 3;
     // Remplacé par un neuf déjà livré : vendu tel quel.
-    if (sh.aiRetire && !state.orders.some((o) => o.id === sh.aiRetire)) act.sellShip(state, ctx, sh.id);
+    if (sh.aiRetire && !state.orders.some((o) => o.id === sh.aiRetire)) sellOwn(state, ctx, sh);
     else if (eco.freightLevel(state, sh.type) >= 0.97 && company.cash > cost + 400000) act.reactivate(state, sh.id);
     // Désarmé depuis plus d'un an et compagnie endettée : capital mort, on le vend.
     else if (company.debt > 0 && state.t - sh.laidAt > 365 * D && ships.length > 1) act.sellShip(state, ctx, sh.id);

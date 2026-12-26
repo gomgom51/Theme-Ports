@@ -1,7 +1,8 @@
 // Ce que l'ordinateur fait du défi de l'été : toutes ses compagnies, dirigeants compris, avec les règles et les indices du
 // joueur. Rien ne se déclenche à une date ou à une somme fixe : chaque geste se paie (jours perdus, voyage à perte) et vaut ce
 // que vaut le prix × la chance de le gagner, partagée entre les compagnies en lice.
-//  tridentDay : les engagements (choisir son navire, sceller, acheter une épave) et la course de chaque navire en mer.
+//  tridentDay : les engagements (choisir son navire, sceller) et la course de chaque navire en mer.
+//  tridentWreck : l'épave d'Augustin, avec ce que la compagnie s'accorde pour un navire (un dirigeant : Expert.budget).
 //  tridentMove : un navire libre à quai (fouiller ici, charger du grain, aller fouiller, réparer l'épave), avant de chercher du fret.
 //  tridentLure : ce qu'un voyage vers ce port vaut de plus pour le défi, en dollars ; jamais de quoi prendre un voyage à perte.
 import { PORTS } from '../../data/ports.js';
@@ -9,10 +10,11 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { bookTotal, fleetFree, netWorth, portName, shipLog, shipsOf, shipYield } from '../core.js';
+import { bookTotal, creditRoom, fleetFree, netWorth, portName, shipById, shipLog, shipsOf, shipYield } from '../core.js';
+import { pointCost } from '../defects.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
-import { pactRoom, pactShips } from '../pact.js';
+import { pactRoom } from '../pact.js';
 import { alive, allWorth, dayOf, draw, live } from './kit.js';
 import { tenth } from './prizes.js';
 import { chooseNinety } from './ninety.js';
@@ -20,7 +22,7 @@ import { flagAt, flagsLeft, flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
-import { makeoverOpen } from './makeover.js';
+import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, setErrand, takeGrain } from './acts.js';
 
 const D = HOURS_PER_DAY;
@@ -37,12 +39,30 @@ function dayWorth(state, c, ship) {
   return Math.max(eco.fixedDayCost(T, c.flag, 'active', eco.ageYears(state, ship)), y || 0);
 }
 
+// Le navire en lice (tour du monde, épave) : l'ordinateur ne le vend pas de l'été, sauf au bord de la saisie.
+export function tridentStays(state, ship) {
+  const d = live(state)?.data;
+  return !!d && (d.pick?.[ship.owner]?.ship ?? d.ship?.[ship.owner]) === ship.id;
+}
+// La vente d'un navire par choix (remplacé, trop usé, visite trop chère) : pas celle d'un navire en lice.
+export const sellOwn = (state, ctx, ship) => (tridentStays(state, ship) ? { ok: false } : act.sellShip(state, ctx, ship.id));
+
 export function tridentDay(state, ctx, rng, c) {
   const now = live(state);
   if (!now || c.bankrupt) return;
   if (now.game === 'ninety') pickShip(state, now, c);
   if (now.game === 'promise') seal(state, now, c);
-  if (now.game === 'makeover') wreck(state, ctx, rng, now, c);
+  if (now.game === 'makeover' && !c.ai?.leader && !c.human) {
+    const kept = shipsOf(state, c.id).filter((s) => !s.aiRetire), full = kept.length >= Math.min(pactRoom(c), fleetFree(state, c.id));
+    const old = full ? kept.filter((s) => s.status !== 'laidup').sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b))[0] : null;
+    if (tridentWreck(state, ctx, rng, c, shipBudget(state, c), { full, old })) { // son achat du mois ; flotte pleine : le moins bon part
+      c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 30 * D);
+      if (old) old.aiRetire = -1;
+    }
+    // Tant qu'elle n'est pas remise en état, l'argent lui va d'abord : pas d'autre navire.
+    const mine = shipById(state, now.data.pick[c.id]?.ship);
+    if (mine?.owner === c.id && mine.condition < TRIDENT.makeover.need) c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 2 * D);
+  }
   if (now.game === 'ten' || now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
 }
 // Un bon tour du monde : vite, partout (petit tirant d'eau), avec des cales qui prennent de tout.
@@ -58,13 +78,29 @@ function seal(state, now, c) {
   const m = c.lastMonth || {}, seen = 3 * (bookTotal(m) - (m.rachats || 0) - (m.trident || 0)), over = seen / Math.max(1, promiseNeed(now, c.id, 0)) - 1;
   sealPromise(state, c.id, Math.min(300, Math.max(0, over * (0.4 + 0.7 * draw(state, now.year, 'audace', c.id)) * 100)));
 }
-// Une épave, si la caisse la porte sans trembler (remise en état comprise) et que le pacte et la flotte ont une place.
-function wreck(state, ctx, rng, now, c) {
-  if (now.data.pick[c.id] || !makeoverOpen(state) || state.t < now.t0 + Math.floor(draw(state, now.year, 'epave', c.id) * 14) * D) return;
-  const n = pactShips(state, c.id).length;
-  if (n >= pactRoom(c) || n >= fleetFree(state, c.id)) return;
-  const ok = now.data.lots.filter((l) => l.price * 1.6 + 1.5e6 < c.cash);
-  if (ok.length) buyWreck(state, ctx, rng, c.id, ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)].i);
+// Ce qu'une compagnie ordinaire s'accorde pour un navire d'occasion (ai.js, aiDaily) : l'essentiel de sa caisse, plus un crédit
+// qui en dépend. Une épave est un navire comme un autre : elle rapporte du fret, et se revend.
+function shipBudget(state, c) {
+  const keep = shipsOf(state, c.id).reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], c.flag, sh.status, 0, sh.crew) * 30, 0);
+  return c.cash * 0.85 + Math.min(creditRoom(state, c), Math.max(0, c.cash * 0.6)) - keep;
+}
+// La remise en état d'une épave jusqu'à l'état exigé : ce que l'ordinateur ajoute au prix affiché, comme pour une occasion.
+const refit = (state, l) => Math.max(0, TRIDENT.makeover.need + 5 - l.condition) * pointCost(SHIP_TYPES[l.type], 1 + (100 - l.condition) / 120) * eco.repairIndex(state);
+// Une épave pour le concours : une trouvaille de juin s'il en a une, sinon l'une des cinq que son budget porte, remise en état
+// comprise, à crédit s'il le faut. Flotte pleine (`full`) : seulement si, remise en état, elle vaut mieux que `old`, le navire qui
+// lui céderait sa place (à l'appelant de le vendre). Vrai si une épave est achetée.
+export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = null } = {}) {
+  const now = live(state, 'makeover');
+  if (!now || c.bankrupt || now.data.pick[c.id] || !makeoverOpen(state) || state.t < now.t0 + Math.floor(draw(state, now.year, 'epave', c.id) * 14) * D) return false;
+  const find = (now.data.finds[c.id] || []).find((f) => shipById(state, f.ship)?.owner === c.id);
+  if (find) { enterMakeover(state, c.id, find.ship); return false; }
+  if (full && !old) return false;
+  const least = full ? eco.shipValue(state, old) : 0;
+  const ok = now.data.lots.filter((l) => { const all = l.price + refit(state, l); return all <= budget && all > least; });
+  if (!ok.length) return false;
+  const l = ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)];
+  if (l.price > c.cash - 300000) act.borrow(state, c.id, l.price - c.cash + 300000);
+  return buyWreck(state, ctx, rng, c.id, l.i).ok;
 }
 
 // Les ports encore possibles pour la caisse (indices, moins les ports fouillés), et ce que vaut d'en fouiller un. Trois fouilles
@@ -95,7 +131,11 @@ export function tridentMove(state, ctx, c, ship) {
   if (now.game === 'crate') return hunt(state, ctx, now, c, ship);
   if (now.game === 'granary') return grain(state, ctx, now, c, ship);
   // L'épave d'Augustin : remise au-dessus de l'état exigé au premier chantier.
-  if (now.game === 'makeover' && now.data.pick[c.id]?.ship === ship.id && ship.condition < TRIDENT.makeover.need + 2 && PORTS[ship.port].repair >= 1) return !!act.repair(state, ship.id, TRIDENT.makeover.need + 5).ok;
+  if (now.game === 'makeover' && now.data.pick[c.id]?.ship === ship.id && ship.condition < TRIDENT.makeover.need + 2 && PORTS[ship.port].repair >= 1) {
+    const rc = act.repairQuote(state, ship, TRIDENT.makeover.need + 5);
+    if (rc?.cost > c.cash - 100000) act.borrow(state, c.id, rc.cost - c.cash + 200000);
+    return !!act.repair(state, ship.id, TRIDENT.makeover.need + 5).ok;
+  }
   return false;
 }
 function hunt(state, ctx, now, c, ship) {

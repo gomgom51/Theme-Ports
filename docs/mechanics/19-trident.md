@@ -96,10 +96,15 @@ Same rules, same clues, no date or sum that triggers anything by itself: each mo
 against the prize's worth × its odds (one in as many companies as are left).
 
 - `tridentDay` (daily): choose the ship for the tour (fast, shallow, versatile holds), seal a promise read from last month's result with some
-  daring or caution, buy a wreck when the cash carries it and the pact has room, tick flags and searches for ships at sea (three flags kept
-  until August unless a rival's stands there).
+  daring or caution, tick flags and searches for ships at sea (three flags kept until August unless a rival's stands there).
+- `tridentWreck` (the makeover): a find of June if there is one, else one of Augustin's five, drawn among those whose price **plus repair to
+  the required condition** fits what the company allows itself for any used ship (`shipBudget`; a leader: `Expert.wreckMoney`), on a loan if
+  needed. It is the month's ship purchase, not an extra one. Fleet full (pact or head-office costs): the least valuable ship makes room, if
+  the restored wreck is worth more; a leader only trades a ship held for `K.swapDays`. No other ship is bought until she is restored
+  (ordinary companies).
+- `tridentStays` / `sellOwn`: a ship in the running (tour, wreck) is not sold by choice before 31 August; an empty till still can.
 - `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain, repair the
-  wreck.
+  wreck (on a loan if needed).
 - The crate: a computer company waits for clues while the possible ports outnumber all the searches the companies still have (× its own
   patience, drawn each summer), then goes (`crateHunt`).
 - `tridentLure`: dollars added to a voyage that **already pays** and helps the challenge. Used by the older AI (`ai.js`) and both kinds of
