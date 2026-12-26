@@ -1,6 +1,6 @@
 // Les films du Trident des Sept Mers, plein écran (ui/tridentfilm.js, ui/tridentgala.js, ui/tridentprize.js : du fil des films).
 // Une scène ouverte le temps de la soirée : elle enchaîne les films et les cartes de ui/challenge.js, puis s'efface.
-//  const S = openStage() ; await S.film(film, { song }) ; await S.card(el) ; S.close().
+//  const S = openStage() ; await S.film(film, { song }) ; await S.card(el) ; S.close(). S.still(film, t) : une image de fond.
 // film : { length, still, draw(g, t) } sur une toile multiple de 640 × 360. song : une chanson de TRACKS (ui/audio.js), que le film
 // suit ; sans musique, sa propre horloge. « Passer » (ou Échap) saute au film suivant ; animations coupées, une image fixe.
 import { h } from './dom.js';
@@ -53,6 +53,8 @@ export function openStage(app) {
       skip = null;
       foot.replaceChildren();
     },
+    // Une image seule, derrière une carte quand aucun film n'a joué (pas de vainqueur, ou films coupés).
+    still(film, t) { fit(); film.draw(g, t); },
     // Une carte posée sur la dernière image, assombrie. build(done) rend l'élément ; la promesse tient jusqu'à done(valeur).
     card(build) {
       foot.replaceChildren();

@@ -463,7 +463,7 @@ html.no-motion .hud-news-tag.glint { animation: none; }
    perroquet de l'imprimeur (un pochoir : il prend la couleur de l'encre), la date entre deux filets, un grand titre, l'image et
    « Pour vous » à côté, trois colonnes, toutes les nouvelles au pied. Le panneau s'élargit à la poignée : la page suit la
    largeur de la feuille (@container). La nuit, le papier reste du papier, un peu moins blanc (OBJECTS, ui/darkmode.js). */
-.panel.panel-press { --sheet: #f5eedd; --sheen: rgba(255, 255, 255, 0.5); --press-ink: #1e1a18; color: var(--press-ink); background: radial-gradient(ellipse at 20% 8%, var(--sheen), transparent 55%),
+.panel.panel-press, .np-sheet { --sheet: #f5eedd; --sheen: rgba(255, 255, 255, 0.5); --press-ink: #1e1a18; color: var(--press-ink); background: radial-gradient(ellipse at 20% 8%, var(--sheen), transparent 55%),
   radial-gradient(ellipse at 88% 94%, rgba(168, 140, 86, 0.2), transparent 60%), var(--sheet); }
 .panel-press .panel-head { position: relative; display: block; padding: 9px 28px 0; border-top: 0; background: none; container-type: inline-size; }
 .panel-press .panel-back, .panel-press .panel-actions { position: absolute; top: 10px; }
@@ -3579,6 +3579,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-cols h3:first-child { margin-top: 0; }
 .tri-do { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tri-do > .btn { align-self: flex-start; }
+.tri-do p { margin: 2px 0; }
 .tri-big { font-size: 18px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tri-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .tri-row.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
@@ -3628,7 +3629,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .opp.trident .opp-icon { color: #b07a14; }
 :is(.opp, .opps-toggle).trident { --kind: #c89a2e; }
 /* Les films, plein écran, et les cartes de la nuit posées sur leur dernière image. */
-.trif { position: fixed; inset: 0; z-index: 50; background: #07060f; display: flex; align-items: center; justify-content: center; }
+.trif { position: fixed; inset: 0; z-index: 61; /* au-dessus des petites pastilles de réputation */ background: #07060f; display: flex; align-items: center; justify-content: center; }
 .trif-film { width: min(calc(100 * var(--vw)), calc(100 * var(--vh) * 16 / 9)); aspect-ratio: 16 / 9; image-rendering: pixelated; }
 .trif.carded .trif-film { filter: brightness(0.32) saturate(0.8); }
 .trif-foot { position: absolute; right: 28px; bottom: 24px; display: flex; gap: 10px; }
@@ -3643,3 +3644,22 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-pick:hover { border-color: var(--navy); }
 .tri-pick.on { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, var(--paper)); }
 .tri-next { display: flex; align-items: center; gap: 12px; }
+/* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
+.dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }
+.np-dialog .dialog-buttons { margin-top: 12px; }
+.np-sheet { padding: 14px 34px 18px; border-radius: 3px; box-shadow: 0 22px 60px rgba(8, 12, 20, 0.5); container-type: inline-size; }
+.np-sheet.spin { animation: np-spin 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes np-spin { from { transform: rotate(-720deg) scale(0.06); } to { transform: none; } }
+.np-sheet .np-title { height: 1.22em; font-size: 76px; color: var(--press-ink); }
+.np-sheet .np-page { min-height: 0; }
+.np-sheet .np-page h2 { margin-top: 12px; font-size: 54px; }
+.np-page .np-special { font-size: 17.5px; color: #a02c26; }
+.np-page .np-sub { margin-top: 4px; text-align: center; font-size: 25px; font-style: italic; }
+.np-story.tri-paper { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; }
+.tri-paper .tri-ranks { gap: 0; font-family: var(--press); }
+.tri-paper .tri-rank { padding: 7px 4px; border: 0; border-bottom: 1px solid rgba(30, 26, 24, 0.25); border-radius: 0; background: none; font-size: 18px; color: var(--press-ink); }
+.tri-paper .tri-rank.win { background: rgba(176, 122, 20, 0.14); }
+.tri-paper .tri-val small { font-size: 14px; font-style: italic; }
+.np-sheet .np-col p { -webkit-line-clamp: none; font-size: 17.5px; line-height: 1.28; }
+.np-sheet .np-col .np-none { margin-top: 8px; }
+.np-words { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }

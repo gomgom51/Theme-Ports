@@ -90,7 +90,7 @@
 .office-plate, .office-tag, .war-file, .war-link, .war-card { --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --good: #2c7a4b; --bad: #b8322a; --navy-ink: #1e3a55; }
 .war-card { --navy: #1e3a55; }
 /* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */
-.panel.panel-press { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
+.panel.panel-press, .np-sheet { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
 .panel-press .panel-head .icon-btn { --ink: #f1ebdc; }
 .np-page .co:not(.mine), .np-rival h4 { color: color-mix(in srgb, var(--co-ink) 82%, black); }
 /* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */

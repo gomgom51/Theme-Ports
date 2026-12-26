@@ -22,7 +22,7 @@ const RISE = 18.3, LIT = 21.39, FLASH = 23.28, SHOW = FLASH; // la mélodie mont
 const NAME = 25.17, WHY = 26.36, STONES = [27.05, 27.4, 27.76, 28.12, 28.46, 28.73]; // le deuxième fracas : le nom ; six coups : six pierres
 const TURN = 28.93, STEPS = [28.93, 29.41, 29.89, 30.36, 30.84, 31.19, 31.55, 31.78, 32.12, 32.49, 32.72, 32.96, 33.2, 33.44, 33.66, 33.9, 34.14]; // une forme par coup, de plus en plus vite
 const PICK = 34.61, SEAL = 35.08; // l'avant-dernier coup : la roue s'arrête ; le dernier : « Cette année », et le théâtre prend sa couleur
-const CLOTH = { max: '#4c4458', grace: '#c8507c' }; // le rideau de l'année : le rouge de Max est déjà celui du théâtre, le beige de Grace y paraît gris
+export const CLOTH = { max: '#4c4458', grace: '#c8507c' }; // le rideau de l'année : le rouge de Max est déjà celui du théâtre, le beige de Grace y paraît gris
 export const LENGTH = 38.7;
 export const BEATS = { ask: 0, faces: A, who: B, me: ME, go: GO, rise: RISE, lit: LIT, show: SHOW, name: NAME, turn: TURN, pick: PICK, seal: SEAL };
 

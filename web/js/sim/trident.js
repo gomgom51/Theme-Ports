@@ -74,7 +74,7 @@ function open(state, ctx, notes) {
   T.mark = Object.fromEntries(alive(state).map((c) => [c.id, profitMark(state, c)]));
   now.data = GAMES[game].open(state, year, now);
   const H = TRIDENT_HOSTS[host], text = `Le Trident des Sept Mers ${year} : ${H.name} propose « ${TRIDENT_GAMES[game].name} » à toutes les compagnies, jusqu'au 31 août.`;
-  news(state, text, { kind: 'event', ev: 'trident' });
+  news(state, text, { kind: 'event', ev: 'trident', host });
   say(state, notes, 'open', text, { year, host, game, first: !T.last && !T.wins.length });
 }
 
@@ -98,7 +98,7 @@ export function tell(state, notes, now) {
     : now.game === 'granary' ? `« ${G.name} » : le grenier est resté vide. Personne ne gagne, et des pirates s'installent autour de ${now.data.ports.map(portName).join(', ')} pour un an.`
       : now.game === 'promise' && now.rows.length ? `« ${G.name} » : personne n'a tenu sa promesse. ${H.name} garde son argent.`
         : `« ${G.name} » : personne ne l'emporte. ${H.name} garde son trident.`;
-  news(state, text, { kind: 'event', ev: 'trident', company: w?.id });
+  news(state, text, { kind: 'event', ev: 'trident', company: w?.id, host: now.host });
   say(state, notes, 'closed', text, { year: now.year, host: now.host, game: now.game, winner: now.won?.cid ?? null });
 }
 
@@ -121,7 +121,7 @@ function gala(state, ctx, notes) {
       last.pending = [now.host, ...(second ? ['any'] : [])];
       if (!prizeChoices(state, w.id, now.host, last.flagged)) takePrize(state, ctx, w.id, now.host); // rien à choisir : remis le soir même
     }
-    news(state, `La nuit du Trident : ${w.name} soulève ${TRIDENT_HOSTS[now.host].of}.`, { kind: 'event', ev: 'trident', company: w.id });
+    news(state, `La nuit du Trident : ${w.name} soulève ${TRIDENT_HOSTS[now.host].of}.`, { kind: 'event', ev: 'trident', company: w.id, host: now.host });
   }
   const host = drawHost(state, now.year + 1, now.host);
   T.next = last.next = { host, ship: host === 'leo' ? yearShip(state, now.year + 1) : null };

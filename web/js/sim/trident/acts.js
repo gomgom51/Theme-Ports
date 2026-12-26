@@ -3,13 +3,14 @@
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
 import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
-import { book, changeVirtue, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
+import { book, changeVirtue, contractById, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { darkPorts, starAt } from '../gangstars.js';
 import { grantStar } from '../mafia.js';
 import { winterKit } from '../home.js';
 import { money } from '../format.js';
 import { tell } from '../trident.js';
+import { shipDwt } from '../tech.js';
 import { live, allWorth, rounded } from './kit.js';
 import { searched, searchWhy } from './crate.js';
 import { flagWhy } from './ten.js';
@@ -25,6 +26,13 @@ export const errandOf = (state) => { const g = live(state)?.game; return g === '
 export function errandWhy(state, cid, port) {
   const k = errandOf(state);
   return k === 'flag' ? flagWhy(state, cid, port) : k === 'search' ? searchWhy(state, port) : 'Rien à y faire pour le défi.';
+}
+// Ce que ce navire débarquera dans ce port compte-t-il (un drapeau, un pays) ? null : oui.
+export function loadWhy(state, ship, port) {
+  const c = ship.cargo, to = c?.contractId ? contractById(state, c.contractId)?.to : port;
+  if (!c) return 'Cale vide : il faut livrer quelque chose.';
+  if (to && to !== port) return `Sa cargaison va à ${portName(to)}.`;
+  return c.qty / Math.max(1, shipDwt(ship)) < TRIDENT.load ? 'Moins d\'un quart de la cale à bord : trop peu pour compter.' : null;
 }
 export function setErrand(state, shipId, port, on = true) {
   const ship = shipById(state, shipId), k = errandOf(state);
