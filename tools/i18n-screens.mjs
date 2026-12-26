@@ -90,6 +90,8 @@ await page.evaluate(async ({ texts, names, ignored }) => {
     const bad = [...m.frenchWords(k), ...small(k)];
     if (bad.length) found.set(k, { text: k, words: [...new Set(bad)], where: `${label} · ${how}` });
   };
+  // Dans un paragraphe en train d'être dit (il porte .calm-unsaid), même sous un nom de navire cliquable (.nm-text, data-no-tr lui aussi).
+  const speaking = (el) => { for (let a = el.closest('[data-no-tr]'); a; a = a.parentElement?.closest('[data-no-tr]')) if (a.querySelector(':scope > .calm-unsaid')) return true; return false; };
   window.__scan = (label) => {
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
@@ -100,7 +102,7 @@ await page.evaluate(async ({ texts, names, ignored }) => {
         // n'est pas du français. Lu une fois la phrase finie (.done).
         // De même sur une carte de la première partie ou la lettre du mois : ce qui n'est pas encore dit attend dans
         // .calm-unsaid (ui/advisors.js cardSays), et le paragraphe entier est relu une fois la parole finie.
-        if (el.closest('.adv-box:not(.done) .adv-text') || el.closest('[data-no-tr]')?.querySelector(':scope > .calm-unsaid')) continue;
+        if (el.closest('.adv-box:not(.done) .adv-text') || speaking(el)) continue;
         // data-no-tr : les noms restent tels quels (frenchWords les ignore), mais pas le texte autour.
         add(n.nodeValue, label, `${el.closest('[data-no-tr]') ? 'texte (data-no-tr)' : 'texte'} · ${where(el)}`);
       } else {
@@ -126,6 +128,8 @@ await page.evaluate(async ({ texts, names, ignored }) => {
     document.querySelectorAll('#toasts .toast').forEach((e) => e.remove());
     // La cérémonie du salon naval (ui/salon.js) n'est pas une .dialog-wrap : Échap la ferme et libère la file des fenêtres.
     if (document.querySelector('#dialogs .sal')) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    // La scène plein écran du Trident (ui/challengefilm.js) non plus : on passe le film, puis on referme sa carte (« Plus tard » avant « Continuer »).
+    document.querySelectorAll('#dialogs .trif').forEach((e) => ['.trif-slot .btn.ghost', '.trif-slot .btn.primary', '.trif-foot .btn'].map((q) => e.querySelector(q)).find(Boolean)?.click());
   };
 }, { texts: extract().map((e) => e.text), names: IGNORE.names, ignored: IGNORE.texts });
 
@@ -201,10 +205,11 @@ await scan('carte et barre du haut');
 // Les fenêtres en file (popup) s'ouvrent une à une après la fermeture de la précédente : une fenêtre de la
 // dernière journée (ex. salon naval du 1er janvier) peut s'ouvrir après __closeAll et masquer le menu. La cérémonie
 // du salon (ui/salon.js leave) met près de 3 s à sortir avant de libérer la file : on attend plus longtemps tant qu'elle est là.
-for (let k = 0; k < 20 && await page.locator('#dialogs .dialog-wrap, #dialogs .sal').count(); k++) {
+// La soirée du Trident enchaîne quatre films et leurs cartes : un pas par tour.
+for (let k = 0; k < 40 && await page.locator('#dialogs .dialog-wrap, #dialogs .sal, #dialogs .trif').count(); k++) {
   await scan('fenêtre en file');
   await page.evaluate(() => window.__closeAll());
-  await page.waitForTimeout(await page.locator('#dialogs .sal').count() ? 500 : 150);
+  await page.waitForTimeout(await page.locator('#dialogs .sal, #dialogs .trif').count() ? 500 : 150);
 }
 await page.click('#hud-menu');
 await page.waitForTimeout(100);
