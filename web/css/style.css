@@ -2318,7 +2318,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-grid { display: grid; gap: 9px; }
 .lk-grid.g-ready { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .lk-grid.g-map, .lk-grid.g-sea { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.lk-grid.g-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lk-grid.g-view, .lk-grid.g-current { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lk-grid.g-face { grid-template-columns: repeat(4, minmax(0, 106px)); }
 .lk-two { display: flex; gap: 18px; }
@@ -2328,6 +2328,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-pic { display: block; width: 100%; background-position: center; background-repeat: no-repeat; background-size: max(100%, 240px) auto; }
 .lk-pic.p-map { height: 88px; } .lk-pic.p-view { height: 74px; }
 .lk-pic.p-sea { height: 74px; background-size: max(100%, 180px) auto; }
+.lk-pic.p-current { height: 74px; }
 .lk-pic.p-draw { height: 74px; background-size: max(100%, 195px) auto; background-position: 0 60%; }
 .lk-pic.p-face { height: 100px; background-size: 120px auto; background-position: 50% 0; }
 .lk-pic.p-ready { height: 108px; background-size: max(100%, 229px) auto; }

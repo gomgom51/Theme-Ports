@@ -46,6 +46,12 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 - 0.5° sea/land grid; Dijkstra from the origin + string-pulling; distances in nm.
 - Canals: `suez` (draft 20.1), `panama` (15.2), `nsr` Northern Sea Route (14, ice-dependent).
   Three Arctic corridors are open on the grid; the rest is pack ice.
+- **Sunda and Kanmon Straits** (`NARROWS`: `sonde`, `kanmon`; owner's picks 2026-12-26): until v0.106 both were closed by accident,
+  narrower than a cell of the grid. One cell is now open for each (`STRAITS` in `tools/build_world.mjs`). The search counts grid
+  steps and can prefer a strait to a road that is shorter in miles, so `route()` compares with and without it and keeps the
+  shorter. Of the 4,290 one-way trips, 224 got shorter and none longer. Sunda: 214, 80 of them by 200 nm or more, the most
+  Jakarta–Luanda (7,847 → 6,838). Kanmon: 10, the most Busan–Yokohama (857 → 653). Open to every draught, as the other straits.
+  A ship already at sea when an older save is loaded keeps its old road (both names in `voyage.closed`, save step 12).
 - `DISTANCES[from][to]` = nm or `[nm, canals]`; `DISTANCES_CLOSED["nsr,panama"…]` holds only the
   pairs that change when those passages are closed.
 - `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama
@@ -54,11 +60,13 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 - **Reefs** (owner's pick 2026-12-23, [09](09-sea-risks.md)): `recifs` is one more closed passage. `closedCanals` adds it for a
   ship with a draught over `REEF.draft` (12 m); every grid cell touched by a reef's polygon is then shut (`Router.reef`, except the
   Red Sea). Its tables (`DISTANCES_CLOSED["…,recifs"]`) keep only what neither the same passages without the reefs nor
-  `recifs` alone already say; `distanceInfo` reads them in that order. Of the 4,290 one-way trips, 1,096 get longer for a deep ship:
-  half of them by less than 94 nm, nine out of ten by less than 200, the longest by 691 (Jakarta–Auckland). The Bahamas zone stops short of the Florida
+  `recifs` alone already say; `distanceInfo` reads them in that order. Of the 4,290 one-way trips, 1,036 get longer for a deep ship:
+  half of them by less than 95 nm, nine out of ten by 200 at most, the longest by 600 (Singapore–Houston). The Bahamas zone stops short of the Florida
   Strait on purpose (Houston–New York was 814 nm longer). A voyage keeps its `closed`, so a ship at sea never changes route; its
   hurricane detour stays off the reefs too.
-- After changing port coordinates, a reef's polygon or the map: `npm run build:world` / `build:distances`.
+- After changing port coordinates, a reef's polygon or the map: `npm run build:world` / `build:distances`. After changing the map: also
+  `node tools/build_currents.mjs`.
+- **Ocean currents** (`ui/mapcurrents.js`, [01](01-architecture.md)) are a picture on the map: no speed, fuel or distance reads them.
 - Hurricane detour (`Router.detour(from, to, weight, canals, pad)`, [09](09-sea-risks.md)): a weighted search on the
   grid in a window around the two points, string-pulled without cutting deeper into the storm; the ship's route then
   becomes `voyage.path` (the part already sailed + the detour + the rest of the route), which `ctx.shipRoute` uses
@@ -228,3 +236,7 @@ above say how the code does it). Keep them up to date with the code like the res
 - Map/routing: `tools/build_world.mjs` opens three Arctic corridors north of 66° N
   (Barents–Kara, Northern Sea Route marked as canal `nsr`, Chukchi–Beaufort); the rest
   stays pack ice. Distance tables store closed-passage cases as diffs.
+- Ocean currents (owner, 2026-12-25 and 26): « These are not super important for the game itself, but they could be a big deal in
+  challenges ». On the map, both looks at the player's choice and none: « Let's add both options, if people like arrows, who am i to
+  judge? the off option should also be available ». Threads of water by default. They do not change a voyage today. Measured on the
+  4,290 trips in July: a route bent to follow them would win 0.7 % on average at 11.5 knots and 0.3 % at 20, so routes stay as they are.

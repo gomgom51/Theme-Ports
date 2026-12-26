@@ -17,6 +17,7 @@ import { drawWaves, isNight } from './mapambient.js';
 import { paintWater, hideWater } from './mapwater.js';
 import { drawRollers } from './maprollers.js';
 import { drawPen } from './mappen.js';
+import { calmNow, inCurrent } from './mapcurrents.js';
 
 export const SEA_LOOKS = [['living', 'Eau vivante'], ['rolling', 'Rouleaux'], ['pen', 'À la plume'], ['small', 'Petites vagues']];
 const DEFAULT = 'living';
@@ -40,7 +41,7 @@ export function drawSea(map, g, shown) {
   const pick = seaLook();
   if (!shown || (pick === 'small' && !surfOn())) hideWater(map);
   if (!shown) return;
-  if (pick === 'small') drawWaves(map, g);
+  if (pick === 'small') drawWaves(map, g, (x, y) => inCurrent(map, x, y));
   if (pick === 'small' && !surfOn()) return;
   const sea = seaNow(map, g), wet = paintWater(map, sea, pick === 'living', surfOn());
   // Sans carte graphique, ou si elle peine, pas d'eau vivante : les rouleaux, dessinés sur la toile, la remplacent.
@@ -50,7 +51,7 @@ export function drawSea(map, g, shown) {
 
 // Tout ce dont une mer a besoin, en pixels de l'écran. u : un px d'interface ; pix : un pixel de la carte (0 : lisse), sa
 // grille en (gx, gy) ; ox, oy : la dérive ; depth(x, y) : distance à la côte, −1 sur la terre, la banquise et les ports ;
-// named : passerait sous un nom ; storm : la tempête en un point ; night : fait-il nuit là (nuit à l'heure réelle) ?
+// named : passerait sous un nom, ou dans un courant ; calm : la place des courants (ui/mapcurrents.js), null sans eux ; storm : la tempête en un point ; night : fait-il nuit là (nuit à l'heure réelle) ?
 function seaNow(map, g) {
   const dpr = map.dpr, u = mapSize().ui * dpr, k = map.view.scale * dpr, W = g.canvas.width, H = g.canvas.height;
   const still = reducedMotion(), field = shoreNow(map, g, u), { data, w, h } = field;
@@ -64,8 +65,8 @@ function seaNow(map, g) {
   return {
     W, H, u, still, t: still ? SHORE.still : performance.now() / 1000, style: mapStyle(), pix: pixelStyle() ? pixelSize(map) : 0,
     gx: Math.round((dpr * map.w) / 2 - map.view.cx * k), gy: Math.round((dpr * map.h) / 2 - map.view.cy * k),
-    ox: ox * dpr, oy: oy * dpr, field, storms, depth,
-    named: (x, y, half, tall) => underName(map, x, y, half, tall), storm: (x, y) => stormAt(storms, x, y), night: (x, y) => isNight(...map.toWorld(x / dpr, y / dpr)),
+    ox: ox * dpr, oy: oy * dpr, field, storms, depth, calm: calmNow(map),
+    named: (x, y, half, tall) => underName(map, x, y, half, tall) || inCurrent(map, x / dpr, y / dpr, half / dpr), storm: (x, y) => stormAt(storms, x, y), night: (x, y) => isNight(...map.toWorld(x / dpr, y / dpr)),
   };
 }
 

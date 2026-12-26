@@ -196,6 +196,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the eight grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
+- Ocean currents (owner's picks 2026-12-26, `ui/mapcurrents.js`): threads of water, moving arrows or none, at the player's choice. Never
+  white on a pale sea (it reads as foam), never over the land; the waves make way. The panel says they are only a picture, as long as no
+  rule reads them (rule 1).
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
