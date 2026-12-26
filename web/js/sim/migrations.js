@@ -31,7 +31,7 @@ import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 // Étapes numérotées : STEPS[n] amène une sauvegarde de la version n − 1 à la version n.
 const STEPS = {
@@ -103,6 +103,11 @@ const STEPS = {
   11: (state) => {
     const swap = { max: 'petruta', petruta: 'max' };
     for (const c of state.companies) if (swap[c.advisor?.id]) c.advisor.id = swap[c.advisor.id];
+  },
+  // Version 12 : le détroit de la Sonde s'ouvre (choix du propriétaire, 2026-12-26). Les navires déjà en mer gardent leur
+  // route, comme à la version 3 : sinon, ils sauteraient d'une mer à l'autre au chargement (« sonde », sim/routing.js).
+  12: (state) => {
+    for (const s of state.ships) if (s.voyage && !s.voyage.closed.includes('sonde')) s.voyage.closed.push('sonde');
   },
 };
 
