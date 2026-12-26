@@ -220,7 +220,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `portKind` gives 'ombre' only to an embargoed shady port with no other perk.
 - **Mafia stars** (`sim/mafia.js`, owner's picks 2026-12-10, « 4 levels of trust per city »; proposal
   https://claude.ai/artifact/2iWzMPSCUponSjuHHytSBp): each gang rates each company from ★1 to ★4 (`company.mafia[port] =
-  { lv, p: { parcel, favour, dark } }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
+  { lv, p: { parcel, favour, dark, any }, taken }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
   famille (`STAR_NAMES`). On screen the gang star is silver with a purple outline: drawn with its digit inside in cards
   and on the map (`ui/mafiastar.js`), and in running text the glyph ✮ followed by the level (« ✮3 », icon `etoile_mafia`
   in `tools/icons/more.mjs`, owner's ask 2026-12-11), never ★, which stays the gold reputation star. A star climbs when the missions of the current star are done (`MAFIA.ladder`, counters reset):
@@ -228,7 +228,11 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
   ★2 at home), except at ★3 (`MAFIA.keep`, owner's pick 2026-12-24): the star stays and only the missions toward ★4 start
-  over (a note says so). An envelope not brought back, or a star paid in the war room, still costs it. Each star changes note `gangLevel` {port, flag, from, to}
+  over (a note says so). An envelope not brought back, or a star paid in the war room, still costs it. **A star taken by a rival**
+  (« Faire tomber un contact », `loseStar` with `taken`, kept on the gang's entry as `taken: 3`) comes back after `MAFIA.regain` (2) missions
+  for that gang, of any kind (parcel, favour, dark job), instead of the five of the ladder (owner's pick 2026-12-26). `ladderOf` then
+  returns `need: { any: 2 }`; the gang's card says « missions au choix 0/2 », and the contacts bring a favour as often as when one is missing.
+  Lost again by its own fault, it asks for the whole ladder; caught by customs in between, the two missions start over. Each star changes note `gangLevel` {port, flag, from, to}
   (a toast with scenes off; else the `gangLevel` film, `ui/biggang.js`, variant `IR-3` / `IR-down-3`; one country look
   each (`ui/bigabroad.js`: Iran, Venezuela, Russia for its five cities, North Korea), one boss in a fedora everywhere; ★2 he hands you a
   phone, you both nod, and the last picture is the phone with a hat for wallpaper; ★3 he brings you to a bigger boss (types, never real
@@ -241,6 +245,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Venezuela, blood from the machete and the jaguar in the sun, cut on « Dawn Call » (`SU`, `musique/etoile-venezuela.mp3`) (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
   v0.102: « Latinos will rarely take a building as an emblem »); a star
   lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
+- **A star without a mission**: whoever sells Viktor's crate gets one star with the gang of its choice (`grantStar`, [19](19-trident.md)).
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
   (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). War room ties:
@@ -254,7 +259,8 @@ wait on a board you can see and plan around, and saying no costs nothing.
   a parcel from a gang city delivered, a favour, a dark job) within `days` 90 days (`coverPaid`); if not, the bill comes (`coverDaily`):
   the fine it was spared, plus the bail for a dark cargo, and the virtue (15 for a parcel, `DARK.caughtVirtue` 25 for a dark cargo).
   Infamy, star and order of the seas do not come back with the bill. Never covered, and never using the cover up: the embargo fine of a
-  marked ship, and a VIP passenger. Every company, computers included; a computer does not take more risk because of it.
+  marked ship, and a VIP passenger. A friend of Viktor's, won at the Trident (`favour`, `spare` in `sim/trident/favour.js`, [19](19-trident.md)), is used
+  first and leaves the cover whole. Every company, computers included; a computer does not take more risk because of it.
   `company.cover` = null, then { t, until, port (the gang), bill, virtue, end: null / 'paid' / 'late', endT }; a save from before still has its cover.
   The gang named is the one that gave the goods if it knows you, else the one with the most stars (`coverGang`).
   On screen (rule 1, `ui/cover.js`): the line « Première prise : la Mafia l'étouffe », with what comes back if the job is not done, beside
@@ -465,6 +471,9 @@ terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laf
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same
 for the whole game: it makes the dark-job offer, holds the grudge shown in the departure risks, seizes ships and
 crews, sells dubious lots ([06](06-trade-tenders-finance.md)), and is named in the seizure window and the news.
+A company can drive a gang out of a shady port outside the four embargoed countries for a year (« Libérer un port », 2026-12-26,
+[14](14-rivalry-takeovers.md)): no parcels, stolen goods or rewritten papers there meanwhile (`gangHere`, `state.gangsOut`).
+
 Marseille joined the shady ports with the owner's gang name « Hauts l'un pique » (kept as is in English): parcels,
 a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). Before the war room (2026-12-20), "La Mafia" also named the ships front of
 a campaign against a rival, a different thing.
@@ -564,8 +573,9 @@ customs catches):
 | Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
 
 - Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
-  de la famille » on the shadow victory tab (`familyBlock` in `ui/victory.js`: price, effect, what is missing; for the
-  council, when it meets next, since a move bought when no session can come would do nothing: `councilAhead`).
+  de la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
+  price, effect, what is missing; for the council, when it meets next, since a move bought when no session can come would do
+  nothing: `councilAhead`). The shadow victory page keeps one line on them, those running and a button (`familyNote`).
 - Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
   important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
 - Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark
@@ -649,7 +659,8 @@ above say how the code does it). Keep them up to date with the code like the res
   games on the v0.103 rules, a search took a third star and everything done toward the fourth 56 times: the shadow player
   held ✮4 in the four countries for 4 % of its time on the blacklist, and never won. A catch at ✮3 now clears the missions toward ✮4 only; at ✮4
   it still costs the star, and every other price of a catch (ship, fine, infamy, virtue, order of the seas) is unchanged.
-  The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md). Tried in 12
+  The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md); since 2026-12-26 a star it takes
+  comes back after any two missions for that gang. Tried in 12
   expert games with the four other changes of that day: the shadow fleet finished twice, after a respect win
   (`docs/balance/history.md`).
 - Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum

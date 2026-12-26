@@ -26,6 +26,7 @@ import { money, num } from './format.js';
 import { gradeBonus, tenderLead } from './home.js';
 import { respectCut } from './lowrespect.js';
 import { reefOpen } from './reefs.js';
+import { freedAt, gangHere } from './gangstars.js';
 
 const D = HOURS_PER_DAY;
 
@@ -39,7 +40,7 @@ const D = HOURS_PER_DAY;
 export const OPPS = { max: 5 };
 export function openOpps(state) {
   const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t && !x.relief).length;
-  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && !c.charity.reef && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
+  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && !c.charity.reef && !c.charity.free && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
   const jobs = state.contracts.filter((c) => c.special && c.takenBy === null && c.expires > state.t).length;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
   const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
@@ -418,13 +419,15 @@ export const dubiousById = (state, id) => (state.dubiousLots || []).find((l) => 
 // Risque d'être pris en vendant une marchandise aux papiers réécrits dans ce port (0 dans un port louche).
 export const dubiousRisk = (port) => (SHADY_PORTS.includes(port) ? 0 : DUBIOUS.check * customsLevel(PORTS[port].flag));
 // Où cette cargaison louche peut se vendre : 'raw' (sans papiers) seulement dans un port louche.
-export const dubiousSellable = (cargo, port) => !cargo?.dubious || cargo.dubious === 'papers' || SHADY_PORTS.includes(port);
+// Un port libéré de son gang (sim/freeport.js) n'achète plus rien de volé, sauf ce qui était déjà à bord ce jour-là (règle n° 1).
+export const dubiousSellable = (state, cargo, port) => !cargo?.dubious || cargo.dubious === 'papers' || gangHere(state, port)
+  || (SHADY_PORTS.includes(port) && (cargo.rawT ?? 0) < freedAt(state, port).t);
 function newDubious(state, rng) {
   const open = (state.dubiousLots || []).filter((l) => l.left > 0 && l.until > state.t);
   if (open.length >= DUBIOUS.max) return null;
   for (let tries = 0; tries < 8; tries++) {
     const port = rng.pick(SHADY_PORTS);
-    if (isSeasonal(port)) continue;
+    if (isSeasonal(port) || freedAt(state, port)) continue;
     // Marchandise volée ou détournée : n'importe quoi que le port sait charger, surtout des marchandises diverses.
     const goods = Object.keys(GOODS).filter((g) => !DUBIOUS.never.includes(g) && GOODS[g].holds.some((hd) => eco.portHandles(port, hd)) && (PORTS[port].imp[g] || PORTS[port].exp[g]))
       .map((g) => [g, GOODS[g].holds.some((hd) => hd === 'divers' || hd === 'conteneurs') ? 3 : 1]);

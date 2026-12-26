@@ -1,6 +1,7 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, perkVal, winterPayK, electricLead } from './home.js';
+import { aidOpen } from './dark.js';
+import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
@@ -34,6 +35,7 @@ import { piracyNow, guardQuote, piracyAlong, convoyOf } from './piracy.js';
 import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
+import { tridentUnload, tridentBought } from './trident.js';
 import { syncCondition, handlingK } from './defects.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
@@ -395,6 +397,7 @@ function launch(state, ctx, ship, plan) {
     ship.cargo.oilShame = true;
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
+  if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
   ship.port = null;
@@ -470,6 +473,7 @@ export function contractBlock(state, ctx, ship, contract) {
   if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
   if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
+  if (!aidOpen(contract, company.id)) return no('client', `Aide réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}, qui veut libérer ce port.`);
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
@@ -644,7 +648,7 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   // Premier choix (port d'attache) : marchandise phare achetée chez soi, revendue plus cher ; une cale mêlée ne l'est plus.
   const gb = gradeBonus(company, ship.port, good);
   const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, rawT: ship.cargo?.rawT ?? 0, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
@@ -722,7 +726,7 @@ export function quoteSale(state, ship) {
     loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
     profit: net - ship.cargo.cost - lent - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
-    dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
+    dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(state, ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,
   };
 }
 
@@ -758,6 +762,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
   if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
+  if (!quiet) tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); // le défi de l'été (sim/trident.js)
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
@@ -793,7 +798,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
-  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', passed: [], aim: null };
+  ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', rawT: state.t, passed: [], aim: null };
   taintShip(state, ship, ship.port, total);
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat discret de ${num(qty)} t de ${GOODS[lot.good].name.toLowerCase()} à ${portName(ship.port)} (${money(total)}, ${papers ? 'papiers réécrits' : 'sans papiers'})`);
@@ -867,6 +872,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l), seed: l.id, look: l.look });
   ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
+  tridentBought(state, companyId, ship, l.price); // une trouvaille pour la seconde jeunesse ? (sim/trident.js)
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);
   shipLog(state, ship, `Acheté d'occasion à ${portName(l.port)} pour ${money(l.price)}`);
@@ -893,10 +899,10 @@ export const yardTraits = (Y, free = Y.free || null) => ({ free, fullTank: !!Y.f
 // Les chantiers où cette compagnie peut commander : YARDS, plus le sien si son port d'attache est un chantier
 // national (home.js) : ouvert au prix catalogue là où il n'y en avait pas, livraison plus tôt, deux ans de garantie.
 export function yardsFor(company) {
-  const home = nationalYard(company);
-  if (!home) return YARDS;
-  const base = YARDS[home] || HOME.yardNew;
-  return { ...YARDS, [home]: { ...base, days: Math.round(base.days * (1 - perkVal(HOME.yardSooner, home))), home: true } };
+  const homes = nationalYards(company);
+  if (!homes.length) return YARDS;
+  const own = (p) => { const base = YARDS[p] || HOME.yardNew; return [p, { ...base, days: Math.round(base.days * (1 - perkVal(HOME.yardSooner, p))), home: true }]; };
+  return { ...YARDS, ...Object.fromEntries(homes.map(own)) };
 }
 // Chantier proposé par défaut : le chantier national, sinon celui du pays de la compagnie, sinon le moins cher.
 export const homeYard = (company) => nationalYard(company) || Object.keys(YARDS).find((y) => PORTS[y].flag === company.flag)

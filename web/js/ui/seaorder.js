@@ -60,7 +60,7 @@ const WHY = {
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Compagnies respectées',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
-  contact: 'Contacts de l\'ombre tombés (QG stratégique)',
+  contact: 'Contacts de l\'ombre tombés (QG stratégique)', trident: 'Nuit du Trident des Sept Mers',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
 // [titre au clic, mot court sur la plaque]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
@@ -141,7 +141,7 @@ const SHORT = {
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
-  contact: 'contact tombé',
+  contact: 'contact tombé', trident: 'nuit du Trident',
 };
 const SAY = { gap: 1100, hold: 1700, max: 4 }; // ms par cause quand une autre attend, puis pour la dernière ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente

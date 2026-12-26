@@ -39,7 +39,7 @@ import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull, yieldTurn } from './trade.js';
-import { sealedTransponder, tankOf, realKnots } from './tech.js';
+import { sealedTransponder, shipDwt, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';
@@ -50,6 +50,7 @@ import { heldWhy } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
+import { tridentUnload } from './trident.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -548,6 +549,7 @@ function darkPaid(state, rng, ship, port, notes, note) {
   shipLog(state, ship, dk.drop ? `Cargaison noire larguée au large de ${portName(port)}` : `Cargaison noire livrée à ${portName(port)}`);
   onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
   onMission(state, company, dk.from, 'dark'); // une affaire de plus pour le gang qui l'a confiée (sim/mafia.js)
+  if (!dk.drop) tridentUnload(state, { company, ship, port, qty: shipDwt(ship) }); // le défi de l'été : une cargaison noire vaut une cale pleine
   if (DARK_KINDS[dk.kind]?.virtue) changeVirtue(company, DARK_KINDS[dk.kind].virtue, 'affaires noires'); // des déchets toxiques déversés : ça se sait
   if (company.human) {
     const n0 = notes.length;
@@ -715,7 +717,7 @@ function aftermathDaily(state, notes) {
 export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
 // memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage).
 export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
-const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
+export const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
 const DISASTER_PORTS = {
   chittagong: ['Inondations', 'Glissements de terrain'], manille: ['Séisme', 'Inondations', 'Glissements de terrain'],
@@ -724,7 +726,7 @@ const DISASTER_PORTS = {
   ho_chi_minh: ['Inondations'], luanda: ['Inondations', 'Glissements de terrain'],
 };
 
-function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
+export function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
   for (let tries = 0; tries < 8; tries++) {
     const good = rng.weighted(goods);
     const froms = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
@@ -830,8 +832,11 @@ export function darkDaily(state, ctx, rng, notes, note) {
 // la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
 // L'appel de ce contrat d'aide. Le secours d'un port ou d'un récif a le sien (relief), à part de l'appel de la ville, même ouverts
 // le même jour au même port.
-const reliefAid = (c) => !!(c.charity.relief || c.charity.reef);
-export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c));
+// Les quatre cargaisons qui libèrent un port (free, sim/freeport.js) ont le leur aussi, un par port libéré.
+const reliefAid = (c) => !!(c.charity.relief || c.charity.reef || c.charity.free);
+export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c) && (a.free ?? null) === (c.charity.free ?? null));
+// Une aide qu'une compagnie s'est réservée en payant (free) : personne d'autre ne la prend, ni ne la voit dans ses listes.
+export const aidOpen = (c, cid) => !c.charity?.free || c.reservedFor === cid;
 const servedBy = (call, company) => Object.values(call?.served[company.id] || {}).reduce((a, v) => a + v, 0);
 // Livrer ce contrat à temps finirait l'appel en entier pour cette compagnie (« Main tendue » compte alors double) ?
 export const aidCompletes = (state, company, c) => { const call = aidCall(state, c); return !!call?.n && servedBy(call, company) === call.n - 1; };

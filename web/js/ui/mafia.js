@@ -10,7 +10,7 @@ import { starEl } from './mafiastar.js';
 import { risk } from './tile.js';
 import { riskWords } from './shady.js';
 import { RESPECT_TIP, frontsText } from './lowrespect.js';
-import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, partnerKeep, payOffPartner, refusePartner } from '../sim/mafia.js';
+import { MAFIA, STAR_NAMES, STAR_PERKS, FAVOURS, starAt, ladderOf, regainText, contactsWhy, contactsDays, startContacts, stopWait, favourFor, acceptFavour, declineFavour, hideoutOdds, PARTNER, partnerTake, partnerState, partnerKeep, payOffPartner, refusePartner } from '../sim/mafia.js';
 import { darkPort, vendettaOf, DARK } from '../sim/dark.js';
 import { coverOwed } from '../sim/cover.js';
 import { gangName } from '../data/sanctions.js';
@@ -19,7 +19,7 @@ import { coverNote } from './cover.js';
 
 // Les avantages en deux mots (le texte entier au survol).
 const PERK_SHORT = { 2: 'Papiers moins chers', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
-const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires' };
+const MISSION_WORDS = { parcel: 'colis', favour: 'services', dark: 'affaires noires', any: 'missions au choix' };
 // Ce que les contacts rapportent à chaque étoile : le texte de la bulle, et la ligne de la carte avec les étoiles dessinées
 // (le ✮ du texte est l'étoile d'or de la réputation, ui/icons : jamais pour un gang là où l'on peut dessiner l'argent).
 const FINDS = {
@@ -63,7 +63,7 @@ export function gangCard(state, company, port, extra = [], { compact = false } =
 function ladderRow(company, port) {
   const L = ladderOf(company, port);
   if (!L.need) return h('p.small.mafia-dim', 'Au sommet : vous êtes de la famille.');
-  return h('div.mafia-ladder', [h('span', ['Vers ', starEl(L.lv + 1, { size: 18 }), ' :']), ...Object.entries(L.need).map(([k, n]) => {
+  return h('div.mafia-ladder', { title: L.need.any ? `Un rival a pris cette étoile. ${regainText()}` : null }, [h('span', ['Vers ', starEl(L.lv + 1, { size: 18 }), ' :']), ...Object.entries(L.need).map(([k, n]) => {
     const have = Math.min(n, L.have[k] || 0);
     return h('span.mafia-step', { class: have >= n ? 'done' : null }, `${MISSION_WORDS[k]} ${have}/${n}${have >= n ? ' ✓' : ''}`);
   })]);

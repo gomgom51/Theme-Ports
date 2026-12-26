@@ -37,6 +37,7 @@ import { hasCargo } from '../sim/core.js';
 import { realKnots } from '../sim/tech.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
+import { summerMarks, summerKey, summerTip, placeMarks, leastCovered, drawMarks, drawDone } from './maptrident.js';
 import { drawSanta, santaAt } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
@@ -589,9 +590,15 @@ export class MapView {
     // (il le sera en zoomant). Un port dans un état à connaître (glaces, embargo, gang, grève, marée noire :
     // ui/portmarks.js) passe juste après le port sélectionné et garde toujours son nom et son trait (règle n° 1).
     const placed = dots.map((d) => ({ x1: d.x - d.r - 1, x2: d.x + d.r + 1, y1: d.y - d.r - 1, y2: d.y + d.r + 1, id: d.id }));
-    // L'épingle du siège, au-dessus de votre port d'attache : aucun nom dessous.
-    for (const d of dots) if (this.state?.companies?.[this.ui?.activeCompany]?.homePort === d.id) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
-    const free = (b, id) => !placed.some((o) => o.id !== id && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
+    // L'épingle du siège, au-dessus de votre port d'attache, et celles des ports gagnés : aucun nom dessous.
+    const pinned = new Set([this.state?.companies?.[this.ui?.activeCompany]?.homePort, ...(this.state?.companies || []).flatMap((c) => (c.bankrupt ? [] : c.harbours || []))]);
+    for (const b of placed) b.dot = true; // les points eux-mêmes (ui/maptrident.js les évite plus que le reste)
+    for (const d of dots) if (pinned.has(d.id)) placed.push({ x1: d.x - 13 * u, x2: d.x + 13 * u, y1: d.y - d.r - 34 * u, y2: d.y - d.r, id: d.id });
+    // Le défi de l'été (ui/maptrident.js) : une première place pour ses marques, que les noms contournent ; un nom sans autre place
+    // passe quand même, et les marques choisissent la leur à nouveau, noms écrits.
+    const summer = summerMarks(this.state, this.ui), asBoxes = (list) => list.filter((m) => m.box).map((m) => ({ ...m.box, id: m.d.id, mark: true }));
+    placed.push(...asBoxes(placeMarks(dots, u, summer, placed)));
+    const free = (b, id, marks = true) => !placed.some((o) => (o.mark ? marks : o.id !== id) && b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
     const gap = Math.round(4 * k);
     const cityFont = (size) => { const px = Math.round(fs * CITY_BY_SIZE.k[size]); return [px, `${CITY_BY_SIZE.weight[size]} ${px}px ${SANS}`]; };
     const me = this.state?.companies?.[this.ui?.activeCompany];
@@ -638,6 +645,7 @@ export class MapView {
       };
       let pick = null;
       for (const [side, dy] of tries) { const b = box(side, dy); if (free(b, id)) { pick = b; break; } }
+      if (!pick && summer?.at.size) pick = leastCovered(tries.map(([side, dy]) => box(side, dy)).filter((b) => free(b, id, false)), placed.filter((o) => o.mark), id);
       if (!pick) { if (!(hl || hit || marks.length || groups.length || P.size >= 5)) continue; pick = box(...tries[0]); }
       placed.push({ ...pick, id });
       const ly = pick.ly;
@@ -651,6 +659,7 @@ export class MapView {
         ng.drawImage(flag, fx, fy, FW, FH);
         ng.strokeStyle = 'rgba(28,42,51,0.35)'; ng.lineWidth = 0.6;
         ng.strokeRect(fx, fy, FW, FH);
+        if (summer?.done.has(P.flag)) drawDone(ng, fx + FW / 2, fy - 2.5 * u, u);
       }
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
@@ -670,6 +679,11 @@ export class MapView {
         const ux1 = Math.min(tx, hasFlag ? fx : tx) - 1, ux2 = Math.max(tx + tw, hasFlag ? fx + FW : 0) + 1;
         drawUnderline(ng, ux1, ux2, ly + Math.max(FH, px) / 2 + 1.5 * u, u, marks);
       }
+    }
+    if (summer?.at.size) {
+      const names = placed.filter((o) => !o.mark), marks = placeMarks(dots, u, summer, names);
+      placed.splice(0, placed.length, ...names, ...asBoxes(marks));
+      drawMarks(ng, u, marks);
     }
     // Les pavillons des zones de piraterie, puis les noms des mers et ceux des pays (une option), prennent la place qui reste.
     this.labelBoxes = placed;
@@ -778,16 +792,18 @@ export class MapView {
       }
 
       // Ports d'attache : un anneau aux couleurs de chaque compagnie (où sont basés les concurrents),
-      // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles.
-      for (const co of state.companies) {
-        const P = PORTS[co.homePort];
-        if (co.bankrupt || !P) continue;
+      // et une épingle « siège » au-dessus du vôtre, visible à toutes les échelles. Un port gagné la nuit du Trident
+      // (company.harbours) a l'anneau et l'épingle de sa compagnie, un trident à la place de la maison, sur la carte de tous.
+      const siege = state.companies[ui.activeCompany]?.homePort;
+      for (const co of state.companies) for (const id of co.bankrupt ? [] : new Set([co.homePort, ...(co.harbours || [])])) {
+        const P = PORTS[id], won = id !== co.homePort;
+        if (!P) continue;
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -30 || x > this.w + 30 || y < -40 || y > this.h + 20) continue;
         const mine = co.id === ui.activeCompany, { r } = this.portDot(P), u = mapSize().ui;
         g.beginPath(); g.arc(x, y, r + (mine ? 4 : 3) * u, 0, Math.PI * 2);
         g.lineWidth = (mine ? 2.6 : 1.6) * u; g.strokeStyle = co.color; g.stroke();
-        if (mine) this.homePin(g, x, y - r - 5 * u, co.color);
+        if (mine || won) this.homePin(g, x + (won && id === siege ? 22 : 0), y - r - 5 * u, co.color, won);
       }
 
       drawStorms(this, g); // vues de l'espace (ui/mapstorm.js) ; elles tournent doucement, même à l'arrêt
@@ -1106,8 +1122,8 @@ export class MapView {
     g.restore();
   }
 
-  // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche.
-  homePin(g, x, tipY, color) {
+  // Épingle du siège : pointe sur le port, tête ronde aux couleurs de la compagnie, maison blanche (un trident : port gagné).
+  homePin(g, x, tipY, color, won = false) {
     const R = 11.5, cy = tipY - 18;
     const shape = () => {
       g.beginPath();
@@ -1123,6 +1139,13 @@ export class MapView {
     g.shadowColor = 'transparent';
     g.lineWidth = 4; g.strokeStyle = 'rgba(28,42,51,0.85)'; g.stroke(); // contour sombre : se détache même d'un port rouge
     g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    if (won) {
+      g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(x, cy - 6.8); g.lineTo(x, cy + 7); g.moveTo(x - 5, cy - 5.2); g.lineTo(x - 5, cy - 2); g.quadraticCurveTo(x - 5, cy + 1.6, x, cy + 1.6);
+      g.quadraticCurveTo(x + 5, cy + 1.6, x + 5, cy - 2); g.lineTo(x + 5, cy - 5.2); g.stroke();
+      g.restore();
+      return;
+    }
     g.fillStyle = '#fff';
     g.beginPath(); g.moveTo(x - 7, cy + 0.5); g.lineTo(x, cy - 6.5); g.lineTo(x + 7, cy + 0.5); g.closePath(); g.fill(); // toit
     g.fillRect(x - 4.6, cy + 0.5, 9.2, 6); // murs
@@ -1198,16 +1221,16 @@ export class MapView {
     const b = this.bare ? null : this.nameAt(x, y);
     this.over.style.cursor = b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id));
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), b && summerTip(this.state, this.ui, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
   pressAt(e) {
     if (!this.state || this.bare || this.pointers.size > 1) return false;
     const r = this.over.getBoundingClientRect(), b = this.nameAt(e.clientX - r.left, e.clientY - r.top);
-    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [];
-    if (!kinds.length) return false;
-    showPortTip(kinds, e.clientX, e.clientY, true, b && stoppedAt(this.state, b.id));
+    const kinds = b ? portMarks(this.state, b.id, this.state.companies[this.ui?.activeCompany]) : [], extra = b && summerTip(this.state, this.ui, b.id);
+    if (!kinds.length && !extra) return false;
+    showPortTip(kinds, e.clientX, e.clientY, true, b && stoppedAt(this.state, b.id), extra);
     this.pressed = true;
   }
 
@@ -1222,6 +1245,8 @@ export class MapView {
       const me = st.companies[this.marksCo];
       const key = marksKey(st, me) + darkPorts().map((p) => starAt(me, p)).join(''); // une étoile de gang gagnée ou perdue
       if (key !== this.marksSig) { this.marksSig = key; this.dirty = true; }
+      const summer = summerKey(st, this.ui); // un drapeau planté, un port fouillé, du grain déchargé, un pays de plus
+      if (summer !== this.summerSig) { this.summerSig = summer; this.dirty = true; }
       const pirates = activeZones(st).map((z) => z.id).join(); // une zone s'éveille ou s'endort : les noms des mers la laissent passer
       if (pirates !== this.zonesSig) { this.zonesSig = pirates; this.dirty = true; }
       const grey = Object.keys(st.reefs).join(); // un récif blanchit ou guérit : son pavillon change, et se voit de loin
@@ -1259,6 +1284,7 @@ export const PORT_STATUS = {
   'papiers réécrits': { color: '#7b5ea7', icon: 'cycle', label: 'Papiers réécrits' },
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
+  fouille: { color: '#7b5ea7', icon: 'cycle', label: 'Fouille du port' }, // la caisse de Viktor (sim/trident/acts.js)
   contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
   planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
   convalescence: { color: '#d9822b', icon: 'cycle', label: 'L\'équipage se remet d\'une bagarre' }, // comme le réarmement : l'équipage revient à bord (zzz = navire à l'arrêt)

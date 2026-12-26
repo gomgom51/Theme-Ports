@@ -16,7 +16,7 @@ import { goodOpen, goodGen } from '../../tech.js';
 import { HONOURS, RECORDS, RECORD_IDS, BADGES, badgePlaces, legendCount, recordHolder, recordsHeld, recordWeight, hon } from '../../honours.js';
 import { recordReach, ROAD } from '../../closeness.js';
 import { VICTORY } from '../../victory.js';
-import { proofGain, proofPorts } from '../../warroom.js';
+import { proofGain, proofPorts } from '../../proofs.js';
 import { imageDefects } from '../../defects.js';
 import { recordGain } from '../counter.js';
 import { D } from '../base.js';

@@ -16,7 +16,7 @@ ship's own book (`money` in `sim/format.js` only writes amounts, see [code-healt
 insurance), siege (large-fleet costs, below), ports (fees, canals, escorts), reparations, sinistres (claims, fines, ransoms), discret
 (parcels, dark jobs, bribes), interets (bank interest, cargo loans' interest and fees), impots, rachats, entrepot (home-port warehouse: building, monthly costs, handling), mers (sea dues paid and
 shippers' funds received, 0.053 and 0.054 only: the seas were removed in 0.055, the label stays for those saves' books),
-actionnaires (the shareholders' cut, a make-good), stock (unsold trade goods, below), divers`. Some flows bypass books on purpose
+actionnaires (the shareholders' cut, a make-good), trident (the prizes of the Seven Seas Trident, [19](19-trident.md)), stock (unsold trade goods, below), divers`. Some flows bypass books on purpose
 (ship purchase/sale, borrowing, loan principal).
 
 **Goods not sold yet are worth what they cost, in every account** (owner 2026-12-24: « It doesn't make sense that your goods
@@ -126,7 +126,7 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
 [03](03-home-ports.md)).
 
 - **Result** = the sum of the month's books, without `rachats` (a company buyout is a purchase, like a ship, which is
-  off the books anyway; counted as a loss it would wipe out years of tax).
+  off the books anyway; counted as a loss it would wipe out years of tax) and without `trident` (a prize is not taxed).
 - **Losses carried forward** (owner's pick 2026-12-10, `company.taxLoss`): a month with a negative result pays nothing
   and adds its loss to `taxLoss`; the next profitable months deduct it first. Since 2026-12-24 unsold goods count at their price
   (Books, above), so buying alone no longer makes such a loss. Before this, a cargo bought one month
@@ -218,6 +218,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   started, `from` in `progress`, and its risk tag reads where another year like the last one would take it); dividend
   5 / 10 / 20 % of the assets, paid from cash at the meeting (a distribution, outside the books, like a loan repayment); honours 1 / 2 / 3 deeds or misdeeds won during the year (`hon.won`, counted in
   `sim/honours.js`: a deed or misdeed 1, a record 2).
+- **Prizes of the Trident** ([19](19-trident.md)): their money is left out of the promise and of the cut (`monthResult`), and a ship won (`ship.gift`)
+  is not counted against the ship limit nor sold by the board (`pactShips`); it does count in large-fleet costs.
 - **The profit the board reads** (`promiseProfit` in `sim/pact.js`; owner 2026-12-21: « make the benefit estimate,
   taking into account the value of traded goods », at the price paid, picked over today's selling price): the booked
   months (`P.profit`, buyouts left out), where unsold goods count at the price paid like in every account since

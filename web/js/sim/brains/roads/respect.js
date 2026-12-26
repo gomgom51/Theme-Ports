@@ -26,7 +26,8 @@ import { genNow, isElectric } from '../../tech.js';
 import { TRUST, standing, oilVirtueLoss, slowVirtue, virtueCap, shipsOf, netWorth, levelOf } from '../../core.js';
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../../honours.js';
 import { pointsEarned, XP_STEPS } from '../../crew.js';
-import { aidVirtue, aidCompletes } from '../../dark.js';
+import { aidVirtue, aidOpen } from '../../dark.js';
+import { FREE, aidStep, freeOp } from '../../freeport.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../../plots.js';
 import { DENOUNCE_REP, denounceK } from '../../clients.js';
 import { SHOW } from '../../boatshow.js';
@@ -48,6 +49,8 @@ const goodOf = (o) => (o.kind === 'contract' ? o.c.good : o.good);
 const grey = (ship, o) => eco.isEmbargoedPort(ship.port) || eco.isEmbargoedPort(o.to);
 const cleanHull = (type) => SHIP_TYPES[type].holds.some((h) => !['liquide', 'chimique'].includes(h));
 const monthOf = (st) => { const d = dateOf(st.t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+const FREE_LEFT = 1;  // les points de route d'une cargaison d'un port à libérer : l'argent est déjà payé, une seule manque et il est perdu
+const TRIP = 30;      // les jours d'un navire pour en apporter une, de son port à celui du gang
 const SHARE = 0.15;   // au plus cette part du bénéfice du mois va à la réputation
 const HIJACK = 3;     // les points de confiance d'un navire détourné (sim/piracy.js)
 const RAIDS = 0.08;   // les détournements par navire et par an, à peu près (parties du 2026-12-25 : un ou deux par an pour dix à quinze navires)
@@ -201,7 +204,7 @@ export const respect = Object.assign(Object.create(reputation), {
     const day = Math.floor(x.st.t / D);
     if (x._calls?.day !== day) {
       const at = {};
-      for (const k of x.st.contracts) if (k.charity && k.takenBy === null) (at[k.from] ??= []).push(k);
+      for (const k of x.st.contracts) if (k.charity && k.takenBy === null && aidOpen(k, x.cid)) (at[k.from] ??= []).push(k);
       x._calls = { day, at };
     }
     return x._calls.at;
@@ -213,9 +216,15 @@ export const respect = Object.assign(Object.create(reputation), {
     const going = x.ships.filter((s) => s.id !== ship.id && !s.cargo && (s.voyage?.to === p || s.port === p)).length;
     const mine = list.filter((k) => eco.holdFor(ship.type, k.good) && k.qty <= SHIP_TYPES[ship.type].dwt && (k.expires ?? k.deadline) > st.t + ((o?.days ?? 5) + 1.5) * D);
     if (mine.length <= going) return 0;
-    return 0.6 * Math.max(...mine.map((k) => (this.deedTarget(x, 'aide') ? ((aidCompletes(st, c, k) ? HONOURS.aidFull : 1) / HONOURS.aid) * DEED : 0) + this.lift(x, aidVirtue(st, c, k) * (1 - standing(c).virtue / 110))));
+    return 0.6 * Math.max(...mine.map((k) => (this.deedTarget(x, 'aide') ? (aidStep(st, c, k) / HONOURS.aid) * DEED : 0) + this.lift(x, aidVirtue(st, c, k) * (1 - standing(c).virtue / 110)) + (k.charity.free ? FREE_LEFT / 100 : 0)));
   },
-  aidLeft(x) { return this.deedTarget(x, 'aide') || standing(x.c).virtue < virtueCap(x.c) - 1; },
+  aidLeft(x) { return !!freeOp(x.st, x.cid) || this.deedTarget(x, 'aide') || standing(x.c).virtue < virtueCap(x.c) - 1; },
+  // Libérer un port (reputation.js freeOne) : le pas de haut fait et la vertu, au prix du moment, contre le prix de la police et les
+  // voyages à perte (la moitié de ce que gagnent ses navires pendant ces jours).
+  freeWorth(x, k, price) {
+    const gain = (this.deedTarget(x, 'aide') ? DEED / HONOURS.aid : 0) + this.lift(x, k.virtue);
+    return k.virtue >= FREE.aiVirtue && x.worthOfGain(gain) > price + (Math.max(0, x.yearProfit()) / Math.max(1, x.ships.length)) * FREE.cargoes * (TRIP / 365) * 0.5;
+  },
   // L'allure lente rapporte de la vertu : ce qu'elle vaut entre dans le choix de la vitesse (planner.js pace).
   slowGain(x, ship, v, days) {
     const s = standing(x.c);
@@ -258,6 +267,7 @@ export const respect = Object.assign(Object.create(reputation), {
       x.mem.rep = [...(x.mem.rep || []), x.c.reputation].slice(-13);
       this.commit(x);
       this.press(x);
+      this.freeOne(x);
     }
     // Un récif gris à replanter : sa vertu, au prix du moment (sim/reefs.js).
     const s = standing(x.c), room = Math.min(REEF.payVirtue, virtueCap(x.c) - s.virtue);

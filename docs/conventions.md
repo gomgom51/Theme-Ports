@@ -29,7 +29,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   window, and fails on any French actually on screen (runtime-glued pieces, lone words,
   status labels, French around names in `data-no-tr`, sums in the French format). `--save v9-bundle57` starts from a released
   save, for the late-game screens. A trading house or a rival leader's company whose name holds a French word gets its
-  English one from `RENAMED` in `i18n.js`; new companies are named in the player's language (`ui/screens.js`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. In French, the
+  English one from `RENAMED` in `i18n.js`; new companies are named in the player's language (`ui/screens.js`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. The Trident's films are painted on a canvas with their words
+  in both languages inside the film's own file (`files` in the same list: the check skips them, so read both when changing one). In French, the
   screen contracts generated text around names (`frenchGrammar` in `i18n.js`: « à Le Havre » → « au Havre », « du Écume » →
   « de l'Écume »): write templates plainly (`à ${port}`, `du ${ship.name}`), never pre-contract them. Ship,
   company and captain names are registered at runtime (`registerGameNames`) and treated
@@ -235,8 +236,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - Newspaper (owner's pick 2026-12-23, « a more classical style »): its page alone has its own type, `--gothic` (Manufacturing Consent) for the title and
-  `--press` (Old Standard TT) for everything else, ship names included; black ink on cream, thin rules, double rules under the title and at the
-  foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
+  `--press` (Tinos, the free twin of Times New Roman, owner's pick 2026-12-26: Old Standard TT was « too round ») for everything else, ship names
+  included; black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
   teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.

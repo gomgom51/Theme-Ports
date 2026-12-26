@@ -70,6 +70,7 @@ AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT
 | Deed (first five) | +1 (both) | honours.checkDeeds |
 | « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100; given back by the next ten on-time contracts (`TRUST.answer`, `'doute démenti'`) | warroom.launchWar |
 | Trust paid for a war room move (official) | −4 (`WAR.trust`, `'QG stratégique'`, not a slip) | warroom.launchWar |
+| Viktor's prize at the Trident ([19](19-trident.md)): trust for you, or a doubt on a rival | +20 / −20, never under 30 (`TRIDENT.trust`, `trustFloor`) | trident/prizes.js |
 
 ## Trust vs rivals (owner's choice, 2026-11-28)
 
@@ -138,6 +139,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Replanting a grey reef, first company only (owner's idea 2026-12-23) | +8 by paying (`REEF.payVirtue`); by sea, the +6 of an aid delivered on time | reefs.payReef, dark.charityDelivered ([09](09-sea-risks.md)) |
 | Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
 | Denouncing a dishonest shipper | +2, × 0.5 per earlier report since 1 January (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
+| The Seven Seas Trident ([19](19-trident.md)): the granary filled, for every company that helped / Viktor's crate handed back / Grace's prize taken towards order | +5 / +8 / +15 (`TRIDENT.granary.virtue`, `crate.back.virtue`, `compassVirtue`) | trident/granary.js, crate.js, prizes.js |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
@@ -154,6 +156,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
 | « Semer le doute » under the table (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`) | warroom.launchWar |
 | Virtue paid for a war room move (under the table) | −6 (`WAR.virtue`, `'QG stratégique'`) | warroom.launchWar |
+| Freeing a port from its gang (war room): each of its four aid cargoes | +6, × 0.4 per earlier one of the same goods among them | dark.charityDelivered, `freeport.js` |
 | Forcing the sale of a rival's ship (war room), kept or not | −10 (`FORCED.virtue`, `'QG stratégique'`) | forcedsale.forceSale |
 | Scandal (under-the-table move leaked, each payer) | −12 (`WAR.leakVirtue`, `'scandales'`) + a fine of half the money it paid | warroom.leak |
 | Poaching leaked | −6 | plots.poachClient |

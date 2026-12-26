@@ -8,7 +8,8 @@ import { h } from './dom.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { embargoOn, SHADY_PORTS } from '../data/sanctions.js';
+import { embargoOn } from '../data/sanctions.js';
+import { gangHere } from '../sim/gangstars.js';
 import * as eco from '../sim/economy.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { YARDS } from '../sim/actions.js';
@@ -30,7 +31,7 @@ const HOLD_SHORT = { vrac: 'Vrac sec', liquide: 'Vrac liquide', divers: 'Divers'
 // États : un clic « seulement ces ports », un deuxième « sauf ces ports », un troisième rien.
 const STATES = [
   ['embargo', '⚖', 'Embargo', (p) => embargoOn(PORTS[p].flag)],
-  ['louche', '🕴', 'Louche', (p) => SHADY_PORTS.includes(p)],
+  ['louche', '🕴', 'Louche', (p, state) => gangHere(state, p)],
   ['glaces', '❄', 'Glaces', (p) => !!PORTS[p].ice],
   ['exigeant', '🏛', 'Exigeant', (p) => isStrict(p)],
   ['fragile', '', 'Côte fragile', (p) => !!PORTS[p].fragile],
@@ -42,7 +43,7 @@ const searchText = (p) => { const name = PORTS[p].name, country = FLAGS[PORTS[p]
 const blank = () => ({ dir: 'exp', q: '' });
 
 // Le port convient-il à tous les filtres posés ?
-function fits(f, p, ships) {
+function fits(state, f, p, ships) {
   const P = PORTS[p];
   const q = norm((f.q || '').trim());
   if (q && !searchText(p).includes(q)) return false;
@@ -52,13 +53,13 @@ function fits(f, p, ships) {
   if (f.size && P.size < f.size) return false;
   for (const hd of f.holds || []) if (!P.terminals.includes(hd)) return false;
   if (f.ship != null) { const s = ships.find((x) => x.id === f.ship); if (s && !eco.servesType(p, s.type)) return false; }
-  for (const [k, , , test] of STATES) { const v = f.states?.[k] || 0; if (v && (v > 0) !== test(p)) return false; }
+  for (const [k, , , test] of STATES) { const v = f.states?.[k] || 0; if (v && (v > 0) !== test(p, state)) return false; }
   return true;
 }
 // Les ports qui conviennent (la carte les allume) ; aucun filtre posé : null, rien d'allumé.
-function matches(f, ships) {
+function matches(state, f, ships) {
   const active = f.q?.trim() || f.good || f.yard || f.newbuild || f.size || f.holds?.length || f.ship != null || Object.values(f.states || {}).some(Boolean);
-  return active ? PORT_IDS.filter((p) => fits(f, p, ships)) : null;
+  return active ? PORT_IDS.filter((p) => fits(state, f, p, ships)) : null;
 }
 
 // D'où compter les jours de mer : le navire choisi, sinon le premier de la flotte (son port, ou celui où il va),
@@ -103,7 +104,7 @@ export function portSearchPanel(app) {
   const { state } = app;
   const f = (app.form.portFilter ||= blank());
   const ships = shipsOf(state, app.ui.activeCompany);
-  const found = matches(f, ships);
+  const found = matches(app.state, f, ships);
   const body = h('div.port-search');
   body.append(h('input.input.search-box', {
     type: 'search', placeholder: 'Rechercher un port…', 'aria-label': 'Rechercher un port…', value: f.q || '', 'data-focus-key': 'portSearch', autocomplete: 'off',

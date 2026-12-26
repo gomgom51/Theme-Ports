@@ -1,5 +1,5 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
-import { homeBonusBox } from './homebonus.js';
+import { homeBonusBox, wonBonusBox } from './homebonus.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -38,6 +38,7 @@ import { LOGO_IDS, logoBadge } from './logos.js';
 import { flagEl } from './flags.js';
 import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
 import { officeRoom } from './officeroom.js';
+import { harbourLine } from './challenge.js';
 import { newspaperPanel } from './newspaper.js';
 import { portSearchPanel } from './portsearch.js';
 import { advisorPanel } from './advisors.js';
@@ -48,6 +49,7 @@ import { typePick } from './cargolist.js';
 import { marketTrendTag } from './intel.js';
 import { seesTrends, creditBonus, loanCut, yardK, PERKS } from '../sim/perks.js';
 import { CLIENTS } from '../data/clients.js';
+import { MAFIA } from '../sim/mafia.js';
 import { clientRel, clientDown, relationOf, clientDemand, clientState, LOYAL, RESERVE_LOYALTY, imageFactor } from '../sim/clients.js';
 import { isStrict, listingRisk } from './risk.js';
 import { alertsPanel } from './alerts.js';
@@ -66,6 +68,9 @@ import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
 import { adviseShips, adviceRibbon, isOpen, openGate } from './firstgame.js';
 import { raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO, VICTORY_KINDS } from '../sim/victory.js';
+import { FREE } from '../sim/freeport.js';
+import { REOPEN } from '../sim/reopen.js';
+import { OWN } from '../sim/owntools.js';
 import { rankingTab } from './rivals.js';
 import { warFile, warRoomTab, warRoomBackdrop, warTarget, warEnter } from './warroom.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
@@ -76,7 +81,7 @@ import { genNow, goodGen, shipDwt, shipDraft, techBurn, techKnots, isElectric, r
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
-import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf } from '../sim/dark.js';
+import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf, aidOpen } from '../sim/dark.js';
 import { worksAt, projectOf, worksEffects } from '../sim/works.js';
 import { boardLines, vendettaDialog } from './dark.js';
 import { pctOf } from '../sim/format.js';
@@ -233,6 +238,8 @@ export function portPanel(app, id) {
   if (hullBan > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse vos pétroliers sans coque renforcée jusqu'au ${date(hullBan, true)}.`));
   if (isStrict(id)) body.append(h('p.hint', { title: `Port exigeant : les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) y sont souvent inspectés ; une avarie 🏛 au carnet les fait immobiliser, mettre à l'amende et réparer d'office aux frais de l'armateur.` }, `Port exigeant : navires usés inspectés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans), immobilisés pour une avarie 🏛.`));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
+  const owned = harbourLine(state, id, app.ui.activeCompany); // un port gagné la nuit du Trident (ui/challenge.js)
+  if (owned) body.append(owned);
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
   if (portStormText(state, id)) body.append(h('p.warn-text', portStormText(state, id))); // ouragan sur le port (sim/hurricanes.js)
   // Grands travaux (sim/works.js) : annoncés, puis ouverts ; ce qui change et quand.
@@ -260,7 +267,7 @@ export function portPanel(app, id) {
     h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
   ]));
   if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
-  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null);
+  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && aidOpen(c, app.ui.activeCompany));
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
     h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
@@ -1019,6 +1026,7 @@ function identity(c) {
     ]),
   ]));
   if (kind) box.append(homeBonusBox(c.homePort, c)); // l'avantage du port d'attache, s'il y en a un
+  for (const p of c.harbours) if (p !== c.homePort) box.append(wonBonusBox(p, c) || ''); // et ceux des ports gagnés la nuit du Trident
   return box;
 }
 function reputationTab(app) {
@@ -1205,10 +1213,11 @@ export function helpPanel(app) {
       fold('aide-revenus', 'Autres revenus', [
         p('Affaires en or (★) : un chargeur pressé paie presque le double. Une carte s\'affiche (en bas à gauche) quand l\'un de vos navires peut la prendre à temps, avec sa date limite ; elle reste jusqu\'à ce que vous la fermiez, et vous savez quand un concurrent la prend.'),
         p('Équipage : il apprend en mer et gagne des points de spécialité (combattants, entretien, mécanique, contrebande, logistique, beaux parleurs), à choisir dans l\'onglet Équipage du navire.'),
-        p('La Mafia : chaque ville d\'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a son gang, qui vous donne de une à quatre étoiles : ✮1 Coursier, ✮2 Homme de confiance, ✮3 Associé, ✮4 De la famille. Deux colis discrets partis de chez lui font ✮2 ; deux services et un colis, ✮3 ; trois affaires noires, un service et un colis, ✮4. Votre port de l\'ombre vous met à ✮2 d\'emblée. Chaque étoile a son avantage dans sa ville : papiers réécrits moins chers (✮2), un retard pardonné (✮3), plus aucune fouille (✮4). Dès ✮2, à quai cales vides chez le gang, « Activer vos contacts » (onglet Contrats) : quelques jours d\'attente, puis souvent une mission pour vous seul. Les services (✮2) : un prêt, une enveloppe à porter, une planque à quai ; peu payés, peu risqués, sans infamie. Dès ✮3, le gang propose aussi ses affaires à l\'arrivée : contrefaçons, cigarettes, armes, passagers clandestins, déchets toxiques, cargaisons sous sanctions ; à ✮4, la drogue, le brut et le gaz sous sanctions, le passager de marque et la grosse affaire de l\'année. Énormément payées, mais c\'est un point de non-retour : chaque affaire ajoute de l\'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu. Trouvée par la douane, une affaire coûte une étoile, sauf à ✮3, où seules vos missions vers ✮4 repartent de zéro (un colis, une mission). Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien. Ce que vous livrez finit parfois dans les nouvelles. À l\'inverse, après une catastrophe, des associations cherchent des navires pour l\'aide d\'urgence : contrats à perte, mais qui rendent de la vertu.'),
+        p(`La Mafia : chaque ville d'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a son gang, qui vous donne de une à quatre étoiles : ✮1 Coursier, ✮2 Homme de confiance, ✮3 Associé, ✮4 De la famille. Deux colis discrets partis de chez lui font ✮2 ; deux services et un colis, ✮3 ; trois affaires noires, un service et un colis, ✮4. Votre port de l'ombre vous met à ✮2 d'emblée. Chaque étoile a son avantage dans sa ville : papiers réécrits moins chers (✮2), un retard pardonné (✮3), plus aucune fouille (✮4). Dès ✮2, à quai cales vides chez le gang, « Activer vos contacts » (onglet Contrats) : quelques jours d'attente, puis souvent une mission pour vous seul. Les services (✮2) : un prêt, une enveloppe à porter, une planque à quai ; peu payés, peu risqués, sans infamie. Dès ✮3, le gang propose aussi ses affaires à l'arrivée : contrefaçons, cigarettes, armes, passagers clandestins, déchets toxiques, cargaisons sous sanctions ; à ✮4, la drogue, le brut et le gaz sous sanctions, le passager de marque et la grosse affaire de l'année. Énormément payées, mais c'est un point de non-retour : chaque affaire ajoute de l'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu. Trouvée par la douane, une affaire coûte une étoile, sauf à ✮3, où seules vos missions vers ✮4 repartent de zéro (un colis, une mission). Prise par un rival au QG stratégique, une étoile revient plus vite : ${MAFIA.regain} missions pour ce gang, colis, service ou affaire. Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien. Ce que vous livrez finit parfois dans les nouvelles. À l'inverse, après une catastrophe, des associations cherchent des navires pour l'aide d'urgence : contrats à perte, mais qui rendent de la vertu.`),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, moitié moins à chaque nouvelle fois dans l\'année, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Réputation.'),
-        p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et six coups. Quatre visent chacun un chemin de victoire : contester un de ses records (s\'il lui en reste moins de cinq sûrs, son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, à regagner ; seulement quand il a ✮4 dans les quatre pays, une fois par pays) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires) ; le sixième force la vente d\'un de ses navires (très cher, presque tout à l\'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances). Les cinq premiers se paient officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (1x, 1,5x, 2x). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
+        p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (s\'il lui en reste moins de cinq sûrs, son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, qui revient après quelques missions pour ce gang ; seulement quand il a ✮4 dans les quatre pays, une fois par pays) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Ils se paient officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (1x, 1,5x, 2x). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
+        p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Libérer un port : payer la police d'un port louche et y apporter ${FREE.cargoes} cargaisons d'aide en ${Math.round(FREE.days / 30)} mois ; son gang s'en va pour un an, et votre vertu monte. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter la boussole morale. Libérer un port et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
       ]),
       fold('aide-couts', 'Les coûts', [
         p('Carburant (consommation ∝ vitesse³ : ralentir économise beaucoup), équipage (selon votre pavillon), entretien, taxes portuaires et canaux, réparations. Un navire âgé consomme et coûte plus.'),

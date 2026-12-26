@@ -3,7 +3,7 @@
 //         fait ensuite escale dans un pays qui applique les sanctions, il risque une amende.
 //  Noir : des intermédiaires confient un colis à cacher à bord, payé à la livraison.
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
-import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js';
+import { HOME, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
@@ -14,12 +14,14 @@ import { onDirty, onEmbargoTrade, onStain, onParcel, onPortDeal } from './honour
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
+import { freedAt, gangHere } from './gangstars.js';
 import { onMission, loseMission, mafiaFriend, untouchable, MAFIA } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 import { hushUp } from './cover.js';
+import { spare } from './trident/favour.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
@@ -90,6 +92,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   const risk = sanctionRisk(state, ship, port, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
+  if (spare(state, company, ship, 'fine', port)) return null; // un ami de Viktor (sim/trident/favour.js)
   book(state, company, -risk.fine, 'sinistres', ship);
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
@@ -143,7 +146,7 @@ export function papersRate(state, port) {
 // La Mafia (port d'attache, home.js) : chez soi, jamais de trace (home), et moitié prix en version forte.
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
-  if (!t || !SHADY_PORTS.includes(port)) return null;
+  if (!t || !gangHere(state, port)) return null;
   const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), friend = mafiaFriend(state, company);
   const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * friend.k * (k ?? 1);
   return { cost: Math.max(10000, Math.round(cost / 10000) * 10000), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
@@ -212,7 +215,7 @@ export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0
 // ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
 export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
   if (untouchable(company, port)) return 0;
-  const k = company?.homePort === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
+  const k = shadowHome(company, port) ? HOME.customs : 1;
   return k * ok * officerK(company, ship, port) * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,
@@ -255,6 +258,7 @@ export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, ci
 export function refreshOffers(state, ctx, rng) {
   state.offers = (state.offers || []).filter((o) => o.expires > state.t);
   for (const p of SHADY_PORTS) {
+    if (freedAt(state, p)) continue; // son gang est parti (sim/freeport.js)
     const n = state.offers.filter((o) => o.from === p).length;
     const cap = state.companies.some((c) => shadowHome(c, p)) ? HOME.parcels : 2; // plus de colis au port de l'ombre d'une compagnie
     if (n < cap && rng.chance(n ? 0.15 : 0.4)) {
@@ -294,11 +298,11 @@ export function acceptOffer(state, shipId, offerId) {
 // Proposition spontanée, quand on vient d'accepter un contrat : un intermédiaire propose un
 // colis pour la même destination (souvent dans les ports louches, parfois dans les ports
 // corrompus, rarement ailleurs). Payé comme les autres colis ; doublé s'il insiste.
-export function proposalChance(port) {
-  return SHADY_PORTS.includes(port) ? 0.35 : corruption(PORTS[port].flag) > 0.15 ? 0.15 : 0.04;
+export function proposalChance(state, port) {
+  return freedAt(state, port) ? 0 : SHADY_PORTS.includes(port) ? 0.35 : corruption(PORTS[port].flag) > 0.15 ? 0.15 : 0.04;
 }
 export function proposeParcel(state, ctx, rng, ship, to) {
-  if (ship.contraband || sealedTransponder(ship) || ship.port === to || !rng.chance(proposalChance(ship.port))) return null;
+  if (ship.contraband || sealedTransponder(ship) || ship.port === to || !rng.chance(proposalChance(state, ship.port))) return null;
   const info = ctx.distanceInfo(ship.port, to);
   if (!info) return null;
   const cust = customsLevel(PORTS[to].flag);

@@ -2,6 +2,7 @@
 // journal).
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
+import { errandTick, shipChallenge } from './challenge.js';
 import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
@@ -13,7 +14,7 @@ import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/good
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { shipById, shipsOf, contractById, portName, creditLimit, creditRoom, cargoLoans, LOAN_FEE, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
-import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanQuote, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk } from '../sim/trade.js';
+import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanQuote, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk, dubiousSellable } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
 import { hurricaneWindow, hurricaneSetting, stormPill, portStormText, portStormTag } from './hurricane.js';
@@ -39,7 +40,7 @@ import { jobTag, jobWarn, jobReasons } from './seajobs.js';
 import { withJob, stateBill } from '../sim/seajobs.js';
 import { portServicesLink } from './plots.js';
 import { isEmbargoed, taintActive, markDays, sanctionPreview, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK } from '../sim/shady.js';
-import { SHADY_PORTS, gangName } from '../data/sanctions.js';
+import { gangName } from '../data/sanctions.js';
 import * as crew from '../sim/crew.js';
 import { briscardCard, destPayInfo, crewPic, trendTag, trendReason, hasFlair, feelsTrend, repairTipCard, fuelTipLine } from './intel.js';
 import { fuelAdvice, repairAdvice } from '../sim/advice.js';
@@ -50,7 +51,8 @@ import { partnerCut } from '../sim/mafia.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
-import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
+import { grudgeAt, aidVirtue, aidOpen, vendettaOf } from '../sim/dark.js';
+import { FREE } from '../sim/freeport.js';
 import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
 import { imageFactor, shipperK, trustedK, trustedNext, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
 import { CLIENTS, STYLE_SAY } from '../data/clients.js';
@@ -339,6 +341,7 @@ export function shipPanel(app, id, tab) {
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     // Sur un même rang : l'informateur du port (un clic mène à la fiche du port) et les offres discrètes, quand il y en a (leur onglet).
+    mine ? shipChallenge(app, ship) : null, // le défi de l'été (ui/challenge.js) : un drapeau à planter, un port à fouiller, le tour du monde
     mine ? h('div.services-row', [portServicesLink(app, ship), !ship.busyWhat && !onOrders(ship) ? offersLink(app, ship) : null]) : null,
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
       ship.contraband ? h('div.risk-line', { title: `Colis discret à bord pour ${portName(ship.contraband.to)} : ${money(ship.contraband.pay)} à la livraison, avant le ${date(ship.contraband.deadline, true)}.` }, `📦 Colis pour ${portName(ship.contraband.to)} · ${money(ship.contraband.pay)} · avant le ${date(ship.contraband.deadline, true)}`) : null,
@@ -477,7 +480,7 @@ function contractsBase(app, ship) {
   const T = SHIP_TYPES[ship.type];
   const fam = familyBlocked(state, state.companies[ship.owner], ship.port);
   if (fam) return [h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : vous êtes son plus grand concurrent, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`)];
-  const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null);
+  const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null && aidOpen(c, ship.owner));
   if (ship.dark) return [h('p.muted', 'Les cales sont prises par la cargaison noire : livrez-la avant de prendre un contrat.')];
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
   if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
@@ -621,7 +624,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
       reasonsEl(why ? [virtueLine(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (virtueLine(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : c.charity.free ? `❤ ${c.charity.name} : une des ${FREE.cargoes} cargaisons qui chasseront le gang de ${portName(c.to)}, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
@@ -761,7 +764,7 @@ function tradeTab(app, ship) {
     const sound = ship.cargo.qty * (1 - (ship.cargo.damage || 0));
     for (const p of PORT_IDS) {
       if (p === here || !eco.portHandles(p, ship.cargo.hold) || !eco.fitsPort(p, ship)) continue;
-      if (dub && dub.kind === 'raw' && !SHADY_PORTS.includes(p)) continue; // sans papiers : ports louches seulement
+      if (dub && !dubiousSellable(state, ship.cargo, p)) continue; // sans papiers : ports louches seulement
       if (app.form.noEmbargo && isEmbargoed(p)) continue; // filtre « Sans ports sous embargo »
       const est = tripEstimate(app, ship, p, T.speed);
       if (est.error || !est.nm) continue;
@@ -1620,13 +1623,13 @@ function defectLossLine(state, ship, need, legDays, port = null) {
 
 // Premier choix (port d'attache) : la marchandise phare achetée chez soi se revend plus cher, partout.
 function gradeTag(G, k) {
-  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté à votre port d'attache, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
+  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté chez vous, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
 }
 
 // Ville verte (port d'attache) : marchandise utile depuis ou vers chez soi, plus de vertu à la livraison.
 function greenTag(company, c) {
   const k = USEFUL_GOODS.includes(c.good) ? greenVirtueK(company, c) : 1;
-  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers votre port d'attache rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
+  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers chez vous rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
 }
 
 // Records « Réglé comme une horloge », « Le coup de l'année » et « Tout l'avenir à bord » (sim/perks.js) : contrat mieux
@@ -1655,7 +1658,7 @@ function giantTag(c) {
 function winterTag(company, c) {
   const k = winterPayK(company, c);
   if (k === 1) return null;
-  return h('span.tag.good', { title: `Avantage de votre port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
+  return h('span.tag.good', { title: `Avantage d'un port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
 }
 
 // ---------- Appareiller ----------
@@ -1797,6 +1800,7 @@ function departTab(app, ship) {
           ' Faire le plein automatiquement si nécessaire',
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
+        est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),
@@ -1835,7 +1839,7 @@ function departTab(app, ship) {
     const seaDays = nm / (24 * realKnots(ship, speed));
     const exp = Object.keys(PORTS[p].exp).filter((g) => eco.holdFor(ship.type, g)).length;
     const famBlock = familyBlocked(state, state.companies[ship.owner], p); // port familial d'un concurrent qui nous vise : rien pour nous
-    const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.holdFor(ship.type, c.good));
+    const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && aidOpen(c, ship.owner) && eco.holdFor(ship.type, c.good));
     const contracts = here.length;
     // Ceux que ce navire pourrait vraiment prendre en arrivant : les mêmes règles que l'onglet Contrats
     // (capacité, tirant d'eau, vitesse, terminaux, confiance exigée, chargeur fâché ou qui réserve,

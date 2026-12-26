@@ -797,6 +797,66 @@ short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep
 
 ---
 
+## 7. Le Trident des Sept Mers
+
+### `trident.mp3` et `trident-court.mp3` : l'annonce du 1er juin (en jeu depuis la version 0.108)
+
+« Harbour at Dawn », 38,7 s à l'origine, 43,1 s dans le jeu, −17,1 LUFS, gain 0,44 : prise choisie par l'auteur le 2026-12-26, faite par Suno à partir du film muet et
+d'un texte minuté. Les premières prises sonnaient trop « fanfare » ; ce qui a changé la suite : dire « This is NOT a fanfare », rester
+sombre et lent, et garder le mode vidéo. Le dernier texte envoyé avant cette prise :
+
+```
+Score this 39-second film, hitting the cuts. Epic, dark, slow and massive, minor key. No lyrics, only a wordless choir. This is NOT a fanfare: no trumpets, no march, no circus, nothing cheerful.
+0-3 s, sunset, a question: near silence, low drone.
+3-15 s, six faces, one every 2 seconds: one deep war drum hit per face, low cellos growing.
+15-17 s: everything stops, one held breath.
+17-19 s, racing over the sea: drums roll, strings rise.
+19 s, a golden trident rises from the sea: huge choir and thundering drums, overwhelming.
+22.6-28 s: the choir soars, even bigger.
+28-33 s: choir drops low, drums pulse, tension climbs.
+33 s: one last colossal hit, long echo until 39 s.
+```
+
+La prise a une mesure de 1,893 s ; le film (`ui/tridentfilm.js`) est coupé dessus, et ses temps restent écrits dans ceux de la prise.
+**Un dixième plus lent dans le jeu, sans changer de note** (choix du propriétaire, 2026-12-26 : « 0.9 speed same pitch is the one
+selected »). Les deux MP3 sont déjà ralentis (230/256 exactement, `SPEED` dans `tridentfilm.js` : à 0,9 tout rond, l'étirement
+dérive de 70 ms sur la longueur) ; ne pas toucher à `playbackRate`. En secondes du jeu : premier visage à 4,71 s, le vent à 19,59 s, le
+trident s'allume à 23,81 s, son nom à 28,02 s, les six pierres à 30,11 s, la roue de 32,2 à 38,0 s, le dernier coup à 39,05 s.
+
+La première année, tout le film. Les années suivantes, le trident monte et la roue s'arrête sur le jeu (`tridentYear`, 21,5 s) :
+`trident-court.mp3` garde 17,5 à 27,05 s de la prise, puis 28,93 s à la fin. Le raccord enlève une mesure entière, il ne s'entend pas
+dans les mesures.
+
+### `trident-soiree.mp3` : la nuit du 15 septembre (en jeu depuis la version 0.108)
+
+« A Moment of Triumph », 40,7 s, −16,9 LUFS, gain 0,44 : première prise du second texte, choisie par l'auteur le 2026-12-26 (« first
+iteration worked like a charm »). Suno, mode vidéo, avec le film muet et ce texte :
+
+```
+Score this 41-second film, hitting the cuts. A glamorous award ceremony, recorded live at night in front of a huge crowd: big live orchestra, deep drums, wordless choir, real applause. Elegant and grand, not a military or circus fanfare. No lyrics, no speech, no announcer.
+0-6 s, searchlights cross over a dark sea: crowd murmurs, shimmering strings, drums growing.
+6-9 s, the trophy rises from the water: everything climbs.
+9.7 s, the winner lifts it: huge hit, choir and grand theme, the crowd roars.
+12-16 s, pure joy: the theme at its biggest, clapping and cheering.
+17-26 s: one steady, classy groove, crowd quiet.
+26-32 s, lanterns go out one by one: soft suspense, heartbeat drum.
+32-36 s, one is left: drum roll rises.
+36 s: last triumphant hit, standing ovation until the end.
+```
+
+Les films ont été recoupés sur ses coups : la scène à 5,07 s, le trident levé à 9,07 s, la fête sur le plus grand coup à 13,05 s, le prix reçu
+à 20,72 s, l'hôte suivant à 33,49 s, la dernière plaque à 36,55 s. Une seule chanson pour toute la soirée : le film du soir commence à 0 s, le
+prix à 16,86 s, les lanternes à 26,86 s (`EVENING`, `web/js/ui/challenge.js`) ; sous une carte, elle boucle de 29,12 s à 13,01 s (`TRACKS.tridentNight`).
+
+**Une chanson où le jeu saute doit être à débit fixe** : à débit variable (ce que donne Suno), Chromium tombe jusqu'à 0,24 s à côté.
+`python3 tools/musique/debit-fixe.py` la repasse sans toucher au son (les mêmes données, vérifié : mêmes échantillons). C'est fait pour celle-ci ;
+`salon.mp3` est encore à débit variable (mesuré : le saut de son final tombe environ 0,2 s trop tôt).
+
+La foule et les feux d'artifice sont des sons à part (`web/sons/LISEZMOI.txt`), des enregistrements fournis par l'auteur, jamais filtrés : « dont cut the
+deep lows, that's what fireworks are supposed to do ».
+
+---
+
 ## Ensuite
 
 1. Télécharger les MP3 depuis Suno.

@@ -88,16 +88,28 @@ export function portKind(port) {
 // Version forte de l'avantage (ports les plus faibles sur le papier) : vals = [normale, forte].
 export const bigPerk = (port) => HOME.big.includes(port);
 export const perkVal = (vals, port) => vals[bigPerk(port) ? 1 : 0];
-// L'avantage de cette compagnie, s'il est de ce genre (sinon null) : son port d'attache.
-const perkHome = (company, kind) => (company && !company.bankrupt && homeKind(company.homePort) === kind ? company.homePort : null);
+// Chez elle : le port d'attache d'une compagnie, et les ports gagnés chez Petruța la nuit du Trident (company.harbours,
+// sim/trident/prizes.js), qui lui donnent aussi leur avantage. Seule exception à « un seul avantage par compagnie » (choix du
+// propriétaire, 2026-12-26). Deux ports du même genre ne s'additionnent pas : ce qui vaut partout prend le plus fort des deux.
+export const isHome = (company, port) => !!company && !company.bankrupt && (company.homePort === port || !!company.harbours?.includes(port));
+const perkHomes = (company, kind) => (!company || company.bankrupt ? [] : [company.homePort, ...(company.harbours || [])].filter((p, i, all) => homeKind(p) === kind && all.indexOf(p) === i));
+// Le port de cette compagnie qui donne cet avantage (le plus fort s'il y en a deux), ou null.
+const perkHome = (company, kind) => { const list = perkHomes(company, kind); return list.find(bigPerk) ?? list[0] ?? null; };
+const perkAt = (company, kind, port) => isHome(company, port) && homeKind(port) === kind;
+// Gagner ce port n'ajouterait rien : un avantage qui vaut partout, que la compagnie a déjà d'un autre port, au moins aussi fort.
+const EVERYWHERE = ['place', 'marins', 'oreille', 'hiver'];
+export function perkTwice(company, port) {
+  const kind = homeKind(port), others = perkHomes(company, kind).filter((p) => p !== port);
+  return EVERYWHERE.includes(kind) && others.length > 0 && (!bigPerk(port) || others.some(bigPerk));
+}
 export const embargoedPort = (port) => !!EMBARGOED[PORTS[port]?.flag];
 export const homeKind = (port) => (HOME.off ? null : portKind(port));
 export const homeOf = (state, ship) => state?.companies?.[ship?.owner]?.homePort || null;
 // Ce port est-il le port de l'ombre de cette compagnie ?
-export const shadowHome = (company, port) => !!company && !company.bankrupt && company.homePort === port && homeKind(port) === 'ombre';
+export const shadowHome = (company, port) => perkAt(company, 'ombre', port);
 // Port d'hiver : la coque de classe glace offerte à chaque navire acheté (d'occasion ou neuf).
 export function winterKit(company, ship) {
-  if (!company || homeKind(company.homePort) !== 'hiver') return;
+  if (!perkHome(company, 'hiver')) return;
   ship.equipment ??= [];
   if (!ship.equipment.includes('glace')) ship.equipment.push('glace');
 }
@@ -111,13 +123,11 @@ export function winterPayK(company, c) {
 }
 // Premier choix : bonus de revente (0,1…) d'une marchandise achetée à `port` par cette compagnie, 0 sinon.
 export function gradeBonus(company, port, good) {
-  const home = perkHome(company, 'choix');
-  return home && home === port && HOME.grade[home].includes(good) ? perkVal(HOME.gradeBonus, home) : 0;
+  return perkAt(company, 'choix', port) && HOME.grade[port].includes(good) ? perkVal(HOME.gradeBonus, port) : 0;
 }
 // La Mafia : papiers réécrits chez soi, sans trace ; leur prix × (1 ou 0,5). null si ce n'est pas chez soi.
 export function mafiaPapers(company, port) {
-  const home = perkHome(company, 'mafia');
-  return home && home === port ? perkVal(HOME.mafiaPapers, home) : null;
+  return perkAt(company, 'mafia', port) ? perkVal(HOME.mafiaPapers, port) : null;
 }
 // Nation de marins : vitesse d'apprentissage des équipages (× 1,25…).
 export function seaLearnK(company) {
@@ -131,8 +141,7 @@ export function tenderLead(company) {
 }
 // Ville verte : la vertu d'une marchandise utile livrée depuis ou vers chez soi, × tant (1 sinon).
 export function greenVirtueK(company, c) {
-  const home = perkHome(company, 'verte');
-  return home && c && (c.from === home || c.to === home) ? perkVal(HOME.greenVirtue, home) : 1;
+  return c ? Math.max(1, ...perkHomes(company, 'verte').filter((p) => c.from === p || c.to === p).map((p) => perkVal(HOME.greenVirtue, p))) : 1;
 }
 // Ville verte : part de l'impôt sur les bénéfices en moins selon la vertu (0 sinon), et le taux qui en résulte.
 export function greenTaxCut(company) {
@@ -150,7 +159,7 @@ export const taxRate = (company) => FLAGS[company.flag].tax * (1 - greenTaxCut(c
 // quand l'impôt estimé dépasse la trésorerie.
 export const TAX = { note: 500000, warnDays: 7 };
 export function taxDue(state, company) {
-  const month = bookNow(state, company), result = bookTotal(month) - (month.rachats || 0) - (month.impots || 0);
+  const month = bookNow(state, company), result = bookTotal(month) - (month.rachats || 0) - (month.impots || 0) - (month.trident || 0);
   const carried = company.taxLoss || 0, rate = taxRate(company);
   const used = result > 0 ? Math.min(carried, result) : 0;
   return { result, carried, used, rate, tax: Math.max(0, result - used) * rate, carryAfter: carried - used + Math.max(0, -result) };
@@ -164,12 +173,13 @@ export const taxDateText = (state) => formatDate(taxDay(state)).replace(/^1 /, '
 // Ville verte : années d'avance sur les navires électriques (0 sinon) : l'option plus tôt, gros navires compris, et la
 // batterie de l'année + cette avance (sim/tech.js optionOpen, rangeDays ; gardée sur le navire, ship.elecAhead).
 export const electricLead = (company) => (perkHome(company, 'verte') ? HOME.greenElectric : 0);
-// Chantier national : le port d'attache où commander ses navires (null sinon). Les chantiers : actions.yardsFor.
+// Chantier national : le port d'attache où commander ses navires (null sinon), et tous les siens. Les chantiers : actions.yardsFor.
 export const nationalYard = (company) => perkHome(company, 'chantier');
+export const nationalYards = (company) => perkHomes(company, 'chantier');
 
-// Remise sur les rachats (0 à 0,25) pour une compagnie basée sur une place financière.
+// Remise sur les rachats (0 à 0,25) pour une compagnie chez elle sur une place financière.
 export function takeoverDiscount(company) {
-  if (!company || homeKind(company.homePort) !== 'place') return 0;
+  if (!perkHome(company, 'place')) return 0;
   const t = standing(company).confidence;
   return HOME.takeoverMax * Math.max(0, Math.min(1, (t - HOME.takeoverFrom) / (100 - HOME.takeoverFrom)));
 }
@@ -180,8 +190,7 @@ export function takeoverDiscount(company) {
 // (`reach` : port → vrai, fourni par game.js avec actions.legInReach).
 export function familyContract(state, ctx, rng, ship, reach) {
   const company = state.companies[ship.owner];
-  if (!company || company.bankrupt || homeKind(company.homePort) !== 'famille') return null;
-  if (ship.status !== 'port' || ship.port !== company.homePort || ship.cargo || ship.dark || ship.busyWhat) return null;
+  if (ship.status !== 'port' || !perkAt(company, 'famille', ship.port) || ship.cargo || ship.dark || ship.busyWhat) return null;
   const T = SHIP_TYPES[ship.type];
   const fits = (c) => c.from === ship.port && c.takenBy === null && eco.holdFor(ship.type, c.good) && c.qty <= shipDwt(ship);
   if (state.contracts.some((c) => fits(c) && c.family && c.reservedFor === company.id && c.reservedUntil > state.t)) return null;
@@ -202,12 +211,12 @@ export function familyContract(state, ctx, rng, ship, reach) {
 export function familyBlocked(state, company, port) {
   if (!company || homeKind(port) !== 'famille') return null;
   for (const x of state.companies) {
-    if (x !== company && !x.bankrupt && x.homePort === port && state.familyRival?.[x.id] === company.id) return x;
+    if (x !== company && isHome(x, port) && state.familyRival?.[x.id] === company.id) return x;
   }
   return null;
 }
 // Achats de marchandises au port familial : 5 % moins cher.
-export const familyDiscount = (company, port) => (company && company.homePort === port && homeKind(port) === 'famille' ? HOME.familyDiscount : 0);
+export const familyDiscount = (company, port) => (perkAt(company, 'famille', port) ? HOME.familyDiscount : 0);
 
 // ---------- Prêteur de l'ombre (pays sous embargo) ----------
 // La banque du pays reste (chère) ; le prêteur de l'ombre est une autre voie, au choix : bon taux tant
@@ -236,7 +245,7 @@ export function homeDaily(state, ctx, rng, notes) {
   state.familyRival ??= {};
   const alive = state.companies.filter((c) => !c.bankrupt);
   for (const x of alive) {
-    if (homeKind(x.homePort) !== 'famille') { delete state.familyRival[x.id]; continue; }
+    if (!perkHome(x, 'famille')) { delete state.familyRival[x.id]; continue; }
     let best = null, bw = -Infinity;
     for (const o of alive) { if (o === x) continue; const w = netWorth(state, o.id); if (w > bw) { bw = w; best = o; } }
     state.familyRival[x.id] = best ? best.id : null;

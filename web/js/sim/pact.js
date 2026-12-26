@@ -91,6 +91,8 @@ export function legacyPact(state, c) {
 }
 
 // Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
+// Les navires que compte le pacte : ceux gagnés au Trident (ship.gift, sim/trident/prizes.js) n'y sont pas, un prix ne coûte rien.
+export const pactShips = (state, cid) => shipsOf(state, cid).filter((s) => !s.gift);
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
 // Tentatives de rachat qu'il reste à la compagnie (sans pacte : aucune limite).
 export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
@@ -103,7 +105,7 @@ export const grantedNext = (c) => { const v = c.pact?.open?.verdict; return v?.r
 export const cutShare = (k) => (k > 0 ? Math.min(1, PACT.cut * k * (k + 1) / 2) : 0);
 // Résultat d'un mois (le même que l'impôt, sim/home.js taxDue : sans les rachats) ; base de la part des actionnaires :
 // le bénéfice avant impôt et avant ce qui va déjà aux actionnaires.
-const monthResult = (b) => bookTotal(b) - (b.rachats || 0);
+const monthResult = (b) => bookTotal(b) - (b.rachats || 0) - (b.trident || 0); // ni rachats, ni prix du Trident
 const cutBase = (b) => Math.max(0, monthResult(b) - (b.impots || 0) - (b.actionnaires || 0));
 // Le bénéfice de l'exercice que lit le conseil (la promesse, la lettre de mars, la grille de la réunion ; choix du
 // propriétaire 2026-12-21 : « make the benefit estimate, taking into account the value of traded goods », au prix payé) :
@@ -144,9 +146,9 @@ export function tierGives(c, tier, o, reward = 'ships') {
 // choix n'y change rien ; revenir à cette limite avant la réunion l'évite, et le prix de ce navire-là reste au joueur.
 export const saleDue = (o, ships) => o?.grade === 'broken' && ships > o.base;
 // Les navires de la compagnie comptés à la réunion (une réunion ouverte avant cette règle : ceux d'aujourd'hui).
-export const meetingShips = (state, c) => c.pact?.open?.ships ?? shipsOf(state, c.id).length;
+export const meetingShips = (state, c) => c.pact?.open?.ships ?? pactShips(state, c.id).length;
 // Le navire que prend le conseil faute de choix : le dernier acheté.
-export const boardPick = (state, c) => shipsOf(state, c.id).sort((a, b) => (b.boughtT ?? 0) - (a.boughtT ?? 0) || b.id - a.id)[0] || null;
+export const boardPick = (state, c) => pactShips(state, c.id).sort((a, b) => (b.boughtT ?? 0) - (a.boughtT ?? 0) || b.id - a.id)[0] || null;
 // Le navire que le conseil a mis en vente et pas encore vendu (il finit ce qu'il transporte, sans rien prendre de plus).
 export const boardHeld = (state, ship) => !!ship && state.companies[ship.owner]?.pact?.sale?.id === ship.id;
 const HELD_WHY = 'Le conseil a mis ce navire en vente : il ne prend plus rien et part dès que ses cales sont vides.';
@@ -295,7 +297,7 @@ function provisionLetter(v, left) {
 // Ce que risque la flotte d'aujourd'hui si la promesse en cours finit rompue (saleDue) : rien, ou la phrase qui le dit
 // (lettre de mars, notifications importantes), avec la façon de l'éviter (règle n° 1).
 export function saleWarn(state, c) {
-  const P = c.pact, n = shipsOf(state, c.id).length;
+  const P = c.pact, n = pactShips(state, c.id).length;
   return P?.kind && !P.sale && n > P.prevLimit
     ? `Rompue, elle coûterait aussi un navire : avec ${n} navires pour une limite revenue à ${P.prevLimit}, le conseil en vendrait un, celui que vous désignerez, et garderait le prix. Revenir à ${P.prevLimit} navires avant la réunion l'évite.`
     : '';
@@ -361,7 +363,7 @@ function meeting(state, c, notes) {
   // Un joueur, et un dirigeant de l'ordinateur (son cerveau choisit comme un joueur, sim/brains/base.js pact) : la réunion
   // reste ouverte PACT.pickDays jours.
   if (c.human || c.ai?.leader) {
-    P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start, ships: shipsOf(state, c.id).length }; // ships : la flotte comptée ce jour (saleDue)
+    P.open = { until: state.t + PACT.pickDays * D, verdict, stats, start, ships: pactShips(state, c.id).length }; // ships : la flotte comptée ce jour (saleDue)
     if (c.human) {
       notes.push({ kind: 'pactMeeting', company: c.id, first, text: first ? 'Réunion des actionnaires : le conseil se présente et vous demande votre première promesse.'
         : verdict ? `Réunion des actionnaires : promesse ${GRADE_NAMES[verdict.grade]}. Choisissez celle de l'exercice qui s'ouvre.` : 'Réunion des actionnaires : choisissez votre promesse pour l\'exercice qui s\'ouvre.' });
@@ -463,7 +465,7 @@ export function pactDaily(state, notes) {
         if (p.behind) { P.wrote[m] = true; notes.push({ kind: 'pactLetter', company: c.id, text: letterText(state, c, p, PACT.letters[m]) }); }
       }
     }
-    P.over += Math.max(0, shipsOf(state, c.id).length - P.limit);
+    P.over += Math.max(0, pactShips(state, c.id).length - P.limit);
     P.days += 1;
     if (P.open && state.t >= P.open.until) { // faute de choix : aucune promesse cette année
       const grade = settle(state, c, { verdict: P.open.verdict, start: P.open.start });
@@ -481,7 +483,7 @@ export function pactDaily(state, notes) {
 // Avec le navire que vendrait le conseil (saleDue) : chiffré sur la flotte d'aujourd'hui quand elle dépasse la limite où
 // la promesse retomberait, sinon la règle en une phrase.
 export function missText(state, c) {
-  const P = c.pact, n = shipsOf(state, c.id).length;
+  const P = c.pact, n = pactShips(state, c.id).length;
   const fall = P.prevLimit < P.limit ? `votre limite reviendrait à ${P.prevLimit} navires` : `votre limite resterait à ${P.limit} navires`;
   const sale = n > P.prevLimit
     ? `Avec ${n} navires le jour de la réunion, le conseil en vendrait un, celui que vous désignerez, et garderait le prix.`

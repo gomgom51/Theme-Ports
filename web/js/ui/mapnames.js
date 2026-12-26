@@ -154,10 +154,15 @@ function placeFlags(map, zones, boxesOf, boxes, sans) {
   return out;
 }
 
-// Où poser l'étiquette d'une tempête (demi-largeur w, demi-hauteur h) : la première des places proposées qu'aucun nom ne prend.
+// Où poser l'étiquette d'une tempête (demi-largeur w, demi-hauteur h) : la première des places proposées qu'aucun nom ne prend,
+// sinon celle qui en couvre le moins (sa force doit toujours se lire).
 export function freeSpot(x, y, w, h, tries, boxes) {
+  let best = tries[0], low = Infinity;
   for (const [dx, dy] of tries) {
-    if (!clash({ x1: x + dx - w, x2: x + dx + w, y1: y + dy - h, y2: y + dy + h }, boxes)) return [x + dx, y + dy];
+    const b = { x1: x + dx - w, x2: x + dx + w, y1: y + dy - h, y2: y + dy + h }, hit = boxes.filter((o) => clash(b, [o]));
+    if (!hit.length) return [x + dx, y + dy];
+    const cover = hit.reduce((a, o) => a + (Math.min(b.x2, o.x2) - Math.max(b.x1, o.x1)) * (Math.min(b.y2, o.y2) - Math.max(b.y1, o.y1)), 0);
+    if (cover < low) { low = cover; best = [dx, dy]; }
   }
-  return [x + tries[0][0], y + tries[0][1]];
+  return [x + best[0], y + best[1]];
 }

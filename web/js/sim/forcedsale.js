@@ -1,4 +1,4 @@
-// Forcer une vente (sixième coup du QG stratégique, sim/warroom.js MOVES.vente ; idée du propriétaire 2026-12-25 : « We should
+// Forcer une vente (QG stratégique, « Pour votre propre victoire » : sim/owntools.js ; sim/warroom.js MOVES.vente ; idée du propriétaire 2026-12-25 : « We should
 // be able as the sole master to buy a boat to another player at a very high price (like 5x). […] most of the money goes into
 // the crew […] its a grey move. This force buying would allow to weaken the position of players, when sole master is
 // struggling to win »). Un acheteur prend un navire à un concurrent qui ne le vend pas, en payant son équipage :
@@ -149,7 +149,7 @@ function handOver(state, m, ship, notes) {
   leaveShow(state, tg.id, ship.id);
   pastShip(state, tg, ship, 'vendu de force', m.half);
   tg.cash += m.half; // comme une vente au courtier : ni au bénéfice, ni aux dépenses
-  ship.owner = by.id;
+  ship.owner = by.id; ship.gift = null; // un prix du Trident ne l'est que pour qui l'a gagné (sim/pact.js pactShips)
   ship.name = fleetName(state, by.id, ship.name, ship.id);
   Object.assign(ship, { boughtT: state.t, paid: m.value, earned: 0, spent: 0, orders: null, captainLimits: null, plan: null, lotBuy: null, aiRetire: null, aiLate: null, guardsNext: false, hurricane: null, fogg: null, st: null });
   shipTrack(state, ship);

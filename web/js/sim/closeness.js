@@ -17,8 +17,8 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, setRoad } from './victory.js';
 import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
-import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
-import { DARK_FLAGS, MAFIA, starIn, ladderOf, familyIn } from './mafia.js';
+import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
+import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
 import { buysLeft } from './pact.js';
@@ -49,13 +49,13 @@ const part = (key, id, frac, pts) => ({ key, id, frac: clamp01(frac), pts });
 const total = (parts) => Math.round(parts.reduce((a, p) => a + p.frac * p.pts, 0) * 1e6) / 1e8; // arrondi : tout prêt fait 0,75 juste, l'alerte part
 
 // Missions faites pour un gang, de ✮1 (0) à ✮4 (MISSIONS) : celles des étoiles franchies, plus celles de l'étoile en cours.
-const BASE = (() => { const b = { 1: 0 }; for (let lv = 1; MAFIA.ladder[lv]; lv++) b[lv + 1] = b[lv] + Object.values(MAFIA.ladder[lv]).reduce((a, n) => a + n, 0); return b; })();
+const BASE = (() => { const b = { 1: 0 }; for (let lv = 1; MAFIA.ladder[lv]; lv++) b[lv + 1] = b[lv] + rungs(lv); return b; })();
 const MISSIONS = BASE[4];
 function missionsIn(c, flag) {
   let best = BASE[Math.max(1, Math.min(4, starIn(c, flag)))] ?? 0; // le port de l'ombre part de son étoile
   for (const p of Object.keys(c.mafia || {})) {
     if (PORTS[p]?.flag !== flag) continue;
-    const L = ladderOf(c, p), cur = L.need ? Object.entries(L.need).reduce((a, [k, n]) => a + Math.min(n, L.have[k] || 0), 0) : 0;
+    const L = ladderOf(c, p), cur = L.need ? (rungs(L.lv) * L.done) / L.size : 0; // une étoile prise par un rival : deux missions valent toute l'échelle
     best = Math.max(best, (BASE[L.lv] ?? MISSIONS) + cur);
   }
   return best;
@@ -63,9 +63,10 @@ function missionsIn(c, flag) {
 // Le niveau de bureau `want` (index) : les actifs vers son seuil, depuis la valeur de départ de la compagnie, en
 // croissance (doubler de 5 à 10 M$ prend autant que de 50 à 100 M$).
 const lg = (x) => Math.log(Math.max(TAKEOVER.minWorth, x));
-function levelPart(state, c, want) {
+// more : des actifs de plus (un prix du Trident, sim/trident/aims.js).
+export function levelPart(state, c, want, more = 0) {
   const need = OFFICE_TIERS[want].min, from = lg(Math.min(c.history?.[0]?.nw ?? TAKEOVER.minWorth, need / 2));
-  return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id)) - from) / (lg(need) - from), ROAD.level);
+  return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id) + more) - from) / (lg(need) - from), ROAD.level);
 }
 // Le compte à rebours d'un chemin : les jours tenus. Il attend sans repartir de zéro (wait) tant qu'un doute semé tient la
 // réputation sous 100, qu'une enquête vise un record qu'il lui faut, ou qu'une étoile tombée n'est pas regagnée
@@ -95,9 +96,10 @@ export function recordReach(state, id, c) {
 }
 // « Compagnie légendaire » : cinq places de record, puis le compte à rebours. Les plus avancés d'abord ; « Toutes les
 // escales » et « Tout l'avenir à bord » en tiennent deux (recordWeight). Pas tenu, un record vaut au plus ROAD.legend.chase.
-// Tenu mais contesté (une enquête ouverte, sim/warroom.js), il perd ROAD.legend.proof points, rendus à mesure que la preuve
+// Tenu mais contesté (une enquête ouverte ou un record rouvert, sim/proofs.js), il perd ROAD.legend.proof points, rendus à mesure que la preuve
 // se refait (choix du propriétaire 2026-12-22 : le compte à rebours l'attend, tout n'est donc pas prêt). Les records sans
-// enquête remplissent les cinq places d'abord : à cinq places sûres, l'enquête n'arrête plus rien (legendFrozen).
+// enquête remplissent les cinq places d'abord : à cinq places sûres, l'enquête n'arrête plus rien (legendFrozen). Un record rouvert,
+// et celui mis en gage contre lui (sim/reopen.js), se lisent comme un record contesté.
 // Deux hauts faits ou méfaits en tiennent une aussi (BADGES) : les plus avancés, deux par deux ; un méfait tenu par un autre se
 // mesure à ce qu'il a fait.
 function badgeRows(state, c) {
@@ -113,8 +115,8 @@ let proofOf = () => null; // (state, c, id) → { have, need } : posé par sim/w
 export const setProof = (fn) => { proofOf = fn; };
 function legendRoad(state, c) {
   const R = ROAD.legend, places = RECORD_IDS.flatMap((id) => {
-    const n = recordWeight(id), mine = recordHolder(state, id)?.holder === c.id, k = c.contests?.[id], open = mine && !!k && !k.done;
-    const p = open ? proofOf(state, c, id) : null, proved = p?.need ? clamp01(p.have / p.need) : 0;
+    const n = recordWeight(id), mine = recordHolder(state, id)?.holder === c.id, k = mine && c.contests?.[id], duel = mine && duelOf(state, id), open = !!duel || (!!k && !k.done);
+    const p = open ? proofOf(state, c, duel?.record ?? id) : null, proved = p?.need ? clamp01(p.have / p.need) : 0;
     const pts = mine ? R.place - (open ? (R.proof / n) * (1 - proved) : 0) : recordReach(state, id, c) * R.chase;
     return Array(n).fill({ ...part('record', id, pts / R.place, R.place), open });
   }).concat(badgeRows(state, c)).sort((a, b) => b.frac - a.frac || b.open - a.open).slice(0, VICTORY.legendRecords);

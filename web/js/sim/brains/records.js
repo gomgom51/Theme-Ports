@@ -15,12 +15,12 @@
 import { PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { D } from './base.js';
-import { RECORDS, RECORD_IDS, HONOURS, hon, recordHolder } from '../honours.js';
+import { RECORDS, RECORD_IDS, HONOURS, recordHolder } from '../honours.js';
 import { recordReach, ROAD } from '../closeness.js';
-import { shipsOf } from '../core.js';
 import { servesType } from '../economy.js';
 import { PERKS } from '../perks.js';
-import { WAR, PROOF, contestable, contestStops } from '../warroom.js';
+import { contestable, contestStops } from '../warroom.js';
+import { proofMonths } from '../proofs.js';
 import { recordGain, countering } from './counter.js';
 
 export const RACE = {
@@ -93,18 +93,6 @@ export function raceGain(x, ship, o) {
   const day = Math.floor(x.st.t / D);
   if (x._race?.day !== day) x._race = { day, ids: RECORD_IDS.filter((id) => racing(x, id)) };
   return x._race.ids.reduce((g, id) => g + recordGain(x, ship, o, id), 0) * (1 + k.e);
-}
-// Les mois qu'il faudrait à cette compagnie pour refaire la preuve d'un record (les preuves : sim/warroom.js PROOF), à son rythme connu.
-function proofMonths(st, tg, id, level) {
-  const H = hon(tg), n = Math.max(1, shipsOf(st, tg.id).length), need = Math.ceil(PROOF[id] * WAR.mult[level]), life = Math.max(12, st.t / (30 * D));
-  const pace = (v) => (2 * Math.max(1, v)) / life; // le rythme d'aujourd'hui : à peu près le double de la moyenne depuis le début
-  if (id === 'villes') return need / pace(H.cities);
-  if (id === 'glace') return need / pace(H.solid?.ice);
-  if (id === 'ponctuel') return need / (0.6 * n);
-  if (id === 'coup') return 4 * need;
-  if (id === 'familles' || id === 'armada') return need; // le plus lent de ses navires : un vrai voyage par mois
-  if (id === 'avenir') return 3 * WAR.mult[level];
-  return 1.5 + need / n; // des ports, des marchandises nommés : plusieurs navires y vont à la fois
 }
 // Le record à contester : le plus long à prouver parmi ceux dont la perte arrête son compte à rebours ; null si aucun ne l'arrête.
 export function contestPick(x, tg, level = 1) {

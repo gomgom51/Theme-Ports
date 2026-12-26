@@ -192,7 +192,8 @@ gauge is under its rest (60), every company off the blacklist lifts it by its re
 `ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
 « what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
-counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
+counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). Grace's prize at the night of the
+Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
@@ -445,6 +446,9 @@ screens count it from its announcement.
   same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
   card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
+- **A port to free** (`charity.free`, [14](14-rivalry-takeovers.md) « Freeing a port », 2026-12-26): four aid contracts reserved for the company that paid the police
+  (`aidOpen`), with a call of their own (`free` in `state.aidCalls`): their virtue drops per goods type among the four only, and « Main tendue » counts one aid
+  for the whole port.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an

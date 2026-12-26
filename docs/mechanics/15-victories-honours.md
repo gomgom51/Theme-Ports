@@ -28,8 +28,8 @@ captain rides up with his box, one floor slab per level gained (and the rooms in
 level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. On the blacklist he wears a purple cap with a silver badge (owner's ask 2026-12-24) and raises a glass. The office turning ostentatious on the blacklist plays the departure-board scene
 (`blacklist`): the room flips tile by tile into its blacklisted version. Brass as on the Office panel's level plate,
 no reputation gold, digits only. Details and sound files in [01](01-architecture.md).
-In the Office panel's room, records stand in the trophy case (eight spots for nine records: each record keeps its own
-spot, a record without one, « Tout l'avenir à bord », takes the first free spot, `slotsOf` in `ui/officepx.js`; owner's
+In the Office panel's room, records stand in the trophy case (eight spots for ten records: each record keeps its own
+spot, a record without one, « Tout l'avenir à bord » and « Le grand capitaine », takes the first free spot, `slotsOf` in `ui/officepx.js`; owner's
 pick 2026-12-20, « nobody needs 9 places. No game goes above 5 trophies in the case »). The two records that count as two
 (« Toutes les escales », « Tout l'avenir à bord ») stand 1.3 times taller in their spot (`DOUBLE_SIZE`, owner's pick 2026-12-20);
 the new record's trophy is a glass dome over the eight goods of the future, drawn as on their market tiles, and the city key
@@ -199,6 +199,7 @@ before `techShow`.
 | ports (collection) | Toutes les escales | business done in all 66 ports (`onPortDeal`: contract delivered or signed, cargo bought or sold, parcel picked up or handed over; a mere call no longer counts, owner's pick 2026-12-20). **Counts as two records** (`weight` 2, `recordWeight`, `recordCount`): for the legend victory, the « honneurs » promise of the pact and the image. A collection (`binary`): the first to finish keeps it |
 | familles (collection) | La flotte complète | 7 of 10 ship families at once, among ships kept 3 months (`keptShips`). A collection (`binary`) since 2026-12-22: the first company with 7 keeps it, even if it sells those ships later (it was numbered up to 10 from 2026-12-20, doing more took it) |
 | avenir (collection) | Tout l'avenir à bord | 6 of the 8 goods of the future (`HONOURS.future`, [07](07-ships-crew-equipment.md)) carried on real voyages; the value is the smallest tonnage among the 6 most carried (`futureValue`), read by the trophy and the proof of a contest. A collection (`binary`) since 2026-12-22: the first company with 6 goods keeps it (doing more tonnage took it before). **Counts as two records** (`weight` 2). Owner's pick 2026-12-20 |
+| capitaine | Le grand capitaine | 4 Seven Seas Tridents won (`TRIDENT.record`, [19](19-trident.md)), one a summer at most; one more than the holder takes it (owner's pick 2026-12-26). Computer companies don't set out for it to counter somebody (`yearly`), it can't be contested or pawned in the war room (no `PROOF`; `keeps`) |
 
 **Tout l'avenir à bord** (owner's ask 2026-12-20: « the record is basically the one player that transported all the new
 goods, and the lowest tonnage accross all new goods is the tonnage value (so the record can be beaten). This record would
@@ -239,6 +240,9 @@ costs); it adds to `hon.solid`: Le brise-glace counts them to or from an ice por
 marks its good (`solid.goods`). La flotte complète counts the families among ships kept `HONOURS.solidDays` (90) days
 (`keptShips`, from `ship.boughtT`). Toutes les escales counts business in a port (`onPortDeal`, which also gives the
 « nouveaux ports » trust and 5 days of experience to the crew, [07](07-ships-crew-equipment.md)). L'ami des villes, Le coup de l'année, Réglé comme une horloge and L'Armada are real by nature.
+**Reopened** (2026-12-26, [14](14-rivalry-takeovers.md) « Reopening a record »): a size record can also change hands when a rival has it reopened and
+proves it again first (`moveRecord`, `duel`); until the end, that record and the guarantee count for nobody's legend (`duelOf`, `legendClear`).
+
 The record's hover and the Records header say what counts (`countTip` in `ui/victory.js`). `hon.iceTrips` (every
 laden voyage, paper ones included) is no longer kept.
 
@@ -360,6 +364,7 @@ cards of the victory tabs, the guide and the office hover card: `perkLine` in `u
 | Toutes les escales | No more port fees (owner's pick 2026-12-20, 15 % off before) | `portFees` 1 | `portFeeK` |
 | La flotte complète | New ships cost 5 % less (owner's pick 2026-12-25) and yards deliver 20 % sooner | `newShip` 0.05, `yard` 0.2 | `newShipK` in `actions.newBuildQuote` and `yardDealPrice` (cancelled orders), `yardK` in `actions.buildDays`; fixed at the order. The ship keeps its full value and resells at 95 % of it, so buying to resell gains nothing |
 | Tout l'avenir à bord | Contracts of the future pay 20 % more (proposed 2026-12-20, kept by the owner without another pick) | `future` 0.2 | `contractK`, fixed at signing |
+| Le grand capitaine | Two prizes at every trident won from the fourth on: the host's, then another host's, chosen the same night. Losing the record doesn't lose it (`keeps`) | `TRIDENT.record` 4 | `sim/trident.js` `gala` (counts the wins, doesn't read the record) |
 | Menace mondiale | Gangs pay 15 % more (parcels and dark jobs; the fine, a multiple of the pay, follows) | `gangPay` 0.15 | `shady.gangPay` at the offer (dark job, quay proposal) or at loading (parcel of the pool) |
 | Le passeur | Ships one step more discreet at port customs (not sea patrols) | `conceal` 1 | `shady.stepUp`, `cargoSteps`, see [11](11-grey-black-trade.md) |
 | Briseur d'embargo | On the blacklist, one ship every 30 days may sail into a port closed to you (owner's pick 2026-12-20, « allows 1 boat per month to go to a port that is excluding you »: the misdeed usually comes with the blacklist, so the old six-month mark did nothing). Voyages only: a contract to a closed port is still refused. The pass is taken at departure (`company.closedPass`, ship log line); the Set sail error gives the next pass date | `passDays` 30 | `closedPassReady`, `closedPassAt` in `actions.planVoyage`, `launch` |
@@ -377,7 +382,7 @@ the next full balance check.
 |---|---|---|
 | domination | Seul maître à bord | « Racheter ou briser » (owner's pick 2026-12-19/20, replaced « Maître des mers », the seven seas of 2026-12-15 to 2026-12-19): every rival bought, broken or bankrupt (`dominationRivals`: every rival counts, blacklisted ones included since 2026-12-20), the winner at office level 3 (`TAKEOVER.minLevel` 2) or more, which buyouts and claims need anyway. No countdown |
 | reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
-| legend | Compagnie légendaire | hold 5 of the 9 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 11 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), **two deeds or misdeeds held counting as one more, twice at most** (`BADGES`, `badgePlaces`, `legendCount`, `badgesNote`; owner's idea 2026-12-25: so at least three points of real records), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
+| legend | Compagnie légendaire | hold 5 of the 10 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 12 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), **two deeds or misdeeds held counting as one more, twice at most** (`BADGES`, `badgePlaces`, `legendCount`, `badgesNote`; owner's idea 2026-12-25: so at least three points of real records), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
 - Progress (`victoryProgress`): `parts` are the steps shown on the victory page (domination: « Concurrents éliminés »,
@@ -427,8 +432,8 @@ balance-measured.
   open on a record it needs (« Contester un record », `legendFrozen`: fewer than five record places free of any inquiry left,
   `legendClear`) it waits (or does not start) until the proof is done (owner's picks 2026-12-20 and 2026-12-24: any record
   before, so a sixth and a seventh protected nothing). « Semer le doute » during the reputation hold makes it wait for 100 (`c.doubt`, no grace
-  lost; ten on-time contracts give the trust back, [13](13-reputation.md)), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back
-  (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
+  lost; ten on-time contracts give the trust back, [13](13-reputation.md)), and a gang star brought down by « Faire tomber un contact » makes the shadow clock wait until it is won back,
+  with any two missions for that gang (`MAFIA.regain`, [11](11-grey-black-trade.md)) (`shadowFrozen`, `c.contactDebt`); the progress texts say « en attente ». rule 1 as for domination: a news item
   and a note to every human when it starts (the others: take one of its records by doing more than it, a collection excepted, or contest one),
   told again on loss, a restart within `VICTORY.retell` (90) days not announced twice (`legendTold`); the important notifications
   keep a line with the victory date while it runs (`ui/alerts.js`). The 75 % alert fires with the countdown's start and
@@ -452,8 +457,9 @@ balance-measured.
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
   panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
-  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The three family moves stay one
-  🔒 line until the company is blacklisted with ✮4 in the four countries (`shadowReady`).
+  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
+  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`) and a button there, and the reputation and
+  legend pages have a button to their own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
@@ -672,8 +678,8 @@ makes less than `yieldShare` (half) of the fleet's median or has lost money sinc
 (6) months, never the same ship twice in a year (`A.said.rent`, `rent:<ship>`); one line per advisor (`rent`), none while freight falls or the cash is gone; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: « Le plus riche » (Petruța), cash over 20 %
 of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); « Seul maître à bord » (Max), your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
 pay back before it can break you), else a rival over its limit whose top spender is you (`breakNow`: the claim, in 🚩 →
-Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods); Leo, a rival within 10 % of one of your (numbered)
-records; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
+Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room), else, with an attempt in hand, a rival small enough whose shareholders would refuse any offer and whom a forced sale would scare (`force`); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods), else the port she is freeing (`freeNow`, with its deadline; said even if she just spoke in the last two months), else, with no aid call to answer, a port to free (`free`); Leo, a record you have reopened (`reopenNow`), else a rival within 10 % of one of your (numbered)
+records, else a record you could reopen and prove first at your own pace (`reopen`); these tools of the war room ([14](14-rivalry-takeovers.md)) are suggested at most once a year each, the two paid 5 % of your value only with `ADVISE.toolCash` (3) times their price in cash; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best pay, read the search risk, then decide; last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months
 (`remindLast` 6 on the last stage), and not when the next stage opens within the month.
@@ -769,10 +775,10 @@ a size record held by another, its value towards the holder's kept value + 1; a 
 four of them since 2026-12-22) can't be taken any more: 0, unless its holder is gone; a record counted first by
 something else (`RECORDS[id].progress`, « Tout l'avenir à bord ») reads that gauge below the bar.
 
-**Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record or a lost
+**Countdowns that wait** (war room, [14](14-rivalry-takeovers.md)): a sown doubt, an open inquiry on a record, a reopened record or a lost
 gang star freezes the countdown. The days held stay counted, and only what is to be done again comes off: the reputation
 under 100, the star, or `ROAD.legend.proof` (5) points for each contested record, given back as its proof is redone
-(`proofProgress`, which `warroom.js` hands over through `setProof`). Records free of any inquiry
+(`proofProgress`, which `proofs.js` hands over through `setProof`). Records free of any inquiry
 fill the five places first (since 2026-12-24): a contested one counts only when the company needs it, the day it really stops
 the countdown (`legendFrozen`). A countdown that starts over brings the % back to about 75. Checked on saved games: day 0 = 75 %, day 150 =
 95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.

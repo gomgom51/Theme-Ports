@@ -111,11 +111,12 @@ export function watch(x) {
     leaderSay(st, x.c, F.c, 'counter', { goal: VICTORY_INFO[F.kind].name }); // un dirigeant prévient le joueur qu'il contre
   }
 }
-// Le record qu'il tient et qu'on approche le plus (pas une collection : elle reste à son premier détenteur).
+// Le record qu'il tient et qu'on approche le plus (pas une collection, elle reste à son premier détenteur ; ni « Le grand
+// capitaine », qui ne se gagne qu'une fois l'an).
 function recordToBeat(x, by) {
   const held = recordsHeld(x.st, by);
   let id = null, r = -1;
-  for (const k of held) { if (RECORDS[k]?.binary) continue; const v = recordReach(x.st, k, x.c); if (v > r) { r = v; id = k; } }
+  for (const k of held) { if (RECORDS[k]?.binary || RECORDS[k]?.yearly) continue; const v = recordReach(x.st, k, x.c); if (v > r) { r = v; id = k; } }
   return id;
 }
 // Ce navire fait-il partie de ceux qui contrent ? (les premiers de la flotte, assez pour la part voulue)

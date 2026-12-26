@@ -70,6 +70,13 @@ const TRACKS = {
   // (songFinale), saut à `finaleAt` : le final et la foule qui acclame, une fois, puis le silence jusqu'à releaseSong.
   // Points mesurés sur les mesures (0,932 s), pas écoutés. Sans fichier, la musique de la partie continue.
   salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopTo: 11.26, loopEnd: 37.36, finaleAt: 37.36 },
+  // L'annonce du Trident des Sept Mers, le 1er juin (ui/challenge.js) : « Harbour at Dawn » (Suno, faite par l'auteur, −17,1 LUFS),
+  // ralentie d'un dixième sans changer de note, que le film suit ; la première année entière (43,1 s), ensuite la même coupée (21,5 s).
+  trident: { src: 'musique/trident.mp3', volume: 0.44, loop: false },
+  tridentYear: { src: 'musique/trident-court.mp3', volume: 0.44, loop: false },
+  // La nuit du Trident, le 15 septembre (tridentEvening, ui/challenge.js) : « A Moment of Triumph » (Suno, faite par l'auteur, −16,9 LUFS,
+  // 40,7 s). Une seule chanson pour toute la soirée : chaque film y a sa place (cueSong) ; sous une carte, elle boucle de `loopEnd` à `loopTo`.
+  tridentNight: { src: 'musique/trident-soiree.mp3', volume: 0.44, loop: false, loopTo: 13.01, loopEnd: 29.12 },
 };
 // Scènes qui ont leur chanson : elle prend la place de la musique jusqu'à sa fin, puis la rend à la partie
 // (choix du propriétaire, 2026-12-09), même si la scène est fermée avant. Musique coupée : pas de chanson.
@@ -161,6 +168,9 @@ export const HORN_SYNTH = {
   gazier: { freq: 122, dur: 1, blasts: 2, gap: 0.35, gain: 0.25 },
   porte_conteneurs: { freq: 98, dur: 2.2, chord: true, gain: 0.22 },
 };
+
+// La nuit du Trident (sons/trident-<nom>.mp3) : la foule et les feux d'artifice, chargés quand la soirée s'ouvre (loadCues).
+const CUES = ['foule', 'feux-ouverture', 'feux-victoire', 'feux-prix', 'feux-hote', 'feux-final'].map((n) => `trident-${n}`);
 
 // Sons des scènes d'événements fournis (sons/scene-<nom>.mp3, liste dans sons/LISEZMOI.txt) :
 // chargés à la première scène qui les joue. Une scène sans son à elle (ni chanson) s'ouvre sur le projecteur.
@@ -343,6 +353,30 @@ export class AudioManager {
     return this.buffers[name]?.duration ?? SYNTH_LEN[egg.synth] ?? 0;
   }
 
+  // Les sons d'un film qui les pose lui-même (ui/challengefilm.js). kept : la liste où garder la poignée, pour cutCues.
+  loadCues() {
+    if (!this.ctx) return;
+    this.buffers ??= {};
+    for (const name of CUES) if (!this.buffers[name]) fetch(`sons/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers[name] = buf; }).catch(() => {});
+  }
+  // `wait` : dans combien de secondes il commence ; négatif, il aurait déjà dû : il est pris en cours de route.
+  playCue(name, gain, wait, kept) {
+    const c = this.ctx;
+    if (!c || !this.settings.sfx || c.state !== 'running' || -wait >= (this.buffers?.[name]?.duration ?? 0)) return;
+    this.playSample(name, { gain, fadeOut: 0.03, at: c.currentTime + Math.max(0, wait), from: Math.max(0, -wait), kept });
+  }
+  // « Passer » : la foule et les feux qui jouent encore s'éteignent en 0,15 s.
+  cutCues(kept) {
+    const t = this.ctx?.currentTime;
+    for (const { gain, src, end } of kept.splice(0)) {
+      if (end <= t) continue;
+      gain.cancelScheduledValues(t);
+      gain.setValueAtTime(gain.value, t);
+      gain.linearRampToValueAtTime(0.0001, t + 0.15);
+      src.stop(t + 0.2);
+    }
+  }
+
   // La scène a-t-elle son propre son (fourni et listé dans SCENE_SOUNDS) ? Il remplace alors le bruitage d'avant
   // (caisse du nouveau niveau, coup de la liste noire).
   hasSceneSound(kind) { return SCENE_SOUNDS.has(kind); }
@@ -414,7 +448,7 @@ export class AudioManager {
 
   // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie, dès que possible ou à
   // l'instant `at` (horloge audio). Rend sa durée (s), ou false s'il manque.
-  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null, from = 0 } = {}) {
+  playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null, from = 0, kept = null } = {}) {
     const buf = this.buffers?.[name];
     if (!buf) return false;
     const c = this.ctx, t = Math.max(at ?? 0, c.currentTime + 0.02);
@@ -430,6 +464,7 @@ export class AudioManager {
     src.connect(g).connect(this.sfxBus);
     this.stir(name);
     if (name.startsWith('shuffle')) this.rolling = { gain: g.gain, end };
+    kept?.push({ gain: g.gain, src, end });
     src.start(t, from);
     src.stop(end + 0.05);
     return end - t;
@@ -685,14 +720,15 @@ export class AudioManager {
   }
   // Chanson d'une scène : elle passe une fois, puis la musique de la partie revient (écouteur 'ended' de playMusic).
   // hold : elle boucle de son `loopEnd` à son `loopTo` jusqu'à songFinale(id) ou releaseSong(id) (la cérémonie du salon
-  // naval, ouverte le temps qu'on veut).
-  playSong(id, { hold = false } = {}) {
+  // naval, ouverte le temps qu'on veut). at : la seconde où elle commence.
+  playSong(id, { hold = false, at = 0 } = {}) {
     if (!this.settings.music || this.sceneName !== 'game' || !TRACKS[id]) return;
     this.song = id;
     this.songHold = hold ? id : null;
     this.songFinal = false;
     this.musicScene = null;
     this.playMusic('game');
+    if (at && this.musicSrc === TRACKS[id].src) this.music.currentTime = at;
     if (hold) this.holdLoop(id);
   }
   // La boucle d'une chanson tenue, vérifiée à chaque image ('timeupdate' passe trop rarement pour tomber sur le temps).
@@ -714,12 +750,23 @@ export class AudioManager {
     if (this.songHold !== id || this.songFinal) return;
     this.songFinal = true;
     cancelAnimationFrame(this.holdRaf);
+    const { finaleAt } = TRACKS[id];
+    if (finaleAt != null && this.music?.currentTime < finaleAt) this.jumpSong(id, finaleAt);
+  }
+  jumpSong(id, at) {
     const track = TRACKS[id], el = this.music;
-    if (!el || this.musicSrc !== track.src || track.finaleAt == null || el.currentTime >= track.finaleAt) return;
+    if (!el || this.musicSrc !== track.src) return;
     el.fading = true;
     el.volume = Math.min(1, this.musicLevel(track.volume)) * 0.15;
-    el.currentTime = track.finaleAt;
+    el.currentTime = at;
     setTimeout(() => { el.fading = false; if (this.music === el) this.applyMusicVolume(); }, 150);
+  }
+  // Une chanson tenue pour plusieurs films (la nuit du Trident) : le film qui s'ouvre la veut à la seconde `at`. Elle y est déjà,
+  // ou presque : elle continue ; sinon elle y saute. last : le dernier film, elle ne bouclera plus.
+  cueSong(id, at, { last = false } = {}) {
+    if (this.song !== id) this.playSong(id, { hold: true, at });
+    else if (Math.abs((this.music?.currentTime ?? at) - at) > 0.3) this.jumpSong(id, at);
+    if (last && this.songHold === id) { this.songFinal = true; cancelAnimationFrame(this.holdRaf); }
   }
   // Fin de la tenue (la cérémonie se ferme) : la partie reprend sa musique.
   releaseSong(id) {

@@ -9,7 +9,8 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
-import { aidVirtue, CHARITY } from '../sim/dark.js';
+import { aidVirtue, aidOpen, CHARITY } from '../sim/dark.js';
+import { freeOp, freeDone } from '../sim/freeport.js';
 import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
@@ -43,6 +44,7 @@ import { JOB_ICON, jobTitle, jobMore, jobReasons, jobDetails } from './seajobs.j
 import { animationsOn } from './motion.js';
 import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
+import { challengeCard, challengeOpen } from './challenge.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { guideBottom } from './calm.js';
 import { backOpen, closeBack } from './letter.js';
@@ -82,7 +84,7 @@ const jobShips = (state, cid, c) => shipsFor(state, cid, c).filter((s) => !s.sei
 export const jobServable = (state, cid, c) => jobShips(state, cid, c).length > 0;
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
+const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'trident' ? o.n.end : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
   : o.kind === 'lead' ? o.c.reservedUntil : o.kind === 'convoy' || o.kind === 'state' ? o.c.expires : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -92,8 +94,8 @@ export function opportunities(state, ctx, cid) {
   const out = [];
   const aid = new Map();
   for (const c of state.contracts) {
-    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
-    const key = `aid:${c.to}:${c.charity.t ?? 0}`;
+    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t || !aidOpen(c, cid)) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
+    const key = c.charity.free ? `free:${c.charity.free}` : `aid:${c.to}:${c.charity.t ?? 0}`; // free : les cargaisons d'un port que vous libérez (sim/freeport.js)
     if (dismissed[key] != null) continue;
     if (!aid.has(key)) aid.set(key, { key, kind: 'aid', to: c.to, charity: c.charity, list: [] });
     aid.get(key).list.push(c);
@@ -147,6 +149,9 @@ export function opportunities(state, ctx, cid) {
   // Défilé du salon naval (sim/boatshow.js) : annoncé à tous, hors du plafond des opportunités du monde.
   const sh = showOf(state);
   if (sh && showOpen(state) && dismissed[`show:${sh.year}`] == null) out.push({ key: `show:${sh.year}`, kind: 'show', s: sh, open: true });
+  // Le défi de l'été (ui/challenge.js), du 1er juin au 31 août.
+  const tri = challengeOpen(state);
+  if (tri && dismissed[tri.key] == null) out.push(tri);
   // Les ouvertes d'abord, les plus pressées en tête ; les cartes « complet » ensuite.
   return out.sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
 }
@@ -206,7 +211,7 @@ const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'l
 const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
 function aidCard(app, o) {
   const { state } = app;
-  const cid = app.ui.activeCompany;
+  const cid = app.ui.activeCompany, op = o.charity.free ? freeOp(state, cid) : null; // le port qu'il libère (QG stratégique)
   const end = Math.max(...o.list.map((c) => c.expires));
   // Chaque navire capable qui peut signer avant la fin de l'appel, avec son délai jusqu'au port de départ le plus proche
   // (le délai de livraison court à partir de la signature : arriver tard ne met pas en retard).
@@ -221,7 +226,7 @@ function aidCard(app, o) {
   const refund = hasDeed(state.companies[cid], 'aide'); // « Main tendue » : le voyage payé à son coût (PERKS.aidPay)
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
-    head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
+    head: op ? [h('span.opp-icon', '🚷'), h('b', `Libérer ${portName(o.to)} · ${freeDone(op)} sur ${op.cargoes.length}`)] : [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
     ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: sequelWarn(null) } : {}),
     sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`, sub: h('span', 'de vertu'),
     shut: why,
@@ -236,7 +241,7 @@ function aidCard(app, o) {
     more: [
       h('b', 'Aide d\'urgence'),
       h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
-      h('div', 'Le délai de livraison court à partir de la signature.'),
+      h('div', op ? `Toutes doivent être arrivées le ${date(op.until, true)} : sinon le gang reste, et vos ${money(op.price)} sont perdus.` : 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
     ],
@@ -560,7 +565,7 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
-const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
+const CARDS = { show: boatShowCard, trident: challengeCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 // « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
 // (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.

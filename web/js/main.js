@@ -60,6 +60,8 @@ import { spillReport } from './ui/risk.js';
 import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { boatShowDialog } from './ui/boatshow.js';
+import { challengeDialog, crateDialog, juneShow, tridentEvening } from './ui/challenge.js';
+import { specialEdition } from './ui/specialedition.js';
 import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
 import { seizedDialog, darkOfferDialog, vendettaDialog, takeDialog } from './ui/dark.js';
@@ -951,6 +953,21 @@ function handleNotes(notes) {
       const see = () => app.open('port', n.port);
       if (scenes && worldScenesOn()) playScene('portWorks', { variant: n.works, text: n.text, buttons: [{ label: 'Le port', value: 'see', kind: 'primary' }] }, async (v) => { if (v !== 'see') return false; see(); return true; });
       else toast(n.text, { kind: 'info', timeout: 12000, action: 'Le port', onAction: see });
+      continue;
+    }
+    // Le Trident des Sept Mers (sim/trident.js) : l'annonce du 1er juin et la nuit du 15 septembre, plein écran, une fois pour tous
+    // les joueurs (le vainqueur aux commandes, s'il doit choisir son prix) ; la caisse trouvée ; le reste, un mot.
+    if (n.kind === 'trident') {
+      const here = () => { if (n.company !== app.ui.activeCompany) switchCompany(n.company); };
+      if (n.step === 'open' || n.step === 'gala' || n.step === 'closed') {
+        const all = notes.filter((m) => m.kind === 'trident' && m.step === n.step), lead = all.find((m) => m.company === n.winner) || all.find((m) => m.company === app.ui.activeCompany) || all[0];
+        if (n !== lead) continue;
+        popup(async () => { if (n.company === n.winner) here(); if (n.step === 'open') await juneShow(app, n); else if (n.step === 'gala') await tridentEvening(app); else { await specialEdition(app); await crateDialog(app); } });
+        continue;
+      }
+      const good = n.step === 'country' || n.step === 'flag' || n.step === 'grain' || n.step === 'granaryFull' || n.step === 'favour';
+      if (n.step === 'clue') app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: good ? 'money' : n.step === 'flagLost' || n.step === 'flagLight' ? 'warn' : 'info', timeout: n.step === 'clue' ? 15000 : 9000, action: n.step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
       continue;
     }
     // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la
