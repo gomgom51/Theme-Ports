@@ -447,4 +447,15 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     places free of inquiry, mostly when it wins one more record. The first inquiry then stops nothing but stays open until its record is proved again, and one attacker
     per lever keeps every other rival out ([14](../mechanics/14-rivalry-takeovers.md)). While the last six months ran, another inquiry would have stopped the countdown on 132 days of 180 (middle), and
     the lever was taken on every one of them in 17 wins of 18 (free for about ten days in the other). A rival had both the money and the right to play it on 87 days (middle; never in 2 games). Contesting the record slowest to prove, the
-    new experts' choice, keeps the lever longer: 15 countdowns of 24 met a single inquiry, against 4 of 29 in the sixty games. Proposed to the owner on a card, nothing built.
+    new experts' choice, keeps the lever longer: 15 countdowns of 24 met a single inquiry, against 4 of 29 in the sixty games. A second inquiry was proposed, then dropped: in 6 of
+    the Legend's wins Respect was already in its own six months, so it would mostly pass wins from one leader to the other.
+- **The last set read again, no new game** (2026-12-26, owner's « what is the 2 small tweaks you are proposing to make legend win a bit less, respect a bit less, and the
+  other 2 more? »). Read in the records and the code; nothing below was played with the new rule.
+  - **What stops the Shadow is a fallen star.** 39 of 48 had everything ready once; rivals played « Faire tomber un contact » on 23 of them, on 21 within a month of being
+    ready. Winning a star back took about 4.4 months (middle of the time between two such moves, so at most that), against 1.7 for a doubt on Respect and 2.8 for an inquiry on
+    the Legend. In 3 of the Legend's wins (seeds 113, 141, 148) the Shadow was mainly waiting for a star; perhaps in 130, 134 and 135 too, and in one Respect win (144). In 141 the
+    star of Puerto La Cruz, lost at 4.8 years, never came back before the end (7.35): four dark jobs and two favours for that gang by 5.4, and no parcel in the record. Built: any two missions bring the star back (`MAFIA.regain`, [11](../mechanics/11-grey-black-trade.md)). **Not measured.**
+  - **What stops the Sole Master is cash, more than the vote.** After year three, when it was twice a rival's size with an attempt in hand, cash was missing in about 357 months and the vote under
+    30 % in 127. The later winner was within its money in 2 of Respect's 23 wins and 1 of the Legend's; with half the price paid by the target's own ships it would be 6 and 3 (and one
+    Shadow win), before counting attempts and votes, and never all three rivals. Proposed, not picked.
+  - Asking for 20 deliveries instead of ten to answer a doubt would lengthen Respect's countdown from about 10 to 15 months (middle, recomputed on its 23 wins), mostly for the Legend's profit. Dropped.

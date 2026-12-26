@@ -220,7 +220,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `portKind` gives 'ombre' only to an embargoed shady port with no other perk.
 - **Mafia stars** (`sim/mafia.js`, owner's picks 2026-12-10, « 4 levels of trust per city »; proposal
   https://claude.ai/artifact/2iWzMPSCUponSjuHHytSBp): each gang rates each company from ★1 to ★4 (`company.mafia[port] =
-  { lv, p: { parcel, favour, dark } }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
+  { lv, p: { parcel, favour, dark, any }, taken }`, `starAt`; 0 = unknown): ★1 Coursier, ★2 Homme de confiance, ★3 Associé, ★4 De la
   famille (`STAR_NAMES`). On screen the gang star is silver with a purple outline: drawn with its digit inside in cards
   and on the map (`ui/mafiastar.js`), and in running text the glyph ✮ followed by the level (« ✮3 », icon `etoile_mafia`
   in `tools/icons/more.mjs`, owner's ask 2026-12-11), never ★, which stays the gold reputation star. A star climbs when the missions of the current star are done (`MAFIA.ladder`, counters reset):
@@ -228,7 +228,11 @@ wait on a board you can see and plan around, and saying no costs nothing.
   (`onMission`). The shadow home starts at ★2 (`MAFIA.home`). Getting caught steps back: a parcel found erases one mission
   (`loseMission`), a dark job, sanctioned cargo, VIP or big job found costs a star (`loseStar`, never under ★1, nor under
   ★2 at home), except at ★3 (`MAFIA.keep`, owner's pick 2026-12-24): the star stays and only the missions toward ★4 start
-  over (a note says so). An envelope not brought back, or a star paid in the war room, still costs it. Each star changes note `gangLevel` {port, flag, from, to}
+  over (a note says so). An envelope not brought back, or a star paid in the war room, still costs it. **A star taken by a rival**
+  (« Faire tomber un contact », `loseStar` with `taken`, kept on the gang's entry as `taken: 3`) comes back after `MAFIA.regain` (2) missions
+  for that gang, of any kind (parcel, favour, dark job), instead of the five of the ladder (owner's pick 2026-12-26). `ladderOf` then
+  returns `need: { any: 2 }`; the gang's card says « missions au choix 0/2 », and the contacts bring a favour as often as when one is missing.
+  Lost again by its own fault, it asks for the whole ladder; caught by customs in between, the two missions start over. Each star changes note `gangLevel` {port, flag, from, to}
   (a toast with scenes off; else the `gangLevel` film, `ui/biggang.js`, variant `IR-3` / `IR-down-3`; one country look
   each (`ui/bigabroad.js`: Iran, Venezuela, Russia for its five cities, North Korea), one boss in a fedora everywhere; ★2 he hands you a
   phone, you both nod, and the last picture is the phone with a hat for wallpaper; ★3 he brings you to a bigger boss (types, never real
@@ -649,7 +653,8 @@ above say how the code does it). Keep them up to date with the code like the res
   games on the v0.103 rules, a search took a third star and everything done toward the fourth 56 times: the shadow player
   held ✮4 in the four countries for 4 % of its time on the blacklist, and never won. A catch at ✮3 now clears the missions toward ✮4 only; at ✮4
   it still costs the star, and every other price of a catch (ship, fine, infamy, virtue, order of the seas) is unchanged.
-  The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md). Tried in 12
+  The other half of the pick, the war room's « Faire tomber un contact », is in [14](14-rivalry-takeovers.md); since 2026-12-26 a star it takes
+  comes back after any two missions for that gang. Tried in 12
   expert games with the four other changes of that day: the shadow fleet finished twice, after a respect win
   (`docs/balance/history.md`).
 - Silver stars are the reputation of the shadows (owner's pick 2026-12-24, « after all, it's their own reputation system »): the sum

@@ -45,6 +45,10 @@ const fail = (msg) => ({ ok: false, msg });
 export const MAFIA = {
   // Missions pour passer à l'étoile suivante, depuis l'étoile où l'on est.
   ladder: { 1: { parcel: 2 }, 2: { favour: 2, parcel: 1 }, 3: { dark: 3, favour: 1, parcel: 1 } },
+  // Une étoile prise par un rival (« Faire tomber un contact », sim/warroom.js) revient après ce nombre de missions pour ce
+  // gang, de n'importe quelle sorte, au lieu de toute l'échelle (choix du propriétaire 2026-12-26). Perdue par sa faute
+  // (douane, enveloppe) ou payée au QG stratégique, elle demande toujours l'échelle entière.
+  regain: 2,
   home: HOME_STAR,  // port de l'ombre : on vous connaît déjà (sim/gangstars.js)
   board: 3,         // étoile qui ouvre le tableau du gang et ses propositions à quai (affaires de ✮3)
   contactsFrom: 2,  // étoile qui ouvre « Activer vos contacts »
@@ -83,39 +87,52 @@ export const starIn = (company, flag) => Math.max(0, ...darkPorts().filter((p) =
 export const DARK_FLAGS = Object.keys(EMBARGOED);
 // Pays où la compagnie est « de la famille » (✮4).
 export const familyIn = (company) => DARK_FLAGS.filter((f) => starIn(company, f) >= 4);
-// Ce qu'il manque pour l'étoile suivante : { lv, need: { sorte: n }, have: { sorte: n } } ; need null à ✮4.
+// Les missions demandées par l'étoile où en est cette fiche ({ sorte: n }, ou { any: n } quand un rival a pris la suivante :
+// chaque mission compte alors, quelle que soit sa sorte) ; null à ✮4.
+const needOf = (e, lv = e.lv) => (e?.taken && e.taken === lv ? { any: MAFIA.regain } : MAFIA.ladder[lv] || null);
+const sum = (o) => Object.values(o || {}).reduce((a, n) => a + n, 0);
+// Combien de missions l'échelle demande depuis cette étoile, toutes sortes confondues.
+export const rungs = (lv) => sum(MAFIA.ladder[lv]);
+// Ce qu'il manque pour l'étoile suivante : { lv, need: { sorte: n }, have: { sorte: n }, done, size, left } ; need null à ✮4.
+// size : le nombre de missions demandées, done : les faites, left : celles qui restent.
 export function ladderOf(company, port) {
-  const lv = Math.max(1, starAt(company, port)), e = entryOf(company, port);
-  return { lv, need: MAFIA.ladder[lv] || null, have: { parcel: 0, favour: 0, dark: 0, ...(e && e.lv === lv ? e.p : {}) } };
+  const lv = Math.max(1, starAt(company, port)), e = entryOf(company, port), need = needOf(e, lv);
+  const have = { parcel: 0, favour: 0, dark: 0, any: 0, ...(e && e.lv === lv ? e.p : {}) };
+  const size = sum(need), done = Object.entries(need || {}).reduce((a, [k, n]) => a + Math.min(n, have[k] || 0), 0);
+  return { lv, need, have, done, size, left: size - done };
 }
+// Les missions qui restent pour regagner l'étoile `back` prise par un rival dans ce pays : la ville où il en manque le moins.
+export const regainLeft = (company, flag, back) => Math.min(...darkPorts().filter((p) => PORTS[p].flag === flag && starAt(company, p) === back - 1).map((p) => ladderOf(company, p).left));
 function ensure(company, port) {
   const lv = starAt(company, port);
-  const e = ((company.mafia ??= {})[port] ??= { lv: Math.max(1, lv), p: {} });
+  const e = ((company.mafia ??= {})[port] ??= { lv: Math.max(1, lv), p: {}, taken: 0 }); // taken : l'étoile où un rival l'a fait redescendre (loseStar)
   if (e.lv < lv) { e.lv = lv; e.p = {}; } // port de l'ombre : l'étoile de départ
   return e;
 }
 // La note d'un changement d'étoile (scène du gang, ou un mot) : pour les joueurs ; une IA passe aux nouvelles à ✮4.
-function told(state, company, port, from, to) {
+function told(state, company, port, from, to, taken = false) {
   const flag = PORTS[port].flag, up = to > from;
   if (company.human) {
     const text = up
       ? `À ${portName(port)}, ${gangName(port)} vous voit désormais ✮${to} : ${STAR_NAMES[to]}. ${STAR_PERKS[to]} Partout ailleurs, ses sociétés-écrans signent vos ventes honnêtes : ${LOW_RESPECT.perStar} points de réputation de plus aux yeux des acheteurs.` // sim/lowrespect.js
-      : `À ${portName(port)}, ${gangName(port)} vous retire sa confiance : retour à ✮${to}, ${STAR_NAMES[to]}.`;
+      : `À ${portName(port)}, ${gangName(port)} vous retire sa confiance : retour à ✮${to}, ${STAR_NAMES[to]}.${taken ? ` ${regainText()}` : ''}`;
     (state.queuedNotes ??= []).push({ kind: 'gangLevel', company: company.id, port, flag, from, to, text });
   } else if (up && to >= 4) news(state, `${company.name} est désormais « de la famille » pour ${gangName(port)} (${portName(port)}).`, { company: company.id });
 }
+// La règle d'une étoile prise par un rival, en une phrase (note, carte du gang).
+export const regainText = () => `${MAFIA.regain} missions pour ce gang la ramènent : colis, service ou affaire noire.`;
 // Une mission faite pour le gang de ce port : 'parcel', 'favour' ou 'dark'. Compte si l'étoile en cours la demande ;
 // l'étoile monte quand toutes ses missions sont faites (compteurs remis à zéro). Rend la nouvelle étoile, ou null.
 export function onMission(state, company, port, kind, n = 1) {
   if (!company || !darkPort(port)) return null;
   coverPaid(state, company, port); // la mission due pour une prise étouffée (sim/cover.js)
-  const covered = coverReady(company), e = ensure(company, port), need = MAFIA.ladder[e.lv]?.[kind];
+  const covered = coverReady(company), e = ensure(company, port), all = needOf(e), k = all?.any ? 'any' : kind, need = all?.[k];
   if (!covered && coverReady(company)) coverOpens(state, company, port); // sa toute première étoile
   if (!need) return null;
-  e.p[kind] = Math.min(need, (e.p[kind] || 0) + n);
-  const all = MAFIA.ladder[e.lv];
-  if (!Object.entries(all).every(([k, x]) => (e.p[k] || 0) >= x)) return null;
+  e.p[k] = Math.min(need, (e.p[k] || 0) + n);
+  if (!Object.entries(all).every(([q, x]) => (e.p[q] || 0) >= x)) return null;
   const from = e.lv;
+  if (e.taken === from) e.taken = 0; // regagnée : la prochaine fois, l'échelle entière
   e.lv++; e.p = {};
   told(state, company, port, from, e.lv);
   return e.lv;
@@ -130,8 +147,9 @@ export function loseMission(company, port, kind) {
 // Une affaire noire, une cargaison sous sanctions, un passager, une grosse affaire trouvés, ou une enveloppe pas rapportée :
 // une étoile perdue (jamais sous ✮1, ni sous ✮2 chez soi), compteurs remis à zéro. caught : une prise de la douane, qui laisse
 // ✮3 en place (MAFIA.keep) : perdue à chaque fouille, elle ramenait sans fin au même barreau une compagnie qui montait vers
-// ✮4 dans quatre pays (56 fois en 12 parties d'experts, docs/balance/history.md).
-export function loseStar(state, company, port, { caught = false } = {}) {
+// ✮4 dans quatre pays (56 fois en 12 parties d'experts, docs/balance/history.md). taken : un rival l'a prise (« Faire tomber un
+// contact ») : MAFIA.regain missions la ramènent.
+export function loseStar(state, company, port, { caught = false, taken = false } = {}) {
   if (!company || !darkPort(port)) return;
   const from = starAt(company, port), e = ensure(company, port);
   if (from <= 1) { e.p = {}; return; }
@@ -142,8 +160,9 @@ export function loseStar(state, company, port, { caught = false } = {}) {
     return;
   }
   e.lv = Math.max(1, from - 1); e.p = {};
+  if (taken) e.taken = e.lv;
   const to = starAt(company, port);
-  if (to < from) told(state, company, port, from, to);
+  if (to < from) told(state, company, port, from, to, taken);
 }
 // Ami de la Mafia : { pts, k (× le prix des papiers), lv (0 : inconnu, 1 à 3 : MAFIA.friend.levels) } (sim/shady.js papersQuote). Le prix ne
 // s'explique pas (choix du propriétaire 2026-12-18 : « believe me my friend, it's the best price you can get »).
@@ -336,7 +355,7 @@ export function resolveContacts(state, ctx, rng, ship, notes) {
     return null;
   }
   const L = ladderOf(company, port), lv = L.lv;
-  const wantsFavour = L.need?.favour && (L.have.favour || 0) < L.need.favour;
+  const wantsFavour = L.need?.any || (L.need?.favour && (L.have.favour || 0) < L.need.favour); // une étoile prise par un rival : un service compte aussi
   let job = null;
   if (lv >= 3 && !(wantsFavour && rng.chance(MAFIA.contacts.favour))) {
     const tier = lv >= 4 && rng.chance(MAFIA.contacts.top) ? 4 : 3;

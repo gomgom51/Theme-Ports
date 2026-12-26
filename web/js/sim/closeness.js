@@ -18,7 +18,7 @@ import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, setRoad } from './victory.js';
 import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
-import { DARK_FLAGS, MAFIA, starIn, ladderOf, familyIn } from './mafia.js';
+import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
 import { buysLeft } from './pact.js';
@@ -49,13 +49,13 @@ const part = (key, id, frac, pts) => ({ key, id, frac: clamp01(frac), pts });
 const total = (parts) => Math.round(parts.reduce((a, p) => a + p.frac * p.pts, 0) * 1e6) / 1e8; // arrondi : tout prêt fait 0,75 juste, l'alerte part
 
 // Missions faites pour un gang, de ✮1 (0) à ✮4 (MISSIONS) : celles des étoiles franchies, plus celles de l'étoile en cours.
-const BASE = (() => { const b = { 1: 0 }; for (let lv = 1; MAFIA.ladder[lv]; lv++) b[lv + 1] = b[lv] + Object.values(MAFIA.ladder[lv]).reduce((a, n) => a + n, 0); return b; })();
+const BASE = (() => { const b = { 1: 0 }; for (let lv = 1; MAFIA.ladder[lv]; lv++) b[lv + 1] = b[lv] + rungs(lv); return b; })();
 const MISSIONS = BASE[4];
 function missionsIn(c, flag) {
   let best = BASE[Math.max(1, Math.min(4, starIn(c, flag)))] ?? 0; // le port de l'ombre part de son étoile
   for (const p of Object.keys(c.mafia || {})) {
     if (PORTS[p]?.flag !== flag) continue;
-    const L = ladderOf(c, p), cur = L.need ? Object.entries(L.need).reduce((a, [k, n]) => a + Math.min(n, L.have[k] || 0), 0) : 0;
+    const L = ladderOf(c, p), cur = L.need ? (rungs(L.lv) * L.done) / L.size : 0; // une étoile prise par un rival : deux missions valent toute l'échelle
     best = Math.max(best, (BASE[L.lv] ?? MISSIONS) + cur);
   }
   return best;
