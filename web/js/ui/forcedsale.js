@@ -1,4 +1,4 @@
-// « Forcer une vente » (sim/forcedsale.js) : la feuille d'ordre du sixième coup du QG stratégique (ui/warroom.js), avec les navires du
+// « Forcer une vente » (sim/forcedsale.js) : sa feuille d'ordre au QG stratégique (ui/warroom.js, ui/owntools.js), avec les navires du
 // concurrent, leur prix et ce que chacun change au vote de ses actionnaires, tout avant de payer (règle n° 1) ; et la fenêtre
 // du joueur visé, qui garde son navire ou le laisse partir.
 import * as F from '../sim/forcedsale.js';

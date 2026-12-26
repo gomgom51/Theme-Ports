@@ -1,13 +1,15 @@
 # 14 · Rivalry: the war room, shady tools, takeovers
 
-Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/forcedsale.js` (its
-sixth move, the forced sale of a ship), `sim/plots.js`
+Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/owntools.js`
+(« Pour votre propre victoire », the tools of the second row: shared price and limits), `sim/forcedsale.js` (the forced sale of a
+ship), `sim/freeport.js` (free a port from its gang), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
+shared by the inquiries and the reopened records), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
 `ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
 ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
-what targets you, the rivals' files and the six moves; important notifications; the pawn and inquiry lines on the honour cards),
-`ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
+`ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
@@ -18,11 +20,11 @@ felt them while others did not. The war room replaces them (and their joint invi
 against each rival, paid in the game's resources. Numbers approved by the owner 2026-12-20 (« Yes, build it » on the page
 https://claude.ai/artifact/71zUsvn7j4AtynwKfd6XRu, section numbers). Not balance-measured.
 
-### The six moves (`MOVES`, `MOVE_OF`)
+### The five moves (`MOVES`, `MOVE_OF`)
 
-Four aim at one path to victory each; the fifth at money; the sixth (`MOVES.vente`, 2026-12-25) prepares your own buyout and
-has rules of its own (« Forcing a sale », below): everything here about ways, kinds, steps, defences and partners is about
-the first five. The target's progress on the aimed path shows on each card
+Four aim at one path to victory each; the fifth at money. `MOVES` also holds two tools of the second row, `vente` and `rouvrir`,
+because they are recorded in `state.war` like the moves; they have rules of their own (« For your own victory », below):
+everything here about ways, kinds, steps, defences and partners is about the five. The target's progress on the aimed path shows on each card
 (`pathFrac`); the lamp of the button aimed at its most advanced path glows (`.war-card.aim`). Each effect gives the leader something to do (owner's
 rule: never slow a victory with waiting time).
 
@@ -32,14 +34,13 @@ rule: never slow a victory with waiting time).
 | 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost. Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
 | 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
-| 🚢 Forcer une vente | your own « Seul maître à bord » | takes one of its ships at 5 × its value and scares its shareholders (below) | a week to keep the ship by paying the crew its value |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
 
 A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, a company
 without ✮4 in all four countries or whose four contacts have already fallen, no ship) shows why on its card (`moveWhy`). With no resource ticked, the effect line reads « Rien pour
 l'instant : choisissez ce que vous payez. » (`effectText`, before « Rien : sa défense l'arrête. »).
 
-**Contest proofs** (`PROOF`, about a quarter of each record's bar, named targets where a count would be too easy;
+**Contest proofs** (`PROOF` in `sim/proofs.js`, about a quarter of each record's bar, named targets where a count would be too easy;
 owner's revision 2026-12-20, « 3 goods… I can do this year 1 », « designated ports »):
 
 | Record | Proof (× step) |
@@ -76,7 +77,7 @@ for « Le marionnettiste » and « Le Juste »). Against a blacklisted company, 
 dirty trick.
 
 Pick one to three kinds from the move's list for that way; each kind costs the same, base or booster. One kind ×1, two
-×1.5, three ×2 (`WAR.mult`). A computer partner can pay the money as one kind (`partnerAnswer`, below).
+×1.5, three ×2 (`WAR.mult`, the same steps as the proofs: `PROOF_MULT`). A computer partner can pay the money as one kind (`partnerAnswer`, below).
 
 | Move | Official | Under the table |
 |---|---|---|
@@ -99,6 +100,77 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 | A gang star | one star at a chosen city (never under ★1, nor ★2 at home: `loseStar`) |
 | A ship's wear | −15 condition on a chosen ship (`damage`) |
 | A crew's experience | one step of experience on a chosen ship (`crew.js dropStep`: a spent point gives back its weakest skill, briscard last) |
+
+### For your own victory: the second row (`sim/owntools.js`, `ui/owntools.js`)
+
+Owner's ask 2026-12-25 (« i think everyone should have a tool that costs resources to help »): under the five moves, one tool per
+path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Coups de la famille
+(« La flotte fantôme », [11](11-grey-black-trade.md)) keep their own prices and rules; the two new ones share theirs, approved by
+the owner on 2026-12-26 (« yes it works »), not balance-measured:
+
+```
+price : 5 % of your company's value (OWN.share × netWorth), cash, lost if you fail
+when  : office level 3 (TAKEOVER.minLevel), once a year per tool (OWN.every, company.toolT), never on the blacklist (`ownWhy`)
+```
+
+The picked tool stays when you open another rival's file (`app.ui.warTool`); the reputation, legend and shadow pages have a button to
+theirs (`toolLink`, `familyNote`). While one runs, its sheet shows where it stands instead of the order.
+
+### Freeing a port (`sim/freeport.js`, `FREE`)
+
+Owner's words: « You cannot decide to aid if there's no one to help in the first place. Maybe a button to remove Mafia from a regular
+port? and then you send ships and goods there with the same mechanics? »
+
+```
+where  : a shady port outside the four embargoed countries (`freeablePorts`: 15), not freed or being freed by someone else, open to
+         your flag, and where one of your ships can bring aid
+to do  : 4 aid cargoes (cargoes) within 4 months (days 120), one deadline for all; ordinary aid contracts (`charityContract`, paid
+         CHARITY.payShare of the trip), reserved for you (`charity.free`, `aidOpen`), each the size of one of your ships; one lost, given
+         up or closed by an event is offered again while time is left (`offerCargo`)
+goods  : grain, manufactured goods, refined oil in turn, those your ships can bring there (`freeGoods`); refined oil only once « Mers
+         propres » is won, or when you loaded a polluting cargo less than 6 months ago (oilDays), or when nothing else fits
+gain   : each cargo's virtue (+6, × 0.4 per earlier one of the same goods: about 20 with three goods, 17 with two) and its step of the
+         order of the seas; all four in, ONE aid for « Main tendue », and the gang is gone for a year (gone 365)
+gone   : no parcels, no stolen goods, no rewritten papers in that port, for anyone (`gangHere` in `sim/gangstars.js`); what waits there
+         is dropped; stolen goods already on board can still be sold there
+missed : one cargo missing at the deadline: the gang stays, the money is lost; a signed cargo whose deadline a hurricane moved keeps
+         its new one
+```
+
+- `freeRows` (every port: goods, virtue, why not), `startFree`, `freeDelivered` (from `game.js`), `freeDaily`. State: `state.freePorts`
+  (`{ id, by, port, t, until, price, name, cargoes, end, won }`) and `state.gangsOut` (`{ port: { t, until, by } }`).
+- On screen: the port list with its gang and the virtue; one opportunity card for the four cargoes (« Libérer … · n sur 4 »), seen by
+  you alone; the port page and the port search say a freed port is free; an important notification with the deadline, orange in
+  the last month. Everyone is told the day a port is freed.
+- Computer players: the respect brains, once a year, with four ships or more, when it brings at least 8 virtue (`aiVirtue`) and is
+  worth its price (`freeOne`, `freeWorth`); they fetch those cargoes before any other job. Companies without a brain do not use it.
+
+### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)
+
+Owner's pick of the tool for « Compagnie légendaire ». The four collections stay out of it (his rule of 2026-12-22: they stay with the
+first).
+
+```
+which  : one of the five size records (`SIZE_IDS`: L'Armada, L'ami des villes, Le coup de l'année, Réglé comme une horloge, Le
+         brise-glace) held by the rival, not under an inquiry, of which you have done at least half (half 0.5)
+stake  : one of your own size records, left as a guarantee, neither in pawn nor under an inquiry (`stakesOf`)
+proof  : the counts of a contested record: step 1 for the holder (holder), step 2 = × 1.5 for you (by); « Le coup de l'année » asks 90 % of
+         the record for both; « L'Armada » a fleet of the record's size or of the best one the company had, if smaller
+time   : 6 months (days 180). Until then neither record counts for the Legend, for either (`legendClear`), nor can be contested or
+         pawned; perks stay
+first  : you: the record is yours. The holder: it keeps it and takes your guarantee. Same day: the holder. Nobody: nothing moves, your
+         money is lost
+void   : a third company takes the record, or the rival is gone: your money back. You beat the record the ordinary way meanwhile: won
+```
+
+- A record won this way keeps the old holder's value as the bar, plus one proof for the ones that count up (`EXTRA`, `moveRecord`,
+  `duel` on the record), so that the old holder does not take it back at its next delivery; the page says « à battre : plus de … ».
+- Public (news, and a `threat` note to the holder with both proofs and the date), not a dirty trick, no defence covers it. The sheet
+  warns when your own Legend countdown would wait. State: a `state.war` record (`move: 'rouvrir'`, `record`, `stake`, `price`, `until`,
+  `done` `won` / `lost` / `none` / `void`) and one proof per company (`company.duels[record]`). `reopenDaily` settles it.
+- Computer players (`aiReopen`, weekly in `Expert.defend`): only when one record place is missing for their own Legend, or when it
+  stops a Legend that has its five; and only if they can prove it in 5 months (`aiMonths`) and in 90 % of the holder's time (`aiLead`,
+  `proofMonths`). Never when their own countdown would stop. Companies without a brain do not use it.
 
 ### Forcing a sale (`sim/forcedsale.js`, `FORCED`; the vote's part in `TAKEOVER.odds`)
 
@@ -129,7 +201,7 @@ void     : ship lost, or one of the two companies gone, before that: the buyer i
 - The ship arrives with its crew's experience, its condition and its embargo mark; its results, standing orders and captain's
   limits start over, and its book price is its value, not the 5 × paid. It counts against the pact's ship limit: the sheet warns.
 - The price counts as spent against the target for a claim (`onHostile`) once the ship has left.
-- **On screen** (`ui/forcedsale.js`): the sixth button, lit in the red of « Seul maître à bord »; the sheet lists its ships, those you
+- **On screen** (`ui/forcedsale.js`): the first button of the second row, lit in the red of « Seul maître à bord »; the sheet lists its ships, those you
   can take first (`.war-ships`, fixed height, the scroll position kept across redraws), with the points each adds, then
   the odds at +100 % before and after, whether the rival can afford to keep it, and what blocks the offer that should
   follow (size, attempts). No ship is ticked for you.
@@ -212,10 +284,11 @@ the two together. On the table (`warRoomTab`), papers laid down and tilted with 
 a brass padlock for security (`tools/office-rooms/warobj.py`, `web/img/office/qg-<defence>.webp`), really there once
 hired and only drawn in light by the screen before (`…-0.webp`), with what it does and its price or its end date; one
 file per rival (paper clip, the leader's portrait or the company's picture, its best path and %, « coup en cours »
-stamp), then a « 🚩 Classement · rachats » link; the six moves for the picked file (`app.ui.warTarget`, by default the
+stamp), then a « 🚩 Classement · rachats » link; the five moves for the picked file (`app.ui.warTarget`, by default the
 rival furthest on a path: `warTarget`) as ivory push buttons in a steel console strip, and the order sheet (way, what
 you pay, partner, strength, effect, risk) beside « Lancer », one more push button of the same make with a red lamp,
-alone in its own steel box. The sheet keeps the height of its longest text (`.war-order` `min-height`, measured over
+alone in its own steel box. Under the moves, a second, lower strip holds the four tools of « Pour votre propre victoire »
+(`ownRow`), each lamp in the colour of its victory. The sheet keeps the height of its longest text (`.war-order` `min-height`, measured over
 every move, way, partner and record in both languages: measure again when a text grows), so « Lancer » never leaves
 the lower right. Who pays the money (« payé par … ») is chosen on the money's own line; the strength reads 1x, 1,5x,
 2x in bold, the kinds in small. Each button carries a round lamp in the colour and texture of the victory it aims at
@@ -644,3 +717,13 @@ above say how the code does it). Keep them up to date with the code like the res
   like it's a war room action. » This is the one buying move that sits in the War room and not on the 🚩 page (2026-12-21: « buy
   out should be accessible in Domination on the ranking, but not in QG strategique »). Decided while building, not by him: the
   fifth counts by value and per buyer, no six-month wait, no defence, the scare used up by one offer, when a computer keeps its ship.
+- One tool per victory (owner, 2026-12-25 and 26): « I dont know if this button should be on the same line as the others. It's kind of a
+  specific tool to help solemaster. Should we design one for each victory? »; « i think everyone should have a tool that costs
+  resources to help. The relief convoy is kind of weird to. You cannot decide to aid if there's no one to help in the first place.
+  Maybe a button to remove Mafia from a regular port? and then you send ships and goods there with the same mechanics? »; on the
+  row, the places and the numbers: « yes it works », « for both ». Icons: the hat man behind a circle and a bar « like
+  ghostbusters », « Keep gold for the color »; for the family « If you use a ring, use the wolf ring ». Before the numbers, 31 saved
+  games that reached five deeds were read: a port counted as four aids of « Main tendue » would bring the fifth deed 6 months sooner in
+  28 of them, as two in 10, as one in 3, so the whole port counts as one. Decided while building, not by him: the cargo sizes and
+  goods, a lost cargo offered again, stolen goods on board still sold in a freed port, ties to the holder, the bar left on a won
+  record, no contest or pawn on the two records at stake, and when the computer players use them. Not measured.

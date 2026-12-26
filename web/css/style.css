@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F494, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F5EF, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F48D, U+1F494, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F5EF, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6B7, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -2866,6 +2866,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
   background: linear-gradient(#f2d48c, #d7aa55 55%, #c3913e); border: 2px solid #5a4119; border-radius: 4px;
 }
 .war-link:hover { filter: brightness(1.08); }
+.war-link.to-tool { width: max-content; margin: 2px 0 14px; } /* d'une page de victoire à son outil (ui/owntools.js) */
 /* Les dossiers des concurrents, un trombone sur la photo du dirigeant. */
 .war-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .war-file {
@@ -2884,13 +2885,13 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-file.on::before { background: var(--war-pick); box-shadow: 0 -2px 0 #fdf8ec, -2px 0 0 #fdf8ec, 2px 0 0 #fdf8ec; }
 .war-file.on .war-file-txt small { color: rgba(255, 255, 255, 0.82); }
 .war-stamp { position: absolute; right: 10px; top: -10px; padding: 1px 6px; border: 2px solid var(--bad); border-radius: 3px; color: var(--bad); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; transform: rotate(-4deg); background: var(--paper); }
-/* Contre la cible : six boutons-poussoirs ivoire dans un bandeau de console, puis la feuille d'ordre. Enfoncé, un bouton
+/* Contre la cible : cinq boutons-poussoirs ivoire dans un bandeau de console, vos quatre outils dessous, puis la feuille d'ordre. Enfoncé, un bouton
    s'allume de l'intérieur à la couleur du chemin qu'il vise (data-vic : --lit le verre, --lit-hot le cœur, --lit-glow la
    lueur qui déborde ; la confiance en blanc, cerclée d'or), choix du propriétaire 2026-12-21 (« pushing them is actually
    showing the color of the business, with interior light … and trust is white », puis « a bit more contrast on the white
    one »). La lampe ronde dit cette couleur avant qu'on appuie ; celle du chemin où la cible est le plus avancée luit (.aim). */
 .war-desk { display: grid; gap: 8px; }
-.war-desk > .war-cards { min-height: 214px; }
+.war-desk > .war-cards { min-height: 178px; }
 .war-cards {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); gap: 14px; padding: 12px 14px 18px; border-radius: 10px;
   background: linear-gradient(#3a4047, #2c3137);
@@ -2956,7 +2957,15 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-go { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; gap: 6px; padding-left: 20px; border-left: 1px dashed var(--line-2); font-size: 13px; line-height: 1.3; }
 .war-line { margin-bottom: 7px; font-size: 13px; color: var(--ink-2); }
 .war-order .war-record { display: block; width: 100%; max-width: none; margin-bottom: 6px; }
-/* « Lancer » : le même bouton-poussoir que les six coups, dans son boîtier d'acier ; sa lampe de verre rouge s'allume quand le coup
+/* « Pour votre propre victoire » (ui/owntools.js) : la seconde rangée, plus basse, un outil par chemin ; l'homme au chapeau barré porte
+   déjà son cercle d'or, sa lampe s'efface. */
+.war-desk > .war-own { min-height: 0; grid-template-columns: 148px repeat(4, minmax(0, 1fr)); align-items: center; padding: 8px 14px 13px; }
+.war-own .war-card { padding: 6px 12px 7px; }
+.war-own .war-card-ic { width: 30px; height: 30px; font-size: 16px; }
+.war-own .war-card[data-vic="reputation"] .war-card-ic { width: 38px; height: 38px; margin: -4px -4px -4px -5px; font-size: 33px; background: none; box-shadow: none; }
+.war-own .war-card[data-vic="shadow"] .war-card-ic { font-size: 22px; }
+.war-own-lbl { font-family: var(--stencil); font-size: 14px; line-height: 1.15; letter-spacing: 0.04em; color: #e9e2cf; text-shadow: 0 1px 0 #000; }
+/* « Lancer » : le même bouton-poussoir que les coups, dans son boîtier d'acier ; sa lampe de verre rouge s'allume quand le coup
    est prêt, et tout le bouton quand on l'enfonce. */
 .war-fire { margin-top: auto; grid-template-columns: 1fr; padding: 8px 11px 14px; }
 .war-launch { --lit: #d0392d; --lit-hot: #ffc2b0; --lit-glow: rgba(255, 80, 60, 0.8); padding: 7px 14px; }
@@ -2974,7 +2983,11 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-ship { display: grid; grid-template-columns: minmax(0, 1fr) auto 190px 92px; align-items: center; gap: 4px 12px; min-height: 36px; box-sizing: border-box; padding: 3px 12px; text-align: left; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .war-ship:hover:not(:disabled):not(.on) { border-color: var(--teal); }
 .war-ship:disabled { opacity: 0.6; cursor: default; }
+.war-ships:is([data-of="cargaisons"], [data-of="duel"]) { height: auto; min-height: 128px; } .war-ships:is([data-of="cargaisons"], [data-of="duel"]) .war-ship { opacity: 1; grid-template-columns: minmax(0, 1fr) auto 190px 0; } /* en cours (ui/owntools.js) : tout se lit */
+.war-ships[data-of="records"] .war-ship { grid-template-columns: minmax(0, 1fr) auto 236px 84px; }
 .war-ship.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); }
+/* Une ligne sans rien à sa droite que le prix (les coups de la famille) : ce que fait le coup, sur deux lignes. */
+.war-ship.wide { grid-template-columns: minmax(0, 1fr) 0 92px; } .war-ship.wide .war-ship-name { align-items: center; } .war-ship.wide small { white-space: normal; line-height: 1.15; }
 .war-ship-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .war-ship-name b { white-space: nowrap; }
 .war-ship-name small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .war-ship.on small { color: rgba(255, 255, 255, 0.78); }
@@ -3360,10 +3373,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 0 2px; }
 .mafia-legend .mafia-perks { margin: 0; }
 .mafia-legend .mafia-perk.on { background: var(--shady); }
-/* Les coups de la famille (ui/victory.js familyBlock) : une ligne par coup, liseré violet de la Mafia. */
+/* Les coups de la famille, sur la page de la flotte fantôme (ui/owntools.js familyNote) : ils s'achètent au QG stratégique. */
 .family-moves { margin: 14px 0; }
-.family-move { align-items: flex-start; margin-bottom: 6px; border-left: 3px solid #5b3a8c; }
-.family-icon { font-size: 1.4em; line-height: 1.2; }
 .mafia-go > .small .mafia-star, .mafia-ladder .mafia-star { vertical-align: -0.28em; }
 /* Le tableau du gang (ui/dark.js boardCard), dans le panneau du navire comme dans la fenêtre d'arrivée. */
 .mafia-board { background: var(--shady); color: var(--shady-ink); border: 1px solid #17131b; border-top: 3px solid #5b3a8c;

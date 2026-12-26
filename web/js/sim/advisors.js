@@ -45,6 +45,11 @@ import { threatTo } from './closeness.js';
 import { PACT, buysLeft } from './pact.js';
 import { SHOW, showOf, showOpen, entriesOf } from './boatshow.js';
 import { warMoves, blockBites, contestable, MOVE_OF } from './warroom.js';
+import { FORCED, forceWhy, forceShips, forceForecast } from './forcedsale.js';
+import { FREE, freeOp, freeWhy, freeRows } from './freeport.js';
+import { REOPEN, reopenOn, reopenWhy, reopenRows } from './reopen.js';
+import { proofMonths } from './proofs.js';
+import { ownPrice } from './owntools.js';
 import { PERKS } from './perks.js';
 
 const D = HOURS_PER_DAY;
@@ -108,6 +113,7 @@ export const ADVISE = {
   fallMin: 2, fallEvery: 3,
   idleCash: 0.2,          // Petruța : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
+  toolCash: 3,            // Grace, Leo : un outil de « Pour votre propre victoire » conseillé avec trois fois son prix en caisse
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
   parcelDays: 10,         // Viktor : un navire à quai dans un port louche, ou qui y arrive dans les 10 jours
@@ -293,7 +299,7 @@ function loadedRun(state, c) {
 // des opportunités (ui/opps.js) ; sinon Grace parle du prochain appel, jamais d'une aide impossible.
 function aidCall(state, c) {
   const free = shipsOf(state, c.id).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked && !(s.status === 'port' && (s.cargo || s.dark)));
-  return state.contracts.find((k) => k.charity && !k.charity.relief && !k.charity.reef && k.takenBy == null && k.expires > state.t && free.some((s) => {
+  return state.contracts.find((k) => k.charity && !k.charity.relief && !k.charity.reef && !k.charity.free && k.takenBy == null && k.expires > state.t && free.some((s) => {
     const T = SHIP_TYPES[s.type], hold = holdFor(s.type, k.good);
     if (!hold || shipDwt(s) < k.qty || ![k.from, k.to].every((p) => fitsPort(p, s) && portHandles(p, hold))) return false;
     const at = s.status === 'sea' ? s.voyage.to : s.port, since = s.status === 'sea' ? s.voyage.eta : Math.max(state.t, s.busyUntil || 0), closed = closedCanals(state, s);
@@ -783,9 +789,10 @@ function hitLine(state, c, m) {
   if (m.move === 'barrer') { const pts = c.voteMalus?.pts || 0; return say('vote', { n: pts, share: pctOf(pts / 100 / TAKEOVER.odds.offer) }); }
   if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact');
   if (m.move === 'vente') return say(c.cash >= m.value ? 'sale' : 'salePoor', { ship: m.shipName, sum: money(m.value) });
+  if (m.move === 'rouvrir') return say('reopen', { p: RECORDS[m.record].name, r: state.companies[m.by].name });
   return say('business', { sum: money(m.loss || 0) });
 }
-const HIT_GO = { contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance', vente: 'war' };
+const HIT_GO = { rouvrir: 'records', contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance', vente: 'war' };
 function warHits(state, notes, c) {
   const A = c.advisor;
   for (const m of warMoves(state)) {
@@ -860,6 +867,20 @@ function tips(state, c) {
   return tip && !tip.now && spokeLately(state, A) ? null : tip;
 }
 
+// Les outils de « Pour votre propre victoire » (QG stratégique, sim/owntools.js) : conseillés au plus une fois par an chacun, et
+// seulement quand leur prix laisse de quoi faire tourner la flotte.
+const toolDue = (state, c, key) => state.t - (c.advisor.said?.[key] ?? -1e9) >= 365 * D;
+const spare = (state, c) => c.cash >= ADVISE.toolCash * ownPrice(state, c);
+const faster = (state, c, o, rid) => {
+  const months = proofMonths(state, c, rid, REOPEN.by);
+  return months <= REOPEN.aiMonths && months <= REOPEN.aiLead * proofMonths(state, o, rid, REOPEN.holder);
+};
+// Les actionnaires de r refuseraient même la meilleure offre, et le premier navire à prendre ferait monter ses chances.
+function forceHelps(state, c, r) {
+  if (takeoverOdds(state, c, r, TAKEOVER.offerMax).p >= FORCED.aiOdds || forceWhy(state, c.id, r.id)) return false;
+  const row = forceShips(state, c.id, r.id).find((x) => !x.why), f = row && forceForecast(state, c.id, r.id, row);
+  return !!f && f.after > f.now;
+}
 function pathTip(state, c) {
   const id = c.advisor.id, path = ADVISOR_PATH[id];
   if (path === 'riche') {
@@ -876,12 +897,22 @@ function pathTip(state, c) {
       if (mineToBreak) return { key: 'breakNow', now: true, go: 'rank', text: sayOf(id, 'breakNow', { r: mineToBreak.name }) };
       const race = over[0], who = race && breakerOf(state, race);
       if (race && who) return { key: 'breakRace', go: 'war', text: sayOf(id, 'breakRace', { r: race.name, o: who.c.name }) };
+      // Un concurrent à portée, une tentative en poche, et des actionnaires qui refuseraient : forcer une vente les fait réfléchir.
+      const stuck = buysLeft(c) > 0 && toolDue(state, c, 'force') && activeCompanies(state).find((r) => r.id !== c.id && sizeRatio(state, c, r) >= TAKEOVER.size && forceHelps(state, c, r));
+      if (stuck) return { key: 'force', go: 'war', mark: ['force'], text: sayOf(id, 'force', { r: stuck.name }) };
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
     if (orderOf(state) < ORDER.low[0]) return { key: 'order', go: 'shadow', text: sayOf(id, 'order') };
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) return { key: 'oil', go: 'contracts', text: sayOf(id, 'oil') };
+    // Personne à secourir : libérer un port de son gang (sim/freeport.js), et l'échéance de celui qu'elle libère.
+    const op = freeOp(state, c.id);
+    if (op) return { key: 'freeNow', now: op.until - state.t < 2 * MONTH, go: `port:${op.port}`, text: sayOf(id, 'freeNow', { p: portName(op.port), date: formatDate(op.until, true) }) };
+    if (toolDue(state, c, 'free') && !aidCall(state, c) && !freeWhy(state, c.id) && spare(state, c)) {
+      const best = freeRows(state, c.id).find((r) => !r.why);
+      if (best) return { key: 'free', go: 'war', mark: ['free'], text: sayOf(id, 'free', { p: portName(best.port), n: FREE.cargoes }) };
+    }
   } else if (id === 'leo') {
     let best = null;
     for (const rid of recordsHeld(state, c.id)) {
@@ -893,7 +924,15 @@ function pathTip(state, c) {
         if (v < rec.value && gap <= ADVISE.recordNear && (!best || gap < best.gap)) best = { o, R, gap };
       }
     }
+    const run = reopenOn(state, c.id);
+    if (run) return { key: 'reopenNow', go: 'records', text: sayOf(id, 'reopenNow', { p: RECORDS[run.record].name, r: state.companies[run.target].name }) };
     if (best) return { key: 'near', go: 'records', text: sayOf(id, 'near', { p: best.R.name, r: best.o.name, share: pctOf(best.gap) }) };
+    // Un record de taille qu'elle referait avant sa détentrice, à son rythme, dans les temps (sim/reopen.js).
+    if (toolDue(state, c, 'reopen') && spare(state, c)) for (const o of activeCompanies(state)) {
+      if (o.id === c.id || reopenWhy(state, c.id, o.id)) continue;
+      const row = reopenRows(state, c.id, o.id).find((r) => !r.why && faster(state, c, o, r.id));
+      if (row) return { key: 'reopen', go: 'war', mark: ['reopen'], text: sayOf(id, 'reopen', { p: RECORDS[row.id].name, r: o.name }) };
+    }
   } else if (id === 'viktor') {
     // Un navire à quai dans un port louche, ou qui y arrive bientôt, sans colis à bord, alors que des colis y attendent :
     // le mieux payé.

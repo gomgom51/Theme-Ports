@@ -9,7 +9,7 @@ export const CPS = {
   medaille1: ['🥇'], medaille2: ['🥈'], medaille3: ['🥉'], eco: ['🌿'], glace: ['❄'], danger: ['⚠'],
   pirates: ['☠'], infamie: ['💀'], interdit: ['⛔'], refus: ['🚫'], toxique: ['☣'], goeland: ['🐦'], police: ['🚔'], alarme: ['🚨'], gardes: ['🔫'], combat: ['⚔'],
   defense: ['🛡'], bombe: ['💣'], sabotage: ['🧨'], drogue: ['💊'],
-  banque: ['🏦'], autorites: ['🏛'], credit: ['💳'], argent: ['💰'], baisse: ['📉'], codex: ['📖'], telephone: ['📞'], louche: ['🕴'], espion: ['🕵'],
+  banque: ['🏦'], autorites: ['🏛'], credit: ['💳'], argent: ['💰'], baisse: ['📉'], codex: ['📖'], telephone: ['📞'], louche: ['🕴'], gang_chasse: ['🚷'], anneau_loup: ['💍'], espion: ['🕵'],
   silence: ['🗯'], rat: ['🐀'], haut_de_forme: ['🎩'], parole: ['🗣'], capitaine: ['🧑'], capitaine_face: ['👨'], haut_fait: ['🎖'], etincelles: ['✨'], vague: ['🌊'],
   reparation: ['🔧'], verrou: ['🔒'], transpondeur: ['📡'], satellite: ['🛰'], grappin: ['🪝'], extincteur: ['🧯'], coque: ['🧱'], cache: ['🕳'],
   brise_glace: ['🧊'], desarme: ['💤'], travaux: ['🚧'], aleas: ['🎲'], boussole: ['🧭'], reveil: ['⏰'], sablier: ['⏳'],

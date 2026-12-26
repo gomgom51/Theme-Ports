@@ -19,20 +19,18 @@
 // d'un tirage caché : les preuves d'une enquête sont nommées à son ouverture.
 // Règle des victoires (2026-12-07) : jamais d'attente pour rien. Chaque effet donne au meneur quelque chose à faire
 // (refaire une preuve, revenir à 100, regagner une étoile, offrir plus au vote).
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
-import { SHIP_TYPES } from '../data/ships.js';
-import { GOODS, FUTURE_GOODS } from '../data/goods.js';
+import { FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, shipsOf, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
 import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
-import { addInfamy, crossesLine, closedPort } from './shadow.js';
-import { isEmbargoed } from './shady.js';
+import { addInfamy, crossesLine } from './shadow.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, dominationRivals, shadowReady, shadowFrozen, legendClear, legendFrozen } from './victory.js';
-import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, legendCount, recordWeight, deedCount, onHostile, onDealt, HONOURS } from './honours.js';
+import { DEEDS, RECORDS, EVIL, recordHolder, recordsHeld, duelOf, legendCount, recordWeight, deedCount, onHostile, onDealt } from './honours.js';
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
 import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
@@ -40,12 +38,11 @@ import { forceWhy, FORCED } from './forcedsale.js';
 import { damage } from './defects.js';
 import { pointsEarned, dropStep } from './crew.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
-import { shipDwt } from './tech.js';
-import { seaOf } from './regions.js';
-import { money, pctOf, tonnes } from './format.js';
+import { money, pctOf } from './format.js';
 import { styleOf, STYLE_SAFE_CASH, aiMisses } from '../data/aistyles.js';
 import { leaderSay } from './leadersay.js';
-import { setProof } from './closeness.js';
+import { PROOF, PROOF_MULT, newProof, proofPreview, proofTodo, proofDone, proofSlips } from './proofs.js';
+import { reopenWhy, REOPEN } from './reopen.js';
 
 const D = HOURS_PER_DAY;
 const round10k = (v) => Math.round(v / 10000) * 10000;
@@ -58,7 +55,7 @@ export const WAR = {
   shipDays: 60,                 // un navire prêté : hors service 60 jours
   loyalty: 3,                   // la fidélité de votre chargeur le plus fidèle
   wear: 15,                     // l'usure d'un navire : points d'état
-  mult: [0, 1, 1.5, 2],         // l'effet selon le cran : une, deux ou trois sortes payées, un cran de moins par défense
+  mult: PROOF_MULT,             // l'effet selon le cran : une, deux ou trois sortes payées, un cran de moins par défense
   every: 180,                   // un même coup d'un même attaquant sur une même cible : une fois tous les six mois
   leverDays: 30,                // un levier pris (un attaquant à la fois) : au moins 30 jours, puis tant que l'effet dure
   leak: 0.3, leakVirtue: 12, leakFine: 0.5, // sous la table : 30 % de fuite ; vertu −12, amende de la moitié de l'argent payé
@@ -69,10 +66,6 @@ export const WAR = {
   hit: [0, 2, 3, 4], hitDays: 30, // Frapper ses affaires : il perd 2, 3 ou 4 fois l'argent, en deux coups sous 30 jours
   aiEvery: 90,                  // un ordinateur : un coup par trimestre au plus
 };
-// Les preuves d'une enquête (Contester un record) : environ un quart du seuil du record, × le cran (arrondi au-dessus).
-// Des cibles nommées quand un simple compte serait trop facile (marchandises, ports).
-export const PROOF = { ponctuel: 80, glace: 8, villes: 5, coup: 1, coupShare: 0.9, produits: 5, ports: 7, familles: 2, armada: 2, avenir: 0.25 };
-
 export const ROUTES = { official: 'Officiel', under: 'Sous la table' };
 export const MOVES = {
   contester: { name: 'Contester un record', icon: '🏆', path: 'legend', official: ['argent', 'record', 'confiance'], under: ['argent', 'vertu', 'mefait'],
@@ -85,9 +78,12 @@ export const MOVES = {
     line: 'Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu\'il la regagne.' },
   frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
-  // Pour vous, pas contre un chemin de la cible (serves) ; payé et joué par sim/forcedsale.js, pas par launchWar.
+  // Pour votre propre victoire, pas contre un chemin de la cible (serves : la seconde rangée du QG, sim/owntools.js) ; payés et
+  // joués par sim/forcedsale.js et sim/reopen.js, pas par launchWar.
   vente: { name: 'Forcer une vente', icon: '🚢', path: null, serves: 'domination', official: [], under: [],
     get line() { return `Un de ses navires, payé ${FORCED.price} fois sa valeur, surtout à son équipage. Ses actionnaires prennent peur : votre prochaine offre de rachat a plus de chances.`; } },
+  rouvrir: { name: 'Rouvrir un record', icon: '🏆', path: null, serves: 'legend', official: [], under: [],
+    get line() { return `Un de ses records de taille, remis en jeu : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde.`; } },
 };
 // Le coup qui vise chaque chemin de victoire.
 export const MOVE_OF = { legend: 'contester', reputation: 'doute', domination: 'barrer', shadow: 'contact' };
@@ -140,7 +136,6 @@ function queue(state, company, kind, text, extra = {}) {
 }
 
 // ---------- Ressources : ce qu'on a, ce qu'on choisit, ce qu'on paie ----------
-const familyOf = (type) => SHIP_TYPES[type].holds[0];
 // Un navire qu'on peut prêter : à quai, sans rien à faire (ni cargaison, ni départ, ni livraison, ni affaire louche).
 export const freeShips = (state, c) => shipsOf(state, c.id).filter((s) => s.status === 'port' && !s.busyWhat && !s.cargo && !s.plan && !s.pendingDelivery
   && !s.seized && !s.hijacked && !s.contraband && !s.dark && !s.voyage);
@@ -152,7 +147,7 @@ const crewShips = (state, c) => shipsOf(state, c.id).filter((s) => pointsEarned(
 const wearShips = (state, c) => shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked).sort((a, b) => b.condition - a.condition);
 // Honneurs tenus et pas déjà en gage.
 const heldHonours = (state, c, kind) => (kind === 'deed' ? Object.keys(c.hon?.deeds || {}).filter((id) => DEEDS[id])
-  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null);
+  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null && !(kind === 'record' && duelOf(state, id)));
 const honourName = (kind, id) => (kind === 'deed' ? DEEDS : kind === 'evil' ? EVIL : RECORDS)[id]?.name || id;
 
 // Les choix d'une ressource (navire, port, honneur), le premier par défaut ; null si elle n'en demande pas.
@@ -231,8 +226,9 @@ function payRes(state, rng, c, id, pick, price) {
 }
 
 // ---------- Ce que vise chaque coup ----------
-// Les records de la cible qu'une enquête peut viser : tenus par elle, jamais contestés tant qu'elle les tient.
-export const contestable = (state, tg) => recordsHeld(state, tg.id).filter((id) => PROOF[id] != null && (id !== 'avenir' || FUTURE_GOODS.length) && !tg.contests?.[id]);
+// Les records de la cible qu'une enquête peut viser : tenus par elle, jamais contestés tant qu'elle les tient, ni rouverts en
+// ce moment (sim/reopen.js).
+export const contestable = (state, tg) => recordsHeld(state, tg.id).filter((id) => PROOF[id] != null && (id !== 'avenir' || FUTURE_GOODS.length) && !tg.contests?.[id] && !duelOf(state, id));
 // Contester ce record arrêterait-il son compte à rebours ? (il lui resterait moins de cinq places sûres, victory.js legendFrozen)
 export const contestStops = (state, tg, id) => legendClear(state, tg) - recordWeight(id) < VICTORY.legendRecords;
 // Les pays où la cible peut perdre une étoile (la meilleure étoile du pays baisse : tous ses ports à ce niveau la perdent).
@@ -285,6 +281,7 @@ export function moveWhy(state, byId, targetId, move, record = null) {
   const by = state.companies[byId], tg = state.companies[targetId];
   if (!by || !tg || tg.bankrupt || tg.id === byId || !MOVES[move]) return 'Cible invalide.';
   if (move === 'vente') return forceWhy(state, byId, targetId); // ses règles à lui (sim/forcedsale.js)
+  if (move === 'rouvrir') return reopenWhy(state, byId, targetId); // de même (sim/reopen.js)
   if (move === 'contester') {
     const ids = contestable(state, tg);
     if (!recordsHeld(state, tg.id).length) return `${tg.name} ne détient aucun record.`;
@@ -396,7 +393,7 @@ export function launchWar(state, rng, byId, plan) {
   tg.warHit = { t: state.t, route: plan.route, move: plan.move }; // pour qu'une compagnie de l'ordinateur pense à se défendre
   let effect = effectText(state, f, plan.move, tg), todo = '';
   if (f.level) {
-    if (plan.move === 'contester') { const k = openContest(state, rng, tg, record, f.level, byId); m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
+    if (plan.move === 'contester') { const k = newProof(state, rng, tg, record, f.level, byId); (tg.contests ??= {})[record] = k; m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
     if (plan.move === 'doute') {
       if (plan.route === 'official') sowDoubt(tg, f.points); else changeVirtue(tg, -f.points, 'doute semé');
       m.points = f.points;
@@ -433,102 +430,6 @@ export function launchWar(state, rng, byId, plan) {
   }
   return { ok: true, move: m, forecast: f };
 }
-
-// ---------- Contester un record : l'enquête et ses preuves ----------
-const need = (n, level) => Math.ceil(n * WAR.mult[level]);
-// Les ports d'une enquête « Toutes les escales » : un par mer (regions.js), puis un deuxième par mer, parmi ceux qui lui
-// sont ouverts (ni fermés par la liste noire, ni sous embargo pour une compagnie qui n'y est pas).
-function namedPorts(state, rng, tg, n) {
-  const open = PORT_IDS.filter((p) => !closedPort(tg, p) && (tg.blacklisted || !isEmbargoed(p)));
-  const bySea = {};
-  for (const p of open) (bySea[seaOf(p)] ??= []).push(p);
-  const seas = Object.keys(bySea).filter((s) => s >= 0);
-  const out = [];
-  for (let round = 0; out.length < n && round < 4; round++) {
-    for (const s of seas) {
-      if (out.length >= n) break;
-      const left = bySea[s].filter((p) => !out.includes(p));
-      if (left.length) out.push(rng.pick(left));
-    }
-  }
-  return out;
-}
-export function openContest(state, rng, tg, id, level, byId) {
-  const H = hon(tg), k = { by: byId, t: state.t, level, done: false };
-  if (id === 'ponctuel') Object.assign(k, { need: need(PROOF.ponctuel, level), got: 0 });
-  if (id === 'glace') Object.assign(k, { need: need(PROOF.glace, level), got: 0 });
-  if (id === 'villes') Object.assign(k, { need: need(PROOF.villes, level), got: 0 });
-  if (id === 'coup') Object.assign(k, { need: need(PROOF.coup, level), got: 0, min: Math.round(PROOF.coupShare * (H.bestTrip || 0)) });
-  if (id === 'produits') {
-    const S = H.solid || {}, carried = LEGAL_GOODS.filter((g) => S.goods?.[g]);
-    const order = carried.map((g) => ({ g, n: S.goodsN?.[g] || 0, r: rng.next() })).sort((a, b) => a.n - b.n || a.r - b.r);
-    Object.assign(k, { named: order.slice(0, Math.min(carried.length, need(PROOF.produits, level))).map((x) => x.g), got: {} });
-  }
-  if (id === 'ports') Object.assign(k, { named: namedPorts(state, rng, tg, need(PROOF.ports, level)), got: {} });
-  if (id === 'familles') Object.assign(k, { per: need(PROOF.familles, level), got: Object.fromEntries([...new Set(shipsOf(state, tg.id).map((s) => familyOf(s.type)))].map((f) => [f, 0])) });
-  if (id === 'armada') Object.assign(k, { per: need(PROOF.armada, level), size: recordHolder(state, 'armada')?.value || HONOURS.armada, got: {} });
-  if (id === 'avenir') {
-    const S = H.solid?.future || {}, top = FUTURE_GOODS.filter((g) => S[g] > 0).sort((a, b) => S[b] - S[a]).slice(0, HONOURS.future || 6);
-    Object.assign(k, { named: top, tons: Math.ceil(PROOF.avenir * WAR.mult[level] * (recordHolder(state, 'avenir')?.value || 0)), got: Object.fromEntries(top.map((g) => [g, 0])) });
-  }
-  (tg.contests ??= {})[id] = k;
-  return k;
-}
-// Avant de payer : ce que demandera la preuve (les cibles nommées le seront à l'ouverture).
-function proofPreview(state, tg, id, level) {
-  if (id === 'ponctuel') return `${need(PROOF.ponctuel, level)} contrats livrés à l'heure d'affilée (un retard remet la preuve à zéro)`;
-  if (id === 'glace') return `${need(PROOF.glace, level)} vrais voyages depuis ou vers un port arctique`;
-  if (id === 'villes') return `${need(PROOF.villes, level)} appels d'offres remportés`;
-  if (id === 'coup') return `${need(PROOF.coup, level)} voyage(s) à ${pctOf(PROOF.coupShare)} de son meilleur (${money(PROOF.coupShare * (hon(tg).bestTrip || 0))})`;
-  if (id === 'produits') return `les ${need(PROOF.produits, level)} marchandises qu'il a le moins transportées, chacune sur un vrai voyage (nommées à l'ouverture)`;
-  if (id === 'ports') return `affaire dans ${need(PROOF.ports, level)} ports nommés, un par mer d'abord, parmi ceux qui lui sont ouverts`;
-  if (id === 'familles') return `${need(PROOF.familles, level)} vrais voyages pour chaque famille de navires de sa flotte`;
-  if (id === 'armada') return `${need(PROOF.armada, level)} vrais voyages pour chacun de ses navires, sans que sa flotte passe sous la taille du record`;
-  if (id === 'avenir') return `chacune de ses marchandises d'avenir de nouveau, ${pctOf(PROOF.avenir * WAR.mult[level])} de son record en tonnes`;
-  return '';
-}
-// Où en est la preuve : { have, need, text }.
-export function proofProgress(state, tg, id, k = tg.contests?.[id]) {
-  if (!k) return null;
-  if (['ponctuel', 'glace', 'villes', 'coup'].includes(id)) {
-    const unit = { ponctuel: 'livraisons à l\'heure d\'affilée', glace: 'voyages des glaces', villes: 'appels d\'offres', coup: `voyages à ${money(k.min)} ou plus` }[id];
-    return { have: Math.min(k.got, k.need), need: k.need, text: `${Math.min(k.got, k.need)} / ${k.need} ${unit}` };
-  }
-  if (id === 'produits' || id === 'ports') {
-    const have = k.named.filter((x) => k.got[x]).length;
-    const left = k.named.filter((x) => !k.got[x]).map((x) => (id === 'ports' ? portName(x) : GOODS[x]?.name || x));
-    return { have, need: k.named.length, left, text: left.length ? `${have} / ${k.named.length} · reste : ${left.join(', ')}` : `${have} / ${k.named.length}` };
-  }
-  if (id === 'familles') {
-    const fams = Object.keys(k.got), have = fams.filter((f) => k.got[f] >= k.per).length;
-    return { have, need: fams.length, text: `${have} / ${fams.length} familles ont fait ${k.per} vrais voyages` };
-  }
-  if (id === 'armada') {
-    const ships = shipsOf(state, tg.id), have = ships.filter((s) => (k.got[s.id] || 0) >= k.per).length;
-    return { have, need: ships.length, text: `${have} / ${ships.length} navires ont fait ${k.per} vrais voyages · flotte de ${k.size} navires au moins` };
-  }
-  if (id === 'avenir') {
-    const have = k.named.filter((g) => (k.got[g] || 0) >= k.tons).length;
-    return { have, need: k.named.length, text: `${have} / ${k.named.length} marchandises d'avenir à ${tonnes(k.tons)}` };
-  }
-  return null;
-}
-function proofTodo(state, tg, id, k) {
-  const p = proofProgress(state, tg, id, k);
-  if (id === 'produits') return `transporter sur un vrai voyage ${k.named.map((g) => GOODS[g]?.name || g).join(', ')}`;
-  if (id === 'ports') return `faire affaire à ${k.named.map(portName).join(', ')}`;
-  if (id === 'avenir') return `transporter de nouveau ${tonnes(k.tons)} de chacune : ${k.named.map((g) => GOODS[g]?.name || g).join(', ')}`;
-  if (id === 'coup') return `${k.need} voyage(s) d'au moins ${money(k.min)} de bénéfice`;
-  if (id === 'familles') return `${k.per} vrais voyages pour chaque famille de navires (${Object.keys(k.got).length} familles)`;
-  if (id === 'armada') return `${k.per} vrais voyages pour chacun de vos navires, sans passer sous ${k.size} navires`;
-  return p ? `${k.need} ${{ ponctuel: 'contrats livrés à l\'heure d\'affilée (un retard remet la preuve à zéro)', glace: 'vrais voyages depuis ou vers un port arctique', villes: 'appels d\'offres remportés' }[id]}` : '';
-}
-const proofDone = (state, tg, id, k) => {
-  const p = proofProgress(state, tg, id, k);
-  if (!p) return false;
-  if (id === 'armada') return shipsOf(state, tg.id).length >= k.size && p.have >= shipsOf(state, tg.id).length;
-  return p.have >= p.need;
-};
 
 // ---------- Fuite, coups, fins ----------
 function leak(state, m) {
@@ -587,7 +488,7 @@ function warHit(state, rng, m) {
 function stillOn(state, m) {
   const tg = state.companies[m.target];
   if (!tg || tg.bankrupt) return false;
-  if (m.move === 'vente') return !m.done; // jusqu'au départ du navire, ou à la réponse de la cible (sim/forcedsale.js)
+  if (m.move === 'vente' || m.move === 'rouvrir') return !m.done; // jusqu'au départ du navire, ou à la réponse de la cible (sim/forcedsale.js) ; jusqu'à la première preuve, six mois au plus (sim/reopen.js)
   if (m.move === 'frapper') return m.plan.length > 0;
   if (m.move === 'barrer') return !!tg.voteMalus && tg.voteMalus.by === m.by && tg.voteMalus.until > state.t; // jusqu'à son vote, six mois au plus
   if (state.t < m.until) return true;
@@ -621,10 +522,7 @@ export function warDaily(state, notes, rng) {
     for (const [id, k] of Object.entries(c.contests || {})) {
       if (recordHolder(state, id)?.holder !== c.id) { delete c.contests[id]; continue; }
       if (k.done) continue;
-      if (id === 'armada' && shipsOf(state, c.id).length < k.size && Object.keys(k.got).length) {
-        k.got = {};
-        queue(state, c, 'warn', `Enquête sur « ${RECORDS.armada.name} » : votre flotte est passée sous ${k.size} navires, la preuve repart de zéro.`);
-      }
+      if (proofSlips(state, c, id, k)) queue(state, c, 'warn', `Enquête sur « ${RECORDS.armada.name} » : votre flotte est passée sous ${k.size} navires, la preuve repart de zéro.`);
       if (proofDone(state, c, id, k)) {
         k.done = true; k.doneT = state.t;
         news(state, `${c.name} refait la preuve de son record « ${RECORDS[id].name} » : l'enquête est levée.`, { company: c.id, kind: 'event' });
@@ -798,34 +696,3 @@ export function aiDefence(state, c, { room = Infinity } = {}) {
   const r = buyDefence(state, c.id, id);
   return r.ok ? { id, price } : null;
 }
-
-// ---------- Pour l'ordinateur qui joue la légende : ce qu'un voyage fait pour une enquête ouverte sur lui ----------
-// En unités de l'échelle « Compagnie légendaire » (comme brains/counter.js recordGain) : son compte à rebours (la moitié de
-// l'échelle) attend la preuve ; chaque pas de la preuve en vaut une part.
-export function proofGain(state, c, ship, o) {
-  const open = Object.entries(c.contests || {}).filter(([, k]) => !k.done);
-  if (!open.length) return 0;
-  const g = o.kind === 'contract' ? o.c.good : o.good, to = o.to, qty = o.kind === 'contract' ? o.c.qty : o.qty;
-  const real = qty >= shipDwt(ship) * HONOURS.solidFill && o.profit > 0; // un vrai voyage (sim/honours.js onTripPaid)
-  let gain = 0;
-  for (const [id, k] of open) {
-    const p = proofProgress(state, c, id, k);
-    if (!p || !p.need) continue;
-    let u = 0;
-    if (id === 'ponctuel') u = o.kind === 'contract' && state.t + (o.days * 1.15 + 2) * D <= o.c.deadline ? 1 : 0;
-    else if (id === 'glace') u = real && (PORTS[ship.port]?.ice || PORTS[to]?.ice) ? 1 : 0;
-    else if (id === 'coup') u = o.profit >= k.min ? 1 : 0;
-    else if (id === 'produits') u = real && k.named.includes(g) && !k.got[g] ? 1 : 0;
-    else if (id === 'ports') u = (k.named.includes(ship.port) && !k.got[ship.port] ? 1 : 0) + (k.named.includes(to) && !k.got[to] ? 1 : 0);
-    else if (id === 'familles') u = real && (k.got[familyOf(ship.type)] ?? Infinity) < k.per ? 1 : 0;
-    else if (id === 'armada') u = real && (k.got[ship.id] || 0) < k.per ? 1 : 0;
-    else if (id === 'avenir') u = real && k.named.includes(g) && (k.got[g] || 0) < k.tons ? 1 : 0;
-    gain += (u / p.need) / 2;
-  }
-  return gain;
-}
-// Les ports d'une enquête « Toutes les escales » encore à faire (repositionnement).
-export const proofPorts = (c) => { const k = c.contests?.ports; return k && !k.done ? k.named.filter((p) => !k.got[p]) : []; };
-
-// Le % de la légende (sim/closeness.js) lit où en est la preuve d'un record contesté.
-setProof(proofProgress);

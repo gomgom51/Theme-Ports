@@ -125,15 +125,16 @@ export const imageFor = (n) => Math.min(IMAGE.cap, IMAGE.k * n * n); // part des
 export const imageShare = (state, c) => imageFor(honoursHeld(state, c));
 
 // ---------- Crochets (appelés par la simulation) ----------
-// Une enquête du QG stratégique ouverte sur ce record de la compagnie (sim/warroom.js openContest) : sa preuve se compte
-// ici, au même geste que le record (données simples, lues et closes par warroom.js warDaily).
-const inquiry = (company, id) => { const k = company?.contests?.[id]; return k && !k.done ? k : null; };
+// La preuve que cette compagnie refait pour ce record (sim/proofs.js) : une enquête du QG stratégique, ou un record rouvert
+// (sim/reopen.js), jamais les deux à la fois. Elle se compte ici, au même geste que le record (données simples, lues et closes
+// par warroom.js warDaily et reopen.js reopenDaily).
+export const openProof = (company, id) => [company?.contests?.[id], company?.duels?.[id]].find((k) => k && !k.done) || null;
 export function onDelivered(state, company, { qty, good, late }) {
   const H = hon(company);
   H.tons += qty;
   H.goods[good] = true;
   if (late) { H.streak = 0; onStain(state, company); } else H.streak++;
-  const k = inquiry(company, 'ponctuel');
+  const k = openProof(company, 'ponctuel');
   if (k) k.got = late ? 0 : k.got + 1; // un retard remet la preuve à zéro, comme la série
   H.best.streak = Math.max(H.best.streak, H.streak);
   seasCount(state, H, good);
@@ -170,14 +171,14 @@ export function onDirty(state, company) {
 export const justAtRisk = (company) => !!company?.hon?.deeds?.mainspropres;
 export function onAid(company, port, n = 1) { const H = hon(company); H.aid += n; if (port) H.aidPorts[port] = true; }
 // L'ami des villes : un appel d'offres clos ou échu revient à la compagnie qui y a livré le plus (sim/trade.js).
-export function onTenderWon(company) { hon(company).cities++; const k = inquiry(company, 'villes'); if (k) k.got++; }
+export function onTenderWon(company) { hon(company).cities++; const k = openProof(company, 'villes'); if (k) k.got++; }
 // Le coup de l'année : bénéfice d'un voyage chargé, livré ou vendu (ni affaire noire, ni aide, ni pays sous embargo).
 // tr : le voyage payé (ship.st.trips) ; un nouveau meilleur voyage entre dans la chronique de la compagnie (sim/core.js chron).
 export function onVoyageProfit(state, company, tr, ship) {
   const H = hon(company), profit = tr.rev - (tr.cost || 0);
   if (Math.round(profit) > H.bestTrip) chron(state, company, 'best', { name: ship.name, type: ship.type, from: tr.from, to: tr.to, good: tr.good ?? null, profit: Math.round(profit) });
   H.bestTrip = Math.max(H.bestTrip, Math.round(profit));
-  const k = inquiry(company, 'coup');
+  const k = openProof(company, 'coup');
   if (k && profit >= k.min) k.got++;
 }
 // Un voyage dont la recette vient d'être inscrite (livraison ou vente à destination) : s'il est chargé au moins à
@@ -192,18 +193,18 @@ export function onTripPaid(company, tr, ship = null) {
   if (GOODS[tr.good]?.future && tr.qty > 0) { S.future ??= {}; S.future[tr.good] = (S.future[tr.good] || 0) + tr.qty; }
   const ice = ICE_SET.has(tr.from) || ICE_SET.has(tr.to);
   if (ice) S.ice++;
-  // Preuves d'une enquête ouverte (sim/warroom.js).
-  let k = inquiry(company, 'glace');
+  // Preuves d'une enquête ouverte ou d'un record rouvert (sim/proofs.js).
+  let k = openProof(company, 'glace');
   if (k && ice) k.got++;
-  k = inquiry(company, 'produits');
+  k = openProof(company, 'produits');
   if (k && k.named.includes(tr.good)) k.got[tr.good] = true;
-  k = inquiry(company, 'avenir');
+  k = openProof(company, 'avenir');
   if (k && k.named.includes(tr.good)) k.got[tr.good] = (k.got[tr.good] || 0) + (tr.qty || 0);
   if (!ship) return;
-  k = inquiry(company, 'familles');
+  k = openProof(company, 'familles');
   const f = SHIP_TYPES[ship.type]?.holds[0];
   if (k && k.got[f] != null) k.got[f]++;
-  k = inquiry(company, 'armada');
+  k = openProof(company, 'armada');
   if (k) k.got[ship.id] = (k.got[ship.id] || 0) + 1;
 }
 // « Toutes les escales » (choix du propriétaire 2026-12-20 : « a delivery, a trade sell, a contract signed or a trade buy
@@ -211,7 +212,7 @@ export function onTripPaid(company, tr, ship = null) {
 // rapporte un peu de confiance, dégressif comme les autres gains, et de l'expérience à l'équipage qui fait l'affaire
 // (choix du propriétaire 2026-12-22, crew.js PORT_XP).
 export function onPortDeal(state, company, port, ship) {
-  const k = inquiry(company, 'ports'); // une enquête : le port nommé compte même déjà desservi
+  const k = openProof(company, 'ports'); // une enquête : le port nommé compte même déjà desservi
   if (k && k.named.includes(port)) k.got[port] = true;
   const served = (company.portsServed ??= []);
   if (!port || !PORTS[port] || served.includes(port)) return;
@@ -390,6 +391,11 @@ export const recordHolder = (state, id, kind = 'record') => heldOf(state, kind)[
 export const recordsHeld = (state, cid, kind = 'record') => Object.entries(heldOf(state, kind)).filter(([id, r]) => r.holder === cid && (kind === 'evil' ? EVIL : RECORDS)[id]).map(([id]) => id);
 // Records comptés : « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (RECORDS.weight ; légende,
 // promesse « honneurs », image).
+// Un record rouvert (QG stratégique, sim/reopen.js) : le coup en cours où il est en jeu, visé (record) ou laissé en gage (stake), ou null.
+// D'ici la fin il ne compte pour la légende de personne (sim/victory.js legendClear).
+export const duelOf = (state, id) => (state.war || []).find((m) => m.move === 'rouvrir' && m.open && (m.record === id || m.stake === id)) || null;
+// Les records de taille : les cinq qui se battent, et les seuls qui se rouvrent (une collection reste au premier).
+export const SIZE_IDS = RECORD_IDS.filter((id) => !RECORDS[id].binary);
 export const recordWeight = (id) => RECORDS[id]?.weight || 1;
 export const recordCount = (state, cid) => recordsHeld(state, cid).reduce((n, id) => n + recordWeight(id), 0);
 // La phrase des règles qui nomme les records comptés deux fois (victoire, conseillers, image).
@@ -459,6 +465,14 @@ function refreshBest(state, company) {
   H.best.fleet = Math.max(H.best.fleet, armadaDaily(state, company, ships.length));
   H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0)); // (générique de fin)
 }
+// Un record change de mains sans avoir été battu : la première preuve faite l'emporte (sim/reopen.js). Pour le lui reprendre, il
+// faut faire plus que l'ancien détenteur, et plus d'une preuve de plus (extra) : sinon il le reprendrait à sa livraison suivante.
+// duel : sa valeur est la barre à passer, pas ce que le nouveau détenteur a fait (ui/victory.js).
+export function moveRecord(state, id, to, extra) {
+  const cur = recordHolder(state, id), R = RECORDS[id];
+  state.records[id] = { holder: to.id, value: Math.max(cur.value + extra, R.value(state, to)), t: state.t, duel: true };
+  hon(to).won += 2 * recordWeight(id); // promesse « honneurs » (sim/pact.js), comme un record battu
+}
 function say(state, notes, company, kind, text, extra = {}) {
   if (company.human) notes.push({ kind, company: company.id, text, ...extra });
 }
@@ -491,7 +505,7 @@ function checkRecords(state, notes, kind) {
     // retenue par le propriétaire sur la carte du 2026-12-22) : elle reste au premier, quoi que fassent les autres ; s'il a
     // disparu (faillite, rachat), elle revient au premier qui est au seuil. Avant, seul « Toutes les escales » restait au
     // premier, et « La flotte complète » montait de 7 à 10 familles entre deux compagnies, un navire acheté à chaque marche.
-    if (alive) cur.value = Math.max(cur.value, R.value(state, h));
+    if (alive && R.value(state, h) >= cur.value) { cur.value = R.value(state, h); if (cur.duel) cur.duel = false; } // duel : pris sans l'avoir battu (moveRecord) ; c'est fait
     const beats = (v) => v >= R.min() && (!cur || (R.binary ? !alive : v > cur.value));
     let best = null;
     for (const c of active) {

@@ -14,6 +14,7 @@ import { onDirty, onEmbargoTrade, onStain, onParcel, onPortDeal } from './honour
 import { tipped, tipReward, TIP_DETECT } from './plots.js';
 import { skillConceal } from './crew.js';
 import { parcelNature, scheduleAftermath, darkPort } from './dark.js';
+import { freedAt, gangHere } from './gangstars.js';
 import { onMission, loseMission, mafiaFriend, untouchable, MAFIA } from './mafia.js';
 import { money } from './format.js';
 import { sealedTransponder } from './tech.js';
@@ -143,7 +144,7 @@ export function papersRate(state, port) {
 // La Mafia (port d'attache, home.js) : chez soi, jamais de trace (home), et moitié prix en version forte.
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
-  if (!t || !SHADY_PORTS.includes(port)) return null;
+  if (!t || !gangHere(state, port)) return null;
   const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), friend = mafiaFriend(state, company);
   const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * friend.k * (k ?? 1);
   return { cost: Math.max(10000, Math.round(cost / 10000) * 10000), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
@@ -255,6 +256,7 @@ export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, ci
 export function refreshOffers(state, ctx, rng) {
   state.offers = (state.offers || []).filter((o) => o.expires > state.t);
   for (const p of SHADY_PORTS) {
+    if (freedAt(state, p)) continue; // son gang est parti (sim/freeport.js)
     const n = state.offers.filter((o) => o.from === p).length;
     const cap = state.companies.some((c) => shadowHome(c, p)) ? HOME.parcels : 2; // plus de colis au port de l'ombre d'une compagnie
     if (n < cap && rng.chance(n ? 0.15 : 0.4)) {
@@ -294,11 +296,11 @@ export function acceptOffer(state, shipId, offerId) {
 // Proposition spontanée, quand on vient d'accepter un contrat : un intermédiaire propose un
 // colis pour la même destination (souvent dans les ports louches, parfois dans les ports
 // corrompus, rarement ailleurs). Payé comme les autres colis ; doublé s'il insiste.
-export function proposalChance(port) {
-  return SHADY_PORTS.includes(port) ? 0.35 : corruption(PORTS[port].flag) > 0.15 ? 0.15 : 0.04;
+export function proposalChance(state, port) {
+  return freedAt(state, port) ? 0 : SHADY_PORTS.includes(port) ? 0.35 : corruption(PORTS[port].flag) > 0.15 ? 0.15 : 0.04;
 }
 export function proposeParcel(state, ctx, rng, ship, to) {
-  if (ship.contraband || sealedTransponder(ship) || ship.port === to || !rng.chance(proposalChance(ship.port))) return null;
+  if (ship.contraband || sealedTransponder(ship) || ship.port === to || !rng.chance(proposalChance(state, ship.port))) return null;
   const info = ctx.distanceInfo(ship.port, to);
   if (!info) return null;
   const cust = customsLevel(PORTS[to].flag);
