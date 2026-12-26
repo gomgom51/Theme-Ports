@@ -1,13 +1,14 @@
 // La baie du trident, la nuit (la cérémonie du 15 septembre) : la ville, la flotte de toutes les compagnies et ses projecteurs, le public sur
 // ses barques, la scène flottante sous sa grande voile. Les trois films de la soirée s'y passent (tridentgala.js, tridentprize.js).
-import { bank, dark, grad, human, lantern, lite, sail, shine, starry, tint, vessel, wire } from './bigfilm.js';
+import { bank, burst as rocket, dark, grad, human, lantern, lite, sail, shine, starry, tint, vessel, wire } from './bigfilm.js';
 import { captain } from './bigcast.js';
 import { bay as bayer } from './pixelship.js';
-import { water } from './tridentstage.js';
-import { FW, FH, INK, back, in3, mix, clamp01, hash, R, sheet, keep, slab, closeUp, span, typed, widthOf, DEEP, HUE } from './tridentkit.js';
+import { star, water } from './tridentstage.js';
+import { FW, FH, INK, back, in3, mix, smooth, clamp01, hash, R, sheet, keep, slab, closeUp, face, span, typed, widthOf, DEEP, HUE } from './tridentkit.js';
 import { talker } from './talker.js';
 import { captainImage } from './captains.js';
 import { shownStyle } from './portraits.js';
+import { happy } from './happyfaces.js';
 
 export const NIGHT = ['#060816', '#0a1030', '#141a44', '#26265a', '#43345f'], DEEPSEA = ['#26284e', '#141a3a', '#0a0f26', '#060918'];
 
@@ -107,14 +108,40 @@ export function champion(g, winner, x, y, s, p = {}) {
 export const faceOf = (winner) => (LEADERS[winner?.id] ? winner.id : winner || {}); // le portrait du gagnant : son nom, ou la fiche du joueur (humeur, couleur, emblème : ui/captains.js)
 export const you = (winner) => !winner?.id;
 
+// Les feux d'artifice, peu nombreux : chacun part avec son coup de lancement, 0,66 s avant son explosion (at, en secondes), et s'ouvre un rien avant qu'on
+// l'entende. places : [x, y, teinte] où il éclate (teinte 1 et 3 se lisent aussi devant la toile de la scène) ; from : la hauteur d'où il monte (l'horizon, la scène), pour que sa traînée se voie.
+const RISE = 0.66;
+export const fireworks = (g, t, at, places, hue, { r = 60, from = 226 } = {}) => at.forEach((s, i) => {
+  const u = t - s + RISE, [x, y, tint = i % 3] = places[i % places.length]; if (u < 0) return; if (u >= 0.6) { rocket(g, u, x, y, r, [[lite(hue, 0.4), hue, '#fff'], ['#ffe9a0', '#ffb050', '#fff'], ['#8fe4ff', '#4a8ed8', '#fff'], ['#ffffff', '#ffd6e8', '#ff9ac0']][tint], i); return; }
+  const Y = (q) => mix(from, y, 1 - (1 - clamp01(q)) ** 1.6), k = u / 0.6, top = Y(k); if (k < 0.35) shine(g, x, from, 34, 20, '#ffd890', 1 - k / 0.35); // le départ, la traînée, la tête
+  for (let j = 0; j < 44; j++) { const q = k - j * 0.014; if (q < 0) break; const yy = Y(q); g.globalAlpha = (1 - j / 44) ** 0.9; R(g, x + Math.round(Math.sin(j * 1.7 + t * 30) * j * 0.06), yy, j < 12 ? 3 : 1 + (j + i) % 3, 4, j < 6 ? '#ffffff' : j < 18 ? '#ffe9a0' : j < 32 ? '#ffb050' : '#d8602a'); if (j % 6 === 2) shine(g, x + 1, yy, 9, 12, '#ffb050', 0.5 * (1 - j / 44)); }
+  g.globalAlpha = 1; shine(g, x + 1, top, 22, 22, '#ffe9b0', 1); R(g, x - 1, top - 2, 5, 5, '#ffffff');
+});
+export const SKY = [[72, 72], [570, 60], [96, 44], [548, 94], [62, 106]]; // de part et d'autre de la scène flottante
+
 // ---------- L'hôte parle ----------
 // Son portrait en biais, sa phrase à droite ; emblem(g, x, y, t) peint au-dessus des mots.
 let T = null, key = null;
-export const SPEECH = 2.5;
+export const SPEECH = 1.96; // jusqu'à l'accord où la scène du prix commence
 export function speech(g, t, id, lines, say, emblem) {
   const k = `${id}|${lines.join(' ')}`; if (key !== k) { T = talker(id, lines.join(' '), { lead: 1, tail: 9 }); key = k; } const c = lite(HUE[id], 0.1); bay(g, t + 20, 208); water(g, t, 208, FH, DEEPSEA, ['#4a4e86', '#2c3266', dark(c, 0.62)], 120); for (let i = 0; i < 6; i++) ship(g, t, i, 0.6); g.globalAlpha = 0.45; R(g, 0, 0, FW, FH, '#0a0620'); g.globalAlpha = 1;
   const come = back(span(t, 0, 0.26)), go = in3(span(t, SPEECH - 0.2, SPEECH)), P = 330; slab(g, 4 - (1 - come) * 440 - go * 460 + t * 3, 15, P + 60, P, 60, (q) => { R(q, 0, 0, P + 60, P, DEEP[id]); T.draw(q, t - 0.35, 35, 5, 2); });
   if (t < 0.18) { g.globalAlpha = 1 - t / 0.18; R(g, 0, 0, FW, FH, '#fff8e8'); g.globalAlpha = 1; }
   const n = T.text(t - 0.35).length, a = lines[0].length, size = Math.min(40, 40 * 210 / Math.max(...lines.map((s) => widthOf(s, 40)))), cx = 512 + go * 300; if (t > 0.3) emblem(g, cx, 96, t);
   typed(say, lines[0], Math.min(n, a), cx, 214, { size }); if (lines[1]) typed(say, lines[1], Math.max(0, n - a - 1), cx, 214 + size * 1.12, { size });
+}
+
+// ---------- L'hôte fait la fête ----------
+// Son portrait en fête (ui/happyfaces.js), entier et en grand, sur un écran d'ampoules qui descend au-dessus de l'eau ; tant qu'il n'est pas chargé, son portrait
+// de tous les jours.
+export const SCREEN = 344; // le côté de l'écran, cadre compris
+const casing = () => keep('ecran', () => sheet(SCREEN, SCREEN, (g, n) => { [INK, '#5a3814', '#c8861c', '#e8b84a', '#e8b84a', '#c8861c', '#c8861c', '#8a5a18', '#5a3814', '#2a170c', INK, INK].forEach((c, i) => R(g, i, i, n - i * 2, n - i * 2, c)); R(g, 2, 2, n - 4, 1, '#fff0b8'); }));
+// t = 0 : l'écran, éteint, commence à descendre, ses ampoules s'allument une à une sur le roulement de tambour ; à la seconde `lit`, tout s'allume.
+export function screen(g, t, id, x, lit, hue = HUE[id]) {
+  if (t <= 0) return; const joy = t - lit, on = joy >= 0, y = Math.round(mix(-SCREEN - 12, 8, smooth(span(t, 0, lit * 0.86)))), n = SCREEN, m = 26, step = (n - 12) / m;
+  shine(g, x + n / 2, y + n / 2, 270, 230, lite(hue, 0.2), on ? 0.7 + 0.3 * (1 - span(joy, 0, 0.6)) : 0.15); for (const q of [40, n - 44]) R(g, x + q, -4, 3, y + 6, '#8a6a3a');
+  g.drawImage(casing(), x, y); const im = happy(id, Math.max(0, joy)) || face(id, { mouth: 'rest', blink: t % 3.1 < 0.12 ? 'closed' : undefined }); g.imageSmoothingEnabled = false; g.drawImage(im, x + 12, y + 12, 320, 320);
+  const veiled = on ? 1 - span(joy, 0, 0.3) : 0.86; if (veiled > 0) { g.globalAlpha = veiled; R(g, x + 12, y + 12, 320, 320, on ? '#fff8e8' : '#070818'); g.globalAlpha = 1; }
+  for (let i = 0; i < m; i++) [[6 + i * step, 5], [n - 6, 6 + i * step], [n - 6 - i * step, n - 6], [5, n - 6 - i * step]].forEach(([a, b], s) => { const X = Math.round(x + a), Y = Math.round(y + b), bright = on ? (i + Math.floor(t * 8)) % 3 : (s * m + i) / (4 * m) < span(t, 0.15, lit); R(g, X - 1, Y - 1, 4, 4, bright ? '#fff0a8' : on ? '#a86a18' : '#4a3018'); if (bright) { R(g, X, Y, 2, 2, '#ffffff'); if (i % 2) shine(g, X + 1, Y + 1, 10, 10, '#ffd070', 0.5); } });
+  if (on && joy < 0.8) for (const [a, b] of [[0, 0], [n, 0], [0, n], [n, n]]) star(g, x + a, y + b, Math.sin(span(joy, 0, 0.8) * Math.PI) * 46);
 }

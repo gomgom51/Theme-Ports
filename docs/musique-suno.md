@@ -825,7 +825,35 @@ trident s'allume à 23,81 s, son nom à 28,02 s, les six pierres à 30,11 s, la 
 
 La première année, tout le film. Les années suivantes, le trident monte et la roue s'arrête sur le jeu (`tridentYear`, 21,5 s) :
 `trident-court.mp3` garde 17,5 à 27,05 s de la prise, puis 28,93 s à la fin. Le raccord enlève une mesure entière, il ne s'entend pas
-dans les mesures. Les films de septembre n'ont pas de chanson.
+dans les mesures.
+
+### `trident-soiree.mp3` : la nuit du 15 septembre (en jeu depuis la version 0.108)
+
+« A Moment of Triumph », 40,7 s, −16,9 LUFS, gain 0,44 : première prise du second texte, choisie par l'auteur le 2026-12-26 (« first
+iteration worked like a charm »). Suno, mode vidéo, avec le film muet et ce texte :
+
+```
+Score this 41-second film, hitting the cuts. A glamorous award ceremony, recorded live at night in front of a huge crowd: big live orchestra, deep drums, wordless choir, real applause. Elegant and grand, not a military or circus fanfare. No lyrics, no speech, no announcer.
+0-6 s, searchlights cross over a dark sea: crowd murmurs, shimmering strings, drums growing.
+6-9 s, the trophy rises from the water: everything climbs.
+9.7 s, the winner lifts it: huge hit, choir and grand theme, the crowd roars.
+12-16 s, pure joy: the theme at its biggest, clapping and cheering.
+17-26 s: one steady, classy groove, crowd quiet.
+26-32 s, lanterns go out one by one: soft suspense, heartbeat drum.
+32-36 s, one is left: drum roll rises.
+36 s: last triumphant hit, standing ovation until the end.
+```
+
+Les films ont été recoupés sur ses coups : la scène à 5,07 s, le trident levé à 9,07 s, la fête sur le plus grand coup à 13,05 s, le prix reçu
+à 20,72 s, l'hôte suivant à 33,49 s, la dernière plaque à 36,55 s. Une seule chanson pour toute la soirée : le film du soir commence à 0 s, le
+prix à 16,86 s, les lanternes à 26,86 s (`EVENING`, `web/js/ui/challenge.js`) ; sous une carte, elle boucle de 29,12 s à 13,01 s (`TRACKS.tridentNight`).
+
+**Une chanson où le jeu saute doit être à débit fixe** : à débit variable (ce que donne Suno), Chromium tombe jusqu'à 0,24 s à côté.
+`python3 tools/musique/debit-fixe.py` la repasse sans toucher au son (les mêmes données, vérifié : mêmes échantillons). C'est fait pour celle-ci ;
+`salon.mp3` est encore à débit variable (mesuré : le saut de son final tombe environ 0,2 s trop tôt).
+
+La foule et les feux d'artifice sont des sons à part (`web/sons/LISEZMOI.txt`), des enregistrements fournis par l'auteur, jamais filtrés : « dont cut the
+deep lows, that's what fireworks are supposed to do ».
 
 ---
 

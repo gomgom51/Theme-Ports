@@ -87,6 +87,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    Pochette et métadonnées retirées, -17,1 LUFS, jouée au gain 0,44. Le film est coupé sur ses temps et suit
                    sa position. Se débloque au juke-box
   trident-court.mp3 la même, raccourcie pour les années suivantes (21,5 s), une mesure en moins au raccord
+  trident-soiree.mp3 la nuit du Trident, le 15 septembre (tridentEvening, ui/challenge.js) : « A Moment of Triumph » (40,7 s), faite par
+                   l'auteur du jeu avec Suno, son intact : métadonnées retirées, repassée à débit fixe pour que les sauts tombent juste
+                   (tools/musique/debit-fixe.py), -16,9 LUFS, jouée au gain 0,44. Une seule chanson pour les films de la soirée ; sous
+                   une carte, elle boucle de 29,12 s à 13,01 s. Se débloque au juke-box
 
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans

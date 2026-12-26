@@ -13,6 +13,8 @@ export const NAMES = { leo: 'Leo', petruta: 'Petruța', grace: 'Grace', max: 'Ma
 export const back = (k) => { k = clamp01(k); const c = 1.9; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; }; // dépasse un peu, puis revient
 export const out3 = (k) => 1 - (1 - clamp01(k)) ** 3;
 export const in3 = (k) => clamp01(k) ** 3;
+// L'horloge d'une scène calée sur la chanson : P = [[seconde du film, seconde du dessin], …], tout droit entre deux points, à vitesse normale après le dernier.
+export const pace = (P) => (t) => { const i = P.findIndex(([a]) => t < a); if (i < 0) { const [a, b] = P.at(-1); return b + t - a; } const [a, b] = P[i - 1] || [0, 0], [c, d] = P[i]; return b + (d - b) * (t - a) / (c - a); };
 export const mix = (a, b, k) => a + (b - a) * k;
 export { smooth, span, clamp01, hash, R, sheet, keep };
 

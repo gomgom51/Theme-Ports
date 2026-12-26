@@ -310,10 +310,16 @@ function who(state, cid, me) {
   if (cid === me || c.human) return { name: c.captain || c.name, company: c.name, color: c.color, logo: c.logo, mood: c.mood };
   return { id: leader || `c${cid}`, name: leader ? LEADER_ROSTER[leader].name : c.name, company: c.name, color: c.color, logo: c.logo };
 }
-// Les scènes de prix que le propriétaire a vues et gardées. Les autres (l'hôte seul, ou « viktor:trust » et « viktor:wipe ») sont
-// dessinées et branchées, mais attendent son accord : d'ici là, le vainqueur lit son prix sur une carte. Les ajouter ici les allume.
-const PRIZE_SCENES = ['viktor:doubt'];
-const hasScene = (p) => PRIZE_SCENES.includes(p.host) || PRIZE_SCENES.includes(`${p.host}:${p.favour}`);
+// La bande-son de la soirée, une seule chanson (TRACKS.tridentNight, ui/audio.js) : où chaque film y commence, la foule et les feux
+// d'artifice qu'il lance : [son, seconde de la chanson, volume]. Mesurés sur les films (OPENING, VICTORY, CHOSEN, FINALE de
+// ui/tridentgala.js, BANGS de ui/tridentprize.js) : chaque feu part 0,66 s avant son explosion.
+const EVENING = {
+  night: { from: 0, sounds: [['trident-feux-ouverture', 3.49, 0.75], ['trident-feux-victoire', 8.89, 0.74]] },
+  prize: { from: 16.86, sounds: [['trident-foule', 20.55, 0.55], ['trident-feux-prix', 21.69, 0.725]] },
+  next: { from: 26.86, last: true, sounds: [['trident-feux-hote', 32.94, 0.725], ['trident-feux-final', 35.94, 0.74]] },
+};
+const FIREWORKS = ['leo', 'petruta', 'max']; // leurs scènes de prix ont des feux ; celle de Viktor, un service rendu en secret, n'a pas la foule non plus
+const prizeSounds = (host) => (host === 'viktor' ? [] : EVENING.prize.sounds.slice(0, FIREWORKS.includes(host) ? 2 : 1));
 function prizeFilm(state, cid, p, lang, me) {
   const winner = who(state, cid, me), color = state.companies[cid].color, o = { lang, host: p.host, winner };
   if (p.ship) return tridentPrize({ ...o, ship: { type: p.ship.type, look: artKey(p.ship.type, p.ship.gen, [], p.ship.look), name: p.ship.name, ...(p.host === 'leo' ? { color } : {}) }, cash: p.cash });
@@ -381,16 +387,17 @@ function nightCard(state, last, me, done, tail = null) {
 }
 const nextLine = (last) => { const N = last.next, H = TRIDENT_HOSTS[N.host]; return h('p.tri-next', [advisorPortrait(N.host, 66), h('span', N.ship ? `L'été prochain, l'hôte sera ${H.name}. À gagner : le ${N.ship.name}, un ${SHIP_TYPES[N.ship.type].name.toLowerCase()} neuf. Le jeu reste secret jusqu'au 1er juin.` : `L'été prochain, l'hôte sera ${H.name}. À gagner : « ${H.prize} ». Le jeu reste secret jusqu'au 1er juin.`)]); };
 
-const HARBOUR = 2.4; // seconde du film du soir : la flotte éclairée dans la baie, avant que le ponton monte
+const HARBOUR = 4.86; // seconde du film du soir : les projecteurs réunis sur la scène, avant le blanc qui y mène
 // Toute la soirée (note 'gala' du 15 septembre), ou seulement le prix resté à choisir (alone).
 export async function tridentEvening(app, { alone = false } = {}) {
   const { state } = app, last = state.trident.last, me = app.ui.activeCompany, films = filmsOn();
   if (!last) return;
-  const S = openStage(app), lang = getLang(), w = last.cid;
+  const S = openStage(app), lang = getLang(), w = last.cid, play = (film, part, sounds = part.sounds) => S.film(film, { song: 'tridentNight', ...part, sounds });
+  if (films) app.audio?.loadCues?.();
   const card = (tail) => S.card((done) => nightCard(state, last, me, done, tail));
-  const show = async (p) => { if (films && hasScene(p)) await S.film(prizeFilm(state, w, p, lang, me)); };
+  const show = async (p) => { if (films) await play(prizeFilm(state, w, p, lang, me), EVENING.prize, prizeSounds(p.host)); };
   const night = tridentNight({ lang, host: last.host, winner: w != null ? who(state, w, me) : {} });
-  if (!alone && films && w != null) await S.film(night); else S.still(night, HARBOUR);
+  if (!alone && films && w != null) await play(night, EVENING.night); else S.still(night, HARBOUR);
   if (!alone && (w !== me || !last.pending)) await card(films ? null : nextLine(last));
   if (!alone) for (const p of last.prizes) await show(p);
   while (w === me && last.pending?.length) {
@@ -398,10 +405,10 @@ export async function tridentEvening(app, { alone = false } = {}) {
     if (!pick) break;
     const r = app.act(() => takePrize(state, app.ctx, me, pick.host, pick.opt), { sound: 'cash' });
     if (!r?.ok) break;
-    if (films && hasScene(r.prize)) await show(r.prize);
-    else await card(films || last.pending ? null : nextLine(last));
+    if (films) await show(r.prize);
+    else await card(last.pending ? null : nextLine(last));
   }
-  if (!alone && films) await S.film(tridentNext({ lang, host: last.host, next: last.next.host, ship: last.next.ship ? { type: last.next.ship.type, look: artKey(last.next.ship.type, genNow(state)), name: last.next.ship.name } : null }));
+  if (!alone && films) await play(tridentNext({ lang, host: last.host, next: last.next.host, ship: last.next.ship ? { type: last.next.ship.type, look: artKey(last.next.ship.type, genNow(state)), name: last.next.ship.name } : null }), EVENING.next);
   S.close();
   app.refresh();
 }

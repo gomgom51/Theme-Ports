@@ -1,13 +1,13 @@
 // La récompense, payée sous nos yeux au milieu de la cérémonie (voir tridentgala.js) : l'hôte parle, puis on voit ce qu'elle change.
 // Leo baptise le navire de l'année, il prend les couleurs du gagnant ; Petruța donne un port, son drapeau monte, les concurrents paient ; Grace fait
 // tourner le monde vers l'ordre ou le chaos ; Max laisse tomber un sac d'argent ; Viktor passe un coup de fil ; Augustin débouche une bouteille.
-import { bank, burst as rocket, cloth, dark, foam, grad, house, human, lighthouse, lite, mirror, sail, shine, starry, steam, tint, wire } from './bigfilm.js';
+import { bank, cloth, dark, foam, grad, house, human, lighthouse, lite, mirror, sail, shine, starry, steam, tint, wire } from './bigfilm.js';
 import { augustin as uncle, INSPECTOR } from './bigcast.js';
 import { money } from '../sim/format.js';
 import { tr } from '../i18n.js';
 import { plate, star, water, sparkle } from './tridentstage.js';
-import { FW, FH, INK, CREAM, GOLD, HUE, back, out3, in3, mix, smooth, span, clamp01, hash, R, sheet, keep, playOn, typed, widthOf } from './tridentkit.js';
-import { DEEPSEA, SPEECH, badge, bay, beam, champion, crowd, disc, faceOf, float, near, paper, ship, speech, you } from './tridentbay.js';
+import { FW, FH, INK, CREAM, GOLD, HUE, back, out3, in3, mix, smooth, span, clamp01, hash, R, sheet, keep, playOn, typed, widthOf, pace } from './tridentkit.js';
+import { DEEPSEA, SKY, SPEECH, badge, bay, beam, champion, crowd, disc, faceOf, fireworks, float, near, paper, ship, speech, you } from './tridentbay.js';
 import { EARTH, bigPhone, bottle, coin, compass, globe, key, sack, sackHeight, stand } from './tridentgifts.js';
 import { yearShip } from './tridentgala.js';
 
@@ -34,14 +34,15 @@ function told(g, t, say, id, line, note = null, wait = 1.1) {
   const k = back(span(t, 0, 0.35)); if (k <= 0) return; const y = 296 + (1 - k) * 90, z = note && t > wait; plate(g, 170, y, 396, 54); badge(g, id, 96, y - 28, t + 3, { mouth: 'rest', blink: (t + 1) % 3.1 < 0.12 ? 'closed' : undefined });
   say(line, 370, z ? y + 18 : y + 27, { size: small(line, z ? 25 : 30, 352), edge: null, c: GOLD }); if (z) say(note, 370, y + 40, { size: small(note, 17, 360, 'plain'), font: 'plain', edge: null, c: CREAM, alpha: span(t, wait, wait + 0.3) });
 }
-const bangs = (g, t, hue, n = 10) => { for (let i = 0; i < n; i++) rocket(g, t - i * 0.42, [80, 560, 200, 440, 320, 130, 500, 260, 380, 70][i % 10], [66, 60, 38, 42, 30, 90, 86, 50, 56, 40][i % 10], 48, [[lite(hue, 0.4), hue, '#fff'], ['#ffe9a0', '#ffb050', '#fff'], ['#8fe4ff', '#4a8ed8', '#fff']][i % 3], i); };
+// Les feux du prix, `t` secondes après l'avoir reçu : la foule d'abord, puis le ciel. Chez Leo, Petruța et Max ; Grace, Viktor et Augustin n'en ont pas.
+const BANGS = [1.68, 2.28, 2.83, 3.43, 4.23], bangs = (g, t, hue, places = SKY, how) => fireworks(g, t, BANGS, places, hue, how);
 const drops = (g, x, y, t, n, sp, cols, seed = 0) => { if (t > 0 && t < 1.6) for (let i = 0; i < n; i++) { const a = -Math.PI * (0.08 + (hash(i, seed + 5) % 100) / 119), v = sp * (0.35 + (hash(i, seed + 6) % 100) / 130), X = x + Math.cos(a) * v * t, Y = y + Math.sin(a) * v * t + 210 * t * t; if (Y < FH) R(g, X, Y, 1 + hash(i, seed + 7) % 3, 1 + hash(i, seed + 8) % 3, cols[i % cols.length]); } };
 
 // ---------- Leo : le baptême ----------
-const HIT = 1.55;
+const HIT = 1.55, NAME = 2.05, NOTE = 2.08; // la plaque, NAME secondes après le prix reçu ; sa deuxième ligne, NOTE secondes plus tard
 function leo(g, t, W, say, o) {
   const s = o.ship || {}, hz = 214, L = 430, bx = 486, wl = 268, hue = HUE.leo, c = o.winner?.color || '#2f8f2a', name = s.name || W.year, Y = wl + Math.round(Math.sin(t * 1.1)), a = yearShip(o.ship, L, { name: '', color: s.color || '#2a5fae' }), b = yearShip(o.ship, L, { name: s.name, color: c, logo: o.winner?.logo });
-  bay(g, t + 60, hz); water(g, t, hz, FH, DEEPSEA, ['#4a4e86', '#2c3266', lite(hue, 0.1)], 130); if (t > HIT) bangs(g, t - HIT - 0.1, c); for (let i = 0; i < 4; i++) { g.save(); g.translate(0, 4); ship(g, t, i, 1); g.restore(); }
+  bay(g, t + 60, hz); water(g, t, hz, FH, DEEPSEA, ['#4a4e86', '#2c3266', lite(hue, 0.1)], 130); bangs(g, t - HIT, c, [[236, 56], [436, 54], [330, 36], [64, 92], [486, 96]], { from: 206 }); for (let i = 0; i < 4; i++) { g.save(); g.translate(0, 4); ship(g, t, i, 1); g.restore(); }
   for (const [x, d] of [[20, 0], [150, 1], [420, 2], [620, 3]]) beam(g, x, 214, 300 + (320 - x) * 0.8 + Math.sin(t * 1.3 + d) * 22, -10, 34, 0.9, lite(hue, 0.6));
   const front = mix(bx + 20, bx - L - 30, smooth(span(t, HIT + 0.05, HIT + 1.35))), top = Y + a.deck(1); sail(g, a, bx, Y); if (t > HIT) { g.save(); g.beginPath(); g.rect(front, 0, FW, FH); g.clip(); sail(g, b, bx, Y); g.restore(); if (front > bx - L) for (let i = 0; i < 26; i++) R(g, front + hash(i, Math.floor(t * 20)) % 12 - 6, Y - hash(i, 3) % 60, 2, 2, i % 2 ? '#fff' : lite(c, 0.5)); } // sa nouvelle peinture, de l'étrave à la poupe
   if (t > HIT + 1.3 && b.funnel) { steam(g, t, bx + b.funnel[0], Y + b.funnel[1], { n: 12, rise: 44, r1: 11, c: '#e8ecf8' }); } foam(g, t, bx, Y, L, '#cfe0f8', 0.5);
@@ -52,19 +53,19 @@ function leo(g, t, W, say, o) {
   if (t < HIT) { g.save(); g.translate(Math.round(ex), Math.round(ey)); g.rotate(-an); R(g, -5, 7, 10, 24, INK); R(g, -4, 8, 8, 22, '#2c6a3c'); R(g, -4, 8, 2, 22, '#6ab87a'); R(g, -4, 16, 8, 8, '#f0e2c0'); R(g, -3, -3, 6, 11, INK); R(g, -2, -2, 4, 10, '#e8b84a'); g.restore(); } else { const u = t - HIT; drops(g, bx, top + 14, u, 130, 240, ['#ffffff', '#ffe9a0', '#fff6d0', '#8fe4b0'], 1); star(g, bx, top + 14, Math.sin(clamp01(u / 0.7) * Math.PI) * 84); }
   champion(g, o.winner, 596, 254 - (t > HIT + 0.2 ? Math.round(Math.abs(Math.sin(t * 7)) * 3) : 0), 3, { arms: t < 0.95 ? [2.0 - Math.sin(t * 9) * 0.05, 0.3] : t < HIT ? [1.5, 0.3] : [2.4 + Math.sin(t * 7) * 0.2, 2.4 + Math.sin(t * 7 + 1) * 0.2], sing: t > HIT ? 0.8 : 0, rimC: '#ffe9b0' });
   mirror(g, t, wl + 6, FH, { a: 0.4, x1: 534 }); if (t > HIT) paper(g, t, ['#fff', lite(c, 0.4), '#ffe9a0', c], 80, span(t, HIT, HIT + 0.8)); flash(g, t < 0.2 ? 1 - t / 0.2 : (1 - span(t, HIT, HIT + 0.22)) * (t >= HIT ? 0.7 : 0));
-  told(g, t - HIT - 1.2, say, 'leo', s.name ? (you(o.winner) ? W.ship(name) : W.shipTo(name, o.winner.name)) : W.year, o.cash ? W.cash(sum(o.cash)) : s.name ? W.year : null);
+  told(g, t - HIT - NAME, say, 'leo', s.name ? (you(o.winner) ? W.ship(name) : W.shipTo(name, o.winner.name)) : W.year, o.cash ? W.cash(sum(o.cash)) : s.name ? W.year : null, NOTE);
 }
 
 // ---------- Petruța : le port ----------
 function petruta(g, t, W, say, o) {
   const c = o.winner?.color || '#2f8f2a', glow = lite(c, 0.35), hz = 142, port = o.port || 'Mombasa', Q = 216, on = smooth(span(t, 1.5, 2.6));
-  g.drawImage(grad(['#0a0c22', '#1a1c4a', '#3a2a5e', '#7a4468', '#c87058'], FW, hz, 1.3), 0, 0); starry(g, t, 110, FW, 110); g.drawImage(bank(5, 300, 50, ['#8a5a7a', '#5a3a66', '#3a2852', '#2a2046']), Math.round(330 + t * 3), 40); g.drawImage(bank(9, 260, 44, ['#6a4a72', '#46305c', '#30244a', '#241c40']), Math.round(-30 + t * 4), 24);
+  g.drawImage(grad(['#0a0c22', '#1a1c4a', '#3a2a5e', '#7a4468', '#c87058'], FW, hz, 1.3), 0, 0); starry(g, t, 110, FW, 110); g.drawImage(bank(5, 300, 50, ['#8a5a7a', '#5a3a66', '#3a2852', '#2a2046']), Math.round(330 + t * 3), 40); g.drawImage(bank(9, 260, 44, ['#6a4a72', '#46305c', '#30244a', '#241c40']), Math.round(-30 + t * 4), 24); bangs(g, t - 1.6, c, [[40, 56], [410, 98], [276, 90], [150, 98], [340, 94]], { r: 40, from: hz + 4 });
   water(g, t, hz, FH, ['#6a4464', '#3a2a56', '#1e1a40', '#0e0e28'], ['#c87a6a', '#5a4478', '#8a5a7a'], 120); R(g, 556, hz - 4, 84, 6, '#1a1430'); lighthouse(g, 604, hz + 2, 84, on > 0.4, glow); if (on > 0) for (const s of [0, Math.PI]) { const a = t * 1.1 + s, q = Math.cos(a); beam(g, 604, hz - 88, 604 + q * 560, hz - 88 + Math.sin(a) * 40, 30 + 40 * Math.abs(q), 0.8 * on, glow); }
   // Les maisons du quai, leurs fenêtres ; les lampes prennent la couleur du gagnant l'une après l'autre.
   for (let i = 0; i < 9; i++) { const x = 6 + i * 40 + (i > 4 ? 108 : 0); if (x < 520) house(g, x, Q, 38, 52 + hash(i, 4) % 34, i + 3, dark(['#a86a5a', '#8a7a9a', '#b89a6a', '#6a7a9a', '#9a5a6a'][i % 5], 0.62), { lit: 0.35 + on * 0.45, roof: '#2e1c30', glass: '#1a1a34' }); }
   R(g, 0, Q, FW, 26, '#54465e'); R(g, 0, Q, FW, 3, '#a88a94'); R(g, 0, Q + 24, FW, 6, '#221a34'); for (let x = 0; x < FW; x += 24) R(g, x + 4, Q + 4, 1, 20, '#3a3048'); for (let i = 0; i < 10; i++) { const x = 20 + i * 66, k = t > 1.5 + Math.abs(x - 268) / 330 ? glow : '#ffd9a0'; R(g, x, Q - 34, 2, 36, '#1a1628'); R(g, x - 3, Q - 41, 8, 8, INK); R(g, x - 2, Q - 40, 6, 6, k); shine(g, x + 1, Q - 37, 26, 26, k, 0.7); }
   // L'arche du port, son nom en ampoules.
-  const x0 = 84, x1 = 452, n = Math.floor(span(t, 0.9, 1.9) * port.length + 0.001), up = port.toUpperCase(); for (const x of [x0, x1]) { for (const e of [0, 13]) R(g, x + e, 40, 3, Q - 40, '#141226'); for (let y = 44; y < Q; y += 16) { wire(g, x + 1, y, x + 14, y + 16, '#2c2848'); wire(g, x + 14, y, x + 1, y + 16, '#2c2848'); } R(g, x - 4, Q - 6, 24, 6, '#2c2848'); }
+  const x0 = 84, x1 = 452, n = Math.floor(span(t, 0.7, 1.6) * port.length + 0.001), up = port.toUpperCase(); for (const x of [x0, x1]) { for (const e of [0, 13]) R(g, x + e, 40, 3, Q - 40, '#141226'); for (let y = 44; y < Q; y += 16) { wire(g, x + 1, y, x + 14, y + 16, '#2c2848'); wire(g, x + 14, y, x + 1, y + 16, '#2c2848'); } R(g, x - 4, Q - 6, 24, 6, '#2c2848'); }
   R(g, x0 - 8, 18, x1 - x0 + 32, 50, INK); R(g, x0 - 6, 20, x1 - x0 + 28, 46, '#2a2244'); R(g, x0 - 6, 20, x1 - x0 + 28, 1, '#6a5a8a'); for (let x = x0 - 2; x < x1 + 20; x += 9) for (const y of [23, 61]) R(g, x, y, 2, 2, (x + Math.floor(t * 6) * 9) % 27 < 18 && n ? '#ffe9a0' : '#6a5a4a'); const size = small(up, 40, 330); say(up, 276, 44, { size, c: '#4a3e66', edge: null }); if (n) { shine(g, 276, 44, 190, 44, glow, 0.5 * (n / port.length)); typed(say, up, n, 276, 44, { size, c: lite(c, 0.72), edge: c, w: 0.12, drop: 0 }); }
   // Le drapeau du gagnant monte au mât.
   const fy = mix(Q - 70, 16, smooth(span(t, 0.35, 1.6))); for (let j = 0; j < 4; j++) R(g, 498 + j, 8, 1, Q - 8, ['#fff0d0', '#d8c8a8', '#a8988a', '#6a5e66'][j]); R(g, 496, 3, 8, 6, '#ffd877'); cloth(g, 502, fy, 92, 58, c, t, { logo: o.winner?.logo || 'ancre' });
@@ -73,7 +74,7 @@ function petruta(g, t, W, say, o) {
   const come = out3(span(t, 1.9, 3.7)), v = yearShip({ type: 'feeder', look: 'feeder', color: '#7a7488' }, 210), bx = mix(690, 236, come), wl = 282 + Math.round(Math.sin(t * 1.2)); sail(g, v, bx, wl, { flip: true, img: tint(v.img, v.key, '#4a4070', 0.45) }); foam(g, t, bx, wl, -210, '#c8a8c8', 0.8 - come * 0.5); mirror(g, t, wl + 2, FH, { a: 0.35, x1: FW });
   const cx = 446, cy = Q + 16, paid = Math.floor(clamp01((t - 3.5) / 2.4) * 16); R(g, cx - 15, cy - 13, 30, 15, INK); R(g, cx - 14, cy - 12, 28, 13, '#7a4a28'); R(g, cx - 14, cy - 6, 28, 2, '#e8b84a'); if (t > 3.4) { R(g, cx - 14, cy - 21, 28, 8, '#5a3420'); R(g, cx - 12, cy - 14, 24, 3, '#ffd877'); shine(g, cx, cy - 14, 26, 18, '#ffd070', 0.8); }
   for (let i = 0; i < 16; i++) { const u = (t - 3.5 - i * 0.15) / 0.7; if (u <= 0 || u >= 1) continue; coin(g, mix(bx + 40 + (i % 5) * 26, cx, u), mix(254, cy - 14, u) - Math.sin(u * Math.PI) * 66, t * 9 + i); } if (paid && t < 6.2) star(g, cx, cy - 18, 6 + (paid % 2) * 5);
-  flash(g, 1 - t / 0.2); told(g, t - 2.5, say, 'petruta', you(o.winner) ? W.port(port) : W.portTo(port, o.winner.name), you(o.winner) ? W.fees : W.feesTo(o.winner.name), 1.2);
+  if (t > 1.6) star(g, 520, 30, Math.sin(span(t, 1.6, 2.3) * Math.PI) * 60); flash(g, Math.max(1 - t / 0.2, t > 1.6 ? 0.5 * (1 - span(t, 1.6, 1.85)) : 0)); told(g, t - 1.6 - NAME, say, 'petruta', you(o.winner) ? W.port(port) : W.portTo(port, o.winner.name), you(o.winner) ? W.fees : W.feesTo(o.winner.name), NOTE);
 }
 
 // ---------- Grace : le monde tourne ----------
@@ -93,8 +94,8 @@ function grace(g, t, W, say, o) {
   champion(g, o.winner, 224, 270, 3, { arms: [0.3, push < -0.25 ? 0.5 : push < 0 ? mix(0.5, 2.3, (push + 0.25) / 0.25) : push < 0.25 ? mix(2.3, 1.45, push / 0.25) : side === 'order' ? 1.5 : 1.5 + Math.sin(t * 5) * 0.1], sing: push > 0.3 && push < 1.4 ? 0.8 : 0, rimC: '#ffe9b0' });
   if (side === 'order' && k > 0.2) for (let i = 0; i < 9; i++) { const u = ((t - 1.4) * 0.16 + i * 0.11), x = -40 + u * 760, y = 60 + (hash(i, 5) % 90) + Math.sin(t * 2 + i) * 6, f = Math.sin(t * 9 + i) * 4; if (t > 1.4) { R(g, x - 2, y, 4, 2, '#fff'); for (const s of [-1, 1]) for (let j = 1; j < 7; j++) R(g, x + s * j, y - f * j / 6, 1, 2, '#ffffff'); } }
   if (side === 'chaos' && k > 0.3) for (let i = 0; i < 5; i++) { const x = [60, 128, 508, 566, 612][i], y = 236 + (i % 2) * 16 + Math.sin(t * 1.4 + i) * 2, a = out3(span(t, 1.8 + i * 0.25, 2.7 + i * 0.25)), Y = y + (1 - a) * 0, X = x + (x < 320 ? -1 : 1) * (1 - a) * 160; R(g, X - 18, Y, 36, 6, '#0a0612'); R(g, X - 14, Y + 6, 28, 3, '#0a0612'); R(g, X - 1, Y - 34, 2, 34, '#0a0612'); cloth(g, X + 1, Y - 34, 22, 14, '#16101e', t + i, { logo: null }); R(g, X + 8, Y - 30, 5, 4, '#f0e8f8'); R(g, X + 9, Y - 26, 3, 2, '#f0e8f8'); } // les pavillons noirs reviennent
-  crowd(g, t, 396, side === 'order' ? k * 0.9 : 0, T.glow); if (side === 'chaos') flash(g, bolt >= 0 ? 0.16 : 0, '#e8c8ff');
-  const b = out3(span(t, 0.3, 0.7)); compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - t / 0.2); told(g, t - 3, say, 'grace', W[side], null);
+  crowd(g, t, 396, side === 'order' ? k * 0.9 : 0, T.glow); if (side === 'chaos') flash(g, bolt >= 0 ? 0.16 : 0, '#e8c8ff'); if (push > 0) star(g, gx - r + 6, gy + 14, Math.sin(span(push, 0, 0.6) * Math.PI) * 66); // la tape
+  const b = out3(span(t, 0.3, 0.7)); compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - t / 0.2); told(g, push - NAME, say, 'grace', W[side], null);
 }
 
 // ---------- Max : le sac ----------
@@ -107,12 +108,12 @@ function max(g, t, W, say, o) {
   if (u > 0) { for (let i = 0; i < 46; i++) { const a = -Math.PI * (0.12 + (hash(i, 5) % 100) / 132), s = 130 + hash(i, 6) % 150, X = 340 + Math.cos(a) * s * u, q = 282 - H * 0.8 + Math.sin(a) * s * u + 260 * u * u, land = 272 + hash(i, 9) % 22; if (Math.abs(X - 320) < 214 && q > land) coin(g, X, land, i % 3 ? 0.2 : 1.2); else if (q < FH) coin(g, X, q, t * 12 + i); } } g.restore();
   if (u > 0) { for (let i = 0; i < 2; i++) for (let a = 0; a < 90; a++) { const q = a / 90 * Math.PI * 2, d = 1 + u * (0.9 + i * 0.5); if (u < 1) { g.globalAlpha = (1 - u) * 0.8; R(g, 320 + Math.cos(q) * 236 * d, 288 + Math.sin(q) * 34 * d, 4, 2, i ? '#ffd0c0' : '#fff'); } } g.globalAlpha = 1; // l'onde, les billets qui volent
     for (let i = 0; i < 34; i++) { const q = u * 0.35 + (hash(i, 71) % 100) / 100, k = q % 1, x = 340 + ((hash(i, 72) % 200) / 100 - 1) * (60 + 260 * k) + Math.sin(t * 3 + i) * 12, y1 = 60 + k * 300 - Math.sin(Math.min(1, u) * 1.5) * 40, f = Math.abs(Math.sin(t * 5 + i)); if (u < q * 0 + 0.1 && i > 10) continue; R(g, x - 7, y1 - 1 - f * 3, 14, 2 + f * 6, '#234a2c'); R(g, x - 6, y1 - f * 3, 12, f * 6, '#7ab87c'); if (f > 0.4) R(g, x - 1, y1 - 1, 3, 3, '#e8f4d0'); } }
-  crowd(g, t, 394 - (u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) * 16 : 0), u > 0.4 ? 1 : 0, lite(hue, 0.4)); if (u > 0.4) bangs(g, u - 0.4, '#ffd070', 8); flash(g, t < 0.2 ? 1 - t / 0.2 : u > 0 ? 0.6 * (1 - span(u, 0, 0.2)) : 0);
-  const k = span(u, 0.7, 2.5); told(g, u - 0.6, say, 'max', sum(Math.max(1e5, cash * out3(k))), W.tenth, 2.1);
+  crowd(g, t, 394 - (u > 0 && u < 0.5 ? Math.sin(u / 0.5 * Math.PI) * 16 : 0), u > 0.4 ? 1 : 0, lite(hue, 0.4)); bangs(g, u, '#ffd070'); flash(g, t < 0.2 ? 1 - t / 0.2 : u > 0 ? 0.6 * (1 - span(u, 0, 0.2)) : 0);
+  const k = span(u, NAME, NAME + 1.8); told(g, u - NAME, say, 'max', sum(Math.max(1e5, cash * out3(k))), W.tenth, NOTE);
 }
 
 // ---------- Augustin : la bouteille ----------
-const POP = 1.35, OUT = 3.3;
+const POP = 1.35, OUT = POP + 2.08;
 const cellar = () => keep('cave', () => sheet(FW, FH, (g) => {
   g.drawImage(grad(['#1a100c', '#2e1c12', '#3e2616', '#20130c'], FW, FH), 0, 0); for (let y = 0, r = 0; y < 280; y += 17, r++) for (let x = (r % 2) * -20; x < FW; x += 40) { const k = hash(x, y) % 3; R(g, x + 1, y + 1, 38, 15, ['#3a2418', '#442a1a', '#34200f'][k]); R(g, x + 1, y + 1, 38, 1, '#5a3a24'); }
   for (let a = 0; a <= 200; a++) { const q = Math.PI * a / 200; for (let d = 0; d < 15; d++) R(g, 320 - Math.cos(q) * (324 + d), 262 - Math.sin(q) * (232 + d), 3, 3, a % 14 < 1 ? '#1c100a' : d < 2 ? '#8a6040' : '#5a3a26'); } R(g, 0, 284, FW, 76, '#2a180e'); for (let y = 290, k = 0; y < FH; y += 14, k++) { R(g, 0, y, FW, 1, '#160c06'); for (let x = (k % 2) * 40; x < FW; x += 86) R(g, x, y, 1, 14, '#160c06'); }
@@ -129,7 +130,7 @@ function augustin(g, t, W, say, o) {
   // Derrière elle, le goulot de la bouteille, grand comme une porte de port.
   const gy = 158, N = 122; for (let j = -N; j <= N; j++) { const e = Math.abs(j) / N, w = 34 + Math.sqrt(1 - e * e) * 26; if (gy + j > wl - 4) break; g.globalAlpha = 0.5; R(g, 0, gy + j, 44 + w, 1, e > 0.93 ? '#1c5a50' : (Math.floor(e * 30)) % 9 === 3 ? '#d8fff0' : '#4a9a8a'); g.globalAlpha = 0.85; R(g, 36 + w, gy + j, 9, 1, '#1c5a50'); R(g, 38 + w, gy + j, 3, 1, '#c8fff0'); } g.globalAlpha = 1;
   sail(g, v, bx, wl); if (v.funnel) steam(g, t, bx + v.funnel[0], wl + v.funnel[1], { n: 14, rise: 40, drift: -16, r1: 11, c: '#e8e4e0' }); foam(g, t, bx, wl, L, '#ffffff', 1.2 - span(u, 0, 3) * 0.6); mirror(g, t, wl + 5, FH, { a: 0.35, x1: FW }); sparkle(g, t, bx - L / 2, wl - 40, L * 0.45, 50, 12); for (let i = 0; i < 5; i++) { const x = 200 + i * 70 + u * 22, y = 60 + (i % 3) * 18 + Math.sin(t * 2 + i) * 5, f = Math.sin(t * 8 + i) * 4; R(g, x - 2, y, 4, 2, '#fff'); for (const d of [-1, 1]) for (let j = 1; j < 7; j++) R(g, x + d * j, y - f * j / 6, 1, 2, '#fff'); }
-  flash(g, 1 - span(u, 0, 0.35)); told(g, u - 1.1, say, 'augustin', name ? (you(o.winner) ? W.ship(name) : W.shipTo(name, o.winner.name)) : W.wear, name ? W.wear : null);
+  flash(g, 1 - span(u, 0, 0.35)); told(g, u - 0.9, say, 'augustin', name ? (you(o.winner) ? W.ship(name) : W.shipTo(name, o.winner.name)) : W.wear, name ? W.wear : null, 1.17);
 }
 
 // ---------- Viktor : le coup de fil ----------
@@ -141,9 +142,9 @@ function viktor(g, t, W, say, o) {
   const hz = 330; g.drawImage(grad(['#070a1e', '#101844', '#24265e', '#4a3466', '#7a4460'], FW, hz, 1.1), 0, 0); starry(g, t, 120, FW, 170); shine(g, 92, 62, 60, 60, '#cfd8ff', 0.5); g.drawImage(disc('#f0ecd8', 19, 38), 73, 43); g.drawImage(disc('#d8d2bc', 5, 9), 80, 52); g.drawImage(disc('#d8d2bc', 3, 6), 94, 64); g.drawImage(bank(5, 300, 50, ['#3a3a76', '#282c62', '#1c2050', '#141840']), Math.round(-40 + t * 5), 78);
   g.drawImage(keep('roofs', () => sheet(FW, FH, (q) => { for (let i = 0; i < 40; i++) { const x = i * 17 - 10, h = 60 + hash(i, 15) % 80; R(q, x, FH - h - 40, 19, h + 60, '#10153a'); for (let y = FH - h - 34; y < FH - 40; y += 7) for (let xx = x + 3; xx < x + 16; xx += 5) if (hash(xx, y) % 6 === 0) R(q, xx, y, 2, 3, '#8a6a4a'); } })), 0, 0);
   const HIT = [0.55, 1.25, 1.95], END = 2.65, fall = span(t, END, END + 1.5), H = [470, 26, 128];
-  // Les trois maisons.
+  // Les trois maisons ; l'affaire faite, chacun raccroche et éteint.
   GUYS.forEach(([x, y, w, who, wall], i) => {
-    const on = t > HIT[i], rg = t > HIT[i] - 0.05 && t < HIT[i] + 0.34, pick = back(span(t, HIT[i] + 0.12, HIT[i] + 0.34)), bx = x - 15, bw = w + 30, top = y - 28; R(g, bx - 1, top, bw + 2, FH, INK); R(g, bx, top, bw, FH, ['#2a2450', '#22305a', '#302048'][i]); R(g, bx, top, 5, FH, '#161434'); R(g, bx - 5, top - 5, bw + 10, 7, '#161434'); R(g, bx - 5, top - 5, bw + 10, 1, '#5a5490'); for (let yy = top + 8; yy < FH; yy += 8) for (let xx = bx + 6 + (yy / 8 % 2) * 6; xx < bx + bw - 4; xx += 14) R(g, xx, yy, 7, 1, '#1a183e');
+    const on = t > HIT[i] && t < END + [4.15, 3.1, 2.08][i], rg = t > HIT[i] - 0.05 && t < HIT[i] + 0.34, pick = back(span(t, HIT[i] + 0.12, HIT[i] + 0.34)), bx = x - 15, bw = w + 30, top = y - 28; R(g, bx - 1, top, bw + 2, FH, INK); R(g, bx, top, bw, FH, ['#2a2450', '#22305a', '#302048'][i]); R(g, bx, top, 5, FH, '#161434'); R(g, bx - 5, top - 5, bw + 10, 7, '#161434'); R(g, bx - 5, top - 5, bw + 10, 1, '#5a5490'); for (let yy = top + 8; yy < FH; yy += 8) for (let xx = bx + 6 + (yy / 8 % 2) * 6; xx < bx + bw - 4; xx += 14) R(g, xx, yy, 7, 1, '#1a183e');
     R(g, x - 3, y - 3, w + 6, 76, '#120b1e'); R(g, x - 2, y - 2, w + 4, 74, '#8a6a48'); R(g, x, y, w, 70, on ? wall : '#0e1030'); if (on) { for (let xx = 4; xx < w; xx += 8) R(g, x + xx, y, 2, 70, dark(wall, 0.86)); shine(g, x + w / 2, y + 14, 40, 34, '#ffe0a0', 0.75); R(g, x + w / 2 - 6, y, 12, 5, '#ffe9b0'); }
     g.save(); g.beginPath(); g.rect(x, y, w, 70); g.clip(); human(g, x + w / 2 + 2, y + 96, { s: 3.6, ...who, flat: on ? null : '#171a44', arms: [0.3, on ? mix(0.7, 2.35, pick) : 0.3], sing: on && pick > 0.9 && Math.floor(t * 9 + i) % 2 ? 0.8 : 0, hold: [null, on ? (q, X, Y) => { R(q, X - 8, Y - 9, 6, 17, INK); R(q, X - 7, Y - 8, 4, 15, '#e8e0d0'); R(q, X - 11, Y - 8, 4, 4, '#e8e0d0'); R(q, X - 11, Y + 3, 4, 4, '#e8e0d0'); } : null] }); g.restore(); R(g, x + w / 2 - 1, y, 2, 6, '#8a6a48'); R(g, x - 6, y + 71, w + 12, 5, '#6a4e34'); R(g, x - 6, y + 71, w + 12, 1, '#a88058');
     if (rg) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) for (let j = -4 - k * 2; j <= 4 + k * 2; j++) R(g, x + w / 2 + s * (w / 2 + 10 + k * 6 - (j * j) / (9 + k * 6)), y + 30 + j, 2, 1, GOLD);
@@ -158,7 +159,7 @@ function viktor(g, t, W, say, o) {
   if (red) { g.globalAlpha = 0.1; R(g, 0, 0, FW, FH, '#ff3040'); g.globalAlpha = 1; }
   // Le chiffre, ou le dossier qui n'a jamais existé.
   const k = back(span(t, END - 0.75, END - 0.45)), px = 456, py = 222 + (1 - k) * 170; if (k > 0 && !wipe) { const label = you(owner) ? W.trust : W.trustOf(owner.name), v = Math.round(mix(v0, v1, clamp01(fall * 1.1))), good = v1 > v0; plate(g, px, py, 170, 58); badge(g, faceOf(owner), px - 58, py - 12, 1, good ? { mouth: fall > 0.05 && Math.floor(t * 7) % 2 ? 'open' : 'rest', lift: fall > 0.05 ? 1 : 0 } : { mouth: fall > 0.05 ? 'oh' : 'rest', lift: fall > 0.05 ? 1 : 0, blink: fall > 0.98 ? 'half' : undefined }); say(label, px + 100, py + 14, { size: small(label, 15, 118, 'plain'), font: 'plain', edge: null, c: '#f0e4cc' }); say(String(v), px + 100, py + 39, { size: 32, edge: null, c: fall > 0 ? (good ? '#9fe0a0' : '#ff7a6a') : good ? '#f0e4cc' : '#9fe0a0', zoom: fall > 0 && fall < 1 ? 1.12 : 1 }); }
-  if (wipe) { const k2 = back(span(t, END + 1.5, END + 1.85)); if (k2 > 0) { const y = 250 + (1 - k2) * 140; plate(g, 330, y, 296, 50); if (o.what) { say(o.what, 478, y + 16, { size: small(o.what, 17, 270, 'plain'), font: 'plain', edge: null, c: '#c8b8a8' }); const w = Math.min(270, widthOf(o.what, small(o.what, 17, 270, 'plain'), 'plain')) * span(t, END + 2, END + 2.4); R(g, 478 - w / 2, y + 16, w, 2, '#ff6a5a'); } say(W.never, 478, y + (o.what ? 36 : 26), { size: 22, edge: null, c: GOLD }); } }
+  if (wipe) { const k2 = back(span(t, END + NAME, END + NAME + 0.35)); if (k2 > 0) { const y = 250 + (1 - k2) * 140; plate(g, 330, y, 296, 50); if (o.what) { say(o.what, 478, y + 16, { size: small(o.what, 17, 270, 'plain'), font: 'plain', edge: null, c: '#c8b8a8' }); const w = Math.min(270, widthOf(o.what, small(o.what, 17, 270, 'plain'), 'plain')) * span(t, END + NAME + 0.6, END + NAME + 1); R(g, 478 - w / 2, y + 16, w, 2, '#ff6a5a'); } say(W.never, 478, y + (o.what ? 36 : 26), { size: 22, edge: null, c: GOLD }); } }
   const q = back(span(t, 0.25, 0.6)); if (q > 0) { const y = 312 + (1 - q) * 70; plate(g, 60, y, 520, 38); say(W.chain, 320, y + 19, { size: Math.min(24, 24 * 480 / widthOf(W.chain, 24)), edge: null, c: GOLD }); } if (t < 0.14) { g.globalAlpha = 1 - t / 0.14; R(g, 0, 0, FW, FH, '#fff8e8'); g.globalAlpha = 1; }
 }
 // Le bureau de la douane : l'agent plie le dossier en avion et l'envoie dans la nuit.
@@ -171,7 +172,12 @@ function office(g, u, x, y, w, o) {
 }
 
 // ---------- Le film ----------
-const SCENE = { leo: [leo, 7.4], petruta: [petruta, 7.4], grace: [grace, 6.6], max: [max, 7], viktor: [viktor, 6.6], augustin: [augustin, 8.4] };
+// Dix secondes pour chacun : la chanson de la soirée reprend au même endroit quel que soit l'hôte, et retombe sur les lanternes. Le prix est reçu à GIVEN
+// (20,72 s de la chanson, un grand coup) : la bouteille éclate, le drapeau est en haut, le globe part, le sac tombe, le bouchon saute, la tour décroche.
+const LENGTH = 10, GIVEN = 3.86, given = GIVEN - SPEECH;
+const SCENE = {
+  leo: [leo, pace([[given, HIT]])], petruta: [petruta, pace([[given, 1.6]])], grace: [grace, pace([[0.7, 0.45], [1.3, 0.55], [given, 0.8]])], max: [max, pace([[given, THUD]])], viktor: [viktor, pace([[given, 2.65]])], augustin: [augustin, pace([[given, POP]])],
+};
 // Le petit objet au-dessus des mots de l'hôte, quand il parle.
 const SIGN = { viktor: (g, x, y, t) => { for (let i = 0; i < 4; i++) { const u = (t * (t < 1.1 ? 1.6 : 0.5) + i / 4) % 1, n = Math.round((40 + u * 120) * 1.5); g.globalAlpha = (1 - u) * 0.6 * (t < 1.1 ? 1 : 0.4); for (let j = 0; j < n; j++) { const q = j / n * Math.PI * 2; R(g, x + Math.cos(q) * (40 + u * 120), y + 8 + Math.sin(q) * (30 + u * 90), 2, 2, lite(HUE.viktor, 0.35)); } } g.globalAlpha = 1; bigPhone(g, x, y + 8, t); },
   petruta: (g, x, y, t) => key(g, x - 4, y + 84, 150, t, { tag: false }), max: (g, x, y, t) => sack(g, x, y + 80, 48, t), augustin: (g, x, y, t) => bottle(g, x, y + 56, 176, t), grace: (g, x, y, t) => { stand(g, x, y - 6, 52, y + 82); globe(g, x, y - 6, 52, -t * 50); },
@@ -179,6 +185,6 @@ const SIGN = { viktor: (g, x, y, t) => { for (let i = 0; i < 4; i++) { const u =
 // host : l'hôte ; winner : { id, name, company, color, logo, mood } (sans id, le joueur) ; ship : { type, look, name, color } (Leo, Augustin) ; cash (Leo, Max) ;
 // port (Petruța) ; side : 'order' ou 'chaos', before, after (Grace) ; favour : 'trust', 'doubt' ou 'wipe', target, before, after, what (Viktor).
 export function tridentPrize({ lang = 'en', host = 'viktor', ...o } = {}) {
-  const W = PRIZE_WORDS[lang], [scene, len] = SCENE[host]; o.lang = lang;
-  return { length: SPEECH + len, still: SPEECH + len - 1.6, beats: { speech: 0, scene: SPEECH }, draw: playOn((g, t, say) => { if (t < SPEECH) speech(g, t, host, W[host], say, SIGN[host]); else scene(g, t - SPEECH, W, say, o); }) };
+  const W = PRIZE_WORDS[lang], [scene, clock] = SCENE[host]; o.lang = lang;
+  return { length: LENGTH, still: LENGTH - 0.8, beats: { speech: 0, scene: SPEECH, given: GIVEN }, draw: playOn((g, t, say) => { if (t < SPEECH) speech(g, t, host, W[host], say, SIGN[host]); else scene(g, clock(t - SPEECH), W, say, o); }) };
 }

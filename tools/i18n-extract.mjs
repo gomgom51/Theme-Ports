@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Les dossiers qui portent du texte de jeu : un dossier oublié ici laisse passer son français. (sim/brains n'y est pas : ses phrases
 // sont le carnet des cerveaux, lu par les outils d'analyse, jamais à l'écran.)
 const DIRS = ['web/js', 'web/js/ui', 'web/js/sim', 'web/js/sim/trident', 'web/js/data'];
-const SKIP = new Set(['world.js', 'distances.js', 'countries.js', 'en.js', 'portraitdata.js', 'portraitdata160.js', 'portraitdatacomic.js', 'portraitdatatattoo.js', 'portraitdatatattoo160.js']);
+const SKIP = new Set(['world.js', 'distances.js', 'countries.js', 'en.js', 'portraitdata.js', 'portraitdata160.js', 'portraitdatacomic.js', 'portraitdatatattoo.js', 'portraitdatatattoo160.js', 'happydatacomic.js', 'happydatatattoo.js', 'happydataanime.js']);
 
 // Lecteur de JavaScript minimal : chaînes, gabarits (avec expressions imbriquées),
 // commentaires et expressions régulières littérales.

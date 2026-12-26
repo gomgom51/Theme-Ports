@@ -253,6 +253,15 @@ voile.mp3   l'onglet Appareiller s'ouvre sur une ville choisie ailleurs (double 
             libre), fourni par l'auteur du jeu le 2026-12-23, qui a demandé la première partie : le premier des trois
             mouvements de l'enregistrement, extrait de 1,22 à 1,92 s, fondus d'entrée (10 ms) et de sortie (0,22 s),
             ≈ -21 LUFS (-21,4 mesurés), 0,7 s, joué au gain 0,7
+trident-foule.mp3  la nuit du Trident (15 septembre, ui/challenge.js), le prix est reçu : une foule qui acclame et applaudit
+            (« crowd cheer and applause », dragon-studio, Pixabay : utilisation libre), fournie par l'auteur du jeu le 2026-12-26.
+            4,4 s, seulement coupée, jouée au gain 0,55
+trident-feux-ouverture.mp3, trident-feux-victoire.mp3, trident-feux-prix.mp3, trident-feux-hote.mp3, trident-feux-final.mp3
+            les feux d'artifice de la même nuit : chacun part (« firework display », freesound_community, à 1 min 06) 0,66 s
+            avant son explosion (les deux premières du même enregistrement, à 0 min 15, les autres de « fireworks 08 »,
+            dragon-studio, Pixabay n° 419026 ; tous deux sur Pixabay : utilisation libre), fournis par l'auteur du jeu le
+            2026-12-26. Coupés et posés aux secondes des feux du film (OPENING, VICTORY, CHOSEN, FINALE, BANGS), jamais
+            filtrés (son choix : garder les graves entiers), joués aux gains 0,725 à 0,75. À refaire si le film change ses feux
 pere-noel.mp3  on clique sur le père Noël de la carte, du 23 au 25 décembre (ui/mapsanta.js) : « Ho ho ho, Merry
             Christmas! » avec ses grelots. La voix : « Ho Ho Ho, Merry Christmas! » (Cloud-10, Freesound n° 536245, CC0 :
             domaine public, vérifié sur sa page le 2026-12-23), fournie par l'auteur du jeu le 2026-12-23, entière, sans ses

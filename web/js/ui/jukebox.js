@@ -37,6 +37,7 @@ export const JUKEBOX = [
   { id: 'familyVE', title: 'Dawn Call', role: 'De la famille au Venezuela', hint: 'Gagner la quatrième étoile d\'un gang du Venezuela' },
   { id: 'darkJob', title: 'The Ring and the Star', role: 'Une affaire noire', hint: 'Prendre une affaire noire' },
   { id: 'trident', title: 'Harbour at Dawn', role: 'L\'annonce du Trident des Sept Mers', hint: 'Voir la première annonce du Trident, un 1er juin' },
+  { id: 'tridentNight', title: 'A Moment of Triumph', role: 'La nuit du Trident', hint: 'Voir un vainqueur lever un trident, un 15 septembre' },
   { id: 'end', title: 'Au soleil couchant', role: 'Fin à la date limite', hint: 'Voir une partie finir à la date limite, sans victoire' },
   { id: 'endLost', title: 'Le quai désert', role: 'Partie perdue', hint: 'Perdre la partie : faillite ou rachat' },
   { id: 'endDomination', title: 'Hissez le pavillon', role: 'Victoire « Seul maître à bord »', hint: 'Voir une partie finir sur la victoire « Seul maître à bord »' },
