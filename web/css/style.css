@@ -3626,6 +3626,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-val small { display: block; font-size: 11.5px; opacity: 0.75; }
 .dialog.tri-crate { width: min(680px, 100%); }
 .tri-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tri-two .card { align-items: flex-start; }
+.tri-town { display: block; margin-top: 8px; font-size: 14px; }
 .opp.trident .opp-icon { color: #b07a14; }
 :is(.opp, .opps-toggle).trident { --kind: #c89a2e; }
 /* Les films, plein écran, et les cartes de la nuit posées sur leur dernière image. */

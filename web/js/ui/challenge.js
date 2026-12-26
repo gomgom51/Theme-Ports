@@ -26,7 +26,7 @@ import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { logoBadge } from './logos.js';
 import { scenesOn } from './scenes.js';
-import { but, lockEl, pro } from './tile.js';
+import { but, lockEl, pro, reasonsEl } from './tile.js';
 import { h, bar, date, days, dialog, money, num, num1, tonnes } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
@@ -115,6 +115,9 @@ const whereIs = (state, s) => { const to = headed(state, s); return s.status ===
 const row = (state, s, sub, side, cls = '') => h('div.tri-row', { class: cls }, [shipThumb(state, s), h('div.tri-row-main', [h('div.tri-name', { 'data-no-tr': '' }, s.name), h('div.small.muted', sub)]), side]);
 const flagChip = (code) => h('span.tri-flag', { title: FLAGS[code].name, html: flagSVG(code) });
 
+// Aller voir un navire ou un port : la fenêtre du défi laisse la place à sa page.
+function leaveTo(app, kind, id) { document.querySelector('.tri-dialog')?.closest('.dialog-wrap')?.click(); app.open(kind, id); }
+
 const ACTIONS = {
   ninety(app, now, cid, redraw) {
     const { state } = app, S = ninetyShip(state, cid), open = state.t < dayOf(now.year, TRIDENT.signBy), seen = now.data.seen[cid]?.flags || [];
@@ -138,12 +141,14 @@ const ACTIONS = {
   granary(app, now, cid, redraw) {
     const { state, ctx } = app, X = now.data, fill = Math.min(1, X.got / X.goal);
     const free = shipsOf(state, cid).filter((s) => isIdle(s) && !s.cargo && !s.dark).map((s) => ({ s, list: grainOffers(state, ctx, s) })).filter((x) => x.list.length);
+    const under = shipsOf(state, cid).filter((s) => s.cargo?.contractId && contractById(state, s.cargo.contractId)?.charity?.granary === now.year);
     const btn = (s, o) => h('button.tri-grain', { disabled: o.late, title: o.late ? 'Il arriverait après le 31 août.' : null, onclick: () => { const r = app.act(() => takeGrain(state, ctx, s.id, o.to)); if (r?.ok) redraw(); } }, [h('b', `Vers ${portName(o.to)}`), h('span.small', o.late ? 'trop tard' : `${date(o.eta, true)} · payé ${money(o.pay)}`), h('span.small.neg', `coûte environ ${money(o.pay / TRIDENT.granary.pay)}`)]);
     return [h('h3', 'Le grenier, pour tout le monde'), h('div.tri-fill', [bar(fill, { good: 0, warn: 0 }), h('b', `${tonnes(X.got)} sur ${tonnes(X.goal)}`)]),
       h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé. Le prix se joue encore jusque-là.` : `Il manque du grain à ${X.ports.map(portName).join(', ')}.`),
       X.full != null ? null : h('p.small.warn-text', `⚠ S'il n'est pas plein le 31 août : personne ne gagne, et des pirates s'installent un an autour de ces trois ports.`),
       h('h3', 'Charger du grain'),
       ...(free.length ? free.map(({ s, list }) => row(state, s, `à ${portName(s.port)} · ${tonnes(list[0].qty)}`, h('div.tri-grains', list.map((o) => btn(s, o))))) : [h('p.muted.small', 'Aucun de vos navires libres n\'est dans un port à grain, cales vides.')]),
+      ...(under.length ? [h('h3', 'Vos navires en route'), ...under.map((s) => row(state, s, whereIs(state, s), h('b', tonnes(s.cargo.qty))))] : []),
       h('p.muted.small', `Le grain se charge à ${GRAIN_PORTS.map(portName).join(', ')}, par un navire qui peut en porter.`)];
   },
   promise(app, now, cid, redraw) {
@@ -167,7 +172,7 @@ const ACTIONS = {
     const ships = shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked), here = ships.filter((s) => isIdle(s) && poss.has(s.port)), going = ships.map((s) => ({ s, to: headed(state, s) })).filter((x) => x.to && poss.has(x.to));
     return [h('h3', 'Ce que l\'on sait'), h('ol.tri-clues', X.clues.map((c) => h('li', c.text))),
       X.clues.length < TRIDENT.crate.clues ? h('p.muted.small', `Prochain indice le ${date(X.next, true)}.`) : null,
-      h('h3', left.length > 1 ? `Encore ${left.length} ports possibles` : 'Un seul port possible'), h('div.tri-ports', left.map((p) => h('button.tri-port', { onclick: () => app.open('port', p) }, portName(p)))),
+      h('h3', left.length > 1 ? `Encore ${left.length} ports possibles` : 'Un seul port possible'), h('div.tri-ports', left.map((p) => h('button.tri-port', { onclick: () => leaveTo(app, 'port', p) }, portName(p)))),
       here.length || going.length ? h('h3', 'Vos navires') : null,
       ...here.map((s) => row(state, s, `à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => searchPort(state, s.id)); redraw(); } }, 'Fouiller (1 jour)'))),
       ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to))),
@@ -178,7 +183,7 @@ const ACTIONS = {
     if (p && (!s || s.owner !== cid)) return [h('p.muted', 'Votre navire n\'est plus à vous : rien à montrer fin août.')];
     if (s) {
       const r = makeoverResult(state, s, p.price), line = (k, v, cls = '') => h('div.tri-sum', { class: cls }, [h('span', k), h('b', v)]);
-      return [h('h3', 'Votre navire'), row(state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(state, s)}`, h('button.btn.small', { onclick: () => app.open('ship', s.id) }, 'Le navire'), 'on'),
+      return [h('h3', 'Votre navire'), row(state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(state, s)}`, h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'),
         line('Ce qu\'il vaut aujourd\'hui', money(r.worth)), line('Ce qu\'il a gagné, réparations déduites', money(r.earned)), line('Son prix', `−${money(p.price)}`), line('Résultat pour un dollar de prix', signed(r.k * 100), 'total'),
         s.condition < need ? h('p.small.warn-text', `⚠ État ${num(s.condition)} % : il en faut ${need} % le 31 août, sinon il ne compte pas.`) : h('p.small.pos', `État ${num(s.condition)} % : au-dessus des ${need} % exigés.`)];
     }
@@ -232,8 +237,8 @@ export async function crateDialog(app) {
     body: h('div', [
       h('p', `Vos hommes l'ont trouvée à ${portName(F.port)}. Elle est lourde, et clouée. Le trident est déjà à vous.`),
       h('div.tri-two', [
-        h('div.card', [h('div.card-main', [h('div.card-title', 'La rendre à Viktor'), h('div.card-sub', [pro(`${money(F.back)} de récompense`), h('br'), pro(`💚 +${C.back.virtue} de vertu`)])])]),
-        h('div.card.dark-deal', [h('div.card-main', [h('div.card-title', 'La vendre'), h('div.card-sub', [pro(`${money(F.sell)}`), towns.length ? h('br') : null, towns.length ? pro('Une étoile de plus auprès d\'un gang') : null, h('br'), but('Aucune vertu'), towns.length ? h('label', ['À quelle ville ? ', pick]) : null])])]),
+        h('div.card', [h('div.card-main', [h('div.card-title', 'La rendre à Viktor'), reasonsEl([pro(`${money(F.back)} de récompense`), pro(`💚 +${C.back.virtue} de vertu`)])])]),
+        h('div.card.dark-deal', [h('div.card-main', [h('div.card-title', 'La vendre'), reasonsEl([pro(money(F.sell)), towns.length ? pro('Une étoile de plus auprès d\'un gang') : null, but('Aucune vertu')]), towns.length ? h('label.tri-town', ['À quelle ville ? ', pick]) : null])]),
       ]),
     ]),
     buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: 'La vendre', value: 'sell' }, { label: 'La rendre', value: 'back', kind: 'primary' }],
@@ -299,6 +304,10 @@ function who(state, cid, me) {
   if (cid === me || c.human) return { name: c.captain || c.name, company: c.name, color: c.color, logo: c.logo, mood: c.mood };
   return { id: leader || `c${cid}`, name: leader ? LEADER_ROSTER[leader].name : c.name, company: c.name, color: c.color, logo: c.logo };
 }
+// Les scènes de prix que le propriétaire a vues et gardées. Les autres (l'hôte seul, ou « viktor:trust » et « viktor:wipe ») sont
+// dessinées et branchées, mais attendent son accord : d'ici là, le vainqueur lit son prix sur une carte. Les ajouter ici les allume.
+const PRIZE_SCENES = ['viktor:doubt'];
+const hasScene = (p) => PRIZE_SCENES.includes(p.host) || PRIZE_SCENES.includes(`${p.host}:${p.favour}`);
 function prizeFilm(state, cid, p, lang, me) {
   const winner = who(state, cid, me), color = state.companies[cid].color, o = { lang, host: p.host, winner };
   if (p.ship) return tridentPrize({ ...o, ship: { type: p.ship.type, look: artKey(p.ship.type, p.ship.gen, [], p.ship.look), name: p.ship.name, ...(p.host === 'leo' ? { color } : {}) }, cash: p.cash });
@@ -359,18 +368,19 @@ export async function tridentEvening(app, { alone = false } = {}) {
   const { state } = app, last = state.trident.last, me = app.ui.activeCompany, films = filmsOn();
   if (!last) return;
   const S = openStage(app), lang = getLang(), w = last.cid;
-  const show = async (p) => { if (films) await S.film(prizeFilm(state, w, p, lang, me)); };
+  const card = (tail) => S.card((done) => nightCard(state, last, me, done, tail));
+  const show = async (p) => { if (films && hasScene(p)) await S.film(prizeFilm(state, w, p, lang, me)); };
   const night = tridentNight({ lang, host: last.host, winner: w != null ? who(state, w, me) : {} });
   if (!alone && films && w != null) await S.film(night); else S.still(night, HARBOUR);
-  if (!alone && (w !== me || !last.pending)) await S.card((done) => nightCard(state, last, me, done, films ? null : nextLine(last)));
+  if (!alone && (w !== me || !last.pending)) await card(films ? null : nextLine(last));
   if (!alone) for (const p of last.prizes) await show(p);
   while (w === me && last.pending?.length) {
     const pick = await S.card((done) => choiceCard(state, me, last.pending[0], last, done));
     if (!pick) break;
     const r = app.act(() => takePrize(state, app.ctx, me, pick.host, pick.opt), { sound: 'cash' });
     if (!r?.ok) break;
-    if (films) await show(r.prize);
-    else await S.card((done) => nightCard(state, last, me, done, last.pending ? null : nextLine(last)));
+    if (films && hasScene(r.prize)) await show(r.prize);
+    else await card(films || last.pending ? null : nextLine(last));
   }
   if (!alone && films) await S.film(tridentNext({ lang, host: last.host, next: last.next.host, ship: last.next.ship ? { type: last.next.ship.type, look: artKey(last.next.ship.type, genNow(state)), name: last.next.ship.name } : null }));
   S.close();
