@@ -5,8 +5,8 @@ import { logoBadge } from './logos.js';
 import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, levelOf } from '../sim/victory.js';
 import { closeness } from '../sim/closeness.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, recordCount } from '../sim/honours.js';
-import { repCap, TRUST, imageValue, infamyTotal } from '../sim/core.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
+import { repCap, TRUST, imageValue, infamyTotal, doubtLeft } from '../sim/core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -43,7 +43,7 @@ function missing(state, c, kind) {
     count(V.repDeeds - deedCount(c), 'un haut fait', (n) => `${n} hauts faits`),
     c.repHold ? null : count(Math.ceil(100 - c.reputation), 'un point de réputation', (n) => `${n} points de réputation`)];
   if (kind === 'legend') {
-    const n = V.legendRecords - recordCount(state, c.id); // cinq records : roadLine dit que le compte à rebours attend la preuve
+    const n = V.legendRecords - legendCount(state, c); // cinq records : roadLine dit que le compte à rebours attend la preuve
     return [count(n, 'un record', (k) => `${k} records`), n > 0 && legendFrozen(state, c) ? 'la preuve d\'un record contesté' : null];
   }
   if (kind === 'shadow') return [c.blacklisted ? null : 'la liste noire',
@@ -67,6 +67,7 @@ const NEXT_RIVAL = {
 // La phrase sous la barre : ce qui attend (un compte à rebours arrêté), sinon ce qui manque, sinon la date de la victoire
 // (le compte à rebours court : elle est sûre si rien ne l'arrête).
 function roadLine(state, c, kind, p) {
+  if (kind === 'reputation' && c.repHold && c.doubt && c.rumor) return `Compte à rebours en attente : encore ${doubtLeft(c)} livraisons à l'heure pour effacer le doute.`;
   if (kind === 'reputation' && c.repHold && c.doubt) return 'Compte à rebours en attente : réputation à ramener à 100.';
   if (kind === 'reputation' && repGraceLeft(state, c) != null) return `Réputation à ramener à 100 d'ici ${repGraceLeft(state, c)} j, sinon le compte à rebours repart de zéro.`;
   if (kind === 'shadow' && state.shadowHold && c.blacklisted && shadowFrozen(c)) return 'Compte à rebours en attente : une étoile de gang à regagner.';
@@ -118,7 +119,7 @@ export function raceTab(app, kind) {
     // Une ligne chacune ; la règle complète au survol.
     if (kind === 'reputation') card.append(h('p.small.muted', { title: `Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${VICTORY.repHoldDays} jours démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.` },
       `Plafond 95, +1 par haut fait · niveau ${VICTORY.repLevel + 1} · puis tenir ${VICTORY.repHoldDays} jours à 100 (${VICTORY.repHoldGrace} jours pour y revenir).`));
-    if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} ${doublesNote()} ${firstsNote()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
+    if (kind === 'legend') card.append(h('p.small.muted', { title: `${countTip()} ${doublesNote()} ${firstsNote()} ${badgesNote()} Cinq records, puis les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu.` },
       `Faire plus que le détenteur lui prend un record, sauf une collection · puis tenir ${Math.round(VICTORY.legendHoldDays / 30)} mois.`));
     if (kind === 'shadow') card.append(h('p.small.muted', { title: `La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). La boussole morale baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; elle remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois toute seule vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.` }, `✮4 dans les quatre pays, puis la boussole morale à ${VICTORY.shadowOrder} tenue ${Math.round(VICTORY.shadowHoldDays / 30)} mois : les compagnies honnêtes la font remonter, et elle remonte seule chaque mois.`));
   } else if (!on) {

@@ -359,7 +359,7 @@ export const RECORDS = {
   // Toutes les escales (choix du propriétaire 2026-12-20) : un port compte dès qu'on y fait affaire (onPortDeal) ; plus aucun
   // droit de port ; compte pour deux records (weight : légende, promesse « honneurs », image).
   ports: { get perk() { return PERKS.portFees >= 1 ? 'Plus aucun droit de port' : `Droits de port : −${pctOf(PERKS.portFees)}`; }, get perkMore() { return PERKS.portFees >= 1 ? 'Vous ne payez plus aucun droit de port, nulle part.' : `Vos droits de port coûtent ${pctOf(PERKS.portFees)} de moins, partout.`; }, missing: (s, c) => PORT_IDS.filter((p) => !(c.portsServed || []).includes(p)).map((p) => PORTS[p].name).sort((a, b) => a.localeCompare(b, 'fr')), name: 'Toutes les escales', get text() { return `Faire affaire dans les ${PORT_IDS.length} ports du monde.`; }, more: 'Livrer ou signer un contrat, acheter ou vendre une cargaison, prendre ou remettre un colis : le port compte. Le premier qui fait le tour le garde. Ce record compte pour deux.', weight: 2, binary: true, min: () => PORT_IDS.length, value: (s, c) => (c.portsServed || []).length, unit: 'ports', fmt: (v) => `${v} / ${PORT_IDS.length} ports` },
-  familles: { get perk() { return `Chantiers ${pctOf(PERKS.yard)} plus rapides`; }, get perkMore() { return `Les chantiers livrent vos navires neufs avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Le premier qui y arrive le garde.`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
+  familles: { get perk() { return `Navires neufs : −${pctOf(PERKS.newShip)}, livrés plus tôt`; }, get perkMore() { return `Vos navires neufs coûtent ${pctOf(PERKS.newShip)} de moins, et les chantiers les livrent avec ${pctOf(PERKS.yard)} de délai en moins.`; }, missing: (s, c) => { const have = new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])); return FAMILIES.filter((f) => !have.has(f)).map((f) => HOLDS[f] || f); }, name: 'La flotte complète', get text() { return `Avoir ${HONOURS.families} familles de navires en même temps.`; }, get more() { return `Parmi les ${FAMILIES.length} familles de navires, dans votre flotte au même moment ; un navire compte après ${Math.round(HONOURS.solidDays / 30)} mois dans la flotte. Le premier qui y arrive le garde.`; }, binary: true, min: () => HONOURS.families, value: (s, c) => new Set(keptShips(s, c).map((sh) => SHIP_TYPES[sh.type].holds[0])).size, unit: 'familles', fmt: (v) => `${v} / ${FAMILIES.length} familles` },
   // Tout l'avenir à bord (choix du propriétaire 2026-12-20) : HONOURS.future marchandises d'avenir sur 8 transportées pour de
   // vrai ; la valeur est le plus petit tonnage parmi les plus transportées (ce que mesure la preuve d'une enquête,
   // sim/warroom.js). Une collection depuis le 2026-12-22 : au premier qui en a transporté HONOURS.future. Compte pour
@@ -400,6 +400,16 @@ export const doublesNote = () => {
   if (n.length === 2) return `« ${n[0]} » et « ${n[1]} » comptent pour deux.`;
   return n.length ? `${n.slice(0, -1).map((x) => `« ${x} »`).join(', ')} et « ${n[n.length - 1]} » comptent pour deux.` : '';
 };
+
+// Deux hauts faits ou méfaits tenus (per) valent un record pour la légende, places fois au plus (idée du propriétaire
+// 2026-12-25 : « Should we make 2 deeds / misdeeds count as records for legend? ») : elle s'ouvre à qui suit un autre chemin, et il
+// lui faut toujours de vrais records, que les autres peuvent prendre ou contester. Pour la victoire seulement : l'image et la
+// promesse « honneurs » comptent déjà chaque distinction.
+export const BADGES = { per: 2, places: 2 };
+export const badgePlaces = (state, c) => Math.min(BADGES.places, Math.floor((deedCount(c) + recordsHeld(state, c.id, 'evil').length) / BADGES.per));
+// Les records comptés pour la légende (sim/victory.js, sim/closeness.js, sim/warroom.js).
+export const legendCount = (state, c) => recordCount(state, c.id) + badgePlaces(state, c);
+export const badgesNote = () => `${BADGES.per} hauts faits ou méfaits comptent pour un record, ${BADGES.places} fois au plus.`;
 
 // La phrase des règles qui nomme les collections (binary) : au premier qui les complète.
 const FIRST_IDS = RECORD_IDS.filter((id) => RECORDS[id].binary);

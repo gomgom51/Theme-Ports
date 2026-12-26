@@ -15,7 +15,7 @@ import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirt
 import { aidVirtue, aidCompletes } from '../dark.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../honours.js';
-import { proposeParcel, acceptProposal, SEIZURE_VIRTUE } from '../shady.js';
+import { proposeParcel, acceptProposal, seizureVirtue } from '../shady.js';
 import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
@@ -143,7 +143,7 @@ export const reputation = {
   },
   // Après un chargement : son bénéfice au compte du mois ; après un contrat signé, le colis proposé (comme à l'écran du
   // joueur) quand « Le Juste » n'est pas gardé, que le risque passe le test de l'ombre (shadow.parcelOk : fouille, amende à la
-  // taille de la caisse et de l'appétit pour le risque) et que la vertu en jeu (trouvé, SEIZURE_VIRTUE ; livré, « Le Juste »
+  // taille de la caisse et de l'appétit pour le risque) et que la vertu en jeu (trouvé, seizureVirtue ; livré, « Le Juste »
   // s'il est tenu) se paie.
   afterLoad(x, ship, o) {
     const g = o.kind === 'contract' ? o.c.good : o.good, from = o.kind === 'contract' ? o.c.from : ship.port;
@@ -151,7 +151,7 @@ export const reputation = {
     if (o.kind !== 'contract' || ship.contraband || this.guard(x, 'mainspropres')) return;
     const offer = x.withRng((rng) => proposeParcel(x.st, x.ctx, rng, ship, o.to));
     const ok = offer && shadow.parcelOk(x, ship, offer);
-    if (!ok || !this.affordable(x, ok.p * SEIZURE_VIRTUE + (justAtRisk(x.c) ? HONOURS.justLoss : 0))) return;
+    if (!ok || !this.affordable(x, ok.p * seizureVirtue(ok.light) + (justAtRisk(x.c) ? HONOURS.justLoss : 0))) return;
     if (acceptProposal(x.st, ship.id, offer).ok) {
       this.log(x, offer.pay, { grey: true });
       x.note(`colis discret pour ${PORTS[offer.to].name} : ${m(offer.pay)}, fouille ${Math.round(ok.p * 100)} %`);

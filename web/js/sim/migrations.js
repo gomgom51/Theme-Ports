@@ -215,8 +215,9 @@ function fillDefaults(state) {
   for (const c of state.companies) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
-    c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations des douze derniers mois (sim/clients.js)
-    c.voteMalus ??= null; c.doubt ??= null; c.warHit ??= null;
+    c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations de l'année (sim/clients.js)
+    c.parcelCaught ??= null; // dernière prise d'un colis (sim/shady.js firstCatch)
+    c.voteMalus ??= null; c.doubt ??= null; c.rumor ??= null; c.warHit ??= null; // rumor : la confiance qu'un doute a prise et qui revient (sim/core.js sowDoubt)
   }
   for (const c of state.contracts) { c.express ??= false; c.future ??= false; c.minGen ??= 0; } // affaire en or express, contrat d'avenir
   for (const c of state.contracts) { c.giant ??= null; c.giantPay ??= false; } // cargaison géante : son géant, prime de grand volume (sim/economy.js GIANT)

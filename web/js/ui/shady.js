@@ -6,7 +6,7 @@ import { BRIBE, bribeOffers, bribeParts, canBribe, customsMemory, officerKnows }
 import { darkPort } from '../sim/dark.js';
 import { starAt, ladderOf, MAFIA } from '../sim/mafia.js';
 import { portName, pickShipName, assetWorth } from '../sim/core.js';
-import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, caseDays, SEIZURE_VIRTUE, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
+import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, caseDays, caseVirtue, firstCatch, seizureVirtue, SEIZURE, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
 import { flagEl } from './flags.js';
@@ -57,6 +57,16 @@ export function fineShareLine(state, cid, fine) {
   return h('div.card-sub.warn-text', share >= FINE_SHARE.sink ? `⚠ Pris, ce colis vous coûterait ${pctOf(share)} de ce que possède votre compagnie : à votre taille, une prise peut la couler.` : `Pris, ce colis vous coûterait ${pctOf(share)} de ce que possède votre compagnie.`);
 }
 // Lignes de risque (colis caché à bord, navire marqué par un embargo) pour un départ vers `to`.
+// La première prise de l'année est légère (sim/shady.js firstCatch) : l'amende d'aujourd'hui pour ce navire, et la règle, une ligne pour
+// toutes les offres. Rien tant que la Mafia couvre la première prise : sa ligne le dit déjà (ui/cover.js).
+const light = (state, ship) => firstCatch(state, state.companies[ship.owner]);
+const fineNow = (state, ship, pay) => seizureFine(pay, light(state, ship));
+function lightLine(state, company) {
+  if (coverReady(company)) return null;
+  return firstCatch(state, company)
+    ? h('p.hint', `La première prise de l'année est légère. Les suivantes coûtent ${SEIZURE.next.k} fois la paie et ${SEIZURE.next.virtue} de vertu, jusqu'au 1er janvier.`)
+    : h('p.hint.warn-text', `Déjà une prise cette année : l'amende est de ${SEIZURE.next.k} fois la paie jusqu'au 1er janvier.`);
+}
 // `general` : dire aussi le marquage quand la destination n'applique pas les sanctions (fiche du navire).
 // `short` : en-tête de la fiche, une ligne courte chacune, la phrase complète au survol.
 export function shadyLines(state, ship, to, { general = true, short = false } = {}) {
@@ -69,7 +79,8 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
     out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, [
       h('span', dest ? '📦 Colis caché à bord, à livrer ici.' : `📦 Colis caché à bord, à livrer à ${portName(ship.contraband.to)}.`), ' ',
       h('span', `Risque de fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0)), '.', crewHint(ship.crew), ' ',
-      h('span', `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.`),
+      h('span', `Si la douane le trouve : amende de ${money(fineNow(state, ship, ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.`),
+      light(state, ship) ? h('span', ` C'est l'amende de la première prise de l'année ; la suivante serait de ${money(seizureFine(ship.contraband.pay))}.`) : null,
       canBribe(state.companies[ship.owner], to) ? h('span', ' Un arrangement sera peut-être possible.') : null,
       memoryText(state.companies[ship.owner], to) ? h('span', ` ${memoryText(state.companies[ship.owner], to)}`) : null,
     ]));
@@ -104,7 +115,7 @@ function shadyShort(state, ship, to) {
   const out = [];
   if (ship.contraband && to) {
     const p = detectionChance(ship, to, state.companies[ship.owner], ship.contraband.steps || 0, ship.contraband.customsK ?? 1);
-    out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: coverReady(state.companies[ship.owner]) ? COVER_TIP : `Si la douane le trouve : amende de ${money(seizureFine(ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
+    out.push(h(`div.risk-line.${levelClass(p) || 'x'}`, { title: coverReady(state.companies[ship.owner]) ? COVER_TIP : `Si la douane le trouve : amende de ${money(fineNow(state, ship, ship.contraband.pay))} et ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation.` }, [h('span', `🕵 Fouille du colis à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))]));
   }
   const taint = taintActive(state, ship);
   if (taint) {
@@ -153,6 +164,8 @@ export function offersTab(app, ship) {
   if (just) box.append(just);
   const cover = coverLine(company); // une fois pour toutes les offres, elle aussi : elle couvre la compagnie, pas un colis
   if (cover) box.append(cover);
+  const rule = lightLine(state, company);
+  if (rule) box.append(rule);
   const cards = h('div.parcel-cards'), cb = ship.contraband;
   if (cb) cards.append(h('div.card.parcel-card.owned', [
     h('div.parcel-top', [parcelScene(cb, { aboard: true }), parcelTag(cb.to)]),
@@ -185,8 +198,8 @@ function offerCard(app, ship, o, { street, steps }) {
         h('span', 'Risque de fouille :'), ' ', h('b', { class: levelClass(p) }, riskWords(p, level)), ' ', h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
       h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)),
     ]),
-    h('div.card-sub', { title: 'Si la douane trouve le colis, à l\'arrivée ou en route.' }, `Pris : amende de ${money(seizureFine(pay))}, navire retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu −${SEIZURE_VIRTUE}.`),
-    fineShareLine(state, ship.owner, seizureFine(pay)),
+    h('div.card-sub', { title: 'Si la douane trouve le colis, à l\'arrivée ou en route.' }, `Pris : amende de ${money(fineNow(state, ship, pay))}, navire retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours, vertu −${seizureVirtue(light(state, ship))}.`),
+    fineShareLine(state, ship.owner, fineNow(state, ship, pay)),
     ship.contraband ? h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`) : null,
     ship.contraband ? lockEl('Un seul colis à la fois') : h('div.parcel-row.end', [
       h('div.card-sub', `À livrer avant le ${date(o.deadline, true)}.`),
@@ -281,8 +294,9 @@ export async function maybeProposeParcel(app, ship, to) {
       h('p', insisting
         ? `L'intermédiaire revient à la charge : il double la mise, ${money(offer.pay)} en liquide pour le même colis.`
         : `Sur le quai, un intermédiaire vous aborde : un petit colis à glisser dans la cargaison du ${ship.name}, pour ${portName(offer.to)}, payé ${money(offer.pay)} en liquide à la livraison (avant le ${date(offer.deadline, true)}).`),
-      h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(seizureFine(offer.pay))}, ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
+      h('p', [`Risque de fouille à l'arrivée : `, h('b', { class: levelClass(p) }, riskWords(p, ship.crew || 0)), ` (et à chaque escale en route). Si la douane le trouve : amende de ${money(fineNow(state, ship, offer.pay))}, ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours d'immobilisation, vertu entachée.`, crewHint(ship.crew)]),
       coverLine(state.companies[ship.owner]),
+      lightLine(state, state.companies[ship.owner]),
       concealEl(ship, cargoSteps(state, ship)),
       darkAboardLine(state.companies[ship.owner], ship),
     ])]);
@@ -331,7 +345,7 @@ export async function openCase(app, caseId) {
   const choice = await dialog({
     title: 'La douane a trouvé le colis', cls: 'bribe',
     body: (close) => h('div', [
-      h('p', [h('span', `À ${portName(c.port)}, les douaniers ont découvert le colis caché à bord du ${ship?.name || 'navire'}.`), ' ', h('b', `Amende : ${money(c.fine)}, ${caseDays(state, c)} jours à quai, vertu −${SEIZURE_VIRTUE}.`)]),
+      h('p', [h('span', `À ${portName(c.port)}, les douaniers ont découvert le colis caché à bord du ${ship?.name || 'navire'}.`), ' ', h('b', `Amende : ${money(c.fine)}, ${caseDays(state, c)} jours à quai, vertu −${caseVirtue(c)}.`)]),
       offers.length ? h('p', 'Un douanier laisse entendre qu\'un arrangement est possible. Combien glissez-vous dans l\'enveloppe ?') : h('p.warn-text', memoryText(company, c.port)),
       offers.length ? h('div.bribe-opts', offers.map((o, i) => h(`button.bribe-opt.${o.id}`, { disabled: vain(o, i), onclick: () => close(o.id) }, [
         h('span.bribe-pic', { 'aria-hidden': 'true' }, '✉'), h('span.bribe-name', ENVELOPES[o.id]), h('b.bribe-cost', money(o.cost)),
@@ -340,7 +354,7 @@ export async function openCase(app, caseId) {
       offers.length ? reasonsEl([...parts.map((p) => partRow[p.id](p)), mem?.n ? but('Il vous connaît déjà : son prix a monté', `× ${dec(BRIBE.dearer)} à chaque arrangement.`) : null], 5) : null,
       offers.length ? h('div.bribe-after', [
         h('p', [h('b.pos', 'S\'il accepte :'), ' ', h('span', `le navire repart dans ${BRIBE.hours} h, vertu −${BRIBE.virtue.yes}.`), ' ', h('span', keeps ? 'Pendant un an, vos navires sont fouillés deux fois moins ici, mais son prix monte.' : 'Les mers sont trop surveillées pour qu\'il vous rende service ensuite.')]),
-        h('p', [h('b.neg', 'S\'il refuse :'), ' ', h('span', `l'enveloppe est perdue, l'amende passe à ${money(fineUp)}, ${caseDays(state, c, BRIBE.refused)} jours à quai, vertu −${SEIZURE_VIRTUE + BRIBE.virtue.no}.`), ' ', h('span', 'Plus personne ici ne prendra votre argent pendant un an.')]),
+        h('p', [h('b.neg', 'S\'il refuse :'), ' ', h('span', `l'enveloppe est perdue, l'amende passe à ${money(fineUp)}, ${caseDays(state, c, BRIBE.refused)} jours à quai, vertu −${caseVirtue(c) + BRIBE.virtue.no}.`), ' ', h('span', 'Plus personne ici ne prendra votre argent pendant un an.')]),
       ]) : null,
       h('p.muted', `Réponse avant le ${date(c.until, true)}, depuis les alertes. Sans réponse, la douane prend l'amende ce jour-là et laisse repartir le navire.`),
     ]),

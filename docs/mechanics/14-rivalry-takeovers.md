@@ -26,7 +26,7 @@ rule: never slow a victory with waiting time).
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
 |---|---|---|---|
 | 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts |
-| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost |
+| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost. Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
 | 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
@@ -60,7 +60,8 @@ Since 2026-12-24 (owner's pick) the countdown only waits for a record it needs: 
 left, an open one changes nothing (a double record is two places). `contestStops` says before the move whether it would stop
 it, and so do the effect line, the target's note and the honour card; the war room opens on a record whose inquiry stops the
 countdown, and the advisor names the move only when one does (`blockBites`). One attacker per lever still holds, so an
-inquiry that stops nothing also keeps the other rivals from contesting until it is proved.
+inquiry that stops nothing also keeps the other rivals from contesting until it is proved. On 2026-12-26 that
+shielded the Legend during its last six months in 17 of its 18 wins over 48 expert games (about ten free days in the other) ([history](../balance/history.md)).
 
 ### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
 
@@ -203,6 +204,12 @@ reduced motion.
   offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in all four countries and one
   has not been hit yet (`contactFlags`; from a single country until 2026-12-24). « Frapper
   ses affaires » always counts.
+- **The new experts** (Hard, Very hard; `planner.js warMove`, `warRecord`, `warCash`, 2026-12-25) add these habits: « Frapper ses affaires »
+  waits when a rival's victory is imminent and its own move could be played within the quarter; a contest names the record slowest to
+  prove again among those that really stop the countdown (`contestPick` in `brains/records.js`; the other brains take the first of
+  the list), and waits when none does; against a countdown the money may come from all their cash above the floor.
+  « Semer le doute » waits too when a Legend that can be contested would finish first, and the inquiry's price is kept in cash a month
+  ahead (`legend`, `chest`, [16](16-ai.md)); a ship bought on credit can still take that cash (seen in one game).
 - **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
   all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
@@ -257,11 +264,14 @@ price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never b
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
 odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
          both infamies count up to 100 (odds.infamyMax, 2026-12-24)
+         target on the blacklist: infamy(target) − max(0, rep(buyer) − 50) goes through the shield (odds.cleanFrom,
+         clearedInfamy, 2026-12-25). Target ★10 at infamy 100 or more, +100 %: 17 % at buyer ★50 or less (minus its own
+         infamy), 30 % at ★55, 42 % at ★60, 57 % at ★70, 62 % at ★80, 67 % at ★90
          (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
          only once revealed; shield = repShield: 0.3 point per point up to 85, 2.3 per point above; the target's infamy
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
-         target (infamy 80, ★20): +100 % → 58 %; the same at infamy 100 or more: 22 %
+         target (infamy 80, ★20): +100 % → 70 %; the same at infamy 100 or more: 64 % (58 and 22 % before 2026-12-25)
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
 gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
@@ -561,3 +571,16 @@ above say how the code does it). Keep them up to date with the code like the res
   Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. That zero is
   the computer players', not the path's: two blind playtesters won it in nineteen months the same day
   (`docs/balance/history.md`), so it should not be made easier before goods trade is measured.
+- A clean buyer and a blacklisted company (owner's pick 2026-12-25, « Your respect wears down its infamy » on a card of three;
+  the others: infamy counted up to 85 only, for every buyer; or no change). In the sixty expert games of the same day
+  (`docs/balance/history.md`) the Shadow was blacklisted in 47 of 48 tables, its vote then stood at 11 to 24 % at best, and none of the
+  seven games where it was the last rival ended in « Seul maître à bord ». It follows his words of the same day: « let respect players to
+  wheight more on the game (even players not focusing on respect victory) », « High reputation should help itself », and never a lighter
+  Shadow. What was said before he picked: a Shadow gets easier to buy, his own included (in 4 of its 11 wins a sole master
+  had been twice its size for seven months or more), and size stays a wall of its own (about twice only in 2 of the 7 games). The
+  Shadow's answer: « Semer le doute » on the buyer lowers the reputation that cancels its infamy. Not measured in games.
+- A doubt answered by deliveries (owner's pick 2026-12-25, « Go with A » on a card of three; the others: only a better Respect player, or
+  only this rule). In the 48 expert games of the same day sixteen Respect companies started their six months and three finished: the
+  first doubt fell within two weeks every time, and the trust took 4.4 months (middle) to climb back, a fortieth of the gap per
+  delivery, so the next doubt came first. Same idea as his rule of 2026-12-20 for the Legend: the countdown is « suspended until he
+  performs the required action ». The rivals' attack is unchanged; under the table, the virtue it takes comes back as before.

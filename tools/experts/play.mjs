@@ -2,7 +2,7 @@
 // Outil d'équilibrage (pas en CI). Guide : docs/balance/experts.md.
 //
 //   node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
-//        [--versus legend,shadow [--swap]] [--home port] [--new] [--difficulty normal] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
+//        [--versus legend,shadow [--swap]] [--rotate] [--human-bids] [--home port] [--new] [--difficulty normal] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
 //
 // --path X       : l'expert X contre trois IA, une par autre penchant (les mêmes ports d'attache que les tournois) ;
 // --path all     : les quatre experts entre eux, sans IA ;
@@ -13,6 +13,12 @@
 // --new      : les nouveaux experts (sim/brains/planner.js et ses routes, rivaux des niveaux Difficile et Très difficile)
 //              à la place des anciens, sans raté.
 // --difficulty : le niveau de la partie (sim/game.js DIFFICULTIES) ; avec --path leaders, il choisit les cerveaux et leurs ratés.
+// --rotate   : avec --path all, l'ordre à la table (qui joue le premier chaque heure) tourne avec la graine, les ports d'attache
+//              toutes les quatre graines.
+// --human-bids : une offre de rachat visant un expert suit la règle d'une compagnie humaine (30 jours, et le délai de six mois
+//              qu'il peut demander). Sans lui, avec --path all et --versus, ses actionnaires votent au bout d'une semaine sans délai,
+//              comme ceux d'un concurrent de l'ordinateur : c'est ce que rencontre un joueur. Jusqu'au 2026-12-25, les parties
+//              suivaient la règle humaine, et 21 offres sur 33 du seul maître à bord s'arrêtaient avant le vote.
 // --log      : chaque décision importante de l'expert (achats, rachats, affaires noires, coups du QG stratégique…) au fil de la partie.
 // --dump     : la flotte de chaque expert, navire par navire, aux années données (débogage).
 // --play-on  : après une victoire, la partie continue sans ce chemin (comme les tournois) jusqu'à --years.
@@ -34,6 +40,7 @@ import { legend } from '../../web/js/sim/brains/legend.js';
 import { shadow } from '../../web/js/sim/brains/shadow.js';
 import { Planner } from '../../web/js/sim/brains/planner.js';
 import { ROADS } from '../../web/js/sim/brains/roads/index.js';
+import { TAKEOVER } from '../../web/js/sim/takeover.js';
 import { attachRecorder } from '../analysis/recorder.mjs';
 
 const fresh = process.argv.includes('--new');
@@ -51,18 +58,21 @@ const dumps = (arg('--dump', '') || '').split(',').filter(Boolean).map((y) => Ma
 if (path !== 'all' && path !== 'leaders' && !BRAINS[path]) { console.error(`--path : ${Object.keys(BRAINS).join(', ')}, all ou leaders`); process.exit(1); }
 const leaders = path === 'leaders';
 
-const experts = leaders ? [] : path === 'all' ? Object.keys(BRAINS) : [path];
+const table = Object.keys(BRAINS), first = flag('--rotate') ? seed % table.length : 0;
+const experts = leaders ? [] : path === 'all' ? [...table.slice(first), ...table.slice(0, first)] : [path];
 const versus = arg('--versus', '').split(',').filter(Boolean);
 if (versus.some((k) => !FIRST[k])) { console.error(`--versus : deux victoires parmi ${Object.keys(FIRST).join(', ')}`); process.exit(1); }
 // Deux ports de la même liste par victoire ; la légende n'en a qu'un (Hambourg) : Gdańsk pour l'autre siège.
 const pairOf = (k) => { const H = FIRST[k].homes.length > 1 ? FIRST[k].homes : [...FIRST[k].homes, 'gdansk'], n = H.length; return [H[seed % n], H[(seed + 1) % n]]; };
-const homeOf = (k, i) => (path !== 'all' && arg('--home', null)) || BRAINS[k].homes[(seed + i) % BRAINS[k].homes.length];
+const homeOf = (k, i) => (path !== 'all' && arg('--home', null)) || BRAINS[k].homes[(flag('--rotate') ? Math.floor(seed / table.length) : seed + i) % BRAINS[k].homes.length]; // --rotate : port et ordre ne tournent pas ensemble
 const seats = versus.length ? versus.flatMap((k) => pairOf(k).map((homePort, i) => { const first = (i === 1) !== flag('--swap'); return { name: `${first ? 'Ancien' : 'Nouveau'} ${k}`, human: true, homePort, expert: k, first }; }))
   : leaders ? LEADER_IDS.map((id) => ({ name: LEADER_ROSTER[id].company, human: false, homePort: LEADER_ROSTER[id].home, leader: id }))
   : path === 'all'
   ? experts.map((k, i) => ({ name: `Expert ${k}`, human: true, homePort: homeOf(k, i), expert: k }))
   : [{ name: `Expert ${path}`, human: true, homePort: homeOf(path, 0), expert: path },
     ...Object.keys(BRAINS).filter((k) => k !== path).map((k) => ({ name: `IA ${LEANING[k]}`, human: false, homePort: AI_HOME[k], leaning: LEANING[k] }))];
+// Deux experts au même port : le second prend le port suivant de sa liste.
+if (path === 'all' && !versus.length) seats.forEach((s, i) => { const H = BRAINS[s.expert].homes; for (let k = 0; k < H.length && seats.some((o, j) => j < i && o.homePort === s.homePort); k++) s.homePort = H[(H.indexOf(s.homePort) + 1) % H.length]; });
 // Deux sièges au même port : l'IA prend le port d'attache suivant de la liste de l'expert concerné.
 for (const s of seats) if (seats.some((o) => o !== s && o.homePort === s.homePort) && !s.human) s.homePort = 'busan';
 
@@ -79,6 +89,12 @@ const xs = seats.map((s, i) => {
 }).filter(Boolean);
 const rec = recordTo ? attachRecorder(st, ctx, { experts: xs, meta: { seed, path, years } }) : null;
 
+// Les offres visant un expert, votées comme celles d'un concurrent de l'ordinateur (--human-bids : comme un joueur).
+const rivalBids = (versus.length > 0 || path === 'all') && !flag('--human-bids');
+function asRivals() {
+  for (const b of st.bids || []) if (b.status === 'pending' && !b.asked) { b.asked = true; b.until = b.t + TAKEOVER.voteDays * D; }
+}
+
 const t0 = Date.now(), wins = [];
 const yr = (t) => +(t / YEAR).toFixed(2);
 let dayNotes = [];
@@ -88,6 +104,7 @@ while (st.t < years * YEAR) {
   for (const x of xs) x.hour(notes);
   if (st.t % D === 0) {
     for (const x of xs) x.day(dayNotes);
+    if (rivalBids) asRivals();
     rec?.day();
     for (const c of st.companies) if (c.ai?.leader && c.ai.leader.plan !== plans[c.id]) {
       turns.push({ y: yr(st.t), who: c.name, from: plans[c.id], to: c.ai.leader.plan });

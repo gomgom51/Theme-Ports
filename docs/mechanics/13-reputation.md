@@ -26,6 +26,10 @@ cards and today's target with its parts.
   (− infamy, like the others; `virtueTop` in `sim/perks.js`); above 100 virtue brings nothing more (image pay, image-port
   inspections and the oil loss read it capped at 100), it only keeps virtue losses off the reputation while virtue stays
   above trust. An official « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits trust, so it still reaches the reputation.
+- **A doubt is answered by deliveries** (`sowDoubt`, `answerDoubt`, `doubtLeft` in `sim/core.js`; owner's pick 2026-12-25): the trust an
+  official doubt takes is owed back (`company.rumor` = `{ left, each }`), a tenth of it at each on-time contract (`TRUST.answer` 10), on
+  top of the ordinary step. A second doubt adds to what is left, and the whole comes back in ten deliveries again. Nothing is owed
+  past the trust cap. For every company, the player included.
 - `earnTrust` / `earnVirtue` gains shrink near the top: `× (1 − score/110)`.
 - On-time deliveries no longer add a fixed amount: they pull trust toward a target set against the rivals
   (see "Trust vs rivals" below).
@@ -39,7 +43,7 @@ is only read once, to convert a save.)
 contract `minRep` (`checkContract`), shipper `clientRep`, dispute odds and arbitration (`payments.js`),
 credit limit and interest rate (`core.js`), cargo-loan access and LTV (`trade.lenderTerms`),
 prospecting odds, financial-hub discount, reprieve odds; through reputation (the lower of trust and virtue), the
-shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`), [14](14-rivalry-takeovers.md)
+shareholders' vote on a buyout offer (−0.3 point of the buyer's odds per point of the target's reputation up to 85, −2.3 per point above it (owner's pick 2026-12-19, « the highest respect points should actually be valued way more »: −25.5 at 85, −37 at 90, −60 at 100), `repShield` in `takeoverOdds`; the target's public infamy on the same scale since 2026-12-20, owner: « Like trust », up to 100 since 2026-12-24 (`TAKEOVER.odds.infamyMax`); against a blacklisted company, each point of the buyer's reputation above 50 cancels one point of that infamy (owner's pick 2026-12-25, `odds.cleanFrom`, `clearedInfamy`), [14](14-rivalry-takeovers.md)
 in `sim/takeover.js`, [14](14-rivalry-takeovers.md)),
 AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT`, [06](06-trade-tenders-finance.md) « Selling »).
 
@@ -64,7 +68,7 @@ AI conqueror prey choice; under 40, the sale price of honest goods (`LOW_RESPECT
 | Bank seizure | −6, −10 more with contract cargo | game.checkBank |
 | Takeover | blend toward target (weighted by fleet value, 50 %) | takeover.executeTakeover |
 | Deed (first five) | +1 (both) | honours.checkDeeds |
-| « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100 | warroom.launchWar |
+| « Semer le doute » official (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`, not a slip); during the 100 hold the countdown waits for 100; given back by the next ten on-time contracts (`TRUST.answer`, `'doute démenti'`) | warroom.launchWar |
 | Trust paid for a war room move (official) | −4 (`WAR.trust`, `'QG stratégique'`, not a slip) | warroom.launchWar |
 
 ## Trust vs rivals (owner's choice, 2026-11-28)
@@ -83,7 +87,8 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   wreck is not six late deliveries). Not slips: the drift back to the target, a takeover, a change of flag. Both
   counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months. A late or damaged delivery
   forgiven by the moral credit of the deeds held ([15](15-victories-honours.md), `MORAL`) costs no trust and no slip.
-- **Trusted carrier**: reputation 90 or more makes every shipper pay 5 % more (`TRUSTED`, doc 05).
+- **Trusted carrier**: from reputation 60 every shipper pays more, 1 % then 2, 3 and 5 % at 70, 80 and 90 (`TRUSTED.steps`, doc 05). Under
+  60 on the moral compass, every respected company also lifts it a little each month (`ORDER.lift`, [10](10-world-events.md)).
 - **Small record, cautious judgement**: the gap to the market is weighed by d / (d + `TRUST.prior` 20), as if you
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.
@@ -132,7 +137,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Emergency aid delivered on time | +6, × 0.4 per earlier delivery of the same goods to that call | dark.charityDelivered (`aidVirtue`) |
 | Replanting a grey reef, first company only (owner's idea 2026-12-23) | +8 by paying (`REEF.payVirtue`); by sea, the +6 of an aid delivered on time | reefs.payReef, dark.charityDelivered ([09](09-sea-risks.md)) |
 | Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
-| Denouncing a dishonest shipper | +2, × 0.5 per earlier report within a year (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
+| Denouncing a dishonest shipper | +2, × 0.5 per earlier report since 1 January (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
 | Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
@@ -183,7 +188,7 @@ sides of the cells so it never covers a name or a score from 0 to 100). The zone
 the news beside it never move. This part is printed, never on the black tiles of the rest of the bar.
 Hover (or long press): a card (`.rep-tip`), one column per score, with one word for it (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
 image-minded shippers, inspections), the two causes that weighed most this month, and a last line for the reputation itself
-(honest buyers under `LOW_RESPECT.from`, trusted carrier at `TRUSTED.rep`). No animal and no character there: a dog for trust and the
+(honest buyers under `LOW_RESPECT.from`, trusted carrier from 60 and its next step, `trustedPay`, `trustedNext`). No animal and no character there: a dog for trust and the
 newspaper's parrot for virtue were tried and refused (« i dont like your dog and parrot thing »). Every figure is read from the rules, none is typed.
 A click opens Office → Compagnie. The rest of the bar: [01](01-architecture.md), `ribbon.js`.
 
@@ -216,11 +221,15 @@ above say how the code does it). Keep them up to date with the code like the res
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
   neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
-  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 90, the trusted carrier pay (and shows as ★ next to the cash,
-  the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table.
+  lower it. Reputation = the lower of the two; it judges the reputation victory and, from 60, the trusted carrier pay (and shows as ★ next to the cash,
+  the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table; the trust comes back in ten on-time deliveries.
   Buffs for the most respected (owner's picks 2026-12-10): moral credit, each deed held forgives one late or damaged
   delivery a year (penalty kept, no trust loss, no slip: `MORAL` in `honours.js`); trusted carrier, at reputation 90 every
   shipper pays 5 % more, fixed at signing (`TRUSTED`, `trustedK`, `shipperK` in `clients.js`, read by every pay estimate).
+  High reputation helps itself, for every company (owner, 2026-12-25: « The goal is not really to numb the shadow mechanic,
+  but rather to let respect players to wheight more on the game (even players not focusing on respect victory). I would rather make the
+  compass more more towards order than making the shadow swing less. », then « High reputation should help itself. »): the trusted carrier's pay starts at 60 in four steps, and every respected company off the
+  blacklist lifts the compass under 60. A lighter dark job (−1.25 instead of −1.5) was refused the same day.
   Virtue does reach the economy through a few image-minded actors only: six customers (`CLIENTS.image`, one of
   them an oil major polishing its window) pay from −6 % at virtue 0 to +12 % at 100 (`IMAGE_PAY` in `clients.js`,
   shown on the contract, fixed at signing), and image-minded ports (`IMAGE_PORT_FLAGS`: NL, DE, FR, CA, AU, SG, JP)
@@ -234,11 +243,15 @@ above say how the code does it). Keep them up to date with the code like the res
   `company.mafia` is something else: the gangs' stars, port by port (`sim/mafia.js`). Knobs: `STANDING`, `VIRTUE_SOURCES`
   in `core.js`; `FOSSIL_GOODS`, `USEFUL_GOODS` in `data/goods.js`.
 - Repeat reports count less (owner's pick 2026-12-24, « Build all five » on the card of the balance check): each
-  denunciation of a dishonest shipper within 365 days counts half of the one before, for virtue and for the order of the
+  denunciation of a dishonest shipper within a year counts half of the one before, for virtue and for the order of the
   seas (`DENOUNCE_WEAR` in `sim/clients.js`). On the v0.103 rules a respect leader reported about 14 shippers a year, +2
   virtue each and +13.8 points of order a year, which cancelled a shadow company's dark jobs on its own. Two reports a year
   still bring most of it (+3 of the +4 that no number of reports passes), the deed « Lanceur d'alerte » still counts every
   report, and the shipper loses its reliability in full each time.
+  The count starts fresh every 1 January (owner's « let's go », 2026-12-25). Counted over the last 365 days, as built first, it never came
+  back for a company that keeps reporting: every report, even one worth nothing, pushed its next full one away. 343 reports in two games
+  moved the order of the seas by 9 points, nearly all in the first year ([history](../balance/history.md)). Now about +4 virtue and +2
+  points of order a year, however many reports.
 - Low reputation and honest trade (owner's picks 2026-12-24, after the full-game playtest): « we give huge debuffs to players that
   have low respect. Let's make sure that legal trade is not interesting if you have low respect. (illegal trade doesnt care) ». He
   picked « under 40, −5 % per 10 points » among three scales, then: « I like your A, but i think Shadow should have a way out,

@@ -11,7 +11,7 @@ import * as act from '../actions.js';
 import { assetWorth, shipsOf, creditRoom } from '../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
-import { detectionChance, cargoSteps, cargoCustomsK, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
+import { detectionChance, cargoSteps, cargoCustomsK, firstCatch, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
 import { patrolRisk } from '../patrols.js';
 import { acceptBig, bigFits } from '../bigjob.js';
 import { setLender } from '../home.js';
@@ -107,10 +107,11 @@ export const shadow = {
     const route = x.ctx.route(ship.port, o.to, x.ctx.closedCanals(x.st, ship));
     const pr = patrolRisk({ ...ship, contraband: o }, route, SHIP_TYPES[ship.type].speed);
     const p = 1 - (1 - detectionChance(ship, o.to, x.c, cargoSteps(x.st, ship), cargoCustomsK(x.st))) * (1 - (pr?.caught || 0));
-    const fine = seizureFine(o.pay), worth = Math.max(5e6, assetWorth(x.st, x.cid));
+    const light = firstCatch(x.st, x.c) && !x.ships.some((s) => s.id !== ship.id && s.contraband); // une seule prise par an est légère
+    const fine = seizureFine(o.pay, light), worth = Math.max(5e6, assetWorth(x.st, x.cid));
     const trust = darkPort(o.from) && starAt(x.c, o.from) < MAFIA.contactsFrom; // il ouvre les contacts (★2)
     if (fine > 0.25 * worth || p * fine > 0.04 * worth || !finesFit(x, fine)) return null;
-    return p <= (trust ? 0.3 : 0.18) * x.R.odds && o.pay * (1 - p) - p * fine > 0 ? { p } : null;
+    return p <= (trust ? 0.3 : 0.18) * x.R.odds && o.pay * (1 - p) - p * fine > 0 ? { p, light } : null;
   },
   shipHook(x, ship) {
     const { st, ctx } = x, here = ship.port, T = SHIP_TYPES[ship.type];

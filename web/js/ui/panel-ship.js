@@ -52,7 +52,7 @@ import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
 import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
-import { imageFactor, shipperK, trustedK, TRUSTED, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
+import { imageFactor, shipperK, trustedK, trustedNext, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
 import { CLIENTS, STYLE_SAY } from '../data/clients.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -1622,11 +1622,13 @@ function honourPayTag(state, company, c) {
   if (c.charity && hasDeed(company, 'aide')) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
   return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)} ; « Tout l'avenir à bord », les contrats d'avenir +${pctOf(PERKS.future)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
 }
-// Transporteur de confiance (sim/clients.js) : à réputation 90 ou plus, chaque chargeur paie un peu plus (compris dans le prix affiché).
+// Transporteur de confiance (sim/clients.js) : dès 60 de réputation, chaque chargeur paie un peu plus (compris dans le prix affiché).
 function trustedTag(company, c) {
   const k = trustedK(company, c);
   if (k === 1) return null;
-  return h('span.tag.good', { title: `Transporteur de confiance : à réputation ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus. Compris dans le prix affiché, fixé à la signature.` }, `🤝 confiance +${Math.round((k - 1) * 100)} %`);
+  const next = trustedNext(company.reputation);
+  return h('span.tag.good', { title: next ? `Transporteur de confiance : votre réputation vous vaut ${pctOf(k - 1)} de plus chez chaque chargeur, ${pctOf(next[1])} à ${next[0]}. Compris dans le prix affiché, fixé à la signature.`
+    : `Transporteur de confiance : votre réputation vous vaut ${pctOf(k - 1)} de plus chez chaque chargeur. Compris dans le prix affiché, fixé à la signature.` }, `🤝 confiance +${Math.round((k - 1) * 100)} %`);
 }
 // Prime de grand volume (eco.GIANT) : cargaison qu'un seul géant prend d'un coup, déjà comprise dans le prix affiché.
 function giantTag(c) {

@@ -621,6 +621,7 @@ html.no-motion .so-title { transition: none; }
 .so-pop-note + .so-pop-note { margin-top: 0; padding-top: 0; border-top: 0; }
 .so-pop-note.calm { font-style: italic; color: var(--muted); }
 .so-pop-note.mine { font-weight: 700; color: #5b3a8c; }
+.so-pop.star .so-pop-note.mine { color: #9a6b10; }
 @media (max-width: 600px) { .sea-order { display: none !important; } }
 
 /* ---------- Panneau latéral ---------- */

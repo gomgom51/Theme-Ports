@@ -189,13 +189,13 @@ function dealOf(x, E, M, L, money, unit, Q) {
 export function worthOfPorts(x, ship, money) {
   const { st, c } = x, E = viewOf(x, ship), M = marketOf(st), edges = [];
   if (money.own > 200000) for (const L of lanesOf(M, ship.type)) {
-    if (!E.open[L.i]) continue;
+    if (!E.open[L.i] || x.brain.goodBlocked?.(x, L.g)) continue;
     const d = laneDeal(x, E, M, L, money);
     if (d && d.net > 0) edges.push(d);
   }
   for (const k of st.contracts) {
     const i = IX[k.from], j = IX[k.to];
-    if (k.takenBy !== null || k.special || k.charity || !E.open[i] || !E.open[j] || k.qty > E.dwt || (k.minRep || 0) > c.confidence || k.minGen > (ship.gen || 0)) continue;
+    if (k.takenBy !== null || k.special || k.charity || !E.open[i] || !E.open[j] || x.brain.goodBlocked?.(x, k.good) || k.qty > E.dwt || (k.minRep || 0) > c.confidence || k.minGen > (ship.gen || 0)) continue;
     const hold = eco.holdFor(ship.type, k.good);
     if (!hold || !eco.portHandles(k.from, hold) || !eco.portHandles(k.to, hold)) continue;
     const leg = legOf(E, i, j, (eco.handlingHours(k.from, hold, k.qty, ship.type) + eco.handlingHours(k.to, hold, k.qty, ship.type)) / D);

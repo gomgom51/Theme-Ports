@@ -10,7 +10,7 @@ import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance } fro
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
-import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, DENOUNCE_WEAR, denounceK, denouncedLately, GRUDGE_DAYS } from '../sim/clients.js';
+import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, denounceK, denouncedLately, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
 import { cashQuip } from './eggs.js';
 import { VICTORY_INFO } from '../sim/victory.js';
@@ -91,8 +91,8 @@ async function incidentDialog(app, company, incident) {
     body: h('div', [
       h('p', what),
       h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${numMax2(DENOUNCE_REP * denounceK(app.state, company))} point(s) de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
-      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part en ${Math.round(DENOUNCE_WEAR.days / 30)} mois : chacune compte moitié moins que la précédente, pour votre vertu et pour la boussole morale.`
-        : `La première en ${Math.round(DENOUNCE_WEAR.days / 30)} mois : elle compte en entier, la suivante moitié moins, pour votre vertu et pour la boussole morale.`),
+      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part cette année : chacune compte moitié moins que la précédente, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.`
+        : 'Votre première de l\'année : elle compte en entier, la suivante moitié moins, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.'),
       h('p', [h('b', 'Rester discret : '), `votre fidélité auprès de lui augmente. ${reward}`]),
       // Loi du silence (sim/family.js) : la dénonciation ne fait plus remonter l'ordre des mers ; le dire avant le choix.
       familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter la boussole morale.`) : null,

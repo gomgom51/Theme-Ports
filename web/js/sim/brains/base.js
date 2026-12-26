@@ -52,9 +52,9 @@ import { canProspect, startProspect } from '../prospect.js';
 import { tankOf, genNow } from '../tech.js';
 import { auctionOpen, nextBid, auctionResale, auctionBid } from '../auction.js';
 import { isSeasonal } from '../ice.js';
-import { deedCount, recordCount } from '../honours.js';
+import { deedCount, recordCount, legendCount, RECORDS } from '../honours.js';
 import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurricanes.js';
-import { yardDealOpen, takeYardDeal } from '../yarddeal.js';
+import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
@@ -642,9 +642,10 @@ export class Expert {
   yardDeal() {
     const { st, c } = this, d = st.yardDeal;
     if (!yardDealOpen(st) || !this.brain.shipWish?.(this, d.type)) return;
+    const price = yardDealPrice(st, d, this.cid);
     if (this.fleetCount() >= this.shipTarget()) return;
-    if (this.yieldOf(d.type, 0, 100, d.price).yearly <= interestRate(c) * Math.max(0, d.price - this.freeCash()) || d.price * 1.3 > this.budget()) return;
-    const r = takeYardDeal(st, this.cid, { loan: d.price > c.cash - this.K.cushion });
+    if (this.yieldOf(d.type, 0, 100, price).yearly <= interestRate(c) * Math.max(0, price - this.freeCash()) || price * 1.3 > this.budget()) return;
+    const r = takeYardDeal(st, this.cid, { loan: price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
   // Défense : quand une victoire adverse est imminente (règle n° 1 : tout le monde est prévenu), le coup du QG stratégique
@@ -685,16 +686,20 @@ export class Expert {
     if (!target || target.bankrupt || !move || st.t - (c.warLast ?? -Infinity) < WAR.aiEvery * D || !moveBites(st, target, move)) return false;
     const pays = AI_PAYS[this.brain.kind] || { route: 'official', never: [] };
     const price = warPrice(st, target.id);
-    const cash = price <= c.cash * this.R.campaign && price <= this.spendable();
-    const plan = aiPlan(st, this.cid, target.id, move, { n: Math.max(1, Math.min(3, n)), never: pays.never, route: pays.route, cash });
+    const record = move === 'contester' ? this.warRecord(target, n) : undefined;
+    if (record === null) return false;
+    const plan = aiPlan(st, this.cid, target.id, move, { n: Math.max(1, Math.min(3, n)), never: pays.never, route: pays.route, cash: this.warCash(price, target), record });
     if (!plan) return false;
     const r = this.withRng((rng) => launchWar(st, rng, this.cid, plan));
     if (!r.ok) return false;
     c.warLast = st.t;
     if (plan.kinds.includes('argent')) this.spend(price, 'campagnes');
-    this.note(`QG stratégique : « ${MOVES[move].name} » contre ${target.name}, ${plan.route === 'official' ? 'officiel' : 'sous la table'}, cran ${r.move.level} (${plan.kinds.join(', ')})`);
+    this.note(`QG stratégique : « ${MOVES[move].name} » contre ${target.name}, ${plan.route === 'official' ? 'officiel' : 'sous la table'}, cran ${r.move.level} (${plan.kinds.join(', ')})${plan.record ? `, ${RECORDS[plan.record]?.name}` : ''}`);
     return true;
   }
+  warCash(price) { return price <= this.c.cash * this.R.campaign && price <= this.spendable(); }
+  // Le record à contester : le premier de la liste (undefined : sim/warroom.js aiPlan) ; null : aucun, le coup attend (planner.js).
+  warRecord() { return undefined; }
 
   // ---------- Le pacte des actionnaires (sim/pact.js) ----------
   // La réunion de fin juin (la même pour un joueur expert et un dirigeant) : dédommager une promesse d'argent rompue quand
@@ -1249,7 +1254,7 @@ export class Expert {
     for (let lv = 1; lv <= 4; lv++) if (levelOf(c) >= lv) this.mark(`level${lv + 1}`);
     const d = deedCount(c);
     for (let i = 1; i <= d; i++) this.mark(`deed${i}`);
-    const r = recordCount(st, this.cid); // comptés comme la victoire (« Toutes les escales » pour deux)
+    const r = recordCount(st, this.cid); // « Toutes les escales » compte pour deux
     for (let i = 1; i <= r; i++) this.mark(`records${i}`);
     if (c.blacklisted) this.mark('blacklist');
     this.brain.marks?.(this);
@@ -1260,7 +1265,7 @@ export class Expert {
     this.sheet.push({
       y: +this.year().toFixed(2), worth: Math.round(netWorth(st, this.cid) / 1e5) / 10, assets: Math.round(assetWorth(st, this.cid) / 1e5) / 10,
       cash: Math.round(c.cash / 1e5) / 10, debt: Math.round(c.debt / 1e5) / 10, ships: this.ships.length, level: levelOf(c) + 1,
-      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordCount(st, this.cid),
+      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordCount(st, this.cid), places: legendCount(st, c), // places : comptées comme la victoire (hauts faits et méfaits compris)
       path: Math.round(this.progress(c, this.brain.kind) * 100),
       // la bourse du plan (k$) et ce qu'il a payé ce mois-ci, par poste (k$) : « 2 M$ de son mois de 9 M$ pour l'aide »
       purse: Math.round((this.mind.purse || 0) / 1000), spent: Object.fromEntries(Object.entries(this.spent).map(([k, v]) => [k, Math.round(v / 1000)])),
