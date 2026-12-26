@@ -307,6 +307,8 @@ export const SHARED = {
     vote: (x) => `Offrez ${x.share} de plus : votre prochaine offre est barrée, ${x.n} points de chance perdus.`,
     contact: 'Regagnez cette étoile avec des colis et des affaires : un gang vous a lâché.',
     contactHold: 'Regagnez vite cette étoile : un gang vous a lâché, et votre compte à rebours attend.',
+    sale: (x) => `Payez ${x.sum} à l'équipage du ${x.ship} cette semaine, ou laissez-le partir à moitié prix.`,
+    salePoor: (x) => `Trouvez ${x.sum} cette semaine pour garder le ${x.ship} : empruntez, ou vendez un autre navire.`,
     business: (x) => `Gardez votre dette sous votre limite : on frappe vos affaires, environ ${x.sum} de pertes.`,
   },
   // Loin derrière : quoi faire sur la part de la victoire où le meneur a le plus d'avance (libellés de victoryProgress).

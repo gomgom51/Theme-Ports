@@ -79,6 +79,9 @@ export const TAKEOVER = {
     cleanFrom: 50,       //   face à la liste noire, chaque point de sa réputation au-dessus de 50 efface un point de l'infamie
                          //   de la cible (choix du propriétaire 2026-12-25) : à +100 %, 17 % de chances à 50, 57 % à 70
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
+    scare: 1.5,          //   les navires qu'il lui a pris de force (QG stratégique, sim/forcedsale.js ; choix du propriétaire
+    scareMax: 0.3,       //   2026-12-25) : +15 points par 10 % de sa flotte, en valeur, 30 au plus, à sa prochaine offre…
+    scareDays: 365,      //   …dans l'année qui suit
     max: 0.9,            //   jamais plus de 90 %
   },
   waitDays: 90,          // après un refus : trois mois avant de refaire une offre à ces actionnaires
@@ -125,8 +128,14 @@ export function repShield(r) {
 export function clearedInfamy(buyer, target) {
   return target.blacklisted ? Math.min(infamyOf(target), Math.max(0, repOf(buyer) - TAKEOVER.odds.cleanFrom)) : 0;
 }
+// Les navires pris de force à la cible par cet acheteur depuis moins d'un an, qui n'ont encore servi à aucune offre (state.war lu
+// tel quel : pas d'import, sim/forcedsale.js lit ce module), et la peur de ses actionnaires, en points de chance. more : la part
+// de sa flotte qu'il lui prendrait en plus (l'aperçu avant de payer).
+const scares = (state, buyer, target) => (state.war || []).filter((m) => m.move === 'vente' && m.won != null && !m.used && m.by === buyer.id && m.target === target.id
+  && state.t - m.won < TAKEOVER.odds.scareDays * D);
+const scaredBy = (state, buyer, target, more) => Math.min(TAKEOVER.odds.scareMax, TAKEOVER.odds.scare * scares(state, buyer, target).reduce((a, m) => a + m.share, more));
 // La chance que les actionnaires de la cible vendent à cette offre, et ce qui la fait (parts en fraction, signées).
-export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
+export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin, more = 0) {
   const O = TAKEOVER.odds;
   const parts = [
     { key: 'offer', v: offerOf(offer) * O.offer },
@@ -136,6 +145,8 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
     // « Barrer ses rachats » (QG stratégique, sim/warroom.js) : des points en moins au prochain vote de l'acheteur.
     { key: 'barred', v: buyer.voteMalus && buyer.voteMalus.until > state.t ? -buyer.voteMalus.pts / 100 : 0 },
+    // « Forcer une vente » (QG stratégique, sim/forcedsale.js) : ses actionnaires ont vu partir des navires.
+    { key: 'scared', v: scaredBy(state, buyer, target, more) },
   ];
   const raw = parts.reduce((a, x) => a + x.v, 0);
   return { p: Math.max(0, Math.min(O.max, raw)), raw, parts };
@@ -204,10 +215,11 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   return { ...base, ok: true };
 }
 
-// L'offre la plus haute que cet acheteur peut payer aujourd'hui (frais et amende compris, `reserve` de marge), ou null.
-export function maxOffer(state, buyerId, targetId, reserve = 1) {
+// L'offre la plus haute que cet acheteur peut payer aujourd'hui (frais et amende compris, `reserve` de marge ; less : une
+// somme qu'il dépenserait avant), ou null.
+export function maxOffer(state, buyerId, targetId, reserve = 1, less = 0) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
-  const cash = netCash(state, buyer), fee = takeoverFee(state, target);
+  const cash = netCash(state, buyer) - less, fee = takeoverFee(state, target);
   let best = null;
   for (const k of OFFERS) {
     const price = takeoverPrice(state, target, buyer, k), fine = embargoPenalty(buyer, target, price)?.fine || 0;
@@ -438,6 +450,7 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   book(state, buyer, -chk.fee, 'rachats'); // banquiers et avocats : payés quoi qu'il arrive
   if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
   if (buyer.voteMalus && chk.odds.parts.some((x) => x.key === 'barred' && x.v)) buyer.voteMalus = null; // « Barrer ses rachats » : ce vote-là
+  for (const m of scares(state, buyer, target)) m.used = true; // « Forcer une vente » : la peur de ses actionnaires sert à cette offre-là
   const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);

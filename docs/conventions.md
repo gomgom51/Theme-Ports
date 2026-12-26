@@ -243,5 +243,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   fails on any emoji without a drawing: draw it, or list it in `TEXT_GLYPHS` if it should stay plain text. Sizes: 16 px
   in 14 px text, 32 px drawings at 28 px (rail, goods tiles). Goods are grouped by ship on shelves (Markets → Goods).
   Ask the owner for direction before adding a new family of drawings.
+  Never the hushing face 🤫 again (owner, 2026-12-26: « has to disappear from the whole game. I find it ugly and hardly readable when
+  shrinked »): it has no drawing any more, so `tools/icons-check.mjs` fails if it comes back. In its place: 🗯 for the code of silence (a
+  crossed-out speech bubble), ✉ for customs and their officers, 📋 for a fake certificate.
 - Original game only: never reuse the name, art, music or screens of
   *Ports of Call*; keep only the general mechanics.

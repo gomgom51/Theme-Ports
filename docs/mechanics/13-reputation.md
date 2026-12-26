@@ -154,6 +154,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
 | « Semer le doute » under the table (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`) | warroom.launchWar |
 | Virtue paid for a war room move (under the table) | −6 (`WAR.virtue`, `'QG stratégique'`) | warroom.launchWar |
+| Forcing the sale of a rival's ship (war room), kept or not | −10 (`FORCED.virtue`, `'QG stratégique'`) | forcedsale.forceSale |
 | Scandal (under-the-table move leaked, each payer) | −12 (`WAR.leakVirtue`, `'scandales'`) + a fine of half the money it paid | warroom.leak |
 | Poaching leaked | −6 | plots.poachClient |
 | Hub buying an embargoed company | −10 + flag blend | takeover.executeTakeover |

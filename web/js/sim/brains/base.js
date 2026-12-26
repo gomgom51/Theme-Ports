@@ -43,6 +43,7 @@ import { resolveCase } from '../shady.js';
 import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
 import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
+import { aiForce, forceSale, saleOn, wouldKeep, keepForced } from '../forcedsale.js';
 import { aiPlan, aiDefence, launchWar, warPrice, moveBites, AI_PAYS, MOVES, MOVE_OF, WAR } from '../warroom.js';
 import { councilWaits, pickMeasure, canBack } from '../council.js';
 import { VICTORY, VICTORY_KINDS, victoryProgress, victoryOn } from '../victory.js';
@@ -211,6 +212,10 @@ export class Expert {
       this.note(`offre de rachat de ${st.companies[b.by].name} (${m(b.price)}) : délai ${r.granted ? 'obtenu' : 'refusé'}`);
       if (!r.granted) this.brain.underBid?.(this, b);
     }
+    // Un navire vendu de force (sim/forcedsale.js) : la réponse d'une compagnie de l'ordinateur, tout de suite (un expert assis à la
+    // place d'un joueur ne la reçoit pas à la fin du préavis).
+    const sale = saleOn(st, cid);
+    if (sale && !sale.leaving && wouldKeep(st, sale) && keepForced(st, sale.id).ok) this.note(`garde le ${sale.shipName}, que ${st.companies[sale.by].name} voulait prendre : ${m(sale.value)} à l'équipage`);
     if (councilWaits(st, cid)) {
       // Sa réputation parfaite tient : un cerveau de la réputation se fait soutenir par le conseil (sim/council.js canBack).
       const id = (this.brain.backed && canBack(st, cid) ? 'soutien' : null) || counterCouncil(this) || this.brain.council?.(this) || 'charte';
@@ -700,6 +705,15 @@ export class Expert {
   warCash(price) { return price <= this.c.cash * this.R.campaign && price <= this.spendable(); }
   // Le record à contester : le premier de la liste (undefined : sim/warroom.js aiPlan) ; null : aucun, le coup attend (planner.js).
   warRecord() { return undefined; }
+
+  // Forcer la vente d'un navire (QG stratégique, sim/forcedsale.js) : quand sa meilleure offre de rachat a trop peu de chances, et que
+  // la peur des actionnaires la remettrait à sa portée (aiForce).
+  forceOne() {
+    const { st, cid } = this, k = aiForce(st, cid);
+    if (!k || !forceSale(st, cid, k.target.id, k.row.ship.id).ok) return false;
+    this.note(`QG stratégique : force la vente du ${k.row.ship.name} de ${k.target.name} (${m(k.row.price)}, ${Math.round(k.row.share * 100)} % de sa flotte ; ${k.ships} navire(s) pour ${Math.round(k.p * 100)} % de chances)`);
+    return true;
+  }
 
   // ---------- Le pacte des actionnaires (sim/pact.js) ----------
   // La réunion de fin juin (la même pour un joueur expert et un dirigeant) : dédommager une promesse d'argent rompue quand

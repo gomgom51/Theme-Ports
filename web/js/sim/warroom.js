@@ -1,4 +1,4 @@
-// QG stratégique (« War room » en anglais) : cinq coups contre un concurrent, à la place des campagnes (choix du
+// QG stratégique (« War room » en anglais) : six coups contre un concurrent, à la place des campagnes (choix du
 // propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »). Quatre coups visent
 // chacun le levier d'un chemin de victoire, le cinquième son argent :
 //  - Contester un record (Compagnie légendaire) : une enquête ; s'il a besoin de ce record, son compte à rebours attend la
@@ -8,7 +8,9 @@
 //  - Faire tomber un contact (La flotte fantôme) : une étoile de gang de moins, à regagner ; seulement ✮4 dans les quatre
 //    pays, une fois par pays.
 //  - Frapper ses affaires (tous) : de l'argent perdu sur ses navires, compté contre lui pour une créance.
-// Chaque coup se paie officiellement (public, votre nom dessus, payé en standing) ou sous la table (une rumeur, qui peut
+// Le sixième sert votre propre « Seul maître à bord » : Forcer une vente (2026-12-25), un navire pris à prix fort et des
+// actionnaires qui prennent peur ; il a son prix et ses règles à lui (sim/forcedsale.js) : ni voie, ni sortes, ni défense.
+// Chacun des cinq autres se paie officiellement (public, votre nom dessus, payé en standing) ou sous la table (une rumeur, qui peut
 // s'ébruiter, payée en ombre). Une sorte de ressource de base, et chaque sorte de plus rend le coup plus fort (×1, ×1,5,
 // ×2) ; une sorte coûte la même chose en base ou en plus. Les défenses (avocats, service de presse, sûreté) s'achètent
 // au bureau pour un an et font descendre d'un cran les coups qu'elles couvrent.
@@ -34,6 +36,7 @@ import { hon, DEEDS, RECORDS, EVIL, LEGAL_GOODS, recordHolder, recordsHeld, lege
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
 import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
+import { forceWhy, FORCED } from './forcedsale.js';
 import { damage } from './defects.js';
 import { pointsEarned, dropStep } from './crew.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
@@ -82,6 +85,9 @@ export const MOVES = {
     line: 'Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu\'il la regagne.' },
   frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
+  // Pour vous, pas contre un chemin de la cible (serves) ; payé et joué par sim/forcedsale.js, pas par launchWar.
+  vente: { name: 'Forcer une vente', icon: '🚢', path: null, serves: 'domination', official: [], under: [],
+    get line() { return `Un de ses navires, payé ${FORCED.price} fois sa valeur, surtout à son équipage. Ses actionnaires prennent peur : votre prochaine offre de rachat a plus de chances.`; } },
 };
 // Le coup qui vise chaque chemin de victoire.
 export const MOVE_OF = { legend: 'contester', reputation: 'doute', domination: 'barrer', shadow: 'contact' };
@@ -278,6 +284,7 @@ export function partnerAnswer(state, partnerId, targetId, byId, move) {
 export function moveWhy(state, byId, targetId, move, record = null) {
   const by = state.companies[byId], tg = state.companies[targetId];
   if (!by || !tg || tg.bankrupt || tg.id === byId || !MOVES[move]) return 'Cible invalide.';
+  if (move === 'vente') return forceWhy(state, byId, targetId); // ses règles à lui (sim/forcedsale.js)
   if (move === 'contester') {
     const ids = contestable(state, tg);
     if (!recordsHeld(state, tg.id).length) return `${tg.name} ne détient aucun record.`;
@@ -580,6 +587,7 @@ function warHit(state, rng, m) {
 function stillOn(state, m) {
   const tg = state.companies[m.target];
   if (!tg || tg.bankrupt) return false;
+  if (m.move === 'vente') return !m.done; // jusqu'au départ du navire, ou à la réponse de la cible (sim/forcedsale.js)
   if (m.move === 'frapper') return m.plan.length > 0;
   if (m.move === 'barrer') return !!tg.voteMalus && tg.voteMalus.by === m.by && tg.voteMalus.until > state.t; // jusqu'à son vote, six mois au plus
   if (state.t < m.until) return true;
@@ -597,7 +605,8 @@ export function warDaily(state, notes, rng) {
     while (rng && m.move === 'frapper' && m.plan.length && m.plan[0] <= state.t) warHit(state, rng, m);
     if (!stillOn(state, m)) { m.open = false; m.end = state.t; }
   }
-  state.war = warMoves(state).filter((m) => m.open || state.t - m.end < 60 * D); // gardés deux mois pour mémoire
+  // Gardés deux mois pour mémoire ; une vente forcée un an : ce qui reste à prendre, et la peur des actionnaires (sim/forcedsale.js).
+  state.war = warMoves(state).filter((m) => m.open || state.t - m.end < (m.move === 'vente' ? FORCED.yearDays : 60) * D);
   for (const c of state.companies) {
     if (c.bankrupt) continue;
     // Gages rendus.

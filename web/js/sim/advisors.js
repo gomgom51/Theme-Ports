@@ -782,9 +782,10 @@ function hitLine(state, c, m) {
   }
   if (m.move === 'barrer') { const pts = c.voteMalus?.pts || 0; return say('vote', { n: pts, share: pctOf(pts / 100 / TAKEOVER.odds.offer) }); }
   if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact');
+  if (m.move === 'vente') return say(c.cash >= m.value ? 'sale' : 'salePoor', { ship: m.shipName, sum: money(m.value) });
   return say('business', { sum: money(m.loss || 0) });
 }
-const HIT_GO = { contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance' };
+const HIT_GO = { contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance', vente: 'war' };
 function warHits(state, notes, c) {
   const A = c.advisor;
   for (const m of warMoves(state)) {

@@ -403,6 +403,8 @@ balance-measured.
 - **Attempts from the shareholders** ([12](12-finance-bank.md)): each offer or claim uses a buyout attempt, earned by a
   « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by tier), in place of that promise's extra ships, kept until used.
   Owner: « If you want to buy a company, you need to convince your board first, by delivering. »
+- **When the shareholders would refuse**: the War room's sixth move forces the sale of a ship at 5 times its value, which adds up to 30
+  points at the next vote within a year ([14](14-rivalry-takeovers.md), « Forcing a sale », owner 2026-12-25). Not measured.
 - **Level 3** for both doors (`TAKEOVER.minLevel` 2, owner 2026-12-20: « We can remove level 5. Level 3 is enough. A
   player that will take buying attempts will sacrifice his growth. »).
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,

@@ -241,7 +241,7 @@ function surveyLines(state, ship) {
     out.push(h(`div.risk-line${surveyDaysLeft(state, ship) <= SURVEY.sail ? '.warn-text' : ''}`, { title: `À faire dans un port à chantier (onglet Chantier), ou vendez le navire avant (${money(eco.salePrice(state, ship))} aujourd'hui). En retard, les chargeurs le refuseront.` },
       refitDue(ship) ? `🔧 Grande refonte avant le ${due} · ≈ ${cost}` : `🔧 Inspection au chantier avant le ${due} · ≈ ${cost}`));
   }
-  if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie inspection au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie inspection le remplace.` }, `🤫 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
+  if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie inspection au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie inspection le remplace.` }, `📋 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
   return out;
 }
 
@@ -1499,7 +1499,7 @@ function surveySection(app, ship) {
       : `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie inspection au prix fort, amende de ${fine} et confiance en baisse.`;
     chips.push(h('button.btn.small', { title: risk, onclick: async () => {
       if (await confirmBox('Certificat de complaisance ?', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk)], 'Payer')) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
-    } }, `🤫 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
+    } }, `📋 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
   }
   if (chips.length) out.push(h('div.chips', chips));
   return out;
