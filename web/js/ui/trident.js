@@ -139,6 +139,19 @@ const e = 0.9, SPEARHEAD = {
   i3: [18.6, 66, e], i2: [18.2, 56, e], i1: [19.4, 46, e], v3: [21, 38.5, e], v2: [18.4, 34.4, e], v1: [13.6, 34, e], v0: [10.2, 37.4, e], u1: [8.4, 46, e], u2: [8.2, 49, e], k1: [5.6, 50, e], k2: [4.2, 73, e], k3: [4.3, 76.2, e], kb: [10.6, 71.5, 0.2], // le creux, la pointe du milieu
   s1: [12.5, 28.2, 4], s2: [25.6, 27.6, 4], t1: [25.2, 44, 3.2], t2: [22.6, 57, 2.8], t3: [23.4, 63, 3.8], // l'arête des côtés
 }, FACETS = ['c0 n1 n2 c1', 'c1 n2 l1', 'c1 l1 c2', 'c2 l1 s1', 's1 l1 l2', 's1 l2 s2', 's2 l2 sp', 's2 sp o1', 's2 o1 o2', 's2 o2 o3 t1', 't1 o3 o4 t2', 't2 o4 o5 t3', 't3 o5 ob', 't3 ob ot', 't3 ot i3', 't2 t3 i3 i2', 't1 t2 i2 i1', 's2 t1 i1 v3', 's2 v3 v2', 's1 s2 v2', 's1 v2 v1', 'c2 s1 v1', 'c2 v1 v0', 'c2 v0 c3', 'c3 v0 u1', 'c3 u1 u2 c4', 'c4 k1 k2 c5', 'c5 k2 k3 c6', 'c6 k3 kb', 'c6 kb c7'], EDGE = 'c0 n1 n2 l1 l2 sp o1 o2 o3 o4 o5 ob ot i3 i2 i1 v3 v2 v1 v0 u1 u2 k1 k2 k3 kb c7';
+// Les facettes de la tête du grand trident, à plat et de face, pour son trophée (trophyart.js) : { pts : [[x, y]…] (0 au bas de la
+// tête, 100 à la pointe), k : la lumière, de 0 (à l'ombre) à 1, venue d'en haut à gauche }.
+export function headFaces() {
+  const out = [];
+  for (const side of [-1, 1]) for (const F of FACETS) {
+    const P = F.split(' ').map((n) => [SPEARHEAD[n][0] * side, SPEARHEAD[n][1], SPEARHEAD[n][2]]);
+    const [a, b, c] = P, u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]);
+    let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const l = Math.hypot(...n) || 1; if (n[2] < 0) n = n.map((v) => -v);
+    out.push({ pts: P.map(([x, y]) => [x, y]), k: clamp(0.62 + (-0.75 * n[0] + 0.5 * n[1]) / l) });
+  }
+  return out;
+}
 const BUTT = { a: [0, 0, 0], b: [6.4, 10, 0.2], c: [2.2, 7, 0.8], d: [0, 5, 2.2], f: [0, 9.6, 1.6] }; // la pointe du pied
 // Un losange taillé à plat dans son serti.
 function lozenge(m, x, y, z, w, h, mat) {

@@ -288,6 +288,7 @@ export function moveWhy(state, byId, targetId, move, record = null) {
   if (move === 'contester') {
     const ids = contestable(state, tg);
     if (!recordsHeld(state, tg.id).length) return `${tg.name} ne détient aucun record.`;
+    if (!recordsHeld(state, tg.id).some((id) => PROOF[id] != null)) return `Le seul record de ${tg.name}, « ${RECORDS[recordsHeld(state, tg.id)[0]].name} », ne se conteste pas.`;
     if (!ids.length) return `Chacun de ses records a déjà été contesté (une fois tant qu'il le tient).`;
     if (record && !ids.includes(record)) return 'Ce record ne peut plus être contesté.';
   }
