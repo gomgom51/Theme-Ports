@@ -39,7 +39,7 @@ import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
 import { closedPort, crossesLine, addInfamy, revealFile, BLACKLIST } from './shadow.js';
 import { money } from './format.js';
 import { oppsFull, yieldTurn } from './trade.js';
-import { sealedTransponder, tankOf, realKnots } from './tech.js';
+import { sealedTransponder, shipDwt, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { isSeasonal, iceOpenTill } from './ice.js';
 import { newCrewXp } from './crew.js';

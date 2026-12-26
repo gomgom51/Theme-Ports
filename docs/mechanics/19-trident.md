@@ -31,6 +31,8 @@ past ships, `summer` each company's profit last summer, `mark` its books on 1 Ju
 Ships carry `errand` (`{ k: 'flag' | 'search', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
 host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
 
+On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` in `tools/icons/more.mjs`).
+
 ## The six games
 
 | Game (host) | How to win | Limits | File |
