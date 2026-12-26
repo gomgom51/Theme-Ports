@@ -106,12 +106,15 @@ export const MORE = {
     `<path d="M20 15H38M20 20H32" stroke="${C.green[0]}" stroke-width="2" stroke-linecap="round"/>` +
     shape(rect(6, 20, 52, 34, 3), C.card, { shade: 'M58 20V54H6Z', light: rect(9, 23, 12, 3) }) +
     `<path d="M7 22L32 40L57 22" fill="none" ${S(3)}/>` +
-    shape(circ(32, 40, 6.5), [MAFIA_EDGE, '#7b4fb0', '#a985d6'], { shade: 'M38 36L38 48L26 48Z', light: circ(30, 38, 2) })
+    shape(circ(32, 40, 6.5), [MAFIA_EDGE, '#7b4fb0', '#a985d6'], { shade: 'M38 36L38 48L26 48Z', light: circ(30, 38, 2) }),
+  // La loi du silence (sim/family.js) : une parole barrée du violet de la Mafia. Elle remplace le visage au doigt sur la bouche, retiré de tout
+  // le jeu (demande du propriétaire, 2026-12-26 : « ugly and hardly readable when shrinked »).
+  silence: () => shape('M8 9H56Q60 9 60 13V40Q60 44 56 44H31L19 57V44H8Q4 44 4 40V13Q4 9 8 9Z', C.white, { shade: 'M4 36H64V60H4Z' }) +
+    `<path d="M22 17L42 36M42 17L22 36" stroke="${K}" stroke-width="10.5" stroke-linecap="round"/><path d="M22 17L42 36M42 17L22 36" stroke="#7b4fb0" stroke-width="5.4" stroke-linecap="round"/>`,
 };
 
 const SKIN = ['#b97a52', '#e2a878', '#f3c9a0'];
 const STONE = ['#a99b7c', '#ddd2b6', '#f3ecd9'];
-const FACE = ['#c48f25', '#f2c230', '#fbe38a'];
 const RAT_GREY = ['#5f676d', '#9aa3a8', '#c9d0d3'];
 const RAT_PINK = ['#b5636d', '#e8939b', '#f6c3c6'];
 const columns = (xs, y, h) => xs.map((x) => shape(rect(x, y, 6, h, 0.5), STONE, { shade: rect(x + 3.2, y - 2, 4, h + 4), w: 2.4 })).join('');
@@ -155,10 +158,6 @@ Object.assign(MORE, {
   espion: () => `<path d="M38 38L54 54" stroke="${K}" stroke-width="12" stroke-linecap="round"/><path d="M38 38L54 54" stroke="${C.wood[1]}" stroke-width="6.4" stroke-linecap="round"/>` +
     `<path d="M45 45L53 53" stroke="${C.wood[0]}" stroke-width="3" stroke-linecap="round"/>` +
     shape(circ(26, 26, 18), C.brass, { shade: 'M26 4L50 26L26 50L50 50L50 4Z' }) + shape(circ(26, 26, 12.5), ['#79a8bf', '#b9d7e6', '#ffffff'], { shade: 'M26 12L42 26L26 42H42V12Z', light: 'M17 26Q17 18 25 16.5Q20 20 20.5 27Z', w: 2.6 }),
-  discret: () => shape(circ(32, 32, 26), FACE, { shade: 'M32 2L64 34L32 64H64V2Z', light: 'M11 26Q14 12 28 8.5Q17 16 15 28Z' }) +
-    `<path d="M18 26Q22 29 26 26M38 26Q42 29 46 26" fill="none" stroke="${K}" stroke-width="2.8" stroke-linecap="round"/>` +
-    `<path d="M24 43Q32 46 40 43" fill="none" stroke="${K}" stroke-width="2.6" stroke-linecap="round"/>` +
-    shape('M29 58V36Q29 32 32 32Q35 32 35 36V58Z', SKIN, { shade: rect(32.5, 30, 4, 30), w: 2.6 }) + `<path d="M30.4 37H33.6" stroke="${SKIN[0]}" stroke-width="1.4"/>`,
   // Le rat du port (l'informateur : « a rat », la balance), assis, pattes avant repliées, queue enroulée.
   rat: () =>
     `<path d="M42 54Q60 57 57 42Q55 33 47 36" fill="none" stroke="${K}" stroke-width="6.4" stroke-linecap="round"/>` +

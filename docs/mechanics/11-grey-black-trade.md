@@ -559,7 +559,7 @@ customs catches):
 
 | Move | Price | Effect, for `FAMILY.lasts` (182) days | Read in |
 |---|---|---|---|
-| Loi du silence 🤫 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
+| Loi du silence 🗯 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
 | Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
 | Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
 

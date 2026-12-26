@@ -222,7 +222,7 @@ export function computeAlerts(state, ctx, companyId) {
   for (const c of state.cases || []) {
     if (c.company !== companyId) continue;
     const s = state.ships.find((x) => x.id === c.shipId);
-    add('urgent', '🤫', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
+    add('urgent', '✉', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
       : `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} et n'attend que l'amende. Sans réponse le ${date(c.until, true)}, elle est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
   }
   for (const s of shipsOf(state, companyId)) {
@@ -335,7 +335,7 @@ export function computeAlerts(state, ctx, companyId) {
       }
     }
     const cert = ship.status === 'sea' && ship.voyage ? certRisk(ship, ship.voyage.to) : null;
-    if (cert) add('watch', '🤫', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie inspection au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
+    if (cert) add('watch', '📋', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie inspection au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     if (ship.status === 'laidup' && eco.freightLevel(state, ship.type) >= 1) {
       const cat = T.category.toLowerCase();
       add('info', '📈', `Le fret est remonté pour les ${cat.endsWith('s') ? cat : cat + 's'} : réarmer le ${ship.name} ?`, go, [ship.name, 'fret remonté · réarmer ?']);
