@@ -4,6 +4,66 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.108
+
+A yearly event every company plays, the Seven Seas Trident, and one tool per victory in the War room. **Not balance-tested**: the
+Trident, its games and prizes, the two new War room tools and the gang star that comes back faster. The summers were watched on a
+few computer games while they were built, never over full games. **Not seen in Firefox yet**, nor on a real graphics card.
+
+### New: the Seven Seas Trident
+
+- **Every 1 June an advisor sets one game for the whole world.** Every company plays it until 31 August, computer companies too, and
+  on 15 September the winner lifts the host's trident and takes a prize. Ignoring it costs nothing. In a saved game, the first one opens on the
+  next 1 June. Six games, none comes back before all six were played:
+  - **Ninety days around the world** (Leo): one ship, the most countries where it unloads.
+  - **Ten flags** (Petruța): plant a flag when you deliver, ten at most; a rival who plants there takes yours down. The most still
+    standing wins.
+  - **The empty granary** (Grace): full holds of grain for three ports, paid 45 % of their cost. Everybody fills it together, the most trips by your
+    three best ships wins. **If it is not full on 31 August, nobody wins and pirates stay around the three ports for a year**; the window
+    says so from the first day.
+  - **The sealed promise** (Max): seal before 10 June how much better than last summer you will do. The highest promise kept wins.
+  - **The missing crate** (Viktor): a clue every two weeks, three searches per company, one day each. Whoever finds it sells it (money and a
+    gang star) or hands it back (money and virtue).
+  - **The makeover** (Augustin): buy a tired ship before 1 July and restore it. The best return on its price wins.
+- **The prizes.** Leo: a new ship, shown a year ahead. Petruța: a port in your name for good, where you pay no fees, your rivals pay you
+  theirs, and whose home bonus adds to yours. Grace: the moral compass moves 20 points the way you choose. Max: a tenth of what all
+  companies are worth. Viktor: 20 points of trust for you, 20 less for a rival, or your next fine, detention or seizure
+  wiped. Augustin: an old cargo ship that never
+  wears. Prize money is not taxed, and a ship you win does not count in the shareholders' limit.
+- **A tenth record, « Le grand capitaine »,** for the first company with four tridents; more tridents take it. From your fourth win
+  on, you get two prizes the same night, even if you lose the record. The Legend still asks for five records, now out of ten.
+- **On screen:** films in June and September with their own songs, the summer's game drawn on the map (flags, searched ports, how full the
+  granary is, countries done), a card among the opportunities, a special edition of the newspaper, and a September card that says who
+  gains and who pays.
+- **Computer leaders go harder for the prizes that help their own victory.** They spend no more on it than they already
+  allow themselves.
+
+### Rule changes
+
+- **War room: « Pour votre propre victoire », one tool per victory,** under the five moves, open to every player:
+  - « Forcer une vente » moves there, same rules.
+  - **« Libérer un port »**, for « La plus respectée »: pay the police of one of 15 gang ports outside the four embargoed countries, then
+    bring 4 aid cargoes within 4 months, kept for you. All four in: about 20 virtue, and the gang is gone for a year, for everyone. One
+    missing: your money is lost.
+  - **« Rouvrir un record »**, for « Compagnie légendaire »: pick one of a rival's five size records, if you have done half of it. The first of the two
+    companies to prove it again within 6 months keeps it. You leave one of your own size records as a guarantee, and neither counts for the
+    Legend meanwhile. The four collections stay with the first to complete them.
+  - « Coups de la famille », for « La flotte fantôme », move there from the shadow page, same rules and prices.
+  - The two new tools cost 5 % of your company's value each, once a year, from office level 3, never on the blacklist. Computer
+    leaders use them too, and Grace, Leo and Max suggest them once a year at most.
+- **A gang star taken by a rival comes back after any two missions for that gang** (parcel, favour or dark job) instead of the whole
+  ladder of five. Only for a star taken with « Faire tomber un contact »: lost by your own fault or paid in the War room, it still asks for the
+  whole ladder. In a saved game, the missions already done count.
+
+### Changes
+
+- **The articles of « Le Perroquet bourré » are set in a sharper font,** Tinos, the free twin of Times New Roman.
+- Two new icons, for « Libérer un port » and the family's moves.
+
+### Bug fixes
+
+- **« services 1/2 » stayed in French on the gang's card in the English game.** Cause: that counter was missing from the English texts.
+
 ## v0.107
 
 Small films that no longer stop your game, something in every victory path for every player, a sixth War room move, and the

@@ -148,7 +148,7 @@ missed : one cargo missing at the deadline: the gang stays, the money is lost; a
 ### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)
 
 Owner's pick of the tool for « Compagnie légendaire ». The four collections stay out of it (his rule of 2026-12-22: they stay with the
-first).
+first), and so does « Le grand capitaine », won only at the Seven Seas Trident ([19](19-trident.md); `keeps`).
 
 ```
 which  : one of the five size records (`SIZE_IDS`: L'Armada, L'ami des villes, Le coup de l'année, Réglé comme une horloge, Le

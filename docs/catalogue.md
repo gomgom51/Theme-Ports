@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.107 (26 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.108 (26 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -119,6 +119,7 @@ that the release replaces.
 | v0.105 | 25 Dec | The whole look on one panel, comic and tattoo faces, trade on credit under one limit, the Mafia covers your first catch, new rivals for Hard and Very hard |
 | v0.106 | 25 Dec | More hidden names, with their effects on the map and voices of the port |
 | v0.107 | 26 Dec | Small films that no longer stop the game, something in every victory path for everyone, forced sales, ocean currents, two straits opened |
+| v0.108 | 26 Dec | The Seven Seas Trident every summer, one tool per victory in the War room, a gang star that comes back faster |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -130,10 +131,10 @@ The short history of the rules that moved the most. If you remember an old versi
 |---|---|---|
 | Winning as « Seul maître à bord » | Start: outlast or buy every rival<br>v0.026: buy or ruin one, outweigh all the others together, hold 24 months<br>v0.046: hold 8 of 16 sea regions for 6 months<br>v0.049: 4 of 7 seas, in tonnes, one sea per office level, once a sea sees 100 000 t<br>v0.050: local shipowners replace the 100 000 t floor<br>v0.051: 5 seas, the floor is back<br>v0.053: dues for holding several seas<br>v0.054: held 12 months | Since v0.055: no more seas. Buy or break every rival, blacklisted ones included, from office level 3 |
 | Winning as « La plus respectée » | Start: a perfect reputation held 6 months<br>v0.030: each deed lifts the trust target<br>v0.037: office level 3 instead of 4<br>v0.051: under 100, 30 days to get back (it was « never under 95 »); the council can back you | Reputation 100, five deeds and office level 3, then six months at 100 with that 30-day grace. « Semer le doute » (v0.058) makes the clock wait |
-| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places<br>v0.107: two deeds or misdeeds count as one record, twice at most | Five records of nine kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104) |
+| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places<br>v0.107: two deeds or misdeeds count as one record, twice at most | Five records of ten (nine before v0.108) kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104) |
 | Winning as « La flotte fantôme » | Start: the international blacklist, then holding a shadow fleet for years<br>v0.033: blacklist, a dark job from each embargoed country, order of the seas down to 10<br>v0.037: ✮4 in each of the four countries, held 6 months<br>v0.104: a contact falls only on a company at ✮4 everywhere, once per country | As in v0.037. Bringing down a gang contact (v0.058) makes the clock wait, once per country (v0.104) |
 | Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more<br>v0.104: twice its size, infamy counts up to 100, attempts kept until used<br>v0.107: a buyer's reputation above 50 cancels a blacklisted target's infamy | Twice its size, the same offer and vote, from office level 3 and only with buyout attempts granted by your own board (v0.055) |
-| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | War room moves since v0.058: five, each aimed at one victory path, and a sixth since v0.107, the forced sale of a ship |
+| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | War room moves since v0.058: five, each aimed at one victory path. Since v0.108 a second row, one tool for each of your own victories (the forced sale of v0.107 is one of them) |
 | How big a fleet can get | Start: no limit<br>v0.033: twelve ships free, each one beyond costs more<br>v0.053: the shareholders' pact, 4 ships in year 1 and promises to grow<br>v0.056: first promise at the end of June of year 1 | Both rules together, with higher goals since v0.100. A broken promise costs 1, 2 or 3 ships in the next pact, and since v0.101 the board sells one ship if you are over the limit at the meeting |
 | What the bank lends | Start: 60 % of the fleet's value<br>v0.026: 14 days' notice before a seizure<br>v0.053: 20 / 30 / 45 / 60 % by promise | 30 / 40 / 50 / 60 % (v0.056). « Sans tache » adds 10 %; on the blacklist, 40 or 60 % (v0.057) |
 | Who gets trust | Start: a gain per delivery<br>v0.012: a target compared with your rivals<br>v0.030: deeds lift it<br>v0.038: brand-new ships lift it | The target rule. Everyone starts at 50 since v0.100 |
@@ -197,6 +198,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.104 | An inquiry stops the legend's countdown only when it leaves fewer than five safe record places | |
 | v0.107 | « Compagnie légendaire »: two deeds or misdeeds held count as one more record, twice at most | |
 | v0.107 | « La plus respectée »: ten on-time contracts give back the trust an official doubt took, so the six months start again sooner | |
+| v0.108 | The Legend still asks for five records, now out of ten | |
+| v0.108 | One tool per victory in the War room (section 7) | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -241,6 +244,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.100 | A tender notice for « L'ami des villes » that could no longer appear is removed | |
 | v0.101 | The boat show opens on the ship of the year, in a hall in the west, sailing into the harbour in the east. Four curtains take turns | |
 | v0.107 | « La flotte complète » also takes 5 % off new ships | |
+| v0.108 | A tenth record, « Le grand capitaine »: four Seven Seas Tridents. Two prizes at every win from the fourth on, kept even if the record is lost | |
+| v0.108 | The five size records can be reopened by a rival who has done half of them (« Rouvrir un record », section 7) | |
 
 ## 5. Reputation: trust and virtue
 
@@ -306,6 +311,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.100 | Special jobs: under 40, danger convoys (+50 %, one risk in three of an attack); above 75, State cargoes (+30 %, a sure inspection). They never move the gauge | |
 | v0.104 | « L'ordre des mers » becomes « la boussole morale »: a compass band behind glass, black tiles that say what just moved it. Same stages, same rules | |
 | v0.107 | While the compass is under 60, every company off the blacklist lifts it each month by its reputation, nothing at 50, one point at 100 | |
+| v0.108 | Grace's prize at the Trident moves the compass 20 points at once, towards order or chaos | |
 
 ## 7. Rivalry: War room, buyouts, claims
 
@@ -351,6 +357,9 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.107 | In the vote on a blacklisted company, each point of the buyer's reputation above 50 cancels one point of its infamy | |
 | v0.107 | The trust taken by an official « Semer le doute » is owed back over the target's next ten on-time contracts | |
 | v0.107 | *Fix:* after « Lancer » with the game paused, the War room's buttons still answered with the old choice | |
+| v0.108 | « Pour votre propre victoire », a second row in the War room, open to every player: « Forcer une vente » and « Coups de la famille » move there, same rules | |
+| v0.108 | « Libérer un port »: 5 % of your value to the police of one of 15 gang ports, then 4 aid cargoes in 4 months. All in, the gang is gone for a year and you gain about 20 virtue; one missing, the money is lost | |
+| v0.108 | « Rouvrir un record »: 5 % of your value and one of your size records as a guarantee. The first of the two companies to prove the rival's record again in 6 months keeps it | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -402,6 +411,7 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.105 | Bank debt and cargo loans share one credit limit | |
 | v0.105 | Goods not sold yet count at the price paid in every account: results, profit tax, the shareholders' monthly cut, letters | |
 | v0.105 | *Fix:* the shadow lender's warning only showed when bank debt was above 85 % of the limit; a dark figure on a dark tile in the promise card | |
+| v0.108 | The Trident's prize money is not taxed and stays outside the yearly promise; a ship won there does not count in the shareholders' limit | |
 
 ## 9. Contracts and shippers
 
@@ -686,6 +696,9 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.105 | Discreet offers have a tab of their own, with eight kinds of parcels at their real size and a hatch to hide them on board | |
 | v0.105 | The embargo window says « amende minimum », with the details when you point at it | |
 | v0.107 | The first parcel caught each year is light: a fine of its pay and 5 virtue. The next ones until 1 January cost 3 times the pay and 15 virtue | |
+| v0.108 | A gang star taken by a rival comes back after any two missions for that gang, instead of the whole ladder of five | |
+| v0.108 | A port freed from its gang: no parcels, stolen goods or rewritten papers there for a year, for anyone | |
+| v0.108 | *Fix:* « services 1/2 » stayed in French on the gang's card in the English game | |
 
 ## 16. Ports, home ports, goods, world events
 
@@ -718,6 +731,9 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.100 | Your home port can no longer be moved, except by a forced expulsion | |
 | v0.101 | A shortage nobody answers can reach the whole world. At most 3 closures and 2 pirate ports at once, never a home port | |
 | v0.103 | About every three years a heat wave or a foreign tanker hurts a reef. An opportunity to replant it for 35 days, then a click on its flag | |
+| v0.108 | **The Seven Seas Trident:** every 1 June an advisor sets one game for every company, until 31 August; the winner takes the host's trident and prize on 15 September. Six games: ninety days around the world, ten flags, the empty granary, the sealed promise, the missing crate, the makeover | |
+| v0.108 | The hosts' prizes: a new ship, a port in your name with its fees and home bonus, 20 points of moral compass, a tenth of what all companies are worth, a favour from Viktor, a cargo ship that never wears | |
+| v0.108 | An empty granary on 31 August brings pirates around its three ports for a year | |
 
 ## 17. Computer players
 
@@ -753,6 +769,7 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.105 | Hard gets new rivals, written from scratch, that miss one time in five; a fourth level, « Très difficile », has the same without a miss. Easy and Normal keep the rivals they had | |
 | v0.107 | On Hard and Very hard: « Seul maître à bord » saves for a buyout and waits for its best offer, « La plus respectée » carries parcels while small, all race a Legend for its records and keep money for the repairs of their first ship | |
 | v0.107 | *Fix:* the respect rival put none of its profit into its victory; a rival that lost its only ship could stay without one for years | |
+| v0.108 | They play the Trident's six games; leaders go harder for the prizes that help their own victory. They free ports and reopen records when it serves them | |
 
 ## 18. Advisors, first game, letters
 
@@ -794,6 +811,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.104 | Petruța talks on her first-game cards, the monthly letter too | |
 | v0.104 | Your advisor speaks the day the cash goes below zero, and the day you leave their road | |
 | v0.105 | Petruța tells you about the look panel the first time one of your ships is at sea | |
+| v0.108 | The five advisors and Augustin host the Seven Seas Trident; Grace, Leo and Max suggest the new War room tools once a year at most | |
 
 ## 19. Screens, menus, time
 
@@ -869,6 +887,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | Captain, colour and emblem can be changed during a game | |
 | v0.105 | The news in the top bar always keep their room; the pen is off at the start, and its paper rolls up when the news need the space | |
 | v0.107 | ☰ → Scènes: small films play on the side, or in the center with time stopped | |
+| v0.108 | The newspaper's articles in a sharper font, Tinos; a special edition for the winner of the Trident | |
 
 ## 20. Map
 
@@ -925,6 +944,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | The effects of hidden names on the map redrawn to fit the new ships, and twelve more names have one | |
 | v0.106 | 31 more effects of hidden names on the map; some ships now move in their own way, in the picture only | |
 | v0.107 | Thirty ocean currents, as threads of water, moving arrows or none; those of the monsoon turn with the season. A picture only | |
+| v0.108 | The summer's game shows on the map: flags, searched ports, how full the granary is, countries done; a port won has its company's ring and a trident | |
 
 ## 21. Films, pictures, icons
 
@@ -982,6 +1002,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.105 | The parcel you accept is the one you see in its thirteen films, at its real size; a film for the catch the Mafia hushes up | |
 | v0.107 | A film that asks nothing plays small above the ranking, at speed 1, without stopping the game. Big events, losses and decisions stay in the center | |
 | v0.107 | The hushing face leaves the game: a crossed-out speech bubble, an envelope or a clipboard instead | |
+| v0.108 | The Trident's films: June, September, one scene per prize, with the hosts celebrating; two icons for the new War room tools and one for the trident | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1028,6 +1049,7 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.104 | A sail, and the clicks of the flip tiles | The tiles have a station board's sound since v0.105 |
 | v0.105 | The tiles of the top bar sound like a real station board, far less often, and a big sum waits for its own sound before the tiles turn | |
 | v0.106 | Ten more hidden names, and 33 lines spoken by the people of the port when a name is given | |
+| v0.108 | The Trident's songs, both in the jukebox: « Harbour at Dawn » in June, « A Moment of Triumph » for the whole September evening, with a crowd and fireworks | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1116,3 +1138,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The legend's sixth record, denunciations that wear out, the star kept at ✮3, infamy up to 100, twice the size and attempts that stay; the refrigerated ship's cranes | v0.104 |
 | One credit limit for bank and goods, the short-loan fee, prices that remember for 60 days, the cost of a reputation under 40 and what a star makes up for, the Mafia's cover, goods counted at cost, the new rivals of Hard and Very hard | v0.105 |
 | Respect that pays from 60 and lifts the compass, the light first catch, 5 % off new ships, deeds that count for the Legend, reports by calendar year, the doubt answered by ten contracts, the clean buyer's vote, the forced sale; the Sunda and Kanmon Straits | v0.107 |
+| The Seven Seas Trident: its six games, its prizes, the tenth record; « Libérer un port », « Rouvrir un record »; the gang star that comes back after two missions | v0.108 |

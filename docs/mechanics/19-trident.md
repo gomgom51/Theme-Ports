@@ -54,7 +54,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   compass, no virtue per delivery).
 - A dark cargo counts as a full hold for the countries and the flags (`dark.js` → `tridentUnload`).
 - The crate, once found: hand it back (+8 virtue and 1 % of all companies' worth) or sell it (2 % and one star with the gang you
-  choose, `grantStar` in `sim/mafia.js`). Sums fixed the day it is found.
+  choose, `grantStar` in `sim/mafia.js`; it also gives back a star a rival had taken). Sums fixed the day it is found.
 
 ## The prizes
 
@@ -73,8 +73,8 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   shareholders' ship limit and the board never sells them (`pact.js` `pactShips`), for the company that won them only; they do count in large-fleet costs ([12](12-finance-bank.md)).
 - From a company's fourth win (`record`), two prizes the same night: the host's, and another one of its choice.
 - **Record « Le grand capitaine »** (`capitaine` in `sim/honours.js`, [15](15-victories-honours.md)): four tridents; winning more takes it. Its
-  perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`) nor pawned
-  there (its perk never stops, so the pawn would cost nothing).
+  perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`), reopened
+  there or left as a guarantee (`SIZE_IDS`), nor pawned (its perk never stops, so the pawn would cost nothing).
 
 ## On screen
 
