@@ -15,7 +15,8 @@ import { numMax1 } from './format.js';
 const byId = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
 export const projectOf = (w) => byId[w.id];
 // Les ports, tels que data/ports.js les décrit.
-const BASE = Object.fromEntries(Object.entries(PORTS).map(([id, P]) => [id, { draft: P.draft, size: P.size, terminals: [...P.terminals], exp: { ...P.exp }, imp: { ...P.imp } }]));
+const BASE = Object.fromEntries(Object.entries(PORTS).map(([id, P]) => [id, { draft: P.draft, size: P.size, repair: P.repair, terminals: [...P.terminals], exp: { ...P.exp }, imp: { ...P.imp } }]));
+const SIZE_MAX = Math.max(...Object.values(BASE).map((P) => P.size));
 const yearT = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 
 // Les projets d'une partie, tirés à part (la suite aléatoire de la partie ne bouge pas) : ouverture entre `from` +
@@ -46,16 +47,17 @@ export function worksEffects(proj) {
   return out;
 }
 
-// Remet les ports à leur base, puis ajoute les projets ouverts de cette partie, ses activités qui ont grandi, et retire
-// celles qui sont fermées (retirées, pas mises à zéro : plus rien ne les liste). Rien à faire si c'est déjà le cas.
+// Remet les ports à leur base, puis ajoute les projets ouverts de cette partie, ce qu'un été du Trident y a bâti (state.trident.built :
+// { port, by, year, draft (mètres de plus), size (de plus), repair, terminals }), ses activités qui ont grandi, et retire celles qui sont fermées (retirées, pas mises à zéro : plus rien ne les liste). Rien à faire si c'est déjà le cas.
 let synced = null, syncedKey = '';
 export function syncWorks(state) {
   const open = (state?.works || []).filter((w) => w.done && byId[w.id]);
   const grown = state?.sequels?.grown || [], shut = (state?.sequels?.closed || []).filter((x) => x.done);
-  const key = [open.map((w) => w.id), grown.map((x) => `${x.port}:${x.side}:${x.good}`), shut.map((x) => x.id)].join('|');
+  const built = state?.trident?.built || [];
+  const key = [open.map((w) => w.id), built.map((x) => [x.port, x.draft, x.size, x.repair, x.terminals]), grown.map((x) => `${x.port}:${x.side}:${x.good}`), shut.map((x) => x.id)].join('|');
   if (synced === state && syncedKey === key) return;
   const changed = syncedKey !== key; // mêmes projets ouverts (une autre partie au même point) : mêmes ports, caches bons
-  for (const [id, B] of Object.entries(BASE)) Object.assign(PORTS[id], { draft: B.draft, size: B.size, terminals: [...B.terminals], exp: { ...B.exp }, imp: { ...B.imp } });
+  for (const [id, B] of Object.entries(BASE)) Object.assign(PORTS[id], { draft: B.draft, size: B.size, repair: B.repair, terminals: [...B.terminals], exp: { ...B.exp }, imp: { ...B.imp } });
   for (const w of open) {
     const p = byId[w.id], P = PORTS[p.port];
     if (p.draft) P.draft = Math.max(P.draft, p.draft);
@@ -63,6 +65,11 @@ export function syncWorks(state) {
     for (const t of p.terminals || []) if (!P.terminals.includes(t)) P.terminals.push(t);
     Object.assign(P.exp, p.exp || {});
     Object.assign(P.imp, p.imp || {});
+  }
+  for (const x of built) {
+    const P = PORTS[x.port];
+    P.draft += x.draft || 0; P.size = Math.min(SIZE_MAX, P.size + (x.size || 0)); if (x.repair) P.repair = x.repair;
+    for (const t of x.terminals || []) if (!P.terminals.includes(t)) P.terminals.push(t);
   }
   for (const x of grown) { const W = PORTS[x.port]?.[x.side], w = W?.[x.good]; if (w) W[x.good] = Math.max(w, Math.min(SEQUEL.grow.cap, w * SEQUEL.grow.k)); }
   for (const x of shut) { delete PORTS[x.port].imp[x.good]; if (x.out) delete PORTS[x.port].exp[x.out]; }

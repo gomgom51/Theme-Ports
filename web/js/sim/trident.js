@@ -19,13 +19,15 @@ import { GRANARY } from './trident/granary.js';
 import { PROMISE } from './trident/promise.js';
 import { CRATE, crateBack, crateFound } from './trident/crate.js';
 import { MAKEOVER, foundWreck } from './trident/makeover.js';
+import { lentDaily } from './trident/lent.js';
 
 export const GAMES = Object.fromEntries([NINETY, TEN, GRANARY, PROMISE, CRATE, MAKEOVER].map((g) => [g.id, g]));
 
 // next : l'hôte annoncé en septembre ({ host, ship }) ; now : le défi de l'été ; last : la dernière soirée ; wins : toutes les
 // victoires ({ year, host, game, cid }) ; done : les jeux déjà joués ; ships : les navires déjà offerts par Leo ;
-// summer : le bénéfice du dernier été de chaque compagnie ; mark : ses comptes au 1er juin.
-export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], summer: {}, mark: null });
+// summer : le bénéfice du dernier été de chaque compagnie ; mark : ses comptes au 1er juin ; built : ce que les étés de Petruța ont
+// bâti dans un port, pour de bon (works.js syncWorks).
+export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], summer: {}, mark: null, built: [] });
 export const tridentNow = (state) => state.trident?.now || null;
 export const tridentWins = (state, cid) => (state.trident?.wins || []).filter((w) => w.cid === cid).length;
 
@@ -46,6 +48,7 @@ export function tridentDaily(state, ctx, notes) {
   if (T.now && !T.now.closed && state.t >= T.now.end) close(state, notes);
   if (T.now?.closed && state.t >= T.now.gala) gala(state, ctx, notes);
   if (!T.now && at(TRIDENT.opens)) open(state, ctx, notes);
+  lentDaily(state, ctx);
   const now = live(state);
   const ev = now && GAMES[now.game].daily?.(state, now);
   if (ev?.k === 'clue') {
@@ -168,6 +171,11 @@ export function tridentUnload(state, what) {
     news(state, all, { kind: 'event' });
     say(state, null, 'granaryFull', all);
   }
+}
+// Un navire vient de passer un point en mer choisi pour le défi (sim/waypoints.js) ; spot.k : le jeu, spot.off : milles manqués.
+export function tridentPassed(state, ship, spot, notes) {
+  const now = live(state, spot.k), ev = now && GAMES[now.game].passed?.(state, now, ship, spot);
+  if (ev && state.companies[ship.owner].human) notes.push({ kind: 'trident', step: ev.k, company: ship.owner, shipId: ship.id, text: ev.text });
 }
 function unloadText(state, now, ev, company, ship) {
   if (ev.k === 'country') return ev.n > 1 ? `Tour du monde : ${ev.n} pays pour le ${ship.name}.` : `Tour du monde : un premier pays pour le ${ship.name}.`;

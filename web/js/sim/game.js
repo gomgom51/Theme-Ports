@@ -8,7 +8,7 @@ import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
-  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, isIdle, netWorth, interestRate,
+  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
@@ -49,7 +49,8 @@ import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
-import { newTrident, tridentDaily, tridentUnload } from './trident.js';
+import { newTrident, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
+import { spotKnots, spotsPassed } from './waypoints.js';
 import { harbourOwner } from './trident/prizes.js';
 import { spare } from './trident/favour.js';
 import { searchDone, searchOnArrival } from './trident/acts.js';
@@ -504,7 +505,8 @@ function sailHour(state, ctx, rng, ship, notes) {
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
   const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
-  const step = realKnots(ship, v.speed) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
+  const pace = v.spots ? spotKnots(v, v.speed) : v.speed; // ralenti autour d'un point choisi (sim/waypoints.js)
+  const step = realKnots(ship, pace) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) crewPoint(state, notes, ship); // nation de marins : plus vite
 
@@ -535,7 +537,8 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const age = eco.ageYears(state, ship);
   v.progress += step;
-  ship.fuel -= (eco.burnPerDay(T, v.speed, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
+  if (v.spots?.length) for (const s of spotsPassed(v)) tridentPassed(state, ship, s, notes); // un point choisi vient de passer (sim/waypoints.js)
+  ship.fuel -= (eco.burnPerDay(T, pace, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
   // Elle remplit le carnet d'avaries partie par partie (sim/defects.js) ; chaque partie a son équipage (la coque : les
@@ -1111,7 +1114,7 @@ function daily(state, ctx, rng, notes) {
     if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
     // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
     {
-      const n = shipsOf(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
+      const n = ownShips(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
       if (oh) {
         book(state, company, -oh / 30, 'siege');
         // La première fois (une partie reprise avec plus de FLEET.free navires, surtout) : la règle, dite une fois (règle n° 1).
@@ -1253,7 +1256,7 @@ function checkBank(state, ctx, company, notes) {
   }
   // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
   const loaded = (s) => (company.human && hasCargo(s) ? 1 : 0);
-  const ships = shipsOf(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
+  const ships = ownShips(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
   if (ships.length) {
     const s = ships[0];
     const price = eco.shipValue(state, s) * 0.75;

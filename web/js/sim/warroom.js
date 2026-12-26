@@ -24,7 +24,7 @@ import { CLIENTS } from '../data/clients.js';
 import { FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, shipsOf, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
+import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, shipsOf, ownShips, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
 import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
@@ -143,8 +143,8 @@ const topShipper = (c) => Object.entries(c.clients || {}).filter(([id, r]) => CL
 // Une étoile qu'on peut céder : là où elle peut baisser (jamais sous ✮1, ni sous ✮2 chez soi : sim/mafia.js loseStar).
 const starFloor = (c, port) => (shadowHome(c, port) ? MAFIA.home : 1);
 const starPorts = (c) => darkPorts().filter((p) => starAt(c, p) > starFloor(c, p)).sort((a, b) => starAt(c, a) - starAt(c, b));
-const crewShips = (state, c) => shipsOf(state, c.id).filter((s) => pointsEarned(s) >= 1).sort((a, b) => pointsEarned(a) - pointsEarned(b));
-const wearShips = (state, c) => shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked).sort((a, b) => b.condition - a.condition);
+const crewShips = (state, c) => ownShips(state, c.id).filter((s) => pointsEarned(s) >= 1).sort((a, b) => pointsEarned(a) - pointsEarned(b));
+const wearShips = (state, c) => ownShips(state, c.id).filter((s) => !s.seized && !s.hijacked).sort((a, b) => b.condition - a.condition);
 // Honneurs tenus et pas déjà en gage. Un record dont l'avantage ne se perd pas (keeps) n'est pas un gage : il ne coûterait rien.
 const heldHonours = (state, c, kind) => (kind === 'deed' ? Object.keys(c.hon?.deeds || {}).filter((id) => DEEDS[id])
   : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null && !(kind === 'record' && (RECORDS[id].keeps || duelOf(state, id))));
@@ -292,7 +292,7 @@ export function moveWhy(state, byId, targetId, move, record = null) {
   if (move === 'barrer' && outOfTakeovers(tg)) return `Sur la liste noire, ${tg.name} ne rachète personne : rien à barrer.`;
   if (move === 'contact' && familyIn(tg).length < DARK_FLAGS.length) return `${tg.name} n'a pas ✮4 dans les quatre pays : ses contacts ne risquent rien d'ici là.`;
   if (move === 'contact' && !contactFlags(tg).length) return `Chacun des contacts de ${tg.name} est déjà tombé (une fois par pays).`;
-  if (move === 'frapper' && !shipsOf(state, tg.id).length) return `${tg.name} n'a aucun navire.`;
+  if (move === 'frapper' && !ownShips(state, tg.id).length) return `${tg.name} n'a aucun navire.`;
   const next = nextAt(by, tg.id, move);
   if (next > state.t) return `Vous avez déjà joué ce coup contre ${tg.name} : de nouveau le ${formatDate(next, true)}.`;
   const lever = leverOf(state, tg.id, move);
@@ -457,7 +457,7 @@ function warHit(state, rng, m) {
   const tg = state.companies[m.target];
   m.plan.shift();
   const rest = m.loss - m.dealt, v = m.plan.length ? rest * rng.range(0.4, 0.6) : rest;
-  const ships = shipsOf(state, m.target);
+  const ships = ownShips(state, m.target);
   if (!ships.length) { m.hits.push({ t: state.t, text: 'Rien à frapper : plus aucun navire', v: 0 }); return; }
   const ship = rng.pick(ships);
   const amount = Math.max(1000, Math.round(v / 1000) * 1000);
@@ -614,7 +614,7 @@ function aiCan(state, c, id) {
   if (id === 'confiance') return s.confidence >= 60;
   if (id === 'vertu') return s.virtue >= 40;
   if (id === 'infamie') return c.blacklisted || !crossesLine(c, WAR.infamy);
-  if (id === 'place') return !!c.pact && shipsOf(state, c.id).length < c.pact.limit - 1;
+  if (id === 'place') return !!c.pact && ownShips(state, c.id).length < c.pact.limit - 1;
   if (id === 'usure') return wearShips(state, c).some((x) => x.condition >= 80);
   if (id === 'etoile') return starPorts(c).some((p) => !DARK_FLAGS.some((f) => PORTS[p].flag === f && starIn(c, f) >= 4));
   return true;

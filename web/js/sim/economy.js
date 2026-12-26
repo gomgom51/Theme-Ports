@@ -218,6 +218,7 @@ export function repairCost(state, ship, p, target, ids = null) {
 export const ageYears = (state, ship) => (state.t - ship.builtT) / (HOURS_PER_DAY * 365);
 
 export function shipValue(state, ship) {
+  if (ship.lent) return 0; // prêté (sim/trident/lent.js) : il ne vaut rien pour qui l'emploie
   const T = SHIP_TYPES[ship.type];
   const age = ageYears(state, ship);
   const dep = Math.max(0.06, Math.pow(Math.max(0, 1 - age / T.life), TUNING.dep));

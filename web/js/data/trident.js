@@ -80,3 +80,10 @@ export const TRIDENT_GAMES = {
     tie: 'À égalité, le premier acheté l\'emporte.',
   },
 };
+
+// Ce que répond un navire prêté pour l'été (sim/trident/lent.js) à qui veut le vendre, changer son équipage ou l'équiper.
+export const LENT = {
+  sale: 'Ce navire vous est prêté : il ne se vend pas.',
+  crew: 'Ce navire vous est prêté avec son équipage : on n\'en change pas.',
+  gear: 'Ce navire vous est prêté tel quel : on n\'y ajoute rien, on n\'en retire rien.',
+};

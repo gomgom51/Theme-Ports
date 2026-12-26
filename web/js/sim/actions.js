@@ -3,6 +3,7 @@
 import { aidOpen } from './dark.js';
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
+import { slowHours, wayBy } from './waypoints.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
@@ -11,6 +12,7 @@ import {
   book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
+import { LENT } from '../data/trident.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
@@ -237,10 +239,13 @@ export function planVoyage(state, ctx, ship, to, speed) {
   }
   const closed = ctx.closedCanals(state, ship);
   // Distance et canaux depuis les tables pré-calculées ; le tracé n'est calculé que si on le demande.
-  const info = ctx.distanceInfo(from, to, closed);
+  // Un point en mer choisi avec la destination (ship.via, sim/waypoints.js) : la route passe par lui.
+  const via = ship.via?.to === to ? ship.via : null, way = via && wayBy(ctx, from, via, to, closed);
+  if (via && !way) return { error: 'Aucun passage en mer par ce point.' };
+  const info = way || ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
   const route = { nm: info.nm, canals: info.canals };
-  const seaDays = route.nm / (24 * realKnots(ship, speed)); // mécaniciens experts, moteurs rapides, avaries des machines
+  const seaDays = route.nm / (24 * realKnots(ship, speed)) + (via ? slowHours(via, realKnots(ship, speed)) / HOURS_PER_DAY : 0); // mécaniciens experts, moteurs rapides, avaries des machines
   const age = eco.ageYears(state, ship);
   // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
   const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
@@ -250,7 +255,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
   const res = {
-    get route() { return ctx.route(from, to, closed); },
+    get route() { return way ? ctx.drawn(way) : ctx.route(from, to, closed); },
+    way, // le tracé par un point choisi, ou null
     closedPass, // entre dans un port fermé par la liste noire, avec le passage du « Briseur d'embargo »
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
@@ -373,6 +379,7 @@ function launch(state, ctx, ship, plan) {
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
     ...(convoy ? { convoyNm: piracyAlong(p.route, piracyNow(state, ship)).find((z) => z.zone.id === convoy.zone)?.nm || 0 } : {}), // convoi de danger : les milles où les pirates l'attendent
+    ...(p.way ? { path: p.way.points, pathCanals: p.way.canals, spots: [{ ...ship.via, nm: p.way.at }] } : {}), // par un point choisi en mer (sim/waypoints.js)
     ...(polarFree(state, ship) ? { polar: true } : {}), // « Maître du Nord » au départ : le passage du Nord-Est reste libre jusqu'à l'arrivée
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
@@ -397,6 +404,7 @@ function launch(state, ctx, ship, plan) {
     ship.cargo.oilShame = true;
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
+  ship.via = null;
   if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
@@ -974,6 +982,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
 
 export function sellShip(state, ctx, shipId) {
   const ship = shipById(state, shipId);
+  if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
   if (forcedOn(state, ship)) return fail('Un concurrent force la vente de ce navire : vous ne pouvez pas le vendre vous-même.'); // QG stratégique (sim/forcedsale.js)
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('Le navire doit être au port pour être vendu.');
@@ -1006,6 +1015,7 @@ export function crewChangeFee(state, ship, level) {
 export function setCrew(state, shipId, level) {
   const ship = shipById(state, shipId);
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('On ne change d\'équipage qu\'au port.');
+  if (ship.lent) return fail(LENT.crew);
   level = Math.max(0, Math.min(CREW_LEVELS.length - 1, level | 0));
   if (level === (ship.crew || 0)) return fail('C\'est déjà l\'équipage actuel.');
   if (CREW_LEVELS[level].unlock && rank(ship, CREW_LEVELS[level].unlock) < MAX_RANK) return fail('Il faut d\'abord la spécialité Vieux briscards au niveau 3.');

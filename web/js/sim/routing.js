@@ -315,6 +315,28 @@ export class Router {
     return r;
   }
 
+  // Le chemin en mer d'un point `at` ({ lon, lat }) à un autre, lissé, du premier au second : { points, canals }, ou null. L'arbre
+  // du premier point est gardé (les derniers) : plusieurs navires, ou les deux moitiés d'un détour, le partagent (sim/waypoints.js).
+  wayFrom(at, to, closedList = []) {
+    const closed = new Set(closedList), start = this.nearestWater(at.lon, at.lat), end = this.nearestWater(to.lon, to.lat);
+    if (start < 0 || end < 0) return null;
+    const key = `${start}|${[...closed].sort().join(',')}`, kept = (this.seaTrees ??= new Map());
+    let prev = kept.get(key);
+    if (!prev) {
+      prev = this.dijkstra(start, closed);
+      kept.set(key, prev);
+      if (kept.size > 12) kept.delete(kept.keys().next().value);
+    }
+    if (end !== start && prev[end] < 0) return null;
+    const cells = [];
+    for (let c = end; c >= 0; c = prev[c]) { cells.push(c); if (c === start) break; }
+    cells.reverse();
+    const canals = new Set();
+    for (const c of cells) if (this.canalOf[c] >= 0) canals.add(this.canalIds[this.canalOf[c]]);
+    const pts = this.smooth(this.unwrap(cells), closed), fix = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+    return { points: [[fix(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [fix(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
+  }
+
   // Toutes les routes depuis un port (outil de pré-calcul des distances).
   routesFrom(fromId, closedList = []) {
     const out = {};

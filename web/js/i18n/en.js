@@ -10024,4 +10024,14 @@ export default {
   "Nuit du Trident des Sept Mers": "Night of the Seven Seas Trident",
   "nuit du Trident": "night of the Trident",
   "Fouille du port": "Searching the port",
+  // Ce que partagent les autres jeux du Trident : un détour en mer (sim/waypoints.js), un navire prêté (sim/trident/lent.js)
+  "Aucun passage en mer par ce point.": "No way by sea through that point.",
+  "Aucun passage en mer jusque-là.": "No way there by sea.",
+  "Un ouragan est devant lui : il faut d'abord décider.": "A hurricane is ahead of her: decide about that first.",
+  "Il n'a pas assez de carburant à bord pour ce détour.": "She doesn't have enough fuel on board for this detour.",
+  "Prêté pour l'été : il repart chez son propriétaire dès que ses cales sont vides.": "On loan for the summer: she goes back to her owner as soon as her holds are empty.",
+  "Le {0} repart chez son propriétaire.": "The {0} goes back to her owner.",
+  "Ce navire vous est prêté : il ne se vend pas.": "This ship is on loan: you can't sell her.",
+  "Ce navire vous est prêté avec son équipage : on n'en change pas.": "This ship is on loan with her crew: you can't change it.",
+  "Ce navire vous est prêté tel quel : on n'y ajoute rien, on n'en retire rien.": "This ship is on loan as she is: nothing added, nothing removed.",
 };

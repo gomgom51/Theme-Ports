@@ -137,6 +137,9 @@ export function chron(state, company, k, data = {}) {
 export const companyOf = (state, ship) => state.companies[ship.owner];
 export const companyName = (state, id) => state.companies[id]?.name ?? '?';
 export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner === companyId);
+// Les navires à elle : un navire prêté pour l'été (ship.lent, sim/trident/lent.js) travaille comme les autres, mais ne compte ni dans la
+// flotte, ni dans ses frais, ni dans une vente.
+export const ownShips = (state, companyId) => shipsOf(state, companyId).filter((s) => !s.lent);
 // Concurrents encore en lice (ni la compagnie elle-même, ni les faillites).
 export const rivalsOf = (state, companyId) => state.companies.filter((c) => c.id !== companyId && !c.bankrupt);
 // Niveau de bureau acquis (0 à 4) : rachats, victoire de la réputation, pression de la banque.
@@ -461,7 +464,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
-    errand: null, gift: null, // course pour le défi de l'été ({ k, port }, sim/trident/acts.js) ; l'hôte du Trident qui l'a offert
+    errand: null, gift: null, lent: null, via: null, // course pour le défi de l'été ({ k, port }, sim/trident/acts.js) ; l'hôte du Trident qui l'a offert
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)

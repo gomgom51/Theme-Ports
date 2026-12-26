@@ -76,6 +76,15 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`), reopened
   there or left as a guarantee (`SIZE_IDS`), nor pawned (its perk never stops, so the pawn would cost nothing).
 
+## What several games share
+
+- **A ship on loan** (`ship.lent = { by, until }`, `sim/trident/lent.js`): works for the company but is not hers. Worth nothing in the accounts
+  (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records, forced sales and takeovers (`core.ownShips`); can't be
+  sold, crew and equipment can't change. After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
+- **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
+  with the great works, so one game's ports never leak into another.
+- **A point at sea**: [08](08-voyages-routing-ice.md), « Through a point at sea »; a game answers in its `passed(state, now, ship, spot)`.
+
 ## On screen
 
 - **1 June**: the film (`tridentFilm` the first year, 43.1 s; `tridentYear` later, 21.5 s, the wheel stops on the game; one tenth slower than the

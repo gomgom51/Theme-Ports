@@ -9,7 +9,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
+import { shipsOf, ownShips, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
 import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
@@ -554,7 +554,7 @@ export function aiDaily(state, ctx, rng, company) {
   }
   // Au bord de la saisie : vendre soi-même un navire (mieux payé que par la banque).
   if (company.cash < 0 && company.debt >= creditLimit(state, company) * 0.95) {
-    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !hasCargo(sh))
+    const sellable = ships.filter((sh) => (sh.status === 'laidup' || (sh.status === 'port' && !sh.busyWhat)) && !hasCargo(sh) && !sh.lent)
       .sort((a, b) => (a.status === 'laidup' ? -1 : 0) - (b.status === 'laidup' ? -1 : 0) || eco.shipValue(state, a) - eco.shipValue(state, b));
     if (sellable.length) act.sellShip(state, ctx, sellable[0].id);
   }
@@ -562,7 +562,7 @@ export function aiDaily(state, ctx, rng, company) {
   // Frais de grande flotte (core.js, FLEET) : le nombre de navires au-delà duquel un navire de plus ne paie plus ses frais.
   // Nettement au-delà (après un rachat surtout) : vendre tout de suite les moins bons. À la limite : monter en gamme
   // (un navire plus gros remplace le plus petit).
-  const kept = ships.filter((sh) => !sh.aiRetire);
+  const kept = ships.filter((sh) => !sh.aiRetire && !sh.lent);
   const limit = shipLimit(state, company);
   if (kept.length > limit + 1) {
     const worst = kept.slice().sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b)).slice(0, kept.length - limit);
@@ -655,7 +655,7 @@ export function aiTakesDeal(state, company, d, price) {
   if (!company.ai || company.bankrupt || company.cash < price * AI_YARD_DEAL.cash) return false;
   if (company.ai.pool && !company.ai.pool.includes(d.type)) return false;
   if (company.ai.leaning === 'vertueux' && SHIP_TYPES[d.type].holds.includes('liquide')) return false;
-  const fleet = shipsOf(state, company.id).length + state.orders.filter((o) => o.owner === company.id).length;
+  const fleet = ownShips(state, company.id).length + state.orders.filter((o) => o.owner === company.id).length;
   return fleet < shipLimit(state, company);
 }
 function aiNewBuild(state, rng, company, ships, { atCap, avgFreight, prudent, value, S }) {

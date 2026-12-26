@@ -72,6 +72,16 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
   becomes `voyage.path` (the part already sailed + the detour + the rest of the route), which `ctx.shipRoute` uses
   instead of the port-to-port route (canal positions recomputed).
 
+## Through a point at sea (`sim/waypoints.js`)
+
+A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea use it).
+
+- **Chosen in port**: `ship.via = { id, k, lon, lat, to, slow? }`, read by `planVoyage`: distance, days, fuel and arrival count it.
+- **Chosen at sea**: `byQuote` says what it costs (miles, hours, fuel), `passBy` does it. Refused when the fuel on board is not enough
+  (`MARGIN` 1.05), while a hurricane decision waits, or while another detour is still ahead. Never through a canal that was not on the route.
+- The route comes from `Router.wayFrom` (one search from the point, reused); `voyage.spots` keeps the points still ahead. `slow` =
+  `{ nm, kn }`: top speed around the point. `sailHour` calls `tridentPassed` as she passes.
+
 ## One hour at sea (`sailHour`)
 
 0. At anchor off a port closed by a hurricane (`voyage.anchor`) → idle burn; enters at reopening.

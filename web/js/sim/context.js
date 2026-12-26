@@ -52,7 +52,9 @@ export function makeContext() {
       const r = router.route(from, to, closed);
       return r && !r.canalAt ? withCanals(r) : r;
     },
-    // v.path : la route redessinée en mer, détour autour d'un ouragan compris (sim/hurricanes.js).
+    // Une route tracée point par point (sim/waypoints.js).
+    drawn: (way) => withCanals(makeRoute(way.points, way.canals)),
+    // v.path : la route redessinée en mer, détour autour d'un ouragan compris (sim/hurricanes.js), ou par un point choisi.
     shipRoute(ship) {
       const v = ship.voyage;
       if (!v) return null;

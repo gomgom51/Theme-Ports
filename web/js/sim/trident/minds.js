@@ -11,7 +11,7 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { bookTotal, contractById, creditRoom, fleetFree, portName, shipById, shipLog, shipsOf, shipYield } from '../core.js';
+import { bookTotal, contractById, creditRoom, fleetFree, portName, shipById, shipLog, shipsOf, ownShips, shipYield } from '../core.js';
 import { pointCost } from '../defects.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
@@ -58,6 +58,7 @@ function dayWorth(state, c, ship) {
 
 // Le navire en lice (tour du monde, épave) : l'ordinateur ne le vend pas de l'été, sauf au bord de la saisie.
 export function tridentStays(state, ship) {
+  if (ship.lent) return true;
   const d = live(state)?.data;
   return !!d && (d.pick?.[ship.owner]?.ship ?? d.ship?.[ship.owner]) === ship.id;
 }
@@ -70,7 +71,7 @@ export function tridentDay(state, ctx, rng, c) {
   if (now.game === 'ninety') pickShip(state, now, c);
   if (now.game === 'promise') seal(state, now, c);
   if (now.game === 'makeover' && !c.ai?.leader && !c.human) {
-    const kept = shipsOf(state, c.id).filter((s) => !s.aiRetire), full = kept.length >= Math.min(pactRoom(c), fleetFree(state, c.id));
+    const kept = ownShips(state, c.id).filter((s) => !s.aiRetire), full = kept.length >= Math.min(pactRoom(c), fleetFree(state, c.id));
     const old = full ? kept.filter((s) => s.status !== 'laidup').sort((a, b) => eco.shipValue(state, a) - eco.shipValue(state, b))[0] : null;
     if (tridentWreck(state, ctx, rng, c, shipBudget(state, c), { full, old })) { // son achat du mois ; flotte pleine : le moins bon part
       c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 30 * D);
