@@ -20,7 +20,8 @@ import { mapShipView, headingSprite, drawHeadingWake, drawHeadingShip, screenHea
 import { artKey } from './futureships.js';
 import { reducedMotion } from './motion.js';
 import { nightShown, drawNight, nightStale, nightRoutes, portGlow } from './mapambient.js';
-import { drawSea } from './mapsea.js';
+import { drawSea, seaLook } from './mapsea.js';
+import { drawCurrents } from './mapcurrents.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
 import { eggFx, eggAlpha, eggPose, smokeless, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
@@ -742,6 +743,7 @@ export class MapView {
     const lines = state.ships.filter((s) => s.status === 'sea' && (s.owner === ui.activeCompany || s.id === ui.selectedShip)).map((s) => ctx.shipRoute(s) && left(ctx.shipRoute(s), Math.floor(s.voyage.progress / 120) * 120));
     drawReefs(this, g, [...lines, this.preview?.points].filter(Boolean), seaT, offers ? FADE.waters : 1);
     drawDarkWater(this, g, zones, seaT, offers ? FADE.waters : 1);
+    if (!offers) drawCurrents(this, g, zones, seaLook() === 'pen'); // les courants marins, effacés avec la mer
     const inkAt = (lon, lat) => (inDarkWater(zones, lon, lat) ? nightInk : C); // sur l'eau noire, les encres de la nuit
     this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
     this.reefSpots = []; // les pavillons des récifs à l'écran (pour le toucher)

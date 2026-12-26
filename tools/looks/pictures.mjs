@@ -1,6 +1,6 @@
 // Les petites images du panneau « L'apparence du jeu » (web/js/ui/looks.js), prises dans le jeu lui-même : web/img/looks/*.webp.
-// À refaire quand un style de carte, une mer, les navires de la carte ou les portraits changent de dessin.
-// Usage : node tools/looks/pictures.mjs [map] [sea] [view] [draw] [face] [look]   (rien : tout ; une dizaine de minutes sans carte
+// À refaire quand un style de carte, une mer, les courants, les navires de la carte ou les portraits changent de dessin.
+// Usage : node tools/looks/pictures.mjs [map] [sea] [current] [view] [draw] [face] [look]   (rien : tout ; une dizaine de minutes sans carte
 // graphique ; Playwright : déjà là dans les sessions Claude Code). Une famille seule, ou une image : « look-owner ».
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -53,7 +53,7 @@ await page.evaluate(async ([save, ship]) => {
 }, [gunzipSync(await readFile(join(ROOT, SAVE))).toString(), SHIP]);
 await mkdir(OUT, { recursive: true });
 
-const look = (set) => page.evaluate(async (set) => { (await import('/js/ui/looks.js')).pose(set); window.__app.map.dirty = true; }, set);
+const look = (set) => page.evaluate(async (set) => { (await import('/js/ui/looks.js')).pose({ current: 'none', ...set }); window.__app.map.dirty = true; }, set);
 const go = (lon, lat, scale) => page.evaluate(([lon, lat, scale]) => window.__app.map.setView(lon, -lat, scale), [lon, lat, scale]);
 const bare = (on) => page.evaluate((on) => window.__app.map.setBare(on), on);
 const wait = (ms) => page.waitForTimeout(ms);
@@ -101,6 +101,10 @@ const SEAS = [...ids.sea].sort((a, b) => (a === 'living') - (b === 'living')); /
 if (ids.sea.some((id) => wanted('sea', id))) {
   await scene({ ...DEFAULTS, sea: 'small', surf: false }, -156, 40, 14); // le large du Pacifique nord
   for (const id of SEAS) { if (!wanted('sea', id)) continue; await look({ ...DEFAULTS, sea: id, surf: false }); await wait(3000); const before = await snap(700, 420); await wait(2500); await encode(`sea-${id}`, await snap(700, 420), { w: 240, h: 100, to: 240, before }); }
+}
+if (ids.current.some((id) => wanted('current', id))) {
+  await bare(false); await scene(DEFAULTS, -66, 37.6, 14); // le Gulf Stream, au large de New York
+  for (const id of ids.current) { if (!wanted('current', id)) continue; await look({ ...DEFAULTS, current: id }); await wait(4000); await keep(`current-${id}`, { w: 480, h: 270, to: 320 }); }
 }
 if (ids.view.some((id) => wanted('view', id))) {
   await scene(DEFAULTS, 4.4, 37.7, 22);
