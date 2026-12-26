@@ -22,7 +22,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { dateOf } from '../util.js';
-import { netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
+import { boxLeft, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
@@ -382,7 +382,8 @@ export class Planner extends Expert {
     const { st, c } = this, P = this.purse(), held = this.reserved(), tank = Math.max(0, tankOf(ship) - ship.fuel) * 0.6 * eco.fuelPrice(st, ship.port, ship);
     const bank = held <= 0 && P.back > P.bank ? this.room() : 0, cash = c.cash - this.floor() - tank;
     const own = held > 0 ? Math.min(cash, c.cash - c.debt - cargoLoans(st, this.cid) - held) : cash + bank;
-    return { own: Math.max(0, own), room: held > 0 ? 0 : Math.max(0, creditRoom(st, c) - bank), cash: Math.max(0, cash), lambda: P.lambda, worth: Math.max(3e6, netWorth(st, this.cid)) };
+    const box = boxLeft(ship) ?? Infinity; // un navire prêté : sa caisse, sans prêt (sim/trident/bottle.js)
+    return { own: Math.max(0, Math.min(own, box)), room: held > 0 || box < Infinity ? 0 : Math.max(0, creditRoom(st, c) - bank), cash: Math.max(0, Math.min(cash, box)), lambda: P.lambda, worth: Math.max(3e6, netWorth(st, this.cid)) };
   }
   exact(ship, d, P, cash) {
     const { st, ctx, c } = this, hold = eco.holdFor(ship.type, d.good), q = act.quoteBuy(st, ship, d.good, d.qty);

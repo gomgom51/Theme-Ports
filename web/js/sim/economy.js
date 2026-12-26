@@ -445,12 +445,13 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   if (!goods.length) return null;
   const good = rng.weighted(goods);
   const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
+  const orders = state.trident?.now?.closed === false ? state.trident.now.orders : null; // « Deux villes, un port » : elles commandent plus cet été (sim/trident/cities.js)
   const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
     && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM)
     && (!giant || referenceTypes(from, p, good).some(([id]) => sizeOk(id))) // un géant doit pouvoir y entrer
     && (!reach || reach(p)))
-    .map((p) => [p, imports(p)]);
+    .map((p) => [p, imports(p) * (orders?.[p] || 1)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
   let refs = referenceTypes(from, to, good).filter(([id]) => (!forType || id === forType) && sizeOk(id));

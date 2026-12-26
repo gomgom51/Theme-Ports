@@ -50,7 +50,7 @@ import { heldWhy } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
-import { tridentUnload } from './trident.js';
+import { tridentLate, tridentUnload } from './trident.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -533,6 +533,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
 function darkLate(state, ship, notes, note) {
   const company = companyOf(state, ship), dk = ship.dark;
   ship.dark = null;
+  tridentLate(state, ship, notes); // le défi de l'été
   const home = !lateGrudge(company, dk.from);
   loseMission(company, dk.from, 'dark');
   if (!home) (company.grudge ??= {})[dk.from] = state.t + DARK.grudgeDays * D;

@@ -1,7 +1,7 @@
 // Ce que l'ordinateur fait du défi de l'été : toutes ses compagnies, dirigeants compris, avec les règles et les indices du
 // joueur. Rien ne se déclenche à une date ou à une somme fixe : chaque geste se paie (jours perdus, voyage à perte) et vaut ce
 // que vaut le prix × la chance de le gagner, partagée entre les compagnies en lice. Un dirigeant y ajoute ce que le prix apporte à
-// la victoire qu'il vise (aims.js) : il met plus dans les jeux qui la servent.
+// la victoire qu'il vise (aims.js) : il met plus dans les jeux qui la servent. Les jeux de la deuxième vague : plans.js.
 //  tridentDay : les engagements (choisir son navire, sceller) et la course de chaque navire en mer.
 //  tridentWreck : l'épave d'Augustin, avec ce que la compagnie s'accorde pour un navire (un dirigeant : Expert.budget).
 //  tridentMove : un navire libre à quai (fouiller ici, charger du grain, aller fouiller, réparer l'épave), avant de chercher du fret.
@@ -16,17 +16,17 @@ import { pointCost } from '../defects.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
 import { pactRoom } from '../pact.js';
-import { summerProfit, tridentRows } from '../trident.js';
-import { alive, allWorth, dayOf, draw, live } from './kit.js';
+import { tridentRows } from '../trident.js';
+import { alive, allWorth, draw, live, summerProfit } from './kit.js';
 import { plainWorth } from './prizes.js';
 import { prizeAim, starAim, virtueAim } from './aims.js';
-import { chooseNinety } from './ninety.js';
 import { flagAt, flagsLeft, flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
+import { enterBest, planShip, PLANS } from './plans.js';
 
 const D = HOURS_PER_DAY;
 // Une chance égale pour toutes les compagnies : qui joue le jeu sans courir après le prix.
@@ -40,15 +40,16 @@ const goesFor = (state, c, host) => 1 / (1 + alive(state).reduce((a, o) => a + (
 const odds = (state, c, host) => { const k = keen(state, c, host); return (1 - k) * chance(state) + k * goesFor(state, c, host); };
 // Ce que vaut un pas de plus (un pays, un drapeau, un voyage de grain), sur les STEPS d'un bel été : une chance égale pour toutes,
 // et, à la mesure de son envie, le calcul d'un joueur qui veut gagner. Sa chance de juin laisse alors la place, à mesure que l'été
-// passe, à ce que dit le classement : ce qui lui manque pour passer seul devant (ou son avance). coming : ses pas déjà en route.
+// passe, à ce que dit le classement : ce qui lui manque pour passer seul devant (ou son avance). coming : ses pas déjà en route ;
+// unit : ce qu'un pas ajoute au classement (des milles, des points) ; steps : les pas d'un bel été, quand ce jeu en compte moins.
 const STEPS = 8;
 const passed = (state, now) => Math.max(0, Math.min(1, (state.t - now.t0) / (now.end - now.t0))); // la part de l'été déjà passée
-function stepWorth(state, now, c, coming = 0) {
-  const k = keen(state, c, now.host), share = ((1 - k) * chance(state)) / STEPS;
+function stepWorth(state, now, c, coming = 0, unit = 1, steps = STEPS) {
+  const k = keen(state, c, now.host), share = ((1 - k) * chance(state)) / steps;
   if (!k) return prizeWorth(state, c, now.host) * share;
-  const rows = tridentRows(state, now), mine = (rows.find((r) => r.cid === c.id)?.v || 0) + coming, top = Math.max(0, ...rows.filter((r) => r.cid !== c.id).map((r) => r.v || 0));
+  const rows = tridentRows(state, now), mine = (rows.find((r) => r.cid === c.id)?.v || 0) / unit + coming, top = Math.max(0, ...rows.filter((r) => r.cid !== c.id).map((r) => r.v || 0)) / unit;
   const gone = passed(state, now), gap = mine > top ? mine - top + 1 : top + 1 - mine;
-  return prizeWorth(state, c, now.host) * (share + (k * ((1 - gone) * goesFor(state, c, now.host) + gone / gap)) / (1 + STEPS * (1 - gone)));
+  return prizeWorth(state, c, now.host) * (share + (k * ((1 - gone) * goesFor(state, c, now.host) + gone / gap)) / (1 + steps * (1 - gone)));
 }
 // Ce qu'un jour de ce navire rapporte d'habitude : ce que coûte de l'occuper à autre chose.
 function dayWorth(state, c, ship) {
@@ -56,11 +57,13 @@ function dayWorth(state, c, ship) {
   return Math.max(eco.fixedDayCost(T, c.flag, 'active', eco.ageYears(state, ship)), y || 0);
 }
 
-// Le navire en lice (tour du monde, épave) : l'ordinateur ne le vend pas de l'été, sauf au bord de la saisie.
+const SHARED = { dayWorth, stepWorth, prizeWorth, odds, passed };
+
+// Le navire en lice (tour du monde, épave, cargaison de Max…) : l'ordinateur ne le vend pas de l'été, sauf au bord de la saisie.
 export function tridentStays(state, ship) {
   if (ship.lent) return true;
-  const d = live(state)?.data;
-  return !!d && (d.pick?.[ship.owner]?.ship ?? d.ship?.[ship.owner]) === ship.id;
+  const now = live(state);
+  return !!now && (now.data.pick?.[ship.owner]?.ship === ship.id || planShip(now, ship));
 }
 // La vente d'un navire par choix (remplacé, trop usé, visite trop chère) : pas celle d'un navire en lice.
 export const sellOwn = (state, ctx, ship) => (tridentStays(state, ship) ? { ok: false } : act.sellShip(state, ctx, ship.id));
@@ -68,7 +71,8 @@ export const sellOwn = (state, ctx, ship) => (tridentStays(state, ship) ? { ok: 
 export function tridentDay(state, ctx, rng, c) {
   const now = live(state);
   if (!now || c.bankrupt) return;
-  if (now.game === 'ninety') pickShip(state, now, c);
+  if (now.game === 'ninety') enterBest(state, now, c);
+  PLANS[now.game]?.day?.(state, ctx, now, c, SHARED);
   if (now.game === 'promise') seal(state, now, c);
   if (now.game === 'makeover' && !c.ai?.leader && !c.human) {
     const kept = ownShips(state, c.id).filter((s) => !s.aiRetire), full = kept.length >= Math.min(pactRoom(c), fleetFree(state, c.id));
@@ -82,13 +86,6 @@ export function tridentDay(state, ctx, rng, c) {
     if (mine?.owner === c.id && mine.condition < TRIDENT.makeover.need) c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 2 * D);
   }
   if (now.game === 'ten' || now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
-}
-// Un bon tour du monde : vite, partout (petit tirant d'eau), avec des cales qui prennent de tout.
-function pickShip(state, now, c) {
-  if (now.data.ship[c.id] != null || state.t >= dayOf(now.year, TRIDENT.signBy)) return;
-  const fit = (s) => { const T = SHIP_TYPES[s.type]; return (T.speed * (1 + 0.35 * T.holds.length)) / (6 + T.draft); };
-  const best = shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked && s.status !== 'laidup').sort((a, b) => fit(b) - fit(a))[0];
-  if (best) chooseNinety(state, c.id, best.id);
 }
 // La promesse : ce que le dernier mois annonce pour trois mois, face à la barre, avec un peu d'audace ou de prudence. Un dirigeant
 // que le prix sert promet au plus près de ce qu'il croit pouvoir tenir.
@@ -155,6 +152,7 @@ function wants(state, now, c, ship, port) {
 export function tridentMove(state, ctx, c, ship) {
   const now = live(state);
   if (!now || ship.cargo || ship.dark) return false;
+  if (PLANS[now.game]) return PLANS[now.game].move?.(state, ctx, now, c, ship, SHARED) || false;
   if (now.game === 'crate') return hunt(state, ctx, now, c, ship);
   if (now.game === 'granary') return grain(state, ctx, now, c, ship);
   // L'épave d'Augustin : remise au-dessus de l'état exigé au premier chantier.
@@ -199,6 +197,7 @@ function grain(state, ctx, now, c, ship) {
 export function tridentLure(state, ship, o) {
   const now = live(state), c = state.companies[ship.owner], port = o.to;
   if (!now || state.t + o.days * D > now.end) return 0;
+  if (PLANS[now.game]) return PLANS[now.game].lure?.(state, now, c, ship, o, SHARED) || 0;
   const load = (o.c?.qty ?? o.qty ?? 0) / Math.max(1, shipDwt(ship));
   if (now.game === 'ninety') return now.data.ship[c.id] === ship.id && load >= TRIDENT.load && !now.data.seen[c.id]?.flags.includes(PORTS[port].flag) ? stepWorth(state, now, c) : 0;
   if (now.game === 'ten') return load >= TRIDENT.load && !flagWhy(state, c.id, port) && flagsLeft(now, c.id) > 0 ? stepWorth(state, now, c) * (flagAt(state, port) ? 1.5 : 1) : 0;

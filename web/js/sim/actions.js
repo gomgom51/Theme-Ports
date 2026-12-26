@@ -9,7 +9,7 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
 import { LENT } from '../data/trident.js';
@@ -638,6 +638,9 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (qty <= 0) return fail('Plus de place à bord ou plus de stock disponible.');
   const q = quoteBuy(state, ship, good, qty);
   let terms = null;
+  const purse = boxLeft(ship); // un navire prêté paie ses marchandises avec sa caisse (sim/trident/bottle.js)
+  if (purse != null && finance) return fail(LENT.loan);
+  if (purse != null && q.total > purse) return fail(`La caisse de ce navire ne contient que ${money(Math.max(0, purse))} : achetez moins.`);
   if (finance) {
     if (ship.cargo) return fail('Le financement ne porte que sur une cale vide.');
     const lender = finance.source === 'dest' ? finance.dest : ship.port;
@@ -804,6 +807,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   const company = companyOf(state, ship);
   const total = Math.round(qty * lot.unit * (papers ? 1 + DUBIOUS.papers : 1) + qty * (eco.HANDLING_COST[hold] || 0));
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
+  if (total > (boxLeft(ship) ?? Infinity)) return fail(`La caisse de ce navire ne contient que ${money(Math.max(0, boxLeft(ship)))} : trop peu pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
   ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', rawT: state.t, passed: [], aim: null };

@@ -311,6 +311,7 @@ function fillDefaults(state) {
     if (c.ai) c.ai.leader ??= null; // dirigeant de l'ordinateur (sim/leaders.js, 0.051) : une partie d'avant garde ses concurrents d'avant
     if (c.ai?.leader) c.ai.leader.said ??= {}; // quand il a parlé à chaque joueur (sim/leadersay.js)
     c.harbours ??= []; // les ports gagnés chez Petruța (sim/trident/prizes.js, 0.108)
+    c.guests ??= []; // les ports d'attache de ses associées de l'été (sim/trident/pairs.js, 0.109)
     c.favour ??= null; // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js, 0.108)
     c.closeLog ??= []; // la trésorerie nette, un relevé par mois ({ t, v: { cash } }), les deux derniers gardés (sim/closeness.js steadyCash)
     if (c.hon) c.hon.won ??= 0; // distinctions gagnées (promesse « honneurs » du pacte) : comptées à partir du chargement

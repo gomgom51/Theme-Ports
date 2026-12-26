@@ -25,4 +25,32 @@ export const TRIDENT_PRESS = {
     won: { head: 'Une seconde jeunesse !', words: 'On le disait fini. Regardez-le flotter. Ma moustache en est tout humide.', brief: 'La peinture est encore fraîche : ne vous y appuyez pas.' },
     none: { head: 'Les vieux navires attendent encore', words: 'Ils sont toujours au fond du port. J\'irai les voir ce soir.', brief: 'Pots de peinture à vendre, jamais ouverts.' },
   },
+  streak: {
+    won: { head: 'Pas une seule fausse note !', words: 'Pleine, à l\'heure, et encore pleine. On appelle ça de la magie. C\'est du travail.', brief: 'Les dockers demandent une minute de repos.' },
+    none: { head: 'Personne n\'a tenu le rythme', words: 'Pas une cargaison sans faute de tout l\'été. On recommencera. Les horloges ont bon dos.', brief: 'Des horloges de port retrouvées en avance.' },
+  },
+  dance: {
+    won: { head: 'La vieille dame danse encore !', words: 'Vous l\'avez vue ? À son âge ! J\'ai pleuré dans mon café. Il était meilleur.', brief: 'Un vieux navire demande un fauteuil, et du silence.' },
+    none: { head: 'Le bal est resté vide', words: 'Elles étaient prêtes. Personne ne les a invitées.', brief: 'L\'orchestre a joué pour les mouettes.' },
+  },
+  bottle: {
+    won: { head: 'Le même caboteur, un seul gagnant !', words: 'Le même navire, le même quai, la même caisse. La différence, c\'est la main sur la barre.', brief: 'Les caboteurs sont rendus. L\'un d\'eux sent l\'ananas.' },
+    none: { head: 'Les caboteurs rentrent bredouilles', words: 'Ils ont pris l\'air, c\'est déjà ça. Je les ai rangés, bien au sec.', brief: 'Des caboteurs cherchent leur place au garage.' },
+  },
+  cities: {
+    won: { head: 'La ville élue aura son port !', words: 'Elles le voulaient toutes les deux. Vos navires ont voté. C\'est plus honnête qu\'un discours.', brief: 'L\'autre ville annonce une piscine.' },
+    none: { head: 'Aucune ville n\'a été choisie', words: 'Deux villes qui attendent, et pas un navire. Elles ne l\'oublieront pas.', brief: 'Les deux maires ne se parlent plus.' },
+  },
+  light: {
+    won: { head: 'Le chantier a son champion !', words: 'Une pièce, un navire, un voyage. C\'est comme cela que l\'on bâtit.', brief: 'Il restait un boulon. Personne ne sait d\'où.' },
+    none: { head: 'Un chantier sans une pièce', words: 'Neuf pièces, neuf ports, et personne pour les prendre. Elles rouillent.', brief: 'Le chantier sert de terrain de football.' },
+  },
+  cargo: {
+    won: { head: 'Tout est vendu !', words: 'La même chose, le même jour, et pas le même prix. Voilà. C\'est tout le métier.', brief: 'Des acheteurs demandent s\'il en reste. Il n\'en reste pas.' },
+    none: { head: 'Personne n\'en a voulu', words: 'Vous aviez de l\'or sur le pont. Enfin, presque de l\'or.', brief: 'Un lot étrange flotte dans la baie. Ne pas nourrir.' },
+  },
+  pairs: {
+    won: { head: 'Drôles d\'associés, vrai succès !', words: 'Le grand et le petit. Je n\'y croyais pas. Si, un peu. Bon, j\'avais parié contre.', brief: 'On demande un nom pour leur équipe. Proposez poliment.' },
+    none: { head: 'Les associés ne se parlent plus', words: 'Aucune équipe n\'a fait mieux que l\'été dernier. Le sac reste sous mon bureau.', brief: 'Des poignées de main sont à rendre.' },
+  },
 };

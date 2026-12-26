@@ -965,9 +965,9 @@ function handleNotes(notes) {
         popup(async () => { if (n.company === n.winner) here(); if (n.step === 'open') await juneShow(app, n); else if (n.step === 'gala') await tridentEvening(app); else { await specialEdition(app); await crateDialog(app); } });
         continue;
       }
-      const good = n.step === 'country' || n.step === 'flag' || n.step === 'grain' || n.step === 'granaryFull' || n.step === 'favour';
+      const good = n.good || n.step === 'country' || n.step === 'flag' || n.step === 'grain' || n.step === 'granaryFull' || n.step === 'favour';
       if (n.step === 'clue') app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: good ? 'money' : n.step === 'flagLost' || n.step === 'flagLight' ? 'warn' : 'info', timeout: n.step === 'clue' ? 15000 : 9000, action: n.step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
+      toast(prefixOf(n) + n.text, { kind: good ? 'money' : n.warn || n.step === 'flagLost' || n.step === 'flagLight' ? 'warn' : 'info', timeout: n.step === 'clue' ? 15000 : 9000, action: n.step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
       continue;
     }
     // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la

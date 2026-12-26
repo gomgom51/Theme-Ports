@@ -4,10 +4,16 @@
 //   la caisse : une croix sur les ports déjà fouillés ; une caisse « ? » sur les ports possibles quand il en reste peu (FEW), ou
 //     plus tôt par le bouton de la fenêtre (ui.crateShown) ;
 //   le grenier : un sac sur les trois ports, plein comme le grenier ;
-//   le tour du monde : une coche sur le pavillon des pays que votre navire a faits.
-// La promesse et l'épave ne sont nulle part : rien. La même chose se lit au survol du port (summerTip).
+//   le tour du monde : une coche sur le pavillon des pays que votre navire a faits ;
+//   les deux villes : une urne et ses voix, dorée pour la ville qui mène ;
+//   le grand ouvrage : une roue dentée et ses points sur les pièces à prendre, le chantier rempli comme il avance ;
+//   la cargaison de Max : l'étiquette du prix du jour sur les ports qui l'achètent, tant que la vôtre n'est pas vendue.
+// Les autres jeux ne sont nulle part : rien. La même chose se lit au survol du port (summerTip).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { live } from '../sim/trident/kit.js';
+import { leadingCity, votesFor } from '../sim/trident/cities.js';
+import { oddLoad, oddPrice } from '../sim/trident/cargo.js';
+import { money } from '../sim/format.js';
 import { tr } from '../i18n.js';
 
 export const FEW = 16; // ports possibles pour la caisse : au plus autant, la carte les montre d'elle-même
@@ -25,12 +31,21 @@ export function summerMarks(state, ui) {
     if (left.length <= FEW || ui?.crateShown) for (const port of left) at.set(port, { k: 'maybe' });
   }
   if (now.game === 'granary') for (const port of X.ports) at.set(port, { k: 'sack', fill: X.full != null ? 1 : Math.min(0.99, X.got / X.goal) });
+  if (now.game === 'cities') {
+    const lead = X.ports.some((p) => votesFor(now, p)) ? leadingCity(now) : null;
+    for (const port of X.ports) at.set(port, { k: 'vote', n: votesFor(now, port), mine: X.votes[port][me]?.n || 0, lead: port === lead });
+  }
+  if (now.game === 'light') {
+    for (const p of X.pieces) if (p.home == null && p.ship == null) at.set(p.port, { k: 'piece', n: p.pts });
+    at.set(X.port, { k: 'site', n: X.pieces.filter((p) => p.home != null).length, all: X.pieces.length });
+  }
+  if (now.game === 'cargo' && !X.sold[me]) for (const port of Object.keys(X.k)) if (oddLoad(now, me)?.from !== port) { const v = oddPrice(state, now, port); at.set(port, { k: 'price', n: v, tone: v >= X.base * 1.1 ? 'up' : v <= X.base * 0.9 ? 'down' : '' }); }
   return { at, done: new Set((now.game === 'ninety' && X.seen[me]?.flags) || []) };
 }
 // Signature : la carte redessine ses noms quand elle change.
 export function summerKey(state, ui) {
   const S = summerMarks(state, ui);
-  return S ? [...S.at].map(([p, m]) => `${p}${m.k}${m.cid ?? ''}${m.fill == null ? '' : Math.round(m.fill * 50)}`).join() + [...S.done].join() : '';
+  return S ? [...S.at].map(([p, m]) => `${p}${m.k}${m.cid ?? ''}${m.n ?? ''}${m.lead ? '!' : ''}${m.fill == null ? '' : Math.round(m.fill * 50)}`).join() + [...S.done].join() : '';
 }
 
 // ---------- Leur place ----------
@@ -44,7 +59,7 @@ const spotOf = (d, u, m, i) => {
     const pts = [[-2, -POLE - 4], [side * (W + 2), -POLE - 4], [side * (W + 2), -POLE + H + 3], [-2, -POLE + H + 3]].map(([px, py]) => [x + k * (px * cos - py * sin), y + k * (px * sin + py * cos)]);
     return { x, y, k, side, a: a * side, box: { x1: Math.min(...pts.map((p) => p[0])), x2: Math.max(...pts.map((p) => p[0])), y1: Math.min(...pts.map((p) => p[1])), y2: Math.max(...pts.map((p) => p[1])) } };
   }
-  const [dx, dy] = ROUND[i], k = u * (m.k === 'maybe' ? 1.15 : 1.2), w = 10 * k, h = 10.5 * k, x = d.x + dx * (d.r + w), y = d.y + dy * (d.r + h);
+  const [dx, dy] = ROUND[i], k = u * (m.k === 'maybe' ? 1.15 : m.k === 'price' ? 1 : 1.2), w = (m.k === 'price' ? 6 + tr(money(m.n)).length * 3.6 : 10) * k, h = (m.k === 'price' ? 9 : 10.5) * k, x = d.x + dx * (d.r + w), y = d.y + dy * (d.r + h);
   return { x, y, k, box: { x1: x - w, x2: x + w, y1: y - h, y2: y + h } };
 };
 const COST = { dot: 2, name: 1.6, mark: 1.5 }; // ce que coûte un pixel couvert : un autre point, un nom, une autre marque
@@ -83,6 +98,10 @@ export function drawMarks(g, u, placed) {
       g.translate(p.x, p.y); g.scale(p.k, p.k);
       if (p.m.k === 'flag') { g.rotate(p.a); g.scale(p.side, 1); flag(g, p.m.color); }
       else if (p.m.k === 'sack') sack(g, p.m.fill);
+      else if (p.m.k === 'vote') urn(g, p.m);
+      else if (p.m.k === 'piece') cog(g, p.m.n);
+      else if (p.m.k === 'site') site(g, p.m.n / p.m.all);
+      else if (p.m.k === 'price') tag(g, p.m);
       else crate(g);
     }
     g.restore();
@@ -121,6 +140,36 @@ function sack(g, fill) {
   g.restore();
   g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3.6, -6.4); g.lineTo(3.6, -6.4); g.stroke();
 }
+const word = (g, text, x, y, size, fill = '#fff7e2') => { g.font = `800 ${size}px Saira, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = INK; g.lineWidth = 3; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y); };
+// Une urne et le nombre de ses voix ; dorée pour la ville qui mène.
+const URN = new Path2D('M-8.5 -5.5H8.5V8.5H-8.5Z'), BALLOT = new Path2D('M-4.5 -11H4.5V-3H-4.5Z');
+function urn(g, m) {
+  boxed(g, BALLOT, '#fffdf4');
+  boxed(g, URN, m.lead ? GOLD : '#7f93a6');
+  g.fillStyle = INK; g.fillRect(-5.5, -5, 11, 1.8);
+  word(g, String(m.n), 0, 3, 11);
+}
+// Une pièce du grand ouvrage : une roue dentée, ses points au milieu.
+const COG = (() => { const p = new Path2D(), n = 8; for (let i = 0; i < n * 4; i++) { const a = ((i - 0.5) / (n * 4)) * Math.PI * 2, r = i % 4 < 2 ? 10 : 7.6; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } p.closePath(); return p; })();
+function cog(g, pts) {
+  boxed(g, COG, ['#9aa7b2', '#6d9ec4', GOLD][Math.min(2, pts - 1)]);
+  word(g, String(pts), 0, 0.6, 11);
+}
+// Le chantier : une grue au-dessus d'un mur qui monte avec les pièces arrivées.
+const WALL = new Path2D('M-9 0.5H9V9H-9Z');
+function site(g, fill) {
+  const crane = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(-5.5, 1); g.lineTo(-5.5, -10); g.lineTo(8, -10); g.moveTo(-5.5, -6); g.lineTo(-1, -10); g.moveTo(5, -10); g.lineTo(5, -5.5); g.stroke(); };
+  crane(5.4, LIGHT); boxed(g, WALL, '#f4ead0'); crane(2.4, INK);
+  g.save(); g.clip(WALL); g.fillStyle = GREEN; g.fillRect(-9, 0.5, 18 * fill, 9); g.restore();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); for (const x of [-3, 3]) { g.moveTo(x, 0.5); g.lineTo(x, 9); } g.stroke();
+}
+// Le prix que ce port donne aujourd'hui de la cargaison de Max.
+function tag(g, m) {
+  const text = tr(money(m.n)), w = 6 + text.length * 3.6, p = new Path2D();
+  p.moveTo(-w + 4, -7.5); p.lineTo(w - 1, -7.5); p.lineTo(w - 1, 7.5); p.lineTo(-w + 4, 7.5); p.lineTo(-w - 1, 0); p.closePath();
+  boxed(g, p, m.tone === 'up' ? GREEN : m.tone === 'down' ? '#b5493c' : '#8a6a3a');
+  word(g, text, 1.5, 0.6, 10.5, '#fff');
+}
 // La coche d'un pays fait, au coin du pavillon posé en (x, y).
 export function drawDone(g, x, y, u) {
   g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -141,6 +190,10 @@ export function summerTip(state, ui, port) {
   if (m.k === 'flag') return { text: tr(m.own ? 'Votre drapeau' : `Drapeau de ${co}`), color: INK, ink: INK, draw: (g, w) => { paper(g, w); small((q) => { q.translate(-6, 11); flag(q, m.color); }, 0.95)(g, w); } };
   if (m.k === 'cross') return { text: tr(m.own ? 'Vous avez déjà fouillé ce port' : `Déjà fouillé par ${co}`), color: INK, ink: INK, draw: (g, w) => { paper(g, w); small((q) => cross(q, 8), 1)(g, w); } };
   if (m.k === 'maybe') return { text: tr('La caisse est peut-être ici'), color: '#8a5a2a', ink: '#7a4d20', draw: (g, w) => { paper(g, w); small(crate, 1.05)(g, w); } };
+  if (m.k === 'vote') return { text: tr(m.mine ? `${m.n} voix pour ce port, dont ${m.mine} de vous` : `${m.n} voix pour ce port`), color: '#a87610', ink: '#80590a', draw: (g, w) => { paper(g, w); small((q) => urn(q, m), 1)(g, w); } };
+  if (m.k === 'piece') return { text: tr(m.n > 1 ? `Une pièce du grand ouvrage à prendre : ${m.n} points` : 'Une pièce du grand ouvrage à prendre : 1 point'), color: '#4a6a86', ink: '#34506a', draw: (g, w) => { paper(g, w); small((q) => cog(q, m.n), 1)(g, w); } };
+  if (m.k === 'site') return { text: tr(`Le chantier du grand ouvrage : ${m.n} pièces sur ${m.all}`), color: GREEN, ink: '#24703f', draw: (g, w) => { paper(g, w); small((q) => site(q, m.n / m.all), 1)(g, w); } };
+  if (m.k === 'price') return { text: tr(`La cargaison de Max se vend ${money(m.n)} ici aujourd'hui`), color: '#8a6a3a', ink: '#6a4f28', draw: (g, w) => { paper(g, w); small((q) => word(q, '$', 0, 1, 17, GOLD), 1)(g, w); } };
   return { text: tr(m.fill >= 1 ? 'Le grenier est plein' : `Grenier rempli à ${Math.floor(m.fill * 100)} %`), color: '#a87610', ink: '#80590a', draw: (g, w) => { paper(g, w); small((q) => sack(q, m.fill), 0.95)(g, w); } };
 }
 const paper = (g, w) => { g.fillStyle = '#f7f1e1'; g.fillRect(0, 0, w, w); };

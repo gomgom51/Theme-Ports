@@ -43,6 +43,7 @@ import { styleOf, STYLE_SAFE_CASH, aiMisses } from '../data/aistyles.js';
 import { leaderSay } from './leadersay.js';
 import { PROOF, PROOF_MULT, newProof, proofPreview, proofTodo, proofDone, proofSlips } from './proofs.js';
 import { reopenWhy, REOPEN } from './reopen.js';
+import { matesOf } from './trident/kit.js';
 
 const D = HOURS_PER_DAY;
 const round10k = (v) => Math.round(v / 10000) * 10000;
@@ -267,6 +268,7 @@ export function partnerAnswer(state, partnerId, targetId, byId, move) {
   const pa = state.companies[partnerId], tg = state.companies[targetId];
   if (!pa || pa.bankrupt || !tg || partnerId === targetId || partnerId === byId) return { ok: false, why: 'Associée impossible.' };
   if (pa.human) return { ok: false, why: 'Un autre joueur ne peut pas être invité.' };
+  if (matesOf(state, partnerId).includes(targetId)) return { ok: false, why: `${pa.name} refuse : ${tg.name} est son associée jusqu'au 31 août.` };
   if (pa.ai?.leaning === 'vertueux' && !tg.blacklisted) return { ok: false, why: `${pa.name} refuse : une compagnie vertueuse ne s'en prend qu'à la liste noire.` };
   if (pa.cash < warPrice(state, targetId) * 3) return { ok: false, why: `${pa.name} refuse : elle n'en a pas les moyens.` };
   if (nextAt(pa, targetId, move) > state.t) return { ok: false, why: `${pa.name} a déjà joué ce coup contre ${tg.name} ces six derniers mois.` };
@@ -280,6 +282,7 @@ export function partnerAnswer(state, partnerId, targetId, byId, move) {
 export function moveWhy(state, byId, targetId, move, record = null) {
   const by = state.companies[byId], tg = state.companies[targetId];
   if (!by || !tg || tg.bankrupt || tg.id === byId || !MOVES[move]) return 'Cible invalide.';
+  if (matesOf(state, byId).includes(targetId)) return `${tg.name} est votre associée jusqu'au 31 août : aucun coup entre vous.`; // sim/trident/pairs.js
   if (move === 'vente') return forceWhy(state, byId, targetId); // ses règles à lui (sim/forcedsale.js)
   if (move === 'rouvrir') return reopenWhy(state, byId, targetId); // de même (sim/reopen.js)
   if (move === 'contester') {

@@ -9,7 +9,7 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
-import { shipsOf, ownShips, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo } from './core.js';
+import { shipsOf, ownShips, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo, boxLeft } from './core.js';
 import { pactRoom } from './pact.js';
 import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
@@ -403,7 +403,7 @@ export function jobOptions(state, ctx, ship, o) {
     let profit = pay - o.costNoise(trip.cost) - risk - (c.embargo ? embargoCost(state, company, ship, c.pay) : 0) + repValue - oilShame;
     options.push({ kind: 'contract', c, to: c.to, profit, perDay: profit / Math.max(1, trip.days), days: trip.days });
   }
-  const tradeBudget = o.tradeBudget || 0;
+  const purse = boxLeft(ship), tradeBudget = purse == null ? o.tradeBudget || 0 : Math.min(o.tradeBudget || 0, purse); // un navire prêté : sa caisse, sans prêt (sim/trident/bottle.js)
   if (tradeBudget > 300000 && !(eco.isEmbargoedPort(here) && o.avoidEmbargo) && !hullBanned(state, ship, here)) { // côte fragile fermée : pas de chargement
     for (const g of Object.keys(PORTS[here].exp)) {
       const hold = eco.holdFor(ship.type, g);
@@ -413,7 +413,7 @@ export function jobOptions(state, ctx, ship, o) {
       // Financement par les négociants du port : une cale plus pleine, contre des intérêts.
       const terms = lenderTerms(company, here);
       const plans = [[tradeBudget, null]];
-      if (o.finance && !terms.why) {
+      if (o.finance && !terms.why && purse == null) {
         // Dans la limite du crédit : apport + ce qu'il reste à emprunter.
         const room = creditRoom(state, company);
         const cap = Math.min(tradeBudget / (1 - terms.ltv), tradeBudget + room);

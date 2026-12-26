@@ -1285,6 +1285,7 @@ export const PORT_STATUS = {
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
   fouille: { color: '#7b5ea7', icon: 'cycle', label: 'Fouille du port' }, // la caisse de Viktor (sim/trident/acts.js)
+  'pièce': { color: '#2e8b57', icon: 'up', label: 'Une pièce du grand ouvrage se charge' }, // le défi de Petruța (sim/trident/light.js)
   contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
   planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
   convalescence: { color: '#d9822b', icon: 'cycle', label: 'L\'équipage se remet d\'une bagarre' }, // comme le réarmement : l'équipage revient à bord (zzz = navire à l'arrêt)

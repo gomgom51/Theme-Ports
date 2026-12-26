@@ -67,6 +67,8 @@ export const TRIPS_KEPT = 20;
 export function shipTrack(state, ship) {
   return (ship.st ??= { since: state.t, book: {}, h: {}, trips: [], n: 0, nmL: 0, nmB: 0, late: 0, onTime: 0 });
 }
+// Ce qui reste dans la caisse d'un navire prêté pour acheter des marchandises (ship.lent.box, plus ou moins ce qu'il a gagné ; null : pas de caisse).
+export const boxLeft = (ship) => (ship?.lent?.box ? ship.lent.box + bookTotal(ship.st?.book || {}) : null);
 // Ce qu'un navire a rapporté depuis son achat (Bureau › Résultats › Par navire, et le conseil des conseillers) : le
 // résultat de ses comptes, la marchandise de négoce encore à bord comptée à son prix d'achat (pas comme une perte avant
 // la vente) ; par jour, et par an rapporté au prix payé (« Rentabilité » ; null sans prix connu ou avant un jour suivi).
@@ -511,6 +513,8 @@ export function pastShip(state, company, ship, why, price = 0) {
 export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
   const company = state.companies[ship.owner];
   if (company && ship.cargo?.loan) { company.debt += loanOwedAt(ship.cargo.loan, state.t); ship.cargo.loan = null; } // cargaison perdue : le prêt reste dû
+  // La caisse d'un navire prêté (sim/trident/bottle.js) repart avec lui ; s'il est perdu, ce qu'il en reste seulement.
+  if (company && ship.lent?.box) book(state, company, -(why === 'rendu' ? ship.lent.box : Math.min(ship.lent.box, Math.max(0, boxLeft(ship)))), 'trident');
   if (company) {
     const s = pastShip(state, company, ship, why, price);
     if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, gen: ship.gen || 0, look: ship.look || 0, paint: ship.paint || null, n: s.n, to: ship.voyage?.to ?? null });

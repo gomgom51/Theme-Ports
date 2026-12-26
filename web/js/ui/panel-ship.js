@@ -2,7 +2,9 @@
 // journal).
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
-import { errandTick, shipChallenge } from './challenge.js';
+import { shipChallenge } from './challenge.js';
+import { errandTick } from './summerkit.js';
+import { passButtons } from './summergames.js';
 import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
@@ -13,7 +15,7 @@ import { certFine, certOdds } from '../sim/incidents.js';
 import { GOODS, HOLDS, USEFUL_GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { shipById, shipsOf, contractById, portName, creditLimit, creditRoom, cargoLoans, LOAN_FEE, interestRate, loanOwedAt, hasCargo } from '../sim/core.js';
+import { shipById, shipsOf, contractById, portName, creditLimit, creditRoom, cargoLoans, LOAN_FEE, interestRate, loanOwedAt, hasCargo, boxLeft } from '../sim/core.js';
 import { quoteSellNow, priceSwing, tradeVerdict, cargoUnitNow, tenderRoom, tenderSeen, lenderTerms, FINANCE, financedShare, loanQuote, lotAt, lotRoom, lotSeen, buyableStock, buysHere, DUBIOUS, dubiousAt, dubiousStory, dubiousRisk, dubiousSellable } from '../sim/trade.js';
 import { weatherAt } from '../sim/events.js';
 import { skipOf, portStormOf, stormThe, HURRICANE } from '../sim/hurricanes.js';
@@ -645,6 +647,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
           await maybeProposeParcel(app, ship, c.to);
         }
       } }, 'Accepter'),
+      ...passButtons(app, ship.owner, c), // l'été des associés (ui/summergames.js)
     ]),
   ]), routeOf);
 }
@@ -667,6 +670,7 @@ function outRow(app, ship, { c }, speed) {
     h('span.out-what', goodsTitle(c)),
     h('span.out-to', [flagEl(PORTS[c.to].flag, F.name), ' ', h('span', portName(c.to))]),
     h('span.out-pay', money(contractPay(state, state.companies[ship.owner], c))),
+    ...passButtons(app, ship.owner, c),
   ]), routeOf);
 }
 
@@ -858,7 +862,7 @@ function dubiousBuyCard(app, ship, l, hold) {
   const qty = Math.floor(Math.min(SHIP_TYPES[ship.type].dwt, l.left) / 100) * 100;
   const handling = qty * (eco.HANDLING_COST[hold] || 0);
   const price = (papers) => Math.round(qty * l.unit * (papers ? 1 + DUBIOUS.papers : 1) + handling);
-  const crewLv = ship.crew || 0;
+  const crewLv = ship.crew || 0, cash = Math.min(company.cash, boxLeft(ship) ?? Infinity); // un navire prêté : la caisse du bord
   const market = eco.buyPrice(state, l.port, l.good), under = Math.max(0, Math.round((1 - l.unit / market) * 100));
   const buy = async (papers) => {
     const text = papers
@@ -867,7 +871,7 @@ function dubiousBuyCard(app, ship, l, hold) {
     if (!(await confirmBox('Acheter ce lot louche ?', text, 'Acheter'))) return;
     app.act(() => act.buyDubious(state, ctx, ship.id, l.id, papers), { sound: 'pay' });
   };
-  const btn = (papers, label) => h('button.btn.small', { disabled: price(papers) > company.cash || qty < 100, title: price(papers) > company.cash ? `Payé comptant : il faut ${money(price(papers))} en caisse.` : null, onclick: () => buy(papers) }, `${label} · ${money(price(papers))}`);
+  const btn = (papers, label) => h('button.btn.small', { disabled: price(papers) > cash || qty < 100, title: price(papers) > cash ? `Payé comptant : il faut ${money(price(papers))} en caisse.` : null, onclick: () => buy(papers) }, `${label} · ${money(price(papers))}`);
   return h('div.card.dubious-lot', [
     h('div.card-main', [
       h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', `acheté ${money(l.unit)}/t`), h('span.tag.warn', '🕴 lot louche')]),
@@ -878,7 +882,7 @@ function dubiousBuyCard(app, ship, l, hold) {
         risk('⚠', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}`),
       ]),
       h('div.card-facts', { title: `À ${portName(l.port)}, ${dubiousStory(l)}.` }, `${tonnes(l.left)} à vendre · jusqu'au ${date(l.until, true)}`),
-      price(false) > company.cash ? lockEl(`Il manque ${money(price(false) - company.cash)} (payé comptant)`) : null,
+      price(false) > cash ? lockEl(`Il manque ${money(price(false) - cash)} (payé comptant)`) : null,
     ]),
     h('div.card-side', [btn(false, 'Tel quel'), btn(true, 'Papiers réécrits')]),
   ]);
@@ -942,12 +946,12 @@ function tradeSlider(app, ship, g, full, dests) {
   const T = SHIP_TYPES[ship.type];
   const hold = eco.holdFor(ship.type, g);
   const oil = OIL_GOODS.includes(g); // sa ligne « vertu 💔 » s'ajoute aux trois raisons, comme sur les contrats
-  const cost = (q) => act.quoteBuy(state, ship, g, q).total;
+  const cost = (q) => act.quoteBuy(state, ship, g, q).total, purse = boxLeft(ship), box = purse ?? Infinity; // un navire prêté (sim/trident/bottle.js) : la caisse du bord, sans prêt
   // Plus grande quantité (par 100 t) qui satisfait ok(q) : le coût ne fait que croître avec la quantité.
   const maxWhere = (ok) => { let lo = 0, hi = Math.floor(full / 100); while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (ok(m * 100)) lo = m; else hi = m - 1; } return lo * 100; };
-  const cashMax = maxWhere((q) => cost(q) <= company.cash);
+  const cashMax = maxWhere((q) => cost(q) <= Math.min(company.cash, box));
   // Prêt sur cargaison (négociants d'ici, ou acheteurs de la meilleure destination) : apport payé comptant.
-  const lenders = [lenderTerms(company, ship.port), lenderTerms(company, dests[0].p, true)].filter((t) => !t.why);
+  const lenders = purse != null ? [] : [lenderTerms(company, ship.port), lenderTerms(company, dests[0].p, true)].filter((t) => !t.why);
   const loansFor = (q) => { const c = cost(q); return lenders.map((t) => { const sh = financedShare(state, company, t, c); return { t, amount: sh >= 0.1 ? Math.round((c * sh) / 1000) * 1000 : 0 }; }).filter((x) => x.amount && company.cash - c + x.amount >= 0); };
   const loanLeft = (q) => Math.max(-1, ...loansFor(q).map((x) => company.cash - cost(q) + x.amount));
   const loanOk = (q) => loanLeft(q) >= 0;
@@ -957,7 +961,7 @@ function tradeSlider(app, ship, g, full, dests) {
     const costs = q <= cashMax ? [] : loansFor(q).map((x) => { const l = loanQuote(x.amount, x.t.rate, nDays); return l.interest + l.short; });
     return costs.length ? Math.min(...costs) : 0;
   };
-  const room = creditRoom(state, company);
+  const room = purse != null ? -1 : creditRoom(state, company);
   const bankNeed = (q) => Math.max(0, Math.ceil((cost(q) * 1.01 - company.cash) / 10000) * 10000);
   const bankMax = Math.max(loanMax, maxWhere((q) => bankNeed(q) <= room));
   // Ce qui reste en caisse après l'achat, au paiement le plus simple que permet cette quantité ; null : hors de portée.
@@ -973,7 +977,7 @@ function tradeSlider(app, ship, g, full, dests) {
   };
   const best = (q) => dests.slice(0, 5).map((d) => { const x = atQty(d, q); return { ...x, after: x.net - loanPay(q, x.est.totalDays) }; }).sort((a, b) => b.after - a.after)[0];
   // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
-  const paidFor = (trip) => maxWhere((q) => cost(q) + trip <= company.cash);
+  const paidFor = (trip) => maxWhere((q) => cost(q) + trip <= company.cash && cost(q) <= box);
   const trip0 = cashMax >= 100 ? tripCash(state, ship, best(cashMax).est).total : 0, paid0 = cashMax >= 100 ? paidFor(trip0) : 0;
   const paidMax = paid0 >= 100 ? Math.min(paid0, paidFor(tripCash(state, ship, best(paid0).est).total)) : 0;
   const key = `${ship.id}:${g}`, memo = (app.form.tradeQty ??= {});
@@ -1008,7 +1012,7 @@ function tradeSlider(app, ship, g, full, dests) {
     day.textContent = `${money(d.after / Math.max(1, d.est.totalDays), true)}/j`;
     buyBtn.disabled = q > bankMax;
     buyBtn.classList.toggle('primary', !short);
-    why.replaceChildren(q > bankMax ? lockEl(`Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
+    why.replaceChildren(q > bankMax ? lockEl(purse != null ? `La caisse de ce navire : ${money(Math.max(0, purse))}, ${tonnes(cashMax)} au plus` : `Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
   };
   let frame = 0;
   input.addEventListener('input', () => { q = clampQ(+input.value); if (!frame) frame = requestAnimationFrame(() => { frame = 0; show(); }); });
@@ -1016,7 +1020,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const jump = (v) => { q = clampQ(v); input.value = q; memo[key] = q; show(); };
   show();
   // Plein d'abord (choix du propriétaire 2026-12-21) : le plein ici, puis le curseur sur ce que la caisse paie encore comptant.
-  const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= left), full, (v) => { memo[key] = clampQ(v); });
+  const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= Math.min(left, box)), full, (v) => { memo[key] = clampQ(v); });
   return h('div.trade-tile', [h('div.card-main', [route, whys]), h('div.card-side', [sum, forQty, day, buyBtn]), h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
     input,
@@ -1090,7 +1094,7 @@ async function buyDialog(app, ship, g, q, dests) {
     // Part financée : celle du prêteur, dans la limite du crédit qui vous reste (core.js creditRoom).
     const withShare = (t) => ({ ...t, share: financedShare(state, company, t, quote.total) });
     const origin = withShare(lenderTerms(company, ship.port)), buyer = withShare(lenderTerms(company, dest, true));
-    const room = creditRoom(state, company), loans = cargoLoans(state, company.id);
+    const room = creditRoom(state, company), loans = cargoLoans(state, company.id), purse = boxLeft(ship); // un navire prêté : la caisse du bord, sans prêt
     const lent = (t) => Math.round((quote.total * t.share) / 1000) * 1000;
     const option = (id, title, lines, terms, enabled, why) => {
       return h('label.fin-option', { class: enabled ? '' : 'disabled' }, [
@@ -1110,10 +1114,10 @@ async function buyDialog(app, ship, g, q, dests) {
     const finWhy = (terms) => (terms.why ? `Ils refusent : ${terms.why}.` : terms.share < 0.1 ? 'Plafond de crédit atteint, dette bancaire et prêts sur cargaison ensemble : remboursez la banque ou vendez une cargaison financée.' : 'Apport supérieur à votre trésorerie.');
     const bankNeed = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     const opts = [
-      option('cash', 'Comptant', [`Vous payez ${money(quote.total)} maintenant.`], null, quote.total <= company.cash, `Trésorerie insuffisante (${money(company.cash)}).`),
-      option('origin', `Négociants de ${portName(ship.port)} (${origin.label})`, [finLine(origin), 'Vous vendez où vous voulez.'], origin, !origin.why && downOk(origin), finWhy(origin)),
-      option('dest', `Acheteurs de ${portName(dest)} (${buyer.label})`, [finLine(buyer), `À condition de vendre à ${portName(dest)} avant le ${date(state.t + FINANCE.dueDays * 24, true)} : ailleurs, ${pct(FINANCE.destFee * 100)} du prêt en frais.`], buyer, !buyer.why && downOk(buyer), finWhy(buyer)),
-      bankNeed > 0 ? option('bank', 'Votre banque', [`Emprunt de ${money(bankNeed)} à ${pct(interestRate(company) * 100)}/an (intérêts seuls, remboursable quand vous voulez).`], null, room >= bankNeed, `Plafond de crédit atteint (marge : ${money(Math.max(0, room))}).`) : null,
+      option('cash', purse != null ? 'La caisse du bord' : 'Comptant', [`Vous payez ${money(quote.total)} maintenant.`], null, quote.total <= Math.min(company.cash, purse ?? Infinity), purse != null && purse < company.cash ? `Il n'y reste que ${money(Math.max(0, purse))}.` : `Trésorerie insuffisante (${money(company.cash)}).`),
+      purse != null ? null : option('origin', `Négociants de ${portName(ship.port)} (${origin.label})`, [finLine(origin), 'Vous vendez où vous voulez.'], origin, !origin.why && downOk(origin), finWhy(origin)),
+      purse != null ? null : option('dest', `Acheteurs de ${portName(dest)} (${buyer.label})`, [finLine(buyer), `À condition de vendre à ${portName(dest)} avant le ${date(state.t + FINANCE.dueDays * 24, true)} : ailleurs, ${pct(FINANCE.destFee * 100)} du prêt en frais.`], buyer, !buyer.why && downOk(buyer), finWhy(buyer)),
+      bankNeed > 0 && purse == null ? option('bank', 'Votre banque', [`Emprunt de ${money(bankNeed)} à ${pct(interestRate(company) * 100)}/an (intérêts seuls, remboursable quand vous voulez).`], null, room >= bankNeed, `Plafond de crédit atteint (marge : ${money(Math.max(0, room))}).`) : null,
     ].filter(Boolean);
     if (!mode || !opts.some((o) => o.querySelector('input:not(:disabled)')?.value === mode)) {
       const first = opts.map((o) => o.querySelector('input:not(:disabled)')).find(Boolean);

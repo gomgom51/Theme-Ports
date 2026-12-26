@@ -48,7 +48,7 @@ export function worksEffects(proj) {
 }
 
 // Remet les ports à leur base, puis ajoute les projets ouverts de cette partie, ce qu'un été du Trident y a bâti (state.trident.built :
-// { port, by, year, draft (mètres de plus), size (de plus), repair, terminals }), ses activités qui ont grandi, et retire celles qui sont fermées (retirées, pas mises à zéro : plus rien ne les liste). Rien à faire si c'est déjà le cas.
+// { port, by, year, draft (mètres de plus), size (de plus), repair, terminals, imp }), ses activités qui ont grandi, et retire celles qui sont fermées (retirées, pas mises à zéro : plus rien ne les liste). Rien à faire si c'est déjà le cas.
 let synced = null, syncedKey = '';
 export function syncWorks(state) {
   const open = (state?.works || []).filter((w) => w.done && byId[w.id]);
@@ -68,8 +68,9 @@ export function syncWorks(state) {
   }
   for (const x of built) {
     const P = PORTS[x.port];
-    P.draft += x.draft || 0; P.size = Math.min(SIZE_MAX, P.size + (x.size || 0)); if (x.repair) P.repair = x.repair;
+    P.draft += x.draft || 0; P.size = Math.min(SIZE_MAX, P.size + (x.size || 0)); if (x.repair) P.repair = Math.max(P.repair, x.repair);
     for (const t of x.terminals || []) if (!P.terminals.includes(t)) P.terminals.push(t);
+    for (const [g, w] of Object.entries(x.imp || {})) P.imp[g] ??= w;
   }
   for (const x of grown) { const W = PORTS[x.port]?.[x.side], w = W?.[x.good]; if (w) W[x.good] = Math.max(w, Math.min(SEQUEL.grow.cap, w * SEQUEL.grow.k)); }
   for (const x of shut) { delete PORTS[x.port].imp[x.good]; if (x.out) delete PORTS[x.port].exp[x.out]; }
