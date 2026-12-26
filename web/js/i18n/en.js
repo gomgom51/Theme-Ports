@@ -2973,7 +2973,7 @@ export default {
   "titres du jeu, SIL Open Font License": "in-game titles, SIL Open Font License",
   "texte du jeu, par Omnibus-Type, SIL Open Font License": "in-game text, by Omnibus-Type, SIL Open Font License",
   "titre du journal, SIL Open Font License": "newspaper title, SIL Open Font License",
-  "texte du journal, par Alexey Kryukov, SIL Open Font License": "newspaper text, by Alexey Kryukov, SIL Open Font License",
+  "texte du journal, par Steve Matteson, SIL Open Font License": "newspaper text, by Steve Matteson, SIL Open Font License",
   "Merci": "Thanks",
   "Aux joueuses et aux joueurs des premières traversées, pour leurs retours.": "To the players of the first crossings, for their feedback.",
   "Aucun pétrolier n'a été coulé pendant le tournage.": "No tanker was sunk during filming.",
