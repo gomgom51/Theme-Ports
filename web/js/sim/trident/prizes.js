@@ -75,11 +75,11 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagge
     const S = ship || yearShip(state, state.trident.last?.year ?? 0), worth = eco.newShipPrice(state, S.type), cash = Math.max(0, rounded(tenth(state) - worth));
     const s = giveShip(state, ctx, c, { ...S, from: 'leo' });
     if (cash) book(state, c, cash, 'trident');
-    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look }, port: s.port, cash, worth };
+    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look, gen: s.gen }, port: s.port, cash, worth };
   }
   if (host === 'augustin') {
     const s = giveShip(state, ctx, c, { type: 'cargo_ancien', name: null, gen: 0, wearK: 0, from: 'augustin' });
-    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look }, port: s.port };
+    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look, gen: 0 }, port: s.port };
   }
   if (host === 'petruta') {
     const port = ch.ports.includes(opt.port) ? opt.port : ch.ports[0] || c.homePort;

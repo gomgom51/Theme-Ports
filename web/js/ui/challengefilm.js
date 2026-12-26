@@ -1,0 +1,68 @@
+// Les films du Trident des Sept Mers, plein écran (ui/tridentfilm.js, ui/tridentgala.js, ui/tridentprize.js : du fil des films).
+// Une scène ouverte le temps de la soirée : elle enchaîne les films et les cartes de ui/challenge.js, puis s'efface.
+//  const S = openStage() ; await S.film(film, { song }) ; await S.card(el) ; S.close().
+// film : { length, still, draw(g, t) } sur une toile multiple de 640 × 360. song : une chanson de TRACKS (ui/audio.js), que le film
+// suit ; sans musique, sa propre horloge. « Passer » (ou Échap) saute au film suivant ; animations coupées, une image fixe.
+import { h } from './dom.js';
+import { animationsOn } from './motion.js';
+
+const FW = 640, FH = 360;
+
+export function openStage(app) {
+  const canvas = h('canvas.trif-film', { width: FW, height: FH, 'aria-hidden': 'true' }), g = canvas.getContext('2d');
+  const foot = h('div.trif-foot'), slot = h('div.trif-slot');
+  const root = h('div.trif', { role: 'dialog' }, [canvas, slot, foot]);
+  let skip = null;
+  const onKey = (e) => { if (e.key === 'Escape' && skip) { e.preventDefault(); e.stopPropagation(); skip(); } };
+  // La toile : le multiple de 640 × 360 le plus proche de la taille à l'écran, pour des gros pixels nets.
+  const fit = () => { const r = canvas.getBoundingClientRect(), k = Math.max(1, Math.min(6, Math.round((r.width * (window.devicePixelRatio || 1)) / FW))); if (canvas.width !== FW * k) { canvas.width = FW * k; canvas.height = FH * k; } };
+  document.getElementById('dialogs').append(root);
+  document.addEventListener('keydown', onKey, true);
+  fit();
+  return {
+    async film(film, { song = null } = {}) {
+      slot.replaceChildren();
+      root.classList.remove('carded');
+      await Promise.all([document.fonts?.load?.('700 40px "Stardos Stencil"'), document.fonts?.load?.('600 20px Saira')]).catch(() => {});
+      if (!animationsOn()) {
+        fit(); film.draw(g, film.still);
+        await new Promise((ok) => { skip = ok; foot.replaceChildren(h('button.btn.primary', { onclick: ok }, 'Continuer')); });
+      } else {
+        if (song) app.audio?.playSong?.(song);
+        await new Promise((ok) => {
+          let t0 = performance.now(), last = null, over = false;
+          const done = () => { if (!over) { over = true; ok(); } };
+          skip = done;
+          foot.replaceChildren(h('button.btn.ghost', { onclick: done }, 'Passer'));
+          const frame = (now) => {
+            if (over) return;
+            if (!root.isConnected) { done(); return; }
+            // Le film suit sa chanson : recalé quand elle avance et s'écarte de plus de 0,08 s (comme ui/scenes.js).
+            const at = song ? app.audio?.songAt?.(song) : null;
+            if (at && at !== last) { last = at; if (Math.abs((now - t0) / 1000 - at) > 0.08) t0 = now - at * 1000; }
+            const t = Math.max(0, now - t0) / 1000;
+            if (t >= film.length) { done(); return; }
+            fit();
+            film.draw(g, t);
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        });
+        if (song) app.audio?.releaseSong?.(song);
+      }
+      skip = null;
+      foot.replaceChildren();
+    },
+    // Une carte posée sur la dernière image, assombrie. build(done) rend l'élément ; la promesse tient jusqu'à done(valeur).
+    card(build) {
+      foot.replaceChildren();
+      root.classList.add('carded');
+      return new Promise((ok) => { slot.replaceChildren(build((v) => { slot.replaceChildren(); ok(v); })); slot.querySelector('.btn.primary')?.focus({ preventScroll: true }); });
+    },
+    close() {
+      document.removeEventListener('keydown', onKey, true);
+      if (!animationsOn()) { root.remove(); return; }
+      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' }).finished.catch(() => {}).then(() => root.remove());
+    },
+  };
+}

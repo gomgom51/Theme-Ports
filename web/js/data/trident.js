@@ -27,15 +27,15 @@ export const TRIDENT = {
 // Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi).
 export const TRIDENT_HOSTS = {
   leo: { name: 'Leo', of: 'le Trident de Leo', color: '#4a8ed8', games: ['ninety'], prize: 'Le navire de l\'année de Leo', what: 'Un navire neuf, le même quel que soit le vainqueur.' },
-  petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten'], prize: 'Un port à votre nom', what: 'Vous n\'y payez plus de droits de port, et les concurrents vous versent les leurs.' },
-  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#f0e8d8', games: ['granary'], prize: 'La boussole du monde', what: 'Vous poussez la boussole morale de 20 points le soir même : vers l\'ordre, ou vers le chaos.' },
+  petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten'], prize: 'Un port rien qu\'à vous', what: 'Vous n\'y payez plus de droits de port, et les concurrents vous versent les leurs.' },
+  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#f0e8d8', games: ['granary'], prize: 'Le monde tourne dans votre sens', what: 'Vous poussez la boussole morale de 20 points le soir même : vers l\'ordre, ou vers le chaos.' },
   max: { name: 'Max', of: 'le Trident de Max', color: '#d8443c', games: ['promise'], prize: 'Un gros sac d\'argent', what: 'Un dixième de ce que valent toutes les compagnies ensemble.' },
-  viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate'], prize: 'Viktor connaît quelqu\'un qui connaît quelqu\'un…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },
-  augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover'], prize: 'Un navire de la cave d\'Augustin', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
+  viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate'], prize: 'Viktor connaît un type qui connaît un type…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },
+  augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover'], prize: 'Un navire d\'autrefois, sorti de sa cave', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
 };
 export const TRIDENT_HOST_IDS = Object.keys(TRIDENT_HOSTS);
 
-// Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce que compte le classement.
+// Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce qui départage.
 export const TRIDENT_GAMES = {
   ninety: {
     host: 'leo', name: 'Quatre-vingt-dix jours autour du monde',
@@ -43,7 +43,6 @@ export const TRIDENT_GAMES = {
     win: 'Choisissez un navire. Chaque nouveau pays où il décharge compte pour un.',
     limit: 'Sa cargaison doit remplir au moins un quart de sa cale.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
-    unit: ['pays', 'pays'],
   },
   ten: {
     host: 'petruta', name: 'Dix drapeaux',
@@ -51,7 +50,6 @@ export const TRIDENT_GAMES = {
     win: 'Livrez dans un port pour y planter un drapeau. Le plus de drapeaux debout fin août l\'emporte.',
     limit: 'Dix drapeaux pour l\'été. Un concurrent qui plante au même port fait tomber le vôtre, perdu.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
-    unit: ['drapeau', 'drapeaux'],
   },
   granary: {
     host: 'grace', name: 'Le grenier vide',
@@ -59,7 +57,6 @@ export const TRIDENT_GAMES = {
     win: 'Portez du grain à l\'un des trois ports. Vos trois meilleurs navires comptent : le plus de voyages à cale pleine l\'emporte.',
     limit: 'Chaque voyage est payé moins de la moitié de son coût.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
-    unit: ['voyage', 'voyages'],
   },
   promise: {
     host: 'max', name: 'La promesse scellée',
@@ -67,7 +64,6 @@ export const TRIDENT_GAMES = {
     win: 'Scellez de combien votre été battra le précédent. La plus haute promesse tenue l\'emporte.',
     limit: 'Avant le 10 juin. Personne ne voit les chiffres avant le 31 août.',
     tie: 'À égalité, la première enveloppe scellée l\'emporte.',
-    unit: ['%', '%'],
   },
   crate: {
     host: 'viktor', name: 'La caisse disparue',
@@ -75,7 +71,6 @@ export const TRIDENT_GAMES = {
     win: 'Fouillez les ports : le premier navire à fouiller le bon trouve la caisse.',
     limit: 'Une fouille immobilise le navire un jour. Un indice tous les quinze jours.',
     tie: '',
-    unit: ['port fouillé', 'ports fouillés'],
   },
   makeover: {
     host: 'augustin', name: 'La seconde jeunesse',
@@ -83,6 +78,5 @@ export const TRIDENT_GAMES = {
     win: 'Achetez un navire fatigué. Fin août : ce qu\'il vaut et ce qu\'il a gagné, moins son prix et ses réparations. Le meilleur résultat par dollar de prix l\'emporte.',
     limit: 'Il doit finir l\'été à 85 % d\'état ou plus.',
     tie: 'À égalité, le premier acheté l\'emporte.',
-    unit: ['%', '%'],
   },
 };

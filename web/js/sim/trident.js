@@ -37,6 +37,8 @@ const say = (state, notes, step, text, extra = {}, only = null) => {
 };
 // Les comptes d'une compagnie sans les rachats ni les prix du Trident : ce que gagnent ses navires et son commerce.
 const profitMark = (state, c) => { const b = bookNow(state, c, 'total'); return bookTotal(b) - (b.rachats || 0) - (b.trident || 0); };
+// Ce qu'une compagnie a gagné depuis le 1er juin.
+export const summerProfit = (state, c) => Math.round(profitMark(state, c) - (state.trident.mark?.[c.id] ?? profitMark(state, c)));
 
 // Une fois par jour (game.daily).
 export function tridentDaily(state, ctx, notes) {
@@ -79,7 +81,7 @@ function open(state, ctx, notes) {
 // ---------- 31 août au soir ----------
 function close(state, notes) {
   const T = state.trident, now = T.now, X = GAMES[now.game];
-  for (const c of alive(state)) if (T.mark?.[c.id] != null) now.profit[c.id] = Math.round(profitMark(state, c) - T.mark[c.id]);
+  for (const c of alive(state)) if (T.mark?.[c.id] != null) now.profit[c.id] = summerProfit(state, c);
   T.summer = { ...now.profit };
   now.closed = true;
   now.rows = X.rows(state, now);
@@ -123,7 +125,7 @@ function gala(state, ctx, notes) {
   }
   const host = drawHost(state, now.year + 1, now.host);
   T.next = last.next = { host, ship: host === 'leo' ? yearShip(state, now.year + 1) : null };
-  news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : ${TRIDENT_HOSTS[host].prize.toLowerCase()}. Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
+  news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : « ${TRIDENT_HOSTS[host].prize} ». Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
   say(state, notes, 'gala', w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
 }
 const give = (state, ctx, last, host, opt) => last.prizes.push(givePrize(state, ctx, last.cid, host, opt, host === last.host ? { ship: last.ship, flagged: last.flagged } : {}));

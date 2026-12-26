@@ -43,6 +43,7 @@ import { JOB_ICON, jobTitle, jobMore, jobReasons, jobDetails } from './seajobs.j
 import { animationsOn } from './motion.js';
 import { showOf, showOpen } from '../sim/boatshow.js';
 import { boatShowCard } from './boatshow.js';
+import { challengeCard, challengeOpen } from './challenge.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { guideBottom } from './calm.js';
 import { backOpen, closeBack } from './letter.js';
@@ -82,7 +83,7 @@ const jobShips = (state, cid, c) => shipsFor(state, cid, c).filter((s) => !s.sei
 export const jobServable = (state, cid, c) => jobShips(state, cid, c).length > 0;
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
+const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'trident' ? o.n.end : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
   : o.kind === 'lead' ? o.c.reservedUntil : o.kind === 'convoy' || o.kind === 'state' ? o.c.expires : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -147,6 +148,9 @@ export function opportunities(state, ctx, cid) {
   // Défilé du salon naval (sim/boatshow.js) : annoncé à tous, hors du plafond des opportunités du monde.
   const sh = showOf(state);
   if (sh && showOpen(state) && dismissed[`show:${sh.year}`] == null) out.push({ key: `show:${sh.year}`, kind: 'show', s: sh, open: true });
+  // Le défi de l'été (ui/challenge.js), du 1er juin au 31 août.
+  const tri = challengeOpen(state);
+  if (tri && dismissed[tri.key] == null) out.push(tri);
   // Les ouvertes d'abord, les plus pressées en tête ; les cartes « complet » ensuite.
   return out.sort((a, b) => (a.open === false) - (b.open === false) || deadlineOf(a) - deadlineOf(b));
 }
@@ -560,7 +564,7 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
-const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
+const CARDS = { show: boatShowCard, trident: challengeCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 // « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
 // (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
