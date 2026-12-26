@@ -2,6 +2,8 @@
 // dégradés), un peu plus fins que le décor, à dessein : on les remarque dans le bureau.
 // Chaque dessin reçoit un identifiant unique (u) pour ses dégradés : plusieurs trophées cohabitent
 // dans le même dessin du bureau.
+import { headFaces } from './trident.js';
+
 let seq = 0;
 const uid = () => `ta${(++seq).toString(36)}`;
 const f = (n) => Math.round(n * 100) / 100;
@@ -21,6 +23,7 @@ const plinth = (u) => `<rect x="8" y="53" width="32" height="10" rx="1.4" fill="
   <rect x="17" y="56" width="14" height="4" rx=".6" fill="${G(u)}"/><rect x="18" y="57.4" width="12" height=".6" fill="#7d5410" opacity=".55"/>`;
 
 // ---------- Records ----------
+const TRIDENT_FACES = headFaces();
 // Proue vue de face (pour l'Armada) : coque en V éclairée d'un côté, ombrée de l'autre, peinture
 // rouge sous la flottaison, écubiers, passerelle en retrait, grosse vague d'étrave.
 function prow(cx, top, w, h) {
@@ -204,6 +207,15 @@ export const TROPHY_ART = {
     <path d="M11.2 41 V25 Q11.4 14.4 18.6 11.4" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".8" stroke-linecap="round"/>
     <path d="M36.8 30 V37" stroke="#ffffff" stroke-width=".8" opacity=".6" stroke-linecap="round"/>
     <circle cx="24" cy="6" r="2.1" fill="${G(u)}" stroke="#5c3e0c" stroke-width=".45"/><rect x="23.1" y="7.2" width="1.8" height="1.4" fill="${GV(u)}" stroke="#5c3e0c" stroke-width=".3"/>`,
+  // Le grand capitaine : la tête du grand trident (la même forme que dans les films, ui/trident.js), plantée sur son socle.
+  capitaine: (u) => {
+    const X = (x) => f(24 + x * 0.44), Y = (y) => f(46.4 - y * 0.44), gold = ['#7a4f1c', '#a3742c', '#c99a45', '#e6bf6c', '#f6dd9a', '#fff3c8'];
+    const stone = (x, y, w, h, c) => `<path d="M${X(x)} ${Y(y + h)} L${X(x + w)} ${Y(y)} L${X(x)} ${Y(y - h)} L${X(x - w)} ${Y(y)} Z" fill="${c}" stroke="#2a1206" stroke-width=".35"/>`;
+    return `${plinth(u)}<circle cx="24" cy="24" r="20" fill="url(#${u}glow)" opacity=".4"/><rect x="23" y="45" width="2" height="4.6" fill="${GV(u)}"/><rect x="21.6" y="47.6" width="4.8" height="1.6" rx=".5" fill="${G(u)}"/>
+    <g stroke="#2a1206" stroke-width="1.1" stroke-linejoin="round">${TRIDENT_FACES.map(({ pts }) => `<path d="M${pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L')}Z"/>`).join('')}</g>
+    ${TRIDENT_FACES.map(({ pts, k }) => { const c = gold[Math.min(gold.length - 1, Math.floor(k * gold.length))]; return `<path d="M${pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L')}Z" fill="${c}" stroke="${c}" stroke-width=".15"/>`; }).join('')}
+    ${[[-22.8, 53], [22.8, 53], [-18.6, 28], [18.6, 28], [0, 62]].map(([x, y]) => stone(x, y, 2.2, 3.4, '#62c0e0')).join('')}${stone(0, 10, 2.2, 3.4, '#16161e')}${stone(0, 28, 6, 9, '#ccecfc')}<path d="M24 ${Y(37)} L${X(6)} ${Y(28)} L24 ${Y(28)} Z" fill="#ffffff" opacity=".7"/>`;
+  },
 };
 
 // ---------- Méfaits : preuves sinistres ----------

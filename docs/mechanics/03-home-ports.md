@@ -12,14 +12,20 @@ crew wages, cheap loans, starting reputation), exact figures on hover; terminals
 
 **Every port has exactly one perk** (port review, owner's rules 2026-11-30): a perk hints at a strategy, gives the home
 port some flavour and balances the map (ports weak on paper get the big version). One perk per port, nothing stacks,
-home company only: a perk follows the head office (`perkHome(company, kind)` reads `company.homePort`).
+home company only: a perk follows the head office (`isHome(company, port)`, `perkHome(company, kind)`, `perkHomes`).
+**One exception: a harbour won at the Seven Seas Trident** (`company.harbours`, Petruța's prize, [19](19-trident.md)) gives the winner
+that port's perk too, for good, beside the head office's. Two ports of the same kind do not add up: what works everywhere (financial hub,
+seafaring nation, tender insider, winter port) takes the stronger version of the two (`perkTwice` tells the player when a harbour would add
+nothing); what works at the port itself works at both. The drawbacks stay with the head office (embargo penalty, dear bank, shadow
+lender, seasonal start), so do the warehouse, the flag and its tax. If the port is also a rival's head office, both have its perk.
 
 ## Home port = flag
 
 The home port fixes `company.flag` → tax, wages, subsidy, starting virtue, bank rate,
 embargo stance (see [02](02-ports-and-flags.md)). It also places the starting ships and the three
 starter contracts (`startPort(home)`, destinations within one leg of the starting model:
-`economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours).
+`economy.serviceRangeNm`), and is drawn as a ring on the map (house pin for yours; a harbour won at the Trident has its company's ring and a trident
+pin, on everybody's map).
 
 **The home port is chosen once, for the whole game** (owner, 2026-12-22: « Let's remove moving home port then. I think
 this option doesnt add anything »): there is no move to pay for. The only change left is forced: a financial hub that
@@ -190,6 +196,8 @@ seafaring perk (big version).
 The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so each rule is written once; the sections
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
+- A harbour won at the Seven Seas Trident brings its home bonus (2026-12-26): the one exception to « nothing stacks » below. The rivals' dues
+  alone bring at most about 0.5 M$ a year (read in recorded games), little beside the other hosts' prizes. Not balance-tested.
 - Home port bonuses (owner's design, to help the least played victories; `HOME` in `web/js/sim/home.js`): a shadow port
   (smugglers' port of an embargoed country: Bandar Abbas, Puerto La Cruz, Novorossiysk, Nampo) starts at ✮2 with its gang
   (contacts from day one; at ✮3 its private board adds a job every week), home customs × 0.3, a late dark job at home without grudge, and up to 3 parcels on offer; a financial hub

@@ -2,7 +2,7 @@
 /* Icônes du jeu : une police en couleur qui dessine les émojis du code à la façon du jeu (tools/icons).
    La plage unicode limite la police à ces caractères : le texte n'attend jamais son chargement.
    Elle est en tête de chaque pile de polices (var(--icons)), y compris sur la carte (ui/map.js). */
-@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F48D, U+1F494, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F5EF, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6B7, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
+@font-face { font-family: 'PdaIcons'; font-display: block; src: url('../fonts/pda-icons.woff2') format('woff2'); unicode-range: U+200D, U+23ED, U+23F0, U+23F3, U+23F8-23F9, U+2605, U+2615, U+2620, U+2623, U+2665, U+2693-2694, U+2696-2697, U+2699, U+26A0-26A1, U+26AB, U+26D4, U+26F0, U+26F5, U+26FD, U+2708-2709, U+2728, U+272E, U+2744, U+2764, U+2B50, U+FE0E-FE0F, U+1F30A, U+1F310, U+1F31F, U+1F32C, U+1F331, U+1F33E-1F33F, U+1F34C, U+1F396, U+1F3A9, U+1F3AC, U+1F3B2, U+1F3B5, U+1F3C6, U+1F3D7, U+1F3DB-1F3DC, U+1F3E2, U+1F3E6, U+1F3ED, U+1F400, U+1F426, U+1F441, U+1F468, U+1F474, U+1F477, U+1F480, U+1F489-1F48A, U+1F48D, U+1F494, U+1F49A, U+1F4A3-1F4A4, U+1F4A7, U+1F4AC, U+1F4B0, U+1F4B3, U+1F4BC, U+1F4C8-1F4C9, U+1F4CB, U+1F4D6, U+1F4DE, U+1F4E1, U+1F4E3, U+1F4E6, U+1F4F0, U+1F501-1F502, U+1F507-1F508, U+1F50A-1F50B, U+1F512, U+1F514, U+1F525, U+1F527, U+1F529, U+1F52B, U+1F52D, U+1F531, U+1F573-1F575, U+1F5A5, U+1F5E1, U+1F5E3, U+1F5EF, U+1F694, U+1F697, U+1F69A, U+1F6A2, U+1F6A7-1F6A9, U+1F6AB, U+1F6B7, U+1F6E0-1F6E2, U+1F6F0, U+1F91D, U+1F947-1F949, U+1F977, U+1F9BA, U+1F9CA, U+1F9D1, U+1F9D4, U+1F9E8, U+1F9EA, U+1F9ED, U+1F9EF-1F9F1, U+1F9F9, U+1FA96, U+1FA9D, U+1FA9F, U+1FAB5, U+1FAE7; }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/libre-baskerville-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Libre Baskerville'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/libre-baskerville-latin-400-italic.woff2') format('woff2'); }
 /* Stardos Stencil : la police du logo (ui/brand.js), lettres de pochoir comme sur les caisses et les conteneurs. */
@@ -463,7 +463,7 @@ html.no-motion .hud-news-tag.glint { animation: none; }
    perroquet de l'imprimeur (un pochoir : il prend la couleur de l'encre), la date entre deux filets, un grand titre, l'image et
    « Pour vous » à côté, trois colonnes, toutes les nouvelles au pied. Le panneau s'élargit à la poignée : la page suit la
    largeur de la feuille (@container). La nuit, le papier reste du papier, un peu moins blanc (OBJECTS, ui/darkmode.js). */
-.panel.panel-press { --sheet: #f5eedd; --sheen: rgba(255, 255, 255, 0.5); --press-ink: #1e1a18; color: var(--press-ink); background: radial-gradient(ellipse at 20% 8%, var(--sheen), transparent 55%),
+.panel.panel-press, .np-sheet { --sheet: #f5eedd; --sheen: rgba(255, 255, 255, 0.5); --press-ink: #1e1a18; color: var(--press-ink); background: radial-gradient(ellipse at 20% 8%, var(--sheen), transparent 55%),
   radial-gradient(ellipse at 88% 94%, rgba(168, 140, 86, 0.2), transparent 60%), var(--sheet); }
 .panel-press .panel-head { position: relative; display: block; padding: 9px 28px 0; border-top: 0; background: none; container-type: inline-size; }
 .panel-press .panel-back, .panel-press .panel-actions { position: absolute; top: 10px; }
@@ -3157,7 +3157,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
   background: #fff; box-shadow: 0 1px 4px rgba(20, 30, 40, 0.3);
 }
 .port-tag canvas { flex: none; display: block; }
-.port-tag span {
+.port-tag > span {
   padding: 0 9px 0 7px; color: var(--t); font-size: 13px; font-weight: 700; line-height: 1;
   letter-spacing: 0.05em; text-transform: uppercase;
 }
@@ -3570,3 +3570,116 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .crew-due:is(:hover, :focus-visible) { border-color: var(--star); }
 .crew-due-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; line-height: 1.3; color: var(--ink-2); }
 .crew-due-text b { font-size: 15.5px; color: var(--ink); }
+
+/* ---------- Le Trident des Sept Mers (ui/challenge.js, ui/challengefilm.js) ---------- */
+/* La fenêtre du défi : l'hôte et sa phrase sur sa couleur, la règle, puis ce que l'on fait à gauche et le classement à droite. */
+.dialog.tri-dialog { width: min(1240px, 100%); }
+.tri { display: flex; flex-direction: column; gap: 14px; }
+.tri-top { display: grid; grid-template-columns: auto minmax(0, 1fr) 300px; gap: 18px; align-items: center; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--host) 16%, var(--paper-2)); border-left: 6px solid var(--host); }
+.tri-say p { margin: 4px 0 0; font-size: 17px; font-style: italic; color: var(--ink-2); }
+.tri-who { font-weight: 800; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tri-game { font-family: var(--stencil); font-size: 32px; line-height: 1.1; letter-spacing: 0.02em; color: var(--ink); }
+.tri-side { display: flex; flex-direction: column; gap: 8px; }
+.tri-prize { display: flex; flex-direction: column; gap: 1px; padding: 9px 12px; border: 1px solid #b07a14; border-radius: 10px; background: #fdf6e2; color: #3a2c10; }
+.tri-prize small { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; color: #8a5f12; }
+.tri-prize b { font-size: 16px; line-height: 1.2; }
+.tri-when { font-size: 13px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tri-rules { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+.tri-cols { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
+.tri-cols h3 { margin: 12px 0 6px; }
+.tri-cols h3:first-child { margin-top: 0; }
+.tri-do { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tri-do > .btn { align-self: flex-start; }
+.tri-do p { margin: 2px 0; }
+.tri-big { font-size: 18px; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tri-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tri-row.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
+.tri-art { display: block; width: 84px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); }
+.tri-art > * { width: 100%; height: auto; }
+.tri-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; line-height: 1.15; }
+.tri-flags, .tri-ports, .tri-pins { display: flex; flex-wrap: wrap; gap: 6px; }
+.tri-flag { width: 34px; line-height: 0; border: 1px solid var(--line-2); }
+.tri-flag > * { width: 100%; height: auto; }
+.tri-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 13px; color: var(--ink); }
+.tri-port:hover { border-color: var(--navy); }
+.tri-pins { gap: 12px; padding: 4px 2px 8px; }
+.tri-pin { position: relative; width: 24px; height: 30px; border-left: 3px solid var(--ink-2); }
+.tri-pin::before { content: ''; position: absolute; left: 0; top: 0; width: 21px; height: 14px; background: var(--c); clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
+.tri-pin.left { opacity: 0.42; }
+.tri-pin.down { border-color: var(--line-2); transform: rotate(62deg); transform-origin: 0 100%; opacity: 0.5; }
+.tri-pin.down::before { background: var(--muted); }
+.tri-tick { font-size: 13px; }
+.tri-tick.off { color: var(--muted); }
+.tri-line { font-size: 13.5px; padding: 5px 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #d9b968; background: #fdf6e2; color: #3a2c10; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tri-line .muted { color: #7a673c; }
+.tri-line .tri-tick.off { color: #7a673c; }
+.tri-fill { display: flex; flex-direction: column; gap: 4px; }
+.tri-grains { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.tri-grain { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; text-align: left; }
+.tri-grain:hover:not(:disabled) { border-color: var(--navy); }
+.tri-grain:disabled { opacity: 0.5; }
+.tri-clues { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.5; }
+.tri-sum { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tri-sum.total { border-top: 1px solid var(--line-2); padding-top: 5px; font-size: 16px; }
+.tri-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.tri-lot { display: flex; flex-direction: column; gap: 4px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tri-lot .btn { margin-top: auto; }
+.tri-lot-art { line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); }
+.tri-lot-art > * { width: 100%; height: auto; }
+.tri-ranks { display: flex; flex-direction: column; gap: 5px; }
+.tri-rank { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-size: 14px; }
+.tri-rank.me { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 8%, var(--paper)); }
+.tri-rank.win { border-color: #b07a14; background: #fdf6e2; color: #3a2c10; }
+.tri-rank.off { opacity: 0.65; }
+.tri-place { font-weight: 800; text-align: center; }
+.tri-co { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.tri-val { text-align: right; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tri-val small { display: block; font-size: 11.5px; opacity: 0.75; }
+.dialog.tri-crate { width: min(680px, 100%); }
+.tri-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tri-two .card { align-items: flex-start; }
+.tri-town { display: block; margin-top: 8px; font-size: 14px; }
+.opp.trident .opp-icon { color: #b07a14; }
+:is(.opp, .opps-toggle).trident { --kind: #c89a2e; }
+/* Les films, plein écran, et les cartes de la nuit posées sur leur dernière image. */
+.trif { position: fixed; inset: 0; z-index: 61; /* au-dessus des petites pastilles de réputation */ background: #07060f; display: flex; align-items: center; justify-content: center; }
+.trif-film { width: min(calc(100 * var(--vw)), calc(100 * var(--vh) * 16 / 9)); aspect-ratio: 16 / 9; image-rendering: pixelated; }
+.trif.carded .trif-film { filter: brightness(0.32) saturate(0.8); }
+.trif-foot { position: absolute; right: 28px; bottom: 24px; display: flex; gap: 10px; }
+.trif-foot .btn.ghost { background: rgba(12, 10, 26, 0.6); color: #f3eee2; border-color: rgba(243, 238, 226, 0.4); }
+.trif-slot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: none; }
+.trif-slot > * { pointer-events: auto; }
+.tri-card { width: min(860px, 100%); max-height: 100%; overflow-y: auto; background: var(--paper); border-top: 6px solid var(--host); border-radius: 14px; padding: 22px 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.tri-card h2 { font-size: 30px; }
+.tri-card > .dialog-buttons:last-child { position: sticky; bottom: -22px; margin: 14px -26px -22px; padding: 12px 26px 22px; background: var(--paper); } /* une longue liste (les ports à gagner) : le choix reste sous les yeux */
+.tri-card > .dialog-buttons .home-bonus { flex: 1 0 100%; margin: 0 0 4px; }
+.tri-card:has(.many) { width: min(1180px, 100%); }
+.tri-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0; }
+.tri-picks.many { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.tri-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 13px; border: 2px solid var(--line-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font: inherit; text-align: left; }
+.tri-pick:hover { border-color: var(--navy); }
+.tri-pick.on { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, var(--paper)); }
+.tri-ports + .btn { margin-top: 10px; }
+.tri-won b { display: block; margin-bottom: 2px; color: var(--ink); }
+.tri-ranks + .tri-won { margin-top: 18px; }
+.tri-won.pos, .tri-won.neg { font-weight: 600; }
+.tri-next { display: flex; align-items: center; gap: 12px; }
+/* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
+.dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }
+.np-dialog .dialog-buttons { margin-top: 12px; }
+.np-sheet { padding: 14px 34px 18px; border-radius: 3px; box-shadow: 0 22px 60px rgba(8, 12, 20, 0.5); container-type: inline-size; }
+.np-sheet.spin { animation: np-spin 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes np-spin { from { transform: rotate(-720deg) scale(0.06); } to { transform: none; } }
+.np-sheet .np-title { height: 1.22em; font-size: 76px; color: var(--press-ink); }
+.np-sheet .np-page { min-height: 0; }
+.np-sheet .np-page h2 { margin-top: 12px; font-size: 54px; }
+.np-page .np-special { font-size: 17.5px; color: #a02c26; }
+.np-page .np-sub { margin-top: 4px; text-align: center; font-size: 25px; font-style: italic; }
+.np-story.tri-paper { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; }
+.tri-paper .tri-ranks { gap: 0; font-family: var(--press); }
+.tri-paper .tri-rank { padding: 7px 4px; border: 0; border-bottom: 1px solid rgba(30, 26, 24, 0.25); border-radius: 0; background: none; font-size: 18px; color: var(--press-ink); }
+.tri-paper .tri-rank.win { background: rgba(176, 122, 20, 0.14); }
+.tri-paper .tri-val small { font-size: 14px; font-style: italic; }
+.np-sheet .np-col p { -webkit-line-clamp: none; font-size: 17.5px; line-height: 1.28; }
+.np-sheet .np-col .np-none { margin-top: 8px; }
+.np-words { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; }

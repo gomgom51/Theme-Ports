@@ -2,6 +2,7 @@
 // journal).
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
+import { errandTick, shipChallenge } from './challenge.js';
 import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
@@ -340,6 +341,7 @@ export function shipPanel(app, id, tab) {
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     // Sur un même rang : l'informateur du port (un clic mène à la fiche du port) et les offres discrètes, quand il y en a (leur onglet).
+    mine ? shipChallenge(app, ship) : null, // le défi de l'été (ui/challenge.js) : un drapeau à planter, un port à fouiller, le tour du monde
     mine ? h('div.services-row', [portServicesLink(app, ship), !ship.busyWhat && !onOrders(ship) ? offersLink(app, ship) : null]) : null,
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
       ship.contraband ? h('div.risk-line', { title: `Colis discret à bord pour ${portName(ship.contraband.to)} : ${money(ship.contraband.pay)} à la livraison, avant le ${date(ship.contraband.deadline, true)}.` }, `📦 Colis pour ${portName(ship.contraband.to)} · ${money(ship.contraband.pay)} · avant le ${date(ship.contraband.deadline, true)}`) : null,
@@ -1621,13 +1623,13 @@ function defectLossLine(state, ship, need, legDays, port = null) {
 
 // Premier choix (port d'attache) : la marchandise phare achetée chez soi se revend plus cher, partout.
 function gradeTag(G, k) {
-  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté à votre port d'attache, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
+  return h('span.tag.home-tag.pk-grade', { title: `Premier choix (${G.name}) : acheté chez vous, le producteur vous garde le meilleur. Revendu ${Math.round(k * 100)} % plus cher, au marché comme aux appels d'offres (compris dans les estimations).` }, `${G.icon} premier choix +${Math.round(k * 100)} %`);
 }
 
 // Ville verte (port d'attache) : marchandise utile depuis ou vers chez soi, plus de vertu à la livraison.
 function greenTag(company, c) {
   const k = USEFUL_GOODS.includes(c.good) ? greenVirtueK(company, c) : 1;
-  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers votre port d'attache rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
+  return k > 1 ? h('span.tag.home-tag.pk-green', { title: `Ville verte : une marchandise utile livrée à l'heure depuis ou vers chez vous rapporte ${k} fois plus de vertu.` }, `🌿 vertu × ${k}`) : null;
 }
 
 // Records « Réglé comme une horloge », « Le coup de l'année » et « Tout l'avenir à bord » (sim/perks.js) : contrat mieux
@@ -1656,7 +1658,7 @@ function giantTag(c) {
 function winterTag(company, c) {
   const k = winterPayK(company, c);
   if (k === 1) return null;
-  return h('span.tag.good', { title: `Avantage de votre port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
+  return h('span.tag.good', { title: `Avantage d'un port d'hiver : les contrats depuis ou vers un port d'hiver vous paient ${Math.round((winterPayK(company, { ...c, ice: false }) - 1) * 100)} % de plus${c.ice ? ', sans cumul avec la prime de fin de saison (la plus forte des deux)' : ''}. Compris dans le prix affiché, fixé à la signature.` }, `❄ port d'hiver +${Math.round((k - 1) * 100)} %`);
 }
 
 // ---------- Appareiller ----------
@@ -1798,6 +1800,7 @@ function departTab(app, ship) {
           ' Faire le plein automatiquement si nécessaire',
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
+        est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),

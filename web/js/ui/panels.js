@@ -1,5 +1,5 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
-import { homeBonusBox } from './homebonus.js';
+import { homeBonusBox, wonBonusBox } from './homebonus.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -38,6 +38,7 @@ import { LOGO_IDS, logoBadge } from './logos.js';
 import { flagEl } from './flags.js';
 import { OFFICE_TIERS, shownTier, MUSIC_LOW } from '../data/offices.js';
 import { officeRoom } from './officeroom.js';
+import { harbourLine } from './challenge.js';
 import { newspaperPanel } from './newspaper.js';
 import { portSearchPanel } from './portsearch.js';
 import { advisorPanel } from './advisors.js';
@@ -237,6 +238,8 @@ export function portPanel(app, id) {
   if (hullBan > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse vos pétroliers sans coque renforcée jusqu'au ${date(hullBan, true)}.`));
   if (isStrict(id)) body.append(h('p.hint', { title: `Port exigeant : les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) y sont souvent inspectés ; une avarie 🏛 au carnet les fait immobiliser, mettre à l'amende et réparer d'office aux frais de l'armateur.` }, `Port exigeant : navires usés inspectés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans), immobilisés pour une avarie 🏛.`));
   body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
+  const owned = harbourLine(state, id, app.ui.activeCompany); // un port gagné la nuit du Trident (ui/challenge.js)
+  if (owned) body.append(owned);
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
   if (portStormText(state, id)) body.append(h('p.warn-text', portStormText(state, id))); // ouragan sur le port (sim/hurricanes.js)
   // Grands travaux (sim/works.js) : annoncés, puis ouverts ; ce qui change et quand.
@@ -1023,6 +1026,7 @@ function identity(c) {
     ]),
   ]));
   if (kind) box.append(homeBonusBox(c.homePort, c)); // l'avantage du port d'attache, s'il y en a un
+  for (const p of c.harbours) if (p !== c.homePort) box.append(wonBonusBox(p, c) || ''); // et ceux des ports gagnés la nuit du Trident
   return box;
 }
 function reputationTab(app) {

@@ -29,6 +29,9 @@ if (i18n.getLang() !== 'en') { console.error('Langue anglaise non activée'); pr
 const IGNORE = JSON.parse(readFileSync(join(ROOT, 'tools/i18n-ignore.json'), 'utf8'));
 registerNames(IGNORE.names);
 const ignored = new Set(IGNORE.texts);
+// Les films dont les mots peints sont écrits dans les deux langues, côte à côte dans leur fichier (table { en, fr }).
+const bilingual = new Set(IGNORE.files);
+const own = (e) => e.files.every((f) => bilingual.has(f));
 
 // ---------- 1. Textes du code ----------
 const all = extract();
@@ -42,7 +45,7 @@ addFrenchVocabulary(all.map((e) => e.text));
 const problems = [];
 for (const e of all) {
   const fr = e.text.replace(/\{[a-z]\}/g, '{0}'); // gabarits maison (« Attentat à {p} »)
-  if (!fr || ignored.has(e.text)) continue;
+  if (!fr || ignored.has(e.text) || own(e)) continue;
   const en = tr(fr);
   const bad = frenchWords(en);
   if (bad.length) problems.push({ where: e.files.join(','), fr: e.text, en, bad });
@@ -51,7 +54,7 @@ for (const e of all) {
 // ---------- 1 bis. Textes recollés ----------
 const glued = compositions();
 for (const e of glued) {
-  if (ignored.has(e.text)) continue;
+  if (ignored.has(e.text) || own(e)) continue;
   const en = tr(e.text);
   const bad = frenchWords(en);
   if (bad.length) problems.push({ where: `${e.files.join(',')} (texte recollé)`, fr: e.text, en, bad });

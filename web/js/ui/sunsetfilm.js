@@ -4,7 +4,7 @@
 // un bloc entier à l'écran. Joué par ui/intro.js.
 import { BAYER, hash } from './pixel.js';
 
-const RAMP = [
+export const RAMP = [
   '#120c20',
   '#1b1330',
   '#281a40',
@@ -20,7 +20,7 @@ const RAMP = [
   '#fee597',
   '#fff5cf',
 ].map(rgb);
-const LAMP = ['#8a4a34', '#d98a45', '#ffc869', '#ffeab0'].map(rgb);
+export const LAMP = ['#8a4a34', '#d98a45', '#ffc869', '#ffeab0'].map(rgb);
 // Couleur en entier, dans l'ordre des octets d'une ImageData (petit-boutiste).
 function rgb(h) {
   const n = parseInt(h.slice(1), 16);
@@ -34,7 +34,7 @@ const rnd = (i) => hash(i, 0) / 4294967296;
 // Bruit doux tiré d'une table de 64 × 64 qui se répète.
 const N = 64,
   TAB = Float32Array.from({ length: N * N }, (_, i) => rnd(i + 5));
-function noise(x, y) {
+export function noise(x, y) {
   const i = Math.floor(x),
     j = Math.floor(y);
   let f = x - i,

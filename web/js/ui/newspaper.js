@@ -1,5 +1,5 @@
 // Le journal : « Le Perroquet bourré » (nom choisi par le propriétaire, 2026-12-05), le panneau du bouton 📰
-// de la barre du haut, à lire quand on veut (rien ne s'ouvre tout seul). Sa page est celle d'un quotidien classique, en
+// de la barre du haut, à lire quand on veut (rien ne s'ouvre tout seul, sauf l'édition spéciale du Trident : ui/specialedition.js). Sa page est celle d'un quotidien classique, en
 // couleurs (choix du propriétaire, 2026-12-23) : le titre en gothique et le perroquet de l'imprimeur, un seul
 // grand titre avec son image et son « Pour vous », puis trois colonnes de nouvelles courtes : les concurrents (la dernière
 // nouvelle de chacun), les marchés (autres événements et leurs fins), les brèves (vos nouvelles, les glaces, les faits divers).
@@ -11,6 +11,10 @@ import { logoBadge, nameInks } from './logos.js';
 import { SCENES } from './scenes.js';
 import { EVENT_SCENES } from './scenes-world.js';
 import { sceneShipOf } from './sceneship.js';
+import { drawTrident } from './trident.js';
+import { CLOTH } from './tridentfilm.js';
+import { FH, FW, HUE } from './tridentkit.js';
+import { sparkle, spots, theatre } from './tridentstage.js';
 import { W, H, RES, puff } from './pixel.js';
 import { GW, GH, bigFilm, grad, bank, shine, swell, calm, mirror, vessel, sail, foam } from './bigfilm.js';
 import { leaderPortrait } from './leaders.js';
@@ -25,6 +29,7 @@ import { tr, getLang } from '../i18n.js';
 const FRONT_DAYS = 90;   // jours de nouvelles sur la une
 const RIVALS_MAX = 4, MARKETS_MAX = 3, BRIEFS_MAX = 4, OWN_MAX = 2; // lignes par colonne ; vos nouvelles parmi les brèves
 const LONG = 130;        // signes : au-delà, le texte de la une prend plus de place et « Pour vous » passe sous l'image
+const TRIDENT_DAYS = 16; // une nouvelle du Trident (sim/trident.js) tient la une jusqu'à la suivante, ou deux semaines
 const D = 24;
 // Les événements dont la fin se lit dans l'état du monde : leur pastille de la barre du haut (ui/worldnow.js) dit s'ils durent.
 const WHILE = { suez_ferme: 'suez', panama_secheresse: 'panama', greve: 'greve:', crise_raffinage: 'raffinage', brut_vole: 'brut_vole' };
@@ -88,8 +93,16 @@ function still(key, draw) {
   const src = pictures.get(key);
   return src ? h('img.np-pic', { src, alt: '' }) : null;
 }
+// Le trident de l'hôte, sur la scène du 1er juin : la une du Trident, ici et dans l'édition spéciale (ui/specialedition.js).
+export const tridentPicture = (host) => still(`trident|${host}`, (g) => {
+  const t = 40, hue = CLOTH[host] || HUE[host];
+  g.setTransform(1, 0, 0, 1, (W * RES - FW) / 2, (H * RES - FH) / 2);
+  theatre(g, t, { hue }); spots(g, t, 320, 210, 1, HUE[host]); shine(g, 320, 170, 150, 150, HUE[host], 0.5);
+  drawTrident(g, 320, 300, 262, { host, turn: 0.3, glint: 0.8, base: true, lit: 0 }); sparkle(g, t, 320, 138, 78, 104, 9);
+});
 // L'image d'un événement : sa scène. Une fin n'en a pas : l'image de l'événement dirait qu'il dure encore.
 function picture(n, color) {
+  if (n.ev === 'trident') return n.host ? tridentPicture(n.host) : null;
   const S = n.topic === 'end' ? null : SCENES[EVENT_SCENES[n.ev]];
   return S ? still(`${n.t}|${n.ev}|${color}`, (g) => S.draw(g, S.still ?? 3, { color, variant: null, force: null, ship: null })) : null;
 }
@@ -118,7 +131,7 @@ function calmPicture(state, cid) {
 // Le titre en gothique, coupé par le perroquet en marque d'imprimeur (tools/journal/mark.mjs) ; aussi celui de l'édition spéciale de
 // fin de partie (ui/chronicle.js). Deux textes, chacun a sa traduction (i18n/en.js, « The Drunken » et « Parrot »).
 export const mastTitle = () => h('h1.np-title', { 'aria-label': 'Le Perroquet bourré' }, [h('span', 'Le Perroquet'), h('i.np-crest', { 'aria-hidden': 'true' }), h('span', 'bourré')]);
-const dateLine = (t) => h('div.np-date', [h('span', `N° ${num(Math.floor(t / D) + 1)}`), h('b', date(t)), h('span', `Prix : ${money(1)}`)]);
+export const dateLine = (t, right = h('span', `Prix : ${money(1)}`)) => h('div.np-date', [h('span', `N° ${num(Math.floor(t / D) + 1)}`), h('b', date(t)), right]);
 
 // « Pour vous » : les pastilles de la barre du haut (ui/worldnow.js) avec le nom de chaque marchandise ; rouge = cela vous coûte.
 const BARE = { '🔧': 'Réparations', '🚢': 'Navires' }; // les icônes que la barre du haut laisse sans mot
@@ -169,13 +182,13 @@ function frontPage(app) {
   const recent = state.news.filter((n) => frontWorthy(n) && state.t - n.t < FRONT_DAYS * D);
   const now = worldNow(state, app.ctx, cid), ends = recent.filter((n) => n.topic === 'end');
   // En une : le dernier événement qui dure encore, sinon la dernière fin.
-  const over = (n) => (WHILE[n.ev] ? !now.some((c) => c.key.startsWith(WHILE[n.ev])) : ends.some((x) => x.ev === n.ev && x.t >= n.t));
+  const over = (n) => (n.ev === 'trident' ? state.t - n.t > TRIDENT_DAYS * D : WHILE[n.ev] ? !now.some((c) => c.key.startsWith(WHILE[n.ev])) : ends.some((x) => x.ev === n.ev && x.t >= n.t));
   const lead = recent.find((n) => n.ev && n.topic !== 'end' && !over(n)) || ends[0] || null;
   // Une nouvelle périmée ne paraît plus : un événement fini (sa fin le dit), « le port de X fermera » quand X a rouvert.
   const reopened = (n) => ends.some((x) => x.t >= n.t && x.text.includes(' rouvre ') && n.text.includes(` ${x.text.split(' rouvre ')[0]} fermera `));
   const rest = recent.filter((n) => n !== lead && !reopened(n) && !(n.ev && n.topic !== 'end' && over(n))), told = new Set();
   const rivals = rest.filter((n) => n.company != null && n.company !== cid && state.companies[n.company] && !told.has(n.company) && told.add(n.company)).slice(0, RIVALS_MAX);
-  const world = (n) => n.company == null && (n.ev || n.topic === 'end' || split(n).head);
+  const world = (n) => n.company == null && n.ev !== 'trident' && (n.ev || n.topic === 'end' || split(n).head);
   const markets = rest.filter(world).slice(0, MARKETS_MAX);
   let own = 0;
   const briefs = rest.filter((n) => !world(n) && (n.company == null || (n.company === cid && own++ < OWN_MAX))).slice(0, BRIEFS_MAX);

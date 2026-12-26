@@ -137,6 +137,17 @@ export function onMission(state, company, port, kind, n = 1) {
   told(state, company, port, from, e.lv);
   return e.lv;
 }
+// Une étoile donnée d'un coup par le gang de ce port (la caisse de Viktor vendue, sim/trident/acts.js) : les missions déjà
+// faites vers cette étoile sont effacées, la suivante repart de zéro. Rend la nouvelle étoile, ou null (déjà ✮4).
+export function grantStar(state, company, port) {
+  if (!company || !darkPort(port) || starAt(company, port) >= 4) return null;
+  const first = !coverReady(company), from = starAt(company, port), e = ensure(company, port);
+  if (e.taken === from) e.taken = 0; // prise par un rival, rendue ici : la prochaine fois, l'échelle entière
+  e.lv = from + 1; e.p = {};
+  if (first && coverReady(company)) coverOpens(state, company, port);
+  told(state, company, port, from, e.lv);
+  return e.lv;
+}
 // Un colis de ce gang trouvé par la douane (ou une affaire livrée en retard) : une mission effacée vers l'étoile suivante.
 export function loseMission(company, port, kind) {
   const e = entryOf(company, port);

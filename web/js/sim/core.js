@@ -31,6 +31,7 @@ export const BOOK_LABELS = {
   entrepot: 'Entrepôt',
   actionnaires: 'Part des actionnaires',
   divers: 'Divers',
+  trident: 'Trident des Sept Mers', // prix et droits d'un port gagné (sim/trident/prizes.js) : ni impôt, ni promesse aux actionnaires
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
 export const bookTotal = (b) => Object.values(b).reduce((s, v) => s + v, 0);
@@ -109,11 +110,12 @@ export function costStat(state, key, amount) {
 
 // opts.ev : identifiant de l'événement du monde (sim/events.js), pour les pastilles « En ce moment » et la une du
 // Manifeste ; opts.topic : 'opp' (une opportunité, déjà dans sa colonne), 'ice' (un port qui gèle ou dégèle),
-// 'season' (le grand gel ou dégel), 'end' (la fin d'un événement). Sans eux : une nouvelle ordinaire.
+// 'season' (le grand gel ou dégel), 'end' (la fin d'un événement) ; opts.host : l'hôte du Trident (son image en une). Sans eux : une nouvelle ordinaire.
 export function news(state, text, opts = {}) {
   const n = { t: state.t, text, company: opts.company ?? null, kind: opts.kind || 'info' };
   if (opts.ev) n.ev = opts.ev;
   if (opts.topic) n.topic = opts.topic;
+  if (opts.host) n.host = opts.host;
   state.news.unshift(n);
   if (state.news.length > 160) state.news.length = 160;
 }
@@ -366,7 +368,7 @@ export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3
 // (choix du propriétaire, 2026-12-25 ; sowDoubt). Avant, ils ne revenaient qu'au pas ordinaire (step) : aux 48 parties du
 // 2026-12-25, quatre à cinq mois par doute, et 13 des 16 compagnies arrivées à 100 n'ont jamais fini leurs six mois.
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
-const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
+const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé', 'Trident des Sept Mers']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
 // « Semer le doute » (sim/warroom.js) : la confiance prise revient en TRUST.answer livraisons à l'heure, en plus du pas ordinaire
 // (TRUST.answer, choix du propriétaire, 2026-12-25). company.rumor : { left, each }, les points à rendre et ceux de chaque livraison. Un
 // deuxième doute s'ajoute à ce qui reste du premier, et le tout revient dans le même nombre de livraisons.
@@ -459,6 +461,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
+    errand: null, gift: null, // course pour le défi de l'été ({ k, port }, sim/trident/acts.js) ; l'hôte du Trident qui l'a offert
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
     aiLate: null, // IA : tirage du raté de renouvellement (null : pas encore ; 0 : à l'heure ; sinon remplacé à partir de cette date)

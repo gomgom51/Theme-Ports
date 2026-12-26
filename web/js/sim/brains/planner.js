@@ -26,6 +26,7 @@ import { netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, 
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
+import { sellOwn, tridentLure, tridentMove, tridentStays } from '../trident/minds.js';
 import { showOpen, entered, showOf } from '../boatshow.js';
 import { jobOptions, tripCost, carryCargo, aiShowMove, OUTLET_HOPS } from '../ai.js';
 import { strictRisk } from '../incidents.js';
@@ -298,7 +299,7 @@ export class Planner extends Expert {
     if ((this.wait.get(ship.id) || 0) > st.t) return;
     const pause = (h) => this.wait.set(ship.id, st.t + h);
     if (ship.dark) { if (!this.sail(ship, ship.dark.to, T.speed)) pause(24); return; }
-    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && act.sellShip(st, ctx, ship.id).ok) { this.retire.delete(ship.id); this.mind.fleetT = null; return; }
+    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && sellOwn(st, ctx, ship).ok) { this.retire.delete(ship.id); this.mind.fleetT = null; return; }
     if (!ship.cargo && aiShowMove(st, ctx, ship)) return;
     if (this.repair(ship, true)) return;
     if (ship.cargo?.contractId) {
@@ -311,6 +312,7 @@ export class Planner extends Expert {
     if (this.repair(ship, false) || this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
+    if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
     if (B.shipHook?.(this, ship)) return;
     const jobs = this.options(ship), pick = this.choose(ship, jobs);
     if (pick && (pick.run ? pick.run() : pick.kind === 'empty' ? this.sail(ship, pick.to, this.pace(ship, pick.to)) : this.take(ship, pick))) {
@@ -340,7 +342,8 @@ export class Planner extends Expert {
       const k = o.kind === 'empty' ? 0 : counterGain(this, ship, o) + raceGain(this, ship, o), r = counterReposition(this, ship, o.to) ? 0.004 : 0;
       if (o.kind !== 'empty' && !o.run && OIL_GOODS.includes(o.kind === 'contract' ? o.c.good : o.good)) o.net -= oilVirtueLoss(c) * this.saleCost();
       if (o.kind !== 'empty' && !o.run && B.loss) { o.loss = B.loss(this, ship, o) || 0; o.net -= o.loss; }
-      o.money = o.net + recordWorth(this, ship, o) + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0);
+      o.money = o.net + recordWorth(this, ship, o) + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0)
+        + (o.kind !== 'empty' && !o.run && o.net > 0 ? tridentLure(st, ship, o) : 0); // le défi de l'été
       o.gain = (o.gain || 0) + g + k + r; o.why = k + r > g ? 'contre' : B.kind;
       out.push(o);
     };
@@ -546,6 +549,7 @@ export class Planner extends Expert {
     counterDay(this);
     if (c.human) { this.auction(); this.yardDeal(); }
     this.show();
+    this.summer();
     this.sabotage();
     this.fleetWeek();
     this.overLimit();
@@ -556,6 +560,8 @@ export class Planner extends Expert {
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
   }
+
+  wreckMoney() { return Math.min(super.wreckMoney(), this.shipMoney()); }
 
   // ---------- La flotte ----------
   // Un navire à vendre comme s'il était à soi (pour les tables).
@@ -651,7 +657,7 @@ export class Planner extends Expert {
   // faisait la moitié des échanges). L'écart d'une année paie ce que l'échange laisse au courtier et l'équipage à refaire.
   swap(P, budget) {
     const { st, ctx } = this, M = this.mind;
-    const mine = this.ships.filter((s) => s.status !== 'laidup' && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
+    const mine = this.ships.filter((s) => s.status !== 'laidup' && !tridentStays(st, s) && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
     mine.sort((a, b) => a.r - b.r);
     const weak = mine[0];
     if (!weak) return;

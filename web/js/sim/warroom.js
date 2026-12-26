@@ -145,9 +145,9 @@ const starFloor = (c, port) => (shadowHome(c, port) ? MAFIA.home : 1);
 const starPorts = (c) => darkPorts().filter((p) => starAt(c, p) > starFloor(c, p)).sort((a, b) => starAt(c, a) - starAt(c, b));
 const crewShips = (state, c) => shipsOf(state, c.id).filter((s) => pointsEarned(s) >= 1).sort((a, b) => pointsEarned(a) - pointsEarned(b));
 const wearShips = (state, c) => shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked).sort((a, b) => b.condition - a.condition);
-// Honneurs tenus et pas déjà en gage.
+// Honneurs tenus et pas déjà en gage. Un record dont l'avantage ne se perd pas (keeps) n'est pas un gage : il ne coûterait rien.
 const heldHonours = (state, c, kind) => (kind === 'deed' ? Object.keys(c.hon?.deeds || {}).filter((id) => DEEDS[id])
-  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null && !(kind === 'record' && duelOf(state, id)));
+  : recordsHeld(state, c.id, kind === 'evil' ? 'evil' : 'record')).filter((id) => pawnedUntil(c, kind, id) == null && !(kind === 'record' && (RECORDS[id].keeps || duelOf(state, id))));
 const honourName = (kind, id) => (kind === 'deed' ? DEEDS : kind === 'evil' ? EVIL : RECORDS)[id]?.name || id;
 
 // Les choix d'une ressource (navire, port, honneur), le premier par défaut ; null si elle n'en demande pas.
@@ -285,6 +285,7 @@ export function moveWhy(state, byId, targetId, move, record = null) {
   if (move === 'contester') {
     const ids = contestable(state, tg);
     if (!recordsHeld(state, tg.id).length) return `${tg.name} ne détient aucun record.`;
+    if (!recordsHeld(state, tg.id).some((id) => PROOF[id] != null)) return `Le seul record de ${tg.name}, « ${RECORDS[recordsHeld(state, tg.id)[0]].name} », ne se conteste pas.`;
     if (!ids.length) return `Chacun de ses records a déjà été contesté (une fois tant qu'il le tient).`;
     if (record && !ids.includes(record)) return 'Ce record ne peut plus être contesté.';
   }

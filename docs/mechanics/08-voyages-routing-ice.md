@@ -101,7 +101,7 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 
 1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
    sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
-2. Port fee; automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
+2. Port fee (paid to the rival who won that port at the Trident, `harbourOwner`, [19](19-trident.md)); automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
    the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`
    in `sim/honours.js`, called when a contract is delivered or signed, cargo bought or sold, a parcel picked up or
@@ -121,7 +121,8 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 8. Bogus hold if a rival bought the port's officials (75 %).
 9. Contract cargo → unloading → `deliverContract` (a detention or hold starts once unloading ends).
    Otherwise detention/hold starts; or the bargain lot ticked at departure is bought (`lotOnArrival`); or a
-   family-first contract is made and the "arrived" (`idle`) note sent.
+   family-first contract is made and the "arrived" (`idle`) note sent. A ship sent to look for Viktor's crate (`ship.errand`, ticked with
+   the destination) then searches the port for a day (`busyWhat` `fouille`, `searchOnArrival`, [19](19-trident.md)).
 
 ## Seasonal ice (`sim/ice.js`, `ICE`)
 

@@ -29,7 +29,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   window, and fails on any French actually on screen (runtime-glued pieces, lone words,
   status labels, French around names in `data-no-tr`, sums in the French format). `--save v9-bundle57` starts from a released
   save, for the late-game screens. A trading house or a rival leader's company whose name holds a French word gets its
-  English one from `RENAMED` in `i18n.js`; new companies are named in the player's language (`ui/screens.js`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. In French, the
+  English one from `RENAMED` in `i18n.js`; new companies are named in the player's language (`ui/screens.js`). Proper names and never-shown texts go in `tools/i18n-ignore.json`. The Trident's films are painted on a canvas with their words
+  in both languages inside the film's own file (`files` in the same list: the check skips them, so read both when changing one). In French, the
   screen contracts generated text around names (`frenchGrammar` in `i18n.js`: « à Le Havre » → « au Havre », « du Écume » →
   « de l'Écume »): write templates plainly (`à ${port}`, `du ${ship.name}`), never pre-contract them. Ship,
   company and captain names are registered at runtime (`registerGameNames`) and treated

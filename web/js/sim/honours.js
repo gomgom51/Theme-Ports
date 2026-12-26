@@ -2,9 +2,9 @@
 //  Hauts faits (9 badges) : chaque compagnie peut tous les gagner. Ils ouvrent les cinq derniers
 //    points de réputation (la réputation ordinaire plafonne à 95) : cinq hauts faits, et la
 //    réputation parfaite devient possible.
-//  Records (9 trophées) : un seul détenteur à la fois. Deux sortes (option retenue par le propriétaire sur la carte du
+//  Records (10 trophées) : un seul détenteur à la fois. Deux sortes (option retenue par le propriétaire sur la carte du
 //    2026-12-22 ; une seule règle avant, X2 du 2026-12-20) : quatre collections (binary : « La flotte complète », « Tout ce
-//    qui flotte », « Toutes les escales », « Tout l'avenir à bord »), au premier qui les complète, pour de bon ; et cinq
+//    qui flotte », « Toutes les escales », « Tout l'avenir à bord »), au premier qui les complète, pour de bon ; et six
 //    records de taille, où le premier qui atteint le seuil prend le record et où faire plus que le détenteur le lui prend.
 //    « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux (weight). Ils trônent sur l'étagère du bureau
 //    (huit places : un record sans place à lui prend la première libre, ui/officepx.js).
@@ -13,7 +13,7 @@
 //  Méfaits (6 preuves sinistres) : les records de l'ombre, mêmes règles, exposés sur le bureau.
 //  Avantages (choix du propriétaire, 2026-12-08) : chaque distinction donne à son détenteur un avantage dans son
 //    domaine, écrit sur sa carte (`perk`) ; les règles sont dans sim/perks.js. Un haut fait le garde pour toujours ;
-//    un record ou un méfait le perd avec son détenteur.
+//    un record ou un méfait le perd avec son détenteur (sauf « Le grand capitaine » : keeps).
 // Les compteurs sont tenus ici (crochets appelés par la simulation) et vérifiés chaque jour.
 import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
@@ -24,6 +24,7 @@ import { pointsEarned, XP_STEPS, portXp } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, numMax1, pctOf, tonnes } from './format.js';
 import { goodGen } from './tech.js';
+import { TRIDENT } from '../data/trident.js';
 import { PERKS, virtueTop } from './perks.js';
 import { moveOrder, moveShady } from './order.js';
 import { leaderSay } from './leadersay.js';
@@ -366,6 +367,11 @@ export const RECORDS = {
   // sim/warroom.js). Une collection depuis le 2026-12-22 : au premier qui en a transporté HONOURS.future. Compte pour
   // deux records. Sous le seuil, progress compte les marchandises (page 🏆, sim/closeness.js recordReach).
   avenir: { get perk() { return `Contrats d'avenir : +${pctOf(PERKS.future)}`; }, get perkMore() { return `Le fret des contrats d'avenir que vous signez est payé ${pctOf(PERKS.future)} de plus.`; }, missing: (s, c) => FUTURE_GOODS.filter((g) => !(solidOf(c).future?.[g] > 0)).map((g) => `${GOODS[g].name} (navire ${goodGen(g)}+)`), name: 'Tout l\'avenir à bord', get text() { return `Transporter ${HONOURS.future} des ${FUTURE_GOODS.length} marchandises d'avenir.`; }, get more() { return `Votre valeur : le plus petit tonnage parmi vos ${HONOURS.future} marchandises d'avenir les plus transportées. Elles arrivent une à une de ${goodGen(FUTURE_GOODS[0])} à ${goodGen(FUTURE_GOODS[FUTURE_GOODS.length - 1])}, chacune pour les navires de son année ou plus récents. Cale remplie à ${pctOf(HONOURS.solidFill)} au moins et voyage payant. Le premier qui y arrive le garde. Ce record compte pour deux.`; }, weight: 2, binary: true, min: () => 1, value: (s, c) => futureValue(c), progress: (s, c) => { const n = Math.min(HONOURS.future, futureDone(c)); return { frac: n / HONOURS.future, text: `${n} / ${HONOURS.future} marchandises d'avenir` }; }, fmt: tonnes },
+  // Le grand capitaine (choix du propriétaire 2026-12-26 : « a record for 4 cups and a reward ») : les Tridents des Sept Mers
+  // gagnés, un par été. keeps : qui le perd garde l'avantage (dès le quatrième trident, un second prix à chaque victoire :
+  // sim/trident.js). yearly : rien à faire voyage par voyage, l'ordinateur ne le vise pas pour contrer (sim/brains/counter.js).
+  // Aucune enquête ne le conteste (sim/warroom.js PROOF) : la preuve ne se referait qu'un été sur l'autre.
+  capitaine: { perk: 'Deux prix à chaque trident', get perkMore() { return `Dès votre ${TRIDENT.record}e trident, vous recevez aussi le prix d'un autre conseiller, celui que vous voulez.`; }, name: 'Le grand capitaine', get text() { return `Gagner ${TRIDENT.record} fois le Trident des Sept Mers.`; }, more: 'Un trident se gagne chaque été, contre toutes les compagnies : un conseiller donne le jeu le 1er juin. En gagner plus le prend, mais personne ne peut le contester au QG stratégique.', keeps: true, yearly: true, min: () => TRIDENT.record, value: (s, c) => (s.trident?.wins || []).filter((w) => w.cid === c.id).length, unit: 'tridents', fmt: (v) => (v > 1 ? `${v} tridents` : `${v} trident`) },
 };
 export const EVIL = {
   // Menace mondiale (« Le couteau dans le bureau » avant : choix du propriétaire 2026-12-20, « it's the description of the
@@ -394,8 +400,9 @@ export const recordsHeld = (state, cid, kind = 'record') => Object.entries(heldO
 // Un record rouvert (QG stratégique, sim/reopen.js) : le coup en cours où il est en jeu, visé (record) ou laissé en gage (stake), ou null.
 // D'ici la fin il ne compte pour la légende de personne (sim/victory.js legendClear).
 export const duelOf = (state, id) => (state.war || []).find((m) => m.move === 'rouvrir' && m.open && (m.record === id || m.stake === id)) || null;
-// Les records de taille : les cinq qui se battent, et les seuls qui se rouvrent (une collection reste au premier).
-export const SIZE_IDS = RECORD_IDS.filter((id) => !RECORDS[id].binary);
+// Les records de taille : les cinq qui se battent, et les seuls qui se rouvrent (une collection reste au premier ; « Le grand
+// capitaine », keeps, se gagne au Trident : ni contesté, ni rouvert, ni laissé en gage).
+export const SIZE_IDS = RECORD_IDS.filter((id) => !RECORDS[id].binary && !RECORDS[id].keeps);
 export const recordWeight = (id) => RECORDS[id]?.weight || 1;
 export const recordCount = (state, cid) => recordsHeld(state, cid).reduce((n, id) => n + recordWeight(id), 0);
 // La phrase des règles qui nomme les records comptés deux fois (victoire, conseillers, image).
@@ -523,12 +530,14 @@ function checkRecords(state, notes, kind) {
     // lisent lequel (gagné ici, perdu là).
     news(state, prev
       ? (evil ? `${best.c.name} ravit le méfait « ${R.name} » à ${prev.name}, et son avantage : ${R.fmt(best.v)}.`
-        : `${best.c.name} bat le record « ${R.name} » de ${prev.name} et prend son avantage : ${R.fmt(best.v)}.`)
+        : R.keeps ? `${best.c.name} bat le record « ${R.name} » de ${prev.name} : ${R.fmt(best.v)}.`
+          : `${best.c.name} bat le record « ${R.name} » de ${prev.name} et prend son avantage : ${R.fmt(best.v)}.`)
       : (evil ? `${best.c.name} signe le méfait « ${R.name} » : ${R.fmt(best.v)}.` : `${best.c.name} établit le record « ${R.name} » : ${R.fmt(best.v)}.`), { company: best.c.id, kind: 'event' });
     say(state, notes, best.c, evil ? 'evil' : 'record', evil ? `Méfait « ${R.name} » : ${R.fmt(best.v)}. Avantage : ${R.perk}.`
       : `Record « ${R.name} » : ${R.fmt(best.v)}. Avantage : ${R.perk}.`, { record: id, from: prev?.id ?? null });
     if (prev && prev.human && !prev.bankrupt) say(state, notes, prev, 'recordLost', evil ? `${best.c.name} vous ravit le méfait « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`
-      : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`, { record: id, evil });
+      : R.keeps ? `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}). Vous gardez son avantage : ${R.perk}.`
+        : `${best.c.name} vous prend le record « ${R.name} » (${R.fmt(best.v)}). Vous perdez son avantage : ${R.perk}.`, { record: id, evil });
     // Un dirigeant de l'ordinateur le dit de sa voix (sim/leadersay.js) : il vous prend un record, ou vous le lui prenez.
     if (prev && !evil) { leaderSay(state, best.c, prev, 'record', { record: R.name }); leaderSay(state, prev, best.c, 'lostRecord', { record: R.name }); }
   }

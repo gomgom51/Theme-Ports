@@ -448,6 +448,9 @@ Object.assign(MORE, {
     `<circle cx="26.5" cy="37" r="2" fill="${K}"/><circle cx="37.5" cy="37" r="2" fill="${K}"/>` +
     shape('M12 22Q11 11 32 9Q53 11 52 22Z', C.white, { shade: 'M34 6H56V24H34Z' }) + shape(rect(15, 21, 34, 6, 1), C.navy, {}) +
     shape(circ(32, 20, 4), C.brass, { w: 2.2 }) + shape('M16 27H48Q45 32 32 32Q19 32 16 27Z', C.oil, { light: 'M20 28H30V29.4H20Z' }),
+  // Trident (le Trident des Sept Mers) : tête compacte à trois fers, une pierre bleue au croisement, long manche.
+  trident: () => shape('M32 3L39.5 15H35.8V30H42Q45.6 30 45.6 26V20H41.6L49 8.5L56.4 20H52.6V27.5Q52.6 37.5 42.6 37.5H35.8V61H28.2V37.5H21.4Q11.4 37.5 11.4 27.5V20H7.6L15 8.5L22.4 20H18.4V26Q18.4 30 22 30H28.2V15H24.5Z', C.brass, { shade: 'M33 0H64V64H33Z', light: 'M29.6 13H31.4V59H29.6Z' }) +
+    `<path d="M32 27.5L37.5 33.8L32 40L26.5 33.8Z" fill="#3d8fd1" ${S(2.4)}/><path d="M32 30L34.2 33.6L32 34.6L29.6 33.4Z" fill="#a9d7f5"/>`,
   // Haut-de-forme (affaire noire « Passager de marque » : un homme recherché qu'on fait sortir d'un pays sous embargo).
   // Silhouette à contour unique (encre dessous, couleurs dessus) pour rester lisible à 16 px : calotte, ruban rouge, bord.
   haut_de_forme: () => {

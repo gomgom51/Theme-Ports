@@ -3,7 +3,7 @@
 //         fait ensuite escale dans un pays qui applique les sanctions, il risque une amende.
 //  Noir : des intermédiaires confient un colis à cacher à bord, payé à la livraison.
 //         La douane de chaque port d'escale peut le trouver : saisie, amende, immobilisation.
-import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js';
+import { HOME, shadowHome, lenderParcel, mafiaPapers } from './home.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
@@ -21,6 +21,7 @@ import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 import { hushUp } from './cover.js';
+import { spare } from './trident/favour.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
@@ -91,6 +92,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   const risk = sanctionRisk(state, ship, port, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
+  if (spare(state, company, ship, 'fine', port)) return null; // un ami de Viktor (sim/trident/favour.js)
   book(state, company, -risk.fine, 'sinistres', ship);
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);
@@ -213,7 +215,7 @@ export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0
 // ok : la douane selon l'ordre des mers (sim/order.js), pris avec la cargaison (cargoCustomsK ci-dessous).
 export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
   if (untouchable(company, port)) return 0;
-  const k = company?.homePort === port && homeKind(port) === 'ombre' ? HOME.customs : 1;
+  const k = shadowHome(company, port) ? HOME.customs : 1;
   return k * ok * officerK(company, ship, port) * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,

@@ -31,6 +31,7 @@ import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
+import { sellOwn, tridentDay, tridentLure, tridentMove, tridentWreck } from '../trident/minds.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
@@ -241,7 +242,7 @@ export class Expert {
     if ((this.wait.get(ship.id) || 0) > st.t) return;
     const pause = (h) => this.wait.set(ship.id, st.t + h);
     if (ship.dark) { if (!this.sail(ship, ship.dark.to, T.speed)) pause(24); return; }
-    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && act.sellShip(st, ctx, ship.id).ok) { this.retire.delete(ship.id); return; }
+    if (this.retire.has(ship.id) && !ship.cargo && !ship.contraband && sellOwn(st, ctx, ship).ok) { this.retire.delete(ship.id); return; }
     if (!ship.cargo && aiShowMove(st, ctx, ship)) return; // inscrit au salon naval : il y va à temps, se fait beau, attend (sim/ai.js)
     if (this.repair(ship, true)) return;
     // Contrat à bord (départ manqué) : repartir, ou abandonner si le port d'arrivée s'est fermé.
@@ -262,6 +263,7 @@ export class Expert {
     if (this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
+    if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
     if (B.shipHook?.(this, ship)) return;
     const opts = this.options(ship);
     const plan = this.choose(opts); // un pas du plan (ou d'un contre), pour rien ou payé par la bourse
@@ -301,7 +303,7 @@ export class Expert {
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
       if (show && st.t + (o.days + 2) * D + this.legHours(o.to, show.port, T) > show.t) continue;
-      o.score = o.profit / Math.max(1, o.days);
+      o.score = (o.profit + (o.profit > 0 ? tridentLure(st, ship, o) : 0)) / Math.max(1, o.days); // le défi de l'été ne rend jamais bon un voyage à perte
       const g = B.gain?.(this, ship, o) || 0, k = counterGain(this, ship, o);
       o.gain = g + k;
       o.why = k > g ? 'contre' : B.kind;
@@ -372,7 +374,7 @@ export class Expert {
     const rc = eco.repairCost(st, ship, ship.port, to);
     if (!rc || rc.points <= 5) return false;
     // Une vieille coque dont la remise en état coûte plus du double de ce qu'elle vaudrait : vendue.
-    if (!nearOnly && rc.cost > eco.shipValue(st, { ...ship, condition: 92 }) * 2 && age > T.life - 3 && this.ships.length > 1 && !ship.cargo && act.sellShip(st, ctx, ship.id).ok) return true;
+    if (!nearOnly && rc.cost > eco.shipValue(st, { ...ship, condition: 92 }) * 2 && age > T.life - 3 && this.ships.length > 1 && !ship.cargo && sellOwn(st, ctx, ship).ok) return true;
     return this.cashFor(rc.cost) && act.repair(st, ship.id, to).ok;
   }
   // Les avaries que le cerveau veut voir réparées dès qu'un chantier du port sait le faire, quel que soit l'état du navire
@@ -399,7 +401,7 @@ export class Expert {
     const { st, ctx } = this;
     if (refitDue(ship) && this.ships.length > 1) {
       const est = surveyEstimate(st, ship);
-      if (est && est.cost > eco.shipValue(st, { ...ship, condition: SURVEY.refitTo }) * 1.5) { if (act.sellShip(st, ctx, ship.id).ok) { this.note(`vend le ${ship.name} plutôt que sa refonte`); return true; } }
+      if (est && est.cost > eco.shipValue(st, { ...ship, condition: SURVEY.refitTo }) * 1.5) { if (sellOwn(st, ctx, ship).ok) { this.note(`vend le ${ship.name} plutôt que sa refonte`); return true; } }
     }
     if (this.brain.survey?.(this, ship)) return true; // l'ombre : un certificat de complaisance là où il se vend
     const q = surveyQuote(st, ship);
@@ -442,6 +444,7 @@ export class Expert {
     // sim/yarddeal.js aiTakesDeal).
     if (c.human) { this.auction(); this.yardDeal(); }
     this.show(); // le salon naval : les inscrits, à l'annonce (sim/boatshow.js)
+    this.summer();
     this.sabotage();
     this.grow(); // les navires qui paient d'abord, le plan ensuite (option A)
     this.brain.day?.(this, notes);
@@ -450,6 +453,21 @@ export class Expert {
     if (!this.report) return;
     this.marksDaily();
     if (st.t % (30 * D) === 0) this.snapshot();
+  }
+  // Le défi de l'été (sim/trident/minds.js) : les engagements d'un expert assis à la place du joueur (pour l'ordinateur, game.js
+  // s'en charge), et l'épave d'Augustin, avec l'argent de tout achat de navire.
+  summer() {
+    this.withRng((rng) => {
+      if (this.c.human) tridentDay(this.st, this.ctx, rng, this.c);
+      const full = this.fleetCount() >= this.shipTarget(), old = full ? this.wreckSwap() : null;
+      if (tridentWreck(this.st, this.ctx, rng, this.c, this.wreckMoney(), { full, old }) && old) this.retire.add(old.id);
+    });
+  }
+  wreckMoney() { return this.budget(); }
+  // Flotte pleine : le navire qui céderait sa place à l'épave, le moins cher de ceux qu'on peut échanger (K.swapDays à soi).
+  wreckSwap() {
+    return this.ships.filter((s) => s.status !== 'laidup' && !s.dark && !s.contraband && !this.retire.has(s.id) && !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
+      .sort((a, b) => eco.shipValue(this.st, a) - eco.shipValue(this.st, b))[0] || null;
   }
   // Une fois par mois : oublier les navires partis (la mémoire d'un dirigeant est sauvegardée) ; une défense du QG stratégique
   // quand un coup l'a touchée dans l'année ou qu'il ne lui reste que la fin d'une victoire (sim/warroom.js aiDefence), payée par la bourse.
@@ -630,7 +648,7 @@ export class Expert {
     const { st, ctx, c } = this;
     for (const sh of this.ships) {
       if (sh.status !== 'laidup') continue;
-      if (this.retire.has(sh.id)) { if (act.sellShip(st, ctx, sh.id).ok) this.retire.delete(sh.id); continue; }
+      if (this.retire.has(sh.id)) { if (sellOwn(st, ctx, sh).ok) this.retire.delete(sh.id); continue; }
       if ((eco.freightLevel(st, sh.type) >= 0.97 || this.brain.keepWorking?.(this)) && c.cash > 20000 + SHIP_TYPES[sh.type].opex * 3 + 400000) act.reactivate(st, sh.id);
     }
   }
