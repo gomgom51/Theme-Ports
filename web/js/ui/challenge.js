@@ -15,7 +15,7 @@ import { searchWhy, searchesLeft } from '../sim/trident/crate.js';
 import { enterMakeover, makeoverOpen, makeoverResult } from '../sim/trident/makeover.js';
 import { newShipPrice } from '../sim/economy.js';
 import { harbourOwner, prizeChoices, tenth } from '../sim/trident/prizes.js';
-import { dayOf, live } from '../sim/trident/kit.js';
+import { alive, dayOf, live } from '../sim/trident/kit.js';
 import { genNow } from '../sim/tech.js';
 import { buyingPower } from '../sim/actions.js';
 import { contractById, isIdle, portName, shipById, shipsOf, standing } from '../sim/core.js';
@@ -254,7 +254,7 @@ export function challengeCard(app, o) {
   const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], place = placeOf(state, now, cid), todo = unsigned(state, cid);
   return {
     head: [h('span.opp-icon', '🔱'), h('b', G.name)],
-    sum: place ? (place === 1 ? '1er' : `${place}e`) : 'À vous', sub: place ? h('span', 'au classement') : h('span', 'de jouer'),
+    sum: place ? `${place} / ${alive(state).length}` : 'À vous', sub: place ? h('span', 'au classement') : h('span', 'de jouer'),
     shut: null,
     reasons: [pro(H.prize), todo ? but(todo) : null].filter(Boolean),
     facts: `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`,
