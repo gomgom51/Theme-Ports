@@ -15,7 +15,7 @@ import * as act from '../../actions.js';
 import { coverReady, coverOwed } from '../../cover.js';
 import { assetWorth, creditRoom, infamyTotal } from '../../core.js';
 import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, vendettaOf, jobKind, jobLv, sanctionCapable, darkFine, bailOf } from '../../dark.js';
-import { MAFIA, DARK_FLAGS, starAt, starIn, ladderOf, contactsWhy, contactsDays, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../mafia.js';
+import { MAFIA, DARK_FLAGS, starAt, starIn, ladderOf, rungs, contactsWhy, contactsDays, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../../mafia.js';
 import { firstCatch, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../../shady.js';
 import { parcelOdds } from './parcel.js';
 import { sealedTransponder } from '../../tech.js';
@@ -27,7 +27,7 @@ import { shadow } from '../shadow.js';
 import { D, m } from '../base.js';
 
 const R = ROAD.shadow, flagOf = (p) => PORTS[p].flag;
-const MISSIONS = Object.values(MAFIA.ladder).reduce((a, L) => a + Object.values(L).reduce((b, n) => b + n, 0), 0);
+const MISSIONS = Object.keys(MAFIA.ladder).reduce((a, lv) => a + rungs(lv), 0);
 const COUNTRY = R.star / 100, STEP = COUNTRY / MISSIONS; // ✮4 dans un pays, une mission, sur la route
 const WORST = 0.35;   // le pire d'une affaire (amende et caution) au plus cette part des actifs
 const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
@@ -40,7 +40,7 @@ export const ghost = Object.assign(Object.create(shadow), {
   buyFilter: null, yieldK: null, shipWish: null, repositionBonus: null,
   // La vertu ne compte pas pour lui, sauf un peu : la limite de navires, les votes, la vente du négoce.
   virtueCost: (x) => (x.c.blacklisted ? 2000 : Math.max(5000, x.yearProfit() * 0.0006)),
-  // La ville de chaque pays : la plus haute en étoile, puis en missions, puis la plus proche des autres (la première).
+  // La ville de chaque pays : la plus haute en étoile, puis celle où il manque le moins de missions, puis la première.
   cities(x) {
     const day = Math.floor(x.st.t / D);
     if (x._cities?.day === day) return x._cities.v;
@@ -49,7 +49,7 @@ export const ghost = Object.assign(Object.create(shadow), {
       let best = null;
       for (const p of darkPorts()) {
         if (flagOf(p) !== f || grudgeAt(x.st, x.c, p) || vendettaOf(x.st, x.c, p)) continue;
-        const L = ladderOf(x.c, p), s = L.lv * 10 + Object.values(L.have).reduce((a, n) => a + n, 0);
+        const L = ladderOf(x.c, p), s = L.lv * 10 - L.left;
         if (!best || s > best.s) best = { p, s };
       }
       if (best) v[f] = best.p;
@@ -57,14 +57,16 @@ export const ghost = Object.assign(Object.create(shadow), {
     x._cities = { day, v };
     return v;
   },
-  // Un pas : une mission `kind` pour le gang de `port` (la ville du pays : le pas entier ; une autre : un cinquième).
+  // Un pas : une mission `kind` pour le gang de `port` (la ville du pays : le pas entier ; une autre : un cinquième). Pour une
+  // étoile prise par un rival (need.any, sim/mafia.js regain), toute mission compte et le pas est plus grand : deux font l'étoile.
   mission(x, port, kind) {
     if (!darkPort(port)) return 0;
     const f = flagOf(port), L = ladderOf(x.c, port);
     if (starIn(x.c, f) >= 4 && !(x.c.contactDebt || []).some((d) => d.flag === f)) return 0;
-    const busy = kind === 'favour' ? x.ships.filter((s) => s.envelope?.from === port || s.hideout?.port === port).length : 0; // des services déjà en route
-    if (!L.need?.[kind] || (L.have[kind] || 0) + busy >= L.need[kind]) return 0;
-    return STEP * (this.cities(x)[f] === port ? 1 : 0.2);
+    const any = !!L.need?.any, k = any ? 'any' : kind;
+    const busy = any || kind === 'favour' ? x.ships.filter((s) => s.envelope?.from === port || s.hideout?.port === port || (any && (s.dark?.from === port || s.contraband?.from === port))).length : 0; // des missions déjà en route
+    if (!L.need?.[k] || (L.have[k] || 0) + busy >= L.need[k]) return 0;
+    return ((STEP * rungs(L.lv)) / L.size) * (this.cities(x)[f] === port ? 1 : 0.2);
   },
   // Ce qu'une affaire noire livrée fait gagner de plus : la liste noire qui approche, puis la boussole qui descend.
   jobGain(x, j) {

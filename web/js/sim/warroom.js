@@ -82,7 +82,7 @@ export const MOVES = {
   barrer: { name: 'Barrer ses rachats', icon: '🚩', path: 'domination', official: ['confiance', 'tentative', 'place'], under: ['argent', 'vertu', 'mefait'],
     line: 'Des points de chance en moins au vote de sa prochaine offre de rachat.' },
   contact: { name: 'Faire tomber un contact', icon: '🗡', path: 'shadow', official: ['argent', 'navire', 'hautfait'], under: ['etoile', 'argent', 'infamie'],
-    line: 'Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu\'il la regagne.' },
+    get line() { return `Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu'il la regagne (${MAFIA.regain} missions par gang).`; } },
   frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
   // Pour vous, pas contre un chemin de la cible (serves) ; payé et joué par sim/forcedsale.js, pas par launchWar.
@@ -364,7 +364,7 @@ export function effectText(state, f, move, tg) {
   if (move === 'contact') {
     const names = f.flags.map(countryName);
     const stars = names.length > 1 ? `une étoile de moins auprès de ${names[0]} et de ${names[1]}` : `une étoile de moins auprès de ${names[0]}`;
-    return f.order ? `${stars}, et la boussole morale +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne.`;
+    return f.order ? `${stars}, et la boussole morale +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne (${MAFIA.regain} missions par gang).` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne (${MAFIA.regain} missions par gang).`;
   }
   return `Il perd ≈ ${money(f.loss)} sur ses navires, en deux coups d'ici le ${formatDate(f.until, true)}.`;
 }
@@ -406,13 +406,13 @@ export function launchWar(state, rng, byId, plan) {
     if (plan.move === 'contact') {
       for (const flag of flags) {
         const back = starIn(tg, flag);
-        for (const p of darkPorts().filter((x) => PORTS[x].flag === flag && starAt(tg, x) === back)) loseStar(state, tg, p);
+        for (const p of darkPorts().filter((x) => PORTS[x].flag === flag && starAt(tg, x) === back)) loseStar(state, tg, p, { taken: true });
         (tg.contactDebt ??= []).push({ flag, back, by: byId, t: state.t, id: m.id });
         (tg.contactHit ??= {})[flag] = state.t;
       }
       if (f.order) moveOrder(state, 'contact', byId, f.order);
       m.flags = flags;
-      todo = `Regagnez ✮${starIn(tg, flags[0]) + 1} ${flags.length > 1 ? 'dans chacun de ces pays' : 'dans ce pays'} (colis et affaires de ses gangs) : le compte à rebours « ${VICTORY_INFO.shadow.name} » attend jusque-là.`;
+      todo = `Regagnez ✮${starIn(tg, flags[0]) + 1} ${flags.length > 1 ? 'dans chacun de ces pays' : 'dans ce pays'} : ${MAFIA.regain} missions pour le gang, colis, service ou affaire noire.`;
     }
     if (plan.move === 'frapper') {
       m.loss = f.loss; m.dealt = 0; m.ties = f.ties || 0; m.until = f.until;
