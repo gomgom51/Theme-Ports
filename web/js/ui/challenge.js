@@ -13,7 +13,8 @@ import { GRAIN_PORTS, grainOffers } from '../sim/trident/granary.js';
 import { promiseNeed, sealPromise, sealWhy } from '../sim/trident/promise.js';
 import { searchWhy, searchesLeft } from '../sim/trident/crate.js';
 import { enterMakeover, makeoverOpen, makeoverResult } from '../sim/trident/makeover.js';
-import { harbourOwner, prizeChoices } from '../sim/trident/prizes.js';
+import { newShipPrice } from '../sim/economy.js';
+import { harbourOwner, prizeChoices, tenth } from '../sim/trident/prizes.js';
 import { dayOf, live } from '../sim/trident/kit.js';
 import { genNow } from '../sim/tech.js';
 import { buyingPower } from '../sim/actions.js';
@@ -135,7 +136,7 @@ const ACTIONS = {
     const c = state.companies[cid], pin = (cls) => h('span.tri-pin', { class: cls, style: { '--c': c.color } });
     return [h('h3', 'Vos drapeaux'),
       h('div.tri-pins', { title: `${n} debout, ${left} en réserve, ${TRIDENT.flags - n - left} tombés` }, [...Array.from({ length: n }, () => pin('up')), ...Array.from({ length: left }, () => pin('left')), ...Array.from({ length: Math.max(0, TRIDENT.flags - n - left) }, () => pin('down'))]),
-      up.length ? h('p.small', `Debout : ${up.map(portName).join(', ')}.`) : h('p.muted.small', 'Aucun drapeau debout. Cochez la case d\'un navire qui va livrer : le drapeau se plante au déchargement.'),
+      up.length ? h('p.small', [h('b', 'Debout :'), ' ', h('span', up.map(portName).join(', '))]) : h('p.muted.small', 'Aucun drapeau debout. Cochez la case d\'un navire qui va livrer : le drapeau se plante au déchargement.'),
       going.length ? h('h3', 'Vos navires en route') : null, ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to)))];
   },
   granary(app, now, cid, redraw) {
@@ -204,9 +205,9 @@ const ACTIONS = {
 };
 
 // ---------- La fenêtre du défi ----------
-const prizeEl = (now) => {
-  const H = TRIDENT_HOSTS[now.host], T = now.ship && SHIP_TYPES[now.ship.type];
-  return h('div.tri-prize', [h('small', 'À gagner'), h('b', H.prize), h('span.small', now.ship ? `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf.` : H.what)]);
+const prizeEl = (state, now) => {
+  const H = TRIDENT_HOSTS[now.host], T = now.ship && SHIP_TYPES[now.ship.type], cash = T ? tenth(state) - newShipPrice(state, now.ship.type) : 0; // le complément en argent, au cours du jour
+  return h('div.tri-prize', [h('small', 'À gagner'), h('b', H.prize), h('span.small', !T ? H.what : cash >= 1e5 ? `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf, et environ ${money(cash)}.` : `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf.`)]);
 };
 export function challengeDialog(app) {
   const { state } = app, now = tridentNow(state);
@@ -215,7 +216,7 @@ export function challengeDialog(app) {
   const redraw = () => {
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(now), h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(state, now), h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : ACTIONS[now.game](app, now, cid, redraw).filter(Boolean)),

@@ -7,7 +7,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DIRS = ['web/js', 'web/js/ui', 'web/js/sim', 'web/js/data'];
+// Les dossiers qui portent du texte de jeu : un dossier oublié ici laisse passer son français. (sim/brains n'y est pas : ses phrases
+// sont le carnet des cerveaux, lu par les outils d'analyse, jamais à l'écran.)
+const DIRS = ['web/js', 'web/js/ui', 'web/js/sim', 'web/js/sim/trident', 'web/js/data'];
 const SKIP = new Set(['world.js', 'distances.js', 'countries.js', 'en.js', 'portraitdata.js', 'portraitdata160.js', 'portraitdatacomic.js', 'portraitdatatattoo.js', 'portraitdatatattoo160.js']);
 
 // Lecteur de JavaScript minimal : chaînes, gabarits (avec expressions imbriquées),

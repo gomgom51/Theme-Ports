@@ -8,11 +8,11 @@ export const favourReady = (company) => !!company?.favour;
 export function spare(state, company, ship, what, port = null) {
   if (!favourReady(company)) return false;
   company.favour = null;
-  const where = port ? ` à ${portName(port)}` : '';
-  const text = what === 'cargo' ? `La douane avait trouvé la marchandise du ${ship.name}${where}. Un ami de Viktor a passé un appel : ni amende, ni dossier. Seule la marchandise est perdue.`
-    : what === 'detention' ? `Les inspecteurs allaient retenir le ${ship.name}${where}. Un ami de Viktor a passé un appel : il repart, sans amende.`
-      : `Une amende attendait le ${ship.name}${where}. Un ami de Viktor a passé un appel : effacée.`;
-  shipLog(state, ship, `Effacé par un ami de Viktor${where}`);
+  const where = port ? portName(port) : 'En mer';
+  const text = what === 'cargo' ? `${where} : la douane avait trouvé la marchandise du ${ship.name}. Un ami de Viktor a passé un appel : ni amende, ni dossier. Seule la marchandise est perdue.`
+    : what === 'detention' ? `${where} : les inspecteurs allaient retenir le ${ship.name}. Un ami de Viktor a passé un appel : il repart, sans amende.`
+      : `${where} : une amende attendait le ${ship.name}. Un ami de Viktor a passé un appel : effacée.`;
+  shipLog(state, ship, `Effacé par un ami de Viktor (${where})`);
   if (company.human) (state.queuedNotes ??= []).push({ kind: 'trident', step: 'favour', company: company.id, text });
   return true;
 }
