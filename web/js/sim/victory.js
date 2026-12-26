@@ -160,7 +160,9 @@ export function levelsDaily(state, notes) {
 // 2026-12-24) : avant, une seule l'arrêtait même avec sept records, et dans 11 parties d'experts sur 12 le compte à rebours
 // n'allait jamais au bout (docs/balance/history.md). legendClear : ces places sûres (un record double en
 // compte deux ; deux hauts faits ou méfaits en font une, qu'aucune enquête ne vise).
-const openContests = (state, c) => Object.entries(c?.contests || {}).filter(([id, k]) => !k.done && state.records?.[id]?.holder === c.id).map(([id]) => id);
+// Un record rouvert, et celui laissé en gage contre lui (sim/reopen.js), attendent de même : aucun des deux ne compte d'ici là.
+const openContests = (state, c) => [...new Set([...Object.entries(c?.contests || {}).filter(([, k]) => !k.done).map(([id]) => id),
+  ...(state.war || []).filter((m) => m.move === 'rouvrir' && m.open).flatMap((m) => [m.record, m.stake])])].filter((id) => state.records?.[id]?.holder === c.id);
 export const legendClear = (state, c) => legendCount(state, c) - openContests(state, c).reduce((n, id) => n + recordWeight(id), 0);
 export const legendFrozen = (state, c) => openContests(state, c).length > 0 && legendClear(state, c) < VICTORY.legendRecords;
 export const shadowFrozen = (c) => (c?.contactDebt || []).some((d) => starIn(c, d.flag) < d.back);

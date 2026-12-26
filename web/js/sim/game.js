@@ -13,7 +13,7 @@ import {
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
-import { setLifted } from '../data/sanctions.js';
+import { setLifted, gangName } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { closeLetter } from './letter.js';
 import { newMarks } from './periods.js';
@@ -28,6 +28,8 @@ import { createPayment, resolution, collect, dailyReceivables } from './payments
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { plotsDaily, aiPlots } from './plots.js';
 import { warDaily, aiWar, aiDefence } from './warroom.js';
+import { freeDaily, freeDelivered, freeDone } from './freeport.js';
+import { reopenDaily } from './reopen.js';
 import { rollIncident, incidentText, incidentDamage, sinkChance, hullInsurance, inspection, hullCheck, certCheck, STORM_SINK_BELOW, coastPort, isImagePort } from './incidents.js';
 import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
 import { wearPart, worsenDue, onboardFix, applyJobs, idsToReach, defectName, portOdds, virtueHit, stepCondition } from './defects.js';
@@ -113,7 +115,7 @@ export function newGame(opts, ctx) {
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
-    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], freePorts: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), ports à libérer et libres de leur gang (freeport.js)
   };
   state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
@@ -909,9 +911,14 @@ function deliverContract(state, ship, rng, notes) {
   noteDelivery(state, company, c.client, { late: penalty > 0, damaged: damage > 0.005 });
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
   onPortDeal(state, company, c.to, ship); // « Toutes les escales »
-  if (c.charity && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); } // l'ordre des mers remonte (sim/order.js)
+  // L'ordre des mers remonte à chaque aide (sim/order.js) ; les quatre qui libèrent un port ne font qu'une aide (sim/freeport.js).
+  if (c.charity && !(penalty > 0)) { if (!c.charity.free) onAid(company, c.to); moveOrder(state, 'aid', company.id); }
   const full = charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
+  const freed = freeDelivered(state, company, c, penalty > 0, notes);
+  if (freed) note(state, notes, freed.all ? 'charity' : 'info', ship, freed.all
+    ? `${portName(c.to)} est libre pour un an : ${gangName(c.to)} a quitté la ville. Cela compte pour une aide de « ${DEEDS.aide.name} ».`
+    : `Libérer ${portName(c.to)}, aides arrivées : ${freeDone(freed.op)} sur ${freed.op.cargoes.length}. Les autres d'ici le ${formatDate(freed.op.until, true)}.`);
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
@@ -1036,6 +1043,7 @@ function daily(state, ctx, rng, notes) {
   refreshOffers(state, ctx, rng);
   dailyReceivables(state, notes);
   clientsDaily(state, notes);
+  reopenDaily(state, notes); // records rouverts : la première preuve faite l'emporte (sim/reopen.js), avant la fin des coups du QG
   warDaily(state, notes, rng); // QG stratégique (sim/warroom.js) : fuites, coups, enquêtes, gages, défenses
   plotsDaily(state, notes); // messages différés de la journée
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
@@ -1043,6 +1051,7 @@ function daily(state, ctx, rng, notes) {
   iceDaily(state, notes);
   reefsDaily(state, rng); // récifs : guérison, et compagnies vertueuses qui les replantent
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
+  freeDaily(state, ctx, rng, notes); // ports libérés de leur gang : cargaisons à refaire, échéance, retour du gang (sim/freeport.js)
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
   mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)
   bigDaily(state, rng, notes); // grosses affaires : surveillance des IA, événement le jour dit

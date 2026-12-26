@@ -30,7 +30,8 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Buy or break: `TAKEOVER` (size, offer, fee, odds, `minLevel`), `BREAK` (claim: `overLimit`, `breakerOf`, `canBreak`, `fileBreak`), `DISMANTLE` (blacklisted target), `sizeGauge`; attempts `PACT.buys`, `buysLeft`; a ship taken by force to scare the shareholders: `FORCED`, `forceSale` | `sim/takeover.js`, `sim/pact.js`, `sim/forcedsale.js` | domination |
 | Records: `RECORDS`, `recordHolder`, `checkRecords` (be first over the bar, then do more), `HONOURS.solidFill` / `solidDays` (what counts); deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
-| The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js` | shadow |
+| The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js`; bought in the war room, `ui/owntools.js` | shadow |
+| Tools of the war room's second row: `OWN` (price, once a year), `FREE`, `startFree`, `freeDaily` (free a port); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/freeport.js`, `sim/reopen.js` | reputation, legend |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
 | Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 

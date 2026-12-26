@@ -34,7 +34,7 @@ import { D } from './base.js';
 import { shadow } from './shadow.js';
 import { isEmbargoedPort } from '../economy.js';
 import { imageDefects } from '../defects.js';
-import { proofGain, proofPorts } from '../warroom.js';
+import { proofGain, proofPorts } from '../proofs.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
 const fam = (type) => SHIP_TYPES[type].holds[0];
@@ -84,7 +84,8 @@ export const legend = {
   },
   target(x, id) { return (x.mem.targets || []).includes(id); }, // (une sauvegarde d'avant le 2026-12-19 : rien avant le premier jour)
   // La flotte de L'Armada : la sienne s'il la tient, sinon un navire de plus que le détenteur (HONOURS.armada au moins).
-  armadaSize(x) { const h = recordHolder(x.st, 'armada'); return h?.holder === x.cid ? h.value : recordNeed(x.st, 'armada', x.cid); },
+  // (duel : pris en refaisant la preuve la première, sim/reopen.js ; sa valeur est celle de l'ancienne détentrice, pas sa flotte)
+  armadaSize(x) { const h = recordHolder(x.st, 'armada'); return h?.holder === x.cid ? (h.duel ? RECORDS.armada.value(x.st, x.c) : h.value) : recordNeed(x.st, 'armada', x.cid); },
   // L'Armada se paie en frais de grande flotte et, au-delà de la limite du pacte des actionnaires, en part de leur bénéfice
   // (sim/pact.js cutShare) : le résultat du mois écoulé, frais de grande flotte et rachats mis à part, moins cette part, doit couvrir
   // les frais de grande flotte d'une flotte à sa taille.
@@ -100,7 +101,7 @@ export const legend = {
     return true;
   },
   // Le gain d'un voyage : ce qu'il fait monter des records visés (counter.js recordGain, la même mesure que closeness.js), plus
-  // ce qu'il fait pour la preuve d'une enquête ouverte sur un de ses records (sim/warroom.js proofGain : son compte à rebours
+  // ce qu'il fait pour la preuve d'une enquête ouverte sur un de ses records (sim/proofs.js proofGain : son compte à rebours
   // attend cette preuve).
   gain(x, ship, o) { return (x.mem.targets || []).reduce((g, id) => g + recordGain(x, ship, o, id), 0) + proofGain(x.st, x.c, ship, o); },
   repositionBonus(x, ship, p) {
@@ -109,7 +110,7 @@ export const legend = {
     return this.target(x, 'ports') && !(x.c.portsServed || []).includes(p) ? 2 : 0;
   },
   // Un port sous embargo ne sert qu'à « Toutes les escales » : la légende y va pour un port qui lui manque tant qu'elle vise
-  // ce record, ou pour un port que nomme une enquête sur lui (sim/warroom.js proofPorts) ; l'affaire faite, elle n'y charge
+  // ce record, ou pour un port que nomme une enquête sur lui (sim/proofs.js proofPorts) ; l'affaire faite, elle n'y charge
   // plus rien et n'y revient pas. Avant le 2026-12-22, tout commerce sous embargo dont le prix couvrait l'amende attendue :
   // le calcul comptait l'amende en argent, pas les SANCTION_VIRTUE points de vertu de chaque amende (sim/shady.js). Sur
   // quatre parties rejouées avec le relevé de la vertu, 22 à 55 amendes par partie pour la compagnie de la légende, plus de la

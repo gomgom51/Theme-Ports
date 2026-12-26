@@ -715,7 +715,7 @@ function aftermathDaily(state, notes) {
 export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
 // memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage).
 export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
-const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
+export const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
 const DISASTER_PORTS = {
   chittagong: ['Inondations', 'Glissements de terrain'], manille: ['Séisme', 'Inondations', 'Glissements de terrain'],
@@ -724,7 +724,7 @@ const DISASTER_PORTS = {
   ho_chi_minh: ['Inondations'], luanda: ['Inondations', 'Glissements de terrain'],
 };
 
-function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
+export function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
   for (let tries = 0; tries < 8; tries++) {
     const good = rng.weighted(goods);
     const froms = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
@@ -830,8 +830,11 @@ export function darkDaily(state, ctx, rng, notes, note) {
 // la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
 // L'appel de ce contrat d'aide. Le secours d'un port ou d'un récif a le sien (relief), à part de l'appel de la ville, même ouverts
 // le même jour au même port.
-const reliefAid = (c) => !!(c.charity.relief || c.charity.reef);
-export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c));
+// Les quatre cargaisons qui libèrent un port (free, sim/freeport.js) ont le leur aussi, un par port libéré.
+const reliefAid = (c) => !!(c.charity.relief || c.charity.reef || c.charity.free);
+export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c) && (a.free ?? null) === (c.charity.free ?? null));
+// Une aide qu'une compagnie s'est réservée en payant (free) : personne d'autre ne la prend, ni ne la voit dans ses listes.
+export const aidOpen = (c, cid) => !c.charity?.free || c.reservedFor === cid;
 const servedBy = (call, company) => Object.values(call?.served[company.id] || {}).reduce((a, v) => a + v, 0);
 // Livrer ce contrat à temps finirait l'appel en entier pour cette compagnie (« Main tendue » compte alors double) ?
 export const aidCompletes = (state, company, c) => { const call = aidCall(state, c); return !!call?.n && servedBy(call, company) === call.n - 1; };

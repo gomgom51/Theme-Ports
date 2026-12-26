@@ -12,7 +12,9 @@ import { tripCost } from '../ai.js';
 import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
-import { aidVirtue, aidCompletes } from '../dark.js';
+import { aidVirtue, aidOpen } from '../dark.js';
+import { FREE, aidStep, aiFree, freeOp, startFree } from '../freeport.js';
+import { ownPrice } from '../owntools.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../honours.js';
 import { proposeParcel, acceptProposal, seizureVirtue } from '../shady.js';
@@ -173,7 +175,7 @@ export const reputation = {
     if (o.kind === 'contract') {
       if (o.c.charity) {
         dV += aidVirtue(st, c, o.c);
-        if (this.deedTarget(x, 'aide') && H.aid < HONOURS.aid) deeds += (aidCompletes(st, c, o.c) ? HONOURS.aidFull : 1) / HONOURS.aid;
+        if (this.deedTarget(x, 'aide') && H.aid < HONOURS.aid) deeds += aidStep(st, c, o.c) / HONOURS.aid;
       }
       // « Partenaires fidèles » : un contrat livré à temps fait monter d'un point la fidélité de son chargeur
       const r = o.c.client && c.clients?.[o.c.client];
@@ -228,23 +230,26 @@ export const reputation = {
   // où il charge, et la réputation n'y passait presque jamais (aucune aide dans les huit parties de la v0.055).
   shipHook(x, ship) {
     const { st, ctx, c } = x, here = ship.port, T = SHIP_TYPES[ship.type];
-    if (ship.cargo || ship.contraband || !this.deedTarget(x, 'aide') || hon(c).aid >= HONOURS.aid) return false;
+    // Les cargaisons d'un port qu'elle libère (QG stratégique, sim/freeport.js) d'abord : l'argent est déjà payé, une seule manque et il est perdu.
+    const own = freeOp(st, x.cid), any = this.deedTarget(x, 'aide') && hon(c).aid < HONOURS.aid;
+    if (ship.cargo || ship.contraband || (!any && !own)) return false;
     const chased = (x._aid ??= new Map());
     for (const [id, v] of chased) if (v.until < st.t || v.ship === ship.id) chased.delete(id);
-    const calls = st.contracts.filter((k) => k.charity && k.takenBy === null && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
+    const calls = st.contracts.filter((k) => k.charity && k.takenBy === null && aidOpen(k, x.cid) && (any || k.charity.free) && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
       && this.cargoOk(x, k.good));
     if (!calls.length) return false;
     let best = null;
     for (const k of calls) {
       const go = tripCost(st, ctx, ship, k.from);
       if (!go || st.t + (go.days + 2) * D > (k.expires ?? k.deadline)) continue;
-      if (!best || go.days < best.go.days) best = { k, go };
+      const mine = !!k.charity.free;
+      if (!best || mine > best.mine || (mine === best.mine && go.days < best.go.days)) best = { k, go, mine };
     }
     if (!best) return false;
     const opts = x.options(ship);
-    if (x.choose(opts)) return false;
+    if (!best.mine && x.choose(opts)) return false;
     const cost = best.go.cost + Math.max(0, opts[0]?.score || 0) * best.go.days;
-    if (cost > x.spendable() || !x.sail(ship, best.k.from, T.speed)) return false;
+    if ((!best.mine && cost > x.spendable()) || !x.sail(ship, best.k.from, T.speed)) return false;
     x.spend(cost, 'aide');
     chased.set(best.k.id, { ship: ship.id, until: st.t + (best.go.days + 2) * D });
     x.note(`part à vide vers ${PORTS[best.k.from].name} pour un appel d'aide`);
@@ -278,6 +283,7 @@ export const reputation = {
       x.mem.planM = month;
       this.replan(x);
       x.mem.rep = [...(x.mem.rep || []), x.c.reputation].slice(-(RESPECT.months + 1)); // la tendance de l'année (trendOk)
+      this.freeOne(x);
     }
     // Pendant la garde de « Mers propres » : un pétrolier ou un chimiquier à la fois (venu d'un autre plan), échangé contre une
     // coque propre qui rapporte ; le prix pour le plan est ce qu'il rapportait de plus en un an, payé par la bourse.
@@ -293,6 +299,18 @@ export const reputation = {
       if (sh && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, sh.id).ok) { x.spend(TIP_DARK.price, 'dénonciations'); x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`); }
     }
   },
+  // Libérer un port (QG stratégique, sim/freeport.js), une fois par an : quand la bourse du plan paie la police et que cela en vaut
+  // la peine (freeWorth). Pas pendant la tenue : il ne lui manque plus rien.
+  freeOne(x) {
+    const { st, c } = x, price = ownPrice(st, c);
+    if (c.repHold || price > x.spendable()) return;
+    const k = aiFree(st, x.ctx, x.cid);
+    if (!k || !this.freeWorth(x, k, price) || !x.withRng((rng) => startFree(st, x.ctx, rng, x.cid, k.port)).ok) return;
+    x.spend(price, 'aide');
+    x.note(`QG stratégique : libère ${PORTS[k.port].name} (${m(price)}, vertu +${Math.round(k.virtue)})`);
+  },
+  // Assez de vertu à gagner, et une réputation qui en manque ou « Main tendue » à finir.
+  freeWorth(x, k) { const s = standing(x.c); return k.virtue >= FREE.aiVirtue && (this.deedTarget(x, 'aide') || s.virtue <= s.confidence); },
   backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   marks(x) {

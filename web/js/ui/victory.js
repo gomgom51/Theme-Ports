@@ -1,6 +1,6 @@
 // Une page par victoire (médailles de l'écran principal) : la course en haut, puis ce qui s'y rattache (hauts faits, records,
 // route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panels.js).
-import { h, date, money, num, numMax1, pctOf, dec, confirmBox } from './dom.js';
+import { h, date, money, num, numMax1, pctOf, dec } from './dom.js';
 import { logoBadge } from './logos.js';
 import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, levelOf } from '../sim/victory.js';
@@ -21,8 +21,7 @@ import { coverNote } from './cover.js';
 import { starsLine } from './lowrespect.js';
 import { honourWarLine } from './warroom.js';
 import { TAKEOVER } from '../sim/takeover.js';
-import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
-import { councilNextAt, seatOf } from '../sim/council.js';
+import { familyNote, toolLink } from './owntools.js';
 
 const D = 24;
 const badge = (c, size = 26) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });
@@ -126,6 +125,8 @@ export function raceTab(app, kind) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais le reste de la page reste utile.'));
   }
   box.append(card);
+  if (kind === 'reputation') box.append(toolLink(app, 'libere'));
+  if (kind === 'legend') box.append(toolLink(app, 'rouvrir'));
   if (kind === 'shadow') box.append(shadowStatus(app, state, state.companies[me]));
   return box;
 }
@@ -150,48 +151,12 @@ function shadowStatus(app, state, c) {
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
       h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
     ])),
-    familyBlock(app, state, c),
+    familyNote(app, c), // ses trois coups, au QG stratégique (ui/owntools.js)
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
       : c.secretInfamy ? 'Aucune infamie publique.' : 'Aucune infamie : votre compagnie n\'a jamais trempé dans une affaire noire.'),
     c.secretInfamy ? h('p', `Dossier secret : infamie ${Math.floor(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
-  ]);
-}
-
-// Les coups de la famille (sim/family.js, choix du propriétaire 2026-12-19) : trois coups payés contre ce qui fait remonter
-// l'ordre des mers, débloqués par l'exigence de la victoire (liste noire, ✮4 dans les quatre pays). Prix, effet, et ce qui
-// manque ou ce qui court ; le conseil dit quand il se réunit (un coup acheté à contretemps ne servirait à rien).
-function familyBlock(app, state, c) {
-  const months = Math.round(FAMILY.lasts / 30);
-  // Pas encore : une ligne dit ce qui les ouvre (choix du propriétaire, 2026-12-22) ; ce que fait chacun, au survol.
-  if (!shadowReady(c)) {
-    const stars = DARK_FLAGS.filter((f) => starIn(c, f) >= 4).length;
-    return h('div.family-moves', [
-      h('h3', 'Les coups de la famille'),
-      h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [
-        h('span', '🔒'), ' ', h('span', `Trois coups contre la boussole morale s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`), ' ',
-        h('span', c.blacklisted ? `Vous : sur la liste noire, ✮4 dans ${stars} pays.` : `Vous : pas encore sur la liste noire, ✮4 dans ${stars} pays.`),
-      ]),
-    ]);
-  }
-  const row = (id) => {
-    const M = FAMILY_MOVES[id], why = familyCheck(state, c, id), on = (c.family?.until?.[id] ?? 0) > state.t;
-    const btn = h('button.btn.small', { disabled: !!why, title: why || null, onclick: async () => {
-      if (!(await confirmBox(`${M.name} ?`, `${M.text} Pendant ${months} mois, annoncé à tous aujourd'hui ; il cesse si vous n'êtes plus de la famille dans un des quatre pays. Prix : ${money(M.price)}. Une fois par an.`, `${M.name} · ${money(M.price)}`))) return;
-      app.act(() => buyFamily(state, c.id, id), { sound: 'pay' });
-    } }, on ? 'En cours' : `Acheter · ${money(M.price)}`);
-    const council = id === 'conseil' && !on ? h('div.small.muted', councilAhead(state)
-      ? 'Le conseil maritime peut se réunir dans les six mois : ce coup servirait.'
-      : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
-        : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si la boussole morale passe sous ${ORDER.low[0]}.`) : null;
-    return h('div.row.family-move', [h('span.family-icon', M.icon), h('div.grow', [h('b', M.name), h('div.small', M.text),
-      on ? h('div.small.good', `En cours jusqu'au ${date(c.family.until[id], true)}.`) : why ? h('div.small.muted', why) : null, council]), btn]);
-  };
-  return h('div.family-moves', [
-    h('h3', 'Les coups de la famille'),
-    h('p.small.muted', `Sur la liste noire et de la famille (✮4) dans les quatre pays. Chaque coup dure ${months} mois, s'achète une fois par an et est annoncé à tous ; tous cessent si vous perdez votre place dans la famille d'un des quatre pays.`),
-    ...FAMILY_IDS.map(row),
   ]);
 }
 
@@ -205,7 +170,7 @@ export const countTip = () => `Ce qui compte : un voyage dont la cale est rempli
 export function recordProgress(state, me, kind, id) {
   const R = (kind === 'evil' ? EVIL : RECORDS)[id], rec = recordHolder(state, id, kind), v = R.value(state, me);
   const bar = (k) => h('span.rec-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%` } })]);
-  if (rec?.holder === me.id) return h('div.rec-progress', [bar(1), h('div.small.good', `À vous : ${R.fmt(rec.value)}`)]);
+  if (rec?.holder === me.id) return h('div.rec-progress', [bar(1), h('div.small.good', rec.duel ? `À vous · à battre : plus de ${R.fmt(rec.value)}` : `À vous : ${R.fmt(rec.value)}`)]); // duel : gagné en refaisant la preuve la première (sim/reopen.js), sa valeur est la barre à passer
   // Le détenteur, au bout de la ligne (son nom n'est pas traduit) ; depuis quand, au survol.
   const holder = state.companies[rec?.holder];
   const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? tr(`Depuis le ${date(rec.t, true)}`) : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · libre'];

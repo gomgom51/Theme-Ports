@@ -465,6 +465,9 @@ terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laf
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same
 for the whole game: it makes the dark-job offer, holds the grudge shown in the departure risks, seizes ships and
 crews, sells dubious lots ([06](06-trade-tenders-finance.md)), and is named in the seizure window and the news.
+A company can drive a gang out of a shady port outside the four embargoed countries for a year (« Libérer un port », 2026-12-26,
+[14](14-rivalry-takeovers.md)): no parcels, stolen goods or rewritten papers there meanwhile (`gangHere`, `state.gangsOut`).
+
 Marseille joined the shady ports with the owner's gang name « Hauts l'un pique » (kept as is in English): parcels,
 a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). Before the war room (2026-12-20), "La Mafia" also named the ships front of
 a campaign against a rival, a different thing.
@@ -564,8 +567,9 @@ customs catches):
 | Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
 
 - Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
-  de la famille » on the shadow victory tab (`familyBlock` in `ui/victory.js`: price, effect, what is missing; for the
-  council, when it meets next, since a move bought when no session can come would do nothing: `councilAhead`).
+  de la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
+  price, effect, what is missing; for the council, when it meets next, since a move bought when no session can come would do
+  nothing: `councilAhead`). The shadow victory page keeps one line on them, those running and a button (`familyNote`).
 - Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
   important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
 - Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark
