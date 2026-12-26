@@ -364,7 +364,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   // Navires, commandes, contrats en cours, paiements à encaisser. La marchandise de négoce à bord vient avec les navires,
   // payée par le rachat (hors du bénéfice) : elle ne fait que sa marge à la vente (core.stockIn).
   stockIn(buyer, shipsOf(state, target.id).reduce((a, s) => a + shipStock(s), 0));
-  for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); s.aiRetire = null; } // pas deux noms pareils dans la flotte ; le racheteur décide seul de ses ventes
+  for (const s of state.ships) if (s.owner === target.id) { s.owner = buyer.id; s.name = fleetName(state, buyer.id, s.name, s.id); s.aiRetire = null; s.gift = null; } // pas deux noms pareils dans la flotte ; le racheteur décide seul de ses ventes
   for (const o of state.orders || []) if (o.owner === target.id) o.owner = buyer.id;
   for (const c of state.contracts) { if (c.takenCo === target.id) c.takenCo = buyer.id; if (c.reservedFor === target.id) c.reservedFor = buyer.id; } // takenBy désigne le navire, qui change de main
   for (const p of state.payments || []) if (p.company === target.id) p.company = buyer.id;

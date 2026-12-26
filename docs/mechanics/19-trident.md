@@ -58,14 +58,14 @@ host who gave the ship). A company carries `favour` (Viktor's friend).
 | Host | Prize |
 |---|---|
 | Leo | A new ship shown a year ahead (`yearShip`: never a tanker, never the one of an earlier year); if she is worth less than the tenth, the difference comes in cash with her |
-| Petruța | A harbour in your name for good, among the ports holding your flags (`state.trident.harbours`): you pay no port fee there and rivals pay you theirs (`game.arrive`, `portFeeK`) |
+| Petruța | A harbour in your name for good, among the ports holding your flags (`state.trident.harbours`): you pay no port fee there and rivals pay you theirs (`game.arrive`, `portFeeK`). Nobody else can win it while your company exists (`harbourOwner`) |
 | Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos ([10](10-world-events.md)) |
 | Max | The tenth, in cash |
 | Viktor | +20 trust, or −20 trust for a rival (never under 30), or the next fine, detention or seizure wiped once (`favour.js` `spare`, read before the Mafia's own cover, [11](11-grey-black-trade.md)) |
 | Augustin | An old cargo ship from his cellar that never wears (`wearK` 0) |
 
 - Prize money goes to the books' `trident` line: not taxed, outside the shareholders' promise. Ships carrying `gift` are not counted by the
-  shareholders' ship limit and the board never sells them (`pact.js` `pactShips`); they do count in large-fleet costs ([12](12-finance-bank.md)).
+  shareholders' ship limit and the board never sells them (`pact.js` `pactShips`), for the company that won them only; they do count in large-fleet costs ([12](12-finance-bank.md)).
 - From a company's fourth win (`record`), two prizes the same night: the host's, and another one of its choice.
 - **Record « Le grand capitaine »** (`capitaine` in `sim/honours.js`, [15](15-victories-honours.md)): four tridents; winning more takes it. Its
   perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`) nor pawned

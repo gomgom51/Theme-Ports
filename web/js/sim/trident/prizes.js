@@ -52,9 +52,9 @@ function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK 
 export function prizeChoices(state, cid, host, flagged = null) {
   const c = state.companies[cid];
   if (host === 'petruta') {
-    const free = (p) => state.trident.harbours[p] == null;
-    const ports = (flagged || c.portsServed || []).filter((p) => PORTS[p] && free(p));
-    return { ports: ports.length ? ports : (c.portsServed || []).filter((p) => PORTS[p]) };
+    // Un port déjà gagné n'est plus à prendre, tant que sa compagnie existe.
+    const served = (c.portsServed || []).filter((p) => PORTS[p]), free = (list) => list.filter((p) => PORTS[p] && !harbourOwner(state, p));
+    return { ports: [free(flagged || []), free(served), served].find((l) => l.length) || [] };
   }
   if (host === 'grace') return { sides: ['order', 'chaos'] };
   if (host === 'viktor') {
