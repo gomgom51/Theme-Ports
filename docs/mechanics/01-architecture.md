@@ -48,7 +48,7 @@ The other repository (`Rocket-to-planet`, "Fusée Planètes") is a separate kids
   starting trust = virtue = `rating × 0.5 + 25`, 3 market days, contracts, 3 starter contracts per
   home port (2 `caboteur` + 1 `polyvalent`, `minRep 0`), starter used ships at each (start) home port.
 - `tick(state, ctx, hours)` → `notes[]` for the UI. Runs `stepHour` per hour.
-- Old saves are upgraded by `migrate(state)` in `sim/migrations.js` (`SAVE_VERSION = 12`, numbered `STEPS`: 3 = Northern Sea Route, 4 = fragile-coast bans move to the polluter, 8 = the 16 regions' points rebuilt as the seven seas' tonnes (the seas' state deleted again in 0.055 by `fillDefaults`, no new step), 9 = every ship gets a seeded defects logbook that gives its condition, listings and auctions rounded to the 3-point step, 12 = ships at sea keep their road without the Sunda Strait,
+- Old saves are upgraded by `migrate(state)` in `sim/migrations.js` (`SAVE_VERSION = 12`, numbered `STEPS`: 3 = Northern Sea Route, 4 = fragile-coast bans move to the polluter, 8 = the 16 regions' points rebuilt as the seven seas' tonnes (the seas' state deleted again in 0.055 by `fillDefaults`, no new step), 9 = every ship gets a seeded defects logbook that gives its condition, listings and auctions rounded to the 3-point step, 12 = ships at sea keep their road without the Sunda and Kanmon Straits,
   `fillDefaults` for fields added over time and new ports/goods; rules in [code-health](../code-health.md)).
 - `ranking(state)` sorts by net worth.
 

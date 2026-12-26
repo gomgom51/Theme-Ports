@@ -104,10 +104,10 @@ const STEPS = {
     const swap = { max: 'petruta', petruta: 'max' };
     for (const c of state.companies) if (swap[c.advisor?.id]) c.advisor.id = swap[c.advisor.id];
   },
-  // Version 12 : le détroit de la Sonde s'ouvre (choix du propriétaire, 2026-12-26). Les navires déjà en mer gardent leur
-  // route, comme à la version 3 : sinon, ils sauteraient d'une mer à l'autre au chargement (« sonde », sim/routing.js).
+  // Version 12 : les détroits de la Sonde et de Kanmon s'ouvrent (choix du propriétaire, 2026-12-26). Les navires déjà en mer
+  // gardent leur route, comme à la version 3 : sinon, ils sauteraient d'une mer à l'autre au chargement (NARROWS, sim/routing.js).
   12: (state) => {
-    for (const s of state.ships) if (s.voyage && !s.voyage.closed.includes('sonde')) s.voyage.closed.push('sonde');
+    for (const s of state.ships) if (s.voyage) for (const id of ['sonde', 'kanmon']) if (!s.voyage.closed.includes(id)) s.voyage.closed.push(id);
   },
 };
 

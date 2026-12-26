@@ -10,7 +10,8 @@ import { inPoly } from './util.js';
 const { w: W, h: H, res: RES } = GRID;
 const N = W * H;
 const NM_PER_DEG = 60;
-const SUNDA = [105.75, -5.75]; // la seule cellule ouverte du détroit de la Sonde (tools/build_world.mjs)
+// Détroits d'une seule cellule (tools/build_world.mjs) : route() compare avec et sans, et garde le plus court.
+const NARROWS = { sonde: [105.75, -5.75], kanmon: [130.75, 33.75] }, NARROW_IDS = Object.keys(NARROWS);
 
 function decodeMask(b64) {
   const bin = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary');
@@ -83,7 +84,8 @@ export class Router {
         if ([[0, 0], [-e, -e], [e, -e], [-e, e], [e, e]].some(([dx, dy]) => inPoly(x + dx, y + dy, poly))) this.reef[c] = 1;
       }
     }
-    this.sunda = this.cellOf(...SUNDA);
+    this.narrowOf = new Uint8Array(N); // 0 : aucun ; k + 1 : le détroit NARROW_IDS[k]
+    NARROW_IDS.forEach((id, k) => { this.narrowOf[this.cellOf(...NARROWS[id])] = k + 1; });
     this.portCell = {};
     for (const [id, p] of Object.entries(PORTS)) this.portCell[id] = this.nearestWater(p.lon, p.lat);
     this.cache = new Map();
@@ -104,7 +106,7 @@ export class Router {
   center(c) { return [-180 + ((c % W) + 0.5) * RES, 90 - (((c / W) | 0) + 0.5) * RES]; }
 
   isBlocked(c, closed) {
-    if (this.land[c] || (this.reef[c] && closed.has('recifs')) || (c === this.sunda && closed.has('sonde'))) return true;
+    if (this.land[c] || (this.reef[c] && closed.has('recifs')) || (this.narrowOf[c] && closed.has(NARROW_IDS[this.narrowOf[c] - 1]))) return true;
     const k = this.canalOf[c];
     return k >= 0 && closed.has(this.canalIds[k]);
   }
@@ -129,7 +131,7 @@ export class Router {
   }
 
   // closed : canaux fermés (événement) ou interdits au navire (trop grand) ; « recifs » : le navire contourne les récifs ;
-  // « sonde » : sans le détroit de la Sonde (route(), qui compare).
+  // « sonde », « kanmon » : sans ce détroit (route(), qui compare).
   dijkstra(start, closed) {
     const dist = new Float32Array(N).fill(Infinity);
     const prev = new Int32Array(N).fill(-1);
@@ -304,8 +306,8 @@ export class Router {
       pts = [[fix(from.lon, pts[0][0]), from.lat], ...pts, [fix(to.lon, pts[pts.length - 1][0]), to.lat]];
       r = makeRoute(pts, [...usesCanal]);
       // La recherche compte en pas de grille : elle prend parfois le détroit alors que le contourner est plus court en milles.
-      if (cells.includes(this.sunda)) {
-        const around = this.route(fromId, toId, [...closedList, 'sonde']);
+      for (const c of cells) if (this.narrowOf[c]) {
+        const around = this.route(fromId, toId, [...closedList, NARROW_IDS[this.narrowOf[c] - 1]]);
         if (around && around.nm < r.nm) r = around;
       }
     }

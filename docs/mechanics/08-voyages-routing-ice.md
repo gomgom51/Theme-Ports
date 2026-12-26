@@ -46,11 +46,12 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 - 0.5° sea/land grid; Dijkstra from the origin + string-pulling; distances in nm.
 - Canals: `suez` (draft 20.1), `panama` (15.2), `nsr` Northern Sea Route (14, ice-dependent).
   Three Arctic corridors are open on the grid; the rest is pack ice.
-- **Sunda Strait** (`sonde`, owner's pick 2026-12-26, « Fix the strait »): until v0.106 it was closed by accident, its two open cells
-  touching only by a corner, which the search refuses. One cell is now open (`STRAITS.sonde` in `tools/build_world.mjs`). The
-  search counts grid steps and can prefer the strait to a road that is shorter in miles, so `route()` compares the two and keeps
-  the shorter. Of the 4,290 one-way trips, 214 got shorter and none longer: 80 by 200 nm or more, the most Jakarta–Luanda (7,847 → 6,838).
-  A ship already at sea when an older save is loaded keeps its old road (`sonde` in `voyage.closed`, save step 12).
+- **Sunda and Kanmon Straits** (`NARROWS`: `sonde`, `kanmon`; owner's picks 2026-12-26): until v0.106 both were closed by accident,
+  narrower than a cell of the grid. One cell is now open for each (`STRAITS` in `tools/build_world.mjs`). The search counts grid
+  steps and can prefer a strait to a road that is shorter in miles, so `route()` compares with and without it and keeps the
+  shorter. Of the 4,290 one-way trips, 224 got shorter and none longer. Sunda: 214, 80 of them by 200 nm or more, the most
+  Jakarta–Luanda (7,847 → 6,838). Kanmon: 10, the most Busan–Yokohama (857 → 653). Open to every draught, as the other straits.
+  A ship already at sea when an older save is loaded keeps its old road (both names in `voyage.closed`, save step 12).
 - `DISTANCES[from][to]` = nm or `[nm, canals]`; `DISTANCES_CLOSED["nsr,panama"…]` holds only the
   pairs that change when those passages are closed.
 - `ctx.closedCanals(state, who)` (`who`: the ship, read with its real draft `shipDraft`, so the « Faible tirant d'eau » option opens canals too, owner 2026-12-22; or a bare draft for a model): Suez/Panama closed by event (`state.canals`), Panama

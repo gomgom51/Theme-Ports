@@ -85,7 +85,7 @@ Key cross-links (each is explained in the target file):
 | Want to change | Go to |
 |---|---|
 | A port's goods, draft, terminals, repair yard, fees | `web/js/data/ports.js` (then `npm run build:distances` if coordinates change) |
-| A strait or canal ships can take | `STRAITS` in `tools/build_world.mjs`, then `npm run build:world` (it rebuilds the distances too, about two minutes) and `node tools/build_currents.mjs` |
+| A strait or canal ships can take | `STRAITS` in `tools/build_world.mjs` (one cell wide: also `NARROWS` in `web/js/sim/routing.js`, at the centre of that cell), then `npm run build:world` (it rebuilds the distances too, about two minutes) and `node tools/build_currents.mjs` |
 | A flag's tax / wages / loan rate / rating | `FLAGS` in `web/js/data/ports.js` |
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
