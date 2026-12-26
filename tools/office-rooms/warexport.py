@@ -4,6 +4,7 @@ import os, sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(
 from comp import srgb, inkmap, B
 from PIL import Image
 OUT = sys.argv[1]; WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../web/img/office'); THINGS = ('avocats', 'presse', 'surete')
+GLOBE = (332, 172, 452, 284) # la découpe du globe de la console (x0, y0, x1, y1), comme dans web/js/ui/wartridents.js
 # Le dosage des lumières : couleur des lampes, de l'écran, de l'appoint ; exposition ; contraste. 'b' : la nuit de la liste noire.
 MIX = {'': (dict(lamps=(.68, .66, .68), glass=(2.0, 2.5, 3.0), fill=(.16, .16, .19)), 1.0, .2), 'b': (dict(lamps=(.72, .64, .66), glass=(1.7, 2.0, 2.9), fill=(.12, .11, .16)), 1.0, .3),
  'thing': (dict(lamps=(1.1, 1.04, .98), glass=(.7, .85, 1.1), fill=(.75, .75, .8)), 1.15, .4)}
@@ -27,4 +28,5 @@ def save(a, n): Image.fromarray((a * 255).round().astype(np.uint8), 'RGBA').save
 for v in sys.argv[2:]:
     z = dict(np.load(os.path.join(OUT, f'{v}.npz')))
     if v in THINGS: save(thing(z), v); save(light(z), v + '-0')
+    elif 'g' in v: x0, y0, x1, y1 = GLOBE; save(room(z, v)[y0:y1, x0:x1], v)
     else: save(room(z, v), v)

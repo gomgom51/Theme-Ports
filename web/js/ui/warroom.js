@@ -17,6 +17,7 @@ import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { ROOM, paintTable, tableUnits } from './wartable.js';
 import { officeFile } from './officepx.js';
+import { paintTridents, tridentSpots } from './wartridents.js';
 import { sized } from './officeroom.js';
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
@@ -93,8 +94,10 @@ function step(now) {
   if (now - table.at > 250) { table.at = now; table.units = tableUnits(table.o); }
   paintLive(now / 1000); showLive();
 }
-/** L'image de la pièce pour ce niveau de bureau (web/img/office/). */
-export const warFile = (tier, shadow) => `qg-${tier + 1}${shadow ? 'b' : ''}`;
+/** Les images de la pièce pour ce niveau de bureau (web/img/office/) ; T : vos tridents (ui/wartridents.js), qui dressent la console et son globe. */
+const warFiles = (tier, shadow, T) => { const f = `qg-${tier + 1}${shadow ? 'b' : ''}`; return !T ? [f] : T.great ? [`${f}c`] : [`${f}c`, `${f}cg`]; };
+/** La pièce, chargée d'avance : [la pièce, le globe], ou null tant qu'il en manque une. */
+export function warArt(tier, shadow, T) { const all = warFiles(tier, shadow, T).map((f) => officeFile(f)); return all.every(Boolean) ? all : null; }
 // Où tombe chaque chose, en pixels du dessin, pour un panneau de bw × bh et des papiers hauts de `papers` : k, la taille d'un pixel du
 // dessin ; up, les lignes de mur en plus ; edge, la ligne où finit l'écran ; rows, la hauteur de la pièce.
 function stage(bw, bh, papers) {
@@ -105,35 +108,36 @@ function stage(bw, bh, papers) {
   return { k, up, edge, rows, eye: papers * STAGE.eye };
 }
 const rooms = new Map(); // pièces à la taille de l'écran, avec la table telle qu'on l'a vue la première fois
-function roomArt(o, img, at, w, hgt) {
-  const key = [o.tier, !!o.shadow, w, hgt, at.up, at.edge].join(':');
+function roomArt(o, [img, globe], at, w, hgt) {
+  const key = [o.tier, !!o.shadow, w, hgt, at.up, at.edge, o.tridents?.key].join(':');
   let a = rooms.get(key);
   if (a) return a;
   const p = sheet(ROOM.w, at.rows), g = p.getContext('2d'), cut = Math.min(at.edge, ROOM.edge - 6);
   g.drawImage(table.art, 0, at.up);
   g.drawImage(img, 0, ROOM.up - at.up, ROOM.w, at.up + cut, 0, 0, ROOM.w, at.up + cut);
   g.drawImage(img, 0, ROOM.up + ROOM.edge, ROOM.w, ROOM.end - ROOM.edge, 0, at.up + at.edge, ROOM.w, ROOM.end - ROOM.edge);
+  if (o.tridents) paintTridents(g, at.up, o.tridents, globe);
   a = { still: sized(p, w, hgt), url: null };
   a.ready = new Promise((ok) => a.still.toBlob((b) => { a.url = b && URL.createObjectURL(b); ok(a); }, 'image/png'));
   rooms.set(key, a);
   if (rooms.size > 4) { const old = rooms.keys().next().value, dead = rooms.get(old); rooms.delete(old); if (dead.url) setTimeout(() => URL.revokeObjectURL(dead.url), 5000); }
   return a;
 }
-/** o : tier, shadow, state, ctx, me (votre compagnie), target (celle du dossier choisi). Renvoie { top, mount } comme officeRoom. */
+/** o : tier, shadow, tridents (ui/wartridents.js), state, ctx, me (votre compagnie), target (celle du dossier choisi). Renvoie { top, mount } comme officeRoom. */
 export function warRoomBackdrop(o) {
   const top = h('div.war-room', { 'aria-hidden': 'true' });
   const mount = (body) => {
-    const bw = body.clientWidth, tab = body.querySelector('.war-table'), img = officeFile(warFile(o.tier, o.shadow));
+    const bw = body.clientWidth, tab = body.querySelector('.war-table'), art = warArt(o.tier, o.shadow, o.tridents);
     if (!bw || !tab?.lastElementChild) return;
     keepSaleList(body);
     tab.classList.toggle('narrow', bw < 860);
     const last = tab.lastElementChild, at = stage(bw, body.clientHeight, last.offsetTop + last.offsetHeight - tab.firstElementChild.offsetTop);
     const pr = pixelRatio(), wide = Math.round(at.k * ROOM.w * pr), W = ROOM.w * ROOM.k, w = Math.abs(wide - W) <= 6 ? W : wide, k = w / ROOM.w / pr, hgt = Math.round(at.rows * k * pr), left = Math.round((bw * pr - w) / 2) / pr;
     for (const [n, v] of [['x', bw / ROOM.w * STAGE.side], ['foot', (at.rows - at.up - at.edge + STAGE.gap) * k], ['rows', Math.abs(at.rows * k - body.clientHeight) < 3 * k ? body.clientHeight : at.rows * k], ['eye', at.eye]]) body.style.setProperty(`--war-${n}`, `${Math.round(v)}px`);
-    if (!img) return; // la pièce charge : le panneau se redessine à son arrivée
+    if (!art) return; // la pièce charge : le panneau se redessine à son arrivée
     table.o = o; table.edge = at.edge; table.units = tableUnits(o); table.at = performance.now();
     paintLive(performance.now() / 1000);
-    const a = roomArt(o, img, at, w, hgt), box = (y, rows) => ({ left: `${left}px`, top: `${y * k}px`, width: `${w / pr}px`, height: `${rows * k}px` });
+    const a = roomArt(o, art, at, w, hgt), box = (y, rows) => ({ left: `${left}px`, top: `${y * k}px`, width: `${w / pr}px`, height: `${rows * k}px` });
     const hang = () => Object.assign(body.style, { backgroundImage: `url(${a.url})`, backgroundSize: `${w / pr}px ${hgt / pr}px`, backgroundPosition: `${left}px 0px`, backgroundRepeat: 'no-repeat', backgroundAttachment: 'local' });
     const view = h('div.war-view');
     top.replaceChildren(view);
@@ -144,6 +148,7 @@ export function warRoomBackdrop(o) {
     }
     if (table.live?.height !== at.edge * ROOM.k) table.live = sheet(W, at.edge * ROOM.k);
     Object.assign(table.live.style, box(at.up, at.edge)); view.append(table.live); showLive();
+    if (o.tridents) view.append(...tridentSpots(o.tridents, at.up, k, left));
     if (!table.raf) table.raf = requestAnimationFrame(step);
   };
   return { top, mount };

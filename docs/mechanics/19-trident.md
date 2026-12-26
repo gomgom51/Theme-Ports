@@ -97,6 +97,11 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
   is you, green when you gain, red when you are the one who pays (`prizeLine`).
+- **In the war room** (`ui/wartridents.js`, owner's pick 2026-12-26): from your first trident on, a console replaces the four chairs along
+  the far wall. One place per host, in the order of `AT`; a bare base says whose trident is still to win. In the middle a globe, until the
+  record « Le grand capitaine » is yours: the great Trident then stands there, and leaves again if a rival takes the record. Only your own
+  wins show. Pointing at a place gives the years and games of that host's wins. The room's pictures are painted in advance
+  ([14](14-rivalry-takeovers.md)), the tridents drawn on them with `tridentImage`, the same ones as in the films.
 - Scenes or animations off: no film, the windows and cards alone.
 - The films' own words are bilingual inside their files (`tools/i18n-ignore.json`, `files`).
 
@@ -166,6 +171,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   should be the one you win ».
 - The games show on the map while they run (« B », 2026-12-26), and the ceremony is never shorter when a rival wins: « We need to show it's an
   important event for the game. the ceremony stays, even if you lose. you can always close it, and read who gets affected by what. »
+- The tridents stand in the war room (2026-12-26): « On the wall of the war room […] so we have a better space to put them »; « yes it works »
+  to the picture of the console.
 - From the second year the June wheel stops on the game; the six lanterns name next year's host in September (2026-12-26).
 - Measured before writing the rules (test saves and eight recorded games, no new run): a company makes about 23 deliveries in 92 days, 7 per
   ship; a ship's best three months cover 6 countries, 11 at most, about 25 possible; all companies together are worth 148 M$ in the

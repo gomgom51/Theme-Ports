@@ -2845,6 +2845,10 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-room { position: relative; height: 0; }
 .war-view { position: absolute; inset: 0 0 auto; height: var(--war-rows, 100%); overflow: hidden; }
 .war-room canvas { position: absolute; pointer-events: none; }
+/* Les tridents de la console, au fond (ui/wartridents.js) : on les survole à travers le haut vide de la table. */
+.war-trident { position: absolute; }
+.war-table { pointer-events: none; }
+.war-table > * { pointer-events: auto; }
 /* Vos défenses : un objet posé sur la table (la balance des avocats, la machine à écrire de la presse, le cadenas de
    la sûreté) et son papier. Tant que la défense n'est pas en place, l'écran n'en montre que les traits de lumière. Le coup qui
    vous vise, en rouge, sur celui qui peut l'affaiblir. */
