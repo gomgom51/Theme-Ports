@@ -9,7 +9,7 @@ import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
-import { scenesOn, setScenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, centerFilmsOn, setCenterFilmsOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { choice, YES_NO } from './choice.js';
 import { looksButton } from './looks.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
@@ -39,6 +39,8 @@ function volume(audio, kind, label) {
 // la scène et une ligne discrète. Illustrations coupées, elles n'ont plus d'effet : grisées et inactives.
 function sceneRows() {
   const rows = [
+    // Les films qui ne demandent rien : sur le côté sans arrêter la partie (ui/smallfilm.js), ou au milieu, le temps arrêté.
+    choice('Les petits films jouent', [[false, 'sur le côté'], [true, 'au milieu, temps arrêté']], centerFilmsOn, setCenterFilmsOn),
     // Événements du monde, grand gel et dégel : la scène, ou une ligne de nouvelles sans pause (seules vos scènes restent).
     choice('Événements du monde', [[true, 'scène'], [false, 'nouvelle']], worldScenesOn, setWorldScenesOn),
     // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).

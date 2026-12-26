@@ -359,7 +359,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   was paid. Insurance pays theft and damaged goods back at market value minus a 10 % excess (book `sinistres`), never
   the building. Notes for the scenes: `entrepot-construit` (returned by `buildDepot`, played by the UI),
   `entrepot-vol`, `entrepot-avarie` (`cause` eau / feu / nuisibles), `entrepot-degats` (`cause` tempete / feu), each with
-  `company, port, good, tonnes, amount`; toast with an « Entrepôt » button (`main.js handleNotes`), plus a small film,
+  `company, port, good, tonnes, amount`; a small film with an « Entrepôt » button (`main.js handleNotes`; the same button on a toast when the film is off),
   scene `warehouse` in `ui/scenes.js` (`depotFilm` in `main.js` picks the variant): `built` (the door rolls up, a forklift
   brings the first pallet, the company flag goes up), `theft` (night, a rusty work van with its lights off, hooded thieves,
   the guard asleep in his booth), `water` / `fire` / `pests` for damaged goods (roof leak and spreading puddle; a pallet on

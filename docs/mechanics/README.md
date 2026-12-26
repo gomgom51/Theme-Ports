@@ -124,6 +124,7 @@ Key cross-links (each is explained in the target file):
 | Top bar: from which sum the digits spin; how loud the flaps are, from how many tiles the big reshuffle plays, how far apart two sums are heard, how long a sum waits for the other sounds | `SWING`, `CLACK` in `ui/ribbon.js` (the level under which a sound counts as finished: `HEARD` in `ui/audio.js`) |
 | Top bar: speed of a flip, of a box unrolling, turns of a big sum | `FLAP` in `ui/flap.js` |
 | Top bar: the pen's paper (off by default; px per day, days of ink, how long « Arrivé » stays, room under which it rolls up) | `PEN`, `penOn` in `ui/hudpen.js` |
+| Small films: how many wait, speed of time meanwhile, room needed under a letter; which films stay in the center; how long a film lasts | `QUEUE`, `SLOW`, `TALL` in `web/js/ui/smallfilm.js`; `big` in `SCENES` (`ui/scenes.js`), `BIG_EVENTS` in `ui/scenes-world.js`; `wait` in `SCENES` |
 | Newspaper: days of news on the page, lines per column, when the lead's text counts as long | `FRONT_DAYS`, `RIVALS_MAX`, `MARKETS_MAX`, `BRIEFS_MAX`, `OWN_MAX`, `LONG` in `ui/newspaper.js` |
 | Look of the game: the ready-made looks, a new choice in the panel, its pictures; when Petruța's card shows | `LOOKS`, `FAMILIES`, `TOUCHES` in `ui/looks.js`; `node tools/looks/pictures.mjs`; `QUIET` in `ui/lookcard.js` |
 | Dark mode: palette, exceptions, what stays as by day | `web/css/dark.css`, `OBJECTS` in `ui/darkmode.js`; map inks in `ui/mapink.js`, night ground `DARK` in `ui/tilechart.js` |

@@ -277,6 +277,18 @@ function gearStrip(app, ship, mine) {
 // Le nom du navire centre la carte sur lui (demande du propriétaire 2026-12-19, à la place du bouton ◎).
 const shipTitle = (app, ship) => h('button.ship-locate', { title: 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, ship.name);
 
+// Des points d'équipage à attribuer : un rappel au pied de l'en-tête, sur les autres onglets, jusqu'à ce qu'ils le soient (demande du
+// propriétaire, 2026-12-25 : « so players dont forget to give them »). L'onglet Équipage a déjà sa ligne et ses boutons.
+function crewDue(app, ship) {
+  const free = crew.pointsFree(ship);
+  if (!free) return null;
+  return h('button.crew-due', { type: 'button', onclick: () => app.open('ship', ship.id, 'equipage') }, [
+    crewPic('🧔'),
+    h('span.crew-due-text', [h('b', free === 1 ? 'Un point d\'équipage à attribuer' : `${free} points d'équipage à attribuer`), h('span', 'Votre équipage a appris en mer : choisissez sa spécialité.')]),
+    h('span.btn.small.primary', 'Choisir'),
+  ]);
+}
+
 export function shipPanel(app, id, tab) {
   const { state, ctx } = app;
   const ship = shipById(state, id);
@@ -334,6 +346,9 @@ export function shipPanel(app, id, tab) {
       ...surveyLines(state, ship),
       ship.iced && ship.status !== 'sea' ? h('div.risk-line.warn-text', { title: `Pris par les glaces à ${portName(ship.port)} (${forecastText(state, ship.port, ship)}) : pour partir avant, un brise-glace coûte ${escortText(ship, state)}${iceClass(ship) ? ' (classe glace)' : ''}. Sinon, le désarmer pour l'hiver réduit les frais.` }, `🧊 Pris par les glaces · brise-glace ${escortText(ship, state)}`) : null]) : null,
   ]);
+
+  const due = mine && tab !== 'equipage' && crewDue(app, ship);
+  if (due) header.append(due);
 
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
