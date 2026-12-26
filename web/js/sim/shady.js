@@ -20,6 +20,7 @@ import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 import { hushUp } from './cover.js';
+import { spare } from './trident/favour.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
@@ -90,6 +91,7 @@ export function checkSanctions(state, rng, ship, port, onNote, ord = null, depar
   const risk = sanctionRisk(state, ship, port, ord, departT);
   if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
+  if (spare(state, company, ship, 'fine', port)) return null; // un ami de Viktor (sim/trident/favour.js)
   book(state, company, -risk.fine, 'sinistres', ship);
   costStat(state, 'sanctions', risk.fine);
   onStain(state, company);

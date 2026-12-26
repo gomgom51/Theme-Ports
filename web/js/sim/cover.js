@@ -14,6 +14,7 @@ import { HOURS_PER_DAY, formatDate } from './util.js';
 import { money } from './format.js';
 import { onStain } from './honours.js';
 import { darkPorts, starAt } from './gangstars.js';
+import { spare } from './trident/favour.js';
 
 const D = HOURS_PER_DAY;
 export const COVER = {
@@ -40,6 +41,7 @@ const say = (state, company, step, text, extra = {}) => { if (company.human) (st
 // ne punit pas). what : { from, bill, virtue, port ou zone (patrouille en mer), drop (largage au large), offer (un colis) ou
 // darkKind et good (une cargaison noire) }.
 export function hushUp(state, company, ship, { from, bill, virtue, port = null, zone = null, drop = false, offer = null, darkKind = null, good = null }) {
+  if (spare(state, company, ship, 'cargo', port)) return true; // un ami de Viktor passe avant la Mafia (sim/trident/favour.js)
   if (!coverReady(company)) return false;
   const gang = coverGang(company, from), until = state.t + COVER.days * D;
   company.cover = { t: state.t, until, port: gang, bill: Math.round(bill), virtue, parcel: !!offer, end: null, endT: null };

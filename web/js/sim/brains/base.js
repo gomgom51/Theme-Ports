@@ -31,6 +31,7 @@ import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
+import { tridentDay, tridentLure, tridentMove } from '../trident/minds.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
@@ -260,6 +261,7 @@ export class Expert {
     if (this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
+    if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
     if (B.shipHook?.(this, ship)) return;
     const opts = this.options(ship);
     const plan = this.choose(opts); // un pas du plan (ou d'un contre), pour rien ou payé par la bourse
@@ -299,7 +301,7 @@ export class Expert {
     for (const o of raw) {
       if (B.keep && !B.keep(this, ship, o)) continue;
       if (show && st.t + (o.days + 2) * D + this.legHours(o.to, show.port, T) > show.t) continue;
-      o.score = o.profit / Math.max(1, o.days);
+      o.score = (o.profit + (o.profit > 0 ? tridentLure(st, ship, o) : 0)) / Math.max(1, o.days); // le défi de l'été ne rend jamais bon un voyage à perte
       const g = B.gain?.(this, ship, o) || 0, k = counterGain(this, ship, o);
       o.gain = g + k;
       o.why = k > g ? 'contre' : B.kind;
@@ -438,7 +440,7 @@ export class Expert {
     counterDay(this);
     // Enchères et commandes annulées : les boutons du joueur ; l'IA (et donc un dirigeant) a les siens (sim/auction.js,
     // sim/yarddeal.js aiTakesDeal).
-    if (c.human) { this.auction(); this.yardDeal(); }
+    if (c.human) { this.auction(); this.yardDeal(); this.withRng((rng) => tridentDay(st, this.ctx, rng, c)); }
     this.show(); // le salon naval : les inscrits, à l'annonce (sim/boatshow.js)
     this.sabotage();
     this.grow(); // les navires qui paient d'abord, le plan ensuite (option A)

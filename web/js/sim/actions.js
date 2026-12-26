@@ -34,6 +34,7 @@ import { piracyNow, guardQuote, piracyAlong, convoyOf } from './piracy.js';
 import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
+import { tridentUnload, tridentBought } from './trident.js';
 import { syncCondition, handlingK } from './defects.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
@@ -395,6 +396,7 @@ function launch(state, ctx, ship, plan) {
     ship.cargo.oilShame = true;
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
+  if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
   ship.port = null;
@@ -758,6 +760,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
   if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
+  if (!quiet) tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); // le défi de l'été (sim/trident.js)
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
@@ -867,6 +870,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   const ship = createShip(state, rng, companyId, l.type, { port: l.port, age: l.age, condition: l.condition, name: l.name, grace: listingGrace(l), seed: l.id, look: l.look });
   ship.gen = l.gen || 0; // génération de son année de construction (annonce)
   ship.paid = l.price;
+  tridentBought(state, companyId, ship, l.price); // une trouvaille pour la seconde jeunesse ? (sim/trident.js)
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);
   shipLog(state, ship, `Acheté d'occasion à ${portName(l.port)} pour ${money(l.price)}`);

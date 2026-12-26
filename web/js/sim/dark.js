@@ -50,6 +50,7 @@ import { heldWhy } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
+import { tridentUnload } from './trident.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -548,6 +549,7 @@ function darkPaid(state, rng, ship, port, notes, note) {
   shipLog(state, ship, dk.drop ? `Cargaison noire larguée au large de ${portName(port)}` : `Cargaison noire livrée à ${portName(port)}`);
   onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
   onMission(state, company, dk.from, 'dark'); // une affaire de plus pour le gang qui l'a confiée (sim/mafia.js)
+  if (!dk.drop) tridentUnload(state, { company, ship, port, qty: shipDwt(ship) }); // le défi de l'été : une cargaison noire vaut une cale pleine
   if (DARK_KINDS[dk.kind]?.virtue) changeVirtue(company, DARK_KINDS[dk.kind].virtue, 'affaires noires'); // des déchets toxiques déversés : ça se sait
   if (company.human) {
     const n0 = notes.length;

@@ -150,7 +150,7 @@ export const taxRate = (company) => FLAGS[company.flag].tax * (1 - greenTaxCut(c
 // quand l'impôt estimé dépasse la trésorerie.
 export const TAX = { note: 500000, warnDays: 7 };
 export function taxDue(state, company) {
-  const month = bookNow(state, company), result = bookTotal(month) - (month.rachats || 0) - (month.impots || 0);
+  const month = bookNow(state, company), result = bookTotal(month) - (month.rachats || 0) - (month.impots || 0) - (month.trident || 0);
   const carried = company.taxLoss || 0, rate = taxRate(company);
   const used = result > 0 ? Math.min(carried, result) : 0;
   return { result, carried, used, rate, tax: Math.max(0, result - used) * rate, carryAfter: carried - used + Math.max(0, -result) };

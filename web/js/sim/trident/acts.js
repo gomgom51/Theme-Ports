@@ -1,0 +1,128 @@
+// Ce qu'une compagnie fait pour le défi de l'été (joueur ou ordinateur) : fouiller un port, charger du grain pour le grenier,
+// acheter une épave d'Augustin, décider du sort de la caisse. À part de sim/trident.js, que sim/actions.js appelle : ce module-ci
+// importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
+import { TRIDENT } from '../../data/trident.js';
+import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
+import { book, changeVirtue, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
+import { SHIP_TYPES } from '../../data/ships.js';
+import { darkPorts, starAt } from '../gangstars.js';
+import { grantStar } from '../mafia.js';
+import { winterKit } from '../home.js';
+import { money } from '../format.js';
+import { tell } from '../trident.js';
+import { live, allWorth, rounded } from './kit.js';
+import { searched, searchWhy } from './crate.js';
+import { flagWhy } from './ten.js';
+import { grainOffers } from './granary.js';
+import { makeoverOpen } from './makeover.js';
+import { giftPort } from './prizes.js';
+
+const fail = (msg) => ({ ok: false, msg });
+
+// ---------- Une course pour le défi, choisie avec la destination ----------
+// ship.errand : { k: 'flag' | 'search', port } ; null : rien. Coché au choix de la destination, ou pendant le voyage.
+export const errandOf = (state) => { const g = live(state)?.game; return g === 'ten' ? 'flag' : g === 'crate' ? 'search' : null; };
+export function errandWhy(state, cid, port) {
+  const k = errandOf(state);
+  return k === 'flag' ? flagWhy(state, cid, port) : k === 'search' ? searchWhy(state, port) : 'Rien à y faire pour le défi.';
+}
+export function setErrand(state, shipId, port, on = true) {
+  const ship = shipById(state, shipId), k = errandOf(state);
+  if (!ship) return fail('Navire introuvable.');
+  if (!on || !port) { ship.errand = null; return { ok: true }; }
+  const why = errandWhy(state, ship.owner, port);
+  if (why) return fail(why);
+  ship.errand = { k, port };
+  return { ok: true };
+}
+
+// ---------- La caisse disparue ----------
+export const SEARCH = 'fouille'; // ship.busyWhat pendant la fouille
+export function searchPort(state, shipId) {
+  const ship = shipById(state, shipId), err = notReady(ship);
+  if (err) return fail(err);
+  const why = searchWhy(state, ship.port);
+  if (why) return fail(why);
+  ship.errand = null;
+  startBusy(state, ship, SEARCH, TRIDENT.crate.search);
+  shipLog(state, ship, `Fouille du port de ${portName(ship.port)} pour la caisse de Viktor`);
+  return { ok: true };
+}
+// Le navire vient de se libérer dans le port qu'il devait fouiller : la fouille commence avant tout départ programmé.
+export function searchOnArrival(state, ship) {
+  if (ship.errand?.k !== 'search' || ship.errand.port !== ship.port || ship.status !== 'port' || ship.busyWhat) return false;
+  ship.errand = null;
+  if (searchWhy(state, ship.port)) return false;
+  startBusy(state, ship, SEARCH, TRIDENT.crate.search);
+  shipLog(state, ship, `Fouille du port de ${portName(ship.port)} pour la caisse de Viktor`);
+  return true;
+}
+// La fouille est finie (game.portHour). Trouvée : le vainqueur est connu, le journal sort une édition spéciale.
+export function searchDone(state, ship, notes) {
+  const now = live(state, 'crate'), c = state.companies[ship.owner], r = now && searched(state, now, ship.owner, ship.port);
+  if (!r) return;
+  const say = (step, text) => { if (c.human) notes.push({ kind: 'trident', step, company: c.id, shipId: ship.id, port: ship.port, text }); };
+  if (!r.found) { say('empty', `Le ${ship.name} a fouillé ${portName(ship.port)} : pas de caisse.`); return; }
+  const F = now.data.found, all = allWorth(state);
+  F.back = Math.max(1e5, rounded(all * TRIDENT.crate.back.share)); F.sell = Math.max(1e5, rounded(all * TRIDENT.crate.sell.share)); // fixés le jour de la trouvaille
+  now.won = { cid: c.id, t: state.t };
+  shipLog(state, ship, `La caisse de Viktor trouvée à ${portName(ship.port)}`);
+  tell(state, notes, now);
+  if (!c.human) { const bad = c.ai?.leaning === 'ombre' || c.blacklisted; crateChoice(state, c.id, bad ? 'sell' : 'back', bad ? starTowns(c)[0] : null); }
+}
+export const cratePending = (state, cid) => { const F = state.trident?.now?.game === 'crate' ? state.trident.now.data.found : null; return F?.cid === cid && !F.how ? F : null; };
+// Les villes dont le gang peut encore donner une étoile, la mieux engagée d'abord.
+export const starTowns = (c) => darkPorts().filter((p) => starAt(c, p) < 4).sort((a, b) => starAt(c, b) - starAt(c, a));
+// how : 'back' (rendue : de la vertu et la récompense), 'sell' (vendue : le double, et une étoile auprès du gang choisi).
+export function crateChoice(state, cid, how, port = null) {
+  const F = cratePending(state, cid), c = state.companies[cid];
+  if (!F) return fail('Aucune caisse à remettre.');
+  if (how === 'back') {
+    F.how = 'back';
+    changeVirtue(c, TRIDENT.crate.back.virtue, 'Trident des Sept Mers');
+    book(state, c, F.back, 'trident');
+    news(state, `${c.name} rend sa caisse à Viktor, sans l'ouvrir.`, { company: cid, kind: 'event' });
+    return { ok: true, cash: F.back };
+  }
+  const towns = starTowns(c), at = towns.includes(port) ? port : towns[0] || null;
+  F.how = 'sell'; F.gang = at;
+  book(state, c, F.sell, 'trident');
+  if (at) grantStar(state, c, at);
+  news(state, `La caisse de Viktor a changé de mains. ${c.name} n'en dit pas plus.`, { company: cid, kind: 'event' });
+  return { ok: true, cash: F.sell, port: at };
+}
+
+// ---------- Le grenier vide ----------
+// Charger du grain pour l'un des trois ports : le contrat n'existe qu'à partir d'ici, à la cale du navire.
+export function takeGrain(state, ctx, shipId, to, opts = {}) {
+  const ship = shipById(state, shipId), err = notReady(ship);
+  if (err) return fail(err);
+  const o = grainOffers(state, ctx, ship).find((x) => x.to === to);
+  if (!o) return fail('Pas de grain à charger ici pour ce port.');
+  const { eta, late, speed, ...c } = o;
+  c.id = state.nextId++;
+  state.contracts.push(c);
+  const r = acceptContract(state, ctx, shipId, c.id, opts);
+  if (!r.ok) state.contracts = state.contracts.filter((x) => x !== c);
+  return r;
+}
+
+// ---------- La seconde jeunesse ----------
+export const wreckPort = (state, ctx, company, lot) => giftPort(state, ctx, company, lot.type);
+export function buyWreck(state, ctx, rng, cid, i, { loan = false } = {}) {
+  const now = live(state, 'makeover'), c = state.companies[cid], l = now?.data.lots[i];
+  if (!l || !makeoverOpen(state)) return fail('Il fallait choisir avant le 1er juillet.');
+  if (now.data.pick[cid]) return fail('Vous avez déjà votre navire pour ce défi.');
+  if (loan) { const b = borrowFor(state, cid, l.price); if (!b.ok) return b; }
+  if (l.price > c.cash) return fail(`Il faut ${money(l.price)} pour cet achat.`);
+  c.cash -= l.price;
+  const port = wreckPort(state, ctx, c, l);
+  const ship = createShip(state, rng, cid, l.type, { port, age: l.age, condition: l.condition, name: l.name, seed: l.i + now.year * 10, look: l.look });
+  ship.gen = l.gen; ship.paid = l.price;
+  winterKit(c, ship);
+  now.data.pick[cid] = { ship: ship.id, price: l.price, t: state.t, lot: i };
+  shipLog(state, ship, `Acheté à Augustin pour ${money(l.price)}, à ${portName(port)}`);
+  news(state, `${c.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à Augustin.`, { company: cid, kind: 'fleet' });
+  return { ok: true, ship };
+}
+export const freeShips = (state, cid) => shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked && s.status !== 'laidup');

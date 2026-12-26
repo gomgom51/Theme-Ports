@@ -1,0 +1,120 @@
+// Les prix du Trident, remis la nuit du 15 septembre (sim/trident.js). Chaque hôte a le sien :
+//  Leo : son navire de l'année, neuf, montré un an avant ; s'il vaut moins qu'un dixième de ce que valent toutes les
+//   compagnies ensemble, la différence vient avec lui en argent. Max : ce dixième, en argent.
+//  Petruța : un port à votre nom, pour de bon : vous n'y payez plus de droits de port, les concurrents vous versent les leurs.
+//  Grace : la boussole morale bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
+//  Viktor : 20 points de confiance, 20 de moins pour un concurrent (jamais sous 30), ou la prochaine punition effacée.
+//  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
+import { PORTS, PORT_IDS } from '../../data/ports.js';
+import { SHIP_TYPES, yardLook } from '../../data/ships.js';
+import { TRIDENT } from '../../data/trident.js';
+import * as eco from '../economy.js';
+import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, standing, pickShipName } from '../core.js';
+import { Rng } from '../util.js';
+import { genNow, tankOf } from '../tech.js';
+import { startPort } from '../home.js';
+import { moveOrder, orderOf } from '../order.js';
+import { isSeasonal } from '../ice.js';
+import { allWorth, draw, rounded } from './kit.js';
+
+const WET = ['liquide', 'chimique', 'gpl', 'gnl']; // jamais un pétrolier (choix du propriétaire)
+export const tenth = (state) => Math.max(1e6, rounded(allWorth(state) * TRIDENT.share));
+
+// Le navire de l'année de Leo : le plus cher que paie le dixième du jour, ou l'un des deux juste en dessous ; pas celui d'avant.
+export function yearShip(state, year) {
+  const budget = tenth(state) * 1.15, past = state.trident.ships;
+  const dry = Object.keys(SHIP_TYPES).filter((id) => !SHIP_TYPES[id].vintage && !SHIP_TYPES[id].holds.some((h) => WET.includes(h)));
+  const by = (list) => list.map((id) => ({ id, p: eco.newShipPrice(state, id) })).sort((a, b) => b.p - a.p);
+  const fresh = by(dry.filter((id) => !past.includes(id))), all = fresh.length ? fresh : by(dry);
+  const top = all.filter((x) => x.p <= budget).slice(0, 3), pick = top.length ? top[Math.floor(draw(state, year, 'navire') * top.length)] : all.at(-1);
+  const name = pickShipName(state, new Rng((state.seed ^ Math.imul(year, 104729)) >>> 0));
+  return { type: pick.id, name };
+}
+
+// Où un navire gagné attend son nouveau propriétaire : chez lui, sinon au port ouvert le plus proche où il entre.
+export function giftPort(state, ctx, company, type) {
+  const home = startPort(company.homePort), ok = (p) => eco.servesType(p, type) && !isSeasonal(p);
+  if (ok(home)) return home;
+  const near = PORT_IDS.filter(ok).map((p) => ({ p, nm: ctx.distanceInfo(home, p)?.nm ?? Infinity })).sort((a, b) => a.nm - b.nm)[0];
+  return near && near.nm < Infinity ? near.p : home;
+}
+function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK = 1, from }) {
+  const port = giftPort(state, ctx, company, type), rng = new Rng((state.seed ^ Math.imul(Math.round(state.t), 31)) >>> 0);
+  const ship = createShip(state, rng, company.id, type, { port, name, look: yardLook(type, gen, port) });
+  ship.gen = gen; ship.wearK = wearK;
+  ship.gift = from; // hors du compte du pacte des actionnaires (sim/pact.js pactShips) : un prix ne doit rien coûter
+  ship.fuel = tankOf(ship);
+  shipLog(state, ship, `Gagné la nuit du Trident, à ${portName(port)}`);
+  return ship;
+}
+
+// Ce qu'une compagnie peut choisir pour ce prix, ou null si rien n'est à choisir.
+export function prizeChoices(state, cid, host, flagged = null) {
+  const c = state.companies[cid];
+  if (host === 'petruta') {
+    const free = (p) => state.trident.harbours[p] == null;
+    const ports = (flagged || c.portsServed || []).filter((p) => PORTS[p] && free(p));
+    return { ports: ports.length ? ports : (c.portsServed || []).filter((p) => PORTS[p]) };
+  }
+  if (host === 'grace') return { sides: ['order', 'chaos'] };
+  if (host === 'viktor') {
+    const targets = rivalsOf(state, cid).filter((r) => standing(r).confidence > TRIDENT.trustFloor).map((r) => r.id);
+    return { favours: ['trust', ...(targets.length ? ['doubt'] : []), ...(c.favour ? [] : ['wipe'])], targets };
+  }
+  return null;
+}
+// Le prix, remis : ce que la soirée raconte ({ host, … }). opt : le choix (port, side, favour, target) ; faute de choix, le premier.
+export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagged = null } = {}) {
+  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged);
+  if (host === 'max') {
+    const cash = tenth(state);
+    book(state, c, cash, 'trident');
+    return { host, cash };
+  }
+  if (host === 'leo') {
+    const S = ship || yearShip(state, state.trident.last?.year ?? 0), worth = eco.newShipPrice(state, S.type), cash = Math.max(0, rounded(tenth(state) - worth));
+    const s = giveShip(state, ctx, c, { ...S, from: 'leo' });
+    if (cash) book(state, c, cash, 'trident');
+    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look }, port: s.port, cash, worth };
+  }
+  if (host === 'augustin') {
+    const s = giveShip(state, ctx, c, { type: 'cargo_ancien', name: null, gen: 0, wearK: 0, from: 'augustin' });
+    return { host, ship: { id: s.id, type: s.type, name: s.name, look: s.look }, port: s.port };
+  }
+  if (host === 'petruta') {
+    const port = ch.ports.includes(opt.port) ? opt.port : ch.ports[0] || c.homePort;
+    state.trident.harbours[port] = cid;
+    return { host, port };
+  }
+  if (host === 'grace') {
+    const side = opt.side === 'chaos' ? 'chaos' : 'order', before = Math.round(orderOf(state));
+    moveOrder(state, 'trident', cid, side === 'chaos' ? -TRIDENT.compass : TRIDENT.compass);
+    if (side === 'order') changeVirtue(c, TRIDENT.compassVirtue, 'Trident des Sept Mers');
+    return { host, side, before, after: Math.round(orderOf(state)) };
+  }
+  // Viktor
+  const favour = ch.favours.includes(opt.favour) ? opt.favour : 'trust';
+  if (favour === 'wipe') { c.favour = { t: state.t }; return { host, favour }; }
+  const t = favour === 'doubt' ? state.companies[ch.targets.includes(opt.target) ? opt.target : ch.targets[0]] : c;
+  const before = Math.round(standing(t).confidence);
+  changeTrust(t, favour === 'doubt' ? -Math.min(TRIDENT.trust, Math.max(0, standing(t).confidence - TRIDENT.trustFloor)) : TRIDENT.trust, 'Trident des Sept Mers');
+  return { host, favour, target: favour === 'doubt' ? t.id : null, before, after: Math.round(standing(t).confidence) };
+}
+// Ce que choisirait une compagnie de l'ordinateur (ou un joueur qui a laissé passer la nuit).
+export function aiPrize(state, cid, host, flagged = null) {
+  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged);
+  if (host === 'petruta') return { port: ch.ports.sort((a, b) => PORTS[b].size - PORTS[a].size)[0] };
+  if (host === 'grace') return { side: c.ai?.leaning === 'ombre' || c.blacklisted ? 'chaos' : 'order' };
+  if (host === 'viktor') {
+    const best = ch.targets.map((id) => ({ id, w: netWorth(state, id) })).sort((a, b) => b.w - a.w)[0];
+    if (standing(c).confidence < 75 || !best) return { favour: 'trust' };
+    return c.ai?.leaning === 'ombre' && ch.favours.includes('wipe') ? { favour: 'wipe' } : { favour: 'doubt', target: best.id };
+  }
+  return {};
+}
+// Le second prix d'un ordinateur à partir de sa quatrième victoire : l'argent, sauf s'il vient d'en recevoir.
+export const aiSecond = (host) => (host === 'max' ? 'leo' : 'max');
+export const harbourOwner = (state, port) => {
+  const cid = state.trident?.harbours?.[port], c = cid == null ? null : state.companies[cid];
+  return c && !c.bankrupt ? c : null;
+};

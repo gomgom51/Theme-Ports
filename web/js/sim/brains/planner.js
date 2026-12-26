@@ -26,6 +26,7 @@ import { netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, 
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
+import { tridentLure, tridentMove } from '../trident/minds.js';
 import { showOpen, entered, showOf } from '../boatshow.js';
 import { jobOptions, tripCost, carryCargo, aiShowMove, OUTLET_HOPS } from '../ai.js';
 import { strictRisk } from '../incidents.js';
@@ -311,6 +312,7 @@ export class Planner extends Expert {
     if (this.repair(ship, false) || this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
+    if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
     if (B.shipHook?.(this, ship)) return;
     const jobs = this.options(ship), pick = this.choose(ship, jobs);
     if (pick && (pick.run ? pick.run() : pick.kind === 'empty' ? this.sail(ship, pick.to, this.pace(ship, pick.to)) : this.take(ship, pick))) {
@@ -340,7 +342,8 @@ export class Planner extends Expert {
       const k = o.kind === 'empty' ? 0 : counterGain(this, ship, o) + raceGain(this, ship, o), r = counterReposition(this, ship, o.to) ? 0.004 : 0;
       if (o.kind !== 'empty' && !o.run && OIL_GOODS.includes(o.kind === 'contract' ? o.c.good : o.good)) o.net -= oilVirtueLoss(c) * this.saleCost();
       if (o.kind !== 'empty' && !o.run && B.loss) { o.loss = B.loss(this, ship, o) || 0; o.net -= o.loss; }
-      o.money = o.net + recordWorth(this, ship, o) + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0);
+      o.money = o.net + recordWorth(this, ship, o) + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0)
+        + (o.kind !== 'empty' && !o.run && o.net > 0 ? tridentLure(st, ship, o) : 0); // le défi de l'été
       o.gain = (o.gain || 0) + g + k + r; o.why = k + r > g ? 'contre' : B.kind;
       out.push(o);
     };

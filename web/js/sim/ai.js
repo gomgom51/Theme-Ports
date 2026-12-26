@@ -30,6 +30,7 @@ import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen }
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
+import { tridentLure, tridentMove } from './trident/minds.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
@@ -163,6 +164,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 1 bis. Inscrit au défilé du salon naval (sim/boatshow.js) : quand il est temps, il rejoint le port du salon (à vide) et y
   //        attend le jour dit ; trop tard ou bloqué, il se retire.
   if (aiShowMove(state, ctx, ship)) return;
+  // 1 ter. Le défi de l'été (sim/trident/minds.js) : fouiller le port, charger du grain, remettre l'épave en état.
+  if (tridentMove(state, ctx, company, ship)) return;
 
   // 2. Entretien : un navire usé coule, se fait retenir par les inspecteurs et
   //    n'est plus assuré. On répare, quitte à emprunter.
@@ -211,6 +214,9 @@ export function aiShipIdle(state, ctx, rng, ship) {
     tradeBudget: company.ai?.noTrade ? 0 : (company.cash - reserve) * S.trade,
     finance: S.finance,
   });
+  // Ce que le défi de l'été ajoute à un voyage qui paie déjà (jamais dans jobOptions, que le capitaine du joueur partage).
+  for (const o of options) if (o.profit > 0) o.perDay += tridentLure(state, ship, o) / Math.max(1, o.days);
+  options.sort((a, b) => b.perDay - a.perDay);
   const best = options[1]?.profit > 0 && aiMisses(state, rng) ? options[1] : options[0]; // raté (difficulté) : le deuxième meilleur fret
   if (best && best.profit > 0) {
     ship.aiIdleSince = null;
