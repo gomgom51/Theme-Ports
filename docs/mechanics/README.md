@@ -309,4 +309,5 @@ A new knob gets its line here in the PR that adds it.
   saves) in `web/js/sim/core.js`;
   the Seven Seas Trident (`TRIDENT`: dates, `load` share of the hold a delivery needs, `share` of all companies' worth in Leo's and Max's
   prizes, `record` wins, `flags`, `granary`, `promise`, `crate`, `makeover`, `compass` and `compassVirtue`, `trust` and `trustFloor`; [19](19-trident.md))
-  in `web/js/data/trident.js`.
+  in `web/js/data/trident.js`; what its prizes are worth to a leader's own victory (`AIM`: `point`, `near`, `most`, `spare`, `star`) in
+  `web/js/sim/trident/aims.js`, and the steps of a good summer (`STEPS`) in `web/js/sim/trident/minds.js`.

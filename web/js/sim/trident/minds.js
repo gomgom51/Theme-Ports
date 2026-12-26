@@ -1,6 +1,7 @@
 // Ce que l'ordinateur fait du défi de l'été : toutes ses compagnies, dirigeants compris, avec les règles et les indices du
 // joueur. Rien ne se déclenche à une date ou à une somme fixe : chaque geste se paie (jours perdus, voyage à perte) et vaut ce
-// que vaut le prix × la chance de le gagner, partagée entre les compagnies en lice.
+// que vaut le prix × la chance de le gagner, partagée entre les compagnies en lice. Un dirigeant y ajoute ce que le prix apporte à
+// la victoire qu'il vise (aims.js) : il met plus dans les jeux qui la servent.
 //  tridentDay : les engagements (choisir son navire, sceller) et la course de chaque navire en mer.
 //  tridentWreck : l'épave d'Augustin, avec ce que la compagnie s'accorde pour un navire (un dirigeant : Expert.budget).
 //  tridentMove : un navire libre à quai (fouiller ici, charger du grain, aller fouiller, réparer l'épave), avant de chercher du fret.
@@ -10,29 +11,45 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { bookTotal, creditRoom, fleetFree, netWorth, portName, shipById, shipLog, shipsOf, shipYield } from '../core.js';
+import { bookTotal, contractById, creditRoom, fleetFree, portName, shipById, shipLog, shipsOf, shipYield } from '../core.js';
 import { pointCost } from '../defects.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
 import { pactRoom } from '../pact.js';
+import { summerProfit, tridentRows } from '../trident.js';
 import { alive, allWorth, dayOf, draw, live } from './kit.js';
-import { tenth } from './prizes.js';
+import { plainWorth } from './prizes.js';
+import { prizeAim, starAim, virtueAim } from './aims.js';
 import { chooseNinety } from './ninety.js';
 import { flagAt, flagsLeft, flagWhy } from './ten.js';
 import { grainOffers } from './granary.js';
 import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
-import { buyWreck, searchPort, setErrand, takeGrain } from './acts.js';
+import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
 
 const D = HOURS_PER_DAY;
-// Ce que vaut le prix de l'été pour cette compagnie : l'argent de Leo et de Max ; les autres pèsent une part de ce qu'elle vaut.
-function prizeWorth(state, c, host) {
-  if (host === 'leo' || host === 'max') return tenth(state);
-  if (host === 'augustin') return 4e6;
-  return 1e6 + 0.02 * Math.max(0, netWorth(state, c.id));
-}
+// Une chance égale pour toutes les compagnies : qui joue le jeu sans courir après le prix.
 const chance = (state) => 1 / Math.max(2, alive(state).length);
+// Le prix de l'été, pour cette compagnie : ce qu'il vaut pour toutes, et ce qu'il apporte à la victoire que vise un dirigeant.
+const prizeWorth = (state, c, host) => plainWorth(state, c, host) + prizeAim(state, c, host).v;
+// L'envie d'un dirigeant (0 à 1), selon ce que ce prix apporte à sa victoire. Les autres compagnies : 0.
+const keen = (state, c, host) => prizeAim(state, c, host).keen;
+// Sa chance s'il s'y met vraiment : à partager avec ceux qui s'y mettent aussi, les joueurs et les dirigeants que ce prix sert.
+const goesFor = (state, c, host) => 1 / (1 + alive(state).reduce((a, o) => a + (o === c ? 0 : o.human ? 1 : keen(state, o, host)), 0));
+const odds = (state, c, host) => { const k = keen(state, c, host); return (1 - k) * chance(state) + k * goesFor(state, c, host); };
+// Ce que vaut un pas de plus (un pays, un drapeau, un voyage de grain), sur les STEPS d'un bel été : une chance égale pour toutes,
+// et, à la mesure de son envie, le calcul d'un joueur qui veut gagner. Sa chance de juin laisse alors la place, à mesure que l'été
+// passe, à ce que dit le classement : ce qui lui manque pour passer seul devant (ou son avance). coming : ses pas déjà en route.
+const STEPS = 8;
+const passed = (state, now) => Math.max(0, Math.min(1, (state.t - now.t0) / (now.end - now.t0))); // la part de l'été déjà passée
+function stepWorth(state, now, c, coming = 0) {
+  const k = keen(state, c, now.host), share = ((1 - k) * chance(state)) / STEPS;
+  if (!k) return prizeWorth(state, c, now.host) * share;
+  const rows = tridentRows(state, now), mine = (rows.find((r) => r.cid === c.id)?.v || 0) + coming, top = Math.max(0, ...rows.filter((r) => r.cid !== c.id).map((r) => r.v || 0));
+  const gone = passed(state, now), gap = mine > top ? mine - top + 1 : top + 1 - mine;
+  return prizeWorth(state, c, now.host) * (share + (k * ((1 - gone) * goesFor(state, c, now.host) + gone / gap)) / (1 + STEPS * (1 - gone)));
+}
 // Ce qu'un jour de ce navire rapporte d'habitude : ce que coûte de l'occuper à autre chose.
 function dayWorth(state, c, ship) {
   const T = SHIP_TYPES[ship.type], y = shipYield(state, ship).perDay;
@@ -72,11 +89,13 @@ function pickShip(state, now, c) {
   const best = shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked && s.status !== 'laidup').sort((a, b) => fit(b) - fit(a))[0];
   if (best) chooseNinety(state, c.id, best.id);
 }
-// La promesse : ce que le dernier mois annonce pour trois mois, face à la barre, avec un peu d'audace ou de prudence.
+// La promesse : ce que le dernier mois annonce pour trois mois, face à la barre, avec un peu d'audace ou de prudence. Un dirigeant
+// que le prix sert promet au plus près de ce qu'il croit pouvoir tenir.
 function seal(state, now, c) {
   if (sealWhy(state, c.id) || state.t < now.t0 + Math.floor(draw(state, now.year, 'sceau', c.id) * 7) * D) return;
   const m = c.lastMonth || {}, seen = 3 * (bookTotal(m) - (m.rachats || 0) - (m.trident || 0)), over = seen / Math.max(1, promiseNeed(now, c.id, 0)) - 1;
-  sealPromise(state, c.id, Math.min(300, Math.max(0, over * (0.4 + 0.7 * draw(state, now.year, 'audace', c.id)) * 100)));
+  const low = 0.4 + 0.35 * keen(state, c, now.host);
+  sealPromise(state, c.id, Math.min(300, Math.max(0, over * (low + (1.1 - low) * draw(state, now.year, 'audace', c.id)) * 100)));
 }
 // Ce qu'une compagnie ordinaire s'accorde pour un navire d'occasion (ai.js, aiDaily) : l'essentiel de sa caisse, plus un crédit
 // qui en dépend. Une épave est un navire comme un autre : elle rapporte du fret, et se revend.
@@ -86,6 +105,8 @@ function shipBudget(state, c) {
 }
 // La remise en état d'une épave jusqu'à l'état exigé : ce que l'ordinateur ajoute au prix affiché, comme pour une occasion.
 const refit = (state, l) => Math.max(0, TRIDENT.makeover.need + 5 - l.condition) * pointCost(SHIP_TYPES[l.type], 1 + (100 - l.condition) / 120) * eco.repairIndex(state);
+// Ce qu'une épave laisserait par dollar de prix, une fois remise en état (makeover.js makeoverResult, sans ce qu'elle gagnera).
+const wreckYield = (state, l) => (eco.shipValue(state, { type: l.type, builtT: state.t - l.age * 365 * D, condition: TRIDENT.makeover.need + 5, gen: l.gen }) - l.price - refit(state, l)) / l.price;
 // Une épave pour le concours : une trouvaille de juin s'il en a une, sinon l'une des cinq que son budget porte, remise en état
 // comprise, à crédit s'il le faut. Flotte pleine (`full`) : seulement si, remise en état, elle vaut mieux que `old`, le navire qui
 // lui céderait sa place (à l'appelant de le vendre). Vrai si une épave est achetée.
@@ -98,7 +119,8 @@ export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = n
   const least = full ? eco.shipValue(state, old) : 0;
   const ok = now.data.lots.filter((l) => { const all = l.price + refit(state, l); return all <= budget && all > least; });
   if (!ok.length) return false;
-  const l = ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)];
+  // Un dirigeant dont ce trident sert la victoire prend le meilleur ; les autres, au hasard.
+  const l = keen(state, c, now.host) > 0 ? ok.map((x) => ({ x, v: wreckYield(state, x) })).sort((a, b) => b.v - a.v)[0].x : ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)];
   if (l.price > c.cash - 300000) act.borrow(state, c.id, l.price - c.cash + 300000);
   return buyWreck(state, ctx, rng, c.id, l.i).ok;
 }
@@ -111,14 +133,18 @@ function crateHunt(state, c) {
   if (!X || X.found || searchesLeft(now, c.id) - shipsOf(state, c.id).filter((s) => s.errand?.k === 'search').length <= 0) return null;
   const ports = X.left.filter((p) => !X.searched[p]), all = alive(state).reduce((a, o) => a + searchesLeft(now, o.id), 0);
   if (!ports.length || ports.length > all * (0.4 + 0.8 * draw(state, now.year, 'patience', c.id))) return null;
-  return { ports, worth: (allWorth(state) * TRIDENT.crate.back.share + prizeWorth(state, c, 'viktor')) / ports.length };
+  // La caisse elle-même : rendue (récompense et vertu) ou vendue (le double et une étoile), comme acts.js searchDone le choisira.
+  const K = TRIDENT.crate, box = sells(c) ? allWorth(state) * K.sell.share + starAim(state, c) : allWorth(state) * K.back.share + virtueAim(state, c, K.back.virtue);
+  return { ports, worth: (box + prizeWorth(state, c, 'viktor')) / ports.length };
 }
 // Planter ou fouiller à l'arrivée ? Un drapeau ne coûte rien, mais il n'y en a que dix : jusqu'en août, on en garde trois ; ils
-// partent alors n'importe où, ou plus tôt chez un concurrent.
+// partent alors n'importe où, ou plus tôt chez un concurrent. Un drapeau planté tôt a tout l'été pour tomber : un dirigeant que le
+// prix sert en garde d'autant plus que l'été est jeune.
 function wants(state, now, c, ship, port) {
   if (now.game === 'ten') {
     if (!ship.cargo || flagWhy(state, c.id, port)) return false;
-    return flagsLeft(now, c.id) > 3 || flagAt(state, port) != null || state.t > now.end - 31 * D;
+    const left = flagsLeft(now, c.id), save = keen(state, c, now.host) * (1 - passed(state, now)), anywhere = flagAt(state, port) != null || state.t > now.end - 31 * D;
+    return left > (anywhere ? TRIDENT.flags * save : 3 + (TRIDENT.flags - 3) * save);
   }
   if (searchWhy(state, c.id, port)) return false;
   const H = crateHunt(state, c);
@@ -155,24 +181,29 @@ function hunt(state, ctx, now, c, ship) {
   return true;
 }
 // Un chargement de grain : le premier navire d'une compagnie vaut la vertu de l'aide ; chacun compte pour le prix, plus il
-// paraît possible de remplir le grenier.
+// paraît possible de remplir le grenier d'ici fin août.
 function grain(state, ctx, now, c, ship) {
   const best = grainOffers(state, ctx, ship).filter((o) => !o.late).sort((a, b) => a.eta - b.eta)[0];
   if (!best) return false;
   const X = now.data, days = (best.eta - state.t) / D, loss = best.pay / TRIDENT.granary.pay - best.pay + days * dayWorth(state, c, ship) * 0.6;
-  const hope = Math.min(1, 0.3 + X.got / X.goal), virtue = X.by[c.id] ? 0 : TRIDENT.granary.virtue * (c.ai?.leaning === 'vertueux' ? 400000 : 150000);
-  if (hope * (virtue + (prizeWorth(state, c, 'grace') * chance(state)) / 3) < loss) return false;
+  const hope = Math.min(1, X.got / X.goal + 0.3 * (1 - passed(state, now))), G = TRIDENT.granary, virtue = X.by[c.id] ? 0 : G.virtue * (c.ai?.leaning === 'vertueux' ? 400000 : 150000);
+  // Un dirigeant : la vertu de l'aide une seule fois, et le prix pour ses trois meilleurs navires seulement, ceux en route compris.
+  const going = shipsOf(state, c.id).filter((s) => contractById(state, s.cargo?.contractId)?.charity?.granary === now.year).map((s) => String(s.id));
+  const mine = new Set([...Object.keys(X.by[c.id]?.ships || {}), ...going]), counts = mine.size < G.best || mine.has(String(ship.id));
+  if (hope * (virtue + (mine.size ? 0 : virtueAim(state, c, G.virtue)) + (counts ? stepWorth(state, now, c, going.length) : 0)) < loss) return false;
   return !!takeGrain(state, ctx, ship.id, best.to).ok;
 }
 
-// o : un chargement (jobOptions, brains) : { to, days, c ou qty }.
+// o : un chargement (jobOptions, brains) : { to, days, profit, c ou qty }.
 export function tridentLure(state, ship, o) {
   const now = live(state), c = state.companies[ship.owner], port = o.to;
   if (!now || state.t + o.days * D > now.end) return 0;
   const load = (o.c?.qty ?? o.qty ?? 0) / Math.max(1, shipDwt(ship));
-  const step = (host) => (prizeWorth(state, c, host) * chance(state)) / 8;
-  if (now.game === 'ninety') return now.data.ship[c.id] === ship.id && load >= TRIDENT.load && !now.data.seen[c.id]?.flags.includes(PORTS[port].flag) ? step('leo') : 0;
-  if (now.game === 'ten') return load >= TRIDENT.load && !flagWhy(state, c.id, port) && flagsLeft(now, c.id) > 0 ? step('petruta') * (flagAt(state, port) ? 1.5 : 1) : 0;
+  if (now.game === 'ninety') return now.data.ship[c.id] === ship.id && load >= TRIDENT.load && !now.data.seen[c.id]?.flags.includes(PORTS[port].flag) ? stepWorth(state, now, c) : 0;
+  if (now.game === 'ten') return load >= TRIDENT.load && !flagWhy(state, c.id, port) && flagsLeft(now, c.id) > 0 ? stepWorth(state, now, c) * (flagAt(state, port) ? 1.5 : 1) : 0;
+  // La promesse scellée : le prix, à la part de ce qui manque que ce voyage apporte. Fin août, un voyage qui rentre à temps vaut donc
+  // mieux qu'un plus long.
+  if (now.game === 'promise' && now.data.sealed[c.id]) { const left = promiseNeed(now, c.id) - summerProfit(state, c); return left > 0 ? prizeWorth(state, c, 'max') * odds(state, c, 'max') * Math.min(1, Math.max(0, o.profit || 0) / left) : 0; }
   if (now.game === 'crate') { const H = crateHunt(state, c); return H && H.ports.includes(port) ? Math.max(0, H.worth - dayWorth(state, c, ship)) : 0; }
   return 0;
 }

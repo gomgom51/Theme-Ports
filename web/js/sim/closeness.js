@@ -63,9 +63,10 @@ function missionsIn(c, flag) {
 // Le niveau de bureau `want` (index) : les actifs vers son seuil, depuis la valeur de départ de la compagnie, en
 // croissance (doubler de 5 à 10 M$ prend autant que de 50 à 100 M$).
 const lg = (x) => Math.log(Math.max(TAKEOVER.minWorth, x));
-function levelPart(state, c, want) {
+// more : des actifs de plus (un prix du Trident, sim/trident/aims.js).
+export function levelPart(state, c, want, more = 0) {
   const need = OFFICE_TIERS[want].min, from = lg(Math.min(c.history?.[0]?.nw ?? TAKEOVER.minWorth, need / 2));
-  return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id)) - from) / (lg(need) - from), ROAD.level);
+  return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id) + more) - from) / (lg(need) - from), ROAD.level);
 }
 // Le compte à rebours d'un chemin : les jours tenus. Il attend sans repartir de zéro (wait) tant qu'un doute semé tient la
 // réputation sous 100, qu'une enquête vise un record qu'il lui faut, ou qu'une étoile tombée n'est pas regagnée

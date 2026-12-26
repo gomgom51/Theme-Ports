@@ -119,7 +119,7 @@ function gala(state, ctx, notes) {
     const second = last.n >= TRIDENT.record;
     if (!w.human) {
       give(state, ctx, last, now.host, aiPrize(state, w.id, now.host, last.flagged));
-      if (second) { const h = aiSecond(now.host); give(state, ctx, last, h, aiPrize(state, w.id, h)); }
+      if (second) { const h = aiSecond(state, w.id, now.host); give(state, ctx, last, h, aiPrize(state, w.id, h)); }
     } else {
       last.pending = [now.host, ...(second ? ['any'] : [])];
       if (!prizeChoices(state, w.id, now.host, last.flagged)) takePrize(state, ctx, w.id, now.host); // rien à choisir : remis le soir même
@@ -148,7 +148,7 @@ export function takePrize(state, ctx, cid, host, opt = {}) {
 export const prizePending = (state, cid) => { const L = state.trident?.last; return L?.cid === cid && L.pending?.length ? L.pending[0] : null; };
 function settlePending(state, ctx) {
   const L = state.trident.last;
-  while (L.pending?.length) { const h = L.pending[0] === 'any' ? aiSecond(L.host) : L.pending[0]; if (!takePrize(state, ctx, L.cid, h, aiPrize(state, L.cid, h, L.flagged)).ok) break; }
+  while (L.pending?.length) { const h = L.pending[0] === 'any' ? aiSecond(state, L.cid, L.host) : L.pending[0]; if (!takePrize(state, ctx, L.cid, h, aiPrize(state, L.cid, h, L.flagged)).ok) break; }
   L.pending = null;
 }
 

@@ -106,7 +106,8 @@ Same rules, same clues, no date or sum that triggers anything by itself: each mo
 against the prize's worth × its odds (one in as many companies as are left).
 
 - `tridentDay` (daily): choose the ship for the tour (fast, shallow, versatile holds), seal a promise read from last month's result with some
-  daring or caution, tick flags and searches for ships at sea (three flags kept until August unless a rival's stands there).
+  daring or caution (a keen leader: closer to what it believes it can keep), tick flags and searches for ships at sea (three flags kept until
+  August unless a rival's stands there; a keen leader keeps more, the younger the summer, since a flag planted early has all summer to fall).
 - `tridentWreck` (the makeover): a find of June if there is one, else one of Augustin's five, drawn among those whose price **plus repair to
   the required condition** fits what the company allows itself for any used ship (`shipBudget`; a leader: `Expert.wreckMoney`), on a loan if
   needed. It is the month's ship purchase, not an extra one. Fleet full (pact or head-office costs): the least valuable ship makes room, if
@@ -118,8 +119,38 @@ against the prize's worth × its odds (one in as many companies as are left).
 - The crate: a computer company waits for clues while the possible ports outnumber all the searches the companies still have (× its own
   patience, drawn each summer), then goes (`crateHunt`).
 - `tridentLure`: dollars added to a voyage that **already pays** and helps the challenge. Used by the older AI (`ai.js`) and both kinds of
-  leaders (`brains/base.js`, `brains/planner.js`).
-- Prize choices: `aiPrize`, `aiSecond` in `prizes.js`.
+  leaders (`brains/base.js`, `brains/planner.js`). The promise counts too, for every company: a voyage that ends before 31 August is worth its
+  share of what is still missing, so late August prefers the trips that come home in time.
+- Prize choices: `aiPrize`, `aiSecond` in `prizes.js` (second prize: the one worth most to that company, cash at equal worth).
+
+### Leaders go harder for the prizes that help their own victory (`sim/trident/aims.js`)
+
+Owner's « yes please », 2026-12-26. Before, a prize was worth the same to everybody. A leader (`company.ai.leader`) now adds what tonight's prize
+would bring to the victory it is after, in points of its own road (`closeness.js` `ROAD`), each point paid at `AIM.point` (2 %) of its worth or
+its brain's own price if higher, more near the goal (`AIM.near`), at most `AIM.most` (a quarter) of its worth for one prize. A point it
+already has is worth nothing, so nothing switches at a date or a sum. Ordinary companies have no such pull.
+
+| Victory | What it goes for |
+|---|---|
+| Sole master | Leo's and Max's money (weigh twice a rival, pay a buyout); a little, Grace's virtue and Viktor's trust or doubt (the shareholders' vote) |
+| Most respected | Grace's virtue and Viktor's trust while some is missing (the lower of the two counts most); money until office level 3 |
+| Legend | Every trident, whoever the host, towards « Le grand capitaine »; the fourth much more. Nothing once it holds the record or five |
+| Ghost fleet | Grace's compass towards chaos (in proportion to the blacklist), Viktor's wiped punishment, and the crate itself: sold, it brings a gang star |
+
+`keen` (0 to 1: half for one point of road) is how much it plays to win. Where an ordinary company counts one chance in as many companies as
+are left, a keen leader counts its chance against those who really want it too (players, other keen leaders), then reads the ranking as
+the summer goes by: one more step is worth most when it takes the lead (`stepWorth`). In each game: *Ninety days* and *Ten flags*, voyages that
+count weigh more, flags are held back; *the granary*, more trips with its three best ships (virtue counted once, grain on its way counted);
+*the promise*, a figure closer to its limit; *the crate*, the search is worth more; *the makeover*, the best wreck instead of one at random.
+On the night, `aiPrize` takes the choice that helps its road (`opt`).
+
+- Still true for a keen leader: no loss-making voyage becomes good (`tridentLure`), and no money beyond what the company already allows itself.
+- Looked at on five test games (third and sixth summers, 2026-12-26), same summers with the old and the new code, too few to measure balance:
+  keen leaders make 3.6 grain trips instead of 1.6, keep 4.7 flags instead of 3.9 and still have some to plant in August. *Ninety days*
+  hardly moves (5.3 countries instead of 5.2): Leo's prize already pulled everybody. *The crate* hardly moves either.
+- **Open: the granary does not fill with computer companies alone.** At `granary.goal` 1.2 it ended between 6 and 59 % full in five summers,
+  even with the keen leaders above (12 to 43 % in four of them with the older code): nobody wins and the pirates come.
+- **Not balance-tested.**
 
 ## Owner's design notes
 

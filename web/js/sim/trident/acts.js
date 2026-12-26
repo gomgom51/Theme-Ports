@@ -80,8 +80,10 @@ export function searchDone(state, ship, notes) {
   now.won = { cid: c.id, t: state.t };
   shipLog(state, ship, `La caisse de Viktor trouvée à ${portName(ship.port)}`);
   tell(state, notes, now);
-  if (!c.human) { const bad = c.ai?.leaning === 'ombre' || c.blacklisted; crateChoice(state, c.id, bad ? 'sell' : 'back', bad ? starTowns(c)[0] : null); }
+  if (!c.human) crateChoice(state, c.id, sells(c) ? 'sell' : 'back', sells(c) ? starTowns(c)[0] : null);
 }
+// Une compagnie de l'ordinateur vend la caisse quand elle vit dans l'ombre ; les autres la rendent.
+export const sells = (c) => c.ai?.leaning === 'ombre' || !!c.blacklisted;
 export const cratePending = (state, cid) => { const F = crateFound(state); return F?.cid === cid ? F : null; };
 // Les villes dont le gang peut encore donner une étoile, la mieux engagée d'abord.
 export const starTowns = (c) => darkPorts().filter((p) => starAt(c, p) < 4).sort((a, b) => starAt(c, b) - starAt(c, a));

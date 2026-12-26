@@ -8,7 +8,7 @@
 //  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, yardLook } from '../../data/ships.js';
-import { TRIDENT } from '../../data/trident.js';
+import { TRIDENT, TRIDENT_HOST_IDS } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, standing, pickShipName } from '../core.js';
 import { Rng } from '../util.js';
@@ -101,9 +101,14 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagge
   changeTrust(t, favour === 'doubt' ? -Math.min(TRIDENT.trust, Math.max(0, standing(t).confidence - TRIDENT.trustFloor)) : TRIDENT.trust, 'Trident des Sept Mers');
   return { host, favour, target: favour === 'doubt' ? t.id : null, before, after: Math.round(standing(t).confidence) };
 }
+// Le choix qui sert la victoire que vise un dirigeant, et ce que vaut pour elle le prix de chaque hôte (aims.js, qui se pose ici :
+// ce module, lu par sim/trident.js, ne peut pas importer les règles des victoires).
+let aimOf = () => ({ v: 0, opt: null });
+export const setAims = (fn) => { aimOf = fn; };
 // Ce que choisirait une compagnie de l'ordinateur (ou un joueur qui a laissé passer la nuit).
 export function aiPrize(state, cid, host, flagged = null) {
-  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged);
+  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged), aim = aimOf(state, c, host).opt;
+  if (aim && ch) return aim;
   if (host === 'petruta') return { port: ch.ports.sort((a, b) => PORTS[b].size - PORTS[a].size)[0] };
   if (host === 'grace') return { side: c.ai?.leaning === 'ombre' || c.blacklisted ? 'chaos' : 'order' };
   if (host === 'viktor') {
@@ -113,6 +118,12 @@ export function aiPrize(state, cid, host, flagged = null) {
   }
   return {};
 }
-// Le second prix d'un ordinateur à partir de sa quatrième victoire : l'argent, sauf s'il vient d'en recevoir.
-export const aiSecond = (host) => (host === 'max' ? 'leo' : 'max');
+// Ce que vaut un prix pour n'importe quelle compagnie de l'ordinateur : l'argent de Leo et de Max ; les autres pèsent une part de ce
+// qu'elle vaut. Un dirigeant y ajoute ce que le prix apporte à la victoire qu'il vise (aims.js).
+export const plainWorth = (state, c, host) => (host === 'leo' || host === 'max' ? tenth(state) : host === 'augustin' ? 4e6 : 1e6 + 0.02 * Math.max(0, netWorth(state, c.id)));
+// Le second prix d'un ordinateur à partir de sa quatrième victoire : celui qui vaut le plus pour lui, sauf celui du soir.
+export function aiSecond(state, cid, host) {
+  const c = state.companies[cid], worth = (h) => plainWorth(state, c, h) + aimOf(state, c, h).v;
+  return TRIDENT_HOST_IDS.filter((h) => h !== host).sort((a, b) => worth(b) - worth(a) || (b === 'max') - (a === 'max'))[0]; // à égalité, l'argent plutôt qu'un navire
+}
 export const harbourOwner = (state, port) => state.companies.find((c) => !c.bankrupt && c.harbours?.includes(port)) || null;
