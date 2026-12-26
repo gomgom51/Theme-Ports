@@ -801,7 +801,7 @@ short film score cue, Afro-Venezuelan ritual before dawn, conch shell call, deep
 
 ### `trident.mp3` et `trident-court.mp3` : l'annonce du 1er juin (en jeu depuis la version 0.108)
 
-« Harbour at Dawn », 38,7 s, −16,8 LUFS, gain 0,44 : prise choisie par l'auteur le 2026-12-26, faite par Suno à partir du film muet et
+« Harbour at Dawn », 38,7 s à l'origine, 43,1 s dans le jeu, −17,1 LUFS, gain 0,44 : prise choisie par l'auteur le 2026-12-26, faite par Suno à partir du film muet et
 d'un texte minuté. Les premières prises sonnaient trop « fanfare » ; ce qui a changé la suite : dire « This is NOT a fanfare », rester
 sombre et lent, et garder le mode vidéo. Le dernier texte envoyé avant cette prise :
 
@@ -817,12 +817,15 @@ Score this 39-second film, hitting the cuts. Epic, dark, slow and massive, minor
 33 s: one last colossal hit, long echo until 39 s.
 ```
 
-Mesurée (une mesure = 1,893 s) ; le film (`ui/tridentfilm.js`) est coupé dessus : premier visage à 4,23 s, le vent à 17,6 s, le
-trident s'allume à 21,39 s, son nom à 25,17 s, les six pierres à 27,05 s, la roue de 28,93 à 34,14 s, le dernier coup à 35,08 s.
+La prise a une mesure de 1,893 s ; le film (`ui/tridentfilm.js`) est coupé dessus, et ses temps restent écrits dans ceux de la prise.
+**Un dixième plus lent dans le jeu, sans changer de note** (choix du propriétaire, 2026-12-26 : « 0.9 speed same pitch is the one
+selected »). Les deux MP3 sont déjà ralentis (230/256 exactement, `SPEED` dans `tridentfilm.js` : à 0,9 tout rond, l'étirement
+dérive de 70 ms sur la longueur) ; ne pas toucher à `playbackRate`. En secondes du jeu : premier visage à 4,71 s, le vent à 19,59 s, le
+trident s'allume à 23,81 s, son nom à 28,02 s, les six pierres à 30,11 s, la roue de 32,2 à 38,0 s, le dernier coup à 39,05 s.
 
-La première année, tout le film. Les années suivantes, le trident monte et la roue s'arrête sur le jeu (`tridentYear`, 19,3 s) :
-`trident-court.mp3` garde 17,5 à 27,05 s, puis 28,93 s à la fin. Le raccord enlève une mesure entière, il ne s'entend pas dans les
-mesures. Les films de septembre n'ont pas de chanson.
+La première année, tout le film. Les années suivantes, le trident monte et la roue s'arrête sur le jeu (`tridentYear`, 21,5 s) :
+`trident-court.mp3` garde 17,5 à 27,05 s de la prise, puis 28,93 s à la fin. Le raccord enlève une mesure entière, il ne s'entend pas
+dans les mesures. Les films de septembre n'ont pas de chanson.
 
 ---
 

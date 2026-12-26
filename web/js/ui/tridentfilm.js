@@ -24,6 +24,11 @@ const TURN = 28.93, STEPS = [28.93, 29.41, 29.89, 30.36, 30.84, 31.19, 31.55, 31
 const PICK = 34.61, SEAL = 35.08; // l'avant-dernier coup : la roue s'arrête ; le dernier : « Cette année », et le théâtre prend sa couleur
 export const CLOTH = { max: '#4c4458', grace: '#c8507c' }; // le rideau de l'année : le rouge de Max est déjà celui du théâtre, le beige de Grace y paraît gris
 export const LENGTH = 38.7;
+// Le film et sa chanson passent un dixième plus lentement que la prise d'origine, sans changer de note (choix du propriétaire, 2026-12-26 : « 0.9 speed
+// same pitch », des testeurs le trouvaient trop rapide). Les temps de ce fichier restent ceux de la prise ; l'extérieur, lui, compte en secondes de
+// trident.mp3 et trident-court.mp3, déjà ralentis. 230 / 256 : à 0,9 tout rond, l'étirement du son dérive de 70 ms sur la longueur.
+const SPEED = 230 / 256;
+const slowed = ({ length, still, beats, draw }) => ({ length: length / SPEED, still: still / SPEED, beats: Object.fromEntries(Object.entries(beats).map(([k, s]) => [k, s / SPEED])), draw: (g, t) => draw(g, t * SPEED) });
 export const BEATS = { ask: 0, faces: A, who: B, me: ME, go: GO, rise: RISE, lit: LIT, show: SHOW, name: NAME, turn: TURN, pick: PICK, seal: SEAL };
 
 // ---------- L'écran d'ouverture ----------
@@ -148,7 +153,7 @@ function shown(g, t, W, say, year) {
 // lang : 'en' ou 'fr' ; year : le conseiller sur qui la roue s'arrête.
 export function tridentFilm({ lang = 'en', year = 'viktor' } = {}) {
   const W = WORDS[lang];
-  return { length: LENGTH, beats: BEATS, still: TURN - 0.42, draw: playOn((g, t, say) => {
+  return slowed({ length: LENGTH, beats: BEATS, still: TURN - 0.42, draw: playOn((g, t, say) => {
     if (t < ME) {
       opening(g, t); let i = FACES.length; if (t < B) while (i > 0 && FACES[i - 1] > t) i--; i--; if (t >= B) i = 6;
       if (t < A) { typed(say, W.ask, Math.floor((t - ASK) / 0.08 * 2.2), 320, 78 - in3(span(t, A - 0.15, A)) * 90 - KNOCK.reduce((n, k) => n + (t >= k ? 5 * Math.max(0, 1 - (t - k) / 0.18) : 0), 0), { size: fit(W.ask, 38, 590) }); }
@@ -161,7 +166,7 @@ export function tridentFilm({ lang = 'en', year = 'viktor' } = {}) {
     if (t < GO) { opening(g, t); strips(g, t - ME, W, say); return; }
     if (t < FLASH) { race(g, t - GO); const a = span(t, GO, GO + 0.42) ** 1.6; if (a < 1) strips(g, t - ME, W, say, a); const f = span(t, FLASH - 0.16, FLASH); if (f > 0) { g.globalAlpha = f; R(g, 0, 0, FW, FH, '#fff8e0'); g.globalAlpha = 1; } return; }
     shown(g, t - SHOW, W, say, year);
-  }) };
+  }) });
 }
 
 // ---------- Juin, dès la deuxième année ----------
@@ -200,13 +205,13 @@ function hosted(g, s, say, lang, id, games) { // s : la seconde de la chanson ; 
     if (one && spin) reel(say, w, n, s, 320, y + 23 - beat * 4, { size, edge: null, c: '#cbb8dc' });
     else say(w, 320, y + 23 - (spin ? beat * 7 : 0), { size, edge: null, c: k ? GOLD : spin ? '#cbb8dc' : CREAM, zoom: k ? 1.5 - 0.5 * out3(since / 0.22) : 1 }); }
 }
-// year : le conseiller ; games : les noms de ses épreuves, déjà dans la langue du joueur, celle de l'année d'abord. song : les deux morceaux de la
-// chanson à mettre bout à bout.
+// year : le conseiller ; games : les noms de ses épreuves, déjà dans la langue du joueur, celle de l'année d'abord.
+// Sa chanson, trident-court.mp3 : les deux morceaux de la prise bout à bout (S0 à CUT, puis TURN à la fin), ralentis comme elle.
 export function tridentYear({ lang = 'en', year = 'leo', games = [''] } = {}) {
   const T = { rise: RISE, lit: LIT, show: SHOW, name: NAME, turn: TURN, pick: PICK, seal: SEAL };
-  return { length: YEAR_LENGTH, still: YEAR_LENGTH - 2, song: [[S0, CUT], [TURN, LENGTH]], beats: Object.fromEntries(Object.entries(T).map(([k, s]) => [k, cutAt(s)])), draw: playOn((g, t, say) => {
+  return slowed({ length: YEAR_LENGTH, still: YEAR_LENGTH - 2, beats: Object.fromEntries(Object.entries(T).map(([k, s]) => [k, cutAt(s)])), draw: playOn((g, t, say) => {
     const s = S0 + t + (t < JOIN ? 0 : SKIP);
     if (s >= FLASH) { hosted(g, s, say, lang, year, games); return; }
     race(g, Math.max(0, s - GO)); const f = Math.max(span(s, FLASH - 0.16, FLASH), 1 - t / 0.25); if (f > 0) { g.globalAlpha = f; R(g, 0, 0, FW, FH, '#fff8e0'); g.globalAlpha = 1; }
-  }) };
+  }) });
 }

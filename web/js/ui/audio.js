@@ -70,8 +70,8 @@ const TRACKS = {
   // (songFinale), saut à `finaleAt` : le final et la foule qui acclame, une fois, puis le silence jusqu'à releaseSong.
   // Points mesurés sur les mesures (0,932 s), pas écoutés. Sans fichier, la musique de la partie continue.
   salon: { src: 'musique/salon.mp3', volume: 0.45, loop: false, loopTo: 11.26, loopEnd: 37.36, finaleAt: 37.36 },
-  // L'annonce du Trident des Sept Mers, le 1er juin (ui/challenge.js) : « Harbour at Dawn » (Suno, faite par l'auteur, −16,8 LUFS),
-  // que le film suit ; la première année entière (38,7 s), ensuite la même coupée (19,3 s : 17,5 à 27,05 s, puis 28,93 s à la fin).
+  // L'annonce du Trident des Sept Mers, le 1er juin (ui/challenge.js) : « Harbour at Dawn » (Suno, faite par l'auteur, −17,1 LUFS),
+  // ralentie d'un dixième sans changer de note, que le film suit ; la première année entière (43,1 s), ensuite la même coupée (21,5 s).
   trident: { src: 'musique/trident.mp3', volume: 0.44, loop: false },
   tridentYear: { src: 'musique/trident-court.mp3', volume: 0.44, loop: false },
 };

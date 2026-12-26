@@ -76,7 +76,8 @@ host who gave the ship). A company carries `favour` (Viktor's friend).
 
 ## On screen
 
-- **1 June**: the film (`tridentFilm` the first year, 38.7 s; `tridentYear` later, 19.3 s, the wheel stops on the game), then the challenge
+- **1 June**: the film (`tridentFilm` the first year, 43.1 s; `tridentYear` later, 21.5 s, the wheel stops on the game; one tenth slower than the
+  original take, same pitch, owner's pick 2026-12-26), then the challenge
   window `challengeDialog`: rules in two lines, what you can do, the ranking. The film follows its song (`TRACKS.trident`,
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
 - **All summer**: an opportunity card (`challengeCard`), what is left to do in the important notifications (`challengeAlerts`), a line on the

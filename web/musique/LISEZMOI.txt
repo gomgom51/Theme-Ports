@@ -83,10 +83,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                    la foule acclame à la fin), métadonnées retirées sans réencodage, -14,3 LUFS, jouée au gain 0,45
                    (au niveau des chansons de fin) ; boucle de 37,36 s à 11,26 s (28 mesures), final à 37,36 s
   trident.mp3      le Trident des Sept Mers, l'annonce de la première année (1er juin, ui/tridentfilm.js) : « Harbour at Dawn »
-                   (38,7 s), faite par l'auteur du jeu avec Suno. Pochette et métadonnées retirées, -16,8 LUFS, jouée au gain
-                   0,44. Le film est coupé sur ses temps et suit sa position. Se débloque au juke-box
-  trident-court.mp3 la même, raccourcie pour les années suivantes (19,4 s) : de 17,5 à 27,05 s, puis de 28,93 s à la fin
-                   (une mesure en moins au raccord)
+                   (43,1 s), faite par l'auteur du jeu avec Suno, puis ralentie d'un dixième sans changer de note (son choix).
+                   Pochette et métadonnées retirées, -17,1 LUFS, jouée au gain 0,44. Le film est coupé sur ses temps et suit
+                   sa position. Se débloque au juke-box
+  trident-court.mp3 la même, raccourcie pour les années suivantes (21,5 s), une mesure en moins au raccord
 
 Sans fichier, le jeu reste simplement sans musique (l'ambiance du port et les
 bruitages continuent). Les idées de styles et les paroles sont dans
