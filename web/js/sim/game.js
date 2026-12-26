@@ -58,6 +58,7 @@ import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onP
 import { levelsDaily, victoryDaily } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
+import { forcedSales, aiForcedSale } from './forcedsale.js';
 import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
@@ -365,6 +366,7 @@ function stepHour(state, ctx, rng, notes) {
   }
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
   boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
+  forcedSales(state, notes); // ventes forcées du QG stratégique (sim/forcedsale.js) : la réponse au bout d'une semaine, puis le navire change de compagnie, cales vides
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) {
     const c = companyOf(state, ship);
@@ -1099,7 +1101,7 @@ function daily(state, ctx, rng, notes) {
       if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
         aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
       }
-      if (Math.round(state.t / D) % 30 === 20) aiTakeover(state, rng, company, notes);
+      if (Math.round(state.t / D) % 30 === 20) { aiTakeover(state, rng, company, notes); aiForcedSale(state, company); }
     }
   }
 

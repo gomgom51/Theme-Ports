@@ -346,4 +346,105 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     - But respect did not win the four games without a shadow player either. The new expert loses 45 to 135 points of virtue a game to
       oil cargoes and fines, and has one or two deeds of five after five years. The old one had five deeds and 100 at 5.4 years in one game,
       too poor for level 3 (the shadow won at 6.5); in the other its countdown began at 7.1 and the shadow won at 7.2.
-    - Not measured: the race with a respect expert that plays its path well.
+    - Not measured then: the race with a respect expert that plays its path well (next entry).
+- **The same 12 games, after two changes** (2026-12-25, owner's « let's go »): reports of shippers start fresh every 1 January
+  (`denouncedLately`, [13](../mechanics/13-reputation.md)) and a corrected respect expert (`roads/respect.js`, [16](../mechanics/16-ai.md)).
+  Same command, seeds and seats; stopped at the first win.
+  - First wins, before then after: shadow 5 and 5 (4.8 to 6.0 years, 4.7 to 7.5 before), legend 4 and 4 (5.7 to 8.1), respect 0 and **1** (8.5 years,
+    against the sole master), sole master 1 and 0, nobody 2 and 2. No old expert won. 12 games say who runs away, not who is one win better.
+  - New respect expert at the end of its six games: 74, 97, 62, 73, 72 and 55 % of its road (middle 72; 52 before), two to six deeds, trust 79 to 100,
+    virtue 89 to 110. Still the poorest of the four new ones early on: 14 M$ after two years (before 13), against 15, 32 and 46.
+  - What was wrong with it in v0.105: its share of the profit for the victory was **zero**, an old method of the same name (`share`) was inherited from the first
+    respect brain and returned 0. It also reported every shipper and entered every boat show whatever the freight lost, took oil and embargo work
+    until late, and once rich lost one or two ships a year to hijackers, three points of trust each.
+  - How it was corrected: about 36 practice games, several stopped early, and growth tests (eight companies on one road, two years, no other
+    victory at the table). On 24 companies each (seeds 11 to 13, geometric mean of the worths after two years): 13.1 M$ for a company that only makes
+    money, 10.7 for the corrected expert, a gap within the noise of that test. Smaller first tries put the v0.105 expert near 7, and near 11 to 13 once
+    it no longer entered every boat show or reported every shipper.
+  - **What makes the compass fall** (the six shadow games gone through again with every move logged; the log gives back the game's own compass).
+    Reports now lift it by 40 points over the two games with both paths, 9 before. One new shadow expert pushes it down by 44 to 56 points in its
+    strongest year, half to 70 % of all its pushes being ordinary dark jobs (`ORDER.moves.dark`, −1.5 each once it chains twelve a year; 48 to 88 jobs a
+    game). Of the helps of 2026-12-24: the Mafia hushed up one find in every game, and customs left a third star in place 15 times in the
+    six games (4 and 5 times in two of them, once and twice against respect). What each help is worth was not measured.
+  - **What another weight would have done** (arithmetic on those logs, not games: same jobs on the same days, only the weight changes; a real shadow
+    player would answer with more jobs). Year the compass first reaches 10, with a dark job at −1.5 (today), −1.25 and −1: against respect 3.7, 5.4, never and
+    2.1, 4.5, 5.0; against the sole master 3.8, 4.0, 4.3 and 3.0, 3.1, 3.3; against the legend 2.4, 2.4, 2.5 and 2.8, 3.5, 3.7. So a lighter job counts almost
+    only where someone pushes the other way. Taking the monthly −0.5 of the blacklist away, or halving misdeeds, gives about the same as −1.25.
+    −1.25 was proposed to the owner and **refused** (2026-12-25: « The goal is not really to numb the shadow mechanic, but rather to let respect
+    players to wheight more on the game […] I would rather make the compass more more towards order than making the shadow swing less. »). Mind the
+    lesson of 2026-12-09: a stronger pull-back to 60 made the line at 10 a wall (one shadow win in 64).
+- **The same 12 games, with the five changes « every path worth some of every player's time »** (2026-12-25, owner's pick « All five »: the trusted
+  carrier paid from 60, respected companies lifting the compass under 60, a light first catch each year, La flotte complète 5 % off new ships,
+  two deeds or misdeeds as one record twice at most; [13](../mechanics/13-reputation.md), [11](../mechanics/11-grey-black-trade.md),
+  [15](../mechanics/15-victories-honours.md)). Same command, seeds and seats as the two entries above, on v0.106, each game played once. Not a balance test.
+  - First wins, before then after: shadow 5 and **5** (4.8 to 7.3 years, 4.8 to 6.0 before), legend 4 and **3** (5.4, 6.2, 6.2; 5.7 to 8.1 before),
+    respect 1 and **2** (8.7 and 9.4; 8.5 before), sole master 0 and 0, nobody 2 and 2. No old expert won. One win more or less is chance in 12 games.
+  - **The compass** (six games with shadow players). It first reached 10 at 3.8, 3.0, 2.4, 2.8, 3.7 and 2.1 years before; now 3.5, 3.2, 5.3, 2.5, never and
+    3.0. « Never » is reputation,shadow 4 a: the two respect players lifted it by 10 to 18 points a year from the second one on (estimated from their monthly scores), it stayed
+    between 42 and 71, the shadow player had its four stars at 3.9 years and stayed at 53 %, and respect won at 9.4. The mirror game has a similar lift and
+    the shadow won at 4.8. Legend and sole master players lift it by 0 to 4 points a year: they sit between 40 and 60 of respect.
+  - **Respect pay** (estimated: monthly freight × step): 26 to 32 M$ in the two games respect won, 22 to 27 of them from the old step at 90; 0 to 5 M$ in a whole game
+    for legend and sole master players. The new steps are felt early by respect players and hardly by the others.
+  - **Odd parcels**: the new legend and sole master experts, who took none before, earned 10 to 22 M$ a game with them, 11 players of 12 (fines not
+    taken off). The twelfth is a legend player that went bankrupt: 540 k$ of ransom, then its first parcel found (880 k$) in its second month, on a company worth
+    4.5 M$; it never recovered and closed in year four. The offer said 18 % and the fine: a fair bet lost, and a reminder that a parcel is dear for a very young company.
+  - **Two for one**: in domination,legend 3 b the **sole master expert won as a legend** at 6.2 years, its fifth place filled by deeds or misdeeds half a year before
+    its fifth real record. Five places were also reached by a respect player (4 a), a shadow player (2 a),
+    and late, without a win, by the sole master and legend players of domination,legend 3 a. In the two games won by a legend player, its real records
+    came at the same time or two months later.
+  - Still open: the shadow wins five of the six games it plays; the new respect expert is still the poorest until year three.
+- **Sixty games at Very hard** (2026-12-25, owner's « Can you make a bigger test? »), on the five changes above, after two corrections: the seats answer
+  buyout offers like computer rivals ([experts.md](experts.md), `--human-bids`), and the sole master saves for its buyouts ([16](../mechanics/16-ai.md), `target`,
+  `shipMoney`, `sellFleet`). No rule of the game changed. 48 tables with one new expert per victory (`--path all --new --rotate --seed 101…148 --years 10
+  --difficulty tresdifficile`) and the same 12 old-against-new games, each played once, stopped at the first win. Not a population, strategy or full balance pass.
+  - **First wins of the 48 tables**: legend **27** (4.7 to 8.5 years, middle 6.1; 25 by the legend player, 2 by the sole master), shadow **11** (3.9 to 6.6, middle 5.8),
+    respect **3** (5.7 to 7.6), sole master **1** (1.6 years), nobody in ten years 6. The same 12 games, before then now: shadow 5 and 3, legend 3 and 4,
+    respect 2 and 2, sole master 0 and 1 (3.5 years), nobody 2 and 2. The pairs hid the legend's lead: it sat in half of them only.
+  - **Sole master**: 67 offers in the 48 tables, 33 rivals bought (21 respect, 11 legend, 1 shadow). In seven games it had bought two and only the shadow was left:
+    none won as sole master. The shadow is blacklisted at the end of 47 games of 48 (year 2.5 to 4 in the three games read out), and its infamy then takes 60 points off the vote
+    (`odds.rep` × 100, the ceiling of 2026-12-24): the best offer goes from about 70 % to 11 to 24 % (mostly under 17), and to nothing for a while after « Barrer ses rachats » (−15). In seed 111 the sole
+    master ended 11 times bigger, with the price in cash, at 0 %. Money is the other brake: the price counts the target's image (up to half as much again as its assets) and is due in cash, so at
+    twice the size an offer at +100 % asks for more than the buyer owns.
+  - Its win at 1.6 years (seed 137): the three rivals were worth 2, 5 and 8 M$ after one year, it was worth 28; three attempts at the second June meeting, three
+    votes won in a row at 60, 34 and 56 % (one chance in nine).
+  - **Legend**: worth 243 M$ after four years in the games it wins (middle), 36 in the others. Two deeds for one record (`BADGES`) started its countdown earlier in 12 of its 27 wins, by 0.2
+    to 1.1 years (middle 0.7; two of them had not five real record points at the end); no effect in the other 15. So the rule helps it, but does not explain its lead.
+  - **Respect** is bought out in 21 games of 48 and is still the poorest: 22 M$ after three years, against 72 to 110 for the others (middle).
+  - A company that lost its only ship at sea never bought another (3 M$ asleep for four years, one practice game): fixed (`startOver`).
+- **The same 48 tables twice more: better Respect, rivals who go after the Legend** (2026-12-25 and 26, owner's « look closely about those 2. Try to find
+  angles to break legend (with potential plays from the others) and let's try to see if Respect misses something else. Go with A »). Same command and seeds
+  (101 to 148), each table played once per version, stopped at the first win. One rule changed: a doubt is answered by ten on-time deliveries
+  ([13](../mechanics/13-reputation.md), `TRUST.answer`). It also has the vote rule « Your respect wears down its infamy », not yet in the sixty games above. The rest is how
+  the experts play ([16](../mechanics/16-ai.md)). Expert players only, no human game: not a population, strategy or full balance pass.
+
+  | First win | Sixty games above | Doubt rule, better Respect, record race | And the inquiry's money, a sound first ship |
+  |---|---|---|---|
+  | Legend | 27 | 26 | **19** |
+  | Respect | 3 | 17 | **23** |
+  | Shadow | 11 | 3 | **5** |
+  | Sole master | 1 | 1 | **1** |
+  | Nobody in ten years | 6 | 1 | **0** |
+
+  - Beyond luck (Fisher's exact test, 48 against 48): Respect 3 to 17 and 3 to 23 (under 1 in 1,000). Not proven: the Legend's 27 to 19 (15 chances in 100 of
+    such a gap by luck), the Shadow's 11 to 5 (17 in 100), Respect's 17 to 23 (30 in 100). Wins come at 4.1 to 10 years; middle: Respect 6.4, Legend 6.6, Shadow 5.8.
+  - **Respect**, last set: countdown started 31 times and finished 23 (16 and 3 before), press office bought before it 29 times of 31 (4 of 16 before),
+    gone before the end 13 times (22 before). Growth alone (eight companies of one road, two years, geometric mean, 96 companies each): 16.6 M$ before, 19.1 now, about what a
+    pure money player makes from the same home ports. The gap (+15 %) is within the noise of that test.
+  - What it still lacks: the fifth deed comes last (middle 5.4 years) and the five are nearly always the same (Lanceur d'alerte, Le Juste, Mers propres,
+    Corsaire, Sans tache). « Partenaires fidèles » was never won in either set (6 or 7 shippers of 10 at best, 2 or 3 in the middle game), « Main tendue » 3 times, then once.
+  - **Legend**, last set: countdown started 24 times and finished 18; a win comes 5.3 months (middle) later than without inquiries (4.3 before). It earns no more per ship than the
+    Sole Master (year four, middle set: 16.1 M$ of freight a month on 11 ships, 11.8 on 8); it owns more ships, on credit (46 M$ of debt against 21). When its countdown starts it is 2 to 3.5
+    times richer than the Sole Master (middle): a buyout is out of reach by then.
+  - **Shadow**: over the three sets, 17 of its 19 wins came in games where the Respect player was gone before year four. Respect now lives longer, and the compass falls
+    more slowly: 28, 39 then 44.5 at year five (middle). That fits his « let respect players to wheight more on the game », but it leaves the Shadow few wins.
+  - **Sole master**: two rivals out in 4 games of 48 (7 before); Respect gets bought less often. Still one win.
+  - A first replay stopped after 18 games paid for records from the start: the Shadow and the Sole Master were about half as rich at year two. The race now waits
+    until a dollar no longer grows fast in the fleet. In the last set the Sole Master and the Legend are 10 and 9 % poorer at year two than in the sixty games, the Shadow 4 % and Respect 29 % richer
+    (48 tables, geometric mean): all within the noise, about a third either way.
+  - **The first ship** (192 starts of the first replay): 19 companies went more than 1.5 M$ past their cash with the price and the repairs; 5 of them were ruined in the
+    year, none of the 173 others. Corrected (`PLAN.opening`); none ruined in the last set.
+  - **One open inquiry shields the Legend** (its 18 wins of the last set played again, the war room read every five days). Its countdown runs again as soon as it has five
+    places free of inquiry, mostly when it wins one more record. The first inquiry then stops nothing but stays open until its record is proved again, and one attacker
+    per lever keeps every other rival out ([14](../mechanics/14-rivalry-takeovers.md)). While the last six months ran, another inquiry would have stopped the countdown on 132 days of 180 (middle), and
+    the lever was taken on every one of them in 17 wins of 18 (free for about ten days in the other). A rival had both the money and the right to play it on 87 days (middle; never in 2 games). Contesting the record slowest to prove, the
+    new experts' choice, keeps the lever longer: 15 countdowns of 24 met a single inquiry, against 4 of 29 in the sixty games. Proposed to the owner on a card, nothing built.

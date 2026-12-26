@@ -112,6 +112,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   changes how the game looks goes in the look panel (`ui/looks.js`, owner's pick 2026-12-24), as a picture taken in the game
   (`tools/looks/pictures.mjs`), never as a row of words in the menu;
   a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
+- **Films do not interrupt** (owner's ask 2026-12-25): a film that asks nothing plays small above the ranking while the game goes on. The center,
+  with time stopped, is for big events and for what is part of a decision (`big` in `SCENES`; list and his words in
+  `docs/mechanics/01-architecture.md`, « Small films »).
 - **Fewer pages** (owner's pick 2026-12-22, « Do all 17 lines », from https://claude.ai/artifact/6x12BJ665kLgr8Ddh2tVcH: 48 pages
   became 34, the earnings view of the fleet being a second tab). Before adding a tab, look for the page it belongs to: a thing has one home, a thing needed only sometimes is
   one line that opens (`fold`) or waits for its moment. A page that takes over a tab gives the old name a line in
@@ -193,6 +196,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Moving sea (owner's picks 2026-12-23, `ui/mapsea.js`): four looks at the player's choice, each readable on the eight grounds, with its
   own colours per ground. The sea is rough only around real storms (rule 1). Drawn waves stay clear of coasts, ice, port dots and
   names; long, almost straight crests (short curved ones read as seagulls), never a loop at the tip (it reads as wind).
+- Ocean currents (owner's picks 2026-12-26, `ui/mapcurrents.js`): threads of water, moving arrows or none, at the player's choice. Never
+  white on a pale sea (it reads as foam), never over the land; the waves make way. The panel says they are only a picture, as long as no
+  rule reads them (rule 1).
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
@@ -243,5 +249,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   fails on any emoji without a drawing: draw it, or list it in `TEXT_GLYPHS` if it should stay plain text. Sizes: 16 px
   in 14 px text, 32 px drawings at 28 px (rail, goods tiles). Goods are grouped by ship on shelves (Markets → Goods).
   Ask the owner for direction before adding a new family of drawings.
+  Never the hushing face 🤫 again (owner, 2026-12-26: « has to disappear from the whole game. I find it ugly and hardly readable when
+  shrinked »): it has no drawing any more, so `tools/icons-check.mjs` fails if it comes back. In its place: 🗯 for the code of silence (a
+  crossed-out speech bubble), ✉ for customs and their officers, 📋 for a fake certificate.
 - Original game only: never reuse the name, art, music or screens of
   *Ports of Call*; keep only the general mechanics.

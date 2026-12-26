@@ -9,7 +9,7 @@ import * as eco from './economy.js';
 import {
   book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
-import { boardHeld, HELD_WHY } from './pact.js';
+import { boardHeld, forcedOn, heldWhy } from './pact.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
@@ -17,7 +17,7 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { contractK, yardK as yardTimeK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
+import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
@@ -318,7 +318,8 @@ export function topSpeed(state, ctx, ship, to, speed, paid = false) {
 function launch(state, ctx, ship, plan) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
-  if (boardHeld(state, ship) && !hasCargo(ship)) return fail(HELD_WHY); // mis en vente par le conseil (sim/pact.js) : il ne repart que pour livrer ce qu'il a à bord
+  const held = heldWhy(state, ship);
+  if (held && !hasCargo(ship) && !ship.contraband) return fail(held); // mis en vente par le conseil, ou vendu de force (sim/pact.js) : il ne repart que pour livrer ce qu'il a à bord
   const shut = closedWhy(state, ship.port); // port fermé par un ouragan (sim/hurricanes.js)
   if (shut) return fail(shut);
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
@@ -510,7 +511,8 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
-  if (boardHeld(state, ship)) return fail(HELD_WHY);
+  const held = heldWhy(state, ship);
+  if (held) return fail(held);
   const c = contractById(state, contractId);
   const why = checkContract(state, ctx, ship, c);
   if (why) return fail(why);
@@ -526,7 +528,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
-  // Transporteur de confiance : réputation 90 ou plus, tout chargeur paie un peu plus (affiché avant).
+  // Transporteur de confiance : dès 60 de réputation, tout chargeur paie un peu plus (affiché avant).
   const tk = trustedK(companyOf(state, ship), c);
   if (tk !== 1) { c.pay = Math.round((c.pay * tk) / 1000) * 1000; c.trustedK = tk; }
   // Port d'hiver : contrat depuis ou vers un port d'hiver mieux payé (affiché avant).
@@ -607,7 +609,8 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
-  if (boardHeld(state, ship)) return fail(HELD_WHY);
+  const held = heldWhy(state, ship);
+  if (held) return fail(held);
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   if (!eco.exportsGood(ship.port, good)) return fail(`${portName(ship.port)} n'exporte pas ce produit.`);
@@ -774,7 +777,8 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   const ship = shipById(state, shipId);
   const err = notReady(ship);
   if (err) return fail(err);
-  if (boardHeld(state, ship)) return fail(HELD_WHY);
+  const held = heldWhy(state, ship);
+  if (held) return fail(held);
   const lot = dubiousById(state, lotId);
   if (!lot || lot.left <= 0 || lot.until <= state.t) return fail('Ce lot est parti.');
   if (ship.port !== lot.port) return fail('Le navire doit être à quai dans ce port.');
@@ -940,7 +944,7 @@ export function newBuildQuote(state, company, typeId, yard, opts = []) {
   const Y = yardsFor(company)[yard];
   opts = withFree(Y, buildOpts(state, typeId, opts, electricLead(company)));
   const base = eco.newShipPrice(state, typeId) * Y.factor * genPriceK(genNow(state));
-  const gross = base * (1 + optsShare(paidOpts(Y, opts))) + (opts.includes('glace') ? iceOptPrice(typeId) : 0);
+  const gross = (base * (1 + optsShare(paidOpts(Y, opts))) + (opts.includes('glace') ? iceOptPrice(typeId) : 0)) * newShipK(state, company.id);
   const aid = gross * (FLAGS[company.flag]?.subsidy || 0);
   return { gross, aid, price: gross - aid, days: buildDays(state, company, yard, opts, typeId), yardK: Y.factor, warranty: Y.home ? HOME.yardWarranty : null, opts, free: Y.free || null };
 }
@@ -965,6 +969,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
 export function sellShip(state, ctx, shipId) {
   const ship = shipById(state, shipId);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
+  if (forcedOn(state, ship)) return fail('Un concurrent force la vente de ce navire : vous ne pouvez pas le vendre vous-même.'); // QG stratégique (sim/forcedsale.js)
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('Le navire doit être au port pour être vendu.');
   // Un navire retenu par les inspecteurs peut être vendu en l'état : la part des
   // réparations imposées qui n'a pas encore été faite est remboursée.

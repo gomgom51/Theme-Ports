@@ -1,12 +1,13 @@
 # 14 · Rivalry: the war room, shady tools, takeovers
 
-Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/plots.js`
+Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/forcedsale.js` (its
+sixth move, the forced sale of a ship), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
 `ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
 ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
-what targets you, the rivals' files and the five moves; important notifications; the pawn and inquiry lines on the honour cards),
-`ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+what targets you, the rivals' files and the six moves; important notifications; the pawn and inquiry lines on the honour cards),
+`ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
@@ -17,18 +18,21 @@ felt them while others did not. The war room replaces them (and their joint invi
 against each rival, paid in the game's resources. Numbers approved by the owner 2026-12-20 (« Yes, build it » on the page
 https://claude.ai/artifact/71zUsvn7j4AtynwKfd6XRu, section numbers). Not balance-measured.
 
-### The five moves (`MOVES`, `MOVE_OF`)
+### The six moves (`MOVES`, `MOVE_OF`)
 
-Four aim at one path to victory each; the fifth at money. The target's progress on the aimed path shows on each card
+Four aim at one path to victory each; the fifth at money; the sixth (`MOVES.vente`, 2026-12-25) prepares your own buyout and
+has rules of its own (« Forcing a sale », below): everything here about ways, kinds, steps, defences and partners is about
+the first five. The target's progress on the aimed path shows on each card
 (`pathFrac`); the lamp of the button aimed at its most advanced path glows (`.war-card.aim`). Each effect gives the leader something to do (owner's
 rule: never slow a victory with waiting time).
 
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
 |---|---|---|---|
 | 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts |
-| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost |
+| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost. Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
 | 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back (parcels and jobs for that gang); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
+| 🚢 Forcer une vente | your own « Seul maître à bord » | takes one of its ships at 5 × its value and scares its shareholders (below) | a week to keep the ship by paying the crew its value |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
 
 A move with no target (no record held, nothing left to contest, a blacklisted company that buys nobody, a company
@@ -60,7 +64,8 @@ Since 2026-12-24 (owner's pick) the countdown only waits for a record it needs: 
 left, an open one changes nothing (a double record is two places). `contestStops` says before the move whether it would stop
 it, and so do the effect line, the target's note and the honour card; the war room opens on a record whose inquiry stops the
 countdown, and the advisor names the move only when one does (`blockBites`). One attacker per lever still holds, so an
-inquiry that stops nothing also keeps the other rivals from contesting until it is proved.
+inquiry that stops nothing also keeps the other rivals from contesting until it is proved. On 2026-12-26 that
+shielded the Legend during its last six months in 17 of its 18 wins over 48 expert games (about ten free days in the other) ([history](../balance/history.md)).
 
 ### Paying: two ways, fourteen resources (`ROUTES`, `RES`, `resChoices`, `resCost`)
 
@@ -95,9 +100,54 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 | A ship's wear | −15 condition on a chosen ship (`damage`) |
 | A crew's experience | one step of experience on a chosen ship (`crew.js dropStep`: a spent point gives back its weakest skill, briscard last) |
 
+### Forcing a sale (`sim/forcedsale.js`, `FORCED`; the vote's part in `TAKEOVER.odds`)
+
+Owner's idea 2026-12-25, option A of two (« Let's go with A. It sounds like it's a war room action »): a sole master whose best
+offer the shareholders would refuse takes a ship at a very high price, most of it for the crew. Not balance-measured.
+
+```
+price    : 5 × the ship's value (price), cash, booked 'rachats' (outside the profit: tax, promise)
+who gets : the rival half the ship's VALUE (owner 0.5); the crew all the rest, and it comes with the ship
+cost     : 10 virtue per ship (virtue, 'QG stratégique'), kept or not; always a dirty trick, even against the blacklist
+scare    : + 1.5 × the share of its fleet's value taken (odds.scare: 15 points per 10 %), 30 points at most (odds.scareMax),
+           on your next offer within 365 days of the ship leaving (odds.scareDays), used up by that offer (`takeoverOdds`
+           part `scared`, `makeBid` marks the record `used`)
+when     : office level 3 (TAKEOVER.minLevel), not blacklisted, 10 virtue in hand, a buyer allowed to buy (`mayBuy`);
+           at most a fifth of one rival's fleet a year by value (share, yearDays, per buyer; an attempt counts even when the
+           rival keeps the ship), never its last ship, one waiting sale per target
+answer   : 7 days (days). Keep: the target pays the crew the ship's value (1 ×), the buyer gets the price back, not the virtue,
+           and nobody is scared. Let go, or no answer: the ship takes nothing more (`heldWhy` in `sim/pact.js`), finishes its
+           cargo and changes company the first hour it is in port with empty holds (`forcedSales`, hourly, next to `boardSales`)
+void     : ship lost, or one of the two companies gone, before that: the buyer is paid back
+```
+
+- `forceWhy` (why not on this rival), `forceShips` (its ships with price, share and why not), `forceForecast` (odds at +100 %
+  before and after, the virtue lost counted), `forceSale`, `keepForced`, `letForced`. The state is a record of `state.war`
+  (`move: 'vente'`, `ship`, `value`, `half`, `price`, `share`, `until`, `leaving`, `done` `won` / `kept` / `void`, `used`), kept a
+  year: no save migration.
+- Since a ship must be a fifth of the fleet or less, a rival with fewer than five ships of the same value cannot be hit.
+- The ship arrives with its crew's experience, its condition and its embargo mark; its results, standing orders and captain's
+  limits start over, and its book price is its value, not the 5 × paid. It counts against the pact's ship limit: the sheet warns.
+- The price counts as spent against the target for a claim (`onHostile`) once the ship has left.
+- **On screen** (`ui/forcedsale.js`): the sixth button, lit in the red of « Seul maître à bord »; the sheet lists its ships, those you
+  can take first (`.war-ships`, fixed height, the scroll position kept across redraws), with the points each adds, then
+  the odds at +100 % before and after, whether the rival can afford to keep it, and what blocks the offer that should
+  follow (size, attempts). No ship is ticked for you.
+- **The target** (rule 1): time stops and a window opens (`threat` note with `saleId`, `saleDialog`): « Garder · its value »,
+  « Laisser partir · half », or later; urgent in the important notifications for the week, a red strip on the lawyers' card with
+  the answer button (no defence covers this move), and the advisor's line (`SHARED.hit.sale`, `salePoor`). Before that, a computer buyer that can
+  already make an offer with less than 30 % odds is announced as able to do it (`forcedWarning`: 🚩 page and important
+  notifications).
+- **Computer players**: conquerors and « Seul maître à bord » brains (`aiForce`; `Expert.forceOne`, `aiForcedSale` monthly for the
+  others) force a sale only against a rival twice smaller whose best affordable offer has under 30 % odds (`aiOdds`, asked for
+  because Respect players were already bought out in 21 of 48 recorded games), with an attempt in hand, and only if the ships they can
+  take this year bring the offer they could still pay to 30 %, virtue lost counted. The largest rival first. A computer target keeps its ship
+  when it holds three times the sum (`aiKeep`) and the buyer is near the size to buy it (`wouldKeep`: 80 % of the size rule).
+
 ### Limits, defences, partner
 
-- The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`).
+- The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`; not the forced sale,
+  held by its yearly fifth).
 - One attacker per lever (target × move) at a time (`leverOf`): at least 30 days (`leverDays`), then as long as the
   effect lasts (`stillOn`: an open inquiry, a doubt during the hold, a star not won back, the barred vote not yet used,
   Frapper's hits not yet landed).
@@ -162,9 +212,9 @@ the two together. On the table (`warRoomTab`), papers laid down and tilted with 
 a brass padlock for security (`tools/office-rooms/warobj.py`, `web/img/office/qg-<defence>.webp`), really there once
 hired and only drawn in light by the screen before (`…-0.webp`), with what it does and its price or its end date; one
 file per rival (paper clip, the leader's portrait or the company's picture, its best path and %, « coup en cours »
-stamp), then a « 🚩 Classement · rachats » link; the five moves for the picked file (`app.ui.warTarget`, by default the
+stamp), then a « 🚩 Classement · rachats » link; the six moves for the picked file (`app.ui.warTarget`, by default the
 rival furthest on a path: `warTarget`) as ivory push buttons in a steel console strip, and the order sheet (way, what
-you pay, partner, strength, effect, risk) beside « Lancer », a sixth push button of the same make with a red lamp,
+you pay, partner, strength, effect, risk) beside « Lancer », one more push button of the same make with a red lamp,
 alone in its own steel box. The sheet keeps the height of its longest text (`.war-order` `min-height`, measured over
 every move, way, partner and record in both languages: measure again when a text grows), so « Lancer » never leaves
 the lower right. Who pays the money (« payé par … ») is chosen on the money's own line; the strength reads 1x, 1,5x,
@@ -203,6 +253,12 @@ reduced motion.
   offer waits for the vote or it could make one today (`canTakeover`); a contact when it has ✮4 in all four countries and one
   has not been hit yet (`contactFlags`; from a single country until 2026-12-24). « Frapper
   ses affaires » always counts.
+- **The new experts** (Hard, Very hard; `planner.js warMove`, `warRecord`, `warCash`, 2026-12-25) add these habits: « Frapper ses affaires »
+  waits when a rival's victory is imminent and its own move could be played within the quarter; a contest names the record slowest to
+  prove again among those that really stop the countdown (`contestPick` in `brains/records.js`; the other brains take the first of
+  the list), and waits when none does; against a countdown the money may come from all their cash above the floor.
+  « Semer le doute » waits too when a Legend that can be contested would finish first, and the inquiry's price is kept in cash a month
+  ahead (`legend`, `chest`, [16](16-ai.md)); a ship bought on credit can still take that cash (seen in one game).
 - **No move a defence stops** (`aiPlan`, same day): a defence in front means one kind more, up to three, and no move at
   all if it would land at step 0. « Barrer ses rachats » does not pay the extra kind (buyouts already fail most votes).
 - **Other computer companies** (`aiWar`, monthly day 15, `game.js`): one move a quarter at most, a 6 % chance a month
@@ -257,11 +313,15 @@ price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never b
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
 odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
          both infamies count up to 100 (odds.infamyMax, 2026-12-24)
+         target on the blacklist: infamy(target) − max(0, rep(buyer) − 50) goes through the shield (odds.cleanFrom,
+         clearedInfamy, 2026-12-25). Target ★10 at infamy 100 or more, +100 %: 17 % at buyer ★50 or less (minus its own
+         infamy), 30 % at ★55, 42 % at ★60, 57 % at ★70, 62 % at ★80, 67 % at ★90
          (odds, takeoverOdds; rep = the lower of trust and virtue; infamy = the PUBLIC part, the secret file counts
          only once revealed; shield = repShield: 0.3 point per point up to 85, 2.3 per point above; the target's infamy
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
-         target (infamy 80, ★20): +100 % → 58 %; the same at infamy 100 or more: 22 %
+         target (infamy 80, ★20): +100 % → 70 %; the same at infamy 100 or more: 64 % (58 and 22 % before 2026-12-25)
+         + the scare of the ships you took by force within a year, 0.3 at most (part `scared`, « Forcing a sale » above)
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
 gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
@@ -362,7 +422,7 @@ victim's window (`bidDialog`) and the pink banner show the offer, the vote date 
 
 AI (`aiTakeover`, same rule): once a month, a conqueror that can try picks its offer with `aiOffer`: the lowest offer
 giving 50 % (`aiOdds`), else the highest it can pay with its 10 % margin if that gives at least 30 % (`aiOddsMin`), else
-no try; it aims at the biggest such target. The domination expert (`web/js/sim/brains/domination.js`) uses `aiOffer`
+no try; it aims at the biggest such target. When no offer reaches 30 %, `aiForce` may take a ship first (« Forcing a sale »). The domination expert (`web/js/sim/brains/domination.js`) uses `aiOffer`
 without the margin and weighs targets by net worth per dollar × odds.
 
 AI (`aiTakeover`, monthly day 20): conquerors only. 60 % chance (`aiChance`) times the style's `takeover` (Old firm
@@ -561,3 +621,26 @@ above say how the code does it). Keep them up to date with the code like the res
   Tried together in 12 expert games: the sole master bought 6 rivals instead of 2, but still never won. That zero is
   the computer players', not the path's: two blind playtesters won it in nineteen months the same day
   (`docs/balance/history.md`), so it should not be made easier before goods trade is measured.
+- A clean buyer and a blacklisted company (owner's pick 2026-12-25, « Your respect wears down its infamy » on a card of three;
+  the others: infamy counted up to 85 only, for every buyer; or no change). In the sixty expert games of the same day
+  (`docs/balance/history.md`) the Shadow was blacklisted in 47 of 48 tables, its vote then stood at 11 to 24 % at best, and none of the
+  seven games where it was the last rival ended in « Seul maître à bord ». It follows his words of the same day: « let respect players to
+  wheight more on the game (even players not focusing on respect victory) », « High reputation should help itself », and never a lighter
+  Shadow. What was said before he picked: a Shadow gets easier to buy, his own included (in 4 of its 11 wins a sole master
+  had been twice its size for seven months or more), and size stays a wall of its own (about twice only in 2 of the 7 games). The
+  Shadow's answer: « Semer le doute » on the buyer lowers the reputation that cancels its infamy. Not measured in games.
+- A doubt answered by deliveries (owner's pick 2026-12-25, « Go with A » on a card of three; the others: only a better Respect player, or
+  only this rule). In the 48 expert games of the same day sixteen Respect companies started their six months and three finished: the
+  first doubt fell within two weeks every time, and the trust took 4.4 months (middle) to climb back, a fortieth of the gap per
+  delivery, so the next doubt came first. Same idea as his rule of 2026-12-20 for the Legend: the countdown is « suspended until he
+  performs the required action ». The rivals' attack is unchanged; under the table, the virtue it takes comes back as before.
+- Forcing a sale (owner's idea and picks 2026-12-25): « We should be able as the sole master to buy a boat to another player at a very
+  high price (like 5x). While the selling player only receives 50% of it (most of the money goes into the crew) this would
+  impact reputation, as its a grey move. This force buying would allow to weaken the position of players, when sole master is
+  struggling to win », then « The rival gets 50% of the value of the ship ». Checked on the seven expert games where only the
+  Shadow was left: an average ship at 5 × cost 148 to 306 M$ and six of the seven could pay it, but taking a ship alone changed
+  neither the size ratio enough nor the vote (about 14 % at +100 %). Hence the pick between A, the purchase also scares
+  its shareholders (about 27 % after one ship, 40 % after two), and B, the ship alone: « Let's go with A. It sounds
+  like it's a war room action. » This is the one buying move that sits in the War room and not on the 🚩 page (2026-12-21: « buy
+  out should be accessible in Domination on the ranking, but not in QG strategique »). Decided while building, not by him: the
+  fifth counts by value and per buyer, no six-month wait, no defence, the scare used up by one offer, when a computer keeps its ship.

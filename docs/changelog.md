@@ -4,6 +4,68 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.107
+
+Small films that no longer stop your game, something in every victory path for every player, a sixth War room move, and the
+sea's currents on the map. **Not balance-tested**: every rule change below. The computer rivals played 48 games at Very hard, twice,
+with most of these rules (first wins of the last set: respect 23, legend 19, shadow fleet 5, sole master 1; figures in
+[balance/history.md](balance/history.md)); the forced sale and the two new straits were never played in a full game. **Known
+weakness**: « La plus respectée » now wins most often between computers, and « Seul maître à bord » hardly ever. **Not seen in Firefox
+yet**, nor on a real graphics card.
+
+### Rule changes
+
+- **High respect pays sooner.** Shippers pay 1 % more from 60 of reputation, 2 % from 70, 3 % from 80 and 5 % from 90 (only the
+  last step before).
+- **Respected companies push the moral compass toward order.** Each month it is under 60, every company off the blacklist lifts it by
+  its reputation: nothing at 50, one point at 100. A dark job weighs as much as before.
+- **The first parcel caught each year is light:** the fine is the parcel's pay ($500k at least) and 5 virtue. The next ones until
+  1 January cost 3 times the pay and 15 virtue, as before. The offers say so before you accept.
+- **« La flotte complète »** also takes 5 % off new ships, on top of yards that deliver 20 % sooner.
+- **« Compagnie légendaire »:** two deeds or misdeeds you hold count as one more record, twice at most.
+- **Reports of dishonest shippers start fresh every 1 January:** full value, then half, then a quarter.
+- **A doubt is answered by deliveries.** After an official « Semer le doute », your next ten on-time contracts give back the trust it
+  took, for every company. The War room, the victory page and your advisor say how many are left.
+- **A clean buyer can win over a blacklisted company's shareholders.** Each point of your reputation above 50 cancels one point of
+  its infamy in the vote. At the best offer: 42 % at 60 of reputation, 57 % at 70, still about 17 % at 50 or less.
+- **« Forcer une vente », a sixth War room move,** from office level 3 and never while blacklisted. When a rival's shareholders would
+  refuse you, take one of its ships at 5 times its value, in cash, and 10 virtue. The rival gets half the ship's value, the crew takes
+  the rest and comes with the ship. Its shareholders get scared: 15 points on your next offer within a year for each 10 % of
+  the fleet taken, 30 at most. One ship at a time, a fifth of a rival's fleet a year at most, never its last ship. The rival has a
+  week to keep the ship by paying the crew its value; you then get your money back, not your virtue. If you are the target, time stops and
+  a window opens, and a rival able to do it to you is announced before.
+
+### Changes
+
+- **Small films play on the side, without stopping the game.** A film that asks nothing plays above the ranking, then leaves by
+  itself. Time slows to speed 1 while it plays, then takes your speed again. Click on it to stop time, ⤢ to see it large. Big events,
+  losses, endings, parcels, dark jobs and everything that is part of a decision stay in the center, time stopped. ☰ → Scènes puts all
+  the films back in the center if you prefer.
+- **Crew points are harder to forget:** a gold strip « N points d'équipage à attribuer » on every tab of the ship's sheet, until you
+  place them.
+- **Ocean currents on the map,** thirty real ones; those of the monsoon turn round with the season. Threads of water, moving arrows or
+  none, in the look panel. A picture only: they change no trip.
+- **Computer rivals on Hard and Very hard play their victory better.** « Seul maître à bord » saves for a buyout, waits for its best
+  offer and sells ships to pay for the last rival. « La plus respectée » carries a few parcels while it is small and gives up dirty cargoes only
+  once it can afford to. All of them race a Legend for its records, and keep money for the repairs of their first ship.
+- **The hushing face is gone** from the whole game; it was hard to read at a small size. A crossed-out speech bubble, an envelope and a clipboard
+  take its place.
+
+### Bug fixes
+
+- **Ships to and from Jakarta went around Sumatra or Java the long way, and ships from Busan to Yokohama went around Kyushu.** Cause: the
+  Sunda and Kanmon Straits were narrower than a cell of the routing grid, so both were closed by accident. One cell is open for
+  each: 224 of the 4,290 trips get shorter, none longer (Jakarta–Luanda 6,838 miles instead of 7,847, Busan–Yokohama 653 instead of 857).
+  Ships already at sea in a saved game keep their old road.
+- **The « La plus respectée » rival on Hard and Very hard put none of its profit into its victory** (announced in v0.105). Cause: it
+  inherited an old method of the same name, which returned zero.
+- **A company that kept reporting shippers never got the full value of a report back.** Cause: the count ran over the last 365 days, so each
+  new report pushed the next full one away. It now follows the calendar year.
+- **A computer rival on Hard or Very hard that lost its only ship could stay without one for years.** Cause: it kept $3M aside before any purchase. It now
+  puts all its cash into the next ship.
+- **War room: after « Lancer » with the game paused, the buttons still answered with the old choice.** Cause: the sheet waited for the next
+  redraw. It is now redrawn at once.
+
 ## v0.106
 
 A small release for the curious: more hidden names. No rule, number or saved game changes. **Not seen in Firefox yet**, nor on a

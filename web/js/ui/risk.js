@@ -169,7 +169,7 @@ export function fragileLine(contract) {
 export function certLine(ship, to) {
   const r = certRisk(ship, to);
   if (!r) return null;
-  return h('div.risk-line.warn-text', `🤫 Faux certificat : ${FLAGS[r.flag].name} contrôle les certificats d'inspection. Risque ${Math.round(r.odds * 100)} % d'être découvert : détention le temps d'une vraie inspection au prix fort, amende de ${money(r.fine)} et confiance en baisse.`);
+  return h('div.risk-line.warn-text', `📋 Faux certificat : ${FLAGS[r.flag].name} contrôle les certificats d'inspection. Risque ${Math.round(r.odds * 100)} % d'être découvert : détention le temps d'une vraie inspection au prix fort, amende de ${money(r.fine)} et confiance en baisse.`);
 }
 
 // Le risque d'incident d'un navire d'occasion (look : typeId, age, condition), équipage de base : la carte et le courtier.

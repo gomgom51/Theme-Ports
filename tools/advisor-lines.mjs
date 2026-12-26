@@ -11,7 +11,7 @@ const { ADVISOR_LINES, SHARED, WORDS } = await import('../web/js/data/advisorlin
 
 const NAMES = { r: 'Thalassa', o: 'Boréalis', s: 'Mistral', p: 'Zanzibar', who: 'Petruța' };
 registerNames(Object.values(NAMES));
-const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards' };
+const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards', ship: 'Mistral' };
 const say = (v, x = {}) => (typeof v === 'function' ? v({ ...X, ...x }) : v);
 
 // Toutes les paroles d'un conseiller : [clé, texte].

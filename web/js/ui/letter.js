@@ -12,6 +12,7 @@ import { advisorRoute } from '../sim/advisors.js';
 import { h, money, date, setFold, tips } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
 import { guideFace, cardSays, showMe, pickAdvisor } from './advisors.js';
+import { filmOn } from './smallfilm.js';
 import { computeAlerts } from './alerts.js';
 import { firstGame, openGate } from './firstgame.js';
 import { MONTH, factRow, letterRow, deliveries } from './recap.js';
@@ -114,7 +115,7 @@ export function letterTick(app) {
     return;
   }
   if (!L) { if (open) { open = null; hideCalm('letter'); } return; }
-  if (!open || open.company !== c.id || !calmKey()?.startsWith('letter')) { if (app.audio.busy()) return; const at = open?.company === c.id ? open.at : null; show(app, c, L); if (at) open.at = at; return; }
+  if (!open || open.company !== c.id || !calmKey()?.startsWith('letter')) { if (app.audio.busy() || filmOn()) return; const at = open?.company === c.id ? open.at : null; show(app, c, L); if (at) open.at = at; return; }
   if (!open.first && calmHover()) open.at = performance.now() - open.ms / 2;
   if (!open.first && performance.now() - open.at > open.ms) { waiting.delete(c.id); open = null; hideCalm('letter'); }
 }

@@ -7,7 +7,7 @@ import { HOME, homeKind, shadowHome, lenderParcel, mafiaPapers } from './home.js
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { embargoOn, ENFORCING, customsLevel, corruption, CONCEALMENT, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { book, news, changeVirtue, portName, shipLog, shipById, companyOf, costStat, fleetName } from './core.js';
-import { HOURS_PER_DAY, formatDate, rand01 } from './util.js';
+import { HOURS_PER_DAY, formatDate, rand01, yearOf } from './util.js';
 import { shipValue } from './economy.js';
 import { equipMod } from './equipment.js';
 import { onDirty, onEmbargoTrade, onStain, onParcel, onPortDeal } from './honours.js';
@@ -26,8 +26,15 @@ const D = HOURS_PER_DAY;
 export const TAINT_DAYS = 365;
 // Jours d'immobilisation quand la douane trouve un colis discret (écrits tels quels avant de le prendre, règle n° 1).
 export const PARCEL_HOLD = [10, 25];
-// La vertu perdue quand la douane trouve un colis discret (lue aussi par un dirigeant avant d'en prendre un).
-export const SEIZURE_VIRTUE = 15;
+// Ce que coûte un colis trouvé, au port ou en mer : k fois sa paie (au moins min) et de la vertu (lus aussi par un dirigeant
+// avant d'en prendre un). La première prise de l'année est légère (choix du propriétaire 2026-12-25 : « Small shadow actions should
+// be worth it for anyone ») : à trois fois la paie, un vraquier ou un pétrolier, fouillé une fois sur trois, y perdait en moyenne.
+export const SEIZURE = { min: 500000, first: { k: 1, virtue: 5 }, next: { k: 3, virtue: 15 } };
+const seizure = (first) => (first ? SEIZURE.first : SEIZURE.next);
+export const seizureFine = (pay, first = false) => Math.max(SEIZURE.min, pay * seizure(first).k);
+export const seizureVirtue = (first = false) => seizure(first).virtue;
+// La prochaine prise serait-elle la première depuis le 1er janvier ? company.parcelCaught : l'heure de la dernière (null : jamais).
+export const firstCatch = (state, company) => company?.parcelCaught == null || yearOf(company.parcelCaught) !== yearOf(state.t);
 export const isEmbargoed = (port) => embargoOn(PORTS[port]?.flag); // embargo en vigueur aujourd'hui (levé : non, data/sanctions.js)
 export const enforces = (port) => ENFORCING.has(PORTS[port]?.flag);
 const fail = (msg) => ({ ok: false, msg });
@@ -238,7 +245,6 @@ export const cargoSteps = (state, ship, cargo = null) => (cargo ? cargo.steps ||
 // du conseil maritime (sim/council.js).
 export const cargoCustomsK = (state, cargo = null) => (cargo ? cargo.customsK ?? 1
   : orderK(state, 'customs') * (councilOn(state, 'patrouilles') ? COUNCIL.hunt : 1));
-export const seizureFine = (pay) => Math.max(500000, pay * 3);
 // L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par
 // Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse `expect` (sim/ai.js).
 export const FINE_SHARE = { show: 0.1, sink: 0.25, expect: 0.03 };
@@ -326,22 +332,23 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
   const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
   if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
     ship.contraband = null;
-    const fine = seizureFine(cb.pay);
-    if (hushUp(state, company, ship, { from: cb.from, port, bill: fine, virtue: SEIZURE_VIRTUE, offer: cb })) return { caught: true, hushed: true }; // la première prise : la Mafia l'étouffe (sim/cover.js)
+    const first = firstCatch(state, company), fine = seizureFine(cb.pay, first), virtue = seizureVirtue(first);
+    if (hushUp(state, company, ship, { from: cb.from, port, bill: fine, virtue, offer: cb })) return { caught: true, hushed: true }; // la première prise : la Mafia l'étouffe (sim/cover.js)
+    company.parcelCaught = state.t;
     if (darkPort(cb.from)) loseMission(company, cb.from, 'parcel'); // le gang qui l'avait confié : une mission effacée (sim/mafia.js)
     tipReward(state, ship, fine);
     const days = rng.int(...PARCEL_HOLD);
     if (company.human && canBribe(company, port)) {
       // Le joueur décide : payer l'amende ou tenter de soudoyer le douanier. Il a jusqu'à la fin de l'immobilisation
       // annoncée (`until`) : sans réponse, la douane prend l'amende et le navire repart (caseDue).
-      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, days, t: state.t, until: state.t + days * D };
+      const c = { id: state.nextId++, company: company.id, shipId: ship.id, port, fine, virtue, days, t: state.t, until: state.t + days * D };
       (state.cases ??= []).push(c);
       ship.busyWhat = 'saisie';
       ship.busyUntil = c.until;
       onNote?.('customs', `La douane de ${portName(port)} a trouvé le colis caché à bord du ${ship.name} ! Amende de ${money(fine)} et ${days} jours d'immobilisation… à moins qu'un arrangement soit possible.`, { caseId: c.id, offer: parcelTrace(cb) });
       return { caught: true, pending: c };
     }
-    applySeizure(state, ship, company, port, fine, days, (kind, text, extra) => onNote?.(kind, text, { ...extra, offer: parcelTrace(cb) }));
+    applySeizure(state, ship, company, port, fine, virtue, days, (kind, text, extra) => onNote?.(kind, text, { ...extra, offer: parcelTrace(cb) }));
     return { caught: true };
   }
   if (port === cb.to) {
@@ -358,11 +365,11 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
   }
   return null;
 }
-function applySeizure(state, ship, company, port, fine, days, onNote) {
+function applySeizure(state, ship, company, port, fine, virtue, days, onNote) {
   onStain(state, company);
   book(state, company, -fine, 'sinistres', ship);
   costStat(state, 'douane', fine);
-  changeVirtue(company, -SEIZURE_VIRTUE, 'douanes et amendes');
+  changeVirtue(company, -virtue, 'douanes et amendes');
   ship.busyWhat = 'saisie';
   ship.busyUntil = Math.max(ship.busyUntil || 0, state.t) + days * D;
   const text = `La douane de ${portName(port)} saisit un colis de contrebande à bord du ${ship.name} (${company.name}) : amende de ${money(fine)}, navire immobilisé ${days} jours.`;
@@ -373,6 +380,8 @@ function applySeizure(state, ship, company, port, fine, days, onNote) {
 const waitedDays = (state, c) => (state.t - (c.t ?? state.t)) / D;
 // Jours qui restent au navire selon la réponse (k : 1 si l'amende est payée, BRIBE.refused après un refus).
 export const caseDays = (state, c, k = 1) => Math.max(0, Math.round(c.days * k - waitedDays(state, c)));
+// La vertu en jeu dans une affaire (une affaire ouverte dans une ancienne sauvegarde n'en dit rien : le plein tarif d'alors).
+export const caseVirtue = (c) => c.virtue ?? SEIZURE.next.virtue;
 // Décision du joueur après une saisie : 'payer', ou l'enveloppe tentée (BRIBE.offers, sim/bribe.js).
 export function resolveCase(state, rng, caseId, choice) {
   const c = (state.cases || []).find((x) => x.id === caseId);
@@ -394,12 +403,12 @@ export function resolveCase(state, rng, caseId, choice) {
       return { ok: true, bribed: true, cost: offer.cost };
     }
     const fine = Math.round(c.fine * BRIBE.refused);
-    applySeizure(state, ship, company, c.port, fine, caseDays(state, c, BRIBE.refused), null);
+    applySeizure(state, ship, company, c.port, fine, caseVirtue(c), caseDays(state, c, BRIBE.refused), null);
     changeVirtue(company, -BRIBE.virtue.no, 'douanes et amendes');
     bribeRefused(state, company, c.port);
     return { ok: true, bribed: false, cost: offer.cost + fine };
   }
-  applySeizure(state, ship, company, c.port, c.fine, caseDays(state, c), null);
+  applySeizure(state, ship, company, c.port, c.fine, caseVirtue(c), caseDays(state, c), null);
   return { ok: true, paid: c.fine };
 }
 // L'immobilisation est finie et personne n'a répondu à la douane : l'amende est prise, l'affaire close. Rend l'affaire réglée.

@@ -9,6 +9,7 @@ import { MAP_STYLES, mapStyle, setMapStyle, styleChanged, seasonsOn, setSeasonsO
 import { mapKey } from './maptiles.js';
 import { darkMode, setDarkMode } from './darkmode.js';
 import { SEA_LOOKS, seaLook, setSeaLook, surfOn, setSurfOn } from './mapsea.js';
+import { CURRENT_LOOKS, currentLook, setCurrentLook } from './mapcurrents.js';
 import { MAP_SHIP_VIEWS, mapShipView, setMapShipView } from './mapheading.js';
 import { SHIP_STYLES, shipStyle, setShipStyle } from './pixelship.js';
 import { FACE_STYLES, faceStyle, setFaceStyle } from './portraits.js';
@@ -26,6 +27,7 @@ function setMap(v) {
 const FAMILIES = {
   map: { name: 'Carte', options: [...MAP_STYLES, ['dark', 'Mode sombre']], get: mapStyle, set: setMap },
   sea: { name: 'Mer', options: SEA_LOOKS, get: seaLook, set: setSeaLook },
+  current: { name: 'Courants marins', options: CURRENT_LOOKS, get: currentLook, set: setCurrentLook, note: 'Un décor : ils ne changent pas la vitesse des navires.' },
   view: { name: 'Navires sur la carte', options: [...MAP_SHIP_VIEWS].reverse(), get: mapShipView, set: setMapShipView },
   draw: { name: 'Dessin des navires', options: SHIP_STYLES, get: shipStyle, set: setShipStyle },
   face: { name: 'Portraits', options: FACE_STYLES, get: faceStyle, set: setFaceStyle },
@@ -43,7 +45,7 @@ const SETTINGS = { ...FAMILIES, ...TOUCHES };
 export const choices = () => Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.options.map(([v]) => v)]));
 
 // Les aspects tout prêts : un clic pose tous leurs réglages. Le premier est le jeu tel qu'on l'ouvre la première fois ; owner : les
-// réglages du propriétaire (2026-12-24). Ce qu'un aspect ne nomme pas (noms des pays, plume) reste au goût du joueur.
+// réglages du propriétaire (2026-12-24). Ce qu'un aspect ne nomme pas (courants, noms des pays, plume) reste au goût du joueur.
 const DAY = { seasons: true, night: false, surf: true };
 export const LOOKS = [
   { id: 'chart', name: 'Carte marine', set: { map: 'seasons', sea: 'living', view: 'top', draw: 'fine', face: 'comic', ...DAY } },
@@ -68,8 +70,8 @@ function tiles(label, cls, list, on, pick) {
   return grid;
 }
 function family(app, k) {
-  const { name, options, get, set } = FAMILIES[k];
-  return [h('h3', name), tiles(name, k, options.map(([v, label]) => ({ v, name: label, pic: pic(k, `${k}-${v}`) })), (x) => x.v === get(), (x) => { if (x.v !== get()) { set(x.v); changed(app); } })];
+  const { name, options, get, set, note } = FAMILIES[k];
+  return [h('h3', name), tiles(name, k, options.map(([v, label]) => ({ v, name: label, pic: pic(k, `${k}-${v}`) })), (x) => x.v === get(), (x) => { if (x.v !== get()) { set(x.v); changed(app); } }), note ? h('p.muted.small', note) : null];
 }
 export const readyLooks = (app) => tiles('Aspects tout prêts', 'ready', LOOKS.map((look) => ({ look, name: look.name, pic: h('span.lk-both', [pic('ready', `look-${look.id}`), pic('who', `who-${look.id}`)]) })), (x) => wears(x.look), (x) => { pose(x.look.set); changed(app); });
 // Le bouton du menu ☰ : les aspects côte à côte.
@@ -87,7 +89,7 @@ const legend = () => h('div.lk-key', mapKey(mapStyle()).map(([color, label, hatc
 const gamePage = (app) => h('div.lk-page', [
   h('h3', 'Aspects tout prêts'), readyLooks(app),
   ...family(app, 'map'), legend(),
-  ...family(app, 'sea'),
+  ...family(app, 'sea'), ...family(app, 'current'),
   h('div.lk-two', [h('div.lk-view', family(app, 'view')), h('div.lk-draw', family(app, 'draw'))]),
   h('div.lk-two', [h('div', family(app, 'face')), h('div.lk-touches', [h('h3', 'Petits détails'), ...Object.values(TOUCHES).map((t) => touch(app, t))])]),
 ]);

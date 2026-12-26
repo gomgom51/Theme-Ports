@@ -11,7 +11,7 @@ import * as eco from './economy.js';
 import { YARDS, withFree, yardTraits, borrowFor } from './actions.js';
 import { news, portName } from './core.js';
 import { genNow, genPriceK, optsShare } from './tech.js';
-import { yardK as yardTimeK } from './perks.js';
+import { yardK as yardTimeK, newShipK } from './perks.js';
 import { oppsFull } from './trade.js';
 import { aiTakesDeal } from './ai.js';
 import { money } from './format.js';
@@ -54,18 +54,22 @@ function newDeal(state, rng) {
 // Délai de livraison pour cette compagnie (le record « La flotte complète » le raccourcit, sim/perks.js).
 export const yardDealDays = (state, d, companyId) => Math.max(1, Math.round(d.build * yardTimeK(state, companyId)));
 
+// Son prix pour cette compagnie (le même record le baisse).
+export const yardDealPrice = (state, d, companyId) => Math.round((d.price * newShipK(state, companyId)) / 10000) * 10000;
+
 // Acheter le navire : payé tout de suite, mis en chantier à moitié construit, livré au chantier.
 export function takeYardDeal(state, companyId, { loan = false, name = '' } = {}) {
   const d = state.yardDeal, company = state.companies[companyId];
   if (!yardDealOpen(state)) return fail('Ce navire est déjà vendu.');
-  if (loan) { const b = borrowFor(state, companyId, d.price); if (!b.ok) return b; }
-  if (d.price > company.cash) return fail(`Il faut ${money(d.price)} pour ce navire.`);
-  company.cash -= d.price;
+  const price = yardDealPrice(state, d, companyId);
+  if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
+  if (price > company.cash) return fail(`Il faut ${money(price)} pour ce navire.`);
+  company.cash -= price;
   const due = state.t + yardDealDays(state, d, companyId) * D;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: d.type, yard: d.yard, yardK: d.yardK, warranty: null, start: state.t, due, paid: d.price, aid: 0, gen: d.gen, opts: [...d.opts], elecAhead: 0, name: String(name || '').trim().slice(0, 24) || null, ...yardTraits(YARDS[d.yard], d.free), startShare: YARD_DEAL.half });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: d.type, yard: d.yard, yardK: d.yardK, warranty: null, start: state.t, due, paid: price, aid: 0, gen: d.gen, opts: [...d.opts], elecAhead: 0, name: String(name || '').trim().slice(0, 24) || null, ...yardTraits(YARDS[d.yard], d.free), startShare: YARD_DEAL.half });
   d.closed = true;
   news(state, `${company.name} rachète à ${portName(d.yard)} un ${SHIP_TYPES[d.type].name.toLowerCase()} dont la commande avait été annulée (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
-  return { ok: true, due, price: d.price };
+  return { ok: true, due, price };
 }
 
 // Une fois par jour : la vente échue part à un armateur du dehors ; un concurrent peut la prendre ; parfois, une
@@ -79,7 +83,7 @@ export function yardDealDaily(state, rng, notes) {
   }
   if (d) {
     if (!rng.chance(YARD_DEAL.aiOdds)) return;
-    const able = state.companies.filter((c) => aiTakesDeal(state, c, d));
+    const able = state.companies.filter((c) => aiTakesDeal(state, c, d, yardDealPrice(state, d, c.id)));
     if (able.length) takeYardDeal(state, rng.pick(able).id);
     return;
   }

@@ -98,6 +98,8 @@ export const domination = {
     }
     // 2. Racheter dès que possible : la cible qui pèse le plus par dollar payé et par chance de réussir.
     this.buyout(x);
+    // 3. Aucune offre ne passerait : forcer la vente d'un navire, pour effrayer ses actionnaires (aiForce : pas d'offre en cours).
+    x.forceOne();
   },
   // Les concurrents qu'il ne rachètera pas (pas la taille, ou des actionnaires qui refuseraient même à +100 %) : « Frapper ses
   // affaires » (QG stratégique) contre celui qu'il rapproche le plus d'une créance, au cran 3 quand il le peut. Le chemin : ce

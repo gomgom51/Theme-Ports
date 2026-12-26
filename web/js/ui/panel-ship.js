@@ -52,7 +52,7 @@ import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
 import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
 import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
-import { imageFactor, shipperK, trustedK, TRUSTED, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
+import { imageFactor, shipperK, trustedK, trustedNext, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
 import { CLIENTS, STYLE_SAY } from '../data/clients.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -241,7 +241,7 @@ function surveyLines(state, ship) {
     out.push(h(`div.risk-line${surveyDaysLeft(state, ship) <= SURVEY.sail ? '.warn-text' : ''}`, { title: `À faire dans un port à chantier (onglet Chantier), ou vendez le navire avant (${money(eco.salePrice(state, ship))} aujourd'hui). En retard, les chargeurs le refuseront.` },
       refitDue(ship) ? `🔧 Grande refonte avant le ${due} · ≈ ${cost}` : `🔧 Inspection au chantier avant le ${due} · ≈ ${cost}`));
   }
-  if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie inspection au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie inspection le remplace.` }, `🤫 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
+  if (ship.fakeCert) out.push(h('div.risk-line.warn-text', { title: `Certificat de complaisance acheté à ${portName(ship.fakeCert.port)}. Chaque port exigeant peut le découvrir : détention le temps d'une vraie inspection au prix fort, amende de ${money(certFine(ship))} et confiance en baisse. Une vraie inspection le remplace.` }, `📋 Faux certificat · ${pctOf(certOdds())} de risque par port exigeant`));
   return out;
 }
 
@@ -276,6 +276,18 @@ function gearStrip(app, ship, mine) {
 }
 // Le nom du navire centre la carte sur lui (demande du propriétaire 2026-12-19, à la place du bouton ◎).
 const shipTitle = (app, ship) => h('button.ship-locate', { title: 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, ship.name);
+
+// Des points d'équipage à attribuer : un rappel au pied de l'en-tête, sur les autres onglets, jusqu'à ce qu'ils le soient (demande du
+// propriétaire, 2026-12-25 : « so players dont forget to give them »). L'onglet Équipage a déjà sa ligne et ses boutons.
+function crewDue(app, ship) {
+  const free = crew.pointsFree(ship);
+  if (!free) return null;
+  return h('button.crew-due', { type: 'button', onclick: () => app.open('ship', ship.id, 'equipage') }, [
+    crewPic('🧔'),
+    h('span.crew-due-text', [h('b', free === 1 ? 'Un point d\'équipage à attribuer' : `${free} points d'équipage à attribuer`), h('span', 'Votre équipage a appris en mer : choisissez sa spécialité.')]),
+    h('span.btn.small.primary', 'Choisir'),
+  ]);
+}
 
 export function shipPanel(app, id, tab) {
   const { state, ctx } = app;
@@ -334,6 +346,9 @@ export function shipPanel(app, id, tab) {
       ...surveyLines(state, ship),
       ship.iced && ship.status !== 'sea' ? h('div.risk-line.warn-text', { title: `Pris par les glaces à ${portName(ship.port)} (${forecastText(state, ship.port, ship)}) : pour partir avant, un brise-glace coûte ${escortText(ship, state)}${iceClass(ship) ? ' (classe glace)' : ''}. Sinon, le désarmer pour l'hiver réduit les frais.` }, `🧊 Pris par les glaces · brise-glace ${escortText(ship, state)}`) : null]) : null,
   ]);
+
+  const due = mine && tab !== 'equipage' && crewDue(app, ship);
+  if (due) header.append(due);
 
   const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
@@ -1499,7 +1514,7 @@ function surveySection(app, ship) {
       : `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie inspection au prix fort, amende de ${fine} et confiance en baisse.`;
     chips.push(h('button.btn.small', { title: risk, onclick: async () => {
       if (await confirmBox('Certificat de complaisance ?', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk)], 'Payer')) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
-    } }, `🤫 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
+    } }, `📋 Certificat de complaisance · ${money(fq.cost)} · 1 j`));
   }
   if (chips.length) out.push(h('div.chips', chips));
   return out;
@@ -1622,11 +1637,13 @@ function honourPayTag(state, company, c) {
   if (c.charity && hasDeed(company, 'aide')) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
   return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)} ; « Tout l'avenir à bord », les contrats d'avenir +${pctOf(PERKS.future)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
 }
-// Transporteur de confiance (sim/clients.js) : à réputation 90 ou plus, chaque chargeur paie un peu plus (compris dans le prix affiché).
+// Transporteur de confiance (sim/clients.js) : dès 60 de réputation, chaque chargeur paie un peu plus (compris dans le prix affiché).
 function trustedTag(company, c) {
   const k = trustedK(company, c);
   if (k === 1) return null;
-  return h('span.tag.good', { title: `Transporteur de confiance : à réputation ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus. Compris dans le prix affiché, fixé à la signature.` }, `🤝 confiance +${Math.round((k - 1) * 100)} %`);
+  const next = trustedNext(company.reputation);
+  return h('span.tag.good', { title: next ? `Transporteur de confiance : votre réputation vous vaut ${pctOf(k - 1)} de plus chez chaque chargeur, ${pctOf(next[1])} à ${next[0]}. Compris dans le prix affiché, fixé à la signature.`
+    : `Transporteur de confiance : votre réputation vous vaut ${pctOf(k - 1)} de plus chez chaque chargeur. Compris dans le prix affiché, fixé à la signature.` }, `🤝 confiance +${Math.round((k - 1) * 100)} %`);
 }
 // Prime de grand volume (eco.GIANT) : cargaison qu'un seul géant prend d'un coup, déjà comprise dans le prix affiché.
 function giantTag(c) {

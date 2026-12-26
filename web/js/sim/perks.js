@@ -32,6 +32,9 @@ export const PERKS = {
   contracts: 0.03, // Réglé comme une horloge : fret de chaque contrat en plus
   portFees: 1,     // Toutes les escales : part des droits de port en moins (1 : plus aucun)
   yard: 0.2,       // La flotte complète : part du délai de livraison des chantiers en moins
+  // …et du prix d'un navire neuf (choix du propriétaire 2026-12-25 : « Some records could be interesting to have regardless of
+  // legend »). Pas plus : revendu aussitôt, un navire neuf rend 95 % de sa cote (economy.js SALE_SHARE).
+  newShip: 0.05,
   // Tout l'avenir à bord (proposé au propriétaire le 2026-12-20, retenu sans autre choix de sa part ; non mesuré).
   future: 0.2,     // Tout l'avenir à bord : fret des contrats d'avenir en plus
   // Méfaits
@@ -93,6 +96,7 @@ export const seesTrends = (state, cid) => holdsRecord(state, cid, 'produits');
 export const portFeeK = (state, company, port) => (!company ? 1 : aidedPort(company, port) ? 0 : holdsRecord(state, company.id, 'ports') ? 1 - PERKS.portFees : 1);
 // La flotte complète : délai de livraison des chantiers × 0,8.
 export const yardK = (state, cid) => (holdsRecord(state, cid, 'familles') ? 1 - PERKS.yard : 1);
+export const newShipK = (state, cid) => (holdsRecord(state, cid, 'familles') ? 1 - PERKS.newShip : 1);
 
 // ---------- Méfaits (au détenteur du moment) ----------
 // Menace mondiale : les gangs paient 15 % de plus (fixé sur l'offre).

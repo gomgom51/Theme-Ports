@@ -60,9 +60,9 @@ function flap(g, A, B, x, y, k) {
 }
 
 export const OFFICE_SCENES = {
-  office: { title: 'Un nouveau bureau !', mood: 'good', draw: paintBigOffice },
+  office: { title: 'Un nouveau bureau !', mood: 'good', big: true, draw: paintBigOffice },
   blacklist: {
-    title: '⛔ Liste noire internationale', mood: 'bad',
+    title: '⛔ Liste noire internationale', mood: 'bad', big: true,
     draw(g, t, o) {
       const buf = flapBuffers(o.variant || {});
       g.fillStyle = BACK; g.fillRect(0, 0, W, H);

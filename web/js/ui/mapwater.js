@@ -4,10 +4,12 @@
 // plaques, s'apaise près des côtes, où l'écume va et vient, et s'enroule autour des tempêtes. Sur les cartes en pixels, elle
 // suit leur grille ; sur le papier découpé, ce sont des bandes à plat.
 import { nightSun } from './mapambient.js';
+import { CALM } from './mapcurrents.js';
 import { NOISE, openGl, openTexture, paintGl, softNoise, tryAgain } from './mapgl.js';
 
 const WATER = {
   fps: 30, // images par seconde, quand la carte ne bouge pas
+  calm: 0.8, // dans un courant (ui/mapcurrents.js), la houle perd cette part de sa force : ses filets se lisent
   area: 4.2e6, // pixels peints, au plus (au-delà, l'eau est peinte un peu plus petit, puis étirée)
 };
 // Couleurs de l'eau par style : la lumière sur les crêtes, les creux, l'écume (r, v, b, force) ; flat : tons à plat (1 : du
@@ -33,6 +35,7 @@ uniform bool A;                    // houle
 uniform vec4 W[6]; uniform float V[6]; // tempêtes : centre, rayon, étirement en largeur ; force (0 à 1) × sens
 uniform vec3 SUN, LON; uniform vec2 LAT; // nuit : sinus et cosinus de la déclinaison, crépuscule ; longitudes ; latitudes
 uniform vec4 HI, LO, FO, HN, LN, FN;     // lumière, creux, écume : de jour, de nuit
+uniform sampler2D P; uniform float Q;    // place des courants sur le monde ; de combien la houle s'y couche
 out vec4 C;
 vec2 turn(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x+s*v.y,-s*v.x+c*v.y); }
 float n(vec2 p,int k){ return textureLod(N,p/256.,0.)[k]; }
@@ -65,6 +68,7 @@ void main(){
       h=mix(h,spiral(v,r,way),k); h1=mix(h1,spiral(v-e,r,way),k);
     }
     float k=mix(mix(.1,1.,smoothstep(.36,.68,gust)),1.9,st), s=(h-h1)*9.; // s : la pente vers la lumière, au nord-ouest
+    if(Q>0.) k*=1.-Q*texture(P,vec2((LON.x+LON.y*f.x)/6.2831853+.5,.5-(LAT.x+LAT.y*f.y)/3.14159265)).r;
     float near=smoothstep(3.,20.,d), li=smoothstep(.16,.62,s)*smoothstep(.4,.66,h)*k, sh=smoothstep(.05,.7,-s)*k;
     if(FL==1.){ float th=mix(mix(.86,.56,smoothstep(.3,.62,gust)),.5,st); li=smoothstep(th-.008,th+.008,h); sh=smoothstep(th-.03,th+.03,h1)*(1.-li); near=smoothstep(8.,16.,d); }
     else if(FL>0.){ li=floor(li*FL+.5)/FL; sh=floor(sh*FL+.35)/FL; }
@@ -98,9 +102,10 @@ function start(map) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, NOISE, NOISE, 0, gl.RGBA, gl.FLOAT, seaNoise());
   openTexture(gl, 1, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.uniform1i(at('N'), 0); gl.uniform1i(at('M'), 1);
+  openTexture(gl, 2, gl.REPEAT);
+  gl.uniform1i(at('N'), 0); gl.uniform1i(at('M'), 1); gl.uniform1i(at('P'), 2);
   map.base.after(cv);
-  return Object.assign(o, { field: 0, key: '', when: 0, waves: false });
+  return Object.assign(o, { field: 0, calm: null, key: '', when: 0, waves: false });
 }
 
 export function hideWater(map) { if (map.water) { map.water.cv.style.display = 'none'; map.water.key = ''; } }
@@ -114,7 +119,7 @@ export function paintWater(map, sea, waves, surf) {
   const { gl, cv, at } = o, { W, H, u, field, style, pix, gx, gy, still, t } = sea, { cx, cy, scale } = map.view, sun = nightSun();
   // Tant que rien ne bouge, l'eau se contente de WATER.fps images par seconde (une seule, animations coupées).
   const key = [W, H, cx, cy, scale, style, waves, surf, field.version, still && sea.storms.map((s) => [Math.round(s.x), Math.round(s.y), s.r, s.k]), still && sun?.lon].join();
-  if (key === o.key && (still || t - o.when < 1 / (WATER.fps + 1))) return true;
+  if (key === o.key && sea.calm === o.calm && (still || t - o.when < 1 / (WATER.fps + 1))) return true;
   o.key = key; o.when = t;
   const res = pix ? 1 : Math.min(1, Math.sqrt(WATER.area / (W * H))), w = Math.round(W * res), h = Math.round(H * res);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -123,11 +128,13 @@ export function paintWater(map, sea, waves, surf) {
   o.waves = waves;
   Object.assign(cv.style, { display: '', width: `${map.w}px`, height: `${map.h}px` });
   gl.viewport(0, 0, w, h);
+  if (sea.calm && o.calm !== sea.calm) { gl.activeTexture(gl.TEXTURE2); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, ...CALM, 0, gl.RED, gl.UNSIGNED_BYTE, sea.calm); gl.activeTexture(gl.TEXTURE1); }
+  o.calm = sea.calm;
   if (o.field !== field.version) { o.field = field.version; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, field.w, field.h, 0, gl.RG, gl.UNSIGNED_BYTE, field.data); }
   const ink = INK[style], color = (name, [r, v, b, a]) => gl.uniform4f(at(name), r / 255, v / 255, b / 255, a), rad = Math.PI / 180, px = rad / (scale * map.dpr);
   gl.uniform2f(at('R'), w, h); gl.uniform1f(at('K'), W / w); gl.uniform2f(at('O'), sea.ox, sea.oy); gl.uniform3f(at('G'), gx, gy, pix);
   gl.uniform4f(at('F'), field.x, field.y, field.sw, field.sh); gl.uniform1f(at('D'), field.reach);
-  gl.uniform1f(at('T'), t % 7200); gl.uniform1f(at('U'), u); gl.uniform1i(at('A'), waves ? 1 : 0); gl.uniform1f(at('S'), surf ? 0.95 : 0);
+  gl.uniform1f(at('Q'), sea.calm ? WATER.calm : 0); gl.uniform1f(at('T'), t % 7200); gl.uniform1f(at('U'), u); gl.uniform1i(at('A'), waves ? 1 : 0); gl.uniform1f(at('S'), surf ? 0.95 : 0);
   gl.uniform1f(at('B'), ink.big || 1); gl.uniform1f(at('FL'), ink.flat || 0);
   gl.uniform4fv(at('W[0]'), Float32Array.from({ length: 24 }, (_, i) => { const s = sea.storms[i >> 2]; return s ? [s.x, s.y, s.r, s.wide][i & 3] : 0; }));
   gl.uniform1fv(at('V[0]'), Float32Array.from({ length: 6 }, (_, i) => (sea.storms[i] ? sea.storms[i].k * sea.storms[i].dir : 0)));

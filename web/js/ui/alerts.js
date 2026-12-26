@@ -30,6 +30,8 @@ import { warAlerts } from './warroom.js';
 import { councilAlerts, councilDialog } from './council.js';
 import { boatShowAlerts, boatShowDialog } from './boatshow.js';
 import { bidDialog } from './rivals.js';
+import { saleDialog, forcedWarning } from './forcedsale.js';
+import { FORCED } from '../sim/forcedsale.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, TAKEOVER, BREAK, breakOf, ownBreak, breakerOf, overLimit, canBreak } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull, shadowLoan } from '../sim/shadow.js';
 import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
@@ -220,7 +222,7 @@ export function computeAlerts(state, ctx, companyId) {
   for (const c of state.cases || []) {
     if (c.company !== companyId) continue;
     const s = state.ships.find((x) => x.id === c.shipId);
-    add('urgent', '🤫', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
+    add('urgent', '✉', canBribe(company, c.port) ? `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} : payer l'amende ou tenter un arrangement ? Sans réponse le ${date(c.until, true)}, l'amende est prise.`
       : `La douane de ${PORTS[c.port].name} retient le ${s?.name || 'navire'} et n'attend que l'amende. Sans réponse le ${date(c.until, true)}, elle est prise.`, { customs: c.id }, [s?.name || 'Navire', `retenu par la douane de ${PORTS[c.port].name}`]);
   }
   for (const s of shipsOf(state, companyId)) {
@@ -333,7 +335,7 @@ export function computeAlerts(state, ctx, companyId) {
       }
     }
     const cert = ship.status === 'sea' && ship.voyage ? certRisk(ship, ship.voyage.to) : null;
-    if (cert) add('watch', '🤫', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie inspection au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
+    if (cert) add('watch', '📋', `Le ${ship.name} arrive à ${PORTS[ship.voyage.to].name} avec un faux certificat : ${Math.round(cert.odds * 100)} % de risque d'être découvert (détention, vraie inspection au prix fort, amende de ${money(cert.fine)}).`, go, [ship.name, `faux certificat · contrôle ${Math.round(cert.odds * 100)} % à ${PORTS[ship.voyage.to].name}`]);
     if (ship.status === 'laidup' && eco.freightLevel(state, ship.type) >= 1) {
       const cat = T.category.toLowerCase();
       add('info', '📈', `Le fret est remonté pour les ${cat.endsWith('s') ? cat : cat + 's'} : réarmer le ${ship.name} ?`, go, [ship.name, 'fret remonté · réarmer ?']);
@@ -372,7 +374,10 @@ export function computeAlerts(state, ctx, companyId) {
     if (buyers.length) add('watch', '🚩', buyers.length > 1
       ? `${buyers.map((o) => o.name).join(', ')} pourraient faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances au plus. Pour leur échapper : grandir plus vite qu'eux ; votre réputation retient vos actionnaires.`
       : `${buyers[0].name} pourrait faire une offre à vos actionnaires : à +${pctOf(TAKEOVER.offerMax)}, ils vendraient avec ${oddsText(best)} de chances. Pour lui échapper : grandir plus vite que lui ; votre réputation retient vos actionnaires.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [buyers.length > 1 ? `${buyers.length} rivaux` : buyers[0].name, buyers.length > 1 ? `peuvent faire une offre (${oddsText(best)} au plus)` : `peut faire une offre (${oddsText(best)} au plus)`]);
-    else if (near.length) add('watch', '🚩', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${numMax1(TAKEOVER.size)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
+    // Ses chances sont faibles : il peut d'abord prendre un navire de force (sim/forcedsale.js aiForce), et la fiche du rachat le dit aussi.
+    const weak = buyers.find((o) => !o.human && takeoverOdds(state, o, company, TAKEOVER.offerMax).p < FORCED.aiOdds);
+    if (weak) add('info', '🚢', forcedWarning(), { panel: 'victory', id: 'domination', tab: 'classement' }, [weak.name, 'peut forcer la vente d\'un de vos navires']);
+    if (!buyers.length && near.length) add('watch', '🚩', `${near[0].name} pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie : à ${numMax1(TAKEOVER.size)} fois, elle pourra faire une offre à vos actionnaires. Pour lui échapper : grandir plus vite qu'elle.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [near[0].name, `pèse ${dec(sizeRatio(state, near[0], company), 1)} fois votre compagnie`]);
   }
   // Votre offre sur un concurrent, en attente du vote de ses actionnaires ; en rouge si elle ne tient plus (règle n° 1).
   const mine = ownBid(state, companyId);
@@ -442,7 +447,7 @@ export function alertsPanel(app) {
   // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.sale != null) saleDialog(app, a.target.sale); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

@@ -1,12 +1,12 @@
 // QG stratégique (« War room » en anglais ; sim/warroom.js) : l'onglet du Bureau où l'on dérange le plan des autres, dans
 // sa propre pièce : une grande table-écran tactique vue en biais (ui/wartable.js), où sont posés vos trois défenses d'un an (le coup
-// qui vous vise s'y annonce en rouge), le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
-// chacun un chemin de victoire, le cinquième son argent), la voie (officiel ou sous la table), les ressources payées
+// qui vous vise s'y annonce en rouge), le dossier de chaque concurrent, puis pour le dossier choisi les six coups (quatre visent
+// chacun un chemin de victoire, le cinquième son argent, le sixième force la vente d'un de ses navires : ui/forcedsale.js), la voie (officiel ou sous la table), les ressources payées
 // (une, deux ou trois sortes : 1x, 1,5x, 2x), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1).
 // Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
-import { rivalsOf, companyName } from '../sim/core.js';
+import { rivalsOf, companyName, doubtLeft } from '../sim/core.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { VICTORY_INFO, legendFrozen } from '../sim/victory.js';
 import { RECORDS } from '../sim/honours.js';
@@ -21,6 +21,8 @@ import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { reducedMotion, MOTION } from './motion.js';
+import { saleOrder, saleState, saleDialog, keepSaleList } from './forcedsale.js';
+import { saleToAnswer } from '../sim/forcedsale.js';
 
 const RIVALS = { panel: 'office', id: null, tab: 'concurrents' }; // l'onglet du QG stratégique (Bureau)
 const mult = (level) => `${dec(W.WAR.mult[level] || 0, level === 2 ? 1 : 0)}x`; // 1x, 1,5x, 2x, comme le propriétaire l'écrit
@@ -35,11 +37,13 @@ const flagName = (f) => EMBARGOED[f]?.name || f;
 // ---------- Où en est un coup (pour l'attaquant comme pour la cible) ----------
 function moveState(state, m) {
   const tg = state.companies[m.target], M = W.MOVES[m.move];
+  if (m.move === 'vente') return saleState(state, m);
   if (!m.level) return 'Arrêté net par sa défense.';
   if (m.move === 'contester') {
     const p = W.proofProgress(state, tg, m.record);
     return p ? `Enquête sur « ${RECORDS[m.record]?.name || m.record} » · preuve : ${p.text}.` : `Enquête sur « ${RECORDS[m.record]?.name || m.record} » levée.`;
   }
+  if (m.move === 'doute' && m.route === 'official' && tg.rumor) return `Confiance −${m.points} ; encore ${doubtLeft(tg)} livraisons à l'heure pour la retrouver.`;
   if (m.move === 'doute') return tg.doubt?.t === m.t ? `${m.route === 'official' ? 'Confiance' : 'Vertu'} −${m.points} ; sa tenue à 100 attend son retour.` : `${m.route === 'official' ? 'Confiance' : 'Vertu'} −${m.points}.`;
   if (m.move === 'barrer') return `−${tg.voteMalus?.pts ?? 0} points au vote de sa prochaine offre, jusqu'au ${date(m.until, true)}.`;
   if (m.move === 'contact') {
@@ -111,6 +115,7 @@ export function warRoomBackdrop(o) {
   const mount = (body) => {
     const bw = body.clientWidth, tab = body.querySelector('.war-table'), img = officeFile(warFile(o.tier, o.shadow));
     if (!bw || !tab?.lastElementChild) return;
+    keepSaleList(body);
     tab.classList.toggle('narrow', bw < 860);
     const last = tab.lastElementChild, at = stage(bw, body.clientHeight, last.offsetTop + last.offsetHeight - tab.firstElementChild.offsetTop);
     const pr = pixelRatio(), wide = Math.round(at.k * ROOM.w * pr), W = ROOM.w * ROOM.k, w = Math.abs(wide - W) <= 6 ? W : wide, k = w / ROOM.w / pr, hgt = Math.round(at.rows * k * pr), left = Math.round((bw * pr - w) / 2) / pr;
@@ -175,7 +180,10 @@ function defenceCard(app, me, id) {
   const hits = W.movesAgainst(state, me.id).filter((m) => GUARD[m.route] === id);
   // L'objet sur la table : là quand la défense est en place, dessiné par l'écran en traits de lumière tant qu'elle ne l'est pas.
   return h('div.war-guard', { class: on ? 'on' : null }, [h('img.war-guard-art', { src: `img/office/qg-${id}${on ? '' : '-0'}.webp`, alt: '', draggable: 'false' }), h('div.war-guard-paper', [
-    ...hits.map((m) => h('div.war-against', { title: moveState(state, m) }, [
+    ...hits.map((m) => h('div.war-against', { title: moveState(state, m) }, m.move === 'vente' ? [ // un navire qu'on vous prend : le bouton répond, tant que le préavis court
+      h('b', [W.MOVES.vente.icon, ' ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ' ', h('span', `veut le ${m.shipName}`)]),
+      saleToAnswer(state, m.id) ? h('button.btn.small', { type: 'button', onclick: () => saleDialog(app, m.id) }, `Répondre avant le ${date(m.until, true)}`) : h('span', 'il part, cales vides'),
+    ] : [
       h('b', [W.MOVES[m.move].icon, ' ', W.MOVES[m.move].name, ' contre vous']),
       h('span', m.known.includes(me.id) ? ['par ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ` · ${mult(m.level)}`] : `qui ? un informateur le dit · ${mult(m.level)}`),
     ])),
@@ -191,7 +199,7 @@ function defenceCard(app, me, id) {
   ])]);
 }
 
-// ---------- Contre la cible choisie : les cinq cartes, puis la feuille d'ordre ----------
+// ---------- Contre la cible choisie : les six cartes, puis la feuille d'ordre ----------
 const picks = new Map(); // choix en cours par concurrent (coup, voie, ressources, associée, record) : gardés au redessin
 function pickOf(state, me, c) {
   let k = picks.get(c.id);
@@ -208,16 +216,23 @@ function warDesk(app, c) {
   const redraw = () => app.refresh();
   const mine = W.movesBy(state, me.id).filter((m) => m.target === c.id);
   const best = W.bestPath(state, c);
-  // Les cinq coups, en cartes : le chemin visé, où il en est, et pourquoi pas aujourd'hui.
+  // Les six coups, en cartes : le chemin visé (ou le vôtre, servi), où il en est, et pourquoi pas aujourd'hui.
   const cards = Object.keys(W.MOVES).map((id) => {
     const M = W.MOVES[id], on = k.move === id, run = mine.find((m) => m.move === id), why = W.moveWhy(state, me.id, c.id, id);
-    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pctOf(W.pathFrac(state, c, M.path))}`)] : 'Tous les chemins : son argent';
+    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pctOf(W.pathFrac(state, c, M.path))}`)] : M.serves ? [`${VICTORY_INFO[M.serves].icon} `, h('span', 'Prépare un rachat')] : 'Tous les chemins : son argent';
     // Un bouton-poussoir ivoire ; enfoncé, il s'allume de l'intérieur à la couleur du chemin visé (data-vic ; l'argent :
     // le vert du « plus riche »), choix du propriétaire 2026-12-21, avec le déclic d'une touche de magnétophone (play('press')).
     return h('button.war-card', { type: 'button', class: [on ? 'on' : '', M.path && M.path === best.kind ? 'aim' : ''].join(' ').trim() || null,
-      'data-vic': M.path || 'riche', 'aria-pressed': on ? 'true' : 'false', title: why || M.line, onclick: () => { app.audio?.play('press'); k.move = id; redraw(); } },
-    [h('span.war-card-head', [h('span.war-card-ic', M.icon), h('b', M.name)]), h('small', aim), run ? h('small.war-why', `En cours · ${routeName(run.route)} · ${mult(run.level)}`) : why ? h('small.war-why', why) : null]);
+      'data-vic': M.path || M.serves || 'riche', 'aria-pressed': on ? 'true' : 'false', title: why || M.line, onclick: () => { app.audio?.play('press'); k.move = id; redraw(); } },
+    [h('span.war-card-head', [h('span.war-card-ic', M.icon), h('b', M.name)]), h('small', aim), run ? h('small.war-why', id === 'vente' ? `En cours · le ${run.shipName}` : `En cours · ${routeName(run.route)} · ${mult(run.level)}`) : why ? h('small.war-why', why) : null]);
   });
+  // « Lancer », le même bouton-poussoir que les six coups, seul dans son boîtier : sa lampe rouge s'allume quand le coup est prêt.
+  // go() dit vrai quand la feuille repart de zéro ; les cartes déjà dessinées gardaient l'ancien choix, d'où le redessin.
+  const fire = (text, ready, go) => h('div.war-cards.war-fire', [h('button.war-card.war-launch', { type: 'button', disabled: !ready, onclick: async (e) => {
+    const b = e.currentTarget; app.audio?.play('press'); b.classList.add('on');
+    try { if (await go()) { picks.delete(c.id); redraw(); } } finally { b.classList.remove('on'); }
+  } }, [h('span.war-card-head', [h('span.war-card-ic'), h('b', text)])])]);
+  if (k.move === 'vente') return h('div.war-desk', [h('div.war-cards', cards), saleOrder(app, c, k, W.MOVES.vente.line, fire)]);
   const M = W.MOVES[k.move], list = M[k.route];
   const routes = Object.keys(W.ROUTES).map((r) => h('button.war-chip', { type: 'button', class: k.route === r ? 'on' : null, 'aria-pressed': k.route === r ? 'true' : 'false',
     title: r === 'official' ? 'Public : votre nom dessus, payé en standing. Pas de fuite, pas un coup bas.'
@@ -271,11 +286,7 @@ function warDesk(app, c) {
           : h('div', [f.n ? null : h('div.war-line', M.line), records, h('b', W.effectText(state, f, k.move, c))]),
         ...(run?.hits || []).filter((x) => x.v).map((x) => h('div.small', [h('span.muted', date(x.t, true)), ' · ', h('span', x.text)])),
         why && (f.n || run) ? h('div.small', { class: run ? 'muted' : 'warn-text' }, why) : null,
-        // Le même bouton-poussoir que les cinq coups, seul dans son boîtier : la lampe rouge s'allume quand le coup est prêt.
-        h('div.war-cards.war-fire', [h('button.war-card.war-launch', { type: 'button', disabled: !!why || !f.level, onclick: async (e) => {
-          const b = e.currentTarget; app.audio?.play('press'); b.classList.add('on');
-          try { await launch(app, c, plan, f); } finally { b.classList.remove('on'); }
-        } }, [h('span.war-card-head', [h('span.war-card-ic'), h('b', f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer')])])]),
+        fire(f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', !why && !!f.level, () => launch(app, c, plan, f)),
       ]),
       h('div.small.muted.war-foot', 'Un coup par levier, un même coup tous les six mois.'),
     ]),
@@ -291,14 +302,22 @@ async function launch(app, c, plan, f) {
     h('p.small.muted', plan.route === 'official' ? `Public : ${c.name} saura que c'est vous, et la presse en parlera.` : `${c.name} entendra une rumeur, sans votre nom, avec ce qui la frappe.`),
     f.clean ? null : justWarn(me), // un coup sous la table hors liste noire est un coup bas
   ]), f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', { dark: plan.route === 'under' });
-  if (!ok) return;
+  if (!ok) return false;
   const r = app.act(() => app.withRng((rng) => W.launchWar(state, rng, me.id, plan)), { sound: 'pay' });
-  if (r?.ok) { picks.delete(c.id); toast(`« ${M.name} » est lancé contre ${c.name}.`, { timeout: 4000 }); }
+  if (r?.ok) toast(`« ${M.name} » est lancé contre ${c.name}.`, { timeout: 4000 });
+  return !!r?.ok;
 }
 
 // ---------- Notifications importantes ----------
 export function warAlerts(state, cid, add) {
   for (const m of W.movesAgainst(state, cid)) {
+    // Un navire qu'on vous prend de force : le dernier jour pour le garder, et le bouton pour répondre (ui/forcedsale.js).
+    if (m.move === 'vente') {
+      const by = companyName(state, m.by);
+      if (m.leaving) add('watch', '🚢', `${by} vous prend le ${m.shipName} : il ne prend plus rien, et part avec son équipage dès qu'il est au port, cales vides. Vous toucherez ${money(m.half)}.`, { ship: m.ship }, [m.shipName, `part chez ${by}, cales vides`]);
+      else add('urgent', '🚢', `${by} force la vente du ${m.shipName} : jusqu'au ${date(m.until, true)}, vous pouvez le garder en payant ${money(m.value)} à son équipage. Sinon il part, et vous touchez ${money(m.half)}.`, { sale: m.id }, [m.shipName, `vente forcée · réponse avant le ${date(m.until, true)}`]);
+      continue;
+    }
     const M = W.MOVES[m.move], who = m.known.includes(cid) ? whoOf(state, m) : null;
     const freeze = m.move === 'contact' || (m.move === 'contester' && legendFrozen(state, state.companies[cid])) || (m.move === 'doute' && state.companies[cid].doubt?.t === m.t);
     add(freeze ? 'urgent' : 'watch', M.icon, `${who ? `${who} : « ${M.name} » contre vous.` : `Rumeur : « ${M.name} » contre vous (un informateur peut dire qui).`} ${moveState(state, m)}`, RIVALS,

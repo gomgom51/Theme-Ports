@@ -16,7 +16,7 @@ three of the game's rival AIs and serves only to debug that expert.
 
 ```sh
 node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leaders [--seed 1] [--years 14]
-     [--new] [--difficulty normal|difficile|tresdifficile] [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
+     [--new] [--rotate] [--human-bids] [--difficulty normal|difficile|tresdifficile] [--home port] [--log] [--play-on] [--dump 1.5,3] [--out f.json] [--record f.json]
 ```
 
 - `--path X`: expert X against three rival AIs, one per other leaning, on the tournaments' home ports (conqueror
@@ -29,6 +29,11 @@ node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leade
 - `--versus A,B`: for two victories, the first expert and the new one in the same game (four seats, no misses; owner's ask
   2026-12-25 « Make games against their old counterparts »). `--swap` swaps old and new (home port and seat order): play both, so
   that the seat favours nobody. The legend, which has only Hamburg, shares with Gdańsk.
+- `--rotate` (with `--path all`): the seat order turns with the seed, the home ports every four seeds; play series of four seeds.
+- **Buyout offers** (since 2026-12-25): with `--path all` and `--versus`, an offer on an expert is voted after a week, like an offer on a
+  computer rival, because that is what a player meets. `--human-bids` brings back the rule of a human company (a month, and the six months
+  its owner may ask for). Every expert game before that date used the human rule: in the twelve of 2026-12-25, the delay stopped 21 of the 33 offers of
+  the new sole master before any vote, each time with the attempt and the fee lost. Read their sole master results with that in mind.
 - `--difficulty`: the game's level (default Normal). With `--path leaders`, `difficile` and `tresdifficile` seat the new
   experts in the leaders' chairs, with 20 % of misses or none, as in a real game.
 - `--home`: the expert's home port (default: one of its brain's `homes`, picked by the seed).

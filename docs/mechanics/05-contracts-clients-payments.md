@@ -229,20 +229,21 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   (« Mers propres » lets it reach 110, [15](15-victories-honours.md); before 2026-12-20 that deed meant +12 % whatever the
   virtue). The deed « Partenaires fidèles » doubles the
   share of contracts a loyal shipper reserves (`reserveK` in `reserveFor`).
-- **Trusted carrier** (`TRUSTED` in `sim/clients.js`, owner's pick 2026-12-10, to buff the most respected): at
-  reputation `TRUSTED.rep` (90) or more, every shipper pays `TRUSTED.pay` (5 %) more, on top of image pay; not
-  emergency aid (`trustedK`). `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
-  intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +5 % » on the contract
+- **Trusted carrier** (`TRUSTED.steps` in `sim/clients.js`, `trustedPay`; owner's picks 2026-12-10 and 2026-12-25): every
+  shipper pays more as reputation rises, 1 % from 60, 2 % from 70, 3 % from 80, 5 % from 90 (only the last step until
+  2026-12-25, which only an all-in respected company ever reached), on top of image pay; not
+  emergency aid (`trustedK`). `trustedNext` gives the next step, said on the contract tag and in the top bar. `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
+  intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +2 % » (its own %) on the contract
   card (`trustedTag` in `ui/panel-ship.js`), a line on the Réputation card of the reputation page.
 - **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
   a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale
   (partners, ≥ `LOYAL`, framed in green; owner's twist 2026-11-30: you see who has built a lot of trust), then the
   shippers never served folded under « Jamais servis (n) ».
 - After a bad payment event the company chooses: **denounce** (virtue +2 `DENOUNCE_REP`, deed counter,
-  shipper loses reliability, loyalty 0, grudge 120 days; within `DENOUNCE_WEAR.days` 365 each report counts
-  `DENOUNCE_WEAR.k` half of the one before, for virtue and for the order of the seas: +2, +1, +0.5…, `denounceK`,
+  shipper loses reliability, loyalty 0, grudge 120 days; within a calendar year each report counts
+  `DENOUNCE_WEAR.k` half of the one before, and the first after 1 January counts in full again, for virtue and for the order of the seas: +2, +1, +0.5…, `denounceK`,
   the dates in `company.denounceT`; the deed and the shipper's loss always count in full; the window says what this one
-  is worth and how many came before; owner's pick 2026-12-24, his notes in [13](13-reputation.md)) or **stay discreet** (loyalty +2,
+  is worth and how many came before; owner's picks 2026-12-24 and 25, his notes in [13](13-reputation.md)) or **stay discreet** (loyalty +2,
   gratitude chance `GRATITUDE[style] + 0.03 × loyalty` → goodwill payment in 30–90 days).
   AI: vertueux denounces often; others only with no tie (`AI_DENOUNCE`). Computer leaders follow their brain instead (`leaderDenounces`, [16](16-ai.md)). Under a shadow company's « Loi du silence » a report raises no order of the seas ([11](11-grey-black-trade.md)).
 

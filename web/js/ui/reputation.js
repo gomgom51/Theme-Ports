@@ -4,6 +4,7 @@
 // carte de la note (phrase d'ambiance, effets du jour en deux colonnes).
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
 import { h, num, num1, numMax1, pct, pctOf, bar, fold } from './dom.js';
+import { dec } from '../sim/format.js';
 import { standingCauses } from './standing.js';
 import { standing, interestRate, shadowRate, trustCap, virtueCap, repCap, REP_BASE_CAP, STANDING } from '../sim/core.js';
 import { trustTarget } from '../sim/trust.js';
@@ -13,7 +14,8 @@ import { gradeEl } from './grade.js';
 import { TAKEOVER, repShield } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORT_IDS } from '../data/ports.js';
-import { imageFactor, IMAGE_PAY, TRUSTED, trustedK } from '../sim/clients.js';
+import { imageFactor, IMAGE_PAY, TRUSTED, trustedPay } from '../sim/clients.js';
+import { ORDER, liftOf } from '../sim/order.js';
 import { IMAGE_PORT_FLAGS, INSPECT_VIRTUE, isImagePort, inspectVirtueK } from '../sim/incidents.js';
 import { VICTORY } from '../sim/victory.js';
 import { BLACKLIST } from '../sim/shadow.js';
@@ -167,7 +169,8 @@ export function reputationGuide(app) {
         h('p.small.good', `Rien n'est définitif : sous ${STANDING.forgiveTo}, on finit par oublier et elle y remonte d'elle-même.`)),
       scoreCard('★', 'Réputation', 'La plus basse des deux', Math.min(e.T, e.V), repCap(c),
         'Elle mène à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
-        [li(`Transporteur de confiance : à ${TRUSTED.rep} ou plus, chaque chargeur vous paie ${pctOf(TRUSTED.pay)} de plus, fixé à la signature (l'aide d'urgence exceptée).`, trustedK(c) > 1 ? `Pour vous : +${pctOf(TRUSTED.pay)}.` : 'Pas encore pour vous.'),
+        [li(`Transporteur de confiance : chaque chargeur vous paie ${pctOf(TRUSTED.steps[0][1])} de plus dès ${TRUSTED.steps[0][0]}, puis davantage, jusqu'à ${pctOf(TRUSTED.steps.at(-1)[1])} dès ${TRUSTED.steps.at(-1)[0]}. Fixé à la signature (l'aide d'urgence exceptée).`, trustedPay(c.reputation) ? `Pour vous : +${pctOf(trustedPay(c.reputation))}.` : 'Pas encore pour vous.'),
+          li(`Boussole morale : sous ${ORDER.rest}, chaque compagnie respectée la remonte tous les mois, d'autant plus que sa réputation dépasse ${ORDER.lift.from} (jusqu'à ${ORDER.lift.max} point à 100). Rien sur la liste noire.`, liftOf(c) ? `Pour vous : +${dec(liftOf(c), 1)} par mois.` : 'Pas encore pour vous.'),
           li(RESPECT_TIP, respectNow(c))],
         null, null,
         h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.` },

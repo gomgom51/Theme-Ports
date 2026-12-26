@@ -224,8 +224,8 @@ none); the battle report then says « pas de prime des assureurs : navire non as
 Only ships carrying a parcel. Zones: 200 nm around every enforcing-country port (rate 0.12/day) and
 the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 `clamp(0.12 + 0.05 × (speed − 14) + brouilleur 0.2, 0.05, 0.8)`, hidden
-`clamp(1 − 0.75 × CONCEALMENT × crewDiscretion × conceal, 0.05, 0.9)`. Caught: fine `max(500 k, 3 × parcel pay)`,
-virtue −15, ship stalled 10–25 days.
+`clamp(1 − 0.75 × CONCEALMENT × crewDiscretion × conceal, 0.05, 0.9)`. Caught: the parcel fine of a port (`seizureFine`: the pay for the first catch of the year, 3 × after, 500 k$ at least, [11](11-grey-black-trade.md)),
+virtue −5 then −15 (`SEIZURE`), ship stalled 10–25 days.
 
 On screen (`main.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
 (`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Scènes → Illustrations on, a seizure also plays the

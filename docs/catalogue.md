@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.106 (25 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.107 (26 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -118,6 +118,7 @@ that the release replaces.
 | v0.104 | 24 Dec | New faces, ten repainted offices, the moral compass, a ribbon about time, yard colours, five rule changes against one path winning everything |
 | v0.105 | 25 Dec | The whole look on one panel, comic and tattoo faces, trade on credit under one limit, the Mafia covers your first catch, new rivals for Hard and Very hard |
 | v0.106 | 25 Dec | More hidden names, with their effects on the map and voices of the port |
+| v0.107 | 26 Dec | Small films that no longer stop the game, something in every victory path for everyone, forced sales, ocean currents, two straits opened |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -129,10 +130,10 @@ The short history of the rules that moved the most. If you remember an old versi
 |---|---|---|
 | Winning as « Seul maître à bord » | Start: outlast or buy every rival<br>v0.026: buy or ruin one, outweigh all the others together, hold 24 months<br>v0.046: hold 8 of 16 sea regions for 6 months<br>v0.049: 4 of 7 seas, in tonnes, one sea per office level, once a sea sees 100 000 t<br>v0.050: local shipowners replace the 100 000 t floor<br>v0.051: 5 seas, the floor is back<br>v0.053: dues for holding several seas<br>v0.054: held 12 months | Since v0.055: no more seas. Buy or break every rival, blacklisted ones included, from office level 3 |
 | Winning as « La plus respectée » | Start: a perfect reputation held 6 months<br>v0.030: each deed lifts the trust target<br>v0.037: office level 3 instead of 4<br>v0.051: under 100, 30 days to get back (it was « never under 95 »); the council can back you | Reputation 100, five deeds and office level 3, then six months at 100 with that 30-day grace. « Semer le doute » (v0.058) makes the clock wait |
-| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places | Five records of nine kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104) |
+| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places<br>v0.107: two deeds or misdeeds count as one record, twice at most | Five records of nine kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104) |
 | Winning as « La flotte fantôme » | Start: the international blacklist, then holding a shadow fleet for years<br>v0.033: blacklist, a dark job from each embargoed country, order of the seas down to 10<br>v0.037: ✮4 in each of the four countries, held 6 months<br>v0.104: a contact falls only on a company at ✮4 everywhere, once per country | As in v0.037. Bringing down a gang contact (v0.058) makes the clock wait, once per country (v0.104) |
-| Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more<br>v0.104: twice its size, infamy counts up to 100, attempts kept until used | Twice its size, the same offer and vote, from office level 3 and only with buyout attempts granted by your own board (v0.055) |
-| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | Since v0.058: five War room moves, each aimed at one victory path |
+| Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more<br>v0.104: twice its size, infamy counts up to 100, attempts kept until used<br>v0.107: a buyer's reputation above 50 cancels a blacklisted target's infamy | Twice its size, the same offer and vote, from office level 3 and only with buyout attempts granted by your own board (v0.055) |
+| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | War room moves since v0.058: five, each aimed at one victory path, and a sixth since v0.107, the forced sale of a ship |
 | How big a fleet can get | Start: no limit<br>v0.033: twelve ships free, each one beyond costs more<br>v0.053: the shareholders' pact, 4 ships in year 1 and promises to grow<br>v0.056: first promise at the end of June of year 1 | Both rules together, with higher goals since v0.100. A broken promise costs 1, 2 or 3 ships in the next pact, and since v0.101 the board sells one ship if you are over the limit at the meeting |
 | What the bank lends | Start: 60 % of the fleet's value<br>v0.026: 14 days' notice before a seizure<br>v0.053: 20 / 30 / 45 / 60 % by promise | 30 / 40 / 50 / 60 % (v0.056). « Sans tache » adds 10 %; on the blacklist, 40 or 60 % (v0.057) |
 | Who gets trust | Start: a gain per delivery<br>v0.012: a target compared with your rivals<br>v0.030: deeds lift it<br>v0.038: brand-new ships lift it | The target rule. Everyone starts at 50 since v0.100 |
@@ -194,6 +195,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.100 | Victory percentage in fixed points: 0 to 75 % is getting ready, 75 to 100 % is the last stage. It only falls when something is really lost | |
 | v0.103 | Eight lamps around each medal show the progress, one lamp for 12.5 % | |
 | v0.104 | An inquiry stops the legend's countdown only when it leaves fewer than five safe record places | |
+| v0.107 | « Compagnie légendaire »: two deeds or misdeeds held count as one more record, twice at most | |
+| v0.107 | « La plus respectée »: ten on-time contracts give back the trust an official doubt took, so the six months start again sooner | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -237,6 +240,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.100 | *Fix:* « Sans tache » survived a customs fine on stolen goods and a parcel found at sea | |
 | v0.100 | A tender notice for « L'ami des villes » that could no longer appear is removed | |
 | v0.101 | The boat show opens on the ship of the year, in a hall in the west, sailing into the harbour in the east. Four curtains take turns | |
+| v0.107 | « La flotte complète » also takes 5 % off new ships | |
 
 ## 5. Reputation: trust and virtue
 
@@ -270,10 +274,12 @@ How it works today: [13-reputation.md](mechanics/13-reputation.md).
 | v0.100 | Everyone starts at trust 50, whatever the flag (35 to 68 before) | |
 | v0.100 | The payment window says what the delivery did to your trust | |
 | v0.103 | The first company to replant a hurt coral reef gains virtue: +8 for $4M, +6 for carrying young corals | |
-| v0.104 | Denouncing shippers wears out: each new time within a year counts half of the one before (+2, +1, +0.5…), for virtue and for the moral compass | |
+| v0.104 | Denouncing shippers wears out: each new time within a year counts half of the one before (+2, +1, +0.5…), for virtue and for the moral compass | Counted from 1 January since v0.107 |
 | v0.105 | Under 40 of reputation, buyers pay 5 % less for each 10 points missing, on goods sold between ports without an embargo. Each silver star held with a gang counts as 3 points: its shell companies sign in your place | |
 | v0.105 | Reasons shown: a move of trust or virtue gives its cause, the quarterly letter says what virtue brought or cost in dollars, the deeds page how many of the five are done | |
 | v0.105 | Two named bars in the top bar, and a gold star with your reputation at the end of the shorter one; pointing at them tells what each one changes, what moved it and what it costs or pays | |
+| v0.107 | Shippers pay more from 60 of reputation: 1 %, then 2, 3 and 5 % at 70, 80 and 90 | |
+| v0.107 | Reports of shippers start fresh every 1 January: full value, half, a quarter. *Fix:* over the last 365 days, a company that kept reporting never got the full value back | |
 
 ## 6. Order of the seas and maritime council
 
@@ -299,6 +305,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.057 | « Le fossoyeur »'s holder pushes toward disorder 30 % harder | |
 | v0.100 | Special jobs: under 40, danger convoys (+50 %, one risk in three of an attack); above 75, State cargoes (+30 %, a sure inspection). They never move the gauge | |
 | v0.104 | « L'ordre des mers » becomes « la boussole morale »: a compass band behind glass, black tiles that say what just moved it. Same stages, same rules | |
+| v0.107 | While the compass is under 60, every company off the blacklist lifts it each month by its reputation, nothing at 50, one point at 100 | |
 
 ## 7. Rivalry: War room, buyouts, claims
 
@@ -340,6 +347,10 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.105 | The War room redrawn, the same room a bit fancier: ten painted versions, a live table, objects for the three defences, a push button to launch | |
 | v0.105 | Buyout attempts: clearer words, they are handed over when the next promise is signed. Same rule | |
 | v0.105 | *Fix:* the buyout window warned about a finance hub's fine for the wrong offer | |
+| v0.107 | « Forcer une vente », a sixth War room move: a rival's ship at 5 times its value, 10 virtue, and scared shareholders at your next offer. The rival has a week to keep it | |
+| v0.107 | In the vote on a blacklisted company, each point of the buyer's reputation above 50 cancels one point of its infamy | |
+| v0.107 | The trust taken by an official « Semer le doute » is owed back over the target's next ten on-time contracts | |
+| v0.107 | *Fix:* after « Lancer » with the game paused, the War room's buttons still answered with the old choice | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -580,6 +591,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.060 | Combattants level 2: lookouts give +2 at the approach | |
 | v0.060 | *Fix:* that level added nothing once the anti-pirate protection was fitted | |
 | v0.100 | Your company's first deal in a port gives the crew 5 days of experience | |
+| v0.107 | A gold strip on every tab of the ship's sheet reminds you of crew points to place | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -625,6 +637,7 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.103 | An oil spill on a reef: clean-up × 3, 30 virtue, and a grey reef for two years. Said before you sign and before you leave | |
 | v0.104 | A sail unfurls when Set sail opens on a city chosen elsewhere | |
 | v0.104 | *Fix:* with the cash below zero, a ship that already had its fuel could not leave | |
+| v0.107 | *Fix:* the Sunda and Kanmon Straits were closed by accident; 224 of the 4,290 trips get shorter, none longer. Ships already at sea keep their road | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -672,6 +685,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.105 | The Mafia hushes up the first parcel or dark cargo found on you, once per game, from ✮1: only the goods are lost. One job for a gang within 90 days, or the bill comes. Never for embargo fines or VIP passengers | |
 | v0.105 | Discreet offers have a tab of their own, with eight kinds of parcels at their real size and a hatch to hide them on board | |
 | v0.105 | The embargo window says « amende minimum », with the details when you point at it | |
+| v0.107 | The first parcel caught each year is light: a fine of its pay and 5 virtue. The next ones until 1 January cost 3 times the pay and 15 virtue | |
 
 ## 16. Ports, home ports, goods, world events
 
@@ -737,6 +751,8 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.100 | Leaders stay in character: they keep a plan longer, never sell a ship for the shareholders before 24 months, never buy past that limit | |
 | v0.101 | They use a War room move when it stops something, no longer at a fixed percentage, and never pay for one a defence would block | |
 | v0.105 | Hard gets new rivals, written from scratch, that miss one time in five; a fourth level, « Très difficile », has the same without a miss. Easy and Normal keep the rivals they had | |
+| v0.107 | On Hard and Very hard: « Seul maître à bord » saves for a buyout and waits for its best offer, « La plus respectée » carries parcels while small, all race a Legend for its records and keep money for the repairs of their first ship | |
+| v0.107 | *Fix:* the respect rival put none of its profit into its victory; a rival that lost its only ship could stay without one for years | |
 
 ## 18. Advisors, first game, letters
 
@@ -852,6 +868,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | « L'apparence du jeu »: every choice of look on one side panel, as pictures, with five ready-made looks. The menu keeps size and animations | |
 | v0.105 | Captain, colour and emblem can be changed during a game | |
 | v0.105 | The news in the top bar always keep their room; the pen is off at the start, and its paper rolls up when the news need the space | |
+| v0.107 | ☰ → Scènes: small films play on the side, or in the center with time stopped | |
 
 ## 20. Map
 
@@ -907,6 +924,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | The side view shows the 3D ship models too, with their livery, the light under the hull and the wake | |
 | v0.105 | The effects of hidden names on the map redrawn to fit the new ships, and twelve more names have one | |
 | v0.106 | 31 more effects of hidden names on the map; some ships now move in their own way, in the picture only | |
+| v0.107 | Thirty ocean currents, as threads of water, moving arrows or none; those of the monsoon turn with the season. A picture only | |
 
 ## 21. Films, pictures, icons
 
@@ -962,6 +980,8 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.104 | *Fix:* the film of a sinking ship built from 2028 showed the old hull; its bow stayed grey in the yard hall | |
 | v0.105 | Faces in a seafaring comic, the one you start with, or as old sailor tattoos; the 1990s anime stays as a choice | |
 | v0.105 | The parcel you accept is the one you see in its thirteen films, at its real size; a film for the catch the Mafia hushes up | |
+| v0.107 | A film that asks nothing plays small above the ranking, at speed 1, without stopping the game. Big events, losses and decisions stay in the center | |
+| v0.107 | The hushing face leaves the game: a crossed-out speech bubble, an envelope or a clipboard instead | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1041,7 +1061,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.101 | *Fix:* three texts still in French, « machines » shown as "engine" in the English trading tab, and the letter Ł missing on hulls | |
 | v0.104 | A check that counts the words of every advisor line, in French and in English | |
 
-Real saves kept from v0.008 on are loaded again at every test run. The save format is number 11 since v0.060.
+Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
 ## 24. Taken out of the game
 
@@ -1095,3 +1115,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | Coral reefs: the detour, the price and virtue of replanting, how often one is hurt | v0.103 |
 | The legend's sixth record, denunciations that wear out, the star kept at ✮3, infamy up to 100, twice the size and attempts that stay; the refrigerated ship's cranes | v0.104 |
 | One credit limit for bank and goods, the short-loan fee, prices that remember for 60 days, the cost of a reputation under 40 and what a star makes up for, the Mafia's cover, goods counted at cost, the new rivals of Hard and Very hard | v0.105 |
+| Respect that pays from 60 and lifts the compass, the light first catch, 5 % off new ships, deeds that count for the Legend, reports by calendar year, the doubt answered by ten contracts, the clean buyer's vote, the forced sale; the Sunda and Kanmon Straits | v0.107 |

@@ -10,7 +10,7 @@
 //  - Exigences : les meilleurs payeurs ne travaillent qu'avec des armateurs réputés, sauf leurs
 //    partenaires fidèles.
 import { CLIENTS } from '../data/clients.js';
-import { HOURS_PER_DAY } from './util.js';
+import { HOURS_PER_DAY, dateOf } from './util.js';
 import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
@@ -22,10 +22,12 @@ export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire
 export const MAX_LOYALTY = 10;
 export const GRUDGE_DAYS = 120;
 export const DENOUNCE_REP = 2; // vertu gagnée par la compagnie qui dénonce (la première fois de l'année : DENOUNCE_WEAR)
-// Une dénonciation compte moitié moins (k) que la précédente des douze derniers mois (days), pour la vertu comme pour
+// Une dénonciation compte moitié moins (k) que la précédente de la même année civile, pour la vertu comme pour
 // l'ordre des mers (choix du propriétaire 2026-12-24) : sans limite, la compagnie la plus respectée en faisait 14 par an, sa
 // première source de vertu, et effaçait à elle seule toutes les affaires noires d'une compagnie de l'ombre.
-export const DENOUNCE_WEAR = { k: 0.5, days: 365 };
+// Le compte repart à zéro chaque 1er janvier (choix du propriétaire 2026-12-25) : compté sur 365 jours glissants, une
+// compagnie qui dénonce souvent ne retrouvait jamais sa première (343 dénonciations en deux parties, 9 points de boussole).
+export const DENOUNCE_WEAR = { k: 0.5 };
 export const RESERVE_DAYS = 3;
 export const RESERVE_BONUS = 0.04;
 export const RESERVE_LOYALTY = 6; // fidélité qui vaut la priorité sur une partie des contrats
@@ -70,10 +72,13 @@ export function imageFactor(company, id) {
   const V = Math.min(100, company.virtue ?? company.reputation ?? 50); // au-dessus de 100 (« Mers propres ») : rien de plus
   return V >= 50 ? 1 + IMAGE_PAY.up * (V - 50) / 50 : 1 - IMAGE_PAY.down * (50 - V) / 50;
 }
-// Transporteur de confiance (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : à réputation
-// TRUSTED.rep ou plus, tout chargeur paie TRUSTED.pay de plus, image comprise ; pas l'aide d'urgence. Fixé à la signature.
-export const TRUSTED = { rep: 90, pay: 0.05 };
-export const trustedK = (company, c) => (!c?.charity && (company?.reputation ?? 0) >= TRUSTED.rep ? 1 + TRUSTED.pay : 1);
+// Transporteur de confiance (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée » ; dès 60 depuis le
+// 2026-12-25 : « High reputation should help itself », rien ne venait avant 90) : tout chargeur paie de plus selon la
+// réputation, image comprise ; pas l'aide d'urgence. Fixé à la signature. steps : [réputation, part payée en plus].
+export const TRUSTED = { steps: [[60, 0.01], [70, 0.02], [80, 0.03], [90, 0.05]] };
+export const trustedPay = (rep) => TRUSTED.steps.reduce((pay, [from, k]) => ((rep ?? 0) >= from ? k : pay), 0);
+export const trustedNext = (rep) => TRUSTED.steps.find(([from]) => (rep ?? 0) < from) || null; // le prochain palier, null au dernier
+export const trustedK = (company, c) => (c?.charity ? 1 : 1 + trustedPay(company?.reputation));
 // Ce que la réputation fait au fret d'un contrat : l'image (chargeurs soucieux de leur image) × le transporteur de confiance.
 export const shipperK = (company, c) => imageFactor(company, c?.client) * trustedK(company, c);
 export function clientDemand(state, id) {
@@ -152,8 +157,9 @@ export function clientBankrupt(state, rng, id) {
   cs.rel = Math.max(FLOOR, cs.rel - 10);
 }
 
-// Les dénonciations de cette compagnie sur les douze derniers mois, et ce que compte la prochaine (1 : tout).
-export const denouncedLately = (state, company) => (company.denounceT || []).filter((t) => t > state.t - DENOUNCE_WEAR.days * D).length;
+// Les dénonciations de cette compagnie depuis le 1er janvier, et ce que compte la prochaine (1 : tout).
+const thisYear = (state, t) => dateOf(t).getUTCFullYear() === dateOf(state.t).getUTCFullYear();
+export const denouncedLately = (state, company) => (company.denounceT || []).filter((t) => thisYear(state, t)).length;
 export const denounceK = (state, company) => DENOUNCE_WEAR.k ** denouncedLately(state, company);
 
 // Choix de la compagnie après un mauvais procédé : 'denoncer' ou 'discret'.
@@ -175,7 +181,7 @@ export function reportClient(state, rng, company, incident, choice) {
     r.grudgeUntil = Math.max(r.grudgeUntil, state.t + GRUDGE_DAYS * D);
     r.grudgeWhy = 'denonce';
     const k = denounceK(state, company);
-    company.denounceT = [...(company.denounceT || []).filter((t) => t > state.t - DENOUNCE_WEAR.days * D), state.t];
+    company.denounceT = [...(company.denounceT || []).filter((t) => thisYear(state, t)), state.t];
     changeVirtue(company, DENOUNCE_REP * k, 'dénonciations');
     onDenounce(company);
     if (!familyOn(state, 'silence')) moveOrder(state, 'denounce', company.id, ORDER.moves.denounce * k); // l'ordre des mers remonte (sim/order.js), sauf sous la loi du silence (sim/family.js)

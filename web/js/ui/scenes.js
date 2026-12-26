@@ -1,8 +1,12 @@
-// Scènes d'événements : les films en grand écran (600 × 336, ui/bigfilm.js), montrés dans une fenêtre qui arrête le temps. Ce
+// Scènes d'événements : les films (600 × 336, ui/bigfilm.js), montrés dans une fenêtre ou dans le petit écran de gauche. Ce
 // fichier dit seulement quel film pour quelle scène ; chacun est dessiné dans son module « big… », cité à côté.
 // Une scène : title, mood (la couleur de la fenêtre), draw(g, t, o) avec o = { color, variant, force, ship, … tout ce que donne
 // l'appel }. Le film se joue une fois et sa dernière image reste vivante. wait : sa durée en secondes (ou selon la variante),
-// quand une fenêtre le suit (next). still : l'instant montré en image fixe (la une du journal). sound : [son des œufs, seconde].
+// quand une fenêtre le suit (next) et dans le petit écran (WAIT sinon). still : l'instant montré en image fixe (la une du journal).
+// sound : [son des œufs, seconde]. big (choix du propriétaire, 2026-12-25 : « big events should still bigger center screen. Endings,
+// pirate wave, parcels propositions... things that are part of decision making too. Dark jobs, mafia star winning ») : il s'ouvre au milieu et arrête le temps ; sans
+// lui, il joue dans le petit écran de gauche, sans arrêter la partie (ui/smallfilm.js). Un appel peut le demander aussi
+// (opts.big), et les événements du monde ont leur liste (BIG_EVENTS, scenes-world.js).
 // Les films des événements mondiaux sont dans scenes-world.js, ceux du bureau (nouveau niveau, liste noire) dans scenes-office.js.
 import { h } from './dom.js';
 import { W, H, RES } from './pixel.js';
@@ -59,91 +63,91 @@ const lengthOf = (films) => (v) => pick(films, v)[1];
 export const SCENES = {
   // ---------- En mer ----------
   // Le Titanic (œuf de nom) : votre navire baptisé Titanic, une nuit calme. Note 'sunk' avec titanic (data/eggs.js), sinon « sunk ».
-  titanic: { title: 'Iceberg droit devant', mood: 'bad', draw: paintBigTitanic },
-  sunk: { title: 'Naufrage !', mood: 'bad', draw: paintBigSunk },
+  titanic: { title: 'Iceberg droit devant', mood: 'bad', big: true, draw: paintBigTitanic },
+  sunk: { title: 'Naufrage !', mood: 'bad', big: true, draw: paintBigSunk },
   // L'intensité suit la force : coup de vent (8 et 9), orage à partir de 10, creux énormes à 12. Variantes : conteneurs ou cargaison emportés.
   storm: { title: 'Dans la tempête', mood: 'bad', draw: paintBigStorm },
   fire: { title: 'Incendie à bord !', mood: 'bad', draw: paintBigFire },
-  collision: { title: 'Collision en mer !', mood: 'bad', draw: paintBigCollision },
+  collision: { title: 'Collision en mer !', mood: 'bad', wait: 12, draw: paintBigCollision },
   grounding: { title: 'Échouement', mood: 'bad', draw: paintBigGrounding },
   leak: { title: 'Voie d\'eau', mood: 'bad', draw: paintBigLeak },
   breakdown: { title: 'Avarie de machine', mood: 'info', draw: paintBigBreakdown },
   reefer: { title: 'Panne des groupes frigorifiques', mood: 'bad', draw: paintBigReefer },
   // Variante 'etranger' (événement mondial) : le pétrolier d'un autre, coque neutre.
   pollution: { title: 'Marée noire', mood: 'bad', still: 8, draw: paintBigSpill },
-  hijack: { title: 'Navire détourné par des pirates', mood: 'bad', wait: 11.5, draw: paintBigHijack },
+  hijack: { title: 'Navire détourné par des pirates', mood: 'bad', big: true, wait: 11.5, draw: paintBigHijack },
   repelled: { title: 'Attaque repoussée', mood: 'good', draw: paintBigRepelled },
   looted: { title: 'Navire pillé, équipage à l\'abri', mood: 'bad', draw: paintBigLooted },
 
   // ---------- Glaces et ouragans ----------
   freeze: { title: 'Les glaces reviennent', mood: 'info', draw: paintBigFreeze },
   thaw: { title: 'Le dégel', mood: 'good', draw: paintBigThaw },
-  icecaught: { title: 'Pris par les glaces', mood: 'bad', draw: paintBigIce },
+  icecaught: { title: 'Pris par les glaces', mood: 'bad', big: true, draw: paintBigIce },
   // L'œil d'un ouragan passe près d'un port : variant 'tropical' | 'city', force 10 à 12, o.ship : le navire du joueur à quai.
   hurricanePort: { title: 'Ouragan sur le port', mood: 'bad', draw: paintBigHurricane },
 
   // ---------- Contrôles, banque, justice ----------
-  customs: { title: 'La douane a trouvé le colis', mood: 'bad', wait: 8, draw: paintBigCustoms },
-  patrol: { title: 'Colis saisi par les garde-côtes', mood: 'bad', draw: paintBigPatrol },
+  customs: { title: 'La douane a trouvé le colis', mood: 'bad', big: true, wait: 8, draw: paintBigCustoms },
+  patrol: { title: 'Colis saisi par les garde-côtes', mood: 'bad', big: true, draw: paintBigPatrol },
   // La première prise étouffée par la Mafia (note `hushed`, choix du propriétaire, 2026-12-24 : « this calls for a video »). variant : le
   // pays du gang ; o.parcel : le colis trouvé, ou o.cargo : le genre de l'affaire noire.
-  hushed: { title: 'L\'affaire est étouffée', mood: 'info', draw: paintBigHushed },
+  hushed: { title: 'L\'affaire est étouffée', mood: 'info', big: true, draw: paintBigHushed },
   // Fouille sans résultat : l'inspecteur regarde sous la casquette du capitaine ; le casque qui cache le colis ne bouge qu'à la fin.
-  searched: { title: 'Fouillé, rien trouvé !', mood: 'good', draw: paintBigSearched },
-  detention: { title: 'Navire immobilisé par les inspecteurs', mood: 'bad', draw: paintBigDetention },
-  sanction: { title: 'Amende pour violation des sanctions', mood: 'bad', draw: paintBigSanction },
-  banker: { title: 'Votre banquier s\'impatiente', mood: 'bad', draw: paintBigBanker },
-  seizure: { title: 'La banque saisit un navire', mood: 'bad', draw: paintBigSeized },
-  scandal: { title: 'Scandale !', mood: 'bad', draw(g, t, o) { paintBigScandal(g, t, { ...o, word: getLang() === 'en' ? 'SCANDAL!' : 'SCANDALE!' }); } },
+  searched: { title: 'Fouillé, rien trouvé !', mood: 'good', wait: 12, draw: paintBigSearched },
+  detention: { title: 'Navire immobilisé par les inspecteurs', mood: 'bad', big: true, draw: paintBigDetention },
+  sanction: { title: 'Amende pour violation des sanctions', mood: 'bad', big: true, draw: paintBigSanction },
+  banker: { title: 'Votre banquier s\'impatiente', mood: 'bad', big: true, draw: paintBigBanker },
+  seizure: { title: 'La banque saisit un navire', mood: 'bad', big: true, draw: paintBigSeized },
+  scandal: { title: 'Scandale !', mood: 'bad', big: true, draw(g, t, o) { paintBigScandal(g, t, { ...o, word: getLang() === 'en' ? 'SCANDAL!' : 'SCANDALE!' }); } },
 
   // ---------- Affaires de l'ombre ----------
   // Proposition discrète (ui/shady.js, avant la fenêtre du choix) : le passeur sous son réverbère, son journal, sa pêche, la mamie au
   // landau, ou votre hublot ; tirée au sort (nextOffer).
-  offer: { title: 'Une proposition discrète', mood: 'info', wait: lengthOf(OFFER), draw: byVariant(OFFER) },
+  offer: { title: 'Une proposition discrète', mood: 'info', big: true, wait: lengthOf(OFFER), draw: byVariant(OFFER) },
   // Une « vraie » affaire (ui/dark.js) : deux films tirés au sort (nextDeal) ; dropOff : le largage devant un port fermé au blacklisté.
-  deal: { title: 'Une « vraie » affaire', mood: 'info', wait: 10.6, draw: paintBigDeal },
-  dealPlan: { title: 'Une « vraie » affaire', mood: 'info', wait: 10, draw: paintBigPlan },
-  dropOff: { title: 'Largage au large', mood: 'info', wait: 11.5, draw: paintBigDropOff },
+  deal: { title: 'Une « vraie » affaire', mood: 'info', big: true, wait: 10.6, draw: paintBigDeal },
+  dealPlan: { title: 'Une « vraie » affaire', mood: 'info', big: true, wait: 10, draw: paintBigPlan },
+  dropOff: { title: 'Largage au large', mood: 'info', big: true, wait: 11.5, draw: paintBigDropOff },
   // Colis livré : cinq façons de le remettre (choix du propriétaire 2026-12-08 et 2026-12-23), jamais deux fois de suite la même (main.js).
   paid: { title: 'Colis livré', mood: 'good', wait: lengthOf(PAID), draw: byVariant(PAID) },
-  darkpaid: { title: 'Cargaison noire livrée', mood: 'info', wait: lengthOf(DARK), draw: byVariant(DARK) },
+  darkpaid: { title: 'Cargaison noire livrée', mood: 'info', big: true, wait: lengthOf(DARK), draw: byVariant(DARK) },
   // Les suites d'une affaire noire au journal du soir, dans votre bureau. variant : { key, office }.
-  darknews: { title: 'Dans les nouvelles', mood: 'bad', draw: paintBigNews },
+  darknews: { title: 'Dans les nouvelles', mood: 'bad', big: true, draw: paintBigNews },
   // Vos contacts ont trouvé (sim/mafia.js) : la taverne, l'homme au capuchon. variant : { flag }.
-  contacts: { title: 'Vos contacts ont trouvé', mood: 'info', wait: 15.6, draw: paintBigContacts },
+  contacts: { title: 'Vos contacts ont trouvé', mood: 'info', big: true, wait: 15.6, draw: paintBigContacts },
   // Une étoile gagnée ou perdue auprès d'un gang, aux couleurs du pays : « IR-3 », « IR-down-3 ». La quatrième est un rite par pays (bigmade.js).
-  gangLevel: { title: 'La confiance du gang', mood: 'info', draw: paintBigTrust },
+  gangLevel: { title: 'La confiance du gang', mood: 'info', big: true, draw: paintBigTrust },
   // Le partenariat d'un gang (le racket) : le bar, la table, un billet rendu, le sourire. variant : le pays.
-  partner: { title: 'Le partenariat', mood: 'bad', wait: 11, draw: paintBigRacket },
-  gang: { title: 'Navire aux mains d\'un gang', mood: 'bad', draw: paintBigGang },
+  partner: { title: 'Le partenariat', mood: 'bad', big: true, wait: 11, draw: paintBigRacket },
+  gang: { title: 'Navire aux mains d\'un gang', mood: 'bad', big: true, draw: paintBigGang },
   brawl: { title: 'Bagarre sur le quai', mood: 'bad', draw: paintBigBrawl }, // variant 'win' | 'lose', o.rival + o.rivalColor : le navire d'en face
   // Un coup porté à un concurrent, vu par qui l'a payé (choix du propriétaire, 2026-12-07) : le vrai navire de la cible (o.ship), le vôtre dans o.own.
-  campaign: { title: 'Vous frappez ses affaires', mood: 'info', draw: byVariant(PLOTS) },
+  campaign: { title: 'Vous frappez ses affaires', mood: 'info', wait: 12, draw: byVariant(PLOTS) },
 
   // ---------- Votre compagnie ----------
   buyship: { title: 'Un navire de plus dans la flotte', mood: 'good', draw: paintBigBought },
   brokerfound: { title: `${BROKER.first} a trouvé votre navire`, mood: 'info', draw: paintBigFound },
-  newbuild: { title: 'Baptême d\'un navire neuf', mood: 'good', draw: paintBigChristening },
-  rivalship: { title: 'Un concurrent agrandit sa flotte', mood: 'info', draw: paintBigRival }, // variant 'kind/new' : navire neuf ; o.own : votre compagnie
-  crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', draw: paintBigCrew }, // variant : le niveau de l'équipage
+  newbuild: { title: 'Baptême d\'un navire neuf', mood: 'good', wait: 12, draw: paintBigChristening },
+  rivalship: { title: 'Un concurrent agrandit sa flotte', mood: 'info', wait: 12, draw: paintBigRival }, // variant 'kind/new' : navire neuf ; o.own : votre compagnie
+  crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', wait: 12, draw: paintBigCrew }, // variant : le niveau de l'équipage
   warehouse: { title: 'Votre entrepôt', mood: 'info', draw: byVariant(DEPOT) },
   // Le vote des actionnaires sur une offre de rachat : variant = { style 'hands' | 'balls', yes, votes, buyer, target }.
-  vote: { title: 'Le vote des actionnaires', mood: 'info', draw: paintBigVote },
+  vote: { title: 'Le vote des actionnaires', mood: 'info', big: true, draw: paintBigVote },
   // Le pacte : variant = { kind 'welcome' | 'kept' | 'short' | 'broken' | 'makegood' | 'pick' | 'letter', me, ships, more, pick }.
-  pact: { title: 'Le pacte des actionnaires', mood: 'info', draw: paintBigPact },
+  pact: { title: 'Le pacte des actionnaires', mood: 'info', big: true, draw: paintBigPact },
   // Un record (le gala, le trophée, l'étagère du bureau) et un méfait (la preuve sur le bureau, l'ombre qui rit, la table des
   // méfaits). variant : { office (bureau sans l'objet, officeShot), item (Image de l'objet), slot (sa place, honourSpot), logo (Image), id }.
-  trophy: { title: 'Un nouveau record !', mood: 'good', draw: paintBigTrophy },
-  grim: { title: 'Un méfait de plus', mood: 'bad', sound: ['black-pearl', 3], draw: paintBigGrim },
+  trophy: { title: 'Un nouveau record !', mood: 'good', wait: 12.5, draw: paintBigTrophy },
+  grim: { title: 'Un méfait de plus', mood: 'bad', wait: 12.5, sound: ['black-pearl', 3], draw: paintBigGrim },
   // La première offre de rachat : la rivale s'installe déjà dans votre bureau. variant : { office, cert (Image), rival (couleur) }.
-  hostile: { title: 'Une offre de rachat', mood: 'bad', draw: paintBigHostile },
+  hostile: { title: 'Une offre de rachat', mood: 'bad', big: true, draw: paintBigHostile },
   charity: { title: 'L\'aide d\'urgence est arrivée', mood: 'good', draw: paintBigAid },
 
   // ---------- Le monde qui change ----------
   // Le conseil maritime (ui/councilscene.js), trois films : variant = { view: 'hemicycle' (vous choisissez, le temps qu'il faut), avec
   // vote: la couleur des cartons levés ; 'table' : la mesure d'un autre, son emblème et sa couleur ; logo }.
   // grand : fenêtre plus large, pour que l'assemblée se lise (choix du propriétaire : « l'écran qu'on attend »).
-  council: { title: 'Conseil maritime', mood: 'info', grand: true,
+  council: { title: 'Conseil maritime', mood: 'info', big: true, grand: true,
     draw(g, t, o) { const v = o.variant || {}; paintCouncil(g, t, { view: v.view, vote: v.vote, logo: v.logo, color: o.color }); } },
   newGood: { title: 'Nouvelle marchandise', mood: 'good', draw: paintBigNewGood }, // variant : la marchandise (data/goods.js)
   newGear: { title: 'Nouvel équipement', mood: 'good', draw: paintBigNewGear }, // variant : 'ia', 'rotors', 'nanos'
@@ -151,6 +155,20 @@ export const SCENES = {
   ...WORLD_SCENES,
   ...OFFICE_SCENES,
 };
+
+// La durée d'un film (secondes), et son image à l'instant t : la même pour la fenêtre et pour le petit écran.
+const WAIT = 10;
+export const filmLength = (kind, variant = null) => { const w = SCENES[kind]?.wait; return (typeof w === 'function' ? w(variant) : w) || WAIT; };
+export function filmCanvas() {
+  const canvas = h('canvas.scene-canvas', { width: W * RES, height: H * RES, 'aria-hidden': 'true' }), g = canvas.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  return { canvas, g };
+}
+export function drawFilm(g, kind, t, { color = '#c0392b', variant = null, force = null, ship = null, ...more } = {}) {
+  g.setTransform(RES, 0, 0, RES, 0, 0);
+  g.globalAlpha = 1;
+  SCENES[kind].draw(g, t, { ...more, color, variant, force, ship });
+}
 
 // Montre une scène dans une fenêtre, avec une croix de fermeture en haut à droite (clic sur
 // l'image ou Échap ferment aussi). Renvoie la valeur du bouton choisi, null pour une fermeture.
@@ -167,9 +185,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const canvas = h('canvas.scene-canvas', { width: W * RES, height: H * RES, 'aria-hidden': 'true' });
-    const g = canvas.getContext('2d');
-    g.imageSmoothingEnabled = false;
+    const { canvas, g } = filmCanvas();
     let done = false;
     const close = (v) => {
       if (done) return;
@@ -197,7 +213,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     if (time) paintTimeKeys(time, 0, def);
     if (time) app.sceneTimed = true;
     // La suite s'annonce : un mince trait qui se remplit le temps du film.
-    const wait = (typeof S.wait === 'function' ? S.wait(variant) : S.wait) || 10;
+    const wait = filmLength(kind, variant);
     const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
       buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
@@ -224,9 +240,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       const t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // le film est fini : place à la fenêtre qui suit
       if (S.sound && !heard && t >= S.sound[1]) { heard = true; app.audio?.playEgg?.({ id: kind }, 0, { file: S.sound[0] }); }
-      g.setTransform(RES, 0, 0, RES, 0, 0);
-      g.globalAlpha = 1;
-      S.draw(g, t, { ...more, color, variant, force, ship });
+      drawFilm(g, kind, t, { ...more, color, variant, force, ship });
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -237,6 +251,12 @@ export function showScene(app, kind, { title, text = '', content = null, color =
 // Préférence : illustrations des événements (oui par défaut).
 export const scenesOn = () => readFlag(KEYS.scenes, true);
 export const setScenesOn = (on) => writeFlag(KEYS.scenes, on);
+// Préférence : tous les films au milieu, le temps arrêté, comme avant les petits films (non par défaut ; choix du propriétaire,
+// 2026-12-25 : « we leave the option to the player in the menu, but the main is not like this »).
+export const centerFilmsOn = () => readFlag(KEYS.centerFilms, false);
+export const setCenterFilmsOn = (on) => writeFlag(KEYS.centerFilms, on);
+// Ce film joue-t-il en petit, sur le côté (ui/smallfilm.js) ? Non s'il compte (`big`), si une décision le suit (`next`), ou au choix du joueur.
+export const playsSmall = (kind, o = {}) => !(o.next || o.big || SCENES[kind].big || centerFilmsOn());
 // Préférence : la scène « un concurrent lance un navire » (oui par défaut). Choix du propriétaire : la scène garde une
 // case « ne plus montrer » ; cochée, ces annonces arrivent en une ligne de nouvelles (réglable aussi dans le menu ☰).
 export const rivalScenesOn = () => readFlag(KEYS.rivalScenes, true);

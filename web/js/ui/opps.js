@@ -18,7 +18,7 @@ import { lotStory, dubiousStory, DUBIOUS, tenderSeen, lotSeen, tenderBonusShare 
 import { sequelWarn } from '../data/sequels.js';
 import { followLine } from './sequels.js';
 import { auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
-import { yardDealOpen, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
+import { yardDealOpen, yardDealPrice, yardDealResale, yardDealDays, YARD_DEAL } from '../sim/yarddeal.js';
 import { dealWindow } from './panels.js';
 import { yardBrand } from './yards.js';
 import { yardMark } from './yardlogos.js';
@@ -29,6 +29,7 @@ import { reasonsEl, lockEl, pro, but, risk } from './tile.js';
 import { buyingPower } from '../sim/actions.js';
 import { etaOf } from './panel-ship.js';
 import { localRect, viewport } from './scale.js';
+import { filmRoom } from './smallfilm.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { auctionDialog } from './auction.js';
 import { shipDwt } from '../sim/tech.js';
@@ -484,10 +485,10 @@ function auctionCard(app, o) {
 // Commande annulée : un navire à moitié construit, au chantier ; la fenêtre ouvre sa salle, bassin à moitié vidé.
 function yardDealCard(app, o) {
   const { state } = app;
-  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, short = buyingPower(state, app.company(), d.price).short;
+  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = buyingPower(state, app.company(), price).short;
   return {
     head: [h('span.opp-icon.yard-mark', { html: yardMark(d.yard) }), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
-    sum: money(d.price), sub: h('span.pos', `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
+    sum: money(price), sub: h('span.pos', `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
     shut: short > 0 ? `Il manque ${money(short)}, crédit compris` : null,
     reasons: [
       pro(`Livré en ${yardDealDays(state, d, cid)} jours, à moitié construit`),
@@ -563,10 +564,11 @@ const CARDS = { show: boatShowCard, tender: tenderCard, lot: lotCard, dubious: d
 let lastKey = '';
 // « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
 // (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
-let aside = false;
-export function oppsTick(app) { if (aside !== backOpen()) renderOpps(app); }
+// Un petit film joue au-dessus du classement (ui/smallfilm.js) : la colonne s'arrête plus haut.
+let aside = false, room = 0;
+export function oppsTick(app) { if (aside !== backOpen() || room !== filmRoom()) renderOpps(app); }
 export function renderOpps(app) {
-  aside = backOpen();
+  aside = backOpen(); room = filmRoom();
   let root = document.getElementById('opps');
   if (!root) { root = h('div.opps', { id: 'opps', 'aria-live': 'polite' }); document.body.append(root); }
   const { state } = app;
@@ -582,7 +584,7 @@ export function renderOpps(app) {
   // Toute la hauteur entre la barre du haut (qui porte « En ce moment ») et le classement, à la largeur du classement.
   const st = document.getElementById('standings');
   const r = st && !st.hidden ? localRect(st) : null; // en px de l'interface (zoom de ui/scale.js)
-  root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8) : 46}px`;
+  root.style.bottom = `${r && r.height ? Math.round(viewport().h - r.top + 8 + room) : 46 + room}px`;
   const hudEl = document.getElementById('hud');
   const hud = hudEl ? localRect(hudEl) : null;
   const above = guideBottom() ?? (hud && hud.height ? hud.bottom : null); // la carte de Petruța, sinon la barre du haut

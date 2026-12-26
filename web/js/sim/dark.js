@@ -46,7 +46,7 @@ import { newCrewXp } from './crew.js';
 import { moveOrder, cutPull, ORDER } from './order.js';
 import { tipK } from './plots.js';
 import { reefById, reefName, reefAid, canHelp, replantEnd, healReef } from './reefs.js';
-import { boardHeld, HELD_WHY } from './pact.js';
+import { heldWhy } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
@@ -334,7 +334,8 @@ export function jobFor(state, ctx, ship, j) {
   if (jobLv(j) > starAt(company, j.from)) return no(`Il faut ✮${jobLv(j)} avec ${gangName(j.from)}.`);
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
-  if (boardHeld(state, ship)) return no(HELD_WHY); // mis en vente par le conseil (sim/pact.js)
+  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js)
+  if (held) return no(held);
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');
   if (j.kind === 'sanction' ? !sanctionCapable(ship, j.good) : !kindCapable(ship, j.kind)) return no(j.kind === 'sanction' ? `Il faut une cale pour ce produit : ${GOODS[j.good].name}.` : KIND_NEEDS[DARK_KINDS[j.kind].ships || 'cargo']);

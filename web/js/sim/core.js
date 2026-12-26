@@ -26,7 +26,7 @@ export const BOOK_LABELS = {
   discret: 'Affaires discrètes',
   interets: 'Intérêts et frais de prêt',
   impots: 'Impôts',
-  rachats: 'Rachats de compagnies',
+  rachats: 'Rachats et ventes forcées', // ventes forcées : sim/forcedsale.js
   mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
   entrepot: 'Entrepôt',
   actionnaires: 'Part des actionnaires',
@@ -361,9 +361,32 @@ export function changeTrust(company, delta, src) {
 // elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
 export const START_TRUST = 50;
 export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
-export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3 };
+export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3, answer: 10 };
+// answer : « Semer le doute » (sim/warroom.js) prend des points de confiance d'un coup ; ce nombre de livraisons à l'heure les rend
+// (choix du propriétaire, 2026-12-25 ; sowDoubt). Avant, ils ne revenaient qu'au pas ordinaire (step) : aux 48 parties du
+// 2026-12-25, quatre à cinq mois par doute, et 13 des 16 compagnies arrivées à 100 n'ont jamais fini leurs six mois.
 // Pertes qui ne disent rien de votre service : le retour vers la cible, un rachat, un changement de pavillon.
 const NOT_SLIPS = new Set([ON_TIME, BACK_TO_TARGET, 'rachat', 'changement de pavillon', 'promesse rompue', 'QG stratégique', 'doute semé']); // une promesse aux actionnaires, un coup du QG stratégique ne sont pas un service
+// « Semer le doute » (sim/warroom.js) : la confiance prise revient en TRUST.answer livraisons à l'heure, en plus du pas ordinaire
+// (TRUST.answer, choix du propriétaire, 2026-12-25). company.rumor : { left, each }, les points à rendre et ceux de chaque livraison. Un
+// deuxième doute s'ajoute à ce qui reste du premier, et le tout revient dans le même nombre de livraisons.
+export function sowDoubt(company, points) {
+  const was = standing(company).confidence;
+  changeTrust(company, -points, 'doute semé');
+  const left = (company.rumor?.left || 0) + was - company.confidence;
+  company.rumor = left > 0 ? { left, each: left / TRUST.answer } : null;
+}
+// Une livraison à l'heure (trust.js onTimeTrust) : sa part de la confiance prise revient.
+export function answerDoubt(company) {
+  const R = company.rumor;
+  if (!R) return;
+  const back = Math.min(R.left, R.each);
+  changeTrust(company, back, 'doute démenti');
+  R.left -= back;
+  if (R.left < 0.01 || company.confidence >= trustCap(company)) company.rumor = null; // au plafond, il ne reste rien à rendre
+}
+// Les livraisons à l'heure qui restent avant que tout soit rendu (0 : aucun doute en cours).
+export const doubtLeft = (company) => (company?.rumor ? Math.max(1, Math.ceil(company.rumor.left / company.rumor.each - 1e-6)) : 0);
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);
@@ -468,17 +491,22 @@ export function shipLog(state, ship, text) {
   if (ship.log.length > 30) ship.log.length = 30;
 }
 
-// `why` : vendu, naufrage, saisi par la banque, abandonné… (gardé dans les comptes de la compagnie).
+// Un navire quitte une compagnie : sa ligne dans les comptes de celle-ci (Bureau › Résultats, navires passés).
+// `why` : vendu, naufrage, saisi par la banque, abandonné, vendu de force…
+export function pastShip(state, company, ship, why, price = 0) {
+  const s = shipTrack(state, ship);
+  (company.pastShips ??= []).unshift({
+    id: ship.id, name: ship.name, type: ship.type, gen: ship.gen || 0, opts: ship.opts || [], look: ship.look || 0, paint: ship.paint || null, since: s.since, boughtT: ship.boughtT ?? null, paid: ship.paid ?? null,
+    end: state.t, why, price: Math.round(price), result: Math.round(bookTotal(s.book)), n: s.n,
+  });
+  if (company.pastShips.length > 30) company.pastShips.length = 30;
+  return s;
+}
 export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
   const company = state.companies[ship.owner];
   if (company && ship.cargo?.loan) { company.debt += loanOwedAt(ship.cargo.loan, state.t); ship.cargo.loan = null; } // cargaison perdue : le prêt reste dû
   if (company) {
-    const s = shipTrack(state, ship);
-    (company.pastShips ??= []).unshift({
-      id: ship.id, name: ship.name, type: ship.type, gen: ship.gen || 0, opts: ship.opts || [], look: ship.look || 0, paint: ship.paint || null, since: s.since, boughtT: ship.boughtT ?? null, paid: ship.paid ?? null,
-      end: state.t, why, price: Math.round(price), result: Math.round(bookTotal(s.book)), n: s.n,
-    });
-    if (company.pastShips.length > 30) company.pastShips.length = 30;
+    const s = pastShip(state, company, ship, why, price);
     if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, gen: ship.gen || 0, look: ship.look || 0, paint: ship.paint || null, n: s.n, to: ship.voyage?.to ?? null });
   }
   state.ships = state.ships.filter((s) => s !== ship);

@@ -253,7 +253,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   the meeting avoids it and that price is the player's. Which ship: the player names it in the meeting window
   (`saleBlock` in `ui/pact.js`: one chip per ship, cheapest first, at today's resale price; the one the board would take
   is ticked first); with no answer the board takes the last ship bought (`boardPick`). The named ship is held
-  (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`HELD_WHY` in
+  (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`heldWhy`, shared with a ship sold by force, [14](14-rivalry-takeovers.md); in
   `acceptContract`, `buyCargo`, `buyDubious`, the warehouse `loadWhy`, black jobs `jobFor` and `acceptBig`; `launch` lets it sail only with cargo on board;
   `sellShip` is refused), and it is sold the first hour it is in port or laid up, free, with empty holds
   (`boardSales`, called every hour by `stepHour` before the ships get new orders; a ship idle in port goes the next

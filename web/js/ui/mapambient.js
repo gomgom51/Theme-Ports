@@ -178,7 +178,7 @@ const WAVES = {
   holes: 0.28, // part des places laissées vides
   coast: 22, // distance minimale à la terre (px × taille de l'interface)
 };
-export function drawWaves(map, g) {
+export function drawWaves(map, g, taken) {
   if (reducedMotion()) return;
   const t = performance.now() / 1000, { cx, cy, scale } = map.view, ui = mapSize().ui;
   const step = WAVES.spacing * ui / scale;
@@ -202,7 +202,7 @@ export function drawWaves(map, g) {
       const y = map.h / 2 + (-(la + (frac(hs * 7.31) - 0.5) * step * 1.3) - cy) * scale;
       if (x < -20 || y < -20 || x > map.w + 20 || y > map.h + 20) continue;
       if (!map.atSea(x, y) || !map.atSea(x - near, y) || !map.atSea(x + near, y) || !map.atSea(x, y - near * 0.64) || !map.atSea(x, y + near * 0.64)) continue;
-      if (onIce(map, x, y) || onIce(map, x - near, y) || onIce(map, x + near, y)) continue; // pas de vagues sur la banquise
+      if (onIce(map, x, y) || onIce(map, x - near, y) || onIce(map, x + near, y) || taken(x, y)) continue; // pas de vagues sur la banquise, ni dans un courant
       if (pix) {
         const X = snap(x, ox), Y = snap(y, oy);
         g.fillStyle = `rgba(${CREST},${0.9 * a})`;

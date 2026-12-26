@@ -187,8 +187,11 @@ event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or t
 grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
-an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, a month at reputation 90 or
-more +0.5 per company (`orderMonthly`, 1st of the month). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
+an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
+gauge is under its rest (60), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
+`ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
+company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
+« what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
@@ -519,3 +522,8 @@ above say how the code does it). Keep them up to date with the code like the res
   cargoes, +30% pay, sure inspection. In Balance: nothing. » Rule kept from it: a new use of the gauge may only read it, never move
   it. Frequencies told to him the same day, open to change. A pay bonus on every pirate route was left out: 55 % of a first day's
   contracts cross pirate water, for an expected loss of 1.5–3 % of the pay. Not measured.
+- Respected companies lift the compass (owner, 2026-12-25, after 12 expert games won 5 times by the shadow fleet, 4 by the legend, once by
+  respect): « The goal is not really to numb the shadow mechanic, but rather to let respect players to wheight more on the game (even
+  players not focusing on respect victory). I would rather make the compass more more towards order than making the shadow swing
+  less. » So `ORDER.lift` helps under 60 and a dark job keeps its −1.5 (−1.25 was refused). It stops at 60: without a shadow player the
+  gauge already sat at 87 to 100 by year six to eight. The numbers (0 at 50, 1 at 100) are mine, told to him; pick « All five ».

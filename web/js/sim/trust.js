@@ -1,7 +1,7 @@
 // Confiance face aux concurrents (règle dans core.js, TRUST) : la cible, la fiabilité face au marché et le rapport
 // de confiance du trimestre. Module à part : core.js ne doit pas importer d'autres modules de sim/ (docs/code-health.md),
 // et les bonus de cible (flotte récente, contrats d'avenir : sim/tech.js, refonte des navires neufs) se branchent ici.
-import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, standing, trustCap, deedBonus } from './core.js';
+import { TRUST, ON_TIME, BACK_TO_TARGET, changeTrust, answerDoubt, standing, trustCap, deedBonus } from './core.js';
 import { techTrustBonuses } from './tech.js';
 import { showTrustBonus } from './boatshow.js';
 
@@ -61,4 +61,5 @@ export function closeTrustQuarter(state) {
 export function onTimeTrust(state, company) {
   const d = TRUST.step * (trustTarget(state, company).value - standing(company).confidence);
   changeTrust(company, d, d >= 0 ? ON_TIME : BACK_TO_TARGET); // au-dessus de la cible (appel d'offres, concurrents meilleurs), elle redescend
+  answerDoubt(company);
 }
