@@ -101,7 +101,8 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - **Won**: the special edition of « Le Perroquet bourré » (`specialEdition`), then the front page of the newspaper for 16 days.
 - **15 September**: `tridentEvening` chains `tridentNight` (16.9 s: the host celebrates beside the winner, `ui/happyfaces.js`), the card, one
   `tridentPrize` per prize (10 s for every host; yours after `choiceCard` when there is a choice) and `tridentNext` (13.8 s). It plays whole
-  whoever wins (owner's pick 2026-12-26). One song holds the whole evening, « A Moment of Triumph » (`TRACKS.tridentNight`, `cueSong`): each film
+  whoever wins (owner's pick 2026-12-26). Grace's prize shows how the compass moves: the winner wins the maritime council over, row by row, and
+  nobody votes (`council` in `ui/tridentcouncil.js`, asked by the owner 2026-12-26). One song holds the whole evening, « A Moment of Triumph » (`TRACKS.tridentNight`, `cueSong`): each film
   starts at its own second of it (`EVENING` in `ui/challenge.js`), and it loops only under a card. The crowd and the fireworks are sounds the
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
