@@ -158,6 +158,12 @@ oeufs/chopper-*.mp3, oeufs/law-*.mp3, oeufs/law-polar-tang-*.mp3  l'employée de
 oeufs/mary-celeste-*.mp3, oeufs/sanji-*.mp3, oeufs/nico-robin-*.mp3, oeufs/shanks-*.mp3, oeufs/ace-*.mp3,
 oeufs/actarus-goldorak-*.mp3  le jeune matelot (voix « Antoine » / « Matthias »)
 oeufs/flam-*.mp3  un narrateur de dessin animé (voix « Troy - Cartoon Hero » / « Alaric - Intense and Theatrical »)
+oeufs/ackbar-fr.mp3, oeufs/ackbar-en.mp3, oeufs/ackbar-bagarre-*.mp3, oeufs/etoile-mort-*.mp3  le capitaine « Ackbar » et le
+            navire « Étoile de la Mort » (2026-12-27) : au baptême, quelqu'un du port parle d'eux (voix « Frédéric -
+            Parisien » / « McGrodes » pour Ackbar, « Aurélie - Lively and Natural » / « Boopy - Grounded, Unhurried and
+            Candid » pour le navire) ; Ackbar au début de chaque bagarre et de chaque attaque de pirates, « Je le savais ! »
+            (voix « Zion Aquila » / « Arthur - Mature & Articulate »). Nos répliques, faites avec ElevenLabs comme
+            ci-dessus (une prise par réplique et par langue), silences coupés, -21 LUFS
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le

@@ -3124,6 +3124,8 @@ export default {
   "Sept voyages derrière lui. Le huitième commence ici.": "Seven voyages behind him. The eighth starts here.",
   "Des mèches fument dans sa barbe. Tout le port regarde ailleurs.": "Fuses are smoking in his beard. The whole port looks the other way.",
   "Le propriétaire des lieux prend la barre.": "The owner of the place takes the helm.",
+  "Il se méfie de tout. Surtout des casiers à homards.": "He is wary of everything. Lobster traps most of all.",
+  "Un nom à faire fuir les clients. La peinture, elle, est très jolie.": "A name to frighten the customers away. Lovely paintwork, though.",
   "Vingt-huit ans sur une île, et il veut déjà repartir en mer.": "Twenty-eight years on an island, and he already wants to go back to sea.",
   "Une seule livraison par an, mais quel carnet d'adresses.": "Only one delivery a year, but what an address book.",
   "Quand il ne reste plus qu'un seul espoir…": "When there is only one hope left…",
