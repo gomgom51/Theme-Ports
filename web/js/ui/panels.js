@@ -43,7 +43,7 @@ import { newspaperPanel } from './newspaper.js';
 import { portSearchPanel } from './portsearch.js';
 import { advisorPanel } from './advisors.js';
 import { looksPanel } from './looks.js';
-import { onOfficeArt, officeFile } from './officepx.js';
+import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';
 import { typePick } from './cargolist.js';
 import { marketTrendTag } from './intel.js';
@@ -72,7 +72,8 @@ import { FREE } from '../sim/freeport.js';
 import { REOPEN } from '../sim/reopen.js';
 import { OWN } from '../sim/owntools.js';
 import { rankingTab } from './rivals.js';
-import { warFile, warRoomTab, warRoomBackdrop, warTarget, warEnter } from './warroom.js';
+import { warArt, warRoomTab, warRoomBackdrop, warTarget, warEnter } from './warroom.js';
+import { warTridents } from './wartridents.js';
 import { recordsHeld, honoursHeld, IMAGE } from '../sim/honours.js';
 import { techStrip, optionRows, optionName } from './tech.js';
 import { brokerDesk, brokerLine, brokerTaste } from './broker.js';
@@ -744,7 +745,7 @@ function officeBackdrop(app) {
       : next ? `Niveau ${tier + 1}/${N} · prochain bureau à ${money(next.min)} de valeur nette, vous en êtes à ${money(worth)}` : `Niveau ${N}/${N} : le sommet !`,
   };
   redrawOffice(app);
-  officeFile(warFile(tier, !!c.blacklisted)); // la pièce du QG, chargée d'avance : le sas s'ouvre dessus sans attendre
+  warArt(tier, !!c.blacklisted, warTridents(state, c.id)); // la pièce du QG, chargée d'avance : le sas s'ouvre dessus sans attendre
   return officeRoom(
     app,
     { tier, shadow: !!c.blacklisted, watch: !!c.pact?.watch, color: c.color, logo: c.logo, model, held: { record: recordsHeld(state, c.id), evil: recordsHeld(state, c.id, 'evil'), deed: Object.keys(c.hon?.deeds || {}) } },
@@ -759,7 +760,7 @@ function warBackdrop(app) {
   const { state } = app, c = app.company();
   const tier = shownTier(c, assetWorth(state, c.id)); // comme le bureau
   redrawOffice(app);
-  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, state, ctx: app.ctx, me: c.id, target: warTarget(app)?.id });
+  return warRoomBackdrop({ tier, shadow: !!c.blacklisted, tridents: warTridents(state, c.id), state, ctx: app.ctx, me: c.id, target: warTarget(app)?.id });
 }
 
 // Formule d'assurance de la compagnie : une vraie décision, prime contre protection (Bureau → Argent). La formule et son

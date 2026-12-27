@@ -10024,4 +10024,10 @@ export default {
   "Nuit du Trident des Sept Mers": "Night of the Seven Seas Trident",
   "nuit du Trident": "night of the Trident",
   "Fouille du port": "Searching the port",
+  // La console des tridents, au fond du QG stratégique (ui/wartridents.js)
+  "Pas encore gagné": "Not won yet",
+  "Le grand Trident": "The great Trident",
+  "Votre record « {0} » : {1} Tridents gagnés.": "Your record “{0}”: {1} Tridents won.",
+  "La place du grand Trident": "The great Trident's place",
+  "Il se dresse ici tant que le record « {0} » est à vous.": "It stands here as long as the record “{0}” is yours.",
 };
