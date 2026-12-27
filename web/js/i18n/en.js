@@ -8142,7 +8142,6 @@ export default {
   "Vous frappez ses affaires": "You hit its business",
   "QG stratégique": "War room",
   // Le QG sur sa grande table, le Classement et ses rachats (ui/warroom.js warRoomTab, ui/rivals.js rankingTab, 2026-12-21).
-  "Les coups contre un concurrent et vos défenses (Bureau)": "Moves against a rival and your defences (Office)",
   "Classement des compagnies, rachats et créances (médaille 🚩)": "Company ranking, buyouts and claims (🚩 medal)",
   "Classement · rachats": "Ranking · buyouts",
   "coup en cours": "move under way",

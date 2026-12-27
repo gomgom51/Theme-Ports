@@ -28,13 +28,17 @@ export const OWN_TOOLS = {
   rouvrir: { name: MOVES.rouvrir.name, icon: MOVES.rouvrir.icon, vic: 'legend' },
   famille: { name: 'Coups de la famille', icon: '💍', vic: 'shadow' },
 };
+// Un de ses boutons-poussoirs.
+const key = (id, on) => h('button.war-card', { type: 'button', 'data-vic': OWN_TOOLS[id].vic, ...on }, h('span.war-card-head', [h('span.war-card-ic', OWN_TOOLS[id].icon), h('b', OWN_TOOLS[id].name)]));
 /** La rangée. tool : l'outil choisi, ou null ; tips : ce qui empêche un outil aujourd'hui, ou ce qu'il fait (au survol) ; pick(id). */
 export const ownRow = (tool, tips, pick) => h('div.war-cards.war-own', [h('span.war-own-lbl', 'Pour votre propre victoire'),
-  ...Object.entries(OWN_TOOLS).map(([id, T]) => h('button.war-card', { type: 'button', class: tool === id ? 'on' : null, 'data-vic': T.vic, 'aria-pressed': tool === id ? 'true' : 'false', title: tips[id] || null, onclick: () => pick(id) },
-    [h('span.war-card-head', [h('span.war-card-ic', T.icon), h('b', T.name)])]))]);
+  ...Object.keys(OWN_TOOLS).map((id) => key(id, { class: tool === id ? 'on' : null, 'aria-pressed': tool === id ? 'true' : 'false', title: tips[id] || null, onclick: () => pick(id) }))]);
 export const ownTips = (state, me) => ({ libere: freeWhy(state, me.id), famille: shadowReady(me) ? null : familyLock(me) });
-/** Le bouton d'une page de victoire vers son outil (ui/victory.js). */
-export const toolLink = (app, tool) => h('button.war-link.to-tool', { type: 'button', onclick: () => { app.ui.warTool = tool; app.open('office', null, 'concurrents'); } }, [h('span', OWN_TOOLS[tool].icon), h('span', OWN_TOOLS[tool].name)]);
+/** Sur la page de chaque victoire (ui/victory.js) : le même bouton-poussoir, dans un bout de la console du QG, qui s'ouvre sur cet outil. */
+export const toolLink = (app, vic) => {
+  const id = Object.keys(OWN_TOOLS).find((k) => OWN_TOOLS[k].vic === vic);
+  return h('div.war-cards.war-own.war-one', [h('span.war-own-lbl', 'QG stratégique'), key(id, { onclick: () => { app.audio?.play('press'); app.ui.warTool = id; app.open('office', null, 'concurrents'); } })]);
+};
 
 // ---------- La feuille d'ordre, la même pour les trois ----------
 const pays = (label, body) => h('div.war-row', [h('span.war-lbl', label), h('div.war-pays', body)]);
@@ -195,14 +199,13 @@ export function familyOrder(app, fire) {
     }),
   ], 'Chaque coup une fois par an.');
 }
-/** Sur la page de la flotte fantôme (ui/victory.js) : ce qui les ouvre ou ce qui court, et le bouton vers le QG stratégique. */
-export function familyNote(app, c) {
-  const { state } = app, on = FAMILY_IDS.filter((id) => (c.family?.until?.[id] ?? 0) > state.t);
+/** Sur la page de la flotte fantôme (ui/victory.js) : ce qui les ouvre ou ce qui court. */
+export function familyNote(state, c) {
+  const on = FAMILY_IDS.filter((id) => (c.family?.until?.[id] ?? 0) > state.t);
   return h('div.family-moves', [
     h('h3', 'Les coups de la famille'),
     shadowReady(c) ? h('p.small.muted', 'Trois coups contre ce qui fait remonter la boussole morale, à acheter au QG stratégique.')
       : h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [h('span', '🔒'), ' ', h('span', familyOpens()), ' ', h('span', familyLock(c))]),
     ...on.map((id) => h('div.small.good', `${FAMILY_MOVES[id].name} : en cours jusqu'au ${date(c.family.until[id], true)}.`)),
-    toolLink(app, 'famille'),
   ]);
 }

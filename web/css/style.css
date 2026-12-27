@@ -2865,14 +2865,13 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-guard-line { order: 2; font-size: 14.5px; line-height: 1.25; color: var(--ink-2); }
 .war-guard-ok { order: 3; display: flex; align-items: center; gap: 5px; min-height: 26px; font-size: 13.5px; font-weight: 700; color: var(--good); white-space: nowrap; } .war-guard-ok i { width: 8px; height: 8px; border-radius: 50%; background: #2f9a58; }
 .war-against { display: grid; padding: 4px 13px 5px; line-height: 1.3; background: var(--bad); color: #fff; border-radius: 3px 3px 0 0; font-size: 13.5px; } .war-against + .war-guard-in { border-radius: 0 0 3px 3px; }
-/* Le bouton vers le Classement (et, au Classement, vers le QG) : une plaque de laiton, comme celle du Bureau. */
+/* Le bouton vers le Classement : une plaque de laiton, comme celle du Bureau. */
 .war-link {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; flex: none; cursor: pointer;
   font-family: var(--stencil); font-size: 15px; letter-spacing: 0.03em; color: #2a1a0e;
   background: linear-gradient(#f2d48c, #d7aa55 55%, #c3913e); border: 2px solid #5a4119; border-radius: 4px;
 }
 .war-link:hover { filter: brightness(1.08); }
-.war-link.to-tool { width: max-content; margin: 2px 0 14px; } /* d'une page de victoire à son outil (ui/owntools.js) */
 /* Les dossiers des concurrents, un trombone sur la photo du dirigeant. */
 .war-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .war-file {
@@ -2970,6 +2969,8 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-own .war-card-ic { width: 30px; height: 30px; font-size: 16px; }
 .war-own .war-card[data-vic="reputation"] .war-card-ic { width: 38px; height: 38px; margin: -4px -4px -4px -5px; font-size: 33px; background: none; box-shadow: none; }
 .war-own .war-card[data-vic="shadow"] .war-card-ic { font-size: 22px; }
+/* Sur la page d'une victoire (toolLink) : un bout de la console, son bouton-poussoir seul. */
+.war-one { width: max-content; max-width: 100%; margin: 4px 0 16px; grid-template-columns: auto auto; align-items: center; padding: 8px 14px 14px 16px; }
 .war-own-lbl { font-family: var(--stencil); font-size: 14px; line-height: 1.15; letter-spacing: 0.04em; color: #e9e2cf; text-shadow: 0 1px 0 #000; }
 /* « Lancer » : le même bouton-poussoir que les coups, dans son boîtier d'acier ; sa lampe de verre rouge s'allume quand le coup
    est prêt, et tout le bouton quand on l'enfonce. */
@@ -3004,8 +3005,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-table.narrow .war-order { grid-template: auto / minmax(0, 1fr); }
 .war-table.narrow .war-order > * { grid-area: auto; }
 /* ---------- Classement de la médaille 🚩 (ui/rivals.js rankingTab) : portraits, puis les portes du rachat ---------- */
-.rank-top { display: flex; align-items: center; gap: 12px; }
-.rank-top .grow { flex: 1; min-width: 0; }
 .rank-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
 .rank-list { display: grid; gap: 8px; margin: 10px 0; }
 .rank-door { margin: 0; }

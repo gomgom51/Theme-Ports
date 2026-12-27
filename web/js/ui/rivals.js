@@ -59,7 +59,7 @@ function preyBox(state, me, o) {
 // la course : son dirigeant, sa valeur, son avance ; sur un concurrent, la porte du rachat en une ligne, qui s'ouvre d'un
 // clic, ou d'elle-même quand il se rachète ou se brise (offre, vote de ses actionnaires ; créance sur une compagnie endettée
 // au-delà de sa limite). Et, côté victime : l'offre de rachat (demander six mois, vendre), qui approche de la taille pour
-// vous racheter. Le QG stratégique (Bureau, ui/warroom.js) est à un bouton.
+// vous racheter.
 export function rankingTab(app) {
   const { state } = app;
   const me = state.companies[app.ui.activeCompany];
@@ -67,13 +67,10 @@ export function rankingTab(app) {
   const box = h('div.rivals');
   // La règle des deux portes : la carte de la victoire au-dessus, et le survol de chaque porte (2026-12-22).
   const left = buysLeft(me), waiting = grantedNext(me);
-  box.append(h('div.rank-top', [
-    Number.isFinite(left) ? h('div.small.grow', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.' }, left
+  if (Number.isFinite(left)) box.append(h('p.small', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.' }, left
       ? `Tentatives de rachat : ${left}, à utiliser quand vous voulez.`
       : waiting ? `${waiting} tentative(s) de rachat vous attendent : signez votre prochaine promesse (Bureau → Actionnaires).`
-      : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.') : h('div.grow'),
-    h('button.war-link', { type: 'button', title: 'Les coups contre un concurrent et vos défenses (Bureau)', onclick: () => app.open('office', null, 'concurrents') }, [h('span', '⚔'), h('span', 'QG stratégique')]),
-  ]));
+      : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'));
   const mine = TK.reprieveOf(state, me);
   if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
   const bid = TK.pendingBid(state, me.id);

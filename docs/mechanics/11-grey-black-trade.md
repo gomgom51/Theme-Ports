@@ -575,7 +575,7 @@ customs catches):
 - Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
   de la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
   price, effect, what is missing; for the council, when it meets next, since a move bought when no session can come would do
-  nothing: `councilAhead`). The shadow victory page keeps one line on them, those running and a button (`familyNote`).
+  nothing: `councilAhead`). The shadow victory page keeps one line on them and those running (`familyNote`), and a button there (`toolLink`).
 - Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
   important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
 - Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark

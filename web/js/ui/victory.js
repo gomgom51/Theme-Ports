@@ -125,8 +125,7 @@ export function raceTab(app, kind) {
     box.append(h('p.small.muted', 'Cette victoire est désactivée pour cette partie, mais le reste de la page reste utile.'));
   }
   box.append(card);
-  if (kind === 'reputation') box.append(toolLink(app, 'libere'));
-  if (kind === 'legend') box.append(toolLink(app, 'rouvrir'));
+  box.append(toolLink(app, kind)); // son outil au QG stratégique (choix du propriétaire, 2026-12-27 : le même bouton sur les quatre pages)
   if (kind === 'shadow') box.append(shadowStatus(app, state, state.companies[me]));
   return box;
 }
@@ -151,7 +150,7 @@ function shadowStatus(app, state, c) {
       h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
       h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
     ])),
-    familyNote(app, c), // ses trois coups, au QG stratégique (ui/owntools.js)
+    familyNote(state, c), // ses trois coups, au QG stratégique (ui/owntools.js)
     h('h3', 'Votre compagnie'),
     h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
       : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`

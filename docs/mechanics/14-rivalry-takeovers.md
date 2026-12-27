@@ -113,8 +113,8 @@ price : 5 % of your company's value (OWN.share × netWorth), cash, lost if you f
 when  : office level 3 (TAKEOVER.minLevel), once a year per tool (OWN.every, company.toolT), never on the blacklist (`ownWhy`)
 ```
 
-The picked tool stays when you open another rival's file (`app.ui.warTool`); the reputation, legend and shadow pages have a button to
-theirs (`toolLink`, `familyNote`). While one runs, its sheet shows where it stands instead of the order.
+The picked tool stays when you open another rival's file (`app.ui.warTool`); each of the four victory pages has
+the same push button to its own tool under its race card, in a piece of the room's steel console marked « QG stratégique » (`toolLink`). While one runs, its sheet shows where it stands instead of the order.
 
 ### Freeing a port (`sim/freeport.js`, `FREE`)
 
@@ -479,7 +479,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
 the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » link comes
+`breakRuleTip`) under the button to « Forcer une vente » (`toolLink`; and the War room's « Classement · rachats » link comes
 back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
 seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
 taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
@@ -735,3 +735,6 @@ above say how the code does it). Keep them up to date with the code like the res
   28 of them, as two in 10, as one in 3, so the whole port counts as one. Decided while building, not by him: the cargo sizes and
   goods, a lost cargo offered again, stolen goods on board still sold in a freed port, ties to the holder, the bar left on a won
   record, no contest or pawn on the two records at stake, and when the computer players use them. Not measured.
+  The way there from the victory pages (owner, 2026-12-27): « why do every victory path have a button for their war room action, while sole
+  master has the QG as a button? », then « It's either the war room button for everyone, or the attack button indeed. but this would need to
+  have the war room design »: the tool's push button on all four pages.

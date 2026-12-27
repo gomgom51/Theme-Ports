@@ -458,8 +458,8 @@ balance-measured.
   panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
-  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`) and a button there, and the reputation and
-  legend pages have a button to their own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
+  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). Under its race card, each of the four
+  pages has the push button of its own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
 
