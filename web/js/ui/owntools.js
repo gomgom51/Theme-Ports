@@ -34,10 +34,10 @@ const key = (id, on) => h('button.war-card', { type: 'button', 'data-vic': OWN_T
 export const ownRow = (tool, tips, pick) => h('div.war-cards.war-own', [h('span.war-own-lbl', 'Pour votre propre victoire'),
   ...Object.keys(OWN_TOOLS).map((id) => key(id, { class: tool === id ? 'on' : null, 'aria-pressed': tool === id ? 'true' : 'false', title: tips[id] || null, onclick: () => pick(id) }))]);
 export const ownTips = (state, me) => ({ libere: freeWhy(state, me.id), famille: shadowReady(me) ? null : familyLock(me) });
-/** Sur la page de chaque victoire (ui/victory.js) : le même bouton-poussoir, dans un bout de la console du QG, qui s'ouvre sur cet outil. */
-export const toolLink = (app, vic) => {
+/** Sur la page de chaque victoire (ui/victory.js victoryHead) : le même bouton-poussoir, qui ouvre le QG stratégique sur cet outil. */
+export const toolKey = (app, vic) => {
   const id = Object.keys(OWN_TOOLS).find((k) => OWN_TOOLS[k].vic === vic);
-  return h('div.war-cards.war-own.war-one', [h('span.war-own-lbl', 'QG stratégique'), key(id, { onclick: () => { app.audio?.play('press'); app.ui.warTool = id; app.open('office', null, 'concurrents'); } })]);
+  return key(id, { onclick: () => { app.audio?.play('press'); app.ui.warTool = id; app.open('office', null, 'concurrents'); } });
 };
 
 // ---------- La feuille d'ordre, la même pour les trois ----------

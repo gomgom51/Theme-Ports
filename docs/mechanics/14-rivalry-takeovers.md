@@ -114,7 +114,7 @@ when  : office level 3 (TAKEOVER.minLevel), once a year per tool (OWN.every, com
 ```
 
 The picked tool stays when you open another rival's file (`app.ui.warTool`); each of the four victory pages has
-the same push button to its own tool under its race card, in a piece of the room's steel console marked « QG stratégique » (`toolLink`). While one runs, its sheet shows where it stands instead of the order.
+the same push button to its own tool in its header, on a strip of the room's steel console marked « QG stratégique » (`toolKey`, [15](15-victories-honours.md) « The victory pages »). While one runs, its sheet shows where it stands instead of the order.
 
 ### Freeing a port (`sim/freeport.js`, `FREE`)
 
@@ -477,16 +477,14 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
-« buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
-the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`) under the button to « Forcer une vente » (`toolLink`; and the War room's « Classement · rachats » link comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
-seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+« buy out should be accessible in Domination on the ranking, but not in QG strategique »; the War room's « Classement ·
+rachats » link comes here): the header and the race of every victory page ([15](15-victories-honours.md) « The victory pages »), with
+the net worth on each card and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
+`breakRuleTip`): "Votre
 taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
-Under the rules, one line: « Tentatives de rachat : N, à utiliser quand vous voulez » (or none, and how to earn them;
-the use rule on hover). A blacklisted rival adds one line on what dismantling it would give today
+The attempts left are counted on the header's strip (the use rule on hover); when there are none, one line says how to earn them. A blacklisted rival adds one line on what dismantling it would give today
 (`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
 net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
 (`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
