@@ -53,6 +53,7 @@ export const shipDraft = (ship) => Math.round((SHIP_TYPES[ship.type].draft + (ha
 // Navires électriques : batterie en « tonnes-équivalent fuel » (ship.fuel), pour que consommation, jauges et
 // voyages gardent les mêmes calculs ; seuls la contenance, le prix de l'énergie et les ports de recharge changent.
 export const isElectric = (ship) => hasOpt(ship, 'electrique');
+export const isSail = (ship) => !!SHIP_TYPES[ship.type].sail; // à la voile : ni soutes ni fuel (sim/sail.js)
 export const electricRange = (gen) => Math.min(ELECTRIC.rangeMax, ELECTRIC.range + ELECTRIC.rangeStep * Math.max(0, gen - ELECTRIC.from));
 // Jours de mer que tient la batterie, à la vitesse de service (plafonnés par les soutes du modèle) ; elecAhead : années
 // d'avance de la batterie (navire commandé par une ville verte, sim/home.js electricLead).

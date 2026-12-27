@@ -41,6 +41,11 @@ export function giftPort(state, ctx, company, type) {
   const near = PORT_IDS.filter(ok).map((p) => ({ p, nm: ctx.distanceInfo(home, p)?.nm ?? Infinity })).sort((a, b) => a.nm - b.nm)[0];
   return near && near.nm < Infinity ? near.p : home;
 }
+// Le vainqueur de la grande course garde son voilier, en plus du prix de Leo (SHIP_TYPES.voilier, sim/sail.js).
+export function giveBoat(state, ctx, cid) {
+  const s = giveShip(state, ctx, state.companies[cid], { type: 'voilier', name: null, gen: 0, from: 'leo' });
+  return { id: s.id, name: s.name, port: s.port };
+}
 function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK = 1, from }) {
   const port = giftPort(state, ctx, company, type), rng = new Rng((state.seed ^ Math.imul(Math.round(state.t), 31)) >>> 0);
   const ship = createShip(state, rng, company.id, type, { port, name, look: yardLook(type, gen, port) });

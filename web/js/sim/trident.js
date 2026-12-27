@@ -15,7 +15,7 @@ import { news, portName } from './core.js';
 import { dateOf, yearOf } from './util.js';
 import { shipDwt } from './tech.js';
 import { alive, dayOf, draw, live, oneOf, profitMark, summerProfit } from './trident/kit.js';
-import { aiPrize, aiSecond, givePrize, prizeChoices, yearShip } from './trident/prizes.js';
+import { aiPrize, aiSecond, giveBoat, givePrize, prizeChoices, yearShip } from './trident/prizes.js';
 import { STREAK } from './trident/streak.js';
 import { DANCE } from './trident/dance.js';
 import { CITIES } from './trident/cities.js';
@@ -146,6 +146,7 @@ function gala(state, ctx, notes) {
   if (w) {
     for (const id of ids) T.wins.push({ year: now.year, host: now.host, game: now.game, cid: id });
     last.n = tridentWins(state, w.id);
+    if (now.game === 'race') last.boat = giveBoat(state, ctx, w.id); // il garde le voilier de la course
     const second = last.n >= TRIDENT.record;
     if (!w.human) {
       give(state, ctx, last, now.host, aiPrize(state, w.id, now.host, last));

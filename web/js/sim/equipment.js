@@ -5,7 +5,7 @@ import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
 import { LENT } from '../data/trident.js';
 import { skillDefence, crewFight, lookout, pointsEarned, xpCap, XP_STEPS } from './crew.js';
-import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
+import { techBurn, sealedTransponder, stepsUpTo, selfRepairs, isSail } from './tech.js';
 import { START_YEAR } from './util.js';
 import { defectBurn } from './defects.js';
 import { money } from './format.js';
@@ -39,6 +39,7 @@ export function equipPrice(ship, id) { return Math.round(EQUIPMENT[id].price(SHI
 export function canEquip(ship, id) {
   const E = EQUIPMENT[id];
   if (!E) return false;
+  if ((id === 'economiseur' || id === 'rotors') && isSail(ship)) return false; // à la voile : aucun carburant à économiser
   if (id === 'brouilleur' && sealedTransponder(ship)) return false; // transpondeur scellé (sim/tech.js)
   if (id === 'rotors' && stepsUpTo(ship.gen || 0).some((s) => s.id === 'voiles')) return false; // voiles rigides d'origine
   if (E.selfRepair && selfRepairs(ship)) return false; // nanomachines d'origine (2033 et après)

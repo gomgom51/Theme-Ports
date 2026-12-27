@@ -19,7 +19,7 @@ export function shipStats(typeId, { condition = 100, age = 0 } = {}) {
   const T = SHIP_TYPES[typeId];
   // Coût par tonne et par mille à la vitesse de service (carburant à 620 $/t).
   const perTnm = (T.burn * 620 + T.opex + T.crew * CREW_DAY_COST) / (T.dwt * T.speed * 24);
-  const range = (T.tank / T.burn) * T.speed * 24;
+  const range = T.sail ? Infinity : (T.tank / T.burn) * T.speed * 24;
   const ports = PORT_IDS.filter((p) => servesType(p, typeId)).length;
   return {
     capacite: clamp(((Math.log10(T.dwt) - 3.5) / (5.7 - 3.5)) * 95 + 5),

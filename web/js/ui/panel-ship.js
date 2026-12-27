@@ -34,7 +34,7 @@ import { riskLine, riskSummary, foulLine } from './payment.js';
 import { reasonsEl, lockEl, pro, but, risk } from './tile.js';
 import { adviseContract, adviceRibbon, openGate } from './firstgame.js';
 import { contractK, hasDeed, PERKS } from '../sim/perks.js';
-import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, qtyText, defectLoss } from './gauge.js';
+import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle, qtyText, defectLoss, sailWords } from './gauge.js';
 import { reefLine, reefDetour } from './reefs.js';
 import { reefName } from '../sim/reefs.js';
 import { riskLines, crewInfo, isStrict, hullLine, certLine, fragileLine, justWarn, lastShipWarn } from './risk.js';
@@ -123,8 +123,9 @@ import { openPump } from './pump.js';
 import { onOrders, canLine, canCaptain, lineWhy, captainWhy } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
 import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
-import { shipDwt, underWarranty, techKnots, techBurn, isElectric, tankOf, canCharge, rangeDays, realKnots, shipDraft } from '../sim/tech.js';
+import { shipDwt, underWarranty, techKnots, techBurn, isElectric, isSail, tankOf, canCharge, rangeDays, realKnots, shipDraft } from '../sim/tech.js';
 import { TECH_START, ELECTRIC } from '../data/tech.js';
+import { TRIDENT } from '../data/trident.js';
 import { longPress } from './tooltip.js';
 import { saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
@@ -226,7 +227,7 @@ function shipDetails(state, ship) {
       stat('Tirant d\'eau', `${num1(shipDraft(ship))} m`),
       stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Chantier).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),
       // Génération (course technologique) : l'année de commande d'un navire neuf, à vie ; la garantie du chantier.
-      stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
+      T.sail ? stat('Génération', 'unique') : stat('Génération', ship.gen > TECH_START ? String(ship.gen) : 'classique', underWarranty(state, ship) ? h('div.stat-sub', { title: `Réparations gratuites jusqu'au ${date(ship.warrantyUntil, true)}.` }, 'sous garantie') : null),
       stat('Valeur', money(eco.shipValue(state, ship))),
       stat('Équipage', crewInfo(ship).short, h('div.stat-sub', `${T.crew} marins`)),
     ]))])),
@@ -324,7 +325,8 @@ export function shipPanel(app, id, tab) {
         h('div.stat.g-hull', { class: mine ? 'g-click' : null, title: mine ? `${hullTitle(state, ship, G)} Cliquez : le carnet d'avaries.` : hullTitle(state, ship, G),
           onclick: mine ? () => openLogbook(app, ship, repairAdvice(state, ctx, ship, ship.plan?.to || app.form.dest?.[ship.id] || null)) : null },
         [h('div.stat-label', 'État'), h('div.stat-value', pct(ship.condition)), hullBarEl(ship, G), hullCaption(ship, G), defectTotalsEl(ship)]),
-        h('div.stat.g-fuel', { class: mine && ship.status === 'port' ? 'g-click' : null, title: mine && ship.status === 'port' ? `${fuelTitle(state, ctx, ship, G)} Cliquez : la pompe.` : fuelTitle(state, ctx, ship, G),
+        T.sail ? h('div.stat.g-fuel', { title: fuelTitle(state, ctx, ship, G) }, [h('div.stat-label', 'Vent'), h('div.g-tankrow', [tankEl(ship, G), h('div.g-tankinfo', [h('span.stat-value', G.to ? `${num1(G.speed)} nœuds` : `${num(TRIDENT.race.bad)} à ${num(TRIDENT.race.good)} nœuds`), h('span.muted.small', 'aucun carburant')])])])
+          : h('div.stat.g-fuel', { class: mine && ship.status === 'port' ? 'g-click' : null, title: mine && ship.status === 'port' ? `${fuelTitle(state, ctx, ship, G)} Cliquez : la pompe.` : fuelTitle(state, ctx, ship, G),
           onclick: mine && ship.status === 'port' ? () => openPump(app, ship) : null }, [h('div.stat-label', G.electric ? 'Batterie' : 'Carburant'), h('div.g-tankrow', [
           tankEl(ship, G, { w: 34, h: 70 }),
           h('div.g-tankinfo', G.electric
@@ -1572,6 +1574,7 @@ function busyTab(app, ship) {
       h('div.card-main', [
         h('div.card-title', `Départ programmé pour ${portName(ship.plan.to)}`),
         h('div.card-sub', p.error ? p.error : isElectric(ship) ? `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · batterie ${pctOf(p.needFuel / tankOf(ship))}${ship.plan.autoRefuel ? ' (recharge automatique)' : ''}`
+          : T.sail ? `${num(p.nm)} milles à ${num1(p.speed)} nœuds, à la voile · ${days(p.seaDays)} de mer`
           : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de fuel${ship.plan.autoRefuel ? ' (plein automatique)' : ''}`),
       ]),
       h('div.card-side', [h('button.btn.small.ghost', { onclick: () => app.act(() => act.cancelPlan(state, ship.id)) }, 'Annuler le départ')]),
@@ -1609,7 +1612,7 @@ function imageTag(company, c) {
 // sont dits à part : ils tombent chaque jour, que le navire parte ou non.
 function moveCostLine(state, ship, plan) {
   const c = act.moveCost(state, ship, plan);
-  const parts = [`carburant ${money(c.fuel)}`, c.canals ? `péages ${money(c.canals)}` : null, `frais de port ${money(c.port)}`,
+  const parts = [isSail(ship) ? null : `carburant ${money(c.fuel)}`, c.canals ? `péages ${money(c.canals)}` : null, `frais de port ${money(c.port)}`,
     c.escort ? `brise-glace ${money(c.escort)}` : null, `usure ${money(c.wear)} (réparations à venir)`].filter(Boolean);
   return h('span.move-cost', { title: `${parts.join(' · ')}. Équipage et frais fixes : ${money(c.fixed)} pour ces jours de mer, payés même à quai.` }, [
     h('b', hasCargo(ship) ? `Coût du trajet ≈ ${money(c.total)}` : `Trajet à vide ≈ ${money(c.total)}`),
@@ -1622,9 +1625,9 @@ function defectLossLine(state, ship, need, legDays, port = null) {
   const x = defectLoss(ship, need, legDays);
   if (!x) return null;
   const d = days(x.days), t = isElectric(ship) ? pctOf(x.fuel / tankOf(ship)) : `${num(x.fuel)} t`;
-  const what = x.days < 0.05 ? `+${t} de carburant` : x.fuel < 0.5 ? `+${d} de mer` : `+${d} de mer, +${t} de carburant`;
+  const what = isSail(ship) ? `+${d} de mer` : x.days < 0.05 ? `+${t} de carburant` : x.fuel < 0.5 ? `+${d} de mer` : `+${d} de mer, +${t} de carburant`;
   return h('span.warn-text', { title: 'Comparé au même navire sans avarie. Déjà compté dans les jours et le carburant affichés. Le carnet d\'avaries dit laquelle réparer.' },
-    port ? `🔧 Avaries sur ce trajet : ${what} (≈ ${money(x.fuel * eco.fuelPrice(state, port, ship))})` : `🔧 Avaries sur ce trajet : ${what}`);
+    port && !isSail(ship) ? `🔧 Avaries sur ce trajet : ${what} (≈ ${money(x.fuel * eco.fuelPrice(state, port, ship))})` : `🔧 Avaries sur ce trajet : ${what}`);
 }
 
 // Premier choix (port d'attache) : la marchandise phare achetée chez soi se revend plus cher, partout.
@@ -1674,6 +1677,7 @@ let destClick = null; // position du dernier clic dans la liste des destinations
 
 function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
+  if (T.sail) return [h('div.speed-row.later', { title: sailWords() }, destNm ? [h('span', 'Vitesse : '), h('b', `${num1(speed)} nœuds`), h('span.muted.small', 'le vent de ce trajet')] : [h('span', 'Vitesse : '), h('span.muted.small', `le vent décide, ${num(TRIDENT.race.bad)} à ${num(TRIDENT.race.good)} nœuds selon le trajet`)]), null];
   const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: act.speedMin(T), max: T.maxSpeed, step: 0.5, value: speed, 'aria-label': 'Vitesse' });
@@ -1743,10 +1747,10 @@ function departTab(app, ship) {
   const { state, ctx } = app;
   const T = SHIP_TYPES[ship.type];
   const company = state.companies[ship.owner];
-  const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed;
   let dest = app.form.dest[ship.id] || null;
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   if (contract) dest = contract.to;
+  const speed = T.sail ? (dest && act.planVoyage(state, ctx, ship, dest).speed) || T.speed : app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed; // à la voile : le vent du trajet (sim/sail.js)
   const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
 
   // La carte du départ s'ouvre dans la liste, sous la ville choisie (choix de Clement, 2026-12-05) : plus besoin de
@@ -1756,7 +1760,7 @@ function departTab(app, ship) {
   const [speedRow, ecoLine] = speedControl(app, ship, speed, dest ? destNm : 0);
   // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
   const inList = !!dest && !contract;
-  if (!inList) box.append(speedRow, ecoLine);
+  if (!inList) box.append(...[speedRow, ecoLine].filter(Boolean)); // un voilier n'a pas d'allure économique
   const searchKey = `destSearch${ship.id}`; // propre à chaque navire, effacée une fois la destination choisie
   // Ville déjà choisie (achat, « Y aller », appel d'offres, carte d'opportunité, double clic sur la carte…) :
   // l'onglet s'ouvre sur elle, sa ligne en haut et la carte du départ dessous (demande de Clement, 2026-12-21).
@@ -1789,7 +1793,7 @@ function departTab(app, ship) {
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
           isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * fuelPrice)}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
-            : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * fuelPrice)}` : ''})`,
+            : T.sail ? 'Aucun carburant : le vent suffit.' : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * fuelPrice)}` : ''})`,
           fuelTipLine(app, ship, fuelAdvice(state, app.ctx, ship, dest)) || h('br'), // mécaniciens experts (sim/advice.js) : leur ligne passe à la ligne d'elle-même
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           defectLossLine(state, ship, est.needFuel, est.seaDays, ship.port),
@@ -1801,7 +1805,7 @@ function departTab(app, ship) {
         broke ? h('div.card-why', slow != null ? `Votre caisse (${money(cash)}) ne paie pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
           : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
         est.error ? null : h('div.risk-box.compact', [reefDetour(state, ctx, ship, dest), ...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
-        h('label.check', [
+        T.sail ? null : h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; app.refresh(); } }), // redessiné : la case décide si « Appareiller » attend la caisse
           ' Faire le plein automatiquement si nécessaire',
         ]),
@@ -2052,7 +2056,7 @@ function voyageTab(app, ship) {
     stat('Météo', weather),
     stat('Position', pos ? watersLabel(pos.lon, pos.lat) : '—'),
     stat('Vitesse', `${num1(realKnots(ship, v.speed))} nœuds`, Math.abs(realKnots(ship, v.speed) - v.speed) >= 0.05 ? h('span.muted.small', { title: 'Vitesse réelle : l\'allure ordonnée, moins les nœuds perdus aux avaries des machines, plus ceux des mécaniciens et des moteurs.' }, `allure ${num1(v.speed)}`) : null),
-    stat('Fuel pour finir', `${num(act.fuelToFinish(state, ctx, ship, v.speed))} t`),
+    T.sail ? null : stat('Fuel pour finir', `${num(act.fuelToFinish(state, ctx, ship, v.speed))} t`),
   ]));
   const loss = defectLossLine(state, ship, act.fuelToFinish(state, ctx, ship, v.speed), left / (24 * realKnots(ship, v.speed)));
   if (loss) box.append(h('p.small', loss));
@@ -2069,7 +2073,7 @@ function voyageTab(app, ship) {
   } else if (!ship.dark) box.append(h('p.muted', 'Voyage à vide.')); // affaire noire : dite en haut de la fiche (ui/dark.js darkLines)
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
   box.append(...hurricaneVoyage(app, ship));
-
+  if (T.sail) { box.append(h('p.muted', sailWords())); return box; }
 
   const speedOut = h('b', `${num1(v.speed)} nœuds`);
   const slider = h('input.range', { type: 'range', min: 6, max: T.maxSpeed, step: 0.5, value: v.speed, 'aria-label': 'Vitesse' });

@@ -253,7 +253,7 @@ export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid
 export function burnPerDay(T, speed, age = 0) { return T.burn * Math.pow(speed / T.speed, 3) * (1 + age * 0.006); }
 // Distance (nm) qu'un navire neuf de ce modèle couvre d'une traite à sa vitesse de service, soutes pleines :
 // la règle d'autonomie de planVoyage, pour un modèle sans navire (contrats du départ).
-export const serviceRangeNm = (typeId) => { const T = SHIP_TYPES[typeId]; return ((T.tank - T.idleBurn) / (burnPerDay(T, T.speed) * 1.08)) * 24 * T.speed; };
+export const serviceRangeNm = (typeId) => { const T = SHIP_TYPES[typeId]; return T.sail ? Infinity : ((T.tank - T.idleBurn) / (burnPerDay(T, T.speed) * 1.08)) * 24 * T.speed; };
 export function crewDayCost(T, flag, crewLevel = 0) { return T.crew * CREW_DAY_COST * (FLAGS[flag]?.crew ?? 1) * CREW_LEVELS[crewLevel || 0].wage; }
 export function opexDay(T, age = 0) { return T.opex * (1 + age * TUNING.opexAge); }
 export function fixedDayCost(T, flag, status, age = 0, crewLevel = 0) {

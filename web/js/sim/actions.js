@@ -4,6 +4,7 @@ import { aidOpen } from './dark.js';
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { slowHours, wayBy } from './waypoints.js';
+import { windKnots } from './sail.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
@@ -244,6 +245,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   if (via && !way) return { error: 'Aucun passage en mer par ce point.' };
   const info = way || ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
+  if (T.sail) speed = windKnots(way ? ctx.drawn(way) : ctx.route(from, to, closed)); // à la voile : le vent du trajet décide
   const route = { nm: info.nm, canals: info.canals };
   const seaDays = route.nm / (24 * realKnots(ship, speed)) + (via ? slowHours(via, realKnots(ship, speed)) / HOURS_PER_DAY : 0); // mécaniciens experts, moteurs rapides, avaries des machines
   const age = eco.ageYears(state, ship);
@@ -446,6 +448,7 @@ export function setSpeed(state, shipId, speed) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'sea') return fail('Le navire n\'est pas en mer.');
   const T = SHIP_TYPES[ship.type];
+  if (T.sail) return fail('Le vent décide de sa vitesse.');
   ship.voyage.speed = Math.round(Math.max(6, Math.min(T.maxSpeed, speed)) * 2) / 2;
   return { ok: true, speed: ship.voyage.speed };
 }
@@ -973,6 +976,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   const company = state.companies[companyId];
   const Y = yardsFor(company)[yard];
   if (!Y) return fail('Chantier inconnu.');
+  if (SHIP_TYPES[typeId].sail) return fail('Aucun chantier ne construit ce navire.');
   const { price, aid, days, yardK, warranty, opts: built, free } = newBuildQuote(state, company, typeId, yard, opts);
   opts = built;
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }

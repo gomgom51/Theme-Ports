@@ -374,6 +374,7 @@ function nightCard(state, last, me, done, tail = null) {
     h('h2', last.team ? (last.team.includes(me) ? `Votre équipe soulève ${H.of}` : `${namesOf(state, last.team)} soulèvent ${H.of}`) : w ? (w.id === me ? `Vous soulevez ${H.of}` : `${w.name} soulève ${H.of}`) : `${H.name} garde son trident`),
     h('p.muted', `« ${TRIDENT_GAMES[last.game].name} »`),
     rankingEl(state, { ...last, closed: true, won: w ? { cid: w.id } : null }, me),
+    last.boat ? h('p.tri-won', { class: w.id === me ? 'pos' : '' }, [h('b', 'Le voilier de la course'), h('span', w.id === me ? `Le ${last.boat.name} est à vous : ${num(SHIP_TYPES.voilier.dwt)} t, aucun carburant, et la vitesse que le vent lui donne. Il vous attend à ${portName(last.boat.port)}.` : `${w.name} garde le ${last.boat.name}.`)]) : null,
     ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text)]); }),
     tail,
     h('div.dialog-buttons', [h('button.btn.primary', { onclick: () => done(true) }, 'Continuer')]),

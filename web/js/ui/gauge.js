@@ -4,9 +4,10 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { inspectionThreshold, SEAWORTHY, STORM_SINK_BELOW } from '../sim/incidents.js';
 import { DEFECT, DEFECTS } from '../data/defects.js';
+import { TRIDENT } from '../data/trident.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
 import { money, num, num1, pctOf } from '../sim/format.js';
-import { selfRepairMax, autoFuel, tankOf, isElectric, realKnots } from '../sim/tech.js';
+import { selfRepairMax, autoFuel, tankOf, isElectric, isSail, realKnots } from '../sim/tech.js';
 import { burnMod } from '../sim/equipment.js';
 import { defectBurn, defectSpeed } from '../sim/defects.js';
 
@@ -36,7 +37,7 @@ export function gaugeInfo(state, ctx, ship) {
   ];
   const wearDay = eco.wearPerHour(age) * HOURS_PER_DAY;
   return {
-    T, need, legDays, speed, to, thr, lines,
+    T, need, legDays, speed, to, thr, lines, sail: isSail(ship), // à la voile : ni cuve ni besoin, sa vitesse au vent
     tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
     dryDays: ship.fuel / (eco.burnPerDay(T, speed, age) * burnMod(ship)),
     after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
@@ -110,6 +111,7 @@ export function tankSVG(ship, I, { w = 30, h = 60, big = false } = {}) {
 }
 export function tankEl(ship, I, opts = {}) {
   const span = document.createElement('span');
+  if (I.sail) { span.className = 'g-sail'; span.textContent = '⛵'; return span; }
   span.className = `tank-box${opts.big ? ' big' : ''}`;
   span.innerHTML = tankSVG(ship, I, opts);
   return span;
@@ -140,6 +142,7 @@ export function hullBarEl(ship, I, { big = false } = {}) {
 export function fuelCaption(state, ship, I) {
   const cap = document.createElement('span');
   cap.className = 'g-cap';
+  if (I.sail) { cap.textContent = I.to ? `${num1(I.speed)} nœuds` : 'à la voile'; return cap; }
   if (I.need != null) {
     const left = ship.fuel - I.need;
     if (left < 0) { cap.classList.add('bad'); cap.textContent = `manque ${qtyText(I, -left)}`; } else {
@@ -189,6 +192,7 @@ function autoFuelWords(state, ship) {
 }
 export function fuelTitle(state, ctx, ship, I) {
   const dest = I.to ? PORTS[I.to].name : null;
+  if (I.sail) return dest ? `À la voile, sans carburant : le vent lui donne ${num1(I.speed)} nœuds jusqu'à ${dest}.` : sailWords();
   const auto = autoFuel(ship) ? ` ${autoFuelWords(state, ship)}` : '';
   const q = (t) => qtyText(I, t);
   if (I.need == null) {
@@ -201,5 +205,7 @@ export function fuelTitle(state, ctx, ship, I) {
   for (let v = I.speed - 0.5; v >= 6; v -= 0.5) { if (act.fuelToFinish(state, ctx, ship, v) * 1.03 <= ship.fuel) { slow = v; break; } }
   return slow ? `Il manque ${q(I.need - ship.fuel)} : ralentir à ${num1(slow)} nœuds suffit.` : `Il manque ${q(I.need - ship.fuel)}, même au ralenti.`;
 }
+// Un voilier (sim/sail.js) : d'où vient sa vitesse.
+export const sailWords = () => `À la voile, sans carburant : ${num(TRIDENT.race.good)} nœuds vent arrière, ${num(TRIDENT.race.bad)} vent debout. Le vent porte vers l'ouest sous les tropiques, vers l'est plus au nord et plus au sud.`;
 // Ce qu'il faut acheter pour l'étape programmée (plein automatique : besoin + 12 %).
 export const fuelForLeg = (ship, I) => (I.need != null ? Math.max(0, Math.min(I.tank, I.need * AUTO_MARGIN) - ship.fuel) : 0);

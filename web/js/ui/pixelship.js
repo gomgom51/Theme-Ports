@@ -272,7 +272,7 @@ function geometry(A, laden) {
     return y;
   };
   const xbow = A.bow === 'xbow';
-  const STEM = L * (A.box ? 0.035 : xbow ? 0.012 : A.bow === 'plumb' ? 0.01 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
+  const STEM = L * (A.box ? 0.035 : xbow ? 0.012 : A.bow === 'plumb' ? 0.01 : A.bow === 'clipper' ? 0.105 : A.bow === 'straight' ? 0.06 : A.bow === 'flared' ? 0.058 : 0.049);
   const deckEnd = xbow ? L * 0.95 : L; // étrave inversée : le pont s'arrête en retrait, la coque avance en bas
   // Demi-largeur du pont (pointu à l'étrave) et à la flottaison (plus fine aux extrémités).
   const half = (x) => {
@@ -317,7 +317,7 @@ function tallest(A, G, hm) {
     const base = g.kind === 'mast' ? G.topAt(L * g.x) : G.deckAt(L * g.x);
     if (g.kind === 'crane') tops.push(base + g.h * 0.3 + 1.3 + Math.sin((JIB * Math.PI) / 180) * g.h * 0.725, base + g.h * 0.3 + 4.4);
     else if (g.kind === 'heavy') tops.push(base + g.h * 0.98);
-    else tops.push(base + g.h + 0.6);
+    else if (g.h) tops.push(base + g.h + 0.6);
   }
   if (A.containers) tops.push(G.fb + 1.2 + A.containers.tiers * 2.6);
   if (A.cylinders) tops.push(G.fb + 0.6 + A.cylinders.r * 1.24 + 2.6);
@@ -352,9 +352,10 @@ function buildShip(typeId, o) {
   // Navires de demain portés par des ailes (foil) ou un coussin d'air (hover) : la coque décolle de l'eau.
   const LIFT = A.lift || null, liftE = LIFT ? LIFT.h * exH : 0;
   const vert = Math.max(tallest(A, GE, hm) + 2 + C2 * sinA, hm(GE.fb) + B * sinA + 2) + liftE;
-  const mpp = Math.max(L / (W * 0.93), vert / (H - water - 2));
+  const LR = L * (1 + (A.reach || 0)); // un beaupré dépasse de l'étrave (voilier)
+  const mpp = Math.max(LR / (W * 0.93), vert / (H - water - 2));
   const vpm = 1 / mpp, kz = sinA / mpp;
-  const x0 = Math.round((W - L / mpp) / 2);
+  const x0 = Math.round((W - LR / mpp) / 2);
   const WL = H - water;
   const X = (m) => x0 + m / mpp;
   const Y = (h, z = C2) => WL - (liftE + hm(h)) * vpm - z * kz;
@@ -984,6 +985,50 @@ function buildShip(typeId, o) {
           else b.set(x, y, P.black[(x + y) % 2 ? 1 : 0]);
         }
       }, CO);
+    } else if (g.kind === 'dyna') {
+      // Le phare carré d'autrefois, refait aujourd'hui : mât de carbone qui tourne, vergues cintrées, panneaux qui se touchent.
+      const base = G.topAt(px), n = g.n || 5, rake = (g.rake ?? 0.05) * g.h, CV = T3(['#74838d', '#a9b8c0', '#d9e2e5', '#eef3f3', '#ffffff']), MAST = T3(['#12181d', '#20292f', '#37444c', '#5f6f78', '#93a3ab']);
+      const cxAt = (f) => X(px - rake * f), hw = (f) => (g.w * vpm / 2) * (1 - 0.5 * Math.max(0, f - 0.05) ** 1.3), f0 = 0.1, f1 = 0.965, yAt = (f) => Y(base + g.h * f);
+      const post = (a, z) => piece((b) => { for (let y = Math.round(yAt(z)); y < Math.round(yAt(a)); y++) { const f = a + (z - a) * ((yAt(a) - y) / (yAt(a) - yAt(z))), x = Math.round(cxAt(f)); for (let k = 0; k < (fine ? 3 : 2); k++) b.set(x - 1 + k, y, MAST[k === 0 ? 3 : k === 1 ? 2 : 1]); } }, MAST, fine);
+      post(0, 1);
+      piece((b) => {
+        const yT = yAt(f1), yB = yAt(f0), tall = yB - yT, arc = tall * 0.022, tilt = g.w * vpm * 0.17, edges = Array.from({ length: n + 1 }, (_, i) => yT + tall * (i / n) ** 1.12);
+        for (let y = Math.round(yT - tilt); y <= Math.round(yB + tilt); y++) for (let x = Math.round(cxAt(0) - g.w * vpm); x <= Math.round(cxAt(0) + g.w * vpm); x++) {
+          const f = f0 + (f1 - f0) * ((yB - y) / tall), c = cxAt(f), w = hw(f), bul = w * 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, (f - f0) / (f1 - f0))) ** 0.8), l = c - w + bul * 0.35, rr = c + w + bul;
+          if (x < l || x > rr) continue;
+          const q = (x - l) / Math.max(1, rr - l), sag = -arc * (1 - (2 * q - 1) ** 2) + tilt * (0.5 - q), yy = y - sag;
+          if (yy < yT || yy > yB) continue;
+          const cr = w * 0.55, ex2 = q < 0.5 ? l + cr - x : x - (rr - cr); // le haut arrondi, comme une aile
+          if (ex2 > 0 && yy < yT + cr && ex2 ** 2 + (yT + cr - yy) ** 2 > cr ** 2) continue;
+          let i = 0; while (i < n - 1 && yy > edges[i + 1]) i++;
+          const u = (yy - edges[i]) / (edges[i + 1] - edges[i]);
+          if (i && yy - edges[i] < 1) { b.set(x, y, MAST[2]); continue; } // la vergue
+          const lam = 1.12 - q * 1.05 - u * 0.12 + (fine ? (bay(x, y) - 0.5) * 0.22 : 0);
+          if (i === 0) { b.set(x, y, CO[lam > 0.85 ? 3 : lam > 0.35 ? 2 : 1]); continue; } // le haut aux couleurs de la compagnie
+          b.set(x, y, CV[lam > 0.95 ? 4 : lam > 0.55 ? 3 : lam > 0.25 ? 2 : 1]);
+        }
+        if (g.emblem) {
+          const e = Math.round(g.w * vpm * 0.5), m = emblemMask(o.logo || 'ancre', e, Math.round((edges[n - 1] - edges[n - 2]) * 0.8)), mx = cxAt(0.35) + hw(0.35) * 0.12, my = edges[n - 2] + (edges[n - 1] - edges[n - 2]) * 0.12;
+          if (m) m.forEach((row, j) => row.forEach((v, k) => { const x = Math.round(mx - row.length / 2) + k, y = Math.round(my) + j; if (v && b.get(x, y)) b.set(x, y, CO[2]); }));
+        }
+      }, CV);
+      piece((b) => b.set(Math.round(cxAt(1)), Math.round(yAt(1)) - 1, '#e8473c'), null, false);
+    } else if (g.kind === 'fin') {
+      // À l'arrière et à l'avant : la brigantine et les focs, en ailes d'un seul tenant.
+      const base = G.topAt(px), CV = T3(['#74838d', '#a9b8c0', '#d9e2e5', '#eef3f3', '#ffffff']), MAST = T3(['#12181d', '#20292f', '#37444c', '#5f6f78', '#93a3ab']);
+      const at = ([m, h]) => [X(px + m), Y(base + h)], curve = (a, c, k) => Array.from({ length: 10 }, (_, i) => { const t = i / 10; return [a[0] + (c[0] - a[0]) * t - (c[1] - a[1]) * k * Math.sin(Math.PI * t), a[1] + (c[1] - a[1]) * t + (c[0] - a[0]) * k * Math.sin(Math.PI * t)]; });
+      for (const s of g.sprit ? [g.sprit] : []) piece((b) => { const a = at(s[0]), c = at(s[1]); for (const k of fine ? [0, 1, 2] : [0, 1]) line(b, a[0], a[1] + k, c[0], c[1] + (k ? 1 : 0), MAST[k === 0 ? 3 : k === 1 ? 2 : 1]); }, MAST, fine);
+      for (const s of g.sails) piece((b) => {
+        const p0 = at(s.pts[0]), p1 = at(s.pts[1]), p2 = at(s.pts[2]), xs = [p0[0], p1[0], p2[0]], xa = Math.min(...xs), xb = Math.max(...xs), yT = Math.min(p0[1], p1[1], p2[1]), yB = Math.max(p0[1], p1[1], p2[1]);
+        poly(b, [...curve(p0, p1, s.k?.[0] ?? 0), ...curve(p1, p2, s.k?.[1] ?? 0), ...curve(p2, p0, s.k?.[2] ?? 0)], (x, y) => {
+          const q = (x - xa) / Math.max(1, xb - xa), u = (y - yT) / Math.max(1, yB - yT), lam = 1.1 - q * 0.95 + (fine ? (bay(x, y) - 0.5) * 0.2 : 0);
+          if (s.band && u < s.band) return CO[lam > 0.6 ? 2 : 1];
+          let k = lam > 0.9 ? 4 : lam > 0.5 ? 3 : lam > 0.25 ? 2 : 1;
+          if (!tiny && [0.36, 0.62, 0.84].some((v) => Math.abs(u + q * 0.05 - v) * (yB - yT) < 0.5)) k = 0;
+          return CV[k];
+        });
+      }, CV);
+      if (g.h) piece((b) => { for (let y = Math.round(Y(base + g.h)); y < Math.round(Y(base)); y++) { const f = (Y(base) - y) / (Y(base) - Y(base + g.h)), x = Math.round(X(px - 0.05 * g.h * f)); for (let k = 0; k < (fine ? 3 : 2); k++) b.set(x - 1 + k, y, MAST[k === 0 ? 3 : k === 1 ? 2 : 1]); } }, MAST, fine);
     } else if (g.kind === 'mast') {
       const base = G.topAt(px), top = base + g.h, mx = Math.round(X(px));
       piece((b) => {

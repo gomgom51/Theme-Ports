@@ -805,6 +805,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .ship-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 /* Jauges (ui/gauge.js) : cuve graduée et barre de coque marquée aux seuils. */
 .tank-box { display: block; line-height: 0; flex: none; }
+.g-sail { display: block; flex: none; font-family: var(--icons), sans-serif; font-size: 26px; line-height: 1; text-align: center; } /* un voilier : pas de cuve */
+.g-fuel .g-sail { font-size: 44px; }
 .hull-bar { position: relative; display: block; height: 9px; background: var(--paper-3); border: 1px solid var(--line); border-radius: 3px; }
 .hull-bar.big { height: 14px; border-radius: 5px; }
 .hb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--good); }

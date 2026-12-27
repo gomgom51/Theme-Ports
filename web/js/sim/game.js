@@ -653,7 +653,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   // Panne sèche : soutage d'urgence en mer, très cher (navire électrique : recharge par un navire-batterie).
-  if (ship.fuel <= 0) {
+  if (ship.fuel <= 0 && !T.sail) {
     const electric = isElectric(ship);
     const qty = Math.round(tankOf(ship) * 0.3);
     const cost = qty * (electric ? eco.elecPrice(state) : eco.worldFuelPrice(state)) * 2.5 + 40000;
@@ -726,7 +726,7 @@ function arrive(state, ctx, ship, notes, rng) {
   const to = ship.voyage.to, speed = ship.voyage.speed;
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
-  const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
+  const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
   // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
   if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
