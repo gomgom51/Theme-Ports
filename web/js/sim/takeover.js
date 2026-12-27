@@ -51,6 +51,7 @@ import { taintActive } from './shady.js';
 import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
+import { passFar } from './far.js';
 import { crossesLine } from './shadow.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec, numMax1, pctOf, oddsText } from './format.js';
@@ -322,6 +323,7 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
   target.bankrupt = true;
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price, dismantled: true, broken: !!claim };
   onEliminated(state, target, buyer.id);
+  passFar(state, target.id, buyer.id);
   const hunt = startHunt(state, buyer, pirates.length, target.name);
   news(state, `${buyer.name} reprend ${target.name}, sur la liste noire, et la démantèle : ses navires sont vendus, et ceux marqués par l'embargo passent aux pirates.`, { company: buyer.id, kind: 'event' });
   if (notes) {
@@ -389,6 +391,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   target.bankrupt = true;
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price, broken: !!claim };
   onEliminated(state, target, buyer.id);
+  passFar(state, target.id, buyer.id);
   news(state, claim
     ? `Les créanciers de ${target.name}, endettée au-delà de sa limite, la cèdent à ${buyer.name} : ${money(chk.price)}, dettes reprises ; sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`
     : `Les actionnaires de ${target.name} acceptent l'offre de ${buyer.name} : ${money(chk.price)}, sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });

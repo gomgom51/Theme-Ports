@@ -1,5 +1,6 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
 import { homeBonusBox, wonBonusBox } from './homebonus.js';
+import { farPanel } from './farport.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -217,6 +218,7 @@ function fleetList(app, ships) {
 export function portPanel(app, id) {
   const { state } = app;
   const P = PORTS[id];
+  if (P.far) return farPanel(app, id); // ui/farport.js
   const F = FLAGS[P.flag];
   const body = h('div');
   body.append(h('p.blurb', P.blurb));

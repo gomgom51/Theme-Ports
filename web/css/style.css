@@ -3703,6 +3703,26 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .trif-foot .btn.ghost { background: rgba(12, 10, 26, 0.6); color: #f3eee2; border-color: rgba(243, 238, 226, 0.4); }
 .trif-slot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: none; }
 .trif-slot > * { pointer-events: auto; }
+/* L'hôte de passage (ui/guestvisit.js) : toutes lumières éteintes, ou en petit dans un coin de la carte ; ses jeux (ui/guestgames.js). */
+.passing-all { position: fixed; inset: 0; z-index: 62; background: #05060c; opacity: 0; transition: opacity 1.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--vh)); cursor: pointer; }
+.passing-all.on { opacity: 1; }
+.passing-all canvas { width: calc(58 * var(--vh)); height: calc(58 * var(--vh)); }
+.passing canvas, .passing-all canvas { /* ses bords se perdent dans le noir */
+  mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(transparent, #000 14%, #000 82%, transparent); mask-composite: intersect;
+}
+.passing-all p { max-width: min(1100px, calc(80 * var(--vw))); min-height: 2.6em; margin: 0; text-align: center; font-size: clamp(22px, calc(2.4 * var(--vh)), 38px); line-height: 1.3; font-style: italic; color: #dfe6f2; }
+.passing p, .passing-all p { opacity: 0; transition: opacity 0.9s ease; text-wrap: balance; }
+.passing p.on, .passing-all p.on { opacity: 1; }
+.passing { position: fixed; z-index: 11; right: calc(var(--rail-w) + 18px + var(--safe-r)); bottom: calc(27 * var(--vh)); width: 400px; padding: 14px 20px 20px; border-radius: 18px; background: #05060c; display: flex; flex-direction: column; align-items: center; animation: passing-in 1.4s ease both; transition: opacity 2.6s ease 0.4s; }
+.panel-open .passing { right: calc(var(--rail-w) + 18px + var(--panel-cur) + var(--safe-r)); }
+.passing.off { opacity: 0; }
+.passing canvas { width: 230px; height: 230px; }
+.passing p { min-height: 4em; margin: 6px 0 0; text-align: center; font-size: 17px; line-height: 1.35; font-style: italic; color: #dfe6f2; }
+@keyframes passing-in { from { opacity: 0; } }
+.tri-row.tri-still { grid-template-columns: 30px minmax(0, 1fr); }
+.tri-still .tri-row-main { display: flex; align-items: center; gap: 12px; }
+.tri-dark { margin: 0; padding: 26px 24px; border-radius: 12px; background: #05060c; color: #dfe6f2; text-align: center; font-size: 24px; line-height: 1.3; font-style: italic; }
+.tri-envelope { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 16px; }
 .tri-card { width: min(860px, 100%); max-height: 100%; overflow-y: auto; background: var(--paper); border-top: 6px solid var(--host); border-radius: 14px; padding: 22px 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
 .tri-card h2 { font-size: 30px; }
 .tri-card > .dialog-buttons:last-child { position: sticky; bottom: -22px; margin: 14px -26px -22px; padding: 12px 26px 22px; background: var(--paper); } /* une longue liste (les ports à gagner) : le choix reste sous les yeux */

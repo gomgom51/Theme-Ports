@@ -19,6 +19,7 @@ import { moveOrder, orderOf } from '../order.js';
 import { isSeasonal } from '../ice.js';
 import { allWorth, draw, harbourOwner, rounded } from './kit.js';
 import { lightWorks } from './light.js';
+import { openFar } from '../far.js';
 
 const WET = ['liquide', 'chimique', 'gpl', 'gnl']; // jamais un pétrolier (choix du propriétaire)
 export const tenth = (state) => Math.max(1e6, rounded(allWorth(state) * TRIDENT.share));
@@ -75,6 +76,7 @@ export function prizeChoices(state, cid, host, last = null) {
 // Le prix, remis : ce que la soirée raconte ({ host, … }). opt : le choix (port, side, favour, target) ; faute de choix, le premier.
 export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, last = null } = {}) {
   const c = state.companies[cid], ch = prizeChoices(state, cid, host, last);
+  if (host === 'guest') return { host, port: openFar(state, ctx, cid, last?.year).id }; // l'hôte de passage (sim/far.js)
   if (host === 'max') { // une équipe gagnante (pairs.js) partage le sac
     const team = last?.team || [cid], cash = Math.round(tenth(state) / team.length);
     for (const id of team) book(state, state.companies[id], cash, 'trident');

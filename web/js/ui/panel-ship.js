@@ -10,7 +10,10 @@ import { passButtons } from './summergames.js';
 import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
 import { searchText } from './panels.js';
-import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
+import { PORTS, PORT_IDS, MAP_IDS, FLAGS } from '../data/ports.js';
+import { say } from '../data/guest.js';
+import { farOpen } from '../sim/far.js';
+import { boxLine } from './farport.js';
 import { SHIP_TYPES, CAPTAIN_NAMES, SURVEY } from '../data/ships.js';
 import { surveyOpen, surveyLate, surveyStage, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from '../sim/survey.js';
 import { certFine, certOdds } from '../sim/incidents.js';
@@ -347,6 +350,7 @@ export function shipPanel(app, id, tab) {
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     // Sur un même rang : l'informateur du port (un clic mène à la fiche du port) et les offres discrètes, quand il y en a (leur onglet).
+    boxLine(app, ship), // ui/farport.js
     shipChallenge(app, ship), // le défi de l'été (ui/challenge.js) : un drapeau à planter, un port à fouiller, le tour du monde
     mine ? h('div.services-row', [portServicesLink(app, ship), !ship.busyWhat && !onOrders(ship) ? offersLink(app, ship) : null]) : null,
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
@@ -489,6 +493,7 @@ function contractsBase(app, ship) {
   const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null && aidOpen(c, ship.owner));
   if (ship.dark) return [h('p.muted', 'Les cales sont prises par la cargaison noire : livrez-la avant de prendre un contrat.')];
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
+  if (PORTS[ship.port].far) return [h('p.muted', say('isleDeep'))];
   if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
   // Vitesse du départ (choix de Clement, 2026-12-05) : la même réglette qu'Appareiller ; durées, coûts, bénéfices et
   // retards suivent, et « Accepter » part à cette allure.
@@ -1425,8 +1430,8 @@ const GEAR_GROUPS = [
 export function nearestYard(app, ship) {
   const from = ship.port, T = SHIP_TYPES[ship.type];
   let best = null;
-  for (const id of PORT_IDS) {
-    if (id === from || !PORTS[id].repair) continue;
+  for (const id of MAP_IDS) {
+    if (id === from || !PORTS[id].repair || (PORTS[id].far && !farOpen(app.state, ship, id))) continue;
     const d = app.ctx.distanceInfo(from, id);
     if (d && (!best || d.nm < best.nm)) best = { id, nm: d.nm };
   }
@@ -1574,7 +1579,7 @@ function busyTab(app, ship) {
       h('div.card-main', [
         h('div.card-title', `Départ programmé pour ${portName(ship.plan.to)}`),
         h('div.card-sub', p.error ? p.error : isElectric(ship) ? `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · batterie ${pctOf(p.needFuel / tankOf(ship))}${ship.plan.autoRefuel ? ' (recharge automatique)' : ''}`
-          : T.sail ? `${num(p.nm)} milles à ${num1(p.speed)} nœuds, à la voile · ${days(p.seaDays)} de mer`
+          : isSail(ship) ? `${num(p.nm)} milles à ${num1(p.speed)} nœuds, à la voile · ${days(p.seaDays)} de mer`
           : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de fuel${ship.plan.autoRefuel ? ' (plein automatique)' : ''}`),
       ]),
       h('div.card-side', [h('button.btn.small.ghost', { onclick: () => app.act(() => act.cancelPlan(state, ship.id)) }, 'Annuler le départ')]),
@@ -1813,7 +1818,7 @@ function departTab(app, ship) {
         est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
         ship.plan ? null : departSpots(app, ship, dest, speed), // un appel au secours, des baleines : un point en mer sur le chemin (ui/aim.js)
         est.error ? null : briefWarning(state, ship, dest, est.seaDays), // la mallette à bord : ce qui la ferait perdre à l'arrivée
-        est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
+        est.error || PORTS[dest].far ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),
       h('div.card-side', [slow != null ? slowButton(app, ship, slow) : null, est.error ? null : h('button.btn', { class: broke ? '' : 'primary', 'data-guide': 'sail', disabled: broke && !ship.busyWhat, onclick: async () => {
@@ -1844,7 +1849,7 @@ function departTab(app, ship) {
   const worn = ship.condition < inspectionThreshold(eco.ageYears(state, ship)) && holdingDefects(ship, holdSerious(state)).length > 0;
   // Liste des destinations.
   const closed = ctx.closedCanals(state, ship);
-  const rows = PORT_IDS.filter((p) => p !== ship.port).map((p) => {
+  const rows = MAP_IDS.filter((p) => p !== ship.port && (!PORTS[p].far || farOpen(state, ship, p))).map((p) => {
     const info = ctx.distanceInfo(ship.port, p, closed);
     const why = destWhy(state, ship, p, speed, info);
     const nm = info?.nm || 0;
@@ -1921,7 +1926,7 @@ function departTab(app, ship) {
       ship.dark?.to === r.p ? h('span.tag.bad', 'livraison noire') : null,
       portStormTag(state, r.p), // ouragan : port fermé, annoncé, ou quais engorgés (sim/hurricanes.js)
       lead(r.p) ? h('span.tag.good', { title: `Piste de démarchage : un contrat vous y est réservé jusqu'au ${date(lead(r.p).reservedUntil, true)}.` }, '📋 piste') : null,
-      !r.why && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: tips(['Jamais desservi par votre compagnie : y faire affaire (contrat, achat, vente, colis) compte pour le record « Toutes les escales », et donne un peu de confiance.', (ship.xp || 0) < crew.xpCap(ship) ? `L'équipage y gagne ${crew.PORT_XP} jours d'expérience.` : null]) }, '✚ nouveau port') : null,
+      !r.why && !PORTS[r.p].far && !(company.portsServed || []).includes(r.p) ? h('span.tag.good', { title: tips(['Jamais desservi par votre compagnie : y faire affaire (contrat, achat, vente, colis) compte pour le record « Toutes les escales », et donne un peu de confiance.', (ship.xp || 0) < crew.xpCap(ship) ? `L'équipage y gagne ${crew.PORT_XP} jours d'expérience.` : null]) }, '✚ nouveau port') : null,
       r.famBlock ? h('span.tag.warn', { title: `Port familial de ${r.famBlock.name} : son plus grand concurrent n'y trouve ni contrat ni démarchage.` }, '♥ rien pour vous') : null,
       !r.why && r.contracts ? h('span.tag', { class: r.fit ? 'good' : '' }, [h('span', r.contracts > 1 ? `${r.contracts} contrats` : `${r.contracts} contrat`), r.fit ? ' · ' : null, r.fit ? h('span', `${r.fit} pour ce navire`) : null]) : null,
       !r.why && r.fit ? pay.tag(r.p, r.fitList) : null,
@@ -1952,7 +1957,8 @@ function departTab(app, ship) {
 function destWhy(state, ship, p, speed, info) {
   const T = SHIP_TYPES[ship.type];
   if (!eco.fitsPort(p, ship)) return `tirant d'eau ${num1(eco.portDraft(p, ship.type))} m`;
-  if (ship.cargo && !eco.portHandles(p, ship.cargo.hold)) return 'ne peut pas décharger';
+  if (PORTS[p].far && !farOpen(state, ship, p)) return say('isleNo'); // sim/far.js
+  if (ship.cargo && !PORTS[p].far && !eco.portHandles(p, ship.cargo.hold)) return 'ne peut pas décharger';
   if (!info) return 'inaccessible';
   const need = eco.burnPerDay(T, speed, eco.ageYears(state, ship)) * techBurn(ship) * (info.nm / (24 * speed)) * 1.08;
   return need > tankOf(ship) ? 'autonomie insuffisante' : null;
@@ -1975,7 +1981,7 @@ export function sailFromMap(app, port) {
           : port === ship.port ? `Le ${ship.name} est déjà à ${portName(port)}.`
             : null;
   const cant = why || contract ? null : destWhy(state, ship, port, speed, ctx.distanceInfo(ship.port, port, ctx.closedCanals(state, ship)));
-  if (why || cant) { app.toast(why || `Le ${ship.name} ne peut pas appareiller pour ${portName(port)} : ${cant}.`); return true; }
+  if (why || cant) { app.toast(why || (PORTS[port].far && !farOpen(state, ship, port) ? cant : null) || `Le ${ship.name} ne peut pas appareiller pour ${portName(port)} : ${cant}.`); return true; }
   // La page de la ville que le premier clic a ouverte (un éclair, choix de Clement) ne reste pas dans l'historique :
   // ← revient là où l'on était avant le double clic.
   const blink = app.ui.panel?.type === 'port' && app.ui.panel.id === port;

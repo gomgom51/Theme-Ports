@@ -9,7 +9,7 @@
 // mêmes outils : contour, fondu, toiles.
 import { tr } from '../i18n.js';
 import { PIRACY, piracyNow, zonesNow } from '../sim/piracy.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { Rng, inPoly } from '../sim/util.js';
 import { mapInk } from './mapink.js';
 import { mapSize } from './mapships.js';
@@ -208,7 +208,7 @@ export function drawZoneSheets(map, g, kept, zones, { look: lookOf, paint: paint
     const seen = [0, -360, 360].map((off) => X0 + off * k).filter((X) => X + x1 * k > -pad && X + x0 * k < g.canvas.width + pad);
     if (!seen.length || Y0 + y1 * k < -pad || Y0 + y0 * k > g.canvas.height + pad) continue;
     const look = lookOf(z);
-    const dots = PORT_IDS.filter((id) => { const P = PORTS[id]; return map.portR?.has(id) && P.lon > x0 - 4 && P.lon < x1 + 4 && -P.lat > y0 - 4 && -P.lat < y1 + 4; }).map((id) => [PORTS[id].lon, PORTS[id].lat, map.portR.get(id) * dpr]);
+    const dots = MAP_IDS.filter((id) => { const P = PORTS[id]; return map.portR?.has(id) && P.lon > x0 - 4 && P.lon < x1 + 4 && -P.lat > y0 - 4 && -P.lat < y1 + 4; }).map((id) => [PORTS[id].lon, PORTS[id].lat, map.portR.get(id) * dpr]);
     dots.key = dots.map((d) => d[2].toFixed(1)).join();
     const stale = rest && Z && (Z.k !== k || Z.dots !== dots.key);
     if (!Z || Z.look !== look || (stale && late)) now.set(z.id, (Z = paintZone(z, Z, { k, look, dots })));

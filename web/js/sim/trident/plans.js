@@ -9,7 +9,8 @@ import * as act from '../actions.js';
 import { shipLog, shipsOf, portName } from '../core.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
-import { dayOf, draw, matesOf, summerProfit } from './kit.js';
+import { allWorth, dayOf, draw, matesOf, summerProfit } from './kit.js';
+import { waiting } from './wait.js';
 import { isEntered } from './enter.js';
 import { daysTo, enterBest, loadOf, roamer, usable } from './plankit.js';
 import { leadingCity, votesLeft, voteWhy } from './cities.js';
@@ -124,6 +125,27 @@ const pairs = {
     return W.prizeWorth(state, c, now.host) * W.odds(state, c, now.host) * Math.min(1, Math.max(0, o.profit || 0) / left) * 0.5;
   },
 };
-export const PLANS = { streak, dance, bottle, cities, light, cargo, pairs, ...SEA_PLANS };
+// Les trois jeux de l'hôte de passage : l'ordinateur n'en sait que ce que le joueur en sait. Le premier : un port où sa compagnie
+// n'a jamais livré vaut un peu plus que d'habitude. Le deuxième : il ne devine rien. Le troisième : une compagnie sur deux ou trois
+// envoie un navire vide attendre au petit port, quand il en passe un tout près, et l'y laisse le temps qu'elle s'est fixé.
+const known = {
+  lure: (state, now, c, ship, o, W) => (loadOf(ship, o) >= TRIDENT.guest.load && !(c.portsServed || []).includes(o.to) ? (W.prizeWorth(state, c, now.host) * W.odds(state, c, now.host)) / 8 : 0),
+};
+const patience = (state, now, c) => 10 + 30 * draw(state, now.year, 'attente', c.id); // en jours
+const wait = {
+  move(state, ctx, now, c, ship, W) {
+    const X = now.data;
+    if (X.light || draw(state, now.year, 'curieux', c.id) > 0.4) return false;
+    if (ship.port === X.port) {
+      const since = X.since[ship.id] ?? state.t, all = waiting(state, now).filter((x) => x.cid === c.id);
+      return (state.t - since) / D < patience(state, now, c) && (!all.length || all[0].ship === ship.id);
+    }
+    if (shipsOf(state, c.id).some((s) => X.since[s.id] != null || s.voyage?.to === X.port) || !eco.fitsPort(X.port, ship)) return false;
+    const days = daysTo(ctx, state, ship, X.port), pays = allWorth(state) * TRIDENT.guest.share * 0.3; // sa part de la caisse, s'ils sont trois ou quatre
+    if (days > 6 || state.t < now.t0 + 20 * D || pays < (days + patience(state, now, c)) * W.dayWorth(state, c, ship)) return false;
+    return goFor(state, ctx, ship, X.port, 'cales vides');
+  },
+};
+export const PLANS = { known, wait, streak, dance, bottle, cities, light, cargo, pairs, ...SEA_PLANS };
 // Le navire qui porte la cargaison de Max ou une pièce : il ne se vend pas avec.
 export const planShip = (now, ship) => isEntered(now, ship) || (oddLoad(now, ship.owner)?.ship === ship.id && !now.data.sold[ship.owner]) || !!pieceOf(now, ship);

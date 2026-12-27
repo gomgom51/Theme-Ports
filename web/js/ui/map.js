@@ -5,12 +5,13 @@ import { LAND_DETAILED, LAND_COARSE, GRID } from '../data/world.js';
 import { ICE_PLACES, iceOpen } from '../sim/ice.js';
 import { haversineNm } from '../sim/routing.js';
 import { BORDERS } from '../data/countries.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { emblemInk } from './logos.js';
 import { embargoOn } from '../data/sanctions.js';
 import { stoppedAt } from './sequels.js';
+import { drawIsle } from './farport.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
@@ -115,7 +116,7 @@ export class MapView {
     this.paths = { detailed: buildPath(LAND_DETAILED), coarse: buildPath(LAND_COARSE), borders: buildLines(BORDERS) };
     this.waters = buildWaters();
     // Les drapeaux sont des images : redessiner le fond quand elles sont prêtes.
-    for (const id of PORT_IDS) {
+    for (const id of MAP_IDS) {
       const img = flagImage(PORTS[id].flag);
       if (!img.complete) img.addEventListener('load', () => { this.dirty = true; }, { once: true });
     }
@@ -380,7 +381,7 @@ export class MapView {
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
-      for (const id of PORT_IDS) {
+      for (const id of MAP_IDS) {
         const P = PORTS[id], dl = P.lon - lon0;
         const px = x + (dl - 360 * Math.round(dl / 360)) * scale, py = this.h / 2 + (-P.lat - cy) * scale;
         const d = Math.hypot(px - x, py - y);
@@ -557,7 +558,7 @@ export class MapView {
     const dots = []; // une entrée par copie visible du port (le monde peut se répéter)
     this.portR = new Map(); // rayon de chaque port avec ses anneaux : l'eau noire des pirates les laisse voir (ui/mapzones.js)
     this.eachCopy(() => {
-      for (const id of PORT_IDS) {
+      for (const id of MAP_IDS) {
         const P = PORTS[id];
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
@@ -581,6 +582,7 @@ export class MapView {
           g.beginPath(); g.arc(x, y, r + 3 * u, 0, Math.PI * 2); g.lineWidth = 2.4 * u; g.strokeStyle = '#b8322a'; g.stroke();
           g.beginPath(); g.arc(x, y, r + 4.6 * u, 0, Math.PI * 2); g.lineWidth = u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
         }
+        if (P.far) drawIsle(g, x, y, R, u, this.view.scale); // ui/farport.js
         g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();

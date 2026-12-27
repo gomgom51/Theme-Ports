@@ -4,6 +4,8 @@
 // sont dans sim/trident.js (l'année) et sim/trident/ (un fichier par jeu, les prix) ; l'écran dans ui/challenge.js.
 // Ignorer un défi ne coûte rien (règle n° 1). Doc : docs/mechanics/19-trident.md.
 
+import { say } from './guest.js';
+
 export const TRIDENT = {
   name: 'Le Trident des Sept Mers',
   opens: { month: 5, day: 1 },   // 1er juin : l'hôte annonce le jeu (mois comptés à partir de 0)
@@ -28,6 +30,7 @@ export const TRIDENT = {
   brief: { days: 20, size: 2 }, // jours au plus entre deux escales ; taille au moins du port où Viktor la laisse
   paint: { ships: 24, least: 12, guesses: 3, back: 120, left: [0.62, 0.38, 0.22, 0.14], clues: [{ month: 5, day: 15 }, { month: 5, day: 29 }, { month: 6, day: 13 }, { month: 6, day: 27 }, { month: 7, day: 10 }] }, // navires de la liste (moins de `least` : pas de jeu) ; noms par compagnie ; jours dont un indice parle ; ce que chaque indice laisse, en part de la liste (le dernier : deux) ; leurs dates
   ducks: { each: 3, apart: 500, weak: 0.5, strong: 1.5 }, // bouteilles par compagnie ; milles au moins d'une autre qui flotte ; la force de chaque courant cet été, × celle d'habitude
+  guest: { odds: 1 / 3, years: [2, 6], load: 0.25, months: 12, least: 5, open: { month: 6, day: 10 }, nights: 31, share: 0.05, fuel: 0.7, size: 2 }, // un hôte de passage : la chance qu'il vienne dans une partie, et dans quel été (0 : le premier) ; part de cale ; mois regardés ; livraisons au moins ; première nuit possible et combien ; part de ce que valent toutes les compagnies ; carburant, × le port le moins cher ; taille au plus du port
   granary: { goal: 0.5, pay: 0.45, best: 3, ports: 3, virtue: 5, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
   crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
@@ -47,6 +50,8 @@ export const TRIDENT_HOSTS = {
   augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover', 'bottle', 'dance', 'ducks'], prize: 'Un navire d\'autrefois, sorti de sa cave', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
 };
 export const TRIDENT_HOST_IDS = Object.keys(TRIDENT_HOSTS);
+// Un hôte de passage, hors de la liste : personne ne l'annonce, il ne se tire pas au sort avec les autres (sim/trident.js guestYear).
+Object.defineProperty(TRIDENT_HOSTS, 'guest', { enumerable: false, value: { name: '', of: say('of'), color: '#3b4a63', games: ['known', 'habit', 'wait'], prize: say('prize'), what: '' } });
 
 // Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce qui départage. ships : navires que chaque
 // compagnie y inscrit avant le 1er juillet (sim/trident/enter.js).
@@ -185,6 +190,7 @@ export const TRIDENT_GAMES = {
     tie: 'À égalité, la première jetée l\'emporte.',
   },
 };
+for (const id of TRIDENT_HOSTS.guest.games) Object.defineProperty(TRIDENT_GAMES, id, { enumerable: false, value: { host: 'guest', name: say('game'), say: say(id), win: '', limit: '', tie: '' } });
 // Ce que Max fait porter à tout le monde (« La même cargaison pour tous ») : une cargaison différente chaque fois.
 export const ODD_CARGO = ['Nains de jardin', 'Chaussures de ski', 'Boules à neige', 'Accordéons', 'Perruques de scène', 'Moustaches en boîte', 'Cloches à vache', 'Tapis volants (à l\'arrêt)'];
 

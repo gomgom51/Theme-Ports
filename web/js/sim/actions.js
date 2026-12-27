@@ -39,6 +39,8 @@ import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { tridentUnload, tridentBought } from './trident.js';
+import { farOpen } from './far.js';
+import { say } from '../data/guest.js';
 import { syncCondition, handlingK } from './defects.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
@@ -214,6 +216,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   speed = Math.max(6, Math.min(T.maxSpeed, speed || T.speed));
   if (!from) return { error: 'Le navire n\'est pas au port.' };
   if (to === from) return { error: 'Le navire est déjà dans ce port.' };
+  if (PORTS[to].far && (ship.dark || !farOpen(state, ship, to))) return { error: say('isleNo') }; // sim/far.js
   const drop = ship.dark?.drop && ship.dark.to === to; // largage au large d'un port fermé (sim/dark.js DROP) : le navire n'y entre pas
   if (!drop && !eco.fitsPort(to, ship)) {
     return { error: `Tirant d'eau trop important : ${shipDraft(ship)} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
@@ -233,8 +236,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
   if (ship.cargo) {
     if (ship.cargo.contractId) {
       const c = contractById(state, ship.cargo.contractId);
-      if (c && c.to !== to) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
-    } else if (!eco.portHandles(to, ship.cargo.hold)) {
+      if (c && c.to !== to && !PORTS[to].far) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
+    } else if (!eco.portHandles(to, ship.cargo.hold) && !PORTS[to].far) {
       return { error: `${portName(to)} ne peut pas décharger cette cargaison.` };
     }
   }

@@ -12,7 +12,9 @@
 // (sim/actions.js l'appelle) : ce qu'un joueur ou l'ordinateur fait est dans sim/trident/acts.js.
 import { TRIDENT, TRIDENT_HOSTS, TRIDENT_HOST_IDS, TRIDENT_GAMES } from '../data/trident.js';
 import { news, portName } from './core.js';
-import { dateOf, yearOf } from './util.js';
+import { dateOf, rand01, START_YEAR, yearOf, HOURS_PER_DAY } from './util.js';
+import { GOODS } from '../data/goods.js';
+import { FAR_IDS } from '../data/ports.js';
 import { shipDwt } from './tech.js';
 import { alive, dayOf, draw, live, oneOf, profitMark, summerProfit } from './trident/kit.js';
 import { aiPrize, aiSecond, giveBoat, givePrize, prizeChoices, yearShip } from './trident/prizes.js';
@@ -36,14 +38,21 @@ import { PROMISE } from './trident/promise.js';
 import { CRATE, crateBack, crateFound } from './trident/crate.js';
 import { MAKEOVER, foundWreck } from './trident/makeover.js';
 import { lentDaily } from './trident/lent.js';
+import { delivered, KNOWN, newKnown, sailed } from './trident/known.js';
+import { HABIT, landName } from './trident/habit.js';
+import { WAIT } from './trident/wait.js';
+import { boxesDaily, farOf } from './far.js';
+import { say as words } from '../data/guest.js';
 
-export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS].map((g) => [g.id, g]));
+export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS, KNOWN, HABIT, WAIT].map((g) => [g.id, g]));
 
 // next : l'hôte annoncé en septembre ({ host, ship }) ; now : le défi de l'été ; last : la dernière soirée ; wins : toutes les
 // victoires ({ year, host, game, cid }) ; done : les jeux déjà joués ; ships : les navires déjà offerts par Leo ;
 // summer : le bénéfice du dernier été de chaque compagnie ; mark : ses comptes au 1er juin ; built : ce que les étés de Petruța ont
-// bâti dans un port, pour de bon (works.js syncWorks).
-export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], summer: {}, mark: null, built: [] });
+// bâti dans un port, pour de bon (works.js syncWorks) ; known : ce que la partie a déjà vu (trident/known.js) ; far, boxes : sim/far.js.
+// Les mots de l'hôte de passage (ui/guestwords.js) : { said, t : le dernier, upTo : dernier jour regardé, due : attendu, notes }.
+export const newPassage = (t = 0) => ({ said: [], t: null, upTo: Math.floor(t / HOURS_PER_DAY), due: false, notes: 0 });
+export const newTrident = () => ({ next: null, now: null, last: null, wins: [], done: [], ships: [], summer: {}, mark: null, built: [], known: newKnown(), far: null, boxes: [] });
 export const tridentNow = (state) => state.trident?.now || null;
 export const tridentWins = (state, cid) => (state.trident?.wins || []).filter((w) => w.cid === cid).length;
 
@@ -61,13 +70,14 @@ export function tridentDaily(state, ctx, notes) {
   if (T.now?.closed && state.t >= T.now.gala) gala(state, ctx, notes);
   if (!T.now && at(TRIDENT.opens)) open(state, ctx, notes);
   lentDaily(state, ctx);
+  boxesDaily(state, (c, text, ship) => say(state, notes, 'box', text, { shipId: ship.id }, c.id));
   const now = live(state);
   if (!now) return;
   for (const { k, text, news: line, only = null, ...more } of GAMES[now.game].daily?.(state, now, ctx) || []) {
     if (line) news(state, line, { kind: 'event' });
     if (text) say(state, notes, k, text, more, only);
   }
-  if (now.won && !now.told) tell(state, notes, now); // le vainqueur est connu avant la fin (la grande course, le tableau)
+  if (now.won && !now.told && now.host !== 'guest') tell(state, notes, now); // le vainqueur est connu avant la fin (la grande course, le tableau)
 }
 
 // ---------- 1er juin ----------
@@ -85,12 +95,29 @@ function drawHost(state, year, ctx, not = null) {
   const fresh = TRIDENT_HOST_IDS.filter((h) => h !== not && hasFresh(state, h, year, ctx));
   return oneOf(fresh.length ? fresh : TRIDENT_HOST_IDS.filter((h) => h !== not), draw(state, year, 'hote'));
 }
+// Un hôte de passage prend la place de l'hôte annoncé, au plus une fois par partie, dans une partie sur trois environ : son été est
+// fixé dès le départ. L'hôte à qui il prend la parole la retrouve l'année d'après (gala).
+function guestYear(state, year) {
+  const G = TRIDENT.guest, r = (k) => rand01(state.seed, 'trident', 'passage', k), [from, to] = G.years;
+  return r('vient') < G.odds && year === START_YEAR + from + Math.floor(r('quand') * (to - from + 1)) && !state.trident.wins.some((w) => w.host === 'guest');
+}
+function openGuest(state, ctx, notes, year) {
+  const T = state.trident, stead = T.next?.host || drawHost(state, year, ctx), games = TRIDENT_HOSTS.guest.games.filter((g) => canPlay(state, g, year, ctx)), game = oneOf(games, draw(state, year, 'passage'));
+  const now = T.now = { year, host: 'guest', stead, before: T.last?.host ?? TRIDENT_HOST_IDS.find((h) => h !== stead), kept: T.next?.ship || null, game, t0: state.t, end: dayOf(year, TRIDENT.closes), gala: dayOf(year, TRIDENT.gala), closed: false, rows: null, won: null, profit: {}, ship: null };
+  T.next = null;
+  T.mark = Object.fromEntries(alive(state).map((c) => [c.id, profitMark(state, c)]));
+  now.data = GAMES[game].open(state, year, now, ctx);
+  const text = words('june', TRIDENT_HOSTS[stead].name);
+  news(state, text, { kind: 'event' });
+  say(state, notes, 'open', text, { year, host: 'guest', game });
+}
 function open(state, ctx, notes) {
   const T = state.trident, year = yearOf(state.t);
   if (alive(state).length < 2) return; // seul en mer : personne à battre
   if (T.last?.pending) settlePending(state, ctx); // le prix de l'an dernier jamais choisi : il l'est
   const left = crateFound(state);
   if (left && !state.companies[left.cid].bankrupt) crateBack(state, left); // la caisse jamais ouverte : rendue
+  if (guestYear(state, year)) { openGuest(state, ctx, notes, year); return; }
   const host = T.next?.host || drawHost(state, year, ctx), games = gamesOf(state, host, year, ctx), game = oneOf(games, draw(state, year, 'jeu'));
   const now = { year, host, game, t0: state.t, end: dayOf(year, TRIDENT.closes), gala: dayOf(year, TRIDENT.gala), closed: false, rows: null, won: null, profit: {}, ship: T.next?.ship || (host === 'leo' ? yearShip(state, year) : null) };
   T.now = now; T.next = null;
@@ -115,6 +142,7 @@ function close(state, notes) {
   X.close?.(state, now);
   now.won ??= now.rows[0]?.ok ? { cid: now.rows[0].cid, t: state.t } : null;
   for (const s of state.ships) s.errand = null; // ni drapeau, ni fouille après l'été
+  if (now.host === 'guest') now.told = true; // rien ne se dit avant septembre
   if (!now.told) tell(state, notes, now);
 }
 // Les noms d'une équipe (pairs.js), à la suite.
@@ -141,7 +169,7 @@ export function tell(state, notes, now) {
 function gala(state, ctx, notes) {
   const T = state.trident, now = T.now, ids = (now.won?.all || (now.won ? [now.won.cid] : [])).filter((id) => state.companies[id] && !state.companies[id].bankrupt);
   const w = ids.length ? state.companies[ids.includes(now.won.cid) ? now.won.cid : ids[0]] : null, X = GAMES[now.game];
-  const last = T.last = { year: now.year, host: now.host, game: now.game, t: state.t, rows: now.rows, cid: w?.id ?? null, n: 0, team: ids.length > 1 ? ids : null, ship: now.ship, flagged: X.ports?.(now, w?.id) ?? null, build: X.build?.(now) ?? null, prizes: [], pending: null, next: null, crate: now.game === 'crate' ? now.data.found : null };
+  const last = T.last = { year: now.year, host: now.host, stead: now.stead, before: now.before, game: now.game, t: state.t, rows: now.rows, cid: w?.id ?? null, n: 0, team: ids.length > 1 ? ids : null, ship: now.ship, flagged: X.ports?.(now, w?.id) ?? null, build: X.build?.(now) ?? null, prizes: [], pending: null, next: null, crate: now.game === 'crate' ? now.data.found : null };
   T.now = null;
   if (w) {
     for (const id of ids) T.wins.push({ year: now.year, host: now.host, game: now.game, cid: id });
@@ -157,12 +185,26 @@ function gala(state, ctx, notes) {
     }
     // Les associées du vainqueur (pairs.js) : le même trident, et leur second prix le même soir si c'est leur quatrième.
     for (const id of ids) if (id !== w.id && tridentWins(state, id) >= TRIDENT.record) { const h = aiSecond(state, id, now.host); givePrize(state, ctx, id, h, aiPrize(state, id, h)); }
-    news(state, last.team ? `La nuit du Trident : ${namesOf(state, last.team)} soulèvent ${TRIDENT_HOSTS[now.host].of}.` : `La nuit du Trident : ${w.name} soulève ${TRIDENT_HOSTS[now.host].of}.`, { kind: 'event', ev: 'trident', company: w.id, host: now.host });
+    if (now.host !== 'guest') news(state, last.team ? `La nuit du Trident : ${namesOf(state, last.team)} soulèvent ${TRIDENT_HOSTS[now.host].of}.` : `La nuit du Trident : ${w.name} soulève ${TRIDENT_HOSTS[now.host].of}.`, { kind: 'event', ev: 'trident', company: w.id, host: now.host });
   }
-  const host = drawHost(state, now.year + 1, ctx, now.host);
-  T.next = last.next = { host, ship: host === 'leo' ? yearShip(state, now.year + 1) : null };
+  const guest = now.host === 'guest', host = now.stead || drawHost(state, now.year + 1, ctx, now.host);
+  T.next = last.next = { host, ship: host === 'leo' ? now.kept || yearShip(state, now.year + 1) : null };
+  if (guest) {
+    last.said = guestResult(state, now);
+    news(state, words('galaNews'), { kind: 'event' });
+    if (farOf(state)) news(state, words(`isleNews${FAR_IDS.indexOf(farOf(state).id)}`, state.companies[farOf(state).cid].name), { company: farOf(state).cid, kind: 'event' });
+  }
   news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : « ${TRIDENT_HOSTS[host].prize} ». Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
-  say(state, notes, 'gala', w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
+  say(state, notes, 'gala', guest ? words('galaNote') : w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
+}
+// Ce que la nuit de septembre dit de l'été de l'hôte de passage, en une phrase.
+function guestResult(state, now) {
+  const w = now.won && state.companies[now.won.cid], X = now.data;
+  if (!w) return words('septNone');
+  if (now.game === 'known') { const b = X.best[w.id]; return b.good ? words('septKnown', GOODS[b.good].name, portName(b.from), portName(b.to), b.ship) : words('septDark', portName(b.from), portName(b.to), b.ship); }
+  if (now.game === 'habit') return words('septHabit', w.name, landName(X.land[w.id]));
+  const x = X.light.list.find((r) => r.cid === w.id);
+  return words('septWait', x.name, Math.max(1, Math.round((X.light.t - x.since) / 24)));
 }
 const give = (state, ctx, last, host, opt) => last.prizes.push(givePrize(state, ctx, last.cid, host, opt, host === last.host ? { ship: last.ship, last } : {}));
 
@@ -194,6 +236,7 @@ function told(state, notes, ev, company, ship, port) {
 }
 // Un navire arrive au port (game.arrive), avant de décharger. trip : le voyage qui finit.
 export function tridentArrived(state, ship, trip, notes) {
+  sailed(state, trip);
   const now = live(state);
   told(state, notes, now && GAMES[now.game].arrived?.(state, now, ship, trip), state.companies[ship.owner], ship, ship.port);
 }
@@ -204,10 +247,10 @@ export function tridentLate(state, ship, notes) {
 }
 // Un navire vient de décharger (livraison d'un contrat, vente de négoce, cargaison noire). what : { company, ship, port, qty, contract }.
 export function tridentUnload(state, what) {
-  const now = live(state);
+  const now = live(state), seen = delivered(state, what);
   if (!now || !GAMES[now.game].unload) return;
   const { company, ship, port } = what;
-  const ev = GAMES[now.game].unload(state, now, { ...what, share: what.qty / Math.max(1, shipDwt(ship)) });
+  const ev = GAMES[now.game].unload(state, now, { ...what, seen, share: what.qty / Math.max(1, shipDwt(ship)) });
   if (!ev) return;
   told(state, null, { ...ev, text: ev.text ?? unloadText(state, now, ev, company, ship) }, company, ship, port);
   if (ev.k === 'flag' && ev.over != null && state.companies[ev.over]?.human) say(state, null, 'flagLost', `${company.name} plante son drapeau à ${portName(port)} : le vôtre est tombé.`, { port }, ev.over);

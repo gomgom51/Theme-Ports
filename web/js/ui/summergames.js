@@ -19,6 +19,7 @@ import { shipDwt } from '../sim/tech.js';
 import { wonBonusBox } from './homebonus.js';
 import { flagSVG } from './flags.js';
 import { lockEl } from './tile.js';
+import { GUEST } from './guestgames.js';
 import { h, bar, confirmBox, date, days, money, num, num1, tonnes } from './dom.js';
 import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs } from './summerkit.js';
 import { SEA } from './summersea.js';
@@ -42,6 +43,7 @@ export function workWords(w) {
 
 const share = (ship) => Math.ceil((shipDwt(ship) * TRIDENT.streak.load) / 100) * 100; // les trois quarts de sa cale, à la centaine
 export const SUMMER = {
+  ...GUEST, // ui/guestgames.js
   ...SEA, // les jeux en pleine mer et le tableau (ui/summersea.js)
   streak: {
     score: (r) => `${num(r.v)} milles`,

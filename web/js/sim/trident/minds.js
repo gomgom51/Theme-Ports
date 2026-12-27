@@ -6,7 +6,7 @@
 //  tridentWreck : l'épave d'Augustin, avec ce que la compagnie s'accorde pour un navire (un dirigeant : Expert.budget).
 //  tridentMove : un navire libre à quai (fouiller ici, charger du grain, aller fouiller, réparer l'épave), avant de chercher du fret.
 //  tridentLure : ce qu'un voyage vers ce port vaut de plus pour le défi, en dollars ; jamais de quoi prendre un voyage à perte.
-import { PORTS } from '../../data/ports.js';
+import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
@@ -26,7 +26,8 @@ import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
-import { enterBest } from './plankit.js';
+import { daysTo, enterBest } from './plankit.js';
+import { boxOf, farOf } from '../far.js';
 import { planShip, PLANS } from './plans.js';
 
 const D = HOURS_PER_DAY;
@@ -151,6 +152,8 @@ function wants(state, now, c, ship, port) {
 }
 
 export function tridentMove(state, ctx, c, ship) {
+  if (PORTS[ship.port].far) return leaveFar(state, ctx, ship);
+  if (!ship.cargo && !ship.dark && sellBox(state, ctx, c, ship)) return true;
   const now = live(state);
   if (!now || ship.cargo || ship.dark) return false;
   if (PLANS[now.game]) return PLANS[now.game].move?.(state, ctx, now, c, ship, SHARED) || false;
@@ -163,6 +166,18 @@ export function tridentMove(state, ctx, c, ship) {
     return !!act.repair(state, ship.id, TRIDENT.makeover.need + 5).ok;
   }
   return false;
+}
+// Un mouillage hors des listes (sim/far.js) : l'ordinateur n'y va que pour vendre une caisse, quand elle vaut mieux que les jours du
+// voyage, et en repart vers le port le plus proche.
+function sellBox(state, ctx, c, ship) {
+  const b = boxOf(state, ship), F = farOf(state);
+  if (!b || !F || b.v < (daysTo(ctx, state, ship, F.id) + 4) * 1.5 * dayWorth(state, c, ship)) return false;
+  return !!act.depart(state, ctx, ship.id, F.id, SHIP_TYPES[ship.type].speed, true).ok;
+}
+function leaveFar(state, ctx, ship) {
+  const near = PORT_IDS.filter((p) => eco.fitsPort(p, ship)).map((p) => ({ p, days: daysTo(ctx, state, ship, p) })).sort((a, b) => a.days - b.days);
+  near.slice(0, 6).some((x) => act.depart(state, ctx, ship.id, x.p, SHIP_TYPES[ship.type].speed, true).ok);
+  return true;
 }
 function hunt(state, ctx, now, c, ship) {
   const H = crateHunt(state, c), day = dayWorth(state, c, ship);

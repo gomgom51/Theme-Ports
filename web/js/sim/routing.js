@@ -3,7 +3,7 @@
 // les autres ports ; le chemin en escalier est ensuite lissé (tirage de ficelle)
 // et sa longueur recalculée en milles nautiques.
 import { GRID } from '../data/world.js';
-import { PORTS } from '../data/ports.js';
+import { FAR_IDS, PORTS } from '../data/ports.js';
 import { REEFS } from '../data/reefs.js';
 import { inPoly } from './util.js';
 
@@ -87,7 +87,7 @@ export class Router {
     this.narrowOf = new Uint8Array(N); // 0 : aucun ; k + 1 : le détroit NARROW_IDS[k]
     NARROW_IDS.forEach((id, k) => { this.narrowOf[this.cellOf(...NARROWS[id])] = k + 1; });
     this.portCell = {};
-    for (const [id, p] of Object.entries(PORTS)) this.portCell[id] = this.nearestWater(p.lon, p.lat);
+    for (const id of [...Object.keys(PORTS), ...FAR_IDS]) this.portCell[id] = this.nearestWater(PORTS[id].lon, PORTS[id].lat);
     this.cache = new Map();
     // Coût d'un pas vers chacun des 8 voisins, pour chaque ligne.
     this.stepCost = [];
@@ -340,7 +340,7 @@ export class Router {
   // Toutes les routes depuis un port (outil de pré-calcul des distances).
   routesFrom(fromId, closedList = []) {
     const out = {};
-    for (const toId of Object.keys(PORTS)) if (toId !== fromId) out[toId] = this.route(fromId, toId, closedList);
+    for (const toId of [...Object.keys(PORTS), ...FAR_IDS]) if (toId !== fromId) out[toId] = this.route(fromId, toId, closedList);
     return out;
   }
 }

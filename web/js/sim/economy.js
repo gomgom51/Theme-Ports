@@ -10,6 +10,7 @@ import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, goodOpen, goodGen } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
+import { TRIDENT } from '../data/trident.js';
 import { portFeeShare } from './crew.js';
 import { quoteJobs, idsToReach, pointCost } from './defects.js';
 import { portFeeK } from './perks.js';
@@ -183,7 +184,8 @@ export function worldFuelPrice(state) {
 // ship : un navire électrique paie l'électricité (indexée sur le fuel mais bien plus calme), au prix d'un groupe
 // électrogène loué dans un port sans borne (data/tech.js ELECTRIC.generator).
 export function fuelPrice(state, p, ship = null) {
-  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) ? 1 : ELECTRIC.generator);
+  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) || PORTS[p].far ? 1 : ELECTRIC.generator);
+  if (PORTS[p].far) return Math.min(...PORT_IDS.map((x) => fuelPrice(state, x))) * TRIDENT.guest.fuel;
   return worldFuelPrice(state) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * 0.4);
 }
 // Prix de l'énergie d'un navire électrique, par tonne-équivalent fuel (data/tech.js ELECTRIC).
@@ -195,7 +197,7 @@ export function worldFuelAt(state, days) {
   return FUEL_BASE * raf * (1 + (m.fuelPremium - 1) * Math.exp(-days / 40));
 }
 // Prix du fuel attendu au port p en y arrivant dans `days` jours (l'écart propre au port s'estompe aussi).
-export const fuelPriceAt = (state, p, days) => worldFuelAt(state, days) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * Math.exp(-days / 20) * 0.4);
+export const fuelPriceAt = (state, p, days) => (PORTS[p].far ? fuelPrice(state, p) : worldFuelAt(state, days) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * Math.exp(-days / 20) * 0.4));
 // Conseil des mécaniciens experts (sim/advice.js, plein automatique de actions.launch) : écart entre le prix attendu
 // ailleurs et celui d'ici (> 0 : moins cher ici). FUEL_STEPS : bon plein (ou cher) et très bon plein (ou très cher).
 export const FUEL_STEPS = [0.04, 0.10];

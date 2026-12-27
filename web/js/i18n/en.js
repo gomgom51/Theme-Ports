@@ -9871,6 +9871,7 @@ export default {
   "Que faire de la caisse ?": "What to do with the crate?",
   "Ce que l'on sait": "What we know",
   "Prochain indice le {0}.": "Next clue on {0}.",
+  "Encore {0} j": "{0} days left",
   "Encore {0} ports possibles": "{0} ports still possible",
   "Un seul port possible": "Only one port possible",
   "Vos navires": "Your ships",
@@ -10709,6 +10710,7 @@ export default {
   "Aucune bouteille à la mer": "No bottle in the sea",
   "La mer attendait du courrier. L'été prochain, écrivez-lui.": "The sea was waiting for a letter. Next summer, write to it.",
   "Il reste du papier et des bouchons.": "Paper and corks still available.",
+  "Haute mer": "Open sea",
   // Le voilier de la grande course.
   "Vent": "Wind",
   "aucun carburant": "no fuel",

@@ -1,5 +1,6 @@
 // Interface des coups bas qui restent hors du QG stratégique (ui/warroom.js) : l'informateur (qui joue sous la table contre
 // vous, quels navires rivaux cachent un colis), les colis dénoncés, le débauchage d'un chargeur.
+import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { shipsOf, portName, companyName } from '../sim/core.js';
 import { relationOf } from '../sim/clients.js';
@@ -27,7 +28,7 @@ export async function jettisonDialog(app, shipId) {
 
 // ---------- Lien depuis la fiche d'un navire à quai : l'informateur du port ----------
 export function portServicesLink(app, ship) {
-  if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized) return null;
+  if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized || PORTS[ship.port].far) return null;
   const port = ship.port;
   return h('button.services-link', { type: 'button', title: 'Qui joue sous la table contre vous au QG stratégique, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '🐀'),

@@ -49,9 +49,10 @@ import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
-import { newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
+import { newPassage, newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
 import { spotKnots, spotsPassed } from './waypoints.js';
 import { harbourOwner } from './trident/kit.js';
+import { farArrival } from './far.js';
 import { spare } from './trident/favour.js';
 import { errandOnArrival, searchDone } from './trident/acts.js';
 import { SEARCH } from './trident/crate.js';
@@ -122,6 +123,7 @@ export function newGame(opts, ctx) {
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
+    passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
     trident: newTrident(), // le Trident des Sept Mers : défi de l'été, victoires, ports gagnés (sim/trident.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], freePorts: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), ports à libérer et libres de leur gang (freeport.js)
   };
@@ -760,6 +762,8 @@ function arrive(state, ctx, ship, notes, rng) {
   tridentArrived(state, ship, tr, notes); // le défi de l'été : un voyage à vide, une pièce livrée, une cargaison vendue (sim/trident.js)
   // (Un port desservi compte dès qu'on y fait affaire, plus à la seule escale : honours.onPortDeal, record « Toutes les escales ».)
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
+  // Un mouillage hors des listes (sim/far.js) : ni douane, ni inspection, ni gang ; une caisse y trouve preneur.
+  if (PORTS[to].far) { note(state, notes, 'idle', ship, farArrival(state, ship) || `Le ${ship.name} est arrivé à ${portName(to)}.`); return; }
   // Port saisonnier déjà pris par les glaces : un brise-glace escorte le navire jusqu'au quai.
   if (isSeasonal(to) && !iceOpen(state, to, state.t, ship)) {
     const ice = escortFee(ship);

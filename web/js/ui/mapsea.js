@@ -6,7 +6,7 @@
 // jeu : ailleurs, rien n'annonce un danger (règle n° 1). C'est un décor : la simulation ne le lit jamais.
 // Ici : le choix, et ce que les quatre partagent : distance à la côte, glaces, ports, tempêtes, nuit et dérive.
 import { KEYS, read, write, readFlag, writeFlag } from './storage.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
@@ -149,7 +149,7 @@ function measure(map, c, { k, x, y, w: sw, h: sh }, q, u) {
 }
 // Les points des ports et leurs anneaux restent au sec : l'écume passerait dessus.
 function stampPorts(map, F) {
-  const dots = PORT_IDS.map((id) => [PORTS[id].lon * F.k, -PORTS[id].lat * F.k, map.dotReach(id) * map.dpr + F.q / 2]), key = dots.map((d) => d[2].toFixed(1)).join();
+  const dots = MAP_IDS.map((id) => [PORTS[id].lon * F.k, -PORTS[id].lat * F.k, map.dotReach(id) * map.dpr + F.q / 2]), key = dots.map((d) => d[2].toFixed(1)).join();
   if (F.ports === key) return;
   F.ports = key; F.version = ++versions;
   for (let i = 0; i < F.open.length; i++) F.data[2 * i + 1] = F.open[i];

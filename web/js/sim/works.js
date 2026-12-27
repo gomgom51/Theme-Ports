@@ -3,7 +3,7 @@
 // toutes les parties d'un même onglet (et des tests) : syncWorks le remet à sa base, puis y ajoute les projets ouverts de
 // cette partie (comme setLifted pour les embargos levés), les activités qui ont grandi et celles qui ont fermé
 // (state.sequels, sim/sequels.js), au début de chaque tick, à la création et au chargement.
-import { PORTS } from '../data/ports.js';
+import { FAR_IDS, MAP_IDS, PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { PROJECTS, WORKS } from '../data/works.js';
 import { SEQUEL } from '../data/sequels.js';
@@ -53,8 +53,8 @@ let synced = null, syncedKey = '';
 export function syncWorks(state) {
   const open = (state?.works || []).filter((w) => w.done && byId[w.id]);
   const grown = state?.sequels?.grown || [], shut = (state?.sequels?.closed || []).filter((x) => x.done);
-  const built = state?.trident?.built || [];
-  const key = [open.map((w) => w.id), built.map((x) => [x.port, x.draft, x.size, x.repair, x.terminals]), grown.map((x) => `${x.port}:${x.side}:${x.good}`), shut.map((x) => x.id)].join('|');
+  const built = state?.trident?.built || [], far = state?.trident?.far || null;
+  const key = [open.map((w) => w.id), built.map((x) => [x.port, x.draft, x.size, x.repair, x.terminals]), grown.map((x) => `${x.port}:${x.side}:${x.good}`), shut.map((x) => x.id), far && [far.id, far.name]].join('|');
   if (synced === state && syncedKey === key) return;
   const changed = syncedKey !== key; // mêmes projets ouverts (une autre partie au même point) : mêmes ports, caches bons
   for (const [id, B] of Object.entries(BASE)) Object.assign(PORTS[id], { draft: B.draft, size: B.size, repair: B.repair, terminals: [...B.terminals], exp: { ...B.exp }, imp: { ...B.imp } });
@@ -74,6 +74,9 @@ export function syncWorks(state) {
   }
   for (const x of grown) { const W = PORTS[x.port]?.[x.side], w = W?.[x.good]; if (w) W[x.good] = Math.max(w, Math.min(SEQUEL.grow.cap, w * SEQUEL.grow.k)); }
   for (const x of shut) { delete PORTS[x.port].imp[x.good]; if (x.out) delete PORTS[x.port].exp[x.out]; }
+  // Un mouillage hors des listes (sim/far.js) : son nom, et sa place sur la carte de cette partie.
+  for (const id of FAR_IDS) Object.assign(PORTS[id], { name: far?.id === id ? far.name : 'Haute mer' });
+  MAP_IDS.splice(0, Infinity, ...PORT_IDS, ...(far ? [far.id] : []));
   synced = state; syncedKey = key;
   if (changed) clearPortCaches();
 }

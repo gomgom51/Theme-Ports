@@ -1,7 +1,11 @@
 // Le Trident des Sept Mers à l'écran (sim/trident.js, sim/trident/, doc 19) : la fenêtre du défi de l'été (l'hôte, la règle, ce que
 // vous pouvez faire tout de suite, le classement), sa carte dans la colonne des opportunités, sa ligne sur la page d'un navire, ses
 // notifications importantes ; l'annonce du 1er juin et la nuit du 15 septembre (les films : ui/challengefilm.js).
-import { PORTS, FLAGS } from '../data/ports.js';
+import { FAR_IDS, PORTS, FLAGS } from '../data/ports.js';
+import { say } from '../data/guest.js';
+import { farOf } from '../sim/far.js';
+import { guestCard, guestWindow } from './guestgames.js';
+import { lightsOut, words } from './guestvisit.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT, TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
@@ -191,14 +195,17 @@ const prizeEl = (state, now) => {
   const H = TRIDENT_HOSTS[now.host], T = now.ship && SHIP_TYPES[now.ship.type], cash = T ? tenth(state) - newShipPrice(state, now.ship.type) : 0; // le complément en argent, au cours du jour
   return h('div.tri-prize', [h('small', 'À gagner'), h('b', H.prize), h('span.small', !T ? H.what : cash >= 1e5 ? `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf, et environ ${money(cash)}.` : `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf.`)]);
 };
-export function challengeDialog(app) {
+const whenEl = (state, now) => h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`);
+// first : le 1er juin d'un hôte de passage, avant que les lumières s'éteignent (juneShow).
+export function challengeDialog(app, { first = false, shown = null } = {}) {
   const { state } = app, now = tridentNow(state);
   if (!now) return null;
   const H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], wrap = h('div.tri', { style: { '--host': H.color } });
   const redraw = () => {
+    if (now.host === 'guest') { wrap.replaceChildren(...guestWindow(app, now, whenEl(state, now), first)); return; }
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null, act = SUMMER[now.game]?.act || ACTIONS[now.game];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(state, now), h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (team?.includes(cid) ? 'Votre équipe l\'emporte. Un trident pour chacune et le prix, partagé, le 15 septembre.' : team ? `${namesOf(state, team)} l'emportent. Un trident pour chacune et le prix, partagé, le 15 septembre.` : w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : act(app, now, cid, redraw).filter(Boolean)),
@@ -207,6 +214,7 @@ export function challengeDialog(app) {
     );
   };
   redraw();
+  shown?.(() => { first = false; redraw(); });
   return dialog({ title: `Le Trident des Sept Mers ${now.year}`, body: wrap, cls: 'tri-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
 }
 
@@ -232,7 +240,8 @@ export async function crateDialog(app) {
 // ---------- La carte des opportunités, les notifications ----------
 export const challengeOpen = (state) => { const now = live(state); return now ? { key: `trident:${now.year}`, kind: 'trident', n: now, open: true } : null; };
 export function challengeCard(app, o) {
-  const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], place = placeOf(state, now, cid), todo = unsigned(state, cid);
+  const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], guest = now.host === 'guest', place = guest ? null : placeOf(state, now, cid), todo = unsigned(state, cid);
+  if (guest) return guestCard(now, () => challengeDialog(app), daysLeft(state, now.end));
   // Sans place au classement : votre enveloppe est scellée, il est trop tard pour en être, ou c'est à vous de jouer.
   const [sum, sub] = place ? [`${place} / ${now.game === 'pairs' ? tridentRows(state, now).length : alive(state).length}`, 'au classement'] : now.data.sealed?.[cid] ? ['✔', 'Enveloppe scellée'] : missed(state, now, cid) ? ['–', 'trop tard'] : ['À vous', 'de jouer'];
   return {
@@ -280,6 +289,14 @@ const filmsOn = () => scenesOn() && animationsOn();
 const gameName = (g) => tr(TRIDENT_GAMES[g].name);
 // n : la note du 1er juin (sim/trident.js open). La première année, l'annonce en entier ; ensuite, la roue s'arrête sur le jeu.
 export async function juneShow(app, n) {
+  if (n.host === 'guest' && scenesOn()) { // l'hôte annoncé commence sa phrase ; les lumières s'éteignent
+    let on = null;
+    const win = challengeDialog(app, { first: true, shown: (f) => { on = f; } });
+    await new Promise((ok) => setTimeout(ok, 2600));
+    await lightsOut(app, n.game, { dark: on });
+    await win;
+    return;
+  }
   if (filmsOn()) {
     const S = openStage(app), lang = getLang(), games = [n.game, ...TRIDENT_HOSTS[n.host].games.filter((g) => g !== n.game)].map(gameName);
     await S.film(n.first ? tridentFilm({ lang, year: n.host }) : tridentYear({ lang, year: n.host, games }), { song: n.first ? 'trident' : 'tridentYear' });
@@ -317,6 +334,7 @@ const WORK_DONE = { deep: 'un port plus profond', yard: 'un grand chantier naval
 // Le prix, en une phrase : qui y gagne et qui le paie, « vous » quand c'est vous (la carte se lit aussi quand on a passé les
 // films). tone : vert quand vous y gagnez, rouge quand c'est vous qui payez.
 function prizeLine(state, p, cid, me) {
+  if (p.host === 'guest') return { text: words(`isleNews${FAR_IDS.indexOf(p.port)}`, state.companies[cid].name), tone: cid === me ? 'pos' : null };
   const w = state.companies[cid].name, mine = cid === me, S = p.ship && SHIP_TYPES[p.ship.type].name.toLowerCase(), port = p.port && portName(p.port);
   const say = (text, tone = mine ? 'pos' : null) => ({ text, tone });
   if (p.host === 'leo') {
@@ -369,24 +387,27 @@ function choiceCard(state, cid, host, last, done) {
 }
 // La carte du soir : qui l'emporte, le classement, et la suite.
 function nightCard(state, last, me, done, tail = null) {
-  const H = TRIDENT_HOSTS[last.host], w = last.cid != null ? state.companies[last.cid] : null;
+  const H = TRIDENT_HOSTS[last.host], w = last.cid != null ? state.companies[last.cid] : null, guest = last.host === 'guest';
   return h('div.tri-card', { style: { '--host': H.color } }, [
-    h('h2', last.team ? (last.team.includes(me) ? `Votre équipe soulève ${H.of}` : `${namesOf(state, last.team)} soulèvent ${H.of}`) : w ? (w.id === me ? `Vous soulevez ${H.of}` : `${w.name} soulève ${H.of}`) : `${H.name} garde son trident`),
+    h('h2', last.team ? (last.team.includes(me) ? `Votre équipe soulève ${H.of}` : `${namesOf(state, last.team)} soulèvent ${H.of}`) : w ? (w.id === me ? `Vous soulevez ${H.of}` : `${w.name} soulève ${H.of}`) : guest ? last.said : `${H.name} garde son trident`),
     h('p.muted', `« ${TRIDENT_GAMES[last.game].name} »`),
+    guest && w ? h('p', last.said) : null,
     rankingEl(state, { ...last, closed: true, won: w ? { cid: w.id } : null }, me),
     last.boat ? h('p.tri-won', { class: w.id === me ? 'pos' : '' }, [h('b', 'Le voilier de la course'), h('span', w.id === me ? `Le ${last.boat.name} est à vous : ${num(SHIP_TYPES.voilier.dwt)} t, aucun carburant, et la vitesse que le vent lui donne. Il vous attend à ${portName(last.boat.port)}.` : `${w.name} garde le ${last.boat.name}.`)]) : null,
     ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text)]); }),
     tail,
-    h('div.dialog-buttons', [h('button.btn.primary', { onclick: () => done(true) }, 'Continuer')]),
+    h('div.dialog-buttons', [guest && w ? h('button.btn', { onclick: () => done('isle') }, say('isleSee')) : null, h('button.btn.primary', { onclick: () => done(true) }, 'Continuer')]),
   ]);
 }
-const nextLine = (last) => { const N = last.next, H = TRIDENT_HOSTS[N.host]; return h('p.tri-next', [advisorPortrait(N.host, 66), h('span', N.ship ? `L'été prochain, l'hôte sera ${H.name}. À gagner : le ${N.ship.name}, un ${SHIP_TYPES[N.ship.type].name.toLowerCase()} neuf. Le jeu reste secret jusqu'au 1er juin.` : `L'été prochain, l'hôte sera ${H.name}. À gagner : « ${H.prize} ». Le jeu reste secret jusqu'au 1er juin.`)]); };
+const nextLine = (last) => { const N = last.next, H = TRIDENT_HOSTS[N.host]; return h('p.tri-next', [advisorPortrait(N.host, 66), h('span', last.host === 'guest' ? say('nextHost', H.name) : N.ship ? `L'été prochain, l'hôte sera ${H.name}. À gagner : le ${N.ship.name}, un ${SHIP_TYPES[N.ship.type].name.toLowerCase()} neuf. Le jeu reste secret jusqu'au 1er juin.` : `L'été prochain, l'hôte sera ${H.name}. À gagner : « ${H.prize} ». Le jeu reste secret jusqu'au 1er juin.`)]); };
 
+const nextShip = (state, last) => { const s = last.next.ship; return s && { type: s.type, look: artKey(s.type, genNow(state)), name: s.name }; };
 const HARBOUR = 4.86; // seconde du film du soir : les projecteurs réunis sur la scène, avant le blanc qui y mène
 // Toute la soirée (note 'gala' du 15 septembre), ou seulement le prix resté à choisir (alone).
 export async function tridentEvening(app, { alone = false } = {}) {
   const { state } = app, last = state.trident.last, me = app.ui.activeCompany, films = filmsOn();
   if (!last) return;
+  if (last.host === 'guest') { await guestEvening(app, last, me, films, alone); return; }
   const S = openStage(app), lang = getLang(), w = last.cid, play = (film, part, sounds = part.sounds) => S.film(film, { song: 'tridentNight', ...part, sounds });
   if (films) app.audio?.loadCues?.();
   const card = (tail) => S.card((done) => nightCard(state, last, me, done, tail));
@@ -403,7 +424,28 @@ export async function tridentEvening(app, { alone = false } = {}) {
     if (films) await show(r.prize);
     else await card(last.pending ? null : nextLine(last));
   }
-  if (!alone && films) await play(tridentNext({ lang, host: last.host, next: last.next.host, ship: last.next.ship ? { type: last.next.ship.type, look: artKey(last.next.ship.type, genNow(state)), name: last.next.ship.name } : null }), EVENING.next);
+  if (!alone && films) await play(tridentNext({ lang, host: last.host, next: last.next.host, ship: nextShip(state, last) }), EVENING.next);
   S.close();
+  app.refresh();
+}
+// La même nuit, un hôte de passage (sim/trident.js) : les lumières s'éteignent encore, puis la carte, et les lanternes de l'hôte
+// qui n'a pas pu parler. Au quatrième trident, le second prix se choisit comme les autres années.
+async function guestEvening(app, last, me, films, alone) {
+  const { state } = app, S = openStage(app), lang = getLang(), pick = async () => {
+    const p = last.cid === me && last.pending?.length ? await S.card((done) => choiceCard(state, me, last.pending[0], last, done)) : null;
+    const r = p && app.act(() => takePrize(state, app.ctx, me, p.host, p.opt), { sound: 'cash' });
+    if (r?.ok && films) { app.audio?.loadCues?.(); await S.film(prizeFilm(state, me, r.prize, lang, me), { song: 'tridentNight', ...EVENING.prize, sounds: prizeSounds(r.prize.host) }); }
+  };
+  let to = null;
+  S.still(tridentNight({ lang, host: last.stead, winner: {} }), HARBOUR);
+  if (!alone) {
+    if (scenesOn()) await lightsOut(app, 'galaNote', { text: tr(last.said) });
+    to = await S.card((done) => nightCard(state, last, me, done, films ? null : nextLine(last)));
+  }
+  await pick();
+  if (!alone && films) await S.film(tridentNext({ lang, host: last.before, next: last.next.host, ship: nextShip(state, last) }), { song: 'tridentNight', ...EVENING.next });
+  S.close();
+  const F = farOf(state);
+  if (to === 'isle' && F) { app.open('port', F.id); setTimeout(() => app.map.centerOn(PORTS[F.id].lon, PORTS[F.id].lat, Math.max(app.map.minScale, 6)), 450); } // le panneau sorti, à gauche de lui
   app.refresh();
 }

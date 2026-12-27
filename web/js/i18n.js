@@ -7,6 +7,7 @@ import EN from './i18n/en.js';
 import { COUNTRIES } from './data/countries.js';
 import { FLAGS, PORTS } from './data/ports.js';
 import { CLIENTS } from './data/clients.js';
+import { fill, WORDS as GUEST } from './data/guest.js';
 import { CAPTAIN_NAMES } from './data/ships.js';
 import { LEADER_ROSTER } from './data/leaders.js';
 import { ALL_SHIP_NAMES, ALL_TRADER_NAMES, traderNames } from './data/names.js';
@@ -51,6 +52,8 @@ function learn(fr, en) {
   }
 }
 for (const [fr, en] of Object.entries(EN)) learn(fr, en);
+for (const [fr, en] of Object.values(GUEST)) learn(fr, en);
+learn(`« ${GUEST.begin[0]} »`, `“${GUEST.begin[1]}”`); // une phrase qui finit par « … »
 // « {0} Cliquez : la pompe. » : la variable de tête peut tenir plusieurs phrases, que le texte est alors
 // découpé pour traduire une à une. La phrase qui la suit doit donc se connaître aussi toute seule.
 for (const [fr, en] of Object.entries(EN)) {
@@ -105,6 +108,8 @@ export function registerGameNames(state) {
   for (const c of state.companies || []) list.push(c.name, c.captain);
   for (const s of state.ships || []) list.push(s.name, s.captainName, s.papers?.oldName); // papiers réécrits : l'ancien nom (sim/shady.js)
   if (state.auction) list.push(state.auction.name); // navire mis aux enchères
+  const F = state.trident?.far; // un mouillage au nom d'une compagnie (sim/far.js) : il suit la langue
+  if (F) { list.push(F.name); RENAMED.set(F.name, fill(GUEST.isle[1], [state.companies[F.cid0].name])); }
   registerNames(list);
 }
 let nameReCI = null;
