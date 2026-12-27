@@ -2,7 +2,7 @@
 
 Every summer an advisor sets one game for **every** company, computer companies included. The winner takes the host's trident and
 prize on the night of 15 September. Ignoring it costs nothing. Built in December 2026 (the event and six games in v0.108, thirteen more games
-for v0.109), **not balance-tested**.
+for v0.109). Looked at in twenty full games of computer players on v0.109 ([results](../balance/history.md), last entry), **not balanced yet**.
 
 Code: `data/trident.js` (dates, hosts, games, every number: `TRIDENT`), `sim/trident.js` (the year), `sim/trident/*.js` (one file per
 game, the prizes, what a company does, the computer companies), `ui/challenge.js` (windows, cards, the evening), `ui/summergames.js` and
@@ -92,7 +92,7 @@ changing her restarts her count; a ship sold or lost can be replaced until 1 Jul
   rescue ship anywhere arrives within 12 days 60 % of the time, within 20 days 96 %; a rival can already be waiting for the briefcase 27 % of the time
   under 4 days at sea, 90 % between 8 and 14; the race's three roads all expect 38 to 56 days in all; an old coaster earns about 1.1 M$ in a summer.
 - **Watched** on a few summers of old saves while building: computer companies alone bring two to five of the nine pieces, and mostly take the
-  cargo rather than the crew. **Not balance-tested.**
+  cargo rather than the crew.
 
 ## A passing host
 
@@ -216,7 +216,9 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   hardly moves (5.3 countries instead of 5.2): Leo's prize already pulled everybody. *The crate* hardly moves either.
 - **The granary's goal**, 1.2 trips of every grain ship at first, now 0.5 (owner's pick, 2026-12-26): with computer companies alone it ended
   between 6 and 59 % full in five test summers and nobody ever won; at 0.5 they fill it in two of the five, and a player's trips tip the others.
-- **Not balance-tested.**
+  In the twenty full games of v0.109 they filled it in 2 summers of 10 (the others 8 to 98 % full).
+- **Known flaw**: with the lent coaster of *The message in a bottle*, the Hard and Very hard players often sail empty until her box is spent
+  (`brains/planner.js` values the port of arrival with the company's purse, not the box).
 
 ## Owner's design notes
 
