@@ -13,6 +13,14 @@ Read the bullet for what you are changing before you start; a change to one of t
 - An advisor's line (owner's rule 2026-12-24): the next right move first, then why, about 15 words, 18 at most in both languages;
   flavour after it, five words at most, never a story about their life ([15](mechanics/15-victories-honours.md), « What they say »;
   `node tools/advisor-lines.mjs`).
+- One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
+  - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
+    (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
+    shipper (« report » is to customs), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
+  - French: carburant (not fuel), Inspection au chantier (the five-yearly visit), chargeur (not client), « 1er déc. ».
+  - Both: Records (their trophies stand in the office), Alertes / Alerts. Scores and victory percentages are always rounded down
+    (`Math.floor`, `roadPct`), so that two screens never show two numbers. The office level leaves the honours out (`assetWorth`),
+    the ranking counts them (`netWorth`): a line that sets one beside the other says « hors distinctions ».
 - English option: French stays the source language in the code. `web/js/i18n.js`
   translates every French text as it reaches the screen (DOM text nodes and
   title/aria-label attributes via a MutationObserver; map canvas labels via `tr()`),

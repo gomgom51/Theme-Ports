@@ -65,7 +65,7 @@ export const reopenRows = (state, byId, targetId) => rowsOf(state, state.compani
 // La preuve que l'un des deux doit refaire : { n, text } ; yours : dit à celle qui la fait.
 export function reopenAsk(state, id, side, yours, k = null) {
   const n = k?.need ?? k?.per ?? Math.ceil(PROOF[id] * PROOF_MULT[REOPEN[side]]), min = money(k?.min ?? barTrip(state));
-  const text = id === 'villes' ? `${n} appels d'offres remportés` : id === 'glace' ? `${n} vrais voyages depuis ou vers un port arctique`
+  const text = id === 'villes' ? `${n} appels d'offres remportés` : id === 'glace' ? `${n} vrais voyages depuis ou vers un port pris par les glaces l'hiver`
     : id === 'ponctuel' ? `${num(n)} livraisons à l'heure d'affilée` : id === 'coup' ? (n > 1 ? `${n} voyages à ${min} ou plus` : `un voyage à ${min} ou plus`)
       : yours ? `${n} vrais voyages pour chacun de vos navires` : `${n} vrais voyages pour chacun de ses navires`;
   return { n, text };

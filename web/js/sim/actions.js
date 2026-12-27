@@ -184,7 +184,7 @@ export function survey(state, shipId, { fake = false } = {}) {
   if (!surveyOpen(state, ship)) return fail(`La prochaine inspection se fait à partir du ${formatDate(ship.surveyDue - SURVEY.early * HOURS_PER_DAY)}.`);
   const q = fake ? fakeQuote(state, ship) : surveyQuote(state, ship);
   if (!q) return fail(fake ? 'Seuls les ports des pays sous embargo vendent ces certificats.'
-    : refitDue(ship) ? `Une grande refonte demande un grand chantier : pas à ${portName(ship.port)}.` : `Pas de chantier à ${portName(ship.port)}.`);
+    : refitDue(ship) ? `Une grande refonte demande un chantier moyen ou grand : pas à ${portName(ship.port)}.` : `Pas de chantier à ${portName(ship.port)}.`);
   const company = companyOf(state, ship);
   if (q.cost > company.cash) return fail(fake ? `Il faut ${money(q.cost)} pour ce certificat.` : q.refit ? `Il faut ${money(q.cost)} pour cette refonte.` : `Il faut ${money(q.cost)} pour cette inspection.`);
   book(state, company, -q.cost, 'reparations', ship);
@@ -277,7 +277,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   if (isSeasonal(from) && !iceOpen(state, from, state.t, ship)) res.escortOut = escortFee(ship);
   if (isElectric(ship)) electricLimits(ship, to, res);
   else if (needFuel > T.tank) {
-    res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de fuel pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
+    res.error = `Autonomie insuffisante : il faudrait ${Math.round(needFuel)} t de carburant pour ${T.tank} t de soutes. Réduisez la vitesse ou faites escale.`;
   }
   return res;
 }

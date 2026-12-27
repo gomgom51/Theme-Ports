@@ -98,7 +98,7 @@ export function rankingTab(app) {
           h('div.rank-name', [L ? h('span.badge-wrap', { html: logoBadge(c.logo, c.color, 22) }) : null, h('b', { 'data-no-tr': '' }, c.name), c.human ? (c.id === me.id ? h('span.muted.small', ' (vous)') : null) : h('span.muted.small', ' (ordinateur)'),
             c.bankrupt ? h('span.tag.bad', outText(state, c)) : null]),
           L ? h('div.rank-leader', { title: `« ${tr(L.motto)} »` }, [h('b', L.name), h('span.muted', ` « ${L.nick} » · `), h('span', 'Vise d\'ordinaire : '), h('b', VICTORY_INFO[planA(c.ai.leader.id)].name)]) : styleLine(c),
-          alive ? h('div.small.muted', `Niveau ${(c.level ?? 0) + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)})`) : null,
+          alive ? h('div.small.muted', `Niveau ${(c.level ?? 0) + 1} · ${fleetCount(shipsOf(state, c.id).length)} · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)})`) : null,
         ]),
         h('b.rank-worth', { title: 'Valeur nette' }, money(worth)),
       ]),
@@ -195,6 +195,7 @@ function breakBox(app, me, c) {
     h('button.btn.small', { class: chk.ok ? 'danger' : '', disabled: !chk.ok, onclick: () => breakDialog(app, c.id) }, 'Déposer une créance'),
   ]);
 }
+const fleetCount = (n) => (n === 1 ? '1 navire' : `${n} navires`);
 const breakRuleTip = () => `Une compagnie dont la dette dépasse sa limite de crédit (la part de sa flotte que la banque prête selon son pacte, plus sa confiance) peut être brisée par le concurrent qui a le plus dépensé contre elle en un an : coups du QG stratégique, chargeurs débauchés, dénonciations. Il dépose une créance, dès le niveau ${TK.TAKEOVER.minLevel + 1}, avec une tentative accordée par ses actionnaires ; elle a ${TK.BREAK.graceDays} jours pour ramener sa dette sous sa limite, sinon ses créanciers la lui cèdent : sans vote ni frais, pour sa valeur nette + ${pctOf(TK.TAKEOVER.offerMin)}, payée comptant, ses dettes reprises. Les navires gardés comptent pour la limite de vos actionnaires ; ${TK.BREAK.virtue} points de vertu en moins. Une compagnie de la liste noire est démantelée.`;
 async function breakDialog(app, targetId) {
   const { state } = app;

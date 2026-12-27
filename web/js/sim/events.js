@@ -51,7 +51,7 @@ export const EVENTS = [
     run(state, rng) {
       const f = rng.range(1.2, 1.45);
       state.market.world.brut *= f; state.market.world.raffines *= 1 + (f - 1) * 0.85;
-      return { title: 'Le pétrole s\'envole', text: `Tensions au Moyen-Orient : le baril prend ${Math.round((f - 1) * 100)} %. Le fuel suit.`, you: 'le plein coûte plus cher (ralentir économise) ; le pétrole déjà à bord se revend mieux.' };
+      return { title: 'Le pétrole s\'envole', text: `Tensions au Moyen-Orient : le baril prend ${Math.round((f - 1) * 100)} %. Le carburant suit.`, you: 'le plein coûte plus cher (ralentir économise) ; le pétrole déjà à bord se revend mieux.' };
     },
     after: { days: [30, 60], text: 'Le calme revient au Moyen-Orient : le marché pétrolier se détend.' },
   },
@@ -67,11 +67,11 @@ export const EVENTS = [
     id: 'raffinerie', weight: 2,
     run(state, rng, cause = null) {
       state.market.fuelPremium *= rng.range(1.12, 1.25);
-      if (cause) return { title: 'Le fuel se fait rare', text: `La raffinerie de ${portName(cause)} est fermée : le fuel marine se raréfie et son prix grimpe.`, you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.',
-        after: 'Les autres raffineries tournent davantage : le prix du fuel marine se détend peu à peu.', why: 'la raffinerie fermée a laissé les cuves vides' };
-      return { title: 'Panne de raffineries', text: 'Plusieurs raffineries à l\'arrêt : le fuel marine se raréfie et son prix grimpe.', you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.' };
+      if (cause) return { title: 'Le carburant se fait rare', text: `La raffinerie de ${portName(cause)} est fermée : le carburant marin se raréfie et son prix grimpe.`, you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.',
+        after: 'Les autres raffineries tournent davantage : le prix du carburant marin se détend peu à peu.', why: 'la raffinerie fermée a laissé les cuves vides' };
+      return { title: 'Panne de raffineries', text: 'Plusieurs raffineries à l\'arrêt : le carburant marin se raréfie et son prix grimpe.', you: 'le plein coûte plus cher pendant quelques semaines : ralentir économise du carburant.' };
     },
-    after: { days: [14, 30], text: 'Les raffineries en panne redémarrent : le prix du fuel marine se détend peu à peu.' },
+    after: { days: [14, 30], text: 'Les raffineries en panne redémarrent : le prix du carburant marin se détend peu à peu.' },
     asks: [{ kind: 'tender', good: 'raffines', n: 1, why: 'les raffineries en panne ont vidé les cuves', thanks: 'les cuves se remplissent de nouveau' }],
   },
   {
@@ -86,7 +86,7 @@ export const EVENTS = [
       state.oilCrisis = { since: state.t, until };
       state.market.fuelPremium *= rng.range(1.08, 1.15);
       state.contracts = state.contracts.filter((c) => c.takenBy !== null || !OIL_GOODS.includes(c.good) || c.embargo);
-      return { title: 'Crise mondiale du raffinage', text: `Pannes et accidents en série : les raffineries sont à l'arrêt. Plus aucun contrat de pétrole brut ni de produits raffinés hors des pays sous embargo jusqu'au ${formatDate(until, true)}. Les contrats déjà signés sont honorés ; le fuel marine renchérit.`, you: 'vos pétroliers ne trouvent plus de contrat de pétrole hors des pays sous embargo : les désarmer, attendre la fin de la crise, ou tenter les pays sous embargo.' };
+      return { title: 'Crise mondiale du raffinage', text: `Pannes et accidents en série : les raffineries sont à l'arrêt. Plus aucun contrat de pétrole brut ni de produits raffinés hors des pays sous embargo jusqu'au ${formatDate(until, true)}. Les contrats déjà signés sont honorés ; le carburant marin renchérit.`, you: 'vos pétroliers ne trouvent plus de contrat de pétrole hors des pays sous embargo : les désarmer, attendre la fin de la crise, ou tenter les pays sous embargo.' };
     },
   },
   {

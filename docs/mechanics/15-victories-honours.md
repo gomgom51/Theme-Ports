@@ -305,8 +305,8 @@ game ready », then « On all of your screens: Name, description, Gauge, Bonus w
 honours tabs (`ui/victory.js`) reads, top to bottom:
 1. the name;
 2. the goal in one line (`text` on each entry of `DEEDS`, `RECORDS`, `EVIL`; `goalLine`). The detail (what counts, how it
-   is taken) is on hover (`more`), and a word can carry its own hover (`term`: « port arctique » lists the four ice
-   ports);
+   is taken) is on hover (`more`), and a word can carry its own hover (`term`: « port pris par les glaces l'hiver » lists the four
+   seasonal ports of Le brise-glace; Murmansk and Valdez stay open all year and do not count);
 3. the gauge (`recordProgress`, the deed's `progress`), with the holder at the end of the same line (« · Name », the date
    on hover, or « · libre »); a deed earned shows « Gagné le … »;
 4. the advantage (`perkLine`), a few words (`perk`, owner's ask 2026-12-20 « rework the bonus phrasing to make it shorter
@@ -531,7 +531,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
   opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
   « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
-  gagner : » and the full rule (`pathFull`), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
+  gagner : » and the full rule (`pathFull`; in a game without time limit, « Le plus riche » says that a fortune does not win the game), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
   75 % or more of a victory, with how to block each, `blockHow`), past advice (folded), and
   « Changer de conseiller ».
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
@@ -917,7 +917,7 @@ above say how the code does it). Keep them up to date with the code like the res
   The view through the window moves, the room keeps one fixed moment per level (rain, morning, sunset, clear day, above the
   clouds; night when blacklisted) and never follows the game's hour. Trophies, deeds and misdeeds are painted finer than the
   room so they stand out on purpose. The Office opens wide (owner's pick, `--panel-room-w`): deeds lie as small medals in a
-  sloped vitrine at the room's scale, each case has a small plaque (Hauts faits, Trophées, Méfaits) and hovering any honour
+  sloped vitrine at the room's scale, each case has a small plaque (Hauts faits, Records, Méfaits) and hovering any honour
   shows it large on a paper card; a narrow panel shows the same room, smaller. Office levels are sticky (company maturity) and gate
   takeovers and claims (level 3 since v0.055, level 5 before) and the reputation victory.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or

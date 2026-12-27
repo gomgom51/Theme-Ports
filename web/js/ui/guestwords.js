@@ -105,7 +105,7 @@ const THEN = {
   twice({ state, own, from }) {
     if (!own || state.t > own.t - DAY || state.t < from + DAY) return null;
     const [d, m] = formatDate(state.t).split(' ');
-    return { vals: [`${d} ${tr(m)}`] };
+    return { vals: [tr(`${d} ${m}`)] }; // « 1er mars » : le jour et le mois ensemble, « 1 March » en anglais
   },
   company({ state, past }) { const o = past[0]?.over; return o?.lost && [1, 2].includes(Math.floor(state.t / DAY) - Math.floor(o.t / DAY)) ? {} : null; },
   story({ state, past }) {

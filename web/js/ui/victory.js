@@ -205,7 +205,7 @@ function armadaProgress(state, me, rec, bar, who = []) {
 // propriétaire 2026-12-20, « make it shorter, hover extra details »).
 export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', { title: D.perkMore || null }, [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
 // Le but d'une distinction, en une ligne (texte `text`) ; le détail au survol (`more`), et un mot à survoler (`term` : la
-// liste des ports arctiques de « Le brise-glace », par exemple).
+// liste des ports qui comptent pour « Le brise-glace », par exemple).
 // Phrase et mot traduits avant la coupe : en anglais, les morceaux d'avant et d'après le mot n'ont pas de clé à eux.
 export function goalLine(D) {
   const t = tr(D.text), T = D.term, w = T && tr(T.word), at = T ? t.indexOf(w) : -1;

@@ -211,7 +211,7 @@ previous one, like Shift+Tab (`nextShip` / `shipFlipBtns` in `ui/panel-ship.js`,
 picked the same night; the ❮ sits in a grid column of `.panel-titles.has-prev` so the type line stays under the name;
 a rival's sheet goes through that rival's fleet; no buttons for a lone ship).
 
-The **important notifications** panel (rule 1) is `ui/alerts.js`: it recomputes from state
+The **important notifications** panel (rule 1; on screen « Alertes », like its button) is `ui/alerts.js`: it recomputes from state
 (uninsured ships, held/seized ships, low fuel, overdraft, loans due, threats, lender quota…).
 Each alert carries its full sentence (`text`, shown on hover) and a one-line `short` = [who, what with the key figure]
 that the panel lists, one row per alert sorted by urgency (owner's call: bare minimum). A new alert needs both.

@@ -21,7 +21,7 @@ const AUTO_MARGIN = 1.12; // marge du plein automatique (actions.depart)
 // Ce que disent les deux jauges : carburant pour l'étape (en mer ou départ programmé) et seuils de la coque.
 export function gaugeInfo(state, ctx, ship) {
   const T = SHIP_TYPES[ship.type], age = eco.ageYears(state, ship);
-  let need = null, legDays = null, speed = T.speed, to = null;
+  let need = null, legDays = null, speed = T.speed, to = null, topUp = false;
   if (ship.status === 'sea' && ship.voyage) {
     speed = ship.voyage.speed; to = ship.voyage.to;
     need = act.fuelToFinish(state, ctx, ship, speed);
@@ -30,6 +30,8 @@ export function gaugeInfo(state, ctx, ship) {
   } else if (ship.plan && ship.port) {
     const p = act.planVoyage(state, ctx, ship, ship.plan.to, ship.plan.speed);
     if (!p.error) { need = p.needFuel; legDays = p.seaDays; to = ship.plan.to; speed = p.speed; }
+    // Le départ achètera ce qui manque (actions.depart) et la caisse peut le payer : rien à faire, donc rien en rouge.
+    topUp = !p.error && ship.fuel < need && ship.plan.autoRefuel && !act.fuelTooDear(state, ship, need);
   }
   const thr = inspectionThreshold(age);
   const lines = [
@@ -37,7 +39,7 @@ export function gaugeInfo(state, ctx, ship) {
   ];
   const wearDay = eco.wearPerHour(age) * HOURS_PER_DAY;
   return {
-    T, need, legDays, speed, to, thr, lines, sail: isSail(ship), // à la voile : ni cuve ni besoin, sa vitesse au vent
+    T, need, legDays, speed, to, topUp, thr, lines, sail: isSail(ship), // à la voile : ni cuve ni besoin, sa vitesse au vent
     tank: tankOf(ship), electric: isElectric(ship), // batterie d'un navire électrique, en tonnes-équivalent fuel
     dryDays: ship.fuel / (eco.burnPerDay(T, speed, age) * burnMod(ship)),
     after: legDays != null ? Math.max(0, ship.condition - wearDay * legDays) : null,
@@ -61,13 +63,14 @@ const TANK_COLORS = { good: ['#4fae74', '#2c7a4b'], warn: ['#d99a3c', '#a8670b']
 let tankN = 0;
 function tankState(ship, I) {
   const f = ship.fuel / I.tank;
+  if (I.topUp) return 'good';
   if (I.need != null) return I.need > ship.fuel ? 'bad' : ship.fuel < I.need * 1.15 ? 'warn' : 'good';
   return f < 0.15 ? 'bad' : 'good';
 }
 export function tankSVG(ship, I, { w = 30, h = 60, big = false } = {}) {
   const f = Math.max(0, Math.min(1, ship.fuel / I.tank));
   const n = I.need != null ? Math.min(1, I.need / I.tank) : null;
-  const short = n != null && I.need > ship.fuel;
+  const short = n != null && I.need > ship.fuel && !I.topUp;
   const col = TANK_COLORS[tankState(ship, I)];
   const id = `tk${tankN++}`;
   // cerclages haut et bas, chiffres à gauche (grande cuve), place de la flèche du besoin à droite
@@ -143,6 +146,7 @@ export function fuelCaption(state, ship, I) {
   const cap = document.createElement('span');
   cap.className = 'g-cap';
   if (I.sail) { cap.textContent = I.to ? `${num1(I.speed)} nœuds` : 'à la voile'; return cap; }
+  if (I.topUp) { cap.textContent = I.electric ? 'recharge au départ' : 'plein au départ'; return cap; }
   if (I.need != null) {
     const left = ship.fuel - I.need;
     if (left < 0) { cap.classList.add('bad'); cap.textContent = `manque ${qtyText(I, -left)}`; } else {
@@ -200,6 +204,7 @@ export function fuelTitle(state, ctx, ship, I) {
       : `${num(ship.fuel)} / ${num(I.tank)} t · ${Math.floor(I.dryDays)} jours de mer à ${num1(I.speed)} nœuds.${auto}`;
   }
   if (I.need <= ship.fuel) return `Besoin ${q(I.need)} jusqu'à ${dest} : arrivée avec ${q(ship.fuel - I.need)}.`;
+  if (I.topUp) return `Besoin ${q(I.need)} jusqu'à ${dest}. Rien à faire : au départ, le navire achète ce qui manque (${q(fuelForLeg(ship, I))}).`;
   if (ship.status !== 'sea') return `Besoin ${q(I.need)} jusqu'à ${dest} : il manque ${q(I.need - ship.fuel)}.`;
   let slow = null; // à sec avant l'arrivée : la vitesse qui suffit
   for (let v = I.speed - 0.5; v >= 6; v -= 0.5) { if (act.fuelToFinish(state, ctx, ship, v) * 1.03 <= ship.fuel) { slow = v; break; } }

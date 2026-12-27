@@ -286,7 +286,7 @@ export function computeAlerts(state, ctx, companyId) {
       const v = ship.voyage;
       const need = act.fuelToFinish(state, ctx, ship, v.speed);
       if (need > ship.fuel && isElectric(ship)) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de batterie pour atteindre ${PORTS[v.to].name} : il faudra une recharge d'urgence en mer, très chère. Ralentissez-le.`, go, [ship.name, `batterie insuffisante pour ${PORTS[v.to].name}`]);
-      else if (need > ship.fuel) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de fuel pour atteindre ${PORTS[v.to].name} : il faudra un soutage d'urgence en mer, très cher. Ralentissez-le.`, go, [ship.name, `fuel insuffisant pour ${PORTS[v.to].name}`]);
+      else if (need > ship.fuel) add('urgent', '⛽', `Le ${ship.name} n'a pas assez de carburant pour atteindre ${PORTS[v.to].name} : il faudra un soutage d'urgence en mer, très cher. Ralentissez-le.`, go, [ship.name, `carburant insuffisant pour ${PORTS[v.to].name}`]);
       const sr = sanctionRisk(state, ship, v.to);
       if (sr) add('watch', '⚖', `Le ${ship.name}, passé par un pays sous embargo, fait route vers ${PORTS[v.to].name} qui applique les sanctions : risque d'amende de ${money(sr.fine)}.`, go, [ship.name, `amende possible à ${PORTS[v.to].name} : ${money(sr.fine)}`]);
       const pr = papersRisk(state, ship, v.to); // papiers réécrits : la piste du numéro OMI (sim/shady.js)
@@ -328,11 +328,11 @@ export function computeAlerts(state, ctx, companyId) {
     if (stage) {
       const refit = refitDue(ship), due = date(ship.surveyDue, true), at = { ship: ship.id, tab: 'chantier' };
       if (stage === 'late') {
-        if (refit) add('urgent', '🔧', `Le ${ship.name} a passé la date de sa grande refonte (${due}) : les chargeurs le refusent. Refondez-le dans un grand chantier, ou vendez-le.`, at, [ship.name, 'grande refonte en retard · chargeurs refusés']);
+        if (refit) add('urgent', '🔧', `Le ${ship.name} a passé la date de sa grande refonte (${due}) : les chargeurs le refusent. Refondez-le dans un chantier moyen ou grand, ou vendez-le.`, at, [ship.name, 'grande refonte en retard · chargeurs refusés']);
         else add('urgent', '🔧', `Le ${ship.name} a passé la date de son inspection au chantier (${due}) : les chargeurs le refusent. Faites-la dans un port à chantier, ou vendez-le.`, at, [ship.name, 'inspection au chantier en retard · chargeurs refusés']);
       } else {
         const cost = money(surveyEstimate(state, ship).cost), value = money(eco.salePrice(state, ship));
-        if (refit) add('watch', '🔧', `Grande refonte du ${ship.name} avant le ${due} (≈ ${cost}) dans un grand chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `grande refonte avant le ${due}`]);
+        if (refit) add('watch', '🔧', `Grande refonte du ${ship.name} avant le ${due} (≈ ${cost}) dans un chantier moyen ou grand, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `grande refonte avant le ${due}`]);
         else add('watch', '🔧', `Inspection au chantier du ${ship.name} avant le ${due} (≈ ${cost}) dans un port à chantier, ou vendez-le avant (${value} aujourd'hui). En retard, les chargeurs le refuseront.`, at, [ship.name, `inspection au chantier avant le ${due}`]);
       }
     }
@@ -459,5 +459,5 @@ export function alertsPanel(app) {
     h('span.ar-what', a.short ? near(a.short[1]) : a.text),
     h('span.ar-go', a.target ? '›' : ''),
   ]))));
-  return { title: 'Notifications importantes', subtitle: alerts.length ? `${alerts.filter((a) => a.level === 0).length} urgente(s) · ${alerts.length} au total` : 'Tout va bien', body };
+  return { title: 'Alertes', subtitle: alerts.length ? `${alerts.filter((a) => a.level === 0).length} urgente(s) · ${alerts.length} au total` : 'Tout va bien', body };
 }

@@ -30,7 +30,7 @@ export const SHIP_TYPES = {
     name: 'Vieux cargo', category: 'Cargo', dwt: 9000, holds: ['divers', 'vrac'], vintage: true,
     speed: 12, maxSpeed: 13.5, burn: 15, idleBurn: 2.2, draft: 8.2, crew: 18, gear: true, stock: ['brouilleur'],
     opex: 1900, price: 12, life: 45, tank: 620, gt: 7000,
-    blurb: 'Un cargo des années 60 aux mâts de charge. Donné, mais gourmand en fuel et en marins.',
+    blurb: 'Un cargo des années 60 aux mâts de charge. Donné, mais gourmand en carburant et en marins.',
   },
   polyvalent: {
     name: 'Cargo polyvalent', category: 'Cargo', dwt: 12500, holds: ['divers', 'vrac', 'conteneurs'],
@@ -165,7 +165,7 @@ Object.defineProperty(SHIP_TYPES, 'voilier', { enumerable: false, value: {
   name: 'Voilier cargo', category: 'Cargo', dwt: 5000, holds: ['divers', 'vrac'], sail: true,
   speed: 8, maxSpeed: 10, burn: 0, idleBurn: 0, draft: 6.4, crew: 9,
   opex: 2200, price: 8, life: 30, tank: 0, gt: 3000,
-  blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de fuel : le vent décide du reste.',
+  blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de carburant : le vent décide du reste.',
 } });
 
 // Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur

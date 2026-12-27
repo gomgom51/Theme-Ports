@@ -9,10 +9,10 @@
 import * as W from '../sim/warroom.js';
 import { rivalsOf, companyName, doubtLeft, portName } from '../sim/core.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { VICTORY_INFO, legendFrozen } from '../sim/victory.js';
+import { VICTORY_INFO, legendFrozen, roadPct } from '../sim/victory.js';
 import { RECORDS, duelOf } from '../sim/honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
+import { h, money, date, pct, pctOf, dec, confirmBox, toast } from './dom.js';
 import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { ROOM, paintTable, tableUnits } from './wartable.js';
@@ -177,7 +177,7 @@ export function warRoomTab(app) {
       h('span.war-file-txt', [
         h('b', { 'data-no-tr': '' }, c.name),
         c.ai?.leader ? h('small', LEADER_ROSTER[c.ai.leader.id].name) : h('small', c.human ? 'joueur' : 'ordinateur'),
-        p.kind ? h('small', [`${VICTORY_INFO[p.kind].icon} `, h('span', VICTORY_INFO[p.kind].name), h('span.war-pct', ` · ${pctOf(p.f)}`)]) : null,
+        p.kind ? h('small', [`${VICTORY_INFO[p.kind].icon} `, h('span', VICTORY_INFO[p.kind].name), h('span.war-pct', ` · ${pct(roadPct(p.f))}`)]) : null,
       ]),
       busy ? h('span.war-stamp', 'coup en cours') : null,
     ]);
@@ -238,7 +238,7 @@ function warDesk(app, c) {
   // Les cinq coups, en cartes : le chemin visé, où il en est, et pourquoi pas aujourd'hui.
   const cards = Object.keys(W.MOVES).filter((id) => !W.MOVES[id].serves).map((id) => {
     const M = W.MOVES[id], on = !tool && k.move === id, run = mine.find((m) => m.move === id), why = W.moveWhy(state, me.id, c.id, id);
-    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pctOf(W.pathFrac(state, c, M.path))}`)] : 'Tous les chemins : son argent';
+    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pct(roadPct(W.pathFrac(state, c, M.path)))}`)] : 'Tous les chemins : son argent';
     // Un bouton-poussoir ivoire ; enfoncé, il s'allume de l'intérieur à la couleur du chemin visé (data-vic ; l'argent :
     // le vert du « plus riche »), choix du propriétaire 2026-12-21, avec le déclic d'une touche de magnétophone (play('press')).
     return h('button.war-card', { type: 'button', class: [on ? 'on' : '', M.path && M.path === best.kind ? 'aim' : ''].join(' ').trim() || null,

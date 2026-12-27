@@ -97,7 +97,7 @@ export function resolution(state, rng, p) {
     if (ratio > 1.1) {
       if (rng.chance(0.4 + R / 200)) {
         const baf = p.pay * Math.min(0.08, (ratio - 1) * 0.3);
-        lines.push({ label: `Le fuel a pris ${pctOf(ratio - 1)} : surcharge carburant acceptée`, amount: baf, kind: 'good-event' });
+        lines.push({ label: `Le carburant a pris ${pctOf(ratio - 1)} : surcharge carburant acceptée`, amount: baf, kind: 'good-event' });
         total += baf;
       } else lines.push({ label: 'Le client refuse la surcharge carburant', amount: 0, kind: 'event' });
     }

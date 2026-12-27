@@ -32,12 +32,13 @@ const D = 24;
 
 // Ce que dit chaque événement du monde, en pastille. part : [icône, mot, sens, intérêt] ; intérêt 'cost' (▲ rouge),
 // 'pay' (▲ vert), un identifiant de marchandise (vert ou rouge si vous en avez à bord, sinon à l'encre), ou null (à l'encre).
+// Sens 0 : pas de flèche (les mots disent tout).
 const STORY = {
   petrole_hausse: [['⛽', 'Carburant', 1, 'cost'], [GOODS.brut.icon, null, 1, 'brut']],
   petrole_baisse: [['⛽', 'Carburant', -1, 'cost'], [GOODS.brut.icon, null, -1, 'brut']],
   raffinerie: [['⛽', 'Carburant', 1, 'cost']],
-  embargo_leve: [['⚖', 'Embargo Iran, Venezuela', -1, null]],
-  embargo_retour: [['⚖', 'Embargo Iran, Venezuela', 1, null]],
+  embargo_leve: [['⚖', 'Embargo levé : Iran, Venezuela', 0, null]],
+  embargo_retour: [['⚖', 'Sous embargo : Iran, Venezuela', 0, null]],
   recolte_record: [[GOODS.cereales.icon, 'Céréales', -1, 'cereales'], [null, 'Fret vrac', 1, 'pay']],
   secheresse: [[GOODS.cereales.icon, 'Céréales', 1, 'cereales'], [null, 'Fret vrac', -1, 'pay']],
   chine_relance: [[GOODS.minerai.icon, null, 1, 'minerai'], [GOODS.charbon.icon, null, 1, 'charbon'], [null, 'Fret vrac', 1, 'pay']],

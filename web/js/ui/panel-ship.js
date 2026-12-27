@@ -1447,7 +1447,7 @@ function yardHead(app, ship) {
     const spec = yardSpecialty(ship.port);
     if (spec) lines.push(spec === 'coque' ? `Spécialité : la coque, ${pctOf(1 - DEFECT.specialty)} moins chère` : spec === 'machines' ? `Spécialité : les machines, ${pctOf(1 - DEFECT.specialty)} moins chères` : `Spécialité : le pont, ${pctOf(1 - DEFECT.specialty)} moins cher`);
     lines.push('Équipement : tout s\'installe ici');
-    lines.push('Inspection des cinq ans');
+    lines.push('Inspection au chantier');
   } else {
     lines.push(`Ni réparations ni équipement à ${P.name}.`);
     const near = nearestYard(app, ship);
@@ -1521,7 +1521,7 @@ function surveySection(app, ship) {
   if (ship.busyWhat) { out.push(h('p.muted', 'Impossible pendant une opération en cours.')); return out; }
   const chips = [];
   if (q) chips.push(h('button.btn.small', { onclick: () => app.act(() => act.survey(state, ship.id), { sound: 'pay' }) }, refit ? `Refondre · ${money(q.cost)} · ${duration(q.hours)}` : `Faire l'inspection · ${money(q.cost)} · ${duration(q.hours)}`));
-  else out.push(h('p.muted', refit ? 'Une refonte demande un grand chantier.' : `Pas de chantier à ${PORTS[ship.port].name}.`));
+  else out.push(h('p.muted', refit ? 'Une refonte demande un chantier moyen ou grand.' : `Pas de chantier à ${PORTS[ship.port].name}.`));
   // Pays sous embargo : un certificat de complaisance, en un jour (le risque est dit avant de payer).
   const fq = fakeQuote(state, ship);
   if (fq) {
@@ -1578,9 +1578,9 @@ function busyTab(app, ship) {
     box.append(h('div.card.highlight', [
       h('div.card-main', [
         h('div.card-title', `Départ programmé pour ${portName(ship.plan.to)}`),
-        h('div.card-sub', p.error ? p.error : isElectric(ship) ? `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · batterie ${pctOf(p.needFuel / tankOf(ship))}${ship.plan.autoRefuel ? ' (recharge automatique)' : ''}`
+        h('div.card-sub', p.error ? p.error : isElectric(ship) ? `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · batterie ${pctOf(p.needFuel / tankOf(ship))}${ship.plan.autoRefuel ? ' (recharge faite au départ)' : ''}`
           : isSail(ship) ? `${num(p.nm)} milles à ${num1(p.speed)} nœuds, à la voile · ${days(p.seaDays)} de mer`
-          : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de fuel${ship.plan.autoRefuel ? ' (plein automatique)' : ''}`),
+          : `${num(p.nm)} milles à ${num1(ship.plan.speed)} nœuds · ${days(p.seaDays)} de mer · ${num(p.needFuel)} t de carburant${ship.plan.autoRefuel ? ' (plein fait au départ)' : ''}`),
       ]),
       h('div.card-side', [h('button.btn.small.ghost', { onclick: () => app.act(() => act.cancelPlan(state, ship.id)) }, 'Annuler le départ')]),
     ]));
@@ -1798,7 +1798,7 @@ function departTab(app, ship) {
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
           isElectric(ship) ? `Batterie nécessaire ${charge(est.needFuel)} (à bord ${charge(ship.fuel)}${toBuy > 1 ? `, recharge ≈ ${money(toBuy * fuelPrice)}` : ''})${canCharge(dest) ? '' : ` · pas de borne à ${portName(dest)} : recharge ×${ELECTRIC.generator}`}`
-            : T.sail ? 'Aucun carburant : le vent suffit.' : `Fuel nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * fuelPrice)}` : ''})`,
+            : T.sail ? 'Aucun carburant : le vent suffit.' : `Carburant nécessaire ${num(est.needFuel)} t (à bord ${num(ship.fuel)} t${toBuy > 1 ? `, à acheter ≈ ${num(toBuy)} t pour ${money(toBuy * fuelPrice)}` : ''})`,
           fuelTipLine(app, ship, fuelAdvice(state, app.ctx, ship, dest)) || h('br'), // mécaniciens experts (sim/advice.js) : leur ligne passe à la ligne d'elle-même
           ...est.canals.flatMap((c) => [`🚧 Péage du ${CANAL_NAMES[c]} : ${money(eco.canalFee(T, c))}, payé au départ`, h('br')]),
           defectLossLine(state, ship, est.needFuel, est.seaDays, ship.port),
@@ -2062,7 +2062,7 @@ function voyageTab(app, ship) {
     stat('Météo', weather),
     stat('Position', pos ? watersLabel(pos.lon, pos.lat) : '—'),
     stat('Vitesse', `${num1(realKnots(ship, v.speed))} nœuds`, Math.abs(realKnots(ship, v.speed) - v.speed) >= 0.05 ? h('span.muted.small', { title: 'Vitesse réelle : l\'allure ordonnée, moins les nœuds perdus aux avaries des machines, plus ceux des mécaniciens et des moteurs.' }, `allure ${num1(v.speed)}`) : null),
-    T.sail ? null : stat('Fuel pour finir', `${num(act.fuelToFinish(state, ctx, ship, v.speed))} t`),
+    T.sail ? null : stat('Carburant pour finir', `${num(act.fuelToFinish(state, ctx, ship, v.speed))} t`),
   ]));
   const loss = defectLossLine(state, ship, act.fuelToFinish(state, ctx, ship, v.speed), left / (24 * realKnots(ship, v.speed)));
   if (loss) box.append(h('p.small', loss));
@@ -2087,7 +2087,7 @@ function voyageTab(app, ship) {
   const upd = () => {
     const need = act.fuelToFinish(state, ctx, ship, +slider.value);
     speedOut.textContent = `${num1(+slider.value)} nœuds`;
-    fuelOut.textContent = `fuel pour finir : ${num(need)} t / ${num(ship.fuel)} t à bord${need > ship.fuel ? ' — insuffisant !' : ''}`;
+    fuelOut.textContent = `carburant pour finir : ${num(need)} t / ${num(ship.fuel)} t à bord${need > ship.fuel ? ' — insuffisant !' : ''}`;
   };
   slider.addEventListener('input', upd);
   slider.addEventListener('change', () => app.act(() => act.setSpeed(state, ship.id, +slider.value)));

@@ -38,7 +38,7 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
   const G = gaugeInfo(state, ctx, ship);
   const gauge = tankEl(ship, G, { w: 92, h: 150, big: true });
   const qtyOut = h('span.lcd-value', qty(0)), costOut = h('span.lcd-value', '0 $');
-  const note = electric ? (canCharge(here) ? `Batterie ${qty(ship.fuel)} · électricité : suit le fuel, en bien plus calme` : `Batterie ${qty(ship.fuel)} · pas de borne ici : groupe électrogène loué, prix ×${ELECTRIC.generator}`)
+  const note = electric ? (canCharge(here) ? `Batterie ${qty(ship.fuel)} · électricité : suit le carburant, en bien plus calme` : `Batterie ${qty(ship.fuel)} · pas de borne ici : groupe électrogène loué, prix ×${ELECTRIC.generator}`)
     : `${num(ship.fuel)} / ${num(T.tank)} t à bord · moyenne mondiale ${num(world)} $/t`;
   const screen = h('div.pump-screen', [
     electric ? h('div.lcd-row', [h('span.lcd-label', 'Plein complet'), h('span.lcd-value', money(tank * price))]) : h('div.lcd-row', [h('span.lcd-label', 'Prix / t'), h('span.lcd-value', `${num(price)} $`)]),

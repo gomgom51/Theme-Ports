@@ -234,7 +234,7 @@ export function repairTipCard(app, ship, a) {
 // que fera le plein automatique) ; plus cher ici, le plein automatique de l'étape suffit.
 export function fuelTipLine(app, ship, a) {
   if (!a?.to || a.grade === 3 || a.full) return null;
-  if (a.grade <= 2) return h('div.card-sub.muted', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher à ${portName(a.to)}, le plein automatique de l'étape suffit.`);
+  if (a.grade <= 2) return h('div.card-sub.muted', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher à ${portName(a.to)}, le plein fait au départ pour l'étape suffit.`);
   const head = h('span.pos', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher ici qu'à ${portName(a.to)}.`);
   if (fuelDealOn(ship)) return h('div.card-sub', [head, ' ', h('span', 'Plein complet automatique au départ.')]);
   const want = tankOf(ship) - ship.fuel;
