@@ -38,7 +38,7 @@ const TOUCHES = {
   night: { name: 'Nuit à l\'heure réelle', get: nightPicked, set: setNightShown, wait: () => (darkMode() ? 'En mode sombre, il fait nuit partout.' : null) },
   surf: { name: 'Écume sur les côtes', get: surfOn, set: setSurfOn },
   names: { name: 'Noms des pays', get: countryNamesOn, set: setCountryNamesOn },
-  pen: { name: 'Plume et papier en haut', get: penOn, set: setPenOn },
+  pen: { name: 'Trésographe', get: penOn, set: setPenOn },
 };
 const SETTINGS = { ...FAMILIES, ...TOUCHES };
 // Les valeurs de chaque famille (tools/looks/pictures.mjs en prend l'image).
