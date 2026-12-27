@@ -482,10 +482,11 @@ function musicTier(s, c) {
   const worth = assetWorth(s, c.id), step = musicStep(worth, c.level ?? 0, prev);
   tierCache = { s, c: c.id, step };
   if (prev != null && step === prev + 1 && step % 2 === 1) halfwayNote(worth, (step - 1) / 2);
-  return step;
+  return [step, prev != null && step > prev]; // le morceau, et s'il vient de monter
 }
-// Mi-parcours d'un niveau : la seconde chanson du niveau commence. Un mot d'encouragement dit pourquoi la musique change
-// (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle chanson suffit. Musique coupée : rien à annoncer.
+// Mi-parcours d'un niveau : la seconde chanson du niveau commence (ensuite, elle et la première passent à tour de rôle).
+// Un mot d'encouragement dit pourquoi la musique change (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle
+// chanson suffit. Musique coupée : rien à annoncer.
 function halfwayNote(worth, tier) {
   if (!app.audio.settings.music) return;
   const next = OFFICE_TIERS[tier + 1];
@@ -628,7 +629,7 @@ function updateHud() {
     checkLevels(s);
     warmOffice(shownTier(c, assetWorth(s, c.id)), !!c.blacklisted, { evil: recordsHeld(s, c.id, 'evil') }); // le panneau Bureau s'ouvre alors sans attendre ses images
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicTier(s, c));
+    app.audio.setMusicTier(...musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);

@@ -7,6 +7,7 @@ import { VICTORY_KINDS } from '../sim/victory.js';
 import { orderOf } from '../sim/order.js';
 import { eggFor } from '../data/eggs.js';
 import { familyIn } from '../sim/mafia.js';
+import { versionsOf } from './audio.js';
 
 // id : clé de TRACKS (audio.js) ; title : le titre de la chanson ; role : où on l'entend.
 export const JUKEBOX = [
@@ -107,7 +108,7 @@ export function earnedTracks(state, c, nw = null) {
     for (const e of [eggFor(s.name, 'ship'), eggFor(s.captainName, 'captain')]) if (e?.song) ids.push(e.song);
   }
   if (state.over) ids.push(endSong(state)); // la chanson de fin qui a joué
-  return ids;
+  return ids.flatMap(versionsOf); // une chanson méritée l'est avec toutes ses versions
 }
 
 // Débloque, pour toutes les parties, ce que les compagnies humaines de cette partie ont mérité.

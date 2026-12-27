@@ -15,6 +15,10 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 // … niveau5b), du vieux chant de marins à la musique de multinationale, et niveau0 quand
 // la compagnie a perdu de l'argent (valeur nette sous 5 M$). Sans la seconde chanson d'un
 // niveau, la première continue ; jeu.mp3 en secours.
+// Les chansons de la partie passent à tour de rôle (choix du propriétaire, 2026-12-27 ; gameSong) : une fois à la seconde
+// chanson d'un niveau, elle et la première. Une autre version d'une chanson (reprise ou suite faite avec Suno) porte `of`, la
+// chanson dont elle vient, et passe partout où celle-ci passe. Pour en ajouter une : son fichier (niveau1-2.mp3), sa ligne ici
+// (tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.22, loop: true, of: 'tier1' }) et sa ligne au juke-box (jukebox.js).
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
@@ -84,8 +88,10 @@ const TRACKS = {
 // sans musique, elle garde le projecteur des autres.
 const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
-// Seconde chanson d'un thème de situation : sans elle, la première.
-const MOOD_FALLBACK = { blacklistb: 'blacklist' };
+// Seconde chanson → la première, avec qui elle alterne (et qui reste seule si le fichier de la seconde manque).
+const FIRST_SONG = { tier1b: 'tier1', tier2b: 'tier2', tier3b: 'tier3', tier4b: 'tier4', tier5b: 'tier5', blacklistb: 'blacklist' };
+// Une chanson et ses autres versions (`of` dans TRACKS).
+export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRACKS[k].of === id)];
 
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
@@ -210,6 +216,9 @@ export class AudioManager {
     this.state = {};
     this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
     this.tail = 0; // fin des longs sons hors de la file (scène à son propre son, affaire à saisir) : busy()
+    this.songs = []; // les chansons de la partie qui passent à tour de rôle en ce moment (gameSong)
+    this.lastPlay = new Map(); // chanson → heure de son dernier départ
+    this.newStep = false; // un palier vient d'être franchi : sa chanson passe avant son tour
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
     document.addEventListener('pointerdown', unlock, true);
@@ -785,10 +794,12 @@ export class AudioManager {
   }
 
   // ---------- Musique ----------
-  // Morceau de la partie (0 à 9 : deux par standing de la compagnie).
-  setMusicTier(tier) {
+  // Morceau de la partie (0 à 9 : deux par standing de la compagnie). up : la compagnie vient de franchir ce palier (ni
+  // chargement, ni changement de compagnie), sa chanson commence tout de suite.
+  setMusicTier(tier, up = false) {
     if (this.musicTier === tier) return;
     this.musicTier = tier;
+    this.newStep = up;
     if (this.sceneName === 'game' && this.musicScene) { this.musicScene = null; this.playMusic('game'); }
   }
   // Thème de situation (null : la musique du niveau).
@@ -801,19 +812,29 @@ export class AudioManager {
     const ok = (k) => TRACKS[k] && !this.missing?.has(TRACKS[k].src);
     if (this.song && scene === 'game' && ok(this.song)) return this.song; // la chanson d'une scène, le temps qu'elle passe
     if (this.juke && ok(this.juke.id)) return this.juke.id; // le juke-box du bureau passe avant tout
-    if (scene === 'game' && this.musicMood && ok(this.musicMood)) return this.musicMood;
-    if (scene === 'game' && MOOD_FALLBACK[this.musicMood] && ok(MOOD_FALLBACK[this.musicMood])) return MOOD_FALLBACK[this.musicMood]; // sans la seconde chanson, la première continue
-    if (scene === 'game') {
-      const step = this.musicTier ?? 0;
-      if (step < 0) return ok('tier0') ? 'tier0' : ok('tier1') ? 'tier1' : ok('game') ? 'game' : null; // niveau 0 : les temps sont durs
-      const k = `tier${Math.floor(step / 2) + 1}`;
-      const kb = step % 2 ? `${k}b` : null;
-      return kb && ok(kb) ? kb : ok(k) ? k : ok('game') ? 'game' : null;
-    }
+    if (scene === 'game') return this.gameSong(ok);
     if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de cette fin (victoire, partie perdue)
     return ok(scene) ? scene : null;
   }
-  playMusic(scene) {
+  // La chanson de la partie, dans son tour : celles du thème de situation, sinon celles du palier de la compagnie. Un palier
+  // tout juste franchi joue la sienne ; sinon celle qui joue continue si elle est du tour ; sinon vient celle qu'on n'a pas
+  // entendue depuis le plus longtemps (d'abord les jamais entendues, dans l'ordre). ok(id) : son fichier existe.
+  gameSong(ok) {
+    const turn = (id) => [id, FIRST_SONG[id]].filter(Boolean).flatMap(versionsOf).filter(ok);
+    this.songs = this.musicMood ? turn(this.musicMood) : [];
+    if (!this.songs.length) {
+      const step = this.musicTier ?? 0;
+      this.songs = turn(step < 0 ? 'tier0' : `tier${Math.floor(step / 2) + 1}${step % 2 ? 'b' : ''}`); // niveau 0 : les temps sont durs
+      if (!this.songs.length) this.songs = (step < 0 ? ['tier1', 'game'] : ['game']).filter(ok).slice(0, 1);
+      const fresh = this.newStep;
+      this.newStep = false;
+      if (fresh && this.songs.length) return this.songs[0];
+    }
+    if (this.music && this.songs.includes(this.musicName)) return this.musicName;
+    const at = (id) => this.lastPlay.get(id) ?? -1;
+    return this.songs.reduce((a, b) => (at(b) < at(a) ? b : a), this.songs[0]) ?? null;
+  }
+  playMusic(scene, fadeIn = 2500) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
     if (this.musicHeld) { this.musicScene = null; return; } // l'intro : la corne d'abord (introHorn)
     const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene === 'end' ? `end:${this.endSong || ''}` : scene;
@@ -822,7 +843,8 @@ export class AudioManager {
     const name = this.trackFor(scene);
     const track = TRACKS[name];
     if (!track || !this.settings.music) { this.fadeOutMusic(); return; }
-    const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop;
+    // Le juke-box suit son mode ; une chanson de la partie ne boucle que si elle est seule à son tour.
+    const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop && (scene !== 'game' || this.songs.length < 2);
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
     // Le morceau en cours ne s'efface que quand le suivant joue vraiment : si la seconde
     // chanson d'un niveau n'existe pas, la première continue sans reprendre au début.
@@ -835,7 +857,14 @@ export class AudioManager {
     el.addEventListener('ended', () => {
       if (this.music === el && this.song === name && this.songHold === name) { if (!this.songFinal) { el.currentTime = track.loopTo || 0; el.play().catch(() => {}); } return; } // tenue : la boucle reprend après l'ouverture ; après le final, le silence
       if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
-      if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
+      if (this.music !== el) return;
+      if (this.juke?.id !== name) { // une chanson de la partie est finie : la suivante du tour, sans fondu (rien à couvrir)
+        if (scene !== 'game') return;
+        this.music = null; this.musicSrc = null; this.musicScene = null;
+        this.playMusic('game', 300);
+        return;
+      }
+      if (this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);
       if (next === this.juke.id) { el.currentTime = 0; el.play().catch(() => {}); return; }
       this.juke.id = next;
@@ -863,7 +892,8 @@ export class AudioManager {
       if (this.paused) el.pause(); // son coupé entre-temps : il reprendra au retour (resume)
       this.stopOthers(el); // le nouveau morceau joue : tous les autres s'effacent
       markHeard(name); // débloqué pour le juke-box
-      this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : 2500); // une chanson de scène entre tout de suite
+      this.lastPlay.set(name, performance.now());
+      this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : fadeIn); // une chanson de scène entre tout de suite
       // La musique couvre un peu l'ambiance.
       if (this.ambBus) this.ambBus.gain.setTargetAtTime(0.6, this.ctx.currentTime, 1);
     }).catch(() => {});

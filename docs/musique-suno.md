@@ -71,8 +71,8 @@ C'est vers toi que je reviens…
 La musique de la partie suit le bureau de la compagnie (Bureau 💼) : quand la
 valeur nette fait passer au bureau suivant, le thème change en fondu. Chaque niveau
 a deux chansons : `niveauN.mp3`, puis `niveauNb.mp3` à partir de 10, 23, 55, 175 et
-600 M$ — Suno produit deux versions de chaque prompt, gardez les deux. Sans la seconde,
-la première continue. Un niveau atteint est acquis : si la valeur nette repasse sous son
+600 M$ — Suno produit deux versions de chaque prompt, gardez les deux. Dès la seconde, les deux
+passent à tour de rôle (choix de l'auteur, 2026-12-27) ; sans elle, la première continue. Un niveau atteint est acquis : si la valeur nette repasse sous son
 seuil, le bureau et la première chanson du niveau restent. Seul le niveau 0 fait exception :
 sous 5 M$ de valeur nette (la compagnie a perdu de l'argent depuis ses débuts), c'est le
 thème du niveau 0 et le retour au cagibi, jusqu'à ce que la compagnie remonte.
@@ -98,7 +98,7 @@ vieux chant de marins et on arrive, au sommet, à la musique de multinationale.
 
 Ces morceaux accompagnent des heures de jeu : cocher **Instrumental** dans Suno,
 éviter les montées brutales, et garder la version dont la fin enchaîne le mieux
-avec le début (le jeu les joue en boucle). Durée idéale : 2 à 4 minutes.
+avec le début (seule à son tour, une chanson boucle). Durée idéale : 2 à 4 minutes.
 
 ### `niveau1.mp3` — Le cagibi du quai (5 à 15 M$)
 
@@ -854,6 +854,43 @@ prix à 16,86 s, les lanternes à 26,86 s (`EVENING`, `web/js/ui/challenge.js`) 
 
 La foule et les feux d'artifice sont des sons à part (`web/sons/LISEZMOI.txt`), des enregistrements fournis par l'auteur, jamais filtrés : « dont cut the
 deep lows, that's what fireworks are supposed to do ».
+
+---
+
+## 8. Autres versions d'une chanson
+
+Demande de l'auteur (2026-12-27) : les parties sont longues, des variantes évitent de réentendre toujours la même prise. Une
+autre version passe partout où l'originale passe, à tour de rôle avec elle, et se débloque au juke-box avec elle.
+
+Dans Suno, depuis la chanson d'origine, menu ⋯ → Remix/Edit : **Cover** garde l'air et change les instruments ; **Extend** la
+rallonge (partir d'avant la fin, puis **Get Whole Song**).
+
+Pour l'ajouter au jeu :
+
+1. Le fichier : `niveau1-2.mp3` (puis `-3`…), nommé d'après l'original, pochette et métadonnées retirées.
+2. Sa ligne dans `TRACKS` (`web/js/ui/audio.js`) : `tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.22, loop: true, of: 'tier1' }`,
+   le volume réglé pour sonner au niveau de l'original.
+3. Sa ligne dans `JUKEBOX` (`web/js/ui/jukebox.js`), et son texte anglais dans `web/js/i18n/en.js`.
+
+Idées de reprises (**Cover**) pour les plus courtes, à essayer ; tous les styles sont sans voix :
+
+**Chant des Marins** (2 min 12), la taverne après la fermeture :
+
+```
+instrumental, quiet late-night version of an old sailors' tune, solo concertina, soft fingerpicked acoustic guitar, upright bass, slow gentle 6/8, empty harbour tavern after closing time, warm and tender, rustic acoustic recording, no drums, no vocals
+```
+
+**Harbour Festival Jig** (2 min 11), le violon mène la danse (rester entraînant, choix du niveau 2) :
+
+```
+instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
+```
+
+**Le dernier rachat** (1 min 50), plus froid, plus dépouillé :
+
+```
+instrumental, cold minimal version of an imperial march, 96 bpm, low cellos and double basses carry the theme, soft relentless snare, ticking pulse, piano in octaves, muted horns, empty boardroom at night, ruthless and patient, slow crescendo, no vocals
+```
 
 ---
 
