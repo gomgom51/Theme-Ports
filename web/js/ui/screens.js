@@ -396,7 +396,7 @@ export function endScreen(app) {
     h('div.list.compact', r.map((x, i) => h('div.row', [
       h('span.rank', `${i + 1}`),
       h('span.badge-wrap', { html: logoBadge(x.company.logo, x.company.color, 32) }),
-      h('span.grow', [h('b', x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
+      h('span.grow', [h('b.nm', { 'data-no-tr': '' }, x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
       x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null,
       h('b', money(x.worth)),
     ]))),

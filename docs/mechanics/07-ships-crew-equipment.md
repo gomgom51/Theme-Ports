@@ -213,8 +213,8 @@ under « Caractéristiques »), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
 Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
-**Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (teal,
-with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
+**Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (the same
+contract key as a purchase in cash, owner's pick 2026-12-27, with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
@@ -804,7 +804,7 @@ generation steps, yearly progress, « Construit pour durer »; fitted equipment 
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
 formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`: Pirates, Vieux navires, Économie,
 Équipage, Discrétion, Pétroliers, Glaces): each card has its painted scene (`gearPic`, below), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
-fuel price, ✔ from 2 steps up, – below; or a « pour … » line where money is not the point), install days, price and
+fuel price, on a green flag from 2 steps up, a red one below; or a « pour … » line where money is not the point), install days, price and
 Installer (in a port without a yard, the whole list is folded). Cards stay dashed (`.card.lacking`: "not installed").
 
 **Painted scenes** (owner's pick 2026-12-23, « B: Small painted scenes », over the part fitted on the player's own ship): the

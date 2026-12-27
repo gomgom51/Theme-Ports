@@ -208,7 +208,7 @@ function defenceCard(app, me, id) {
     h('div.war-guard-in', [
       h('div.war-guard-top', [h('b', YOURS[id]), on ? h('span.war-guard-ok', [h('i'), h('span', `jusqu'au ${date(me.defences[id], true)}`)])
         : h('button.btn.small', { type: 'button', disabled: !!why, title: why || null, onclick: async () => {
-          if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`))) return;
+          if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`, { pay: true }))) return;
           const r = app.act(() => W.buyDefence(state, me.id, id), { sound: 'pay' });
           if (r?.ok) toast(`${D.name} : en place jusqu'au ${date(r.until, true)}.`, { timeout: 4000 });
         } }, `Un an · ${money(price)}`)]),
@@ -322,7 +322,7 @@ async function launch(app, c, plan, f) {
     h('p', `Vous payez : ${costs.join(' ; ')}.`),
     h('p.small.muted', plan.route === 'official' ? `Public : ${c.name} saura que c'est vous, et la presse en parlera.` : `${c.name} entendra une rumeur, sans votre nom, avec ce qui la frappe.`),
     f.clean ? null : justWarn(me), // un coup sous la table hors liste noire est un coup bas
-  ]), f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', { dark: plan.route === 'under' });
+  ]), f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', { dark: plan.route === 'under', pay: f.cash > 0 });
   if (!ok) return false;
   const r = app.act(() => app.withRng((rng) => W.launchWar(state, rng, me.id, plan)), { sound: 'pay' });
   if (r?.ok) toast(`« ${M.name} » est lancé contre ${c.name}.`, { timeout: 4000 });

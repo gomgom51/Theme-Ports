@@ -322,6 +322,6 @@ function orderMonthDialog(app) {
       victoryOn(state, 'shadow') ? h('p.muted', `À ${VICTORY.shadowOrder}, « La flotte fantôme » gagne : la compagnie en lice (liste noire et ✮4 dans chaque pays sous embargo) qui l'a fait le plus descendre, après ${Math.round(VICTORY.shadowHoldDays / 30)} mois tenus à ${VICTORY.shadowOrder} ou moins.`) : null,
       pulls.length ? h('ul.so-moves', pulls.map(pullLine)) : victoryOn(state, 'shadow') ? h('p.muted', 'Personne ne l\'a fait descendre.') : null,
     ]),
-    buttons: [{ label: 'Fermer', value: null, kind: 'primary' }],
+    buttons: [{ label: 'Fermer', value: null, kind: 'shut' }],
   });
 }

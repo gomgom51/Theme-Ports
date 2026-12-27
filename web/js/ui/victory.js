@@ -184,7 +184,7 @@ export function recordProgress(state, me, kind, id) {
   if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar, who);
   const target = beat ? beat.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
-  const missing = miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
+  const missing = miss && miss.length ? h('details.fold.rec-missing', [h('summary', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
   // Sous le seuil d'un record qui se compte d'abord autrement que sa valeur (« Tout l'avenir à bord » : les marchandises
   // d'avenir transportées, avant le tonnage) : sa propre jauge ; tenu par un autre, c'est la moitié du chemin.
   if (under) return h('div.rec-progress', [bar(beat ? under.frac / 2 : under.frac), h('div.small.muted', [beat ? `Vous : ${under.text} · puis plus de ${R.fmt(beat.value)}` : `Vous : ${under.text}`, ...who]), missing]);

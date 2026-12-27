@@ -118,7 +118,7 @@ function panes(app, act) {
 function menuBody(app, close) {
   const content = panes(app, close);
   let cur = TABS[0][0];
-  const pages = Object.fromEntries(TABS.map(([id]) => [id, h('div.menu-pane', { role: 'tabpanel', class: id === cur ? 'on' : '' }, content[id])]));
+  const pages = Object.fromEntries(TABS.map(([id]) => [id, h('div.menu-pane', { role: 'tabpanel', 'data-pane': id, class: id === cur ? 'on' : '' }, content[id])]));
   const tabs = h('div.tabs.menu-tabs', { role: 'tablist' }, TABS.map(([id, icon, label]) => h('button.tab', {
     type: 'button', 'data-tab': id, role: 'tab', class: id === cur ? 'active' : '', 'aria-selected': id === cur ? 'true' : 'false',
     onclick: () => show(id),

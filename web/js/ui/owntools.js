@@ -93,7 +93,7 @@ async function askFree(app, x, price) {
     h('p', `Vous payez ${money(price)} à la police de ${port}, et vous promettez ${FREE.cargoes} cargaisons d'aide d'ici le ${until}, payées moins que leur coût.`),
     h('p', 'Toutes arrivées à temps, le gang part pour un an. Sinon il reste, et votre argent est perdu.'),
     h('p.small.muted', 'Public : la presse en parlera, et tout le monde perd ce port pour ses colis.'),
-  ]), `Payer · ${money(price)}`);
+  ]), `Payer · ${money(price)}`, { pay: true });
   if (!ok) return;
   const r = app.act(() => app.withRng((rng) => startFree(state, app.ctx, rng, me.id, x.port)), { sound: 'pay' });
   if (r?.ok) toast(`${port} : ${FREE.cargoes} cargaisons d'aide à apporter avant le ${until}.`, { timeout: 5000 });
@@ -157,7 +157,7 @@ async function askReopen(app, c, k, x, price) {
     h('p', `Vous payez ${money(price)}, et vous laissez « ${S} » en gage. D'ici le ${until}, refaites la preuve avant ${c.name} : ${reopenAsk(state, x.id, 'by', true).text}. Il lui suffit de moins : ${reopenAsk(state, x.id, 'holder', false).text}.`),
     h('p', `La première garde « ${R.name} ». Si c'est ${c.name}, elle prend aussi « ${S} ». Si personne n'y arrive, rien ne bouge et votre argent est perdu.`),
     h('p.small.muted', `Public : ${c.name} le saura aujourd'hui, avec ce que chacun doit faire.`),
-  ]), `Payer · ${money(price)}`);
+  ]), `Payer · ${money(price)}`, { pay: true });
   if (!ok) return;
   const r = app.act(() => app.withRng((rng) => startReopen(state, rng, me.id, c.id, x.id, k.stake)), { sound: 'pay' });
   if (!r?.ok) return;
@@ -190,7 +190,7 @@ export function familyOrder(app, fire) {
     M ? h('div', [h('b', M.text)]) : h('div', [h('div.war-line', familyOpens()), ready ? h('b', 'Choisissez un coup.') : h('div.small.warn-text', familyLock(me))]),
     id === 'conseil' ? h('div.small', councilLine(state)) : null,
     fire(M ? `Lancer · ${money(M.price)}` : 'Lancer', !!M, async () => {
-      if (!(await confirmBox(`${M.name} ?`, `${M.text} Pendant ${months} mois, annoncé à tous aujourd'hui ; il cesse si vous n'êtes plus de la famille dans un des quatre pays. Prix : ${money(M.price)}. Une fois par an.`, `${M.name} · ${money(M.price)}`))) return;
+      if (!(await confirmBox(`${M.name} ?`, `${M.text} Pendant ${months} mois, annoncé à tous aujourd'hui ; il cesse si vous n'êtes plus de la famille dans un des quatre pays. Prix : ${money(M.price)}. Une fois par an.`, `${M.name} · ${money(M.price)}`, { pay: true }))) return;
       app.act(() => buyFamily(state, me.id, id), { sound: 'pay' });
     }),
   ], 'Chaque coup une fois par an.');

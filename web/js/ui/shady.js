@@ -363,7 +363,7 @@ export async function openCase(app, caseId) {
     ]),
     buttons: [
       { label: 'Décider plus tard', value: null, kind: 'ghost' },
-      { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'primary' },
+      { label: `Payer l'amende · ${money(c.fine)}`, value: 'payer', kind: 'pay' },
     ],
   });
   if (!choice) return;

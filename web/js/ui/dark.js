@@ -164,7 +164,7 @@ export async function takeDialog(app, ship, j) {
     justWarn(company),
     h('p.hint', 'La laisser ne coûte rien : elle reste au tableau jusqu\'à la suivante.'),
   ])]);
-  const v = await dialog({ title: 'Une « vraie » affaire', body, wide: true, buttons: [{ label: 'Pas maintenant', value: 'no', kind: 'ghost' }, { label: 'Prendre l\'affaire', value: 'yes', kind: 'danger' }] });
+  const v = await dialog({ title: 'Une « vraie » affaire', body, wide: true, dark: true, buttons: [{ label: 'Pas maintenant', value: 'no', kind: 'ghost' }, { label: 'Prendre l\'affaire', value: 'yes', kind: 'danger' }] });
   if (v !== 'yes') return;
   if (!company.crossed && !(await confirmBox('Point de non-retour', 'Votre compagnie n\'aura plus jamais une réputation intacte. Prendre l\'affaire quand même ?', 'Prendre'))) return;
   if (crossesLine(company, K.infamy) && !(await confirmBox('Entrer sur la liste noire ?', 'Votre compagnie sera sur la liste noire internationale, pour toujours. Prendre l\'affaire quand même ?', 'Prendre'))) return;
@@ -188,7 +188,7 @@ export async function darkOfferDialog(app, note) {
   if (scenesOn()) await showScene(app, nextDeal(), { color: company.color, ship: sceneShipOf(state, ship), text: note.text, next: true }); // se ferme seule, le choix suit
   let pick = null;
   const body = (close) => boardCard(app, ship, { onTake: (j) => { pick = j; close('take'); } });
-  const v = await dialog({ title: `Le tableau de ${gangName(ship.port)}`, body, wide: true, buttons: [{ label: 'Pas maintenant', value: null, kind: 'ghost' }] });
+  const v = await dialog({ title: `Le tableau de ${gangName(ship.port)}`, body, wide: true, dark: true, buttons: [{ label: 'Pas maintenant', value: null, kind: 'ghost' }] });
   if (v === 'take' && pick) return takeDialog(app, ship, pick);
   toast('Pas maintenant. Les affaires restent au tableau, dans l\'onglet Contrats du navire.', { timeout: 5000 });
 }
@@ -275,9 +275,9 @@ export async function seizedDialog(app, shipId) {
     : crew
       ? `L'équipage du ${ship.name} est aux mains de ${gangName(s.port)} à ${portName(s.port)}. Payer ${money(s.ransom)} pour le libérer, ou l'abandonner : un nouvel équipage sera recruté (60 k$, une semaine), sans l'expérience ni les spécialités de l'ancien, et votre vertu en souffrira (−8).`
       : `Le ${ship.name} et son équipage sont aux mains de ${gangName(s.port)} à ${portName(s.port)}. Payer ${money(s.ransom)} pour les libérer, ou les abandonner : le navire est perdu, et votre vertu en souffrira (−8).`;
-  const v = await dialog({ title: justice ? 'Navire confisqué' : crew ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', body: h('p', text), buttons: [
+  const v = await dialog({ title: justice ? 'Navire confisqué' : crew ? 'Équipage enlevé' : 'Navire aux mains d\'un gang', body: h('p', text), dark: !justice, buttons: [
     { label: crew ? 'Abandonner l\'équipage' : 'Abandonner le navire', value: 'abandonner', kind: 'ghost' },
-    { label: `${justice ? 'Payer la caution' : 'Payer la rançon'} · ${money(s.ransom)}`, value: 'payer', kind: 'primary' },
+    { label: `${justice ? 'Payer la caution' : 'Payer la rançon'} · ${money(s.ransom)}`, value: 'payer', kind: justice ? 'pay' : 'primary' },
   ] });
   if (!v) return;
   if (v === 'abandonner' && !crew && !(await confirmBox('Abandonner le navire ?', `Le ${ship.name} sera perdu pour de bon.`, 'Abandonner'))) return;
@@ -295,7 +295,7 @@ export async function vendettaDialog(app, flag) {
     h('p', `Ports visés : ${ports}. Chargés, vos navires ne risquent rien ; une fois déchargés là-bas, faites-les repartir ou recharger aussitôt. Les gangs du pays ne vous proposent plus rien.`),
     h('p', ['Le prix du sang arrête la vendetta tout de suite : ', h('b', money(v.price)), '.']),
   ]);
-  const ok = await dialog({ title: `Vendetta · ${FLAGS[flag].name}`, body, buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer le prix du sang · ${money(v.price)}`, value: 'pay', kind: 'primary', attrs: { disabled: company.cash < v.price } }] });
+  const ok = await dialog({ title: `Vendetta · ${FLAGS[flag].name}`, body, dark: true, buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer le prix du sang · ${money(v.price)}`, value: 'pay', kind: 'primary', attrs: { disabled: company.cash < v.price } }] });
   if (ok === 'pay') app.act(() => payBlood(state, company, flag), { sound: 'pay' });
 }
 // Avant d'envoyer un navire dans le pays d'une vendetta (règle n° 1) : true pour partir.

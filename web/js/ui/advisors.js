@@ -223,7 +223,7 @@ function buildBox(app) {
       h('button.btn.small.adv-show', { type: 'button', hidden: true, onclick: (e) => { e.stopPropagation(); const go = cur?.go; hideBox(); if (go) showMe(app, go); } }, 'Montrez-moi'),
       h('span.adv-next', { 'aria-hidden': 'true' }),
     ]),
-    h('button.adv-close.icon-btn', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); hideBox(); } }, '✕'),
+    h('button.adv-close.icon-btn.shut', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); hideBox(); } }, '✕'),
   ]);
   document.body.append(box);
 }
@@ -443,7 +443,7 @@ export function advisorPanel(app) {
             course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
             goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pct(roadPct(goal.frac)))]),
           h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path, !state.settings.duration))]),
-          h('p.adv-quote', `« ${I.line} »`),
+          h('p.adv-quote', I.line),
         ]),
       ]),
       A.picked ? null : h('p.adv-note', firstGame(app) ? 'Votre conseiller pour commencer. Vous choisirez votre but, et qui vous y mène, après le premier mois.' : 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.'),

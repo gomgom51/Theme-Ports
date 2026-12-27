@@ -124,7 +124,7 @@ function scoreCard(icon, name, question, value, cap, intro, brings, up, down, ex
   return h('div.rep-card', [
     h('div.rep-card-head', [h('span.rep-card-icon', { class: icon === '★' ? 'star' : '' }, icon), h('div.grow', [h('b', name), h('div.small.muted', question)]),
       value != null ? h('b.rep-value', `${num(Math.floor(value))}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
-    value != null ? (icon === '★' ? h('div.bar-star', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or
+    value != null ? (icon === '★' || icon === '🤝' ? h(icon === '★' ? 'div.bar-star' : 'div.bar-trust', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or, 🤝 toujours bleue
     cap != null && cap < 100 ? h('div.small.muted', `Plafond actuel : ${num(cap)}`) : null,
     h('p', intro),
     brings.length ? h('h4', 'Ce qu\'elle vous apporte') : null,

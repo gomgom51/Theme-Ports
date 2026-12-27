@@ -110,7 +110,7 @@ export async function watchDialog(app, jobId) {
       h('p', `Pour ${money(price)}, la douane de la région « ${j.region} » guette la cargaison de ${companyName(state, j.by)} : dans chacun de ses ports, les risques de fouille doublent, jamais moins de ${pctOf(BIG.watchMin)}.`),
       h('p', 'Si elle trouve : rien n\'arrive, et vous en serez prévenu. Sinon, l\'argent est perdu. Le transporteur saura que la douane guette (pas qui l\'a payée), et peut jeter sa cargaison.'),
     ]),
-    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer la douane · ${money(price)}`, value: 'pay', kind: 'primary', attrs: state.companies[cid].cash < price ? { disabled: true } : {} }],
+    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer la douane · ${money(price)}`, value: 'pay', kind: 'pay', attrs: state.companies[cid].cash < price ? { disabled: true } : {} }],
   });
   if (!v) return;
   const r = app.act(() => watchBig(state, cid, jobId), { sound: 'pay' });

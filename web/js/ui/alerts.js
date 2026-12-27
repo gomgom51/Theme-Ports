@@ -457,7 +457,7 @@ export function alertsPanel(app) {
     h('span.ar-icon', a.icon),
     h('span.ar-who', { class: a.target?.ship != null ? 'nm' : '' }, a.short ? a.short[0] : ''),
     h('span.ar-what', a.short ? near(a.short[1]) : a.text),
-    h('span.ar-go', a.target ? '›' : ''),
+    h('span.ar-go', a.target ? '→' : ''),
   ]))));
   return { title: 'Alertes', subtitle: alerts.length ? `${alerts.filter((a) => a.level === 0).length} urgente(s) · ${alerts.length} au total` : 'Tout va bien', body };
 }

@@ -34,7 +34,7 @@ import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
 import { but, lockEl, pro, reasonsEl } from './tile.js';
-import { h, bar, date, dialog, money, num, num1, tonnes } from './dom.js';
+import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
 import { tridentNext, tridentNight } from './tridentgala.js';
@@ -182,7 +182,7 @@ const ACTIONS = {
       return h('div.tri-lot', [h('span.tri-lot-art', { html: shipMarkup(l.type, { condition: l.condition, age: l.age, color: '#6e7a82', logo: 'ancre', name: l.name, seed: l.i + l.name, gen: l.gen, look: l.look, slot: 'card' }) }),
         h('div.tri-name', { 'data-no-tr': '' }, l.name), h('div.small', T.name), h('div.small.muted', `${num(l.age)} ans · état ${num(l.condition)} % · livré à ${portName(port)}`),
         b.short ? lockEl(`Il manque ${money(b.short)}`) : null,
-        h('button.btn.small', { class: b.short ? '' : 'primary', disabled: !!b.short, onclick: buy }, b.miss && !b.short ? `Emprunter ${money(b.miss)} et acheter · ${money(l.price)}` : `Acheter · ${money(l.price)}`)]);
+        h('button.btn.pay.small', { disabled: !!b.short, onclick: buy }, payText(b.miss && !b.short ? `Emprunter ${money(b.miss)} et acheter · ${money(l.price)}` : `Acheter · ${money(l.price)}`))]);
     };
     return [h('h3', 'Les cinq d\'Augustin'), h('p.muted.small', `Les mêmes pour toutes les compagnies, chacune reçoit le sien. Avant le 1er juillet. Un navire acheté en juin au courtier sous ${TRIDENT.makeover.under} % d'état peut aussi concourir.`),
       h('div.tri-lots', now.data.lots.map(lot)),
@@ -205,7 +205,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
     if (now.host === 'guest') { wrap.replaceChildren(...guestWindow(app, now, whenEl(state, now), first)); return; }
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null, act = SUMMER[now.game]?.act || ACTIONS[now.game];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', G.say)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (team?.includes(cid) ? 'Votre équipe l\'emporte. Un trident pour chacune et le prix, partagé, le 15 septembre.' : team ? `${namesOf(state, team)} l'emportent. Un trident pour chacune et le prix, partagé, le 15 septembre.` : w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : act(app, now, cid, redraw).filter(Boolean)),
@@ -215,7 +215,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
   };
   redraw();
   shown?.(() => { first = false; redraw(); });
-  return dialog({ title: `Le Trident des Sept Mers ${now.year}`, body: wrap, cls: 'tri-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  return dialog({ title: `Le Trident des Sept Mers ${now.year}`, body: wrap, cls: 'tri-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 
 // ---------- La caisse de Viktor, trouvée ----------

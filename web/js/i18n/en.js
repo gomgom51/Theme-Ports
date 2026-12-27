@@ -1243,7 +1243,7 @@ export default {
   "Pas de chantier à {0}": "No shipyard in {0}",
   "Construit aussi des navires neufs :": "Also builds new ships:",
   "Voir ses navires neufs chez le courtier": "See its new ships at the broker",
-  "Navires neufs ›": "New ships ›",
+  "Navires neufs →": "New ships →",
   "Un équipement ne se revend pas.": "Equipment can't be resold.",
   "À installer": "To fit",
   "Un équipement ne se revend pas avec le navire. Défense contre un abordage : {0}.": "Equipment isn't resold with the ship. Defence against boarding: {0}.",

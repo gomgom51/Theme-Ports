@@ -27,7 +27,7 @@ import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
 import { shipStatusText, shipRoute } from './panel-ship.js';
 import { waitsForOrders } from '../sim/orders.js';
-import { h, money, tonnes, num, num1, pct, date, bar, lineChart, dialog, searchBox, fold, tips } from './dom.js';
+import { h, money, tonnes, num, num1, pct, date, bar, lineChart, dialog, searchBox, fold, tips, payText } from './dom.js';
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
@@ -107,7 +107,7 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   const T = SHIP_TYPES[typeId];
   const body = inspectBody({ typeId, condition, age, name, color, logo, laden, seed, look, compare, ship });
   // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
-  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
+  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'pay' }] : [{ label: 'Fermer', value: null, kind: 'shut' }];
   return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 // Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
@@ -451,7 +451,7 @@ function firstShips(app, list, { pick, three }) {
             R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
           ].filter(Boolean), 3),
         ]),
-        h('div.card-side', [h('div.price', money(l.price)), h('button.btn.primary', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, 'Acheter')]),
+        h('div.card-side', [h('div.price', money(l.price)), h('button.btn.pay', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText('Acheter'))]),
       ]);
     })),
     h('div.center-row', h('button.btn.small', { onclick: () => { app.form.brokerAll = true; app.refresh(); } }, `Voir les ${list.length} navires à vendre`)),
@@ -538,7 +538,7 @@ function usedTab(app) {
         h('div.card-side', [
           h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(l.price)),
           listingRepairs(state, l) > 0 ? h('div.keep', { title: 'Le prix, plus les réparations à prévoir.' }, [h('span', 'remis en état ≈'), ' ', h('b', money(l.price + listingRepairs(state, l)))]) : null,
-          h('button.btn.primary.small', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, p.label),
+          h('button.btn.pay.small', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText(p.label)),
         ]),
       ]);
     })),
@@ -584,7 +584,7 @@ function newTab(app) {
       ]),
       h('div.card-side', [
         h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(price)),
-        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: order }, p.label),
+        h('button.btn.pay.small', { disabled: !p.ok, onclick: order }, payText(p.label)),
       ]),
     ]));
   }
@@ -626,7 +626,7 @@ export function buildWindow(app, orderId) {
       h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
     ]),
   ]);
-  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', o.paint ? `${T.name} neuf, génération ${o.gen}, peint aux couleurs du chantier.` : `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', o.paint ? `${T.name} neuf, génération ${o.gen}, peint aux couleurs du chantier.` : `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 
 // L'en-tête des fenêtres de commande : titre et sous-titre à gauche, la marque du chantier à droite.
@@ -690,12 +690,12 @@ async function orderWindow(app, id, yard) {
       nameIn,
     );
     const btn = right.closest('.dialog')?.querySelector('[data-order-buy]');
-    if (btn) { btn.textContent = p.ok ? p.dialogLabel : 'Commander'; btn.disabled = !p.ok; }
+    if (btn) { btn.replaceChildren(...payText(p.ok ? p.dialogLabel : 'Commander')); btn.disabled = !p.ok; }
   };
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
   const body = h('div', [orderTop(T.name, sub, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'pay', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint }), { sound: 'pay' });
 }
@@ -729,7 +729,7 @@ export async function dealWindow(app) {
   ]);
   const tag = yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`);
   const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order',
-    buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'primary', attrs: { disabled: !p.ok } }] });
+    buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'pay', attrs: { disabled: !p.ok } }] });
   if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value }), { sound: 'pay' });
 }
 
@@ -860,7 +860,6 @@ function shippers(app) {
     ];
     return h('div.row.client-row', [
       h('span.grow', [clientLine(state, c, id), partnerInfo(app, id), h('div.small.muted', [`${goods} · `, r.deliveries > 1 ? `${r.deliveries} livraisons pour lui` : r.deliveries === 1 ? '1 livraison pour lui' : 'jamais travaillé ensemble', ...tags.filter(Boolean).flatMap((t) => [' ', t])])]),
-      r.loyalty > 0 || r.deliveries ? loyaltyDots(r.loyalty) : null,
     ]);
   };
   const mine = rows.filter((x) => known(x.r)), others = [...mine.splice(SHIPPERS_SHOWN), ...rows.filter((x) => !known(x.r))];
@@ -1051,7 +1050,7 @@ function reputationTab(app) {
   // Notes arrondies vers le bas, comme partout ailleurs (barre du haut, classement, victoires) : 99,6 n'affiche pas 100.
   const scoreCol = (icon, label, v, cap, low, effects) => h('div.rep-col', { class: low ? 'low' : '' }, [
     h('div.rep-col-head', [h('span', icon), ' ', h('b', label), h('b.rep-col-val', `${num(Math.floor(v))}`), h('span.muted.small', cap > 100 ? `/${num(cap)}` : '/100')]), // « Mers propres » : vertu sur 110
-    bar(v / 100, { good: 0.6, warn: 0.35 }),
+    icon === '🤝' ? h('div.bar-trust', bar(v / 100)) : bar(v / 100, { good: 0.6, warn: 0.35 }),
     h('div.rep-col-tags', [low ? h('span.tag.warn', 'retient votre réputation') : null, cap < 100 ? h('span.muted.small', `plafond ${num(cap)}`) : null]),
     h('div.rep-effects', effects.map(([l, val, sub]) => kv(l, val, sub))),
   ]);
