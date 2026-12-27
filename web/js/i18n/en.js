@@ -10525,7 +10525,7 @@ export default {
   "vers le sud": "to the south",
   "vers le sud-est": "to the south-east",
   "déjà vues cette semaine": "already seen this week",
-  "vues le {0}": "seen on {0}",
+  "aperçues le {0}": "seen on {0}",
   "Voir les groupes sur la carte": "See the groups on the map",
   "Elles suivent un courant, de {0} à {1} milles par jour, et font demi-tour au bout. Un navire qui passe à moins de {2} milles les voit : une fois par semaine et par groupe.": "They follow a current, {0} to {1} miles a day, and turn back at the end. A ship that passes within {2} miles sees them: once a week for each group.",
   "{0} sont en mer sans point choisi pour les baleines.": "{0} are at sea with no point chosen for the whales.",

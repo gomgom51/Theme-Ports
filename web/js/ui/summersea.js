@@ -144,7 +144,7 @@ const whales = {
     const { state } = app, X = now.data, mine = enteredShips(state, now, cid);
     return [...signUp(app, now, cid, redraw, { mine: (s, drop) => [row(state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(state, s)}`, h('div.tri-go', [spotButton(app, s, redraw), drop]), 'on')], sub: kind }),
       h('h3', 'Les groupes, vus lundi'),
-      h('div.tri-pods', X.pods.map((p) => { const w = podWay(p), done = mine.length && mine.every((s) => spotted(state, now, s, p.id)); return h('div.tri-pod', [h('b', podName(p.id)), h('span.small', WAY[wayWord(w.ux, w.uy)]), h('span.small.muted', done ? 'déjà vues cette semaine' : `vues le ${date(p.seen.t, true)}`)]); })),
+      h('div.tri-pods', X.pods.map((p) => { const w = podWay(p), done = mine.length && mine.every((s) => spotted(state, now, s, p.id)); return h('div.tri-pod', [h('b', podName(p.id)), h('span.small', WAY[wayWord(w.ux, w.uy)]), h('span.small.muted', done ? 'déjà vues cette semaine' : `aperçues le ${date(p.seen.t, true)}`)]); })),
       h('button.btn.small', { onclick: () => showOnMap(app, X.pods.map((p) => p.seen)) }, 'Voir les groupes sur la carte'),
       h('p.muted.small', `Elles suivent un courant, de ${TRIDENT.whales.slow} à ${TRIDENT.whales.fast} milles par jour, et font demi-tour au bout. Un navire qui passe à moins de ${TRIDENT.whales.near} milles les voit : une fois par semaine et par groupe.`), showCurrents(app, redraw)];
   },

@@ -18,7 +18,7 @@ that port's perk too, for good, beside the head office's. Two ports of the same 
 seafaring nation, tender insider, winter port) takes the stronger version of the two (`perkTwice` tells the player when a harbour would add
 nothing); what works at the port itself works at both. The drawbacks stay with the head office (embargo penalty, dear bank, shadow
 lender, seasonal start), so do the warehouse, the flag and its tax. If the port is also a rival's head office, both have its perk.
-In a summer of *Odd partners*, each partner has the other's perk too until 31 August (`company.guests`, `perkHomes`), by the same rule.
+In a summer of *Strange partners*, each partner has the other's perk too until 31 August (`company.guests`, `perkHomes`), by the same rule.
 
 ## Home port = flag
 
