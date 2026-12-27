@@ -44,11 +44,11 @@ function loadFaces() {
 // les réglages (la mise en page ne bouge pas quand on en change). Les pixels fins demandent deux pixels de l'écran par gros pixel ;
 // plus petit (Classement, journal), le dessin en gros pixels reste, ou le gros plan de la bande dessinée. Un nombre impair (trois) : la toile prend la taille de l'écran, et les
 // pixels fins à cheval sont mélangés (stretch). bare : sans cadre de bois ; coarse : ce dessin n'existe
-// qu'en gros pixels.
-export function fitFace(cv, want, { bare = false, coarse = false } = {}) {
-  const art = bare ? W : FRAMED, px = crispSide(want, art), seen = Math.round(px * pixelRatio());
+// qu'en gros pixels ; whole : l'image entière partout, jamais le gros plan (la toile grandit s'il le faut).
+export function fitFace(cv, want, { bare = false, coarse = false, whole = false } = {}) {
+  const art = bare ? W : FRAMED, px = Math.max(crispSide(want, art), whole ? (art * 2) / pixelRatio() : 0), seen = Math.round(px * pixelRatio());
   const side = coarse || faceStyle() === 'chunky' || seen < art * 2 ? art : seen % (art * 2) ? seen : art * 2;
-  cv.fit = [want, { bare, coarse }];
+  cv.fit = [want, { bare, coarse, whole }];
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
   if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; cv.redraw?.(); }
 }

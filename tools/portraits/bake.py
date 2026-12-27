@@ -99,7 +99,7 @@ if __name__ == '__main__':
     with Pool() as pool:
         for style, (n, *_, out, name) in STYLES.items():
             if sys.argv[1:] and style not in sys.argv[1:]: continue
-            got = pool.map(face, [(who, style) for who in PEOPLE], 1); caps = pool.map(mood, [(who, style) for who in MOODS], 1)
+            got = pool.map(face, [(who, style) for who in PEOPLE], 1); caps = pool.map(mood, [(who, style) for who in (comic.MOODS if style == 'comic' else MOODS)], 1)
             print(f'{style} : {sum(g[1] for g in got)} états vérifiés, {sum(g[0] for g in got)} faux')
             if any(g[0] for g in got): sys.exit(1)
             with open(f'{HERE}/../../web/js/ui/{out}', 'w', encoding='utf-8') as f:

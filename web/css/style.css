@@ -1946,7 +1946,8 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 @keyframes card-pop { from { opacity: 0; transform: translateY(18px) scale(.92); } to { opacity: 1; transform: none; } }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .intro-prompt { animation: none; } html.no-motion .title-card.pop-in { animation: none; }
 .setup-card {
-  width: min(720px, 100%); margin: auto; background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--navy);
+  /* Quatre portraits entiers de front : 176 pixels de l'écran chacun (ui/portraits.js fitFace, whole). */
+  width: min(100%, max(720px, calc(704px / var(--ui, 1) + 112px))); margin: auto; background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--navy);
   border-radius: 16px; padding: 18px 22px; box-shadow: var(--shadow);
 }
 .setup-card h2 { font-size: 23px; }
@@ -1971,11 +1972,13 @@ html.no-motion .slot .input.refused { animation: none; }
 .logo-option.active, .color-option.active { border-color: var(--ink); }
 .color-option span { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
 .color-option:disabled { opacity: 0.25; }
-/* Votre capitaine : quatre humeurs. */
+/* Votre capitaine (huit humeurs) et les dirigeants de l'ordinateur : quatre portraits de front, deux là où la place manque. */
 .mood-grid { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px; }
 .mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
 .mood-option.active { border-color: var(--ink); }
-@media (hover: hover) { .mood-option:hover:not(.active) { border-color: var(--line-2); } }
+@media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
+.mood-option:disabled { opacity: 0.35; }
+.mood-name { display: block; padding: 5px 0 3px; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-2); }
 .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; vertical-align: middle; box-shadow: 0 0 0 2px rgba(28, 42, 51, 0.15); }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
@@ -3430,10 +3433,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .crew-decide-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .crew-decide-label { font-weight: 700; }
 /* Dirigeants de l'ordinateur (ui/leaders.js leaderLine) : sous un siège de nouvelle partie et sur la carte d'un concurrent. */
-.leader-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .leader-face { display: block; flex: none; image-rendering: pixelated; }
-.slot-leader { grid-column: 1 / -1; padding: 0 4px; }
-.slot .leader-pick { width: 100%; }
+.slot-leader { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- La une de la partie (ui/chronicle.js) ----------
    L'édition spéciale du Perroquet bourré, à la fin : une page de 1920 × 1080 px de l'interface, mise à l'échelle de l'écran
