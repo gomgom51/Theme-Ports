@@ -6,7 +6,7 @@
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { pixelStyle, pixelSize, CREST } from './mapstyle.js';
 import { TEX } from './maptiles.js';
 import { lightUp } from './tilechart.js';
@@ -94,7 +94,7 @@ export function portGlow(map, g, lit = () => true) {
   g.setTransform(map.dpr, 0, 0, map.dpr, 0, 0);
   g.globalCompositeOperation = 'lighter';
   map.eachCopy(() => { // le monde peut se répéter sur un écran très large
-    for (const id of PORT_IDS) {
+    for (const id of MAP_IDS) {
       const P = PORTS[id];
       if (!lit(P)) continue;
       const [x, y] = map.toScreen(P.lon, P.lat), R = (8 + P.size * 5) * ui;

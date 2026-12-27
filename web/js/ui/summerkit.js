@@ -1,0 +1,76 @@
+// Ce que partagent les fenêtres des défis de l'été (ui/challenge.js, ui/summergames.js) : la ligne d'un navire, où il va, la case à
+// cocher avec la destination, le choix du navire inscrit.
+import { PORTS } from '../data/ports.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { TRIDENT, TRIDENT_GAMES } from '../data/trident.js';
+import { errandOf, errandWhy, freeShips, loadWhy, setErrand } from '../sim/trident/acts.js';
+import { enterCount, enteredShips, enterOpen, enterShip, enterWhy } from '../sim/trident/enter.js';
+import { flagAt, flagsLeft } from '../sim/trident/ten.js';
+import { searchesLeft } from '../sim/trident/crate.js';
+import { votesLeft } from '../sim/trident/cities.js';
+import { oddPrice } from '../sim/trident/cargo.js';
+import { dayOf, live, NOT_HERE } from '../sim/trident/kit.js';
+import { contractById, portName } from '../sim/core.js';
+import { artForShip } from './shipart.js';
+import { logoBadge } from './logos.js';
+import { lockEl } from './tile.js';
+import { h, days, money, num1 } from './dom.js';
+
+export const signed = (v) => (v >= 0 ? `+${num1(v)} %` : `−${num1(-v)} %`);
+export const badge = (c, size = 22) => h('span.opp-logo', { html: logoBadge(c.logo, c.color, size) });
+// Où va ce navire : le port du voyage, du départ programmé ou du contrat à bord.
+export const headed = (state, ship) => (ship.status === 'sea' ? ship.voyage?.to : ship.plan?.to ?? (ship.cargo?.contractId ? contractById(state, ship.cargo.contractId)?.to : null)) || null;
+export const whereIs = (state, s) => { const to = headed(state, s); return s.status === 'sea' ? `en mer vers ${portName(to)}` : to ? `à ${portName(s.port)}, part pour ${portName(to)}` : `à quai à ${portName(s.port)}`; };
+export const row = (state, s, sub, side, cls = '') => h('div.tri-row', { class: cls }, [h('span.tri-art', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }), h('div.tri-row-main', [h('div.tri-name', { 'data-no-tr': '' }, s.name), h('div.small.muted', sub)]), side]);
+export const sumLine = (k, v, cls = '') => h('div.tri-sum', { class: cls }, [h('span', k), h('b', v)]);
+
+// Aller voir un navire ou un port : la fenêtre du défi laisse la place à sa page.
+export const closeWindow = () => document.querySelector('.tri-dialog')?.closest('.dialog-wrap')?.click();
+export function leaveTo(app, kind, id) { closeWindow(); app.open(kind, id); }
+export const portButton = (app, port, text = portName(port)) => h('button.tri-port', { onclick: () => leaveTo(app, 'port', port) }, text);
+
+// Ce que la case fera à l'arrivée, par jeu (sim/trident/acts.js errandOf) : la phrase, puis ce qu'il faut savoir.
+const TICKS = {
+  flag: (state, now, cid, port) => {
+    const left = flagsLeft(now, cid), at = flagAt(state, port), rival = at && state.companies[at.cid];
+    return [`🔱 Planter un drapeau à ${portName(port)} en livrant`, left > 1 ? ` · ${left} en réserve` : ' · votre dernier', rival ? ` · celui de ${rival.name} tombera` : null];
+  },
+  search: (state, now, cid, port) => { const left = searchesLeft(now, cid); return [`🔱 Fouiller ${portName(port)} à l'arrivée : un jour à quai`, left > 1 ? ` · ${left} en réserve` : ' · votre dernière']; },
+  vote: (state, now, cid, port) => { const left = votesLeft(now, cid); return [`🔱 Voter pour ${portName(port)} en livrant`, left > 1 ? ` · ${left} voix en réserve` : ' · votre dernière voix']; },
+  piece: (state, now, cid, port) => { const p = now.data.pieces.find((x) => x.port === port); return [`🔱 Charger la pièce de ${portName(port)} : une demi-journée à quai`, p.pts > 1 ? ` · ${p.pts} points au chantier` : ' · 1 point au chantier']; },
+  sell: (state, now, cid, port) => [`🔱 Vendre la cargaison de Max à ${portName(port)}`, ` · ${money(oddPrice(state, now, port))} au cours d'aujourd'hui`],
+};
+// La case de cette destination, ou la raison pour laquelle non ; rien si ce port n'a rien à voir avec le défi. Ce que l'on fait
+// tomber est dit avant (règle n° 1).
+export function errandTick(app, ship, port) {
+  const { state } = app, k = errandOf(state);
+  if (!k || !port) return null;
+  const why = errandWhy(state, ship, port) || (k === 'flag' || k === 'vote' ? loadWhy(state, ship, port) : null), on = ship.errand?.port === port;
+  if (why === NOT_HERE) return null;
+  if (why) return h('div.tri-tick.off', `🔱 ${why}`);
+  const now = live(state), [text, ...more] = TICKS[k](state, now, ship.owner, port);
+  return h('label.check.tri-tick', { title: TRIDENT_GAMES[now.game].limit }, [
+    h('input', { type: 'checkbox', checked: on, onchange: (e) => app.act(() => setErrand(state, ship.id, port, e.target.checked)) }),
+    ' ', h('span', text), ...more.filter(Boolean).map((m) => h('span.muted', m)),
+  ]);
+}
+// Les navires de cette compagnie en route vers un port du défi, avec leur case.
+export const goingTo = (app, ships, ok) => ships.map((s) => ({ s, to: headed(app.state, s) })).filter((x) => x.to && !x.s.seized && !x.s.hijacked && ok(x.to)).map(({ s, to }) => row(app.state, s, whereIs(app.state, s), errandTick(app, s, to)));
+
+// ---------- Inscrire son navire (tour du monde, sans-faute, vieille dame…) ----------
+const PORT_COUNT = Object.keys(PORTS).length;
+export const reach = (T) => `entre dans ${Object.values(PORTS).filter((p) => p.draft >= T.draft).length} ports sur ${PORT_COUNT}`;
+// Vite, partout : les meilleurs coureurs d'abord.
+const RUNNERS = (a, b) => SHIP_TYPES[b.type].speed - SHIP_TYPES[a.type].speed || SHIP_TYPES[a.type].draft - SHIP_TYPES[b.type].draft;
+// mine(s) : ce que l'on montre du navire inscrit ; sub(s) : ce qui aide à choisir ; none : si aucun navire ne convient.
+export function signUp(app, now, cid, redraw, { mine, sub, sort = RUNNERS, none = 'Aucun navire à inscrire.' }) {
+  const { state } = app, most = enterCount(now.game), all = enteredShips(state, now, cid), S = most === 1 ? all[0] : null, open = enterOpen(state, now);
+  const drop = (s) => (open && most > 1 ? h('button.btn.small.ghost', { title: 'Le compte de votre compagnie repart de zéro.', onclick: () => { app.act(() => enterShip(state, cid, s.id, false)); redraw(); } }, 'Retirer') : null);
+  const head = all.length ? [h('h3', all.length > 1 ? 'Vos navires' : 'Votre navire'), ...all.flatMap((s) => mine(s, drop(s)))] : [];
+  if (!open) return all.length ? head : [lockEl('Il fallait choisir avant le 1er juillet.')];
+  if (most > 1 && all.length >= most) return head;
+  const list = freeShips(state, cid).filter((s) => !all.includes(s) && !enterWhy(state, cid, s)).sort(sort);
+  const title = S ? 'En changer (le compte repart de zéro)' : most === 1 ? 'Choisissez votre navire' : all.length ? 'Choisissez-en un autre' : `Choisissez vos navires : ${most} au plus`;
+  return [...head, h('h3', title), h('p.muted.small', `Avant le 1er juillet : encore ${days(Math.max(0, (dayOf(now.year, TRIDENT.signBy) - state.t) / 24))}.`),
+    ...(list.length ? list.map((s) => row(state, s, sub(s), h('button.btn.small', { class: S ? 'ghost' : 'primary', onclick: () => { app.act(() => enterShip(state, cid, s.id)); redraw(); } }, 'Choisir'))) : [all.length ? h('p.muted.small', 'Aucun autre navire ne convient.') : lockEl(none)])];
+}

@@ -4,6 +4,73 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.109
+
+Thirteen more games for the Seven Seas Trident, and your tridents on show in the War room. **Not balance-tested**: the new games were
+watched on a few computer summers while they were built, never over full games. **Not seen in Firefox yet**, nor on a real graphics
+card.
+
+### New: thirteen more games for the Seven Seas Trident
+
+Every host now has three games, Augustin four, and a game only comes back once all of them have been played. In a saved game they join in
+from the next 1 June; a summer already under way goes on as it was. A ship has to be entered before 1 July; until then you can
+change her, but her count starts again.
+
+- **Leo**
+  - **The great race:** the same sailing ship lent to everybody, across an ocean and back in four legs. Three roads a leg, each with its length,
+    current, storms and odds of fair wind shown. First home wins and keeps the ship. At a tie, the captain who took the least time to choose wins.
+  - **The perfect streak:** one ship; every cargo delivered on time with three quarters of the hold full adds its miles. Late, too light or empty,
+    and the streak starts again; your best one stays in the ranking.
+- **Petruța**
+  - **Two cities, one harbour:** delivering in one of two small towns is a vote for it, ten votes per company. On 31 August the town with the most
+    votes grows for good, and whoever helped it most wins, with that port as the prize. Both towns order twice as much all summer.
+  - **The great work:** nine pieces waiting in nine ports, to bring to one small port on deck beside your cargo. The farther they come from, the more
+    points, and whoever has the most wins that port. If all nine arrive, the winner also chooses what it becomes, for good.
+- **Grace**
+  - **The call:** one rescue ship, nine calls from ships in bad weather. The first one there saves the crew (points) or takes the cargo (money, and the
+    coastguard brings the crew home). Nobody ever drowns.
+  - **The whale road:** two ships; passing within 100 miles of a pod is a sighting. Every Monday the map shows where each pod was just seen.
+- **Max**
+  - **The same cargo for everyone:** garden gnomes, ski boots or snow globes, the same load for every company. Twelve ports buy it, prices move every
+    Monday, the best price wins and the money is yours.
+  - **Strange partners:** the richest company with the poorest, and so on. The team whose profits beat last summer's most wins. Partners share
+    their home-port bonuses, can pass each other contracts and can't strike each other in the War room until 31 August.
+- **Viktor**
+  - **The briefcase:** two ships; the first to call where it waits takes it, and every day at sea with it counts. Everybody sees where it is
+    going, and a rival's ship waiting in port takes it on arrival.
+  - **Who has the painting?** One of 24 ships carries it and doesn't know. Five clues shorten the list, three sealed names per company.
+- **Augustin**
+  - **The same bottle for everyone:** the same old coaster and the same cash box (500,000 $) for all. Whoever earns most with her wins; the money is yours,
+    the ship goes back.
+  - **The old lady still dances:** a ship over 15 years old; every contract delivered on time is worth her age in points.
+  - **The bottle at sea:** three bottles thrown from your ships, carried by the real currents of the map. The one found farthest from where it was
+    thrown wins.
+
+What these games brought with them:
+
+- **Detours at sea.** A ship can leave her route for a call, a pod or a bottle. The extra days, fuel and cost are shown before you say yes; if the
+  tank is too low, the missing fuel is delivered at sea, in the same price.
+- **Ships on loan.** They work for you but are not yours: they don't count in your worth, your fleet costs, the shareholders' limit, your records
+  or a buyout, and can't be sold, refitted or given another crew.
+- **Leo's cargo sailing ship,** kept by the winner of the race and never for sale anywhere: 5,000 tonnes, no fuel, 6 to 10 knots by the usual
+  winds along her road, so the arrival date is known before leaving. New pixel art in both ship styles.
+- **Computer companies play them all,** with the same rules and the same clues as you.
+
+### Changes
+
+- **Your tridents stand in the War room.** From your first one, a long console replaces the four chairs along the far wall, with one place
+  per host and a bare base for each trident still to win. In the middle, a globe, until the record « Le grand capitaine » is yours and the
+  great Trident takes its place. Point at a place to read the years and the games.
+- **Grace's prize shows how the moral compass moves:** the winner convinces the maritime council, row by row.
+- Ocean currents still don't change the speed of ordinary ships; only some of the Trident's games and the sailing ship feel them.
+
+### Bug fixes
+
+- **A Trident film could stay frozen on its first picture.** Cause: it follows its song, and waited for it even when the song could not jump to
+  the right second. Guard: the film then follows its own clock.
+- **The end of the sanctions was half in French in the English game,** in the news and the journal. Cause: after « For you: » the two sentences are
+  translated one by one, and only the pair was known. Guard: the English screen check now also plays a saved game that passes through it.
+
 ## v0.108
 
 A yearly event every company plays, the Seven Seas Trident, and one tool per victory in the War room. **Not balance-tested**: the

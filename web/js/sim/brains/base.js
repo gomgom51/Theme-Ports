@@ -517,7 +517,7 @@ export class Expert {
   // De quoi acheter un navire : la caisse libre, plus le crédit qu'on s'autorise.
   budget(extraDebt = true) { return Math.max(0, this.freeCash() + (extraDebt ? this.room() : 0)); }
   // Navires et commandes au chantier ; ce que le suivant ajouterait chaque mois aux frais de grande flotte.
-  fleetCount() { return this.ships.length + this.st.orders.filter((o) => o.owner === this.cid).length; }
+  fleetCount() { return this.ships.filter((s) => !s.lent).length + this.st.orders.filter((o) => o.owner === this.cid).length; }
   siegeNext() { return fleetStep(this.fleetCount() + 1, fleetFree(this.st, this.cid)); }
   // La flotte grandit encore : sous la taille où le navire suivant paie ses frais de grande flotte, et un navire qui rapporte est à
   // vendre dans son budget, intérêts payés (bestListing). Un navire hors de portée ne compte pas : sinon, une compagnie qui
@@ -588,7 +588,7 @@ export class Expert {
     const dry = c.cash + creditRoom(st, c) < fixed * 0.5 + 300000 && st.t - (this.mind.rescue ?? -1e9) > 20 * D;
     if ((c.bankNotice || c.cash < -0.8 * seizureLimit(st, c) || dry) && this.ships.length > 1) {
       this.mind.rescue = st.t;
-      const idle = this.ships.filter((s) => s.status !== 'sea' && !s.cargo && (!s.busyWhat || s.status === 'laidup') && !s.dark && !s.contraband);
+      const idle = this.ships.filter((s) => s.status !== 'sea' && !s.lent && !s.cargo && (!s.busyWhat || s.status === 'laidup') && !s.dark && !s.contraband);
       const weak = idle.sort((a, b) => this.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi - this.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi)[0];
       if (weak && act.sellShip(st, this.ctx, weak.id).ok) this.note(`vend le ${weak.name} pour couvrir un découvert`);
     }
@@ -606,7 +606,7 @@ export class Expert {
     // propriétaire, 2026-12-20, « Respect goes after its fifth deed » : la réputation y restait 21 à 22 mois, sans rien
     // pour l'aide ni le salon).
     if (c.debt > creditLimit(st, c) && this.ships.length > 1 && !this.retire.keys().length) {
-      const weak = this.ships.map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0].s;
+      const weak = this.ships.filter((s) => !s.lent).map((s) => ({ s, y: this.shipYearly(s) })).sort((a, b) => a.y - b.y)[0].s;
       this.retire.add(weak.id);
       this.note(`vendra le ${weak.name} : sa dette dépasse sa limite de crédit`);
     }
@@ -869,9 +869,9 @@ export class Expert {
   // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie. Le même jour, second choix : l'armateur
   // n'achète plus au-delà de la limite (grow), la vente ne sert plus qu'aux flottes qui la dépassent autrement.
   overLimit() {
-    const k = this.ships.length - pactRoom(this.c);
+    const k = this.ships.filter((s) => !s.lent).length - pactRoom(this.c);
     if (k <= 0 || this.retire.keys().length) return;
-    const weak = this.ships.filter((s) => !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
+    const weak = this.ships.filter((s) => !s.lent && !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
       .map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0];
     if (!weak || weak.y >= this.cutFor(k, weak.y, this.yearProfit() - Math.max(0, weak.y))) return;
     this.retire.add(weak.s.id);

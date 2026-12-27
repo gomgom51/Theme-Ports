@@ -91,8 +91,11 @@ export const perkVal = (vals, port) => vals[bigPerk(port) ? 1 : 0];
 // Chez elle : le port d'attache d'une compagnie, et les ports gagnés chez Petruța la nuit du Trident (company.harbours,
 // sim/trident/prizes.js), qui lui donnent aussi leur avantage. Seule exception à « un seul avantage par compagnie » (choix du
 // propriétaire, 2026-12-26). Deux ports du même genre ne s'additionnent pas : ce qui vaut partout prend le plus fort des deux.
-export const isHome = (company, port) => !!company && !company.bankrupt && (company.homePort === port || !!company.harbours?.includes(port));
-const perkHomes = (company, kind) => (!company || company.bankrupt ? [] : [company.homePort, ...(company.harbours || [])].filter((p, i, all) => homeKind(p) === kind && all.indexOf(p) === i));
+// L'été des « Drôles d'associés » (sim/trident/pairs.js), le port d'attache de l'associée aussi (company.guests) : son avantage
+// seulement, pas le port fermé au plus grand concurrent d'une famille (ownHome, familyBlocked).
+const ownHome = (company, port) => !!company && !company.bankrupt && (company.homePort === port || !!company.harbours?.includes(port));
+export const isHome = (company, port) => ownHome(company, port) || (!!company?.guests?.includes(port) && !company.bankrupt);
+const perkHomes = (company, kind) => (!company || company.bankrupt ? [] : [company.homePort, ...(company.harbours || []), ...(company.guests || [])].filter((p, i, all) => homeKind(p) === kind && all.indexOf(p) === i));
 // Le port de cette compagnie qui donne cet avantage (le plus fort s'il y en a deux), ou null.
 const perkHome = (company, kind) => { const list = perkHomes(company, kind); return list.find(bigPerk) ?? list[0] ?? null; };
 const perkAt = (company, kind, port) => isHome(company, port) && homeKind(port) === kind;
@@ -211,7 +214,7 @@ export function familyContract(state, ctx, rng, ship, reach) {
 export function familyBlocked(state, company, port) {
   if (!company || homeKind(port) !== 'famille') return null;
   for (const x of state.companies) {
-    if (x !== company && isHome(x, port) && state.familyRival?.[x.id] === company.id) return x;
+    if (x !== company && ownHome(x, port) && state.familyRival?.[x.id] === company.id) return x;
   }
   return null;
 }

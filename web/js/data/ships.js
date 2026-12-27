@@ -17,6 +17,7 @@ import { TECH_START } from './tech.js';
 //  singleHull : pétrolier à simple coque : risque d'amende et de confiance perdue à chaque escale
 //               dans un port exigeant (STRICT_FLAGS) sans coque renforcée (incidents.js, HULL_CHECK)
 //  stock      : équipement livré avec le navire (core.js, createShip), coupé au départ
+//  sail       : à la voile, sans carburant ; le vent décide de sa vitesse (sim/sail.js)
 export const SHIP_TYPES = {
   // ---------- Marchandises diverses ----------
   caboteur: {
@@ -157,6 +158,15 @@ export const SHIP_TYPES = {
     blurb: 'Coque blanche et cales à −25 °C : fruits et viandes, à toute vitesse.',
   },
 };
+// Le voilier cargo : celui que garde le vainqueur de la grande course (sim/trident/race.js), jamais vendu ni construit. Hors de
+// toutes les listes (enumerable : false) : ni courtier, ni chantier, ni alerte, ni concurrent ne peut en proposer un, mais
+// SHIP_TYPES[ship.type] le trouve partout. À part les voiles, les chiffres d'un caboteur.
+Object.defineProperty(SHIP_TYPES, 'voilier', { enumerable: false, value: {
+  name: 'Voilier cargo', category: 'Cargo', dwt: 5000, holds: ['divers', 'vrac'], sail: true,
+  speed: 8, maxSpeed: 10, burn: 0, idleBurn: 0, draft: 6.4, crew: 9,
+  opex: 2200, price: 8, life: 30, tank: 0, gt: 3000,
+  blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de fuel : le vent décide du reste.',
+} });
 
 // Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur
 // le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de

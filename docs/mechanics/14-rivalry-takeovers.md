@@ -9,7 +9,7 @@ shared by the inquiries and the reopened records), `sim/plots.js`
 ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
-`ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+`ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1).
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
@@ -218,6 +218,8 @@ void     : ship lost, or one of the two companies gone, before that: the buyer i
 
 ### Limits, defences, partner
 
+- Partners of a summer at the Trident (*Strange partners*, [19](19-trident.md)) can't strike each other, nor help a strike on each other, until
+  31 August (`matesOf`).
 - The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`; not the forced sale,
   held by its yearly fifth).
 - One attacker per lever (target × move) at a time (`leverOf`): at least 30 days (`leverDays`), then as long as the
@@ -271,10 +273,11 @@ one is always a fifth smaller), and the height left over goes to the wall above 
 never to bare screen; the room scrolls with the papers when they do not fit. Redrawn finer in the same place, view and
 darkness on 2026-12-24 (« just a bit fancier »). The room is painted in advance like the office's
 (`tools/office-rooms/war.py`, Blender, then dither and ink; files `web/img/office/qg-<level>[b].webp`, the screen left
-transparent, `b` while blacklisted), its floor, panelling and chairs following the office level (`LOOK`: concrete and
+transparent, `b` while blacklisted; `c` with the tridents' console, `cg` its globe), its floor, panelling and chairs following the office level (`LOOK`: concrete and
 painted blocks with plain green chairs; planks and red tufted chairs; herringbone and green chairs; burgundy carpet,
 mahogany and cream chairs; marble, black wood and white chairs), never blue next to the screen (owner's ask: « switch
-the floor's color … too close from the table color »). In the hole, `ui/wartable.js` paints the live screen
+the floor's color … too close from the table color »). From your first Seven Seas Trident on, a long low console with a
+dark felt top takes the place of the four chairs and your tridents stand on it (`ui/wartridents.js`, [19](19-trident.md)). In the hole, `ui/wartable.js` paints the live screen
 (`paintTable`, 15 pictures a second, 1.2 ms each; one still picture with animations off): the world map in lines of
 light (Mercator, seen at the table's angle), the ports, the game's real ships at sea (`tableUnits`: yours cyan arrows,
 each rival's as diamonds in its company colour) and a radar that turns from your home port and lights each ship as it

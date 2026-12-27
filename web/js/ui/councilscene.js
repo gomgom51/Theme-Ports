@@ -26,7 +26,7 @@ function dither(g, x, y, w, h, c0, c1) {
   }
 }
 // Carte marine murale : océan sarcelle tramé, terres parchemin, côte foncée, graticule discret.
-function chart(g, x, y, w, h, { sea0 = '#2c6670', sea1 = '#357682', land = '#d9c58f', coast = '#8a7448', grid = '#4a8c96' } = {}) {
+export function chart(g, x, y, w, h, { sea0 = '#2c6670', sea1 = '#357682', land = '#d9c58f', coast = '#8a7448', grid = '#4a8c96' } = {}) {
   const m = landMask(w, h);
   dither(g, x, y, w, h, sea1, sea0);
   for (let i = 0; i < w; i += Math.round(w / 12)) P(g, x + i, y, 1, h, grid);
@@ -39,7 +39,7 @@ function chart(g, x, y, w, h, { sea0 = '#2c6670', sea1 = '#357682', land = '#d9c
 }
 // Routes de commerce : arcs pointillés laiton qui s'allument tour à tour.
 const ROUTES = [[[-74, 40], [0, 50]], [[4, 51], [104, 1]], [[104, 1], [140, 35]], [[-80, 9], [-118, 33]], [[30, 31], [55, 25]], [[18, -34], [115, -32]], [[-43, -23], [4, 51]], [[121, 31], [-122, 37]]];
-function routes(g, x, y, w, h, t, all = 0, lat0 = 78, lat1 = -58) { // all : toutes allumées, de 0 à 1
+export function routes(g, x, y, w, h, t, all = 0, lat0 = 78, lat1 = -58) { // all : toutes allumées, de 0 à 1
   const toP = ([lo, la]) => [x + (lo + 180) / 360 * w, y + (lat0 - la) / (lat0 - lat1) * h];
   ROUTES.forEach(([a, b], k) => {
     const [x0, y0] = toP(a); let [x1, y1] = toP(b);
@@ -86,14 +86,14 @@ function archWindow(g, x, y, w, h, t, seed) {
 
 // ---------- Les délégués ----------
 // Les gens du commerce maritime mondial : k, la peau ; puis leur tenue et leur coiffure, dessinées par-dessus human (bigfilm.js).
-const CAST = [
+export const CAST = [
   { k: 3, coat: '#2c4668', hair: '#1c1614', tie: '#c89a2c', afro: 1 }, { k: 0, coat: '#5a3044', hair: '#b8804c', long: 1, pearls: 1 }, { k: 4, coat: '#3c5a4c', hair: '#14141c', tie: '#b8322a', turban: '#d88a2c', beard: '#2a2420' },
   { k: 2, coat: '#4c4a5a', hair: '#c8c8c4', tie: '#2e6aa8', specs: 1, stache: '#c8c8c4' }, { k: 5, coat: '#1f2c4c', hair: '#14141c', navy: 1 }, { k: 1, coat: '#7a4a2c', hair: '#1c1614', veil: '#3c8c84' },
   { k: 0, coat: '#39424e', hair: '#8a4a28', tie: '#4f8a4a', beard: '#8a4a28' }, { k: 5, coat: '#8a3a3c', hair: '#14141c', bun: 1, pearls: 1 }, { k: 3, coat: '#e8e0cc', hair: '#1c1614', kufi: '#8a3a5a', stache: '#1c1614' },
   { k: 2, coat: '#4a3a5c', hair: '#5a3420', long: 1, specs: 1 }, { k: 4, coat: '#2f3a48', hair: '#2a2420', tie: '#d0703a', stache: '#2a2420' }, { k: 1, coat: '#36606c', hair: '#8c8c8c', bun: 1, specs: 1 },
 ];
 // Un délégué, de face, les jambes cachées par son pupitre. look : où il regarde ; shut : les yeux clos ; mouth : 0 à 1 ; frown : 0 à 1.
-function delegate(g, x, y, s, L, { look = [0, 0], shut = false, mouth = 0, frown = 0, arms = [0.25, 0.25], beard = 0 } = {}) {
+export function delegate(g, x, y, s, L, { look = [0, 0], shut = false, mouth = 0, frown = 0, arms = [0.25, 0.25], beard = 0 } = {}) {
   human(g, x, y, { s, k: L.k, coat: L.coat, hat: 'bare', hair: L.hair, beard: L.beard, arms, sing: mouth });
   const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c), H = L.hair, S = SKINS[L.k];
   if (L.navy) { P(-4, -17, 2, 1, '#e0b84c'); P(3, -17, 2, 1, '#e0b84c'); for (let j = 0; j < 3; j++) { P(-1.4, -15 + j * 2.2, 0.7, 0.7, '#e0b84c'); P(1.8, -15 + j * 2.2, 0.7, 0.7, '#e0b84c'); } } else P(-1, -17, 3, 2.6, '#f4f1ea');

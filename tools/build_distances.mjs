@@ -5,17 +5,19 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Router } from '../web/js/sim/routing.js';
-import { PORT_IDS } from '../web/js/data/ports.js';
+import { FAR_IDS, PORT_IDS } from '../web/js/data/ports.js';
+
+const IDS = [...PORT_IDS, ...FAR_IDS];
 
 const router = new Router();
 // Une table par combinaison de canaux fermés (événement ou tirant d'eau trop fort) :
 // le jeu n'a plus jamais à recalculer une distance en cours de partie.
 function build(closed) {
   const table = {};
-  for (const a of PORT_IDS) {
+  for (const a of IDS) {
     const routes = router.routesFrom(a, closed);
     table[a] = {};
-    for (const b of PORT_IDS) if (b !== a) table[a][b] = routes[b] ? (routes[b].canals.length ? [Math.round(routes[b].nm), routes[b].canals] : Math.round(routes[b].nm)) : null;
+    for (const b of IDS) if (b !== a) table[a][b] = routes[b] ? (routes[b].canals.length ? [Math.round(routes[b].nm), routes[b].canals] : Math.round(routes[b].nm)) : null;
   }
   return table;
 }
@@ -23,7 +25,7 @@ const open = build([]);
 // Tables des cas fermés : seulement les trajets qui changent (le reste est dans DISTANCES).
 const diff = (t) => {
   const d = {};
-  for (const a of PORT_IDS) for (const b of PORT_IDS) {
+  for (const a of IDS) for (const b of IDS) {
     if (a === b || JSON.stringify(t[a][b]) === JSON.stringify(open[a][b])) continue;
     (d[a] ??= {})[b] = t[a][b];
   }
@@ -41,7 +43,7 @@ for (let m = 1; m < 1 << ids.length; m++) {
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 for (const key of ['', ...Object.keys(closedTables)]) {
   const full = build([...key.split(',').filter(Boolean), 'recifs']), d = {};
-  for (const a of PORT_IDS) for (const b of PORT_IDS) {
+  for (const a of IDS) for (const b of IDS) {
     if (a === b) continue;
     const shut = closedTables[key]?.[a]?.[b], alone = closedTables.recifs?.[a]?.[b];
     const guess = shut !== undefined ? shut : key && alone !== undefined ? alone : open[a][b];

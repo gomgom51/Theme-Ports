@@ -12,6 +12,7 @@ const hStripes = (cols) => cols.map((c, i) => `<rect y="${(20 / cols.length) * i
 const vStripes = (cols) => cols.map((c, i) => `<rect x="${(30 / cols.length) * i}" width="${30 / cols.length + 0.05}" height="20" fill="${c}"/>`).join('');
 
 const FLAG_SVG = {
+  XX: '<rect width="30" height="20" fill="#26324a"/><circle cx="15" cy="10" r="2" fill="#f3e6c0"/>', // haute mer (data/ports.js FAR_IDS)
   NL: hStripes(['#ae1c28', '#fff', '#21468b']),
   DE: hStripes(['#000', '#dd0000', '#ffce00']),
   FR: vStripes(['#002395', '#fff', '#ed2939']),

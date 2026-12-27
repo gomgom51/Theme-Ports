@@ -8,6 +8,7 @@ import { tr } from '../i18n.js';
 import { plate, star, water, sparkle } from './tridentstage.js';
 import { FW, FH, INK, CREAM, GOLD, HUE, back, out3, in3, mix, smooth, span, clamp01, hash, R, sheet, keep, playOn, typed, widthOf, pace } from './tridentkit.js';
 import { DEEPSEA, SKY, SPEECH, badge, bay, beam, champion, crowd, disc, faceOf, fireworks, float, near, paper, ship, speech, you } from './tridentbay.js';
+import { council } from './tridentcouncil.js';
 import { EARTH, bigPhone, bottle, coin, compass, globe, key, sack, sackHeight, stand } from './tridentgifts.js';
 import { yearShip } from './tridentgala.js';
 
@@ -82,8 +83,10 @@ const TONE = {
   order: { sky: ['#1a2a5e', '#3f5a9a', '#9a90b8', '#f0b890', '#ffe6b0'], earth: { sea: ['#14305e', '#2458a0', '#4a90d0', '#8cc8ec', '#e0f6ff'], land: ['#6a5a20', '#a88a30', '#d8b84a', '#f4dc84', '#fffbe0'] }, glow: '#ffe6a0', cloud: ['#fff6e4', '#f0d8c8', '#c8b0c8', '#8a80b0'] },
   chaos: { sky: ['#0a0418', '#220a38', '#4a1048', '#8a1c3c', '#d84a30'], earth: { sea: ['#0c0620', '#1e0e40', '#3a1a66', '#5e2c8a', '#9a5ac0'], land: ['#2a0a14', '#5a1420', '#96242c', '#d04a34', '#ff9a50'] }, glow: '#c050e0', cloud: ['#6a3a7a', '#46245a', '#2c1642', '#1a0c2c'] },
 };
+const BAY = 5.94 - SPEECH; // le deuxième accord : on sort du conseil, le gagnant donne sa tape au globe
 function grace(g, t, W, say, o) {
-  const side = o.side === 'chaos' ? 'chaos' : 'order', T = TONE[side], from = o.before ?? 48, to = o.after ?? (side === 'order' ? 68 : 28), k = smooth(span(t, 1.1, 3.2)), hz = 230, v = mix(from, to, smooth(span(t, 1.2, 3.6)));
+  const side = o.side === 'chaos' ? 'chaos' : 'order', T = TONE[side], from = o.before ?? 48, to = o.after ?? (side === 'order' ? 68 : 28), hz = 230, v = to;
+  if (t < BAY - 0.2) { council(g, t, { side, winner: o.winner, from, to, label: W.moral }, say); return; } const cutIn = t - BAY + 0.2; t += 0.8 - BAY; const k = smooth(span(t, 0.9, 2.5));
   bay(g, t + 10, hz); if (k > 0) { g.globalAlpha = k; g.drawImage(grad(T.sky, FW, hz, 1.2), 0, 0); if (side === 'chaos') starry(g, t, 40, FW, 80); [[3, 280, 50, -30, 20, 5], [8, 320, 56, 380, 40, -4], [5, 300, 50, 120, 96, 3]].forEach(([s, w, h, x, y, d]) => g.drawImage(bank(s, w, h, T.cloud), Math.round(x + t * d), y)); g.globalAlpha = 1; }
   if (side === 'order' && k > 0) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + t * 0.12; g.globalAlpha = 0.12 * k; g.fillStyle = T.glow; g.beginPath(); g.moveTo(330, 130); g.lineTo(330 + Math.cos(a) * 600, 130 + Math.sin(a) * 600); g.lineTo(330 + Math.cos(a + 0.18) * 600, 130 + Math.sin(a + 0.18) * 600); g.fill(); } g.restore(); }
   const bolt = side === 'chaos' && t > 1.6 ? [1.9, 2.7, 3.3, 4.5, 5.6].findIndex((b) => t >= b && t < b + 0.22) : -1; if (bolt >= 0) { let x = [90, 560, 150, 500, 60][bolt], y = 0; for (let i = 0; i < 16; i++) { const nx = x + (hash(i, bolt + 60) % 34) - 17, ny = y + 15; for (let q = 0; q <= 12; q++) { R(g, mix(x, nx, q / 12) - 1, mix(y, ny, q / 12), 3, 2, '#f0d8ff'); } x = nx; y = ny; } }
@@ -95,7 +98,7 @@ function grace(g, t, W, say, o) {
   if (side === 'order' && k > 0.2) for (let i = 0; i < 9; i++) { const u = ((t - 1.4) * 0.16 + i * 0.11), x = -40 + u * 760, y = 60 + (hash(i, 5) % 90) + Math.sin(t * 2 + i) * 6, f = Math.sin(t * 9 + i) * 4; if (t > 1.4) { R(g, x - 2, y, 4, 2, '#fff'); for (const s of [-1, 1]) for (let j = 1; j < 7; j++) R(g, x + s * j, y - f * j / 6, 1, 2, '#ffffff'); } }
   if (side === 'chaos' && k > 0.3) for (let i = 0; i < 5; i++) { const x = [60, 128, 508, 566, 612][i], y = 236 + (i % 2) * 16 + Math.sin(t * 1.4 + i) * 2, a = out3(span(t, 1.8 + i * 0.25, 2.7 + i * 0.25)), Y = y + (1 - a) * 0, X = x + (x < 320 ? -1 : 1) * (1 - a) * 160; R(g, X - 18, Y, 36, 6, '#0a0612'); R(g, X - 14, Y + 6, 28, 3, '#0a0612'); R(g, X - 1, Y - 34, 2, 34, '#0a0612'); cloth(g, X + 1, Y - 34, 22, 14, '#16101e', t + i, { logo: null }); R(g, X + 8, Y - 30, 5, 4, '#f0e8f8'); R(g, X + 9, Y - 26, 3, 2, '#f0e8f8'); } // les pavillons noirs reviennent
   crowd(g, t, 396, side === 'order' ? k * 0.9 : 0, T.glow); if (side === 'chaos') flash(g, bolt >= 0 ? 0.16 : 0, '#e8c8ff'); if (push > 0) star(g, gx - r + 6, gy + 14, Math.sin(span(push, 0, 0.6) * Math.PI) * 66); // la tape
-  const b = out3(span(t, 0.3, 0.7)); compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - t / 0.2); told(g, push - NAME, say, 'grace', W[side], null);
+  const b = 1; compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - cutIn / 0.2); told(g, push - 0.35, say, 'grace', W[side], null);
 }
 
 // ---------- Max : le sac ----------
@@ -176,7 +179,7 @@ function office(g, u, x, y, w, o) {
 // (20,72 s de la chanson, un grand coup) : la bouteille éclate, le drapeau est en haut, le globe part, le sac tombe, le bouchon saute, la tour décroche.
 const LENGTH = 10, GIVEN = 3.86, given = GIVEN - SPEECH;
 const SCENE = {
-  leo: [leo, pace([[given, HIT]])], petruta: [petruta, pace([[given, 1.6]])], grace: [grace, pace([[0.7, 0.45], [1.3, 0.55], [given, 0.8]])], max: [max, pace([[given, THUD]])], viktor: [viktor, pace([[given, 2.65]])], augustin: [augustin, pace([[given, POP]])],
+  leo: [leo, pace([[given, HIT]])], petruta: [petruta, pace([[given, 1.6]])], grace: [grace, (t) => t], max: [max, pace([[given, THUD]])], viktor: [viktor, pace([[given, 2.65]])], augustin: [augustin, pace([[given, POP]])],
 };
 // Le petit objet au-dessus des mots de l'hôte, quand il parle.
 const SIGN = { viktor: (g, x, y, t) => { for (let i = 0; i < 4; i++) { const u = (t * (t < 1.1 ? 1.6 : 0.5) + i / 4) % 1, n = Math.round((40 + u * 120) * 1.5); g.globalAlpha = (1 - u) * 0.6 * (t < 1.1 ? 1 : 0.4); for (let j = 0; j < n; j++) { const q = j / n * Math.PI * 2; R(g, x + Math.cos(q) * (40 + u * 120), y + 8 + Math.sin(q) * (30 + u * 90), 2, 2, lite(HUE.viktor, 0.35)); } } g.globalAlpha = 1; bigPhone(g, x, y + 8, t); },

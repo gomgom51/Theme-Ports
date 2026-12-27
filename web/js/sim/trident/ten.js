@@ -14,6 +14,7 @@ export const TEN = {
     const r = plant(state, now, company.id, port);
     return r ? { k: 'flag', port, over: r.over, n: standing(now, company.id) } : null;
   },
+  ports: (now, cid) => Object.entries(now.data.at).filter(([, f]) => f.cid === cid).map(([p]) => p), // le vainqueur choisit parmi ses drapeaux
   rows: (state, now) => byCount(alive(state).map((c) => {
     const mine = Object.values(now.data.at).filter((f) => f.cid === c.id);
     return { cid: c.id, v: mine.length, t: mine.length ? Math.max(...mine.map((f) => f.t)) : null, ok: mine.length > 0, left: flagsLeft(now, c.id) };

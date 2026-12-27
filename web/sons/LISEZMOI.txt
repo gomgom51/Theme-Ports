@@ -336,3 +336,11 @@ Bureau (facultatifs)
 
 Scène du scandale (facultatif) : scene-scandal.mp3 (rotatives, flashes, brouhaha), puis ajouter
 « scandal » à SCENE_SOUNDS dans web/js/ui/audio.js.
+
+Passages (ui/guestvisit.js)
+---------------------------
+  passage-<1 à 14>-<en|fr>.mp3   quatorze phrases, une prise par langue, faites avec ElevenLabs (abonnement payant de l'auteur :
+                                 usage commercial ; modèle eleven_v4, voix de la bibliothèque), réverbération ajoutée ; les mots
+                                 commencent à 1,7 s. L'ordre : SAID dans ui/guestvisit.js.
+  passage-vent.mp3, passage-fin.mp3   un souffle (bruit filtré, calculé) pour les phrases écrites, son sommet à 1,7 s ; un autre,
+                                 plus doux, au départ.

@@ -46,11 +46,12 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, chron, cargoLoans, fleetValue, shipsOf, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn } from './core.js';
+import { netWorth, chron, cargoLoans, fleetValue, shipsOf, ownShips, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn } from './core.js';
 import { taintActive } from './shady.js';
 import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
 import { onEliminated } from './honours.js';
+import { passFar } from './far.js';
 import { crossesLine } from './shadow.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec, numMax1, pctOf, oddsText } from './format.js';
@@ -246,7 +247,7 @@ export function takeoverPreview(state, buyerId, targetId, offer = TAKEOVER.offer
   // Démantelée (liste noire) : rien de sa réputation ni de son infamie ne déteint.
   const w = dismantled(target) ? 0 : TAKEOVER.repBlend * (vt / Math.max(1, vb + vt));
   return {
-    price: takeoverPrice(state, target, buyer, offer), fee: takeoverFee(state, target), worth: netWorth(state, target.id), ships: shipsOf(state, target.id).length,
+    price: takeoverPrice(state, target, buyer, offer), fee: takeoverFee(state, target), worth: netWorth(state, target.id), ships: ownShips(state, target.id).length,
     cash: target.cash, debt: target.debt + cargoLoans(state, target.id),
     confidence: standing(buyer).confidence * (1 - w) + standing(target).confidence * w, virtue: buyer.virtue * (1 - w) + target.virtue * w,
     get rep() { return Math.min(this.confidence, this.virtue); }, infamy: (buyer.infamy || 0) + (target.infamy || 0) * w,
@@ -262,9 +263,9 @@ export const buyoutSale = (state, ship) => salePrice(state, ship) + (ship.cargo 
 export const buyoutLock = (ship) => (ship.dark ? 'affaire noire à bord' : ship.contraband ? 'colis discret à bord' : ship.hijacked ? 'aux mains des pirates' : ship.seized ? 'saisi' : null);
 // La flotte de la cible telle que la fenêtre du rachat la présente, et les frais de grande flotte du racheteur selon ce qu'il vend.
 export function buyoutFleet(state, buyerId, targetId, sell = []) {
-  const ships = shipsOf(state, targetId).map((ship) => ({ ship, price: buyoutSale(state, ship), lock: buyoutLock(ship) }));
+  const ships = ownShips(state, targetId).map((ship) => ({ ship, price: buyoutSale(state, ship), lock: buyoutLock(ship) }));
   const gone = ships.filter((x) => !x.lock && sell.includes(x.ship.id));
-  const mine = shipsOf(state, buyerId).length, after = mine + ships.length - gone.length;
+  const mine = ownShips(state, buyerId).length, after = mine + ships.length - gone.length;
   return { ships, mine, after, sold: gone.length, proceeds: gone.reduce((s, x) => s + x.price, 0), overheadNow: fleetOverhead(mine, fleetFree(state, buyerId)), overhead: fleetOverhead(after, fleetFree(state, buyerId)) };
 }
 
@@ -279,7 +280,7 @@ export const DISMANTLE = {
 const piratePick = (state, ship) => !!(taintActive(state, ship) || ship.dark || ship.contraband || ship.hijacked);
 // Ce que donnerait le démantèlement aujourd'hui (montré avant l'offre, règle n° 1).
 export function dismantleFleet(state, targetId) {
-  const ships = shipsOf(state, targetId);
+  const ships = ownShips(state, targetId);
   const pirates = ships.filter((s) => piratePick(state, s)), seized = ships.filter((s) => !piratePick(state, s) && s.seized);
   const sold = ships.filter((s) => !piratePick(state, s) && !s.seized);
   const k = Math.min(DISMANTLE.huntMax, DISMANTLE.huntPer * pirates.length);
@@ -322,6 +323,7 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
   target.bankrupt = true;
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price, dismantled: true, broken: !!claim };
   onEliminated(state, target, buyer.id);
+  passFar(state, target.id, buyer.id);
   const hunt = startHunt(state, buyer, pirates.length, target.name);
   news(state, `${buyer.name} reprend ${target.name}, sur la liste noire, et la démantèle : ses navires sont vendus, et ceux marqués par l'embargo passent aux pirates.`, { company: buyer.id, kind: 'event' });
   if (notes) {
@@ -350,6 +352,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   const chk = claim ? { ...canBreak(state, buyerId, targetId, { ignore: claim.id, due: true }), fee: 0, offer: TAKEOVER.offerMin }
     : canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid });
   if (!chk.ok) return { ok: false, msg: chk.why };
+  for (const s of state.ships.filter((x) => x.owner === targetId && x.lent)) removeShip(state, ctx, s, 'rendu'); // un navire prêté ne se rachète pas
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   if (chk.fee) book(state, buyer, -chk.fee, 'rachats'); // frais pas encore payés (appel direct)
   if (dismantled(target)) return dismantle(state, buyer, target, chk, notes, ctx, vote, claim);
@@ -388,6 +391,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   target.bankrupt = true;
   target.absorbed = { by: buyer.id, t: state.t, price: chk.price, broken: !!claim };
   onEliminated(state, target, buyer.id);
+  passFar(state, target.id, buyer.id);
   news(state, claim
     ? `Les créanciers de ${target.name}, endettée au-delà de sa limite, la cèdent à ${buyer.name} : ${money(chk.price)}, dettes reprises ; sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`
     : `Les actionnaires de ${target.name} acceptent l'offre de ${buyer.name} : ${money(chk.price)}, sa flotte de ${pv.ships} navire(s) passe sous ses couleurs.`, { company: buyer.id, kind: 'event' });

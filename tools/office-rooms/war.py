@@ -1,10 +1,11 @@
 # QG stratégique : la même pièce qu'avant (même vue, même pénombre), en relief. Mètres : x à droite, y vers le fond, z en haut.
 # python war.py <dossier> <pièce> [rayons par pixel, 44] [échelle, 1] pour 1, 1b (liste noire)… 5b ; puis warexport.py.
+# 1c, 1bc… : la console des tridents à la place des fauteuils ; 1cg, 1bcg… : son globe seul (la vue s'arrête autour de lui).
 import sys, os, math, random; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 OUT, VAR, SPP, SC = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 44, float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(OUT, exist_ok=True)
 from kit import *
 import kit
-reset(); kit._m.clear(); random.seed(4)
+reset(); kit._m.clear(); random.seed(4); CONSOLE, GLOBE = 'c' in VAR, 'g' in VAR
 import shadow
 from shadow import *
 W, UP, H, FOC = 784, 115, 1015, 897.0; CY = 309.0 + UP # UP : rangées en plus au-dessus (le haut du mur, montré quand le panneau est haut) ; sous 760 : le bord de la table et le sol, de notre côté (nous sommes debout : pas de sièges)
@@ -23,7 +24,7 @@ LOOK = {
  '4': dict(floor=('carpet', '#6a1e24', '#c8963a'), wood='#6e2f1c', woodd='#4a1d12', wall=('planks', '#4a322c'), chair='#d2bf98', chaird='#a08c66', trim='gold'),
  '4b': dict(floor=('marble', '#14141a', '#7a5a2c'), wood='#401a14', woodd='#2a100d', wall=('planks', '#2a1a20'), chair='#8e1a28', chaird='#5e101a', trim='gold'),
  '5': dict(floor=('marble', '#d9d5cc', '#a8a49c'), wood='#25282d', woodd='#17191d', wall=('marble', '#7a7f84', '#c4c8cc'), chair='#e4dfd2', chaird='#b4ae9e', trim='gold'),
- '5b': dict(floor=('marble', '#121218', '#6a5030'), wood='#17181c', woodd='#0e0f12', wall=('marble', '#1c1c22', '#8a6a34'), chair='#8e1a28', chaird='#5e101a', trim='gold')}[VAR]
+ '5b': dict(floor=('marble', '#121218', '#6a5030'), wood='#17181c', woodd='#0e0f12', wall=('marble', '#1c1c22', '#8a6a34'), chair='#8e1a28', chaird='#5e101a', trim='gold')}[VAR.rstrip('cg')]
 WD, WDd = woods('w', LOOK['wood'], LOOK['woodd'], .36, .35); WL = {a: mat('wl' + a, LOOK['wall'][1], .6, wood=a, coat=.1) for a in 'xyz'}
 lea = mat('lea', LOOK['chair'], .38, spec=.55, coat=.18); lead = mat('lead', LOOK['chaird'], .45, spec=.4)
 steelx = mat('steelx', '#6d757e', .3, .9); dark = mat('darkx', '#0c0f14', .5); PLAIN, BOARDS = LOOK.get('plain'), LOOK.get('boards') or LOOK.get('plain')
@@ -112,7 +113,34 @@ def chair(x):
     for i in range(1, m): u = i / m; ball(x + (-hw + .024 + (2 * hw - .048) * u), yb + .018, zt - .026 + .058 * math.sin(math.pi * u) - .04 * abs(2 * u - 1) ** 6, .0085, brass, id=61, seg=6)
     for s in (-1, 1):
         for z in np.arange(.72, 1.06, .05): ball(x + s * (hw - .022), yb + .018, z, .0085, brass, id=61, seg=6)
-for x in SEATS: chair(x)
+# ---------- La console des tridents : un long buffet bas contre le mur, à la place des fauteuils ----------
+CX0, CY0, CY1, CZ = 3.34, 2.7, 3.36, .36; PLACES = [(-2.52, 0), (-1.77, 0), (-1.02, 0), (0, 1), (1.02, 0), (1.77, 0), (2.52, 0)]
+def console():
+    box(-CX0 + .06, CY0 + .05, 0, CX0 - .06, CY1, CZ - .05, WDd['x'], .01, id=50)
+    box(-CX0, CY0, CZ - .055, CX0, CY1 + .04, CZ, WD['x'], .02, id=51, seg=3); box(-CX0 - .006, CY0 - .006, CZ - .036, CX0 + .006, CY0 + .01, CZ - .02, brass, .003, id=52, seg=1)
+    for s in (-1, 1): box(s * CX0 - .006, CY0, CZ - .036, s * CX0 + .006, CY1, CZ - .02, brass, .003, id=52, seg=1)
+    for i in range(8): # des portes à panneaux, un bouton de laiton
+        x0 = -CX0 + .12 + i * (2 * CX0 - .24) / 8; x1 = x0 + (2 * CX0 - .24) / 8 - .03
+        box(x0, CY0 + .03, .05, x1, CY0 + .06, CZ - .09, WD['x'], .01, id=53); box(x0 + .05, CY0 + .022, .1, x1 - .05, CY0 + .05, CZ - .14, WDd['x'], .008, id=54); ball((x1 - .025) if i % 2 == 0 else (x0 + .025), CY0 + .02, .26, .012, brass, id=55, seg=8)
+    felt = mat('felt', '#16283e', .9, spec=.1)
+    box(-CX0 + .09, CY0 + .09, CZ - .002, CX0 - .09, CY1 - .03, CZ + .004, felt, .002, id=56, seg=1) # un feutre bleu nuit, où tout ce qui brille ressort
+    for x, big in PLACES: # une plaque de laiton devant chaque place
+        w = .2 if big else .15; box(x - w, CY0 + .035, CZ, x + w, CY0 + .075, CZ + .012, brass, .003, id=57 + big, seg=1)
+def globe(): # au milieu, un globe de laiton tant que le grand trident n'est pas gagné
+    y, z, r = 3.02, CZ + .36, .2
+    from PIL import Image as PI
+    g = np.asarray(PI.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'globe.png')).convert('RGB')) / 255.
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new(); bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=r)
+    for f in bm.faces:
+        f.smooth = True; us = [math.atan2(l.vert.co.y, l.vert.co.x) / (2 * math.pi) + .5 for l in f.loops]; hi = max(us)
+        for l, u in zip(f.loops, us): l[uv].uv = (u + 1 if hi - u > .5 else u, .5 + math.asin(max(-1, min(1, l.vert.co.z / r))) / math.pi)
+    me = D.meshes.new('globe'); bm.to_mesh(me); o = D.objects.new('globe', me); me.materials.append(mat('globe', '#ffffff', .35, img=image('globe', g), coat=.3)); o.location = (0, y, z); o.rotation_euler = (math.radians(-14), math.radians(23), math.radians(-105)); o['oid'] = 70; C.scene.collection.objects.link(o)
+    a = [(math.sin(t) * (r + .025), y, z + math.cos(t) * (r + .025)) for t in np.linspace(math.radians(23), math.radians(203), 22)]; tube(a, .012, brass, id=71)
+    lathe([(0, 0), (.15, 0), (.15, .02), (.11, .04), (.04, .06), (.025, .1), (.03, .14)], brass, (0, y, CZ), id=72)
+if CONSOLE: console()
+else:
+    for x in SEATS: chair(x)
+if GLOBE: globe()
 # ---------- La table : cadre de bois arrondi, filet de laiton, biseau d'acier, coins ferrés, l'écran sous verre ----------
 RIM, BEZ = .1, .05
 def frame(d0, d1, z0, z1, m, bev, id, seg=2):
@@ -140,6 +168,8 @@ scr = mat('scr', '#02060e', .07, spec=.5, emit=1.35, ecol='#1c56b0'); quad((-TX 
 # ---------- Lumières : trois suspensions au-dessus de la table ; l'écran ; un souffle sur le mur ----------
 for x in (-1.9, 0, 1.9): area(x, .2, 2.6, .5, .5, 46, '#ffd9a4')
 for x in SEATS: area(x, WY - .55, 2.35, .3, .1, 7, '#ffcf94', rot=(math.radians(28), 0, 0)); 
+if CONSOLE:
+    for x, big in PLACES: area(x, CY0 + .1, 2.3, .16, .16, 7 if big else 4, '#ffe0b0', rot=(math.radians(8), 0, 0)) # une lampe par trident
 area(0, -2.9, 2.9, 3.4, .5, 34, '#ffd9a4') # notre côté de la table
 area(0, -3.5, 4.5, 4, 2, 60, '#ffeedd', rot=(math.radians(50), 0, 0), group='fill')
 G.setdefault('glass', []); 
@@ -150,6 +180,7 @@ wt = C.scene.world.node_tree; bg = wt.nodes['Background']; lp = wt.nodes.new('Sh
 cr.color_ramp.elements[0].position = .0; cr.color_ramp.elements[0].color = (.02, .018, .016, 1); cr.color_ramp.elements[1].position = .9; cr.color_ramp.elements[1].color = (.9, .72, .5, 1); wt.links.new(tc.outputs['Generated'], sx.inputs[0]); wt.links.new(sx.outputs[2], cr.inputs[0]); wt.links.new(cr.outputs[0], bg.inputs[0])
 wm = wt.nodes.new('ShaderNodeMath'); wm.operation = 'MULTIPLY'; wm.inputs[1].default_value = .7; wt.links.new(lp.outputs['Is Glossy Ray'], wm.inputs[0]); wt.links.new(wm.outputs[0], bg.inputs[1])
 EM = {'scr': 'glass', 'led': 'glass'}
+if GLOBE: r = C.scene.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 324 / W, 460 / W, 1 - 292 / H, 1 - 164 / H # le reste reste vide
 s = C.scene; s.render.image_settings.file_format = 'OPEN_EXR'; s.render.image_settings.color_depth = '32'; s.cycles.samples = SPP; s.cycles.use_denoising = True; res = {}
 emis = [(m, m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'], m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value) for m in D.materials if m.use_nodes and 'Principled BSDF' in m.node_tree.nodes and m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value > 0]
 for g in ('lamps', 'glass', 'fill'):

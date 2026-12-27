@@ -2,7 +2,8 @@
 //  Leo : son navire de l'année, neuf, montré un an avant ; s'il vaut moins qu'un dixième de ce que valent toutes les
 //   compagnies ensemble, la différence vient avec lui en argent. Max : ce dixième, en argent.
 //  Petruța : un port à votre nom, pour de bon (company.harbours) : vous n'y payez plus de droits de port, les concurrents vous
-//   versent les leurs, et son avantage de port d'attache est à vous (sim/home.js isHome).
+//   versent les leurs, et son avantage de port d'attache est à vous (sim/home.js isHome). Après « Le grand ouvrage », si les neuf
+//   pièces sont arrivées, ce que ce port devient (light.js lightWorks, state.trident.built).
 //  Grace : la boussole morale bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
 //  Viktor : 20 points de confiance, 20 de moins pour un concurrent (jamais sous 30), ou la prochaine punition effacée.
 //  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
@@ -10,13 +11,15 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, yardLook } from '../../data/ships.js';
 import { TRIDENT, TRIDENT_HOST_IDS } from '../../data/trident.js';
 import * as eco from '../economy.js';
-import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, standing, pickShipName } from '../core.js';
+import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, shipsOf, standing, pickShipName } from '../core.js';
 import { Rng } from '../util.js';
 import { genNow, tankOf } from '../tech.js';
 import { startPort } from '../home.js';
 import { moveOrder, orderOf } from '../order.js';
 import { isSeasonal } from '../ice.js';
-import { allWorth, draw, rounded } from './kit.js';
+import { allWorth, draw, harbourOwner, rounded } from './kit.js';
+import { lightWorks } from './light.js';
+import { openFar } from '../far.js';
 
 const WET = ['liquide', 'chimique', 'gpl', 'gnl']; // jamais un pétrolier (choix du propriétaire)
 export const tenth = (state) => Math.max(1e6, rounded(allWorth(state) * TRIDENT.share));
@@ -39,6 +42,11 @@ export function giftPort(state, ctx, company, type) {
   const near = PORT_IDS.filter(ok).map((p) => ({ p, nm: ctx.distanceInfo(home, p)?.nm ?? Infinity })).sort((a, b) => a.nm - b.nm)[0];
   return near && near.nm < Infinity ? near.p : home;
 }
+// Le vainqueur de la grande course garde son voilier, en plus du prix de Leo (SHIP_TYPES.voilier, sim/sail.js).
+export function giveBoat(state, ctx, cid) {
+  const s = giveShip(state, ctx, state.companies[cid], { type: 'voilier', name: null, gen: 0, from: 'leo' });
+  return { id: s.id, name: s.name, port: s.port };
+}
 function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK = 1, from }) {
   const port = giftPort(state, ctx, company, type), rng = new Rng((state.seed ^ Math.imul(Math.round(state.t), 31)) >>> 0);
   const ship = createShip(state, rng, company.id, type, { port, name, look: yardLook(type, gen, port) });
@@ -49,13 +57,14 @@ function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK 
   return ship;
 }
 
-// Ce qu'une compagnie peut choisir pour ce prix, ou null si rien n'est à choisir.
-export function prizeChoices(state, cid, host, flagged = null) {
+// Ce qu'une compagnie peut choisir pour ce prix, ou null si rien n'est à choisir. last : la soirée, si c'est le prix de son hôte
+// (last.flagged : les ports que le jeu désigne ; last.build : celui où un ouvrage se choisit).
+export function prizeChoices(state, cid, host, last = null) {
   const c = state.companies[cid];
   if (host === 'petruta') {
     // Un port déjà gagné n'est plus à prendre, tant que sa compagnie existe.
     const served = (c.portsServed || []).filter((p) => PORTS[p]), free = (list) => list.filter((p) => PORTS[p] && !harbourOwner(state, p));
-    return { ports: [free(flagged || []), free(served), served].find((l) => l.length) || [] };
+    return { ports: [free(last?.flagged || []), free(served), served].find((l) => l.length) || [], works: last?.build ? lightWorks(last.build) : null };
   }
   if (host === 'grace') return { sides: ['order', 'chaos'] };
   if (host === 'viktor') {
@@ -65,12 +74,13 @@ export function prizeChoices(state, cid, host, flagged = null) {
   return null;
 }
 // Le prix, remis : ce que la soirée raconte ({ host, … }). opt : le choix (port, side, favour, target) ; faute de choix, le premier.
-export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagged = null } = {}) {
-  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged);
-  if (host === 'max') {
-    const cash = tenth(state);
-    book(state, c, cash, 'trident');
-    return { host, cash };
+export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, last = null } = {}) {
+  const c = state.companies[cid], ch = prizeChoices(state, cid, host, last);
+  if (host === 'guest') return { host, port: openFar(state, ctx, cid, last?.year).id }; // l'hôte de passage (sim/far.js)
+  if (host === 'max') { // une équipe gagnante (pairs.js) partage le sac
+    const team = last?.team || [cid], cash = Math.round(tenth(state) / team.length);
+    for (const id of team) book(state, state.companies[id], cash, 'trident');
+    return { host, cash, team: last?.team || null };
   }
   if (host === 'leo') {
     const S = ship || yearShip(state, state.trident.last?.year ?? 0), worth = eco.newShipPrice(state, S.type), cash = Math.max(0, rounded(tenth(state) - worth));
@@ -85,7 +95,9 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagge
   if (host === 'petruta') {
     const port = ch.ports.includes(opt.port) ? opt.port : ch.ports[0] || c.homePort;
     if (!c.harbours.includes(port)) c.harbours.push(port);
-    return { host, port };
+    const { k, ...work } = ch.works?.find((x) => x.k === opt.work) || ch.works?.[0] || {};
+    if (k) state.trident.built.push({ port: last.build, by: cid, year: last.year, ...work });
+    return { host, port, ...(k ? { work: k, site: last.build } : {}) };
   }
   if (host === 'grace') {
     const side = opt.side === 'chaos' ? 'chaos' : 'order', before = Math.round(orderOf(state));
@@ -106,10 +118,12 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, flagge
 let aimOf = () => ({ v: 0, opt: null });
 export const setAims = (fn) => { aimOf = fn; };
 // Ce que choisirait une compagnie de l'ordinateur (ou un joueur qui a laissé passer la nuit).
-export function aiPrize(state, cid, host, flagged = null) {
-  const c = state.companies[cid], ch = prizeChoices(state, cid, host, flagged), aim = aimOf(state, c, host).opt;
-  if (aim && ch) return aim;
-  if (host === 'petruta') return { port: ch.ports.sort((a, b) => PORTS[b].size - PORTS[a].size)[0] };
+export function aiPrize(state, cid, host, last = null) {
+  const c = state.companies[cid], ch = prizeChoices(state, cid, host, last), aim = aimOf(state, c, host).opt;
+  // Un ouvrage : de l'eau pour ses grands navires si elle en a trop pour ce port, sinon un chantier, sinon le terminal.
+  const work = ch?.works ? (shipsOf(state, cid).some((s) => SHIP_TYPES[s.type].draft > PORTS[last.build].draft) ? 'deep' : ch.works.find((x) => x.k === 'yard')?.k || ch.works.at(-1).k) : null;
+  if (aim && ch) return work ? { ...aim, work } : aim;
+  if (host === 'petruta') return { port: ch.ports.sort((a, b) => PORTS[b].size - PORTS[a].size)[0], ...(work ? { work } : {}) };
   if (host === 'grace') return { side: c.ai?.leaning === 'ombre' || c.blacklisted ? 'chaos' : 'order' };
   if (host === 'viktor') {
     const best = ch.targets.map((id) => ({ id, w: netWorth(state, id) })).sort((a, b) => b.w - a.w)[0];
@@ -126,4 +140,3 @@ export function aiSecond(state, cid, host) {
   const c = state.companies[cid], worth = (h) => plainWorth(state, c, h) + aimOf(state, c, h).v;
   return TRIDENT_HOST_IDS.filter((h) => h !== host).sort((a, b) => worth(b) - worth(a) || (b === 'max') - (a === 'max'))[0]; // à égalité, l'argent plutôt qu'un navire
 }
-export const harbourOwner = (state, port) => state.companies.find((c) => !c.bankrupt && c.harbours?.includes(port)) || null;

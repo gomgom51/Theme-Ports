@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.108 (26 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.109 (27 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -120,6 +120,7 @@ that the release replaces.
 | v0.106 | 25 Dec | More hidden names, with their effects on the map and voices of the port |
 | v0.107 | 26 Dec | Small films that no longer stop the game, something in every victory path for everyone, forced sales, ocean currents, two straits opened |
 | v0.108 | 26 Dec | The Seven Seas Trident every summer, one tool per victory in the War room, a gang star that comes back faster |
+| v0.109 | 27 Dec | Thirteen more games for the Seven Seas Trident, a cargo sailing ship, your tridents in the War room |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -360,6 +361,8 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.108 | « Pour votre propre victoire », a second row in the War room, open to every player: « Forcer une vente » and « Coups de la famille » move there, same rules | |
 | v0.108 | « Libérer un port »: 5 % of your value to the police of one of 15 gang ports, then 4 aid cargoes in 4 months. All in, the gang is gone for a year and you gain up to about 20 virtue; one missing, the money is lost | |
 | v0.108 | « Rouvrir un record »: 5 % of your value and one of your size records as a guarantee. The first of the two companies to prove the rival's record again in 6 months keeps it | |
+| v0.109 | Your tridents stand in the War room: from the first one a long console replaces the four chairs, one place per host, the great Trident in the middle with the record « Le grand capitaine » | |
+| v0.109 | Partners of a summer (« Strange partners ») can't strike each other, nor help a strike on each other, until 31 August | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -412,6 +415,7 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.105 | Goods not sold yet count at the price paid in every account: results, profit tax, the shareholders' monthly cut, letters | |
 | v0.105 | *Fix:* the shadow lender's warning only showed when bank debt was above 85 % of the limit; a dark figure on a dark tile in the promise card | |
 | v0.108 | The Trident's prize money is not taxed and stays outside the yearly promise; a ship won there does not count in the shareholders' limit | |
+| v0.109 | A ship on loan counts nowhere: not in your worth, your fleet costs, the shareholders' limit, your records or a buyout | |
 
 ## 9. Contracts and shippers
 
@@ -541,6 +545,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.104 | Every model has several looks: older until 2013, newer from 2019; four for the coaster, the multi-purpose ship and the old cargo ship | |
 | v0.104 | The refrigerated ship's cranes work | |
 | v0.104 | *Fix:* the ship the board is selling could take a black job | |
+| v0.109 | A cargo sailing ship, kept by the winner of the Trident's race and never for sale: 5,000 t, no fuel, 6 to 10 knots by the usual winds along her road | |
 
 ## 12. Condition, repairs, equipment
 
@@ -648,6 +653,7 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.104 | A sail unfurls when Set sail opens on a city chosen elsewhere | |
 | v0.104 | *Fix:* with the cash below zero, a ship that already had its fuel could not leave | |
 | v0.107 | *Fix:* the Sunda and Kanmon Straits were closed by accident; 224 of the 4,290 trips get shorter, none longer. Ships already at sea keep their road | |
+| v0.109 | Detours: a ship can pass through a point at sea for a Trident game. The extra days, fuel and cost are said before the yes; missing fuel is delivered at sea, in the same price | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -734,6 +740,8 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.108 | **The Seven Seas Trident:** every 1 June an advisor sets one game for every company, until 31 August; the winner takes the host's trident and prize on 15 September. Six games: ninety days around the world, ten flags, the empty granary, the sealed promise, the missing crate, the makeover | |
 | v0.108 | The hosts' prizes: a new ship, a port in your name with its fees and home bonus, 20 points of moral compass, a tenth of what all companies are worth, a favour from Viktor, a cargo ship that never wears | |
 | v0.108 | An empty granary on 31 August brings pirates around its three ports for a year | |
+| v0.109 | Thirteen more games for the Trident: the great race, the perfect streak, two cities one harbour, the great work, the call, the whale road, the same cargo for everyone, strange partners, the briefcase, who has the painting, the same bottle for everyone, the old lady still dances, the bottle at sea. None comes back before all have been played | |
+| v0.109 | A small port can grow for good: the town elected in « Two cities, one harbour », or the building site of « The great work » once its nine pieces are there | |
 
 ## 17. Computer players
 
@@ -770,6 +778,7 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.107 | On Hard and Very hard: « Seul maître à bord » saves for a buyout and waits for its best offer, « La plus respectée » carries parcels while small, all race a Legend for its records and keep money for the repairs of their first ship | |
 | v0.107 | *Fix:* the respect rival put none of its profit into its victory; a rival that lost its only ship could stay without one for years | |
 | v0.108 | They play the Trident's six games; leaders go harder for the prizes that help their own victory. They free ports and reopen records when it serves them | |
+| v0.109 | They play the thirteen new games too, with the same rules and the same clues as a player | |
 
 ## 18. Advisors, first game, letters
 
@@ -943,8 +952,9 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | The side view shows the 3D ship models too, with their livery, the light under the hull and the wake | |
 | v0.105 | The effects of hidden names on the map redrawn to fit the new ships, and twelve more names have one | |
 | v0.106 | 31 more effects of hidden names on the map; some ships now move in their own way, in the picture only | |
-| v0.107 | Thirty ocean currents, as threads of water, moving arrows or none; those of the monsoon turn with the season. A picture only | |
+| v0.107 | Thirty ocean currents, as threads of water, moving arrows or none; those of the monsoon turn with the season. A picture only | Since v0.109 some Trident games and the sailing ship feel them |
 | v0.108 | The summer's game shows on the map: flags, searched ports, how full the granary is, countries done; a port won has its company's ring and a trident | |
+| v0.109 | What floats in summer shows too: the race and its three roads, calls, whales, the briefcase, bottles. Aim at a point of the sea to send a ship there | |
 
 ## 21. Films, pictures, icons
 
@@ -1003,6 +1013,8 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.107 | A film that asks nothing plays small above the ranking, at speed 1, without stopping the game. Big events, losses and decisions stay in the center | |
 | v0.107 | The hushing face leaves the game: a crossed-out speech bubble, an envelope or a clipboard instead | |
 | v0.108 | The Trident's films: June, September, one scene per prize, with the hosts celebrating; two icons for the new War room tools and one for the trident | |
+| v0.109 | Grace's prize shows the winner convincing the maritime council, row by row; the sailing ship in both ship styles, seen from the side, from above and from the bow | |
+| v0.109 | *Fix:* a Trident film could stay frozen on its first picture when its song could not jump to the right second | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1139,3 +1151,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | One credit limit for bank and goods, the short-loan fee, prices that remember for 60 days, the cost of a reputation under 40 and what a star makes up for, the Mafia's cover, goods counted at cost, the new rivals of Hard and Very hard | v0.105 |
 | Respect that pays from 60 and lifts the compass, the light first catch, 5 % off new ships, deeds that count for the Legend, reports by calendar year, the doubt answered by ten contracts, the clean buyer's vote, the forced sale; the Sunda and Kanmon Straits | v0.107 |
 | The Seven Seas Trident: its six games, its prizes, the tenth record; « Libérer un port », « Rouvrir un record »; the gang star that comes back after two missions | v0.108 |
+| The Trident's thirteen later games, the ports they enlarge, the cargo sailing ship | v0.109 |

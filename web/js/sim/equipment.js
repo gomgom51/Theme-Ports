@@ -3,8 +3,9 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { book, shipById, companyOf, shipLog, portName } from './core.js';
+import { LENT } from '../data/trident.js';
 import { skillDefence, crewFight, lookout, pointsEarned, xpCap, XP_STEPS } from './crew.js';
-import { techBurn, sealedTransponder, stepsUpTo, selfRepairs } from './tech.js';
+import { techBurn, sealedTransponder, stepsUpTo, selfRepairs, isSail } from './tech.js';
 import { START_YEAR } from './util.js';
 import { defectBurn } from './defects.js';
 import { money } from './format.js';
@@ -38,6 +39,7 @@ export function equipPrice(ship, id) { return Math.round(EQUIPMENT[id].price(SHI
 export function canEquip(ship, id) {
   const E = EQUIPMENT[id];
   if (!E) return false;
+  if ((id === 'economiseur' || id === 'rotors') && isSail(ship)) return false; // à la voile : aucun carburant à économiser
   if (id === 'brouilleur' && sealedTransponder(ship)) return false; // transpondeur scellé (sim/tech.js)
   if (id === 'rotors' && stepsUpTo(ship.gen || 0).some((s) => s.id === 'voiles')) return false; // voiles rigides d'origine
   if (E.selfRepair && selfRepairs(ship)) return false; // nanomachines d'origine (2033 et après)
@@ -52,6 +54,7 @@ export const refitQueue = (state, ship) => (ship?.busyWhat === 'installation' ? 
 // Pourquoi « Installer » est indisponible (null s'il est possible) : dit sur le bouton, jamais grisé sans raison.
 export function installBlock(state, ship, id) {
   const P = PORTS[ship.port];
+  if (ship.lent) return LENT.gear;
   if (ship.status !== 'port') return 'En mer : à installer au prochain port avec un chantier.';
   if (!P?.repair) return `Pas de chantier à ${portName(ship.port)} : il faut un port avec chantier naval.`;
   if (ship.busyWhat && ship.busyWhat !== 'installation') return `Le navire est occupé (${ship.busyWhat}) : possible dès qu'il sera libre.`;
@@ -86,6 +89,7 @@ export const removeBlock = (ship, id) => (EQUIPMENT[id]?.steps && pointsEarned(s
 export function removeEquipment(state, shipId, id) {
   const ship = shipById(state, shipId);
   if (!ship || !hasEquip(ship, id)) return fail('Rien à retirer.');
+  if (ship.lent) return fail(LENT.gear);
   if (ship.status === 'sea') return fail('Impossible en mer.');
   const block = removeBlock(ship, id);
   if (block) return fail(block);

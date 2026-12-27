@@ -27,6 +27,19 @@ export const SHIP_ART = {
     gear: [{ kind: 'crane', x: 0.485, h: 20 }, { kind: 'crane', x: 0.7, h: 20 }, { kind: 'derrick', x: 0.27, h: 15, boom: 0.6 }, { kind: 'mast', x: 0.94, h: 10 }],
     lifeboats: 'davit',
   },
+  // Le voilier de la grande course : le trois-mâts d'autrefois, refait par Leo en carbone. reach : ce que le beaupré dépasse.
+  voilier: {
+    B: 15, L: 112, D: 9, T: 6.4, Tb: 4.9, fc: 1.2, poop: 1.2, sheer: 2.6, reach: 0.1,
+    era: 'modern', bow: 'clipper', stern: 'cruiser',
+    livery: { hull: '#1f262c', boot: '#1d5c66', house: '#2f3a42', trim: '#5fd0e6', gear: '#37444c', hatch: '#46525b', deck: '#b08b60' },
+    house: { x: 0.045, w: 0.115, decks: 2, style: 'modern', noFunnel: true, bridge: 'enclosed', band: true },
+    hatches: [[0.26, 0.35], [0.47, 0.56], [0.68, 0.77]], hatchH: 1.2, solar: { hatches: true },
+    gear: [{ kind: 'fin', x: 0.2, h: 24, sails: [{ pts: [[-1.4, 23], [-0.2, 5], [-14.5, 6.2]], k: [0, 0.03, -0.1], band: 0.2 }] },
+      { kind: 'dyna', x: 0.41, h: 32, w: 21, n: 6, rake: 0.09 }, { kind: 'dyna', x: 0.625, h: 34.5, w: 22, n: 6, rake: 0.09, emblem: true },
+      { kind: 'fin', x: 0.83, sprit: [[14, 0.6], [30.5, 5]], sails: [{ pts: [[4, 22], [30, 5.4], [13, 4.6]], k: [0.04, 0.05, -0.06] }, { pts: [[3, 15], [19.5, 3], [9, 3.4]], k: [0.04, 0.05, -0.06] }] },
+      { kind: 'dyna', x: 0.835, h: 31, w: 20, n: 6, rake: 0.09 }],
+    lifeboats: 'none',
+  },
   vraquier_handy: {
     B: 28, L: 180, D: 15, T: 10.2, Tb: 7.6, fc: 2.6, poop: 1.4, sheer: 0,
     era: 'modern', bow: 'bulb', stern: 'transom',

@@ -13,7 +13,7 @@
 import { TRIDENT } from '../../data/trident.js';
 import { closeness, levelPart, recordReach, ROAD } from '../closeness.js';
 import { legendCount, recordHolder } from '../honours.js';
-import { netWorth, shipsOf, standing, trustCap, virtueCap } from '../core.js';
+import { netWorth, ownShips, standing, trustCap, virtueCap } from '../core.js';
 import * as eco from '../economy.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { ORDER, orderOf } from '../order.js';
@@ -85,7 +85,7 @@ function choiceWorth(state, c, road, host, opt) {
   if (good) return plan === 'reputation' ? v(respectPoints(c, good.trust || 0, good.virtue || 0)) : plan === 'domination' ? v(votePoints(state, c, good)) : 0;
   if (opt.favour === 'doubt') return plan === 'domination' ? v(votePoints(state, c, {}, state.companies[opt.target])) : 0;
   // La punition effacée : pour qui vit de la contrebande, la moitié d'un navire de sa flotte.
-  const fleet = shipsOf(state, c.id);
+  const fleet = ownShips(state, c.id);
   return opt.favour === 'wipe' && plan === 'shadow' && fleet.length ? (AIM.spare * fleet.reduce((a, s) => a + eco.shipValue(state, s), 0)) / fleet.length : 0;
 }
 // Tous les choix que donne ce prix à cette compagnie, le meilleur pour sa route d'abord : [{ opt, v }].

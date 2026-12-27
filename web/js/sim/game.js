@@ -8,7 +8,7 @@ import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
-  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, isIdle, netWorth, interestRate,
+  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, interestRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
@@ -49,10 +49,12 @@ import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
-import { newTrident, tridentDaily, tridentUnload } from './trident.js';
-import { harbourOwner } from './trident/prizes.js';
+import { newPassage, newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
+import { spotKnots, spotsPassed } from './waypoints.js';
+import { harbourOwner } from './trident/kit.js';
+import { farArrival } from './far.js';
 import { spare } from './trident/favour.js';
-import { searchDone, searchOnArrival } from './trident/acts.js';
+import { errandOnArrival, searchDone } from './trident/acts.js';
 import { SEARCH } from './trident/crate.js';
 import { tridentDay } from './trident/minds.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
@@ -121,6 +123,7 @@ export function newGame(opts, ctx) {
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
+    passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
     trident: newTrident(), // le Trident des Sept Mers : défi de l'été, victoires, ports gagnés (sim/trident.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], freePorts: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), ports à libérer et libres de leur gang (freeport.js)
   };
@@ -167,7 +170,7 @@ export function newGame(opts, ctx) {
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
-      harbours: [], // les ports gagnés chez Petruța (sim/trident/prizes.js)
+      harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
@@ -432,7 +435,7 @@ function portHour(state, ctx, rng, ship, notes) {
     if (what === 'réparation' || what === 'détention' || what === 'refonte') finishRepairs(state, ship);
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
-    if (searchOnArrival(state, ship)) return; // le port à fouiller pour Viktor passe avant le départ programmé
+    if (errandOnArrival(state, ship)) return; // un port à fouiller, une pièce à charger pour le défi : avant le départ programmé
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
     if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
@@ -446,7 +449,7 @@ function portHour(state, ctx, rng, ship, notes) {
       else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
       return;
     }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', 'pièce': 'a chargé sa pièce pour le grand ouvrage', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
@@ -499,12 +502,14 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const pos = pointAlong(route, v.progress);
   if (company.human && icebergDue(state, ship) && icebergWaters(pos.lon, pos.lat)) { icebergSinks(state, ctx, ship, notes, pos); return; }
+  if (state.trident?.now) tridentAtSea(state, ship, pos, notes); // le défi de l'été : des baleines tout près (sim/trident.js)
   const wx = weatherAt(state, pos.lon, pos.lat, skipOf(ship)); // un ouragan contourné ne le touche pas
   // Ouragan traversé par choix : 80 % de la vitesse, et ses dégâts une fois (crossingHit) au lieu du gros temps.
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';
   const slowed = wx.force >= 7 ? Math.max(0.45, 1 - (wx.force - 6) * 0.08) : 1;
   const speedFactor = crossing ? Math.max(HURRICANE.speed, slowed) : slowed;
-  const step = realKnots(ship, v.speed) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
+  const pace = v.spots ? spotKnots(v, v.speed) : v.speed; // ralenti autour d'un point choisi (sim/waypoints.js)
+  const step = realKnots(ship, pace) * speedFactor; // mécaniciens experts, moteurs rapides : un peu plus vite ; avaries des machines : moins
   // L'équipage apprend en mer : un point de spécialité à chaque palier.
   if (gainXp(ship, 1, seaLearnK(companyOf(state, ship)))) crewPoint(state, notes, ship); // nation de marins : plus vite
 
@@ -535,7 +540,8 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const age = eco.ageYears(state, ship);
   v.progress += step;
-  ship.fuel -= (eco.burnPerDay(T, v.speed, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
+  if (v.spots?.length) for (const s of spotsPassed(v)) tridentPassed(state, ship, s, notes); // un point choisi vient de passer (sim/waypoints.js)
+  ship.fuel -= (eco.burnPerDay(T, pace, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
   // Elle remplit le carnet d'avaries partie par partie (sim/defects.js) ; chaque partie a son équipage (la coque : les
@@ -649,7 +655,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   // Panne sèche : soutage d'urgence en mer, très cher (navire électrique : recharge par un navire-batterie).
-  if (ship.fuel <= 0) {
+  if (ship.fuel <= 0 && !T.sail) {
     const electric = isElectric(ship);
     const qty = Math.round(tankOf(ship) * 0.3);
     const cost = qty * (electric ? eco.elecPrice(state) : eco.worldFuelPrice(state)) * 2.5 + 40000;
@@ -722,7 +728,7 @@ function arrive(state, ctx, ship, notes, rng) {
   const to = ship.voyage.to, speed = ship.voyage.speed;
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
-  const sv = slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
+  const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
   // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
   if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
@@ -753,8 +759,11 @@ function arrive(state, ctx, ship, notes, rng) {
   if (tr && tr.d1 == null) {
     tr.d1 = state.t;
   }
+  tridentArrived(state, ship, tr, notes); // le défi de l'été : un voyage à vide, une pièce livrée, une cargaison vendue (sim/trident.js)
   // (Un port desservi compte dès qu'on y fait affaire, plus à la seule escale : honours.onPortDeal, record « Toutes les escales ».)
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
+  // Un mouillage hors des listes (sim/far.js) : ni douane, ni inspection, ni gang ; une caisse y trouve preneur.
+  if (PORTS[to].far) { note(state, notes, 'idle', ship, farArrival(state, ship) || `Le ${ship.name} est arrivé à ${portName(to)}.`); return; }
   // Port saisonnier déjà pris par les glaces : un brise-glace escorte le navire jusqu'au quai.
   if (isSeasonal(to) && !iceOpen(state, to, state.t, ship)) {
     const ice = escortFee(ship);
@@ -856,7 +865,7 @@ function arrive(state, ctx, ship, notes, rng) {
     act.startBusy(state, ship, 'détention', ship.detention.hours);
     ship.detentionStart = state.t;
     ship.detention = null;
-  } else if (!searchOnArrival(state, ship) && !lotOnArrival(state, ctx, ship, notes)) {
+  } else if (!errandOnArrival(state, ship) && !lotOnArrival(state, ctx, ship, notes)) {
     offerFamily(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
   }
@@ -1111,7 +1120,7 @@ function daily(state, ctx, rng, notes) {
     if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
     // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
     {
-      const n = shipsOf(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
+      const n = ownShips(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
       if (oh) {
         book(state, company, -oh / 30, 'siege');
         // La première fois (une partie reprise avec plus de FLEET.free navires, surtout) : la règle, dite une fois (règle n° 1).
@@ -1253,7 +1262,7 @@ function checkBank(state, ctx, company, notes) {
   }
   // Le navire le moins cher ; un joueur garde ses navires chargés tant qu'il en reste un à vide.
   const loaded = (s) => (company.human && hasCargo(s) ? 1 : 0);
-  const ships = shipsOf(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
+  const ships = ownShips(state, company.id).sort((a, b) => (loaded(a) - loaded(b)) || eco.shipValue(state, a) - eco.shipValue(state, b));
   if (ships.length) {
     const s = ships[0];
     const price = eco.shipValue(state, s) * 0.75;
