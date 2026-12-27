@@ -19,7 +19,7 @@ import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
+import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews, showOpp } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { passingTick } from './ui/guestwords.js';
 import { lookTick } from './ui/lookcard.js';
@@ -288,6 +288,7 @@ app.act = (fn, opts = {}) => {
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
+app.showOpp = (kind) => showOpp(app, kind); // ui/advisors.js « Montrez-moi »
 app.focusShip = (id, { quiet = false } = {}) => {
   const ship = shipById(app.state, id);
   if (!ship) return;

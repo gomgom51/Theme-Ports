@@ -16,7 +16,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
   - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
     (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
-    shipper (« report » is to customs), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
+    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
   - French: carburant (not fuel), Inspection au chantier (the five-yearly visit), chargeur (not client), « 1er déc. ».
   - Both: Records (their trophies stand in the office), Alertes / Alerts. Scores and victory percentages are always rounded down
     (`Math.floor`, `roadPct`), so that two screens never show two numbers. The office level leaves the honours out (`assetWorth`),
@@ -150,7 +150,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   borrow. you still buy »): a key that buys, orders, repairs or pays is a contract, `.btn.pay` (blue banknote paper, the sum in the title
   type, a line waiting for a signature). The pen signs only once the money has really gone (`ui/signature.js`). In a window give the button
   `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same paper when the bank lends
-  the money. Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
+  the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
+  the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
 - **Closing** (owner, 2026-12-27: « the red cross close this way is the obvious one »): a cream key with a red ✕, all red under the mouse. With a
   word, `kind: 'shut'` / `.btn.shut`; alone in a corner, `.dialog-close` or `.icon-btn.shut`. Only for closing, never for refusing.
 - **Navy = what you chose** (owner, 2026-12-27: « We stick with Navy for the game. I'm fine with Teal for the display menu »): any chosen

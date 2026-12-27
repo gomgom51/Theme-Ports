@@ -741,6 +741,8 @@ export function quoteSale(state, ship) {
   return {
     ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0, cut, lost,
     loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
+    // received : ce qui entre en caisse, le prêt sur la cargaison remboursé (la somme écrite sur les boutons « Vendre »).
+    received: net - taken - (loan ? loan.amount + lent : 0),
     profit: net - ship.cargo.cost - lent - taken, possible: eco.portHandles(ship.port, ship.cargo.hold), gang,
     // Marchandise louche : sans papiers, invendable hors d'un port louche ; papiers réécrits, risque d'être pris.
     dubious: ship.cargo.dubious ? { kind: ship.cargo.dubious, sellable: dubiousSellable(state, ship.cargo, ship.port), risk: dubiousRisk(ship.port), fine: Math.round((total * DUBIOUS.fine) / 1000) * 1000 } : null,

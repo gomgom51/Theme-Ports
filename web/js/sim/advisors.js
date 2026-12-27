@@ -20,7 +20,7 @@ import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activ
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits } from './council.js';
-import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE } from './honours.js';
+import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, DEED_IDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, netCash, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { SANCTION, DARK_KINDS, CHARITY, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
@@ -50,6 +50,7 @@ import { FREE, freeOp, freeWhy, freeRows } from './freeport.js';
 import { REOPEN, reopenOn, reopenWhy, reopenRows } from './reopen.js';
 import { proofMonths } from './proofs.js';
 import { ownPrice } from './owntools.js';
+import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, councilAhead } from './family.js';
 import { PERKS } from './perks.js';
 
 const D = HOURS_PER_DAY;
@@ -76,11 +77,14 @@ export const ADVISE = {
   loadedRun: 3,           // voyages chargés d'affilée
   chase: 5,               // Leo : lancer les collections, autant de ports et autant de marchandises
   ports: 10, goods: 8, families: 4, // Leo : ports vus, marchandises portées, familles de navires avant de passer à la suite
+  cities: 5,              // Leo : appels d'offres remportés avant de passer à la suite
+  denounceEvery: 5,       // Grace : les chargeurs dénoncés, comptés à voix haute au premier, puis tous les cinq
   growTo: 3, growToLeo: 4, // Petruța : grandir jusqu'au niveau 4 du bureau (indice 3) ; Leo : 5, les records des grandes flottes
   // Une étape qui traîne laisse passer la suivante au bout de tant de mois (« When a step takes a year or depends on luck,
   // the advisor gives you the next one meanwhile ») : wait.luck, celles qui attendent une date ou la chance ; wait.basic,
-  // les gestes de base ; wait.grow, celles qui demandent de grandir. Elle reste « en cours » sur la carte.
-  wait: { luck: 1, basic: 3, grow: 6 },
+  // les gestes de base ; wait.grow, celles qui demandent de grandir ; wait.habit, une conduite à prendre dès le premier jour
+  // (la suivante vient dès que le conseiller a fini de parler, quietDays). Elle reste « en cours » sur la carte.
+  wait: { habit: 0.1, luck: 1, basic: 3, grow: 6 },
   juneFrom: 1, juneFromGrace: 3, // la réunion des actionnaires, rappelée un mois avant (Grace : trois, le temps de monter sa réputation)
   listFrom: 0.5,          // Viktor : la liste noire, rappelée à la moitié de l'infamie qui y mène
   againDays: 25,          // l'étape en cours dite depuis moins que ça n'est pas redite quand son moment vient
@@ -113,6 +117,7 @@ export const ADVISE = {
   fallMin: 2, fallEvery: 3,
   idleCash: 0.2,          // Petruța : trésorerie au-delà de 20 % de la valeur nette, sans dette
   recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
+  familyCash: 1.5,        // Viktor : un coup de la famille conseillé avec une fois et demie son prix en caisse
   toolCash: 3,            // Grace, Leo : un outil de « Pour votre propre victoire » conseillé avec trois fois son prix en caisse
   log: 12,                // paroles gardées dans le carnet du conseiller
   tipFrom: 1,             // pas de conseil du mois avant la fin du premier mois de jeu (2026-12-08 : 3 → 1, les conseils disent quoi faire)
@@ -352,9 +357,7 @@ function basicsOf(state, c, id) {
       () => `À l'heure d'affilée : ${Math.min(hon(c).streak || 0, k)} / ${k}`,
       () => (hon(c).streak || 0) >= k, { wait: ADVISE.wait.basic }),
     loaded: L.loaded && stage('loaded', 'Plein à l\'aller et au retour', `${ADVISE.loadedRun} voyages chargés d'affilée`, 'sail',
-      () => (id === 'grace'
-        ? `Dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. À paie égale, laissez les cargaisons ☣ : ${HONOURS.seasYears} ans sans en porter et ${HONOURS.seasDeliveries} livraisons font le haut fait « ${DEEDS.merspropres.name} ».`
-        : 'Dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Pétroliers, gaziers, frigorifiques et transporteurs de voitures rentrent à vide : leur contrat a déjà payé le retour.'),
+      () => 'Dans Appareiller, le chiffre sur chaque port compte les contrats qui y attendent ce navire. Pétroliers, gaziers, frigorifiques et transporteurs de voitures rentrent à vide : leur contrat a déjà payé le retour.',
       () => L.loaded,
       () => `Voyages chargés d'affilée : ${Math.min(loadedRun(state, c), ADVISE.loadedRun)} / ${ADVISE.loadedRun}`,
       () => loadedRun(state, c) >= ADVISE.loadedRun, { wait: ADVISE.wait.basic }),
@@ -373,6 +376,9 @@ function basicsOf(state, c, id) {
       { wait: ADVISE.wait.luck, early: true, cue: () => juneOf(state, id === 'grace' ? ADVISE.juneFromGrace : ADVISE.juneFrom) }),
   };
 }
+
+// Le haut fait le plus proche, parmi ceux que la compagnie n'a pas : { d, p } (son nom, son avancement).
+const nearDeed = (state, c) => DEED_IDS.filter((d) => !hon(c).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
 
 function routeOf(state, c, id) {
   const path = ADVISOR_PATH[id], B = basicsOf(state, c, id), H = hon(c), lv = levelOf(c);
@@ -478,17 +484,26 @@ function routeOf(state, c, id) {
   if (id === 'grace') {
     const months = holdMonthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, deeds = deedCount(c), had = H.deeds || {};
     const cheated = Object.values(c.clients || {}).reduce((k, r) => k + (r.incidents || 0), 0), show = showOf(state), up = VICTORY.repLevel;
-    const near = () => DEED_IDS.filter((d) => !had[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
+    const near = () => nearDeed(state, c);
     const call = aidCall(state, c);
     const cleanMonths = Math.round(HONOURS.cleanDays / 30);
     return [
-      B.time,
-      stage('denounce', 'Dénoncer les tricheurs', 'Un chargeur malhonnête dénoncé', 'deeds',
+      // Les hauts faits que tiennent les gagnantes (vingt parties du 2026-12-27, quatorze victoires du respect) : « Lanceur d'alerte »,
+      // « Corsaire » et « Le Juste » quatorze fois, « Mers propres » treize. Les deux qui demandent deux ans de conduite commencent
+      // le premier jour (choix du propriétaire 2026-12-27).
+      stage('clean', 'Les mains propres', `Les hauts faits « ${DEEDS.mainspropres.name} » et « ${DEEDS.merspropres.name} »`, 'deeds',
+        () => `« ${DEEDS.mainspropres.name} » : ${HONOURS.handsYears} ans sans colis, embargo, affaire noire ni coup bas ; un écart, et tout repart de zéro. « ${DEEDS.merspropres.name} » : ${HONOURS.seasYears} ans et ${HONOURS.seasDeliveries} livraisons sans ☣ (pétrole, chimie, engrais).`,
+        say('clean', { n: Math.max(HONOURS.handsYears, HONOURS.seasYears) }),
+        () => `« ${DEEDS.mainspropres.name} » : ${had.mainspropres ? '✓' : DEEDS.mainspropres.progress(state, c).text} · « ${DEEDS.merspropres.name} » : ${had.merspropres ? '✓' : DEEDS.merspropres.progress(state, c).text}`,
+        () => !!had.mainspropres && !!had.merspropres, { wait: ADVISE.wait.habit }),
+      B.time, B.loaded, B.places, B.june,
+      // Redit chaque fois qu'un chargeur triche tant qu'aucun n'est dénoncé, puis au premier et tous les cinq.
+      stage('denounce', 'Dénoncer les tricheurs', `${HONOURS.denounce} chargeurs malhonnêtes dénoncés`, 'deeds',
         () => 'Votre réputation est la plus basse de vos deux notes : la confiance 🤝 et la vertu 💚. Quand un chargeur paie mal, la fenêtre de paiement propose de le dénoncer. Il ne travaillera plus avec vous pendant des mois.',
-        say('denounce', { n: HONOURS.denounce }),
+        say(H.denounced > 0 ? 'denounceMore' : 'denounce', { k: H.denounced, n: HONOURS.denounce }),
         () => `Chargeurs dénoncés : ${H.denounced} / ${HONOURS.denounce}`,
-        () => H.denounced > 0, { wait: ADVISE.wait.luck, now: true, cue: () => (cheated ? `cheat:${cheated}` : null) }),
-      B.loaded, B.places, B.june,
+        () => H.denounced >= HONOURS.denounce, { wait: ADVISE.wait.luck, early: true, now: !H.denounced,
+          cue: () => (H.denounced ? `denounced:${Math.floor(H.denounced / ADVISE.denounceEvery)}` : cheated ? `cheat:${cheated}` : null) }),
       // Six victoires du respect sur six avaient « Main tendue », une sur six « Mers propres » (run-bundle-33b972a) : l'aide
       // d'urgence est une étape, laisser les ☣ un conseil de « Comment ça marche ». Un appel ouvert est dit tout de suite, un par
       // trimestre au plus.
@@ -506,6 +521,11 @@ function routeOf(state, c, id) {
         () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit. Un équipage apprend en mer : le vendre avec son navire, c\'est recommencer.',
         buy('grow', { n: up + 1 }),
         levelProg(up), () => lv >= up, { wait: ADVISE.wait.grow, buy: true }),
+      stage('pirates', 'Repousser les pirates', `${HONOURS.repelled} attaques repoussées`, 'sail',
+        () => 'Dans Appareiller, les gardes armés affichent leur prix et la chance de repousser une attaque. Équipement, combattants et bonne réputation aident aussi. Les pirates rôdent sous les drapeaux noirs de la carte ; les convois ne comptent pas.',
+        say('pirates', { n: HONOURS.repelled }),
+        () => `« ${DEEDS.pirates.name} » : ${DEEDS.pirates.progress(state, c).text}`,
+        () => !!had.pirates, { wait: ADVISE.wait.luck }),
       stage('spotless', 'Une année sans tache', `Le haut fait « ${DEEDS.sanstache.name} »`, 'deeds',
         () => `Un retard, une détention, une amende, une marée noire ou un contrat abandonné remet le compte à zéro. Gagné, ce haut fait vous prête ${pctOf(PERKS.credit)} de votre flotte en plus.`,
         () => sayOf(id, lv >= HONOURS.cleanLevel ? 'spotless' : 'spotlessLevel', { n: cleanMonths, lv: HONOURS.cleanLevel + 1 }),
@@ -530,6 +550,7 @@ function routeOf(state, c, id) {
     // l'année » attend de grands navires : aucun des huit dirigeants de la légende ne l'a eu en premier (run-bundle-33b972a).
     const n = legendCount(state, c), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
     const prog = (k) => () => `Records : ${n} / ${k}`, count = (rid) => RECORDS[rid].value(state, c), mine = recordsHeld(state, c.id);
+    const badges = deedCount(c) + recordsHeld(state, c.id, 'evil').length; // hauts faits et méfaits (BADGES)
     // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.
     const gone = (rid) => { const o = state.companies[recordHolder(state, rid)?.holder]; return mine.includes(rid) || (!!o && !o.bankrupt); };
     // La barre du grand voyage : le record à battre, ou son minimum.
@@ -551,6 +572,12 @@ function routeOf(state, c, id) {
         say('goods', { n: HONOURS.goods }),
         () => `Marchandises : ${count('produits')} / ${HONOURS.goods}`,
         () => count('produits') >= ADVISE.goods || gone('produits'), { wait: ADVISE.wait.luck }),
+      // Quatorze légendes gagnantes sur quinze tenaient « L'ami des villes » (vingt parties du 2026-12-27) ; il se gagne tout du long.
+      stage('cities', 'Les appels d\'offres', `${ADVISE.cities} appels d'offres remportés`, 'tenders',
+        () => `« ${RECORDS.villes.name} » : une ville demande une marchandise, la carte est dans les Opportunités. Achetez-la ailleurs, livrez au moins ${pctOf(HONOURS.cityShare)} de la quantité, et plus que les autres : l'appel d'offres est à vous.`,
+        say('cities', { n: HONOURS.cities }),
+        () => `Appels d'offres remportés : ${H.cities} / ${HONOURS.cities}`,
+        () => H.cities >= ADVISE.cities || mine.includes('villes'), { wait: ADVISE.wait.luck }),
       stage('families', 'Un de chaque', `${ADVISE.families} familles de navires`, 'broker',
         () => `« ${RECORDS.familles.name} » : ${HONOURS.families} familles de navires en même temps, chacune gardée ${Math.round(HONOURS.solidDays / 30)} mois. Chaque famille ouvre d'autres marchandises, et donc d'autres records.`,
         buy('families', { n: HONOURS.families }),
@@ -560,6 +587,11 @@ function routeOf(state, c, id) {
         () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit : vendez le plus petit, achetez-en un plus récent et plus gros.',
         buy('big'),
         levelProg(up), () => lv >= up, { wait: ADVISE.wait.grow, buy: true }),
+      stage('badges', `${BADGES.per} hauts faits, un record`, `${BADGES.per} hauts faits ou méfaits`, 'deeds',
+        () => `${badgesNote()} Beaucoup viennent en route : tricheurs dénoncés, pirates repoussés, mois sans incident. La page de la médaille 🌟 dit où vous en êtes de chacun.`,
+        () => sayOf(id, 'badges', { p: DEEDS[nearDeed(state, c)?.d ?? 'alerte'].name, n: BADGES.per }),
+        () => `Hauts faits et méfaits : ${Math.min(badges, BADGES.per)} / ${BADGES.per}`,
+        () => badgePlaces(state, c) > 0, { wait: ADVISE.wait.grow }),
       stage('coup', 'Le grand voyage', `Le record « ${RECORDS.coup.name} »`, 'records',
         () => `« ${RECORDS.coup.name} » : le plus gros bénéfice sur un seul voyage. La cale doit être remplie à ${pctOf(HONOURS.solidFill)} au moins, et le record reste à vous jusqu'à ce qu'un concurrent fasse mieux.`,
         say('haul', { sum: money(bar) }),
@@ -620,6 +652,13 @@ function routeOf(state, c, id) {
       () => 'À ✮4, vous êtes de la famille : personne ne fouille plus vos navires dans la ville. Sur la liste noire, la grosse affaire de l\'année vous y attend. Prise par la douane, une affaire noire coûte une étoile ; à ✮3, seulement vos missions vers ✮4.',
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted),
+    // Dix-neuf flottes fantômes sur vingt les achetaient dès qu'elles étaient prêtes (vingt parties du 2026-12-27).
+    stage('family', 'Les coups de la famille', 'Acheter un coup de la famille', 'war',
+      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter la boussole. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
+      // Une étoile perdue entre-temps ferme ces coups : il redit d'abord comment la reprendre.
+      () => (!shadowSet(c) ? sayOf(id, 'four') : FAMILY_IDS.some((k) => !familyCheck(state, c, k)) ? sayOf(id, 'family') : sayOf(id, 'familySave', { sum: money(Math.min(...FAMILY_IDS.map((k) => FAMILY_MOVES[k].price))) })),
+      () => `Coups de la famille en cours : ${FAMILY_IDS.filter((k) => (c.family?.until?.[k] ?? 0) > state.t).length} / ${FAMILY_IDS.length}`,
+      () => FAMILY_IDS.some((k) => c.family?.next?.[k]), { wait: ADVISE.wait.luck }),
     stage('order', 'Tenir le désordre', `La boussole morale à ${VICTORY.shadowOrder}, tenue ${months} mois`, 'shadow',
       () => `Chaque affaire noire livrée fait descendre la boussole morale, et elle remonte seule chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
       say('order', { n: VICTORY.shadowOrder, k: months }),
@@ -934,6 +973,10 @@ function pathTip(state, c) {
       if (row) return { key: 'reopen', go: 'war', mark: ['reopen'], text: sayOf(id, 'reopen', { p: RECORDS[row.id].name, r: o.name }) };
     }
   } else if (id === 'viktor') {
+    // Un coup de la famille à acheter (sim/family.js), dans l'ordre de ce qu'il arrête : au plus une fois par an chacun ; le conseil
+    // acheté, seulement quand il a une mesure à faire tomber.
+    const move = FAMILY_IDS.find((k) => !familyCheck(state, c, k) && c.cash >= ADVISE.familyCash * FAMILY_MOVES[k].price && toolDue(state, c, `family:${k}`) && (k !== 'conseil' || councilAhead(state)));
+    if (move) return { key: 'family', go: 'war', mark: [`family:${move}`], text: sayOf(id, 'familyNow', { p: FAMILY_MOVES[move].name, sum: money(FAMILY_MOVES[move].price), n: Math.round(FAMILY.lasts / 30) }) };
     // Un navire à quai dans un port louche, ou qui y arrive bientôt, sans colis à bord, alors que des colis y attendent :
     // le mieux payé.
     for (const s of shipsOf(state, c.id)) {

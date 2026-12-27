@@ -10,7 +10,7 @@ import { cargoSteps, cargoCustomsK } from '../sim/shady.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
-import { crewHint, parcelAboardLine } from './risk.js';
+import { crewHint, justWarn, parcelAboardLine } from './risk.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn, nextDeal } from './scenes.js';
 import { sceneShipOf } from './sceneship.js';
@@ -83,6 +83,7 @@ export async function bigOfferDialog(app, note) {
     coverLine(company, { dark: true }),
     concealEl(ship, steps),
     parcelAboardLine(company, ship, o.from),
+    justWarn(company),
     h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, la boussole morale perd ${Math.abs(BIG.order)} points.`),
     !risk ? h('p', 'En retard : plus de paie ni d\'événement, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie ni d'événement, et ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours.`),
     h('p.hint', 'Une seule par an : la suivante viendra un an après celle-ci. Pas maintenant : rien à craindre, elle reviendra à votre prochaine escale dans un port noir qui vous fait confiance.'),

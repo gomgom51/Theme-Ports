@@ -644,6 +644,20 @@ export function renderOpps(app) {
   }
 }
 
+// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée, colonne dépliée, avec son
+// flash. Rien à montrer : false.
+export function showOpp(app, kind) {
+  const cid = app.ui.activeCompany;
+  const o = opportunities(app.state, app.ctx, cid).filter((x) => x.kind === kind).find((x) => { const k = CARDS[kind](app, x); return !k.gone && !k.shut; });
+  if (!o) return false;
+  if (aside) closeBack();
+  writeFlag(KEYS.oppsCollapsed, false);
+  lastKey = '';
+  renderOpps(app);
+  breakingNews(app, cid, o.key);
+  return true;
+}
+
 // Les fermetures anciennes sont oubliées (la sauvegarde ne grossit pas).
 export function pruneDismissed(state) {
   for (const co of state.companies) {

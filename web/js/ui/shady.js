@@ -238,8 +238,9 @@ export function papersCard(app, ship) {
         h('p.mafia-say', '« Crois-moi, mon ami : c\'est le meilleur prix que tu trouveras. »'),
         h('label.field-label', 'Nouveau nom'), input,
         h('p.papers-note', ['* ', ...riskEls, ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
+        justWarn(state.companies[ship.owner]),
       ]),
-      buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: 'Payer', value: 'ok', kind: 'primary' }],
+      buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: `Payer · ${money(q.cost)}`, value: 'ok', kind: 'pay' }],
     });
     if (ok) app.act(() => buyPapers(state, ship.id, input.value), { sound: 'pay' });
   };

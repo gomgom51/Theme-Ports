@@ -185,6 +185,7 @@ function shipFor(app, go) {
 export function showMe(app, go) {
   const [word, id] = go.split(':');
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
+  if (word === 'tenders') { if (!app.showOpp('tender')) app.open(...SCREENS.records); return; } // aucun appel d'offres à votre portée : le record
   if (word === 'port') { app.open('port', id); app.map.centerOn(PORTS[id].lon, PORTS[id].lat, Math.max(app.map.view.scale, 4)); return; } // l'aide d'urgence part de là (comme ui/opps.js)
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
   const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);

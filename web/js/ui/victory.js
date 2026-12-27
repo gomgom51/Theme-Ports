@@ -220,7 +220,7 @@ export function imageLine(state, c) {
     n > 1 ? `Vos ${n} distinctions : +${v} (proportionnel à votre valeur)` : n === 1 ? `Votre distinction : +${v} (proportionnel à votre valeur)` : 'Aucune distinction : rien de plus à votre valeur pour l\'instant.');
 }
 const PERK_RULE = {
-  deed: 'Chaque haut fait donne un avantage, gardé pour toujours.',
+  deed: 'Chaque haut fait donne un avantage, gardé pour toujours, sauf « Le Juste », perdu au premier écart.',
   record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
   evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
 };

@@ -131,7 +131,7 @@ import { shipDwt, underWarranty, techKnots, techBurn, isElectric, isSail, tankOf
 import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { TRIDENT } from '../data/trident.js';
 import { longPress } from './tooltip.js';
-import { saleReceipt, saleReceiptOn } from './salereceipt.js';
+import { saleReceipt, saleReceiptOn, receivedTip } from './salereceipt.js';
 import { orderK } from '../sim/order.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { typePick } from './cargolist.js';
@@ -756,7 +756,7 @@ function tradeTab(app, ship) {
           ? [h('span.tag.good', 'prix garanti'), ` À ${portName(ship.cargo.floor.port)} : au moins ${money(ship.cargo.floor.unit)}/t si vous y vendez avant le ${date(ship.cargo.floor.until, true)}.`]
           : `La garantie de prix à ${portName(ship.cargo.floor.port)} a expiré.`) : null,
       ]),
-      h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { onclick: async () => {
+      h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { title: receivedTip(q), onclick: async () => {
         // Déjà dit et accepté à l'achat de cette cargaison, pour cette ville (buyDialog) : pas deux fois.
         if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
         // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
@@ -769,7 +769,7 @@ function tradeTab(app, ship) {
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur cette cargaison.`, 'Vendre'))) return;
         if (dub?.risk > 0) return sellDubiousFlow(app, ship, q);
         if (app.act(() => act.sellCargo(state, ctx, ship.id), { sound: 'cash' })?.ok) cashQuip(app, ship);
-      } }, `Vendre ici · ${money(q.profit, true)}`) : null]),
+      } }, `Vendre ici · ${money(q.received)}`) : null]),
     ]));
     const depotBox = depotShipBox(app, ship); // entrepôt du port d'attache (ui/depot.js)
     if (depotBox) box.append(depotBox);
@@ -1529,7 +1529,7 @@ function surveySection(app, ship) {
     const risk = refit ? `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie refonte au prix fort, amende de ${fine} et confiance en baisse. Il ne répare rien.`
       : `Vertu −${virtue}. Chaque port exigeant peut le découvrir (${odds}) : détention le temps d'une vraie inspection au prix fort, amende de ${fine} et confiance en baisse.`;
     chips.push(h('button.btn.pay.small', { title: risk, onclick: async () => {
-      if (await confirmBox('Certificat de complaisance ?', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk)], `Payer · ${money(fq.cost)}`, { pay: true })) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
+      if (await confirmBox('Certificat de complaisance ?', h('div', [h('p', `${money(fq.cost)}, un jour.`), h('p', risk), justWarn(state.companies[ship.owner])]), `Payer · ${money(fq.cost)}`, { pay: true })) app.act(() => act.survey(state, ship.id, { fake: true }), { sound: 'pay' });
     } }, payText(`📋 Certificat de complaisance · ${money(fq.cost)} · 1 j`)));
   }
   if (chips.length) out.push(h('div.chips', chips));
