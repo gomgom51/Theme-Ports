@@ -1,5 +1,5 @@
 # Le style « tatouage de marin » (choix du propriétaire, 2026-12-24 : les planches de motifs aux murs des tatoueurs du port), en 160 × 160 et en
-# 80 × 80. Mêmes personnes et mêmes états que faces160.py (mouth, blink, lift, dy, gy), et les quatre humeurs du capitaine comme dans
+# 80 × 80. Mêmes personnes et mêmes états que faces160.py (mouth, blink, lift, dy, gy), et les huit humeurs du capitaine comme dans
 # captains.py. Images de stills/tattoo/ (tattoostills.py). paint_tattoo(qui, état, côté) → l'image ; cut(qui) la personne sans le papier.
 import numpy as np
 from PIL import Image
@@ -116,14 +116,15 @@ def paint_tattoo(n, st={}, z=160):
 
 # ---------- Le capitaine ----------
 # par humeur, en 160 : centre du médaillon, ligne du haut du bandeau (à gauche, à droite) ; tout le bleu du bas prend la couleur de la compagnie
-MOODS = dict(jolly=((68.5, 17.5), (58, 25, 79, 26)), angry=((68.5, 17.5), (58, 25, 79, 26)), sleepy=((93.5, 32.5), (83, 37, 104, 47)), afraid=((68.5, 17.5), (58, 25, 79, 26)))
+UP = ((68.5, 17.5), (58, 25, 79, 26))  # la tête droite : la casquette est au même endroit
+MOODS = dict(jolly=UP, proud=UP, fierce=UP, shady=UP, angry=UP, weary=UP, sleepy=((93.5, 32.5), (83, 37, 104, 47)), afraid=UP)
 def captain_tattoo(mood, z=160):
     a = load(mood, z); (cx, cy), (xa, ya, xb, yb) = MOODS[mood]; s = z / 160; white = np.median(a[int((cy - 2) * s):int((cy + 3) * s), int((cx + 12) * s):int((cx + 15) * s)].reshape(-1, 3), 0)
     for y in range(z):
         for x in range(z):
             u, v = (x + .5) / s - .5, (y + .5) / s - .5
             if (u - cx) ** 2 + (v - cy) ** 2 <= (10.4 if z == 160 else 11.6) ** 2 and a[y, x].sum() < 640: a[y, x] = white if y < round(np.interp(u, (xa, xb), (ya, yb)) * s) else hx(K)
-    r, g, b = (a[..., i].astype(float) for i in range(3)); low = np.arange(z)[:, None] >= 108 * s
+    r, g, b = (a[..., i].astype(float) for i in range(3)); low = np.arange(z)[:, None] >= 100 * s
     return a, low & (b > 50) & (b > 1.7 * r + 20) & (b > 1.25 * g), (int(cx * s), int(cy * s))
 
 # ---------- Sans le papier ----------
