@@ -92,7 +92,7 @@ const out = AXES.map(({ id, kn, months, half, pts }) => {
   return { id, kn, ...(months && { months }), line: axis.flatMap(([x, y], i) => [x, y, l[i], r[i]].map((v) => Math.round(v * 100))) };
 });
 const file = fileURLToPath(new URL('../web/js/data/currents.js', import.meta.url));
-writeFileSync(file, `// Généré par tools/build_currents.mjs. Les courants marins de la carte (ui/mapcurrents.js) : la simulation ne les lit pas.
+writeFileSync(file, `// Généré par tools/build_currents.mjs. Les courants marins de la carte (ui/mapcurrents.js) ; dans la simulation, seuls sim/trident/drift.js et ce qui s'y laisse porter les lisent.
 // kn : force habituelle en nœuds ; months : la moitié de l'année où il coule (mai à octobre, novembre à avril), sinon toute l'année ;
 // line : le long de l'axe, quatre nombres par point, en centièmes de degré : longitude, latitude, place à gauche, place à droite.
 export const CURRENTS = [

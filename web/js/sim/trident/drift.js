@@ -1,5 +1,5 @@
 // La mer de l'été, pour les jeux qui s'y laissent porter (la bouteille à la mer, la route des baleines) : le courant en un point,
-// lu dans les courants de la carte (data/currents.js), et la dérive d'un flotteur. Rien d'autre dans la simulation ne lit les courants.
+// lu dans les courants de la carte (data/currents.js), et la dérive d'un flotteur. À part eux, seul le voilier (sim/sail.js) lit les courants.
 import { CURRENTS } from '../../data/currents.js';
 
 const FLOWS = CURRENTS.filter((c) => c.months !== 'winter'); // ceux qui coulent de juin à août

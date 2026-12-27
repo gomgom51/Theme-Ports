@@ -66,19 +66,27 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
   hurricane detour stays off the reefs too.
 - After changing port coordinates, a reef's polygon or the map: `npm run build:world` / `build:distances`. After changing the map: also
   `node tools/build_currents.mjs`.
-- **Ocean currents** (`ui/mapcurrents.js`, [01](01-architecture.md)) are a picture on the map: no speed, fuel or distance reads them.
+- **Ocean currents** (`ui/mapcurrents.js`, [01](01-architecture.md)) are a picture on the map for ordinary ships: no speed, fuel or distance reads
+  them. Two exceptions, through `sim/trident/drift.js`: the Trident's games that drift ([19](19-trident.md)) and the sailing ship below.
 - Hurricane detour (`Router.detour(from, to, weight, canals, pad)`, [09](09-sea-risks.md)): a weighted search on the
   grid in a window around the two points, string-pulled without cutting deeper into the storm; the ship's route then
   becomes `voyage.path` (the part already sailed + the detour + the rest of the route), which `ctx.shipRoute` uses
   instead of the port-to-port route (canal positions recomputed).
+
+## The sailing ship's speed (`sim/sail.js`)
+
+`SHIP_TYPES.voilier` (won at the Trident's race) has no tank and no slider: `windKnots(route)` averages, every 100 miles, the prevailing wind of
+the latitude (`WINDS`: trades blow west in the tropics, westerlies blow east around 48°) and the current, from 6 knots into the wind to 10 with it.
+The average holds for the whole voyage, so the arrival date is known before leaving (rule 1). A road east at 45° is quicker than the same road west.
 
 ## Through a point at sea (`sim/waypoints.js`)
 
 A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea use it).
 
 - **Chosen in port**: `ship.via = { id, k, lon, lat, to, slow? }`, read by `planVoyage`: distance, days, fuel and arrival count it.
-- **Chosen at sea**: `byQuote` says what it costs (miles, hours, fuel), `passBy` does it. Refused when the fuel on board is not enough
-  (`MARGIN` 1.05), while a hurricane decision waits, or while another detour is still ahead. Never through a canal that was not on the route.
+- **Chosen at sea**: `byQuote` says what it costs (miles, hours, fuel), `passBy` does it. When the fuel on board is not enough
+  (`MARGIN` 1.05), what is missing is delivered at sea and paid in the same quote (`add`, `pay`); refused for an electric ship or when a
+  full tank would not be enough (`short`), while a hurricane decision waits, or while another detour is still ahead. Never through a canal that was not on the route.
 - The route comes from `Router.wayFrom` (one search from the point, reused); `voyage.spots` keeps the points still ahead. `slow` =
   `{ nm, kn }`: top speed around the point. `sailHour` calls `tridentPassed` as she passes.
 

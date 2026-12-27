@@ -106,6 +106,13 @@ A drawing stops before the ship's name and the pictogram of the gas and car carr
 `lim`). On a low hull (under 12 rows of dots) the three national drawings use small hand-drawn versions (`HOUSES`, `SPHERES`, `RIDGE`), and
 the bow view always takes those, stretched along the hull (`ui/shipbow.js`), so that they stay readable at the far end of the ship.
 
+**One model outside the lists**: the cargo sailing ship (`SHIP_TYPES.voilier`, not enumerable), lent for the Trident's race and kept by its winner
+([19](19-trident.md)). No broker, yard, alert or rival ever offers one, but `SHIP_TYPES[ship.type]` finds her everywhere, so a loop over models must
+keep using `Object.keys(SHIP_TYPES)`. `sail: true` (`tech.isSail`): no tank, no fuel, no speed slider, the wind decides ([08](08-voyages-routing-ice.md));
+the other figures are a coaster's (5,000 t). Her drawing (owner's direction 2026-12-26: « a very modern ship to mimick the old sailboats »): bow
+`clipper`, gear `dyna` (a mast with its square sails) and `fin` (spanker and jibs), `reach` (how far the bowsprit goes past the bow), drawn in
+`ui/pixelship.js`, `ui/shipmesh.js` (map) and `ui/shipbow.js` (seen from the bow, sails furled in port). Not balance-tested.
+
 ## Used market (broker, `state.used`)
 
 - Refreshed weekly; size ≥ 16 + companies. Type weight `price^-0.3` (vintage 0.7): more small ships.
