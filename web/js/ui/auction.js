@@ -76,13 +76,13 @@ export async function auctionDialog(app) {
     ]),
     rolesEl(a.type, { age: a.age }),
     listingLogbook(state, a), // le carnet d'avaries vendu avec le navire (ui/logbook.js)
-    now, log, actions,
     h('p.hint', 'Chaque acheteur s\'arrête à son prix, que personne ne connaît. Payé comptant, le navire est livré à quai dans l\'état annoncé.'),
   ]);
   draw();
   if (a.leader) say(`Dernière enchère : ${a.leader}, ${money(a.price)}.`, 'muted');
-  const wait = dialog({ title: `🏛 Enchères à ${portName(a.port)}`, body, buttons: [{ label: 'Quitter la salle', value: null, kind: 'ghost' }], wide: true, shake: false });
-  close = () => body.closest('.dialog-wrap')?.querySelector('.dialog-buttons .btn')?.click();
+  // Les enchères au pied de la fenêtre : la mise, les réponses et les boutons ne défilent pas avec la fiche du navire.
+  const wait = dialog({ title: `🏛 Enchères à ${portName(a.port)}`, body, foot: h('div.auction-foot', [now, log, actions]), buttons: [{ label: 'Quitter la salle', value: null, kind: 'ghost', attrs: { 'data-leave': '' } }], wide: true, shake: false });
+  close = () => body.closest('.dialog-wrap')?.querySelector('[data-leave]')?.click();
   await wait;
   app.refresh();
 }

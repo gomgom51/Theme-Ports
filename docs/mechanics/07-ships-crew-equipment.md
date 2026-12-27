@@ -221,6 +221,10 @@ Past twelve ships a company pays large-fleet costs ([12](12-finance-bank.md)): t
 that says where the fleet stands (`fleetHint` in `ui/fleetcost.js`), and once the next ship would be the 13th or more
 the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de grande flotte par mois »
 (`fleetFee`, under the loan line when there is one). The cards of the list do not repeat it.
+The buttons of a window where a ship is bought never scroll (owner's ask 2026-12-27): inspection of a used ship, order window,
+cancelled order and auction room pass a `foot` to `dialog` (`ui/dom.js`), so only the content above it scrolls. At the left of
+the buttons, `purchase().note` (`buyFoot` in `ui/panels.js`: loan, missing money, large-fleet or pact cost); in the auction room,
+the current bid, the answers and the bid buttons. A new window that sells a ship does the same.
 
 ## New builds (`YARDS`, `orderNewShip`)
 
@@ -235,8 +239,8 @@ or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner
 2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
 redrawn on every tick), the build options on the right, one card each to tick, three to a row (owner's pick 2026-12-23, « Cards with large pictures », over the rows of 2026-12-09 with small ones; `optionRows` in `ui/tech.js`: its
 painted scene `yardPic`, see « Painted scenes » below, name, effect, what it adds to this ship's price and delay, a round ✔ on the picture when on; an option the model can't take yet is greyed with the
-reason), then the price, resale, delivery, warranty, loan or missing-money note and an optional ship name (24
-characters; otherwise one is picked at delivery). The Commander button follows the price through its three states.
+reason), then the price, resale, delivery, warranty and an optional ship name (24
+characters; otherwise one is picked at delivery); at the foot, always in view, the loan or missing-money note and the buttons. The Commander button follows the price through its three states.
 The last options ticked stay in `app.form.buildOpts` for the next window.
 Each yard is a showroom (owner's pick 2026-12-10, "the feeling of a premium dealership when choosing options"): in the
 order window the ship floats in an indoor display basin under two spotlights, in front of the yard's own hall, every
