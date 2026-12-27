@@ -1,4 +1,4 @@
-// Généré par tools/build_currents.mjs. Les courants marins de la carte (ui/mapcurrents.js) : la simulation ne les lit pas.
+// Généré par tools/build_currents.mjs. Les courants marins de la carte (ui/mapcurrents.js) ; dans la simulation, seuls sim/trident/drift.js et ce qui s'y laisse porter les lisent.
 // kn : force habituelle en nœuds ; months : la moitié de l'année où il coule (mai à octobre, novembre à avril), sinon toute l'année ;
 // line : le long de l'axe, quatre nombres par point, en centièmes de degré : longitude, latitude, place à gauche, place à droite.
 export const CURRENTS = [

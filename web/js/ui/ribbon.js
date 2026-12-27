@@ -1,7 +1,8 @@
 // La barre du haut (choix du propriétaire, 2026-12-24) : un ruban blanc sur le temps qui passe. Ici, l'argent, la date et le
 // navire sélectionné, sur leurs plaques noires (ui/flap.js). Autour : la réputation (main.js), la touche 📰 et les nouvelles
 // (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
-import { h, money, num } from './dom.js';
+import { h, money, num, num1 } from './dom.js';
+import { isSail } from '../sim/tech.js';
 import { cells, spin, flap, unroll, widthOf } from './flap.js';
 import { flagSVG } from './flags.js';
 import { etaOf } from './panel-ship.js';
@@ -98,11 +99,11 @@ function paintContext(app, fresh) {
   const line = sea ? tr(`arrivée le ${formatDate(etaOf(s, app.ctx, ship), true)}`) : mine ? '' : s.companies[ship.owner].name;
   const need = sea ? fuelToFinish(s, app.ctx, ship, v.speed) : 0;
   const build = () => [h('span.ctx-ship', [
-    h('span', [h('b', ship.name), sea ? h('span.ctx-fuel', { class: need > ship.fuel ? 'bad' : null }, [h('span.flap-ic', '⛽'), ' ', tr(`${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`)]) : null]),
+    h('span', [h('b', ship.name), sea && isSail(ship) ? h('span.ctx-fuel', [h('span.flap-ic', '⛵'), ' ', tr(`${num1(v.speed)} nœuds`)]) : sea ? h('span.ctx-fuel', { class: need > ship.fuel ? 'bad' : null }, [h('span.flap-ic', '⛽'), ' ', tr(`${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`)]) : null]),
     h('span', [sea ? '→ ' : '⚓ ', port, ' ', flag(), line ? ` · ${line}` : null]),
   ])];
   if (!el.firstChild) el.append(h('span.flap'));
-  el.title = sea ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''; // la plaque est data-no-tr : l'infobulle se traduit ici
+  el.title = sea && !isSail(ship) ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''; // la plaque est data-no-tr : l'infobulle se traduit ici
   el.style.width = `${widthOf('hud-context', key, build)}px`;
   flap(el.firstChild, key, { build, quiet: was === trip || !el.dataset.open });
   unroll(el, true, fresh);

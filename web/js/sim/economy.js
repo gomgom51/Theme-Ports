@@ -10,6 +10,7 @@ import { clamp, HOURS_PER_DAY } from './util.js';
 import { isSeasonal, iceOpen, iceRisk, ICE, ICE_SHIP } from './ice.js';
 import { techValueK, shipDraft, underWarranty, isElectric, canCharge, goodOpen, goodGen } from './tech.js';
 import { ELECTRIC, FUTURE_CONTRACTS } from '../data/tech.js';
+import { TRIDENT } from '../data/trident.js';
 import { portFeeShare } from './crew.js';
 import { quoteJobs, idsToReach, pointCost } from './defects.js';
 import { portFeeK } from './perks.js';
@@ -183,7 +184,8 @@ export function worldFuelPrice(state) {
 // ship : un navire électrique paie l'électricité (indexée sur le fuel mais bien plus calme), au prix d'un groupe
 // électrogène loué dans un port sans borne (data/tech.js ELECTRIC.generator).
 export function fuelPrice(state, p, ship = null) {
-  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) ? 1 : ELECTRIC.generator);
+  if (ship && isElectric(ship)) return elecPrice(state) * (canCharge(p) || PORTS[p].far ? 1 : ELECTRIC.generator);
+  if (PORTS[p].far) return Math.min(...PORT_IDS.map((x) => fuelPrice(state, x))) * TRIDENT.guest.fuel;
   return worldFuelPrice(state) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * 0.4);
 }
 // Prix de l'énergie d'un navire électrique, par tonne-équivalent fuel (data/tech.js ELECTRIC).
@@ -195,7 +197,7 @@ export function worldFuelAt(state, days) {
   return FUEL_BASE * raf * (1 + (m.fuelPremium - 1) * Math.exp(-days / 40));
 }
 // Prix du fuel attendu au port p en y arrivant dans `days` jours (l'écart propre au port s'estompe aussi).
-export const fuelPriceAt = (state, p, days) => worldFuelAt(state, days) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * Math.exp(-days / 20) * 0.4);
+export const fuelPriceAt = (state, p, days) => (PORTS[p].far ? fuelPrice(state, p) : worldFuelAt(state, days) * PORTS[p].fuel * (1 + state.ports[p].raffines.ou * Math.exp(-days / 20) * 0.4));
 // Conseil des mécaniciens experts (sim/advice.js, plein automatique de actions.launch) : écart entre le prix attendu
 // ailleurs et celui d'ici (> 0 : moins cher ici). FUEL_STEPS : bon plein (ou cher) et très bon plein (ou très cher).
 export const FUEL_STEPS = [0.04, 0.10];
@@ -218,6 +220,7 @@ export function repairCost(state, ship, p, target, ids = null) {
 export const ageYears = (state, ship) => (state.t - ship.builtT) / (HOURS_PER_DAY * 365);
 
 export function shipValue(state, ship) {
+  if (ship.lent) return 0; // prêté (sim/trident/lent.js) : il ne vaut rien pour qui l'emploie
   const T = SHIP_TYPES[ship.type];
   const age = ageYears(state, ship);
   const dep = Math.max(0.06, Math.pow(Math.max(0, 1 - age / T.life), TUNING.dep));
@@ -252,7 +255,7 @@ export const resaleAt = (state, type, { age = 0, condition = 100, yardK = 1, aid
 export function burnPerDay(T, speed, age = 0) { return T.burn * Math.pow(speed / T.speed, 3) * (1 + age * 0.006); }
 // Distance (nm) qu'un navire neuf de ce modèle couvre d'une traite à sa vitesse de service, soutes pleines :
 // la règle d'autonomie de planVoyage, pour un modèle sans navire (contrats du départ).
-export const serviceRangeNm = (typeId) => { const T = SHIP_TYPES[typeId]; return ((T.tank - T.idleBurn) / (burnPerDay(T, T.speed) * 1.08)) * 24 * T.speed; };
+export const serviceRangeNm = (typeId) => { const T = SHIP_TYPES[typeId]; return T.sail ? Infinity : ((T.tank - T.idleBurn) / (burnPerDay(T, T.speed) * 1.08)) * 24 * T.speed; };
 export function crewDayCost(T, flag, crewLevel = 0) { return T.crew * CREW_DAY_COST * (FLAGS[flag]?.crew ?? 1) * CREW_LEVELS[crewLevel || 0].wage; }
 export function opexDay(T, age = 0) { return T.opex * (1 + age * TUNING.opexAge); }
 export function fixedDayCost(T, flag, status, age = 0, crewLevel = 0) {
@@ -444,12 +447,13 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
   if (!goods.length) return null;
   const good = rng.weighted(goods);
   const imports = (p) => (future ? FUTURE_ROUTES[good].imp[p] : PORTS[p].imp[good]) || 0;
+  const orders = state.trident?.now?.closed === false ? state.trident.now.orders : null; // « Deux villes, un port » : elles commandent plus cet été (sim/trident/cities.js)
   const dests = PORT_IDS.filter((p) => p !== from && imports(p) > 0
     && (!isSeasonal(p) || iceOpen(state, p, state.t, ICE_SHIP))
     && (!regional || (ctx.distanceInfo(from, p)?.nm ?? Infinity) <= REGIONAL_NM)
     && (!giant || referenceTypes(from, p, good).some(([id]) => sizeOk(id))) // un géant doit pouvoir y entrer
     && (!reach || reach(p)))
-    .map((p) => [p, imports(p)]);
+    .map((p) => [p, imports(p) * (orders?.[p] || 1)]);
   if (!dests.length) return null;
   const to = rng.weighted(dests);
   let refs = referenceTypes(from, to, good).filter(([id]) => (!forType || id === forType) && sizeOk(id));

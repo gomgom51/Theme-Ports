@@ -3,7 +3,7 @@
 // les autres ports ; le chemin en escalier est ensuite lissé (tirage de ficelle)
 // et sa longueur recalculée en milles nautiques.
 import { GRID } from '../data/world.js';
-import { PORTS } from '../data/ports.js';
+import { FAR_IDS, PORTS } from '../data/ports.js';
 import { REEFS } from '../data/reefs.js';
 import { inPoly } from './util.js';
 
@@ -87,7 +87,7 @@ export class Router {
     this.narrowOf = new Uint8Array(N); // 0 : aucun ; k + 1 : le détroit NARROW_IDS[k]
     NARROW_IDS.forEach((id, k) => { this.narrowOf[this.cellOf(...NARROWS[id])] = k + 1; });
     this.portCell = {};
-    for (const [id, p] of Object.entries(PORTS)) this.portCell[id] = this.nearestWater(p.lon, p.lat);
+    for (const id of [...Object.keys(PORTS), ...FAR_IDS]) this.portCell[id] = this.nearestWater(PORTS[id].lon, PORTS[id].lat);
     this.cache = new Map();
     // Coût d'un pas vers chacun des 8 voisins, pour chaque ligne.
     this.stepCost = [];
@@ -315,10 +315,32 @@ export class Router {
     return r;
   }
 
+  // Le chemin en mer d'un point `at` ({ lon, lat }) à un autre, lissé, du premier au second : { points, canals }, ou null. L'arbre
+  // du premier point est gardé (les derniers) : plusieurs navires, ou les deux moitiés d'un détour, le partagent (sim/waypoints.js).
+  wayFrom(at, to, closedList = []) {
+    const closed = new Set(closedList), start = this.nearestWater(at.lon, at.lat), end = this.nearestWater(to.lon, to.lat);
+    if (start < 0 || end < 0) return null;
+    const key = `${start}|${[...closed].sort().join(',')}`, kept = (this.seaTrees ??= new Map());
+    let prev = kept.get(key);
+    if (!prev) {
+      prev = this.dijkstra(start, closed);
+      kept.set(key, prev);
+      if (kept.size > 12) kept.delete(kept.keys().next().value);
+    }
+    if (end !== start && prev[end] < 0) return null;
+    const cells = [];
+    for (let c = end; c >= 0; c = prev[c]) { cells.push(c); if (c === start) break; }
+    cells.reverse();
+    const canals = new Set();
+    for (const c of cells) if (this.canalOf[c] >= 0) canals.add(this.canalIds[this.canalOf[c]]);
+    const pts = this.smooth(this.unwrap(cells), closed), fix = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
+    return { points: [[fix(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [fix(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
+  }
+
   // Toutes les routes depuis un port (outil de pré-calcul des distances).
   routesFrom(fromId, closedList = []) {
     const out = {};
-    for (const toId of Object.keys(PORTS)) if (toId !== fromId) out[toId] = this.route(fromId, toId, closedList);
+    for (const toId of [...Object.keys(PORTS), ...FAR_IDS]) if (toId !== fromId) out[toId] = this.route(fromId, toId, closedList);
     return out;
   }
 }

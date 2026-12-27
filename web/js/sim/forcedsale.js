@@ -17,7 +17,7 @@
 // L'état vit dans state.war, comme les autres coups : { move: 'vente', ship, shipName, value, half, price, share, until,
 // leaving (préavis passé), done ('won', 'kept' ou 'void'), won (date du départ), used (sa peur a servi à une offre) }.
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeVirtue, standing, shipsOf, shipById, shipLog, shipTrack, pastShip, fleetName, levelOf } from './core.js';
+import { book, news, changeVirtue, standing, ownShips, shipById, shipLog, shipTrack, pastShip, fleetName, levelOf } from './core.js';
 import { shipValue } from './economy.js';
 import { boardHeld, buysLeft, saleFree } from './pact.js';
 import { onHostile } from './honours.js';
@@ -58,7 +58,7 @@ export function forceWhy(state, byId, targetId) {
   const run = saleOn(state, targetId);
   if (run) return run.by === byId ? `La vente du ${run.shipName} est en cours : un navire à la fois.` : `${state.companies[run.by].name} lui prend déjà le ${run.shipName} : un acheteur à la fois.`;
   if (standing(by).virtue < FORCED.virtue) return `Il faut ${FORCED.virtue} points de vertu : vous en avez ${Math.floor(by.virtue)}.`;
-  const ships = shipsOf(state, targetId);
+  const ships = ownShips(state, targetId);
   if (!ships.length) return `${tg.name} n'a aucun navire.`;
   if (ships.length === 1) return `${tg.name} n'a plus qu'un navire : le dernier ne se prend pas.`;
   if (!rowsOf(state, by, tg).some((x) => x.fits)) return 'Aucun de ses navires ne tient dans ce que vous pouvez encore lui prendre cette année.';
@@ -66,7 +66,7 @@ export function forceWhy(state, byId, targetId) {
 }
 // Les navires de la cible, du plus gros au plus petit en valeur : le prix, la part de sa flotte, et pourquoi pas celui-là.
 function rowsOf(state, by, tg) {
-  const ships = shipsOf(state, tg.id).map((ship) => ({ ship, value: shipValue(state, ship) }));
+  const ships = ownShips(state, tg.id).map((ship) => ({ ship, value: shipValue(state, ship) }));
   const fleet = ships.reduce((a, x) => a + x.value, 0), left = shareLeft(state, by.id, tg.id);
   return ships.map(({ ship, value }) => {
     const share = value / fleet, price = Math.round(FORCED.price * value / 10000) * 10000, fits = ships.length > 1 && share <= left + 1e-9;

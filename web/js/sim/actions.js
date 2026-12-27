@@ -3,14 +3,17 @@
 import { aidOpen } from './dark.js';
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
+import { slowHours, wayBy } from './waypoints.js';
+import { windKnots } from './sail.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
+import { LENT } from '../data/trident.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
 import { bannedUntil, hullBanned, hullBanUntil } from './pollution.js';
@@ -36,6 +39,8 @@ import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { tridentUnload, tridentBought } from './trident.js';
+import { farOpen } from './far.js';
+import { say } from '../data/guest.js';
 import { syncCondition, handlingK } from './defects.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
@@ -211,6 +216,7 @@ export function planVoyage(state, ctx, ship, to, speed) {
   speed = Math.max(6, Math.min(T.maxSpeed, speed || T.speed));
   if (!from) return { error: 'Le navire n\'est pas au port.' };
   if (to === from) return { error: 'Le navire est déjà dans ce port.' };
+  if (PORTS[to].far && (ship.dark || !farOpen(state, ship, to))) return { error: say('isleNo') }; // sim/far.js
   const drop = ship.dark?.drop && ship.dark.to === to; // largage au large d'un port fermé (sim/dark.js DROP) : le navire n'y entre pas
   if (!drop && !eco.fitsPort(to, ship)) {
     return { error: `Tirant d'eau trop important : ${shipDraft(ship)} m pour ${eco.portDraft(to, ship.type)} m maximum à ${portName(to)}.` };
@@ -230,17 +236,21 @@ export function planVoyage(state, ctx, ship, to, speed) {
   if (ship.cargo) {
     if (ship.cargo.contractId) {
       const c = contractById(state, ship.cargo.contractId);
-      if (c && c.to !== to) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
-    } else if (!eco.portHandles(to, ship.cargo.hold)) {
+      if (c && c.to !== to && !PORTS[to].far) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
+    } else if (!eco.portHandles(to, ship.cargo.hold) && !PORTS[to].far) {
       return { error: `${portName(to)} ne peut pas décharger cette cargaison.` };
     }
   }
   const closed = ctx.closedCanals(state, ship);
   // Distance et canaux depuis les tables pré-calculées ; le tracé n'est calculé que si on le demande.
-  const info = ctx.distanceInfo(from, to, closed);
+  // Un point en mer choisi avec la destination (ship.via, sim/waypoints.js) : la route passe par lui.
+  const via = ship.via?.to === to ? ship.via : null, way = via && wayBy(ctx, from, via, to, closed);
+  if (via && !way) return { error: 'Aucun passage en mer par ce point.' };
+  const info = way || ctx.distanceInfo(from, to, closed);
   if (!info) return { error: 'Aucune route maritime praticable.' };
+  if (T.sail) speed = windKnots(way ? ctx.drawn(way) : ctx.route(from, to, closed)); // à la voile : le vent du trajet décide
   const route = { nm: info.nm, canals: info.canals };
-  const seaDays = route.nm / (24 * realKnots(ship, speed)); // mécaniciens experts, moteurs rapides, avaries des machines
+  const seaDays = route.nm / (24 * realKnots(ship, speed)) + (via ? slowHours(via, realKnots(ship, speed)) / HOURS_PER_DAY : 0); // mécaniciens experts, moteurs rapides, avaries des machines
   const age = eco.ageYears(state, ship);
   // Largage : il repartira seul vers le port ouvert sans pouvoir faire le plein, le carburant de cette étape part avec.
   const more = drop ? ctx.distanceInfo(to, ship.dark.land, closed) : null;
@@ -250,7 +260,8 @@ export function planVoyage(state, ctx, ship, to, speed) {
     typeId: ship.type, flag: company.flag, from, to, speed, nm: route.nm, canals: route.canals, age,
   });
   const res = {
-    get route() { return ctx.route(from, to, closed); },
+    get route() { return way ? ctx.drawn(way) : ctx.route(from, to, closed); },
+    way, // le tracé par un point choisi, ou null
     closedPass, // entre dans un port fermé par la liste noire, avec le passage du « Briseur d'embargo »
     speed, nm: route.nm, seaDays, needFuel, closed, canals: route.canals,
     fuelCost: needFuel * eco.fuelPrice(state, from, ship), fixed: est.fixed,
@@ -373,6 +384,7 @@ function launch(state, ctx, ship, plan) {
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
     ...(convoy ? { convoyNm: piracyAlong(p.route, piracyNow(state, ship)).find((z) => z.zone.id === convoy.zone)?.nm || 0 } : {}), // convoi de danger : les milles où les pirates l'attendent
+    ...(p.way ? { path: p.way.points, pathCanals: p.way.canals, spots: [{ ...ship.via, nm: p.way.at }] } : {}), // par un point choisi en mer (sim/waypoints.js)
     ...(polarFree(state, ship) ? { polar: true } : {}), // « Maître du Nord » au départ : le passage du Nord-Est reste libre jusqu'à l'arrivée
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
@@ -397,6 +409,7 @@ function launch(state, ctx, ship, plan) {
     ship.cargo.oilShame = true;
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
+  ship.via = null;
   if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
@@ -438,6 +451,7 @@ export function setSpeed(state, shipId, speed) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'sea') return fail('Le navire n\'est pas en mer.');
   const T = SHIP_TYPES[ship.type];
+  if (T.sail) return fail('Le vent décide de sa vitesse.');
   ship.voyage.speed = Math.round(Math.max(6, Math.min(T.maxSpeed, speed)) * 2) / 2;
   return { ok: true, speed: ship.voyage.speed };
 }
@@ -630,6 +644,9 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   if (qty <= 0) return fail('Plus de place à bord ou plus de stock disponible.');
   const q = quoteBuy(state, ship, good, qty);
   let terms = null;
+  const purse = boxLeft(ship); // un navire prêté paie ses marchandises avec sa caisse (sim/trident/bottle.js)
+  if (purse != null && finance) return fail(LENT.loan);
+  if (purse != null && q.total > purse) return fail(`La caisse de ce navire ne contient que ${money(Math.max(0, purse))} : achetez moins.`);
   if (finance) {
     if (ship.cargo) return fail('Le financement ne porte que sur une cale vide.');
     const lender = finance.source === 'dest' ? finance.dest : ship.port;
@@ -796,6 +813,7 @@ export function buyDubious(state, ctx, shipId, lotId, papers) {
   const company = companyOf(state, ship);
   const total = Math.round(qty * lot.unit * (papers ? 1 + DUBIOUS.papers : 1) + qty * (eco.HANDLING_COST[hold] || 0));
   if (total > company.cash) return fail(`Il faut ${money(total)} en liquide pour ce lot.`);
+  if (total > (boxLeft(ship) ?? Infinity)) return fail(`La caisse de ce navire ne contient que ${money(Math.max(0, boxLeft(ship)))} : trop peu pour ce lot.`);
   book(state, company, -total, 'achats', ship);
   lot.left -= qty;
   ship.cargo = { good: lot.good, qty, hold, cost: total, boughtAt: ship.port, loan: null, dubious: papers ? 'papers' : 'raw', rawT: state.t, passed: [], aim: null };
@@ -961,6 +979,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   const company = state.companies[companyId];
   const Y = yardsFor(company)[yard];
   if (!Y) return fail('Chantier inconnu.');
+  if (SHIP_TYPES[typeId].sail) return fail('Aucun chantier ne construit ce navire.');
   const { price, aid, days, yardK, warranty, opts: built, free } = newBuildQuote(state, company, typeId, yard, opts);
   opts = built;
   if (loan) { const b = borrowFor(state, companyId, price); if (!b.ok) return b; }
@@ -974,6 +993,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
 
 export function sellShip(state, ctx, shipId) {
   const ship = shipById(state, shipId);
+  if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
   if (forcedOn(state, ship)) return fail('Un concurrent force la vente de ce navire : vous ne pouvez pas le vendre vous-même.'); // QG stratégique (sim/forcedsale.js)
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('Le navire doit être au port pour être vendu.');
@@ -1006,6 +1026,7 @@ export function crewChangeFee(state, ship, level) {
 export function setCrew(state, shipId, level) {
   const ship = shipById(state, shipId);
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('On ne change d\'équipage qu\'au port.');
+  if (ship.lent) return fail(LENT.crew);
   level = Math.max(0, Math.min(CREW_LEVELS.length - 1, level | 0));
   if (level === (ship.crew || 0)) return fail('C\'est déjà l\'équipage actuel.');
   if (CREW_LEVELS[level].unlock && rank(ship, CREW_LEVELS[level].unlock) < MAX_RANK) return fail('Il faut d\'abord la spécialité Vieux briscards au niveau 3.');

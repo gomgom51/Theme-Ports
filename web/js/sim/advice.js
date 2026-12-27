@@ -11,7 +11,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from './economy.js';
 import { rank, wearAvg } from './crew.js';
 import { legEstimate } from './intel.js';
-import { underWarranty, isElectric, tankOf } from './tech.js';
+import { underWarranty, isElectric, isSail, tankOf } from './tech.js';
 import { SEAWORTHY } from './insurance.js';
 import { inspectionThreshold, holdSerious } from './incidents.js';
 import { holdingDefects, idsToReach } from './defects.js';
@@ -43,7 +43,7 @@ function nearPorts(state, ctx, ship, keep = () => true) {
 //   portée), full (soutes pleines), trend }. Null sans la spécialité, ou pour un navire électrique (l'électricité suit
 //   le fuel en bien plus calme ; un port sans borne est déjà signalé au départ).
 export function fuelAdvice(state, ctx, ship, dest = null) {
-  if (!rank(ship, 'mecanique') || ship.status !== 'port' || isElectric(ship)) return null;
+  if (!rank(ship, 'mecanique') || ship.status !== 'port' || isElectric(ship) || isSail(ship)) return null;
   let ref = null, to = null;
   if (dest && dest !== ship.port) {
     const leg = legEstimate(state, ctx, ship, ship.port, dest);

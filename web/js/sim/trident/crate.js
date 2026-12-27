@@ -45,7 +45,8 @@ export const CRATE = {
     if (X.found || state.t < X.next || X.clues.length >= C.clues) return null;
     X.next += C.every * D;
     X.clues.push(X.clues.length === C.clues - 1 ? lastClue(X, state.t) : clue(state, now));
-    return { k: 'clue', text: X.clues.at(-1).text, left: X.left.length };
+    const { text } = X.clues.at(-1);
+    return [{ k: 'clue', text: `La caisse disparue, un indice : ${text}`, news: `La caisse disparue : ${text}`, left: X.left.length }];
   },
   // Le classement : la caisse trouvée, sinon les ports fouillés par chacun.
   rows: (state, now) => alive(state).map((c) => ({

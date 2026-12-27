@@ -1,5 +1,5 @@
-// Ce qu'une compagnie fait pour le défi de l'été (joueur ou ordinateur) : fouiller un port, charger du grain pour le grenier,
-// acheter une épave d'Augustin, décider du sort de la caisse. À part de sim/trident.js, que sim/actions.js appelle : ce module-ci
+// Ce qu'une compagnie fait pour le défi de l'été (joueur ou ordinateur) : fouiller un port, charger une pièce ou du grain, vendre
+// la cargaison de Max, passer un contrat à une associée, acheter une épave d'Augustin, décider du sort de la caisse. À part de sim/trident.js, que sim/actions.js appelle : ce module-ci
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
 import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
@@ -11,9 +11,13 @@ import { winterKit } from '../home.js';
 import { money } from '../format.js';
 import { tell } from '../trident.js';
 import { shipDwt } from '../tech.js';
-import { live, allWorth, rounded } from './kit.js';
+import { HOURS_PER_DAY } from '../util.js';
+import { live, allWorth, matesOf, rounded, NOT_HERE } from './kit.js';
 import { crateBack, crateFound, SEARCH, searched, searchWhy } from './crate.js';
 import { flagWhy } from './ten.js';
+import { voteWhy } from './cities.js';
+import { PIECE, pieceWhy, takePiece } from './light.js';
+import { oddLoad, sellOdd, sellOddWhy } from './cargo.js';
 import { grainOffers } from './granary.js';
 import { makeoverOpen } from './makeover.js';
 import { giftPort } from './prizes.js';
@@ -21,11 +25,19 @@ import { giftPort } from './prizes.js';
 const fail = (msg) => ({ ok: false, msg });
 
 // ---------- Une course pour le défi, choisie avec la destination ----------
-// ship.errand : { k: 'flag' | 'search', port } ; null : rien. Coché au choix de la destination, ou pendant le voyage.
-export const errandOf = (state) => { const g = live(state)?.game; return g === 'ten' ? 'flag' : g === 'crate' ? 'search' : null; };
-export function errandWhy(state, cid, port) {
-  const k = errandOf(state);
-  return k === 'flag' ? flagWhy(state, cid, port) : k === 'search' ? searchWhy(state, cid, port) : 'Rien à y faire pour le défi.';
+// ship.errand : { k, port } ; null : rien. Coché au choix de la destination, ou pendant le voyage. k, par jeu : planter un
+// drapeau, fouiller, voter, charger une pièce, vendre la cargaison de Max.
+const ERRANDS = { ten: 'flag', crate: 'search', cities: 'vote', light: 'piece', cargo: 'sell' };
+export const errandOf = (state) => ERRANDS[live(state)?.game] || null;
+// Ce navire peut-il y faire quelque chose pour le défi ? (null : oui)
+export function errandWhy(state, ship, port) {
+  const k = errandOf(state), cid = ship.owner;
+  if (k === 'flag') return flagWhy(state, cid, port);
+  if (k === 'search') return searchWhy(state, cid, port);
+  if (k === 'vote') return voteWhy(state, cid, port);
+  if (k === 'piece') return pieceWhy(state, cid, port, ship);
+  if (k === 'sell') return oddLoad(live(state), cid)?.ship === ship.id ? sellOddWhy(state, cid, port) : NOT_HERE;
+  return NOT_HERE;
 }
 // Ce que ce navire débarquera dans ce port compte-t-il (un drapeau, un pays) ? null : oui.
 export function loadWhy(state, ship, port) {
@@ -38,7 +50,7 @@ export function setErrand(state, shipId, port, on = true) {
   const ship = shipById(state, shipId), k = errandOf(state);
   if (!ship) return fail('Navire introuvable.');
   if (!on || !port) { ship.errand = null; return { ok: true }; }
-  const why = errandWhy(state, ship.owner, port);
+  const why = errandWhy(state, ship, port);
   if (why) return fail(why);
   ship.errand = { k, port };
   return { ok: true };
@@ -61,10 +73,13 @@ export function searchPort(state, shipId) {
   startSearch(state, ship);
   return { ok: true };
 }
-// Le navire vient de se libérer dans le port qu'il devait fouiller : la fouille commence avant tout départ programmé.
-export function searchOnArrival(state, ship) {
-  if (ship.errand?.k !== 'search' || ship.errand.port !== ship.port || ship.status !== 'port' || ship.busyWhat) return false;
+// Le navire vient de se libérer dans le port de sa course : la fouille, ou la pièce à charger, commence avant tout départ
+// programmé. (Voter, planter, vendre : au déchargement ou à l'arrivée, dans le fichier du jeu.)
+export function errandOnArrival(state, ship) {
+  const k = ship.errand?.k;
+  if ((k !== 'search' && k !== 'piece') || ship.errand.port !== ship.port || ship.status !== 'port' || ship.busyWhat) return false;
   ship.errand = null;
+  if (k === 'piece') { const r = loadPiece(state, ship.id); if (!r.ok) shipLog(state, ship, `Pas de pièce à charger à ${portName(ship.port)} : ${r.msg}`); return r.ok; }
   if (searchWhy(state, ship.owner, ship.port)) { shipLog(state, ship, `Pas de fouille à ${portName(ship.port)} : un autre est passé avant, ou vos fouilles sont faites`); return false; }
   startSearch(state, ship);
   return true;
@@ -98,6 +113,50 @@ export function crateChoice(state, cid, how, port = null) {
   if (at) grantStar(state, c, at);
   news(state, `La caisse de Viktor a changé de mains. ${c.name} n'en dit pas plus.`, { company: cid, kind: 'event' });
   return { ok: true, cash: F.sell, port: at };
+}
+
+// ---------- Le grand ouvrage ----------
+// Une pièce sur le pont, à côté de la cargaison : une demi-journée à quai.
+export function loadPiece(state, shipId) {
+  const ship = shipById(state, shipId), err = notReady(ship);
+  if (err) return fail(err);
+  const why = pieceWhy(state, ship.owner, ship.port, ship);
+  if (why) return fail(why);
+  takePiece(state, ship);
+  startBusy(state, ship, PIECE, TRIDENT.light.hours);
+  shipLog(state, ship, `Pièce du grand ouvrage chargée à ${portName(ship.port)}`);
+  return { ok: true };
+}
+
+// ---------- La même cargaison pour tous ----------
+// Vendre ici, à quai (sim/trident/cargo.js) ; le journal l'annonce à tout le monde.
+export function sellOddHere(state, shipId) {
+  const ship = shipById(state, shipId);
+  if (ship?.status !== 'port') return fail('Il faut être à quai pour vendre.');
+  const r = sellOdd(state, ship);
+  if (r.ok) news(state, r.news, { company: ship.owner, kind: 'event' });
+  return r;
+}
+
+// ---------- Drôles d'associés ----------
+// Passer un contrat à une associée : il lui est gardé TRIDENT.pairs.pass jours, et le chargeur ne regarde pas sa confiance. Un
+// seul à la fois ; il faut un navire à quai là où il part (on ne passe que ce qu'on voit). null : on peut.
+export function passWhy(state, cid, c) {
+  const now = live(state, 'pairs'), mates = matesOf(state, cid), had = now && contractById(state, now.data.passed[cid]);
+  if (!now || !mates.length) return 'Aucune associée cet été.';
+  if (!c || c.takenBy !== null || c.charity || c.special || c.embargo || !c.client || (c.reservedFor != null && c.reservedUntil > state.t)) return 'Ce contrat ne se passe pas.';
+  if (!shipsOf(state, cid).some((s) => s.status === 'port' && s.port === c.from)) return 'Il faut un navire à quai dans ce port.';
+  return had && had.takenBy === null && had.reservedUntil > state.t ? 'Vous avez déjà passé un contrat, qui l\'attend encore.' : null;
+}
+export function passContract(state, cid, contractId, to = null) {
+  const c = contractById(state, contractId), why = passWhy(state, cid, c), mates = matesOf(state, cid);
+  if (why) return fail(why);
+  const mate = state.companies[mates.includes(to) ? to : mates[0]];
+  const until = state.t + TRIDENT.pairs.pass * HOURS_PER_DAY;
+  Object.assign(c, { reservedFor: mate.id, reservedUntil: until, expires: Math.max(c.expires, until), minRep: 0, clientRep: 0, passedBy: cid });
+  live(state, 'pairs').data.passed[cid] = c.id;
+  if (mate.human) (state.queuedNotes ??= []).push({ kind: 'trident', step: 'passed', company: mate.id, port: c.from, good: true, text: `${state.companies[cid].name} vous passe un contrat : de ${portName(c.from)} à ${portName(c.to)}, gardé pour vous pendant ${TRIDENT.pairs.pass} jours.` });
+  return { ok: true, mate: mate.id };
 }
 
 // ---------- Le grenier vide ----------

@@ -354,10 +354,11 @@ export class AudioManager {
   }
 
   // Les sons d'un film qui les pose lui-même (ui/challengefilm.js). kept : la liste où garder la poignée, pour cutCues.
-  loadCues() {
+  // names : d'autres sons du dossier (ui/guestvisit.js).
+  loadCues(names = CUES) {
     if (!this.ctx) return;
     this.buffers ??= {};
-    for (const name of CUES) if (!this.buffers[name]) fetch(`sons/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers[name] = buf; }).catch(() => {});
+    for (const name of names) if (!this.buffers[name]) fetch(`sons/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers[name] = buf; }).catch(() => {});
   }
   // `wait` : dans combien de secondes il commence ; négatif, il aurait déjà dû : il est pris en cours de route.
   playCue(name, gain, wait, kept) {
@@ -365,15 +366,15 @@ export class AudioManager {
     if (!c || !this.settings.sfx || c.state !== 'running' || -wait >= (this.buffers?.[name]?.duration ?? 0)) return;
     this.playSample(name, { gain, fadeOut: 0.03, at: c.currentTime + Math.max(0, wait), from: Math.max(0, -wait), kept });
   }
-  // « Passer » : la foule et les feux qui jouent encore s'éteignent en 0,15 s.
-  cutCues(kept) {
+  // « Passer » : la foule et les feux qui jouent encore s'éteignent en `over` secondes.
+  cutCues(kept, over = 0.15) {
     const t = this.ctx?.currentTime;
     for (const { gain, src, end } of kept.splice(0)) {
       if (end <= t) continue;
       gain.cancelScheduledValues(t);
       gain.setValueAtTime(gain.value, t);
-      gain.linearRampToValueAtTime(0.0001, t + 0.15);
-      src.stop(t + 0.2);
+      gain.linearRampToValueAtTime(0.0001, t + over);
+      src.stop(t + over + 0.05);
     }
   }
 

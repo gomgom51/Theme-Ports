@@ -7,7 +7,7 @@
 //   grands travaux en cours = magenta (choix du propriétaire 2026-12-11 ; l'orange de chantier se fondait dans le trait de la grève),
 //   port fermé par un ouragan (annoncé ou fermé, sim/hurricanes.js) = indigo (proposé par le fil de la carte, qui en fait le dessin),
 //   activité fermée faute de livraison (sim/sequels.js, choix du propriétaire 2026-12-22) = gris, l'étiquette dit laquelle.
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
 import { iceOpen } from '../sim/ice.js';
 import { hullBanUntil } from '../sim/pollution.js';
@@ -47,8 +47,8 @@ export function portMarks(state, id, me) {
 
 // Signature de tous les états visibles : la carte redessine ses noms quand elle change.
 export function marksKey(state, me) {
-  let k = '';
-  for (const id of PORT_IDS) {
+  let k = `${MAP_IDS.length}:`;
+  for (const id of MAP_IDS) {
     const m = portMarks(state, id, me);
     if (m.length) k += `${id}:${m.join('.')};`;
   }

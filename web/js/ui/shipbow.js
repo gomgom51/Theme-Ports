@@ -64,8 +64,8 @@ function buildModel(key, o) {
   };
 
   // Coque : plan en ogive à l'étrave, évasement (sections en V vers l'avant), étrave inclinée, tonture, gaillard.
-  const bowFr = A.box ? 0.12 : A.bow === 'straight' ? 0.22 : 0.18;
-  const rake = A.bow === 'straight' ? 0.06 * F : A.bow === 'xbow' ? -0.03 * F : A.bow === 'plumb' ? 0.02 * F : 0.12 * F; // l'étrave avance en montant
+  const bowFr = A.box ? 0.12 : A.bow === 'straight' ? 0.22 : A.bow === 'clipper' ? 0.26 : 0.18;
+  const rake = A.bow === 'straight' ? 0.06 * F : A.bow === 'xbow' ? -0.03 * F : A.bow === 'plumb' ? 0.02 * F : A.bow === 'clipper' ? 0.3 * F : 0.12 * F; // l'étrave avance en montant
   const fcFr = 0.13, poopFr = 0.12;
   const deckAt = (x) => {
     const fr = x / L;
@@ -306,6 +306,19 @@ function buildModel(key, o) {
       put(xv(x), yv(0), zv(top) + 1, mat('#f2c14e', true));
       if (dangerous) box(x - 0.1, x + 0.1, -3.4, -0.6, top - 4, top - 2.4, mat(RED));
       if (gr.x > 0.85) for (const sg of [-1, 1]) box(x - 5.5, x - 2.5, sg * B * 0.18 - 1.6, sg * B * 0.18 + 1.6, dz, dz + 1.1, mSteel);
+      continue;
+    }
+    if (gr.kind === 'dyna') { // voilier à quai : voiles rentrées dans le mât, il reste les vergues cintrées ; le haut du mât à la compagnie
+      const mM = mat('#5f6f78'), mY = mat('#c9d3d7');
+      rod(x, 0, dz, x, 0, dz + gr.h * 0.86, 0.6, mM, 0.5, 1);
+      rod(x, 0, dz + gr.h * 0.86, x, 0, dz + gr.h, 0.5, mCo, 0.4, 1);
+      for (const f of [0.42, 0.64, 0.84]) for (const sg of [-1, 1]) rod(x, 0, dz + gr.h * f, x, sg * gr.w * (0.44 - 0.24 * f), dz + gr.h * f, 0, mY); // trois suffisent à cette échelle
+      continue;
+    }
+    if (gr.kind === 'fin') { // sa brigantine et ses focs, roulés sur leur étai ; le beaupré
+      if (gr.h) rod(x, 0, dz, x, 0, dz + gr.h, 0.45, mat('#5f6f78'), 0.35, 0);
+      if (gr.sprit) rod(x + gr.sprit[0][0], 0, dz + gr.sprit[0][1], x + gr.sprit[1][0], 0, dz + gr.sprit[1][1], 0.6, mat('#5f6f78'), 0.4, 0);
+      for (const s of gr.sails) { const [p, q] = s.pts; rod(x + p[0], 0, dz + p[1], x + q[0], 0, dz + q[1], 0, mat('#c9d3d7')); }
       continue;
     }
     if (gr.kind === 'wing') { box(x - (gr.chord || 10) * 0.4, x + (gr.chord || 10) * 0.4, -0.6, 0.6, dz, dz + gr.h, mat('#f4f5f0')); box(x - (gr.chord || 10) * 0.4, x + (gr.chord || 10) * 0.4, -0.6, 0.6, dz + gr.h - 2.5, dz + gr.h, mCo); continue; }

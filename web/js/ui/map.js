@@ -5,12 +5,13 @@ import { LAND_DETAILED, LAND_COARSE, GRID } from '../data/world.js';
 import { ICE_PLACES, iceOpen } from '../sim/ice.js';
 import { haversineNm } from '../sim/routing.js';
 import { BORDERS } from '../data/countries.js';
-import { PORTS, PORT_IDS } from '../data/ports.js';
+import { PORTS, MAP_IDS } from '../data/ports.js';
 import { pointAlong } from '../sim/routing.js';
 import { flagImage } from './flags.js';
 import { emblemInk } from './logos.js';
 import { embargoOn } from '../data/sanctions.js';
 import { stoppedAt } from './sequels.js';
+import { drawIsle } from './farport.js';
 import { portMarks, marksKey, drawUnderline, showPortTip, hidePortTip, marksBelow } from './portmarks.js';
 import { longPress } from './tooltip.js';
 import { activeZones, inDarkWater, insideZones, drawDarkWater, drawZoneFlags } from './mapzones.js';
@@ -38,6 +39,7 @@ import { realKnots } from '../sim/tech.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 import { summerMarks, summerKey, summerTip, placeMarks, leastCovered, drawMarks, drawDone } from './maptrident.js';
+import { planSummer, drawSummerUnder, drawSummerOver, seaTip, summerAt } from './mapsummer.js';
 import { drawSanta, santaAt } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
@@ -114,7 +116,7 @@ export class MapView {
     this.paths = { detailed: buildPath(LAND_DETAILED), coarse: buildPath(LAND_COARSE), borders: buildLines(BORDERS) };
     this.waters = buildWaters();
     // Les drapeaux sont des images : redessiner le fond quand elles sont prêtes.
-    for (const id of PORT_IDS) {
+    for (const id of MAP_IDS) {
       const img = flagImage(PORTS[id].flag);
       if (!img.complete) img.addEventListener('load', () => { this.dirty = true; }, { once: true });
     }
@@ -336,7 +338,7 @@ export class MapView {
     // La ville est celle que le second clic a touchée (tap, juste avant).
     el.addEventListener('dblclick', (e) => {
       const t = this.lastTap;
-      if (t?.kind === 'santa') return; // deux clics sur le père Noël : pas de zoom
+      if (t?.kind === 'santa' || t?.kind === 'summer' || t?.kind === 'aim') return; // deux clics sur le père Noël, sur une marque du défi ou en visant : pas de zoom
       if (t?.kind === 'port' && !t.docked && this.handlers.onPortDouble?.(t.id)) return;
       const r = el.getBoundingClientRect();
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, 2);
@@ -354,6 +356,7 @@ export class MapView {
   tap(x, y) {
     this.lastTap = null; // ce que le clic a touché (le double clic s'en sert)
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
+    if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.lastTap = { kind: 'aim' }; this.aim.pick(((lon + 540) % 360 + 360) % 360 - 180, lat); return; } // on vise un point de la mer (ui/aim.js)
     const offer = offerAt(this.offers, x, y);
     if (offer) { this.handlers.onOffer?.(offer.id); return; }
     if (santaAt(this, x, y)) { this.lastTap = { kind: 'santa' }; this.handlers.onSanta?.(); return; } // il passe au-dessus de tout
@@ -371,12 +374,14 @@ export class MapView {
     if (tag?.build && !(best && bestD < 8 * zs)) best = { kind: 'build', id: tag.build[0] };
     else if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
     else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
+    // Une marque du défi de l'été en mer (ui/mapsummer.js), sauf un navire juste sous le doigt.
+    if (!(best && bestD < 8 * zs) && summerAt(this, x, y)) { this.lastTap = { kind: 'summer' }; this.handlers.onSummer?.(); return; }
     const reef = best ? null : reefAtScreen(this, x, y);
     if (reef) { this.handlers.onReef?.(reef); return; }
     if (!best) {
       // La copie du port la plus proche du point touché (le monde peut se répéter sur un écran très large).
       const [lon0] = this.toWorld(x, y), { cy, scale } = this.view;
-      for (const id of PORT_IDS) {
+      for (const id of MAP_IDS) {
         const P = PORTS[id], dl = P.lon - lon0;
         const px = x + (dl - 360 * Math.round(dl / 360)) * scale, py = this.h / 2 + (-P.lat - cy) * scale;
         const d = Math.hypot(px - x, py - y);
@@ -553,7 +558,7 @@ export class MapView {
     const dots = []; // une entrée par copie visible du port (le monde peut se répéter)
     this.portR = new Map(); // rayon de chaque port avec ses anneaux : l'eau noire des pirates les laisse voir (ui/mapzones.js)
     this.eachCopy(() => {
-      for (const id of PORT_IDS) {
+      for (const id of MAP_IDS) {
         const P = PORTS[id];
         const [x, y] = this.toScreen(P.lon, P.lat);
         if (x < -60 || x > this.w + 60 || y < -20 || y > this.h + 20) continue;
@@ -577,6 +582,7 @@ export class MapView {
           g.beginPath(); g.arc(x, y, r + 3 * u, 0, Math.PI * 2); g.lineWidth = 2.4 * u; g.strokeStyle = '#b8322a'; g.stroke();
           g.beginPath(); g.arc(x, y, r + 4.6 * u, 0, Math.PI * 2); g.lineWidth = u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
         }
+        if (P.far) drawIsle(g, x, y, R, u, this.view.scale); // ui/farport.js
         g.beginPath(); g.arc(x, y, R + w / 2 + 1.2 * u, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.9)'; g.fill(); // liseré blanc
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = C.dot; g.fill();
         g.lineWidth = w; g.strokeStyle = hl ? C.portHl : C.ring; g.stroke();
@@ -763,6 +769,7 @@ export class MapView {
     this.reefSpots = []; // les pavillons des récifs à l'écran (pour le toucher)
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
+    planSummer(this, !offers); // le défi de l'été en pleine mer (ui/mapsummer.js)
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
     // très large).
     this.eachCopy(() => {
@@ -852,6 +859,7 @@ export class MapView {
       });
       drawReefFlags(this, g, seaT, SANS);
       drawZoneFlags(this, g, zones, seaT, SANS); // sur les routes, sous les navires
+      drawSummerUnder(this, g);
 
       // Navires : d'abord ceux qui sont à l'écran, puis tous les sillages, puis les navires (un sillage ne passe sur aucun).
       const seen = [], zs = mapSize().ship * this.shipZ;
@@ -902,6 +910,7 @@ export class MapView {
           this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
+      drawSummerOver(this, g);
     });
     names();
     if (offers) {
@@ -1218,10 +1227,11 @@ export class MapView {
   hoverAt(e) {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
+    if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.aim.at = { lon, lat }; this.over.style.cursor = 'crosshair'; hidePortTip(); return; }
+    const m = this.bare ? null : summerAt(this, x, y), b = this.bare || m ? null : this.nameAt(x, y);
+    this.over.style.cursor = m || b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), b && summerTip(this.state, this.ui, b.id));
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), m ? seaTip(this.state, m) : b && summerTip(this.state, this.ui, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
@@ -1285,6 +1295,7 @@ export const PORT_STATUS = {
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
   fouille: { color: '#7b5ea7', icon: 'cycle', label: 'Fouille du port' }, // la caisse de Viktor (sim/trident/acts.js)
+  'pièce': { color: '#2e8b57', icon: 'up', label: 'Une pièce du grand ouvrage se charge' }, // le défi de Petruța (sim/trident/light.js)
   contacts: { color: '#5b3a8c', icon: 'cycle', label: 'Contacts activés' },
   planque: { color: '#5b3a8c', icon: 'zzz', label: 'Planque pour un gang' },
   convalescence: { color: '#d9822b', icon: 'cycle', label: 'L\'équipage se remet d\'une bagarre' }, // comme le réarmement : l'équipage revient à bord (zzz = navire à l'arrêt)

@@ -2,8 +2,7 @@
 // pays où il décharge une cargaison d'au moins un quart de sa cale compte pour un.
 import { PORTS } from '../../data/ports.js';
 import { TRIDENT } from '../../data/trident.js';
-import { shipById } from '../core.js';
-import { alive, byCount, dayOf, live } from './kit.js';
+import { alive, byCount } from './kit.js';
 
 export const NINETY = {
   id: 'ninety',
@@ -20,21 +19,3 @@ export const NINETY = {
     return { cid: c.id, v: S?.flags.length || 0, t: S?.t ?? null, ok: !!S?.flags.length, ship: now.data.ship[c.id] };
   })),
 };
-export const ninetyShip = (state, cid) => { const id = live(state, 'ninety')?.data.ship[cid]; return id == null ? null : shipById(state, id) || null; };
-// Choisir (ou changer) son navire, avant le 1er juillet : le compte repart de zéro avec un autre.
-export function ninetyWhy(state, cid, ship) {
-  const now = live(state, 'ninety');
-  if (!now) return 'Aucun tour du monde cet été.';
-  if (state.t >= dayOf(now.year, TRIDENT.signBy)) return 'Il fallait choisir avant le 1er juillet.';
-  if (!ship || ship.owner !== cid) return 'Ce navire n\'est pas à vous.';
-  return null;
-}
-export function chooseNinety(state, cid, shipId) {
-  const ship = shipById(state, shipId), why = ninetyWhy(state, cid, ship);
-  if (why) return { ok: false, msg: why };
-  const now = live(state, 'ninety');
-  if (now.data.ship[cid] === shipId) return { ok: true };
-  now.data.ship[cid] = shipId;
-  delete now.data.seen[cid];
-  return { ok: true };
-}
