@@ -102,10 +102,10 @@ export function victoryProgress(state, company, kind) {
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
       part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
-        : company.doubt ? (company.rumor ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
-          : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : revenir à 100 (doute semé)`)
-        : company.repHold.below == null ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours`
-        : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
+        : company.doubt ? (company.rumor ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
+          : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : revenir à 100 (doute semé)`)
+        : company.repHold.below == null ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois`
+        : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
   } else if (kind === 'legend') {
     const n = legendCount(state, company), b = badgePlaces(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
@@ -113,8 +113,8 @@ export function victoryProgress(state, company, kind) {
     parts = [
       part('Records détenus', n / VICTORY.legendRecords, b ? `${n} / ${VICTORY.legendRecords} (dont ${b} par hauts faits ou méfaits)` : `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
       part('Tenue', hold / VICTORY.legendHoldDays, n >= VICTORY.legendRecords && legendFrozen(state, company)
-        ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours · en attente : la preuve d'un record contesté`
-        : company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
+        ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois · en attente : la preuve d'un record contesté`
+        : company.legendHold ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
     ];
   } else {
     const done = familyIn(company);
