@@ -42,9 +42,10 @@
 @font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
 *, ::before, ::after { font-palette: --night !important; }
 :is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page), :is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page) * { font-palette: normal !important; }
-/* Barre du haut : le ruban devient bleu nuit, les plaques noires restent ; le papier de la plume, sous une lampe, est moins blanc. */
-:root { --flap-lip: rgba(255, 255, 255, 0.07); --flap-rim: #48617b; }
-.hud-paper { filter: brightness(0.82); }
+/* Barre du haut : le ruban devient bleu nuit ; ses tambours et le papier de la plume, sous une lampe, sont moins blancs. */
+:root { --drum-lip: #2c4159; --drum-rim: #48617b; }
+.drum canvas, .hud-paper { filter: brightness(0.82); }
+.hud-paper .drum canvas { filter: none; }
 /* La réputation : ce qui dépasse l'étoile s'efface dans le bleu nuit au lieu de briller plus que le reste. */
 #hud-trust { --seg: #4a90bb; --pale: #2c4d69; }
 #hud-virtue { --seg: #4bb06c; --pale: #28533f; }
@@ -55,6 +56,8 @@
 .hud-key { background: linear-gradient(#2a4461, #1f344b); box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), 0 0 0 1px #0f1d2d, 0 4px 0 1px #0f1d2d; }
 .hud-key:hover { background: linear-gradient(#34537a, #284360); }
 .hud-key:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px #0f1d2d, 0 1px 0 1px #0f1d2d; }
+.speed button { --k1: #2a4461; --k2: #1f344b; --kr: #0f1d2d; --kl: rgba(255, 255, 255, 0.14); }
+.speed button.active { --k1: #cbbf9f; --k2: #e6dcc3; color: #1c2a33; } /* la nuit, celle qui tourne s'allume */
 .news-new { box-shadow: 0 0 0 2px #1f344b; }
 /* Encre des chemins de victoire et du « plus riche » (médailles inchangées). */
 [data-vic="domination"] { --vic-text: #f18d83; }
