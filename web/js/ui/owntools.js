@@ -58,8 +58,8 @@ export function freeOrder(app, fire) {
     h('div.war-row', [h('span.war-lbl', 'Quel port'), list('ports', rows.map((r) => line({ name: portName(r.port), sub: `tenu par ${r.gang}`, note: `${FREE.cargoes} cargaisons · vertu +${num(r.virtue)}`, why: r.why, price, on: r === x, off: !!why,
       pick: () => { app.ui.freePort = r.port; app.refresh(); } })))]),
     pays('Ce que vous payez', [h('b', money(price)), ' ', h('span', 'pour la police · vos navires portent l\'aide à perte')]),
-    pays('Ce que vous gagnez', x ? `Environ ${num(x.virtue)} points de vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de boussole morale, et une aide pour « ${DEEDS.aide.name} ».`
-      : `De la vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de boussole morale, et une aide pour « ${DEEDS.aide.name} ».`),
+    pays('Ce que vous gagnez', x ? `Environ ${num(x.virtue)} points de vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de cap moral, et une aide pour « ${DEEDS.aide.name} ».`
+      : `De la vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de cap moral, et une aide pour « ${DEEDS.aide.name} ».`),
   ], [
     x ? h('div', [h('b', `Les ${FREE.cargoes} cargaisons arrivées, le gang quitte ${portName(x.port)} pour un an.`)])
       : h('div', [h('div.war-line', 'Payez la police d\'un port et apportez-lui de l\'aide : son gang s\'en va pour un an.'), why ? null : h('b', 'Choisissez un port.')]),
@@ -166,17 +166,17 @@ async function askReopen(app, c, k, x, price) {
 }
 
 // ---------- Les coups de la famille (sim/family.js, choix du propriétaire 2026-12-19) ----------
-// Trois coups payés contre ce qui fait remonter la boussole morale, débloqués par l'exigence de la victoire (liste noire, ✮4 dans
+// Trois coups payés contre ce qui fait remonter le cap moral, débloqués par l'exigence de la victoire (liste noire, ✮4 dans
 // les quatre pays). Le conseil dit quand il se réunit : un coup acheté à contretemps ne servirait à rien.
 export function familyLock(c) {
   const stars = DARK_FLAGS.filter((f) => starIn(c, f) >= 4).length;
   return c.blacklisted ? `Vous : sur la liste noire, ✮4 dans ${stars} pays.` : `Vous : pas encore sur la liste noire, ✮4 dans ${stars} pays.`;
 }
-const familyOpens = () => `Trois coups contre la boussole morale s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`;
+const familyOpens = () => `Trois coups contre le cap moral s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`;
 const councilLine = (state) => (councilAhead(state)
   ? 'Le conseil maritime peut se réunir dans les six mois : ce coup servirait.'
   : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
-    : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si la boussole morale passe sous ${ORDER.low[0]}.`);
+    : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si le cap moral passe sous ${ORDER.low[0]}.`);
 export function familyOrder(app, fire) {
   const { state } = app, me = state.companies[app.ui.activeCompany], ready = shadowReady(me), months = MONTHS(FAMILY.lasts);
   const until = (id) => { const u = me.family?.until?.[id] ?? 0; return u > state.t ? u : null; };
@@ -200,7 +200,7 @@ export function familyNote(app, c) {
   const { state } = app, on = FAMILY_IDS.filter((id) => (c.family?.until?.[id] ?? 0) > state.t);
   return h('div.family-moves', [
     h('h3', 'Les coups de la famille'),
-    shadowReady(c) ? h('p.small.muted', 'Trois coups contre ce qui fait remonter la boussole morale, à acheter au QG stratégique.')
+    shadowReady(c) ? h('p.small.muted', 'Trois coups contre ce qui fait remonter le cap moral, à acheter au QG stratégique.')
       : h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [h('span', '🔒'), ' ', h('span', familyOpens()), ' ', h('span', familyLock(c))]),
     ...on.map((id) => h('div.small.good', `${FAMILY_MOVES[id].name} : en cours jusqu'au ${date(c.family.until[id], true)}.`)),
     toolLink(app, 'famille'),

@@ -275,7 +275,7 @@ export function portShadyInfo(id, state, company) {
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
   lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${gangHere(state, id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
   const known = memoryText(company, id);
-  if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['✉ ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si la boussole morale dépasse ${BRIBE.lostAt}.`) : null]));
+  if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['✉ ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si le cap moral dépasse ${BRIBE.lostAt}.`) : null]));
   const free = freedAt(state, id);
   if (free) lines.push(h('p.hint', `🚷 ${state.companies[free.by].name} a chassé ${gangName(id)} : ni colis, ni marchandise volée, ni papiers réécrits ici jusqu'au ${date(free.until, true)}.`));
   if (gangHere(state, id)) lines.push(h('p.hint', `🕴 Papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
