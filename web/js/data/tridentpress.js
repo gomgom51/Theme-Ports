@@ -49,6 +49,30 @@ export const TRIDENT_PRESS = {
     won: { head: 'Tout est vendu !', words: 'La même chose, le même jour, et pas le même prix. Voilà. C\'est tout le métier.', brief: 'Des acheteurs demandent s\'il en reste. Il n\'en reste pas.' },
     none: { head: 'Personne n\'en a voulu', words: 'Vous aviez de l\'or sur le pont. Enfin, presque de l\'or.', brief: 'Un lot étrange flotte dans la baie. Ne pas nourrir.' },
   },
+  race: {
+    won: { head: 'Un océan, aller et retour !', words: 'Le même bateau pour tous, et un seul est là. Le vent n\'a pas d\'amis. Il a des gens qui l\'écoutent.', brief: 'Les goélands réclament leur part de la victoire.' },
+    none: { head: 'La mer a gagné la course', words: 'Aucun voilier au port. La mer a le droit de gagner, une fois de temps en temps.', brief: 'On compte les voiles depuis le phare.' },
+  },
+  call: {
+    won: { head: 'Ils sont tous rentrés !', words: 'Des gens dormiront chez eux ce soir. Le reste n\'est qu\'un trident.', brief: 'Les garde-côtes offrent le café.' },
+    none: { head: 'Les garde-côtes ont tout fait', words: 'Ils ont appelé, et ce sont les garde-côtes qui sont venus. Heureusement qu\'ils étaient là.', brief: 'Les garde-côtes demandent un jour de repos.' },
+  },
+  whales: {
+    won: { head: 'Les géantes ont été vues !', words: 'On ne les trouve pas, vous savez. On va là où elles seront, et on se tait.', brief: 'Une baleine aurait salué. Le témoin est formel.' },
+    none: { head: 'Personne n\'a vu les baleines', words: 'Elles sont passées tout près. Il fallait ralentir, et regarder.', brief: 'Les baleines, elles, ont vu passer des navires.' },
+  },
+  brief: {
+    won: { head: 'La mallette a trouvé son maître !', words: 'Vous l\'avez gardée longtemps. Et vous n\'avez pas regardé dedans. Je le sais.', brief: 'Une mallette identique est en vente aux objets trouvés.' },
+    none: { head: 'La mallette n\'a pas bougé', words: 'Elle est restée où je l\'avais posée. C\'est reposant. C\'est aussi un peu triste.', brief: 'Quelqu\'un s\'en est servi comme oreiller.' },
+  },
+  paint: {
+    won: { head: 'Le tableau est retrouvé !', words: 'Le tableau n\'a jamais bougé. Ce sont les regards qui bougeaient. Très instructif.', brief: 'C\'est un chat, de dos. Les experts en discutent.' },
+    none: { head: 'Le tableau court toujours', words: 'Il voyage. Laissons-le voyager.', brief: 'Un mur vide attend, quelque part.' },
+  },
+  ducks: {
+    won: { head: 'La bouteille est allée loin !', words: 'Pas de moteur, pas de barre, et regardez où elle est. J\'ai connu des capitaines moins doués.', brief: 'Le message disait : « Bonjour ».' },
+    none: { head: 'Aucune bouteille à la mer', words: 'La mer attendait du courrier. L\'été prochain, écrivez-lui.', brief: 'Il reste du papier et des bouchons.' },
+  },
   pairs: {
     won: { head: 'Drôles d\'associés, vrai succès !', words: 'Le grand et le petit. Je n\'y croyais pas. Si, un peu. Bon, j\'avais parié contre.', brief: 'On demande un nom pour leur équipe. Proposez poliment.' },
     none: { head: 'Les associés ne se parlent plus', words: 'Aucune équipe n\'a fait mieux que l\'été dernier. Le sac reste sous mon bureau.', brief: 'Des poignées de main sont à rendre.' },

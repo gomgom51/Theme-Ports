@@ -38,6 +38,7 @@ import { realKnots } from '../sim/tech.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 import { summerMarks, summerKey, summerTip, placeMarks, leastCovered, drawMarks, drawDone } from './maptrident.js';
+import { planSummer, drawSummerUnder, drawSummerOver, seaTip, summerAt } from './mapsummer.js';
 import { drawSanta, santaAt } from './mapsanta.js';
 
 // Texte de la carte (noms de ports, badges) : Saira, la police du texte du jeu (--sans dans style.css).
@@ -336,7 +337,7 @@ export class MapView {
     // La ville est celle que le second clic a touchée (tap, juste avant).
     el.addEventListener('dblclick', (e) => {
       const t = this.lastTap;
-      if (t?.kind === 'santa') return; // deux clics sur le père Noël : pas de zoom
+      if (t?.kind === 'santa' || t?.kind === 'summer' || t?.kind === 'aim') return; // deux clics sur le père Noël, sur une marque du défi ou en visant : pas de zoom
       if (t?.kind === 'port' && !t.docked && this.handlers.onPortDouble?.(t.id)) return;
       const r = el.getBoundingClientRect();
       this.zoomAt(e.clientX - r.left, e.clientY - r.top, 2);
@@ -354,6 +355,7 @@ export class MapView {
   tap(x, y) {
     this.lastTap = null; // ce que le clic a touché (le double clic s'en sert)
     if (this.bare) return; // touche patron : rien à toucher sur la carte nue
+    if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.lastTap = { kind: 'aim' }; this.aim.pick(((lon + 540) % 360 + 360) % 360 - 180, lat); return; } // on vise un point de la mer (ui/aim.js)
     const offer = offerAt(this.offers, x, y);
     if (offer) { this.handlers.onOffer?.(offer.id); return; }
     if (santaAt(this, x, y)) { this.lastTap = { kind: 'santa' }; this.handlers.onSanta?.(); return; } // il passe au-dessus de tout
@@ -371,6 +373,8 @@ export class MapView {
     if (tag?.build && !(best && bestD < 8 * zs)) best = { kind: 'build', id: tag.build[0] };
     else if (tag && !(best && bestD < 8 * zs)) best = tag.ids.length === 1 ? { kind: 'ship', id: tag.ids[0] } : { kind: 'port', id: tag.port, docked: true };
     else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
+    // Une marque du défi de l'été en mer (ui/mapsummer.js), sauf un navire juste sous le doigt.
+    if (!(best && bestD < 8 * zs) && summerAt(this, x, y)) { this.lastTap = { kind: 'summer' }; this.handlers.onSummer?.(); return; }
     const reef = best ? null : reefAtScreen(this, x, y);
     if (reef) { this.handlers.onReef?.(reef); return; }
     if (!best) {
@@ -763,6 +767,7 @@ export class MapView {
     this.reefSpots = []; // les pavillons des récifs à l'écran (pour le toucher)
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
+    planSummer(this, !offers); // le défi de l'été en pleine mer (ui/mapsummer.js)
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
     // très large).
     this.eachCopy(() => {
@@ -852,6 +857,7 @@ export class MapView {
       });
       drawReefFlags(this, g, seaT, SANS);
       drawZoneFlags(this, g, zones, seaT, SANS); // sur les routes, sous les navires
+      drawSummerUnder(this, g);
 
       // Navires : d'abord ceux qui sont à l'écran, puis tous les sillages, puis les navires (un sillage ne passe sur aucun).
       const seen = [], zs = mapSize().ship * this.shipZ;
@@ -902,6 +908,7 @@ export class MapView {
           this.nameFlag(g, hf.mid, hf.top, ship.name, company.color);
         });
       }
+      drawSummerOver(this, g);
     });
     names();
     if (offers) {
@@ -1218,10 +1225,11 @@ export class MapView {
   hoverAt(e) {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const b = this.bare ? null : this.nameAt(x, y);
-    this.over.style.cursor = b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
+    if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.aim.at = { lon, lat }; this.over.style.cursor = 'crosshair'; hidePortTip(); return; }
+    const m = this.bare ? null : summerAt(this, x, y), b = this.bare || m ? null : this.nameAt(x, y);
+    this.over.style.cursor = m || b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), b && summerTip(this.state, this.ui, b.id));
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), m ? seaTip(this.state, m) : b && summerTip(this.state, this.ui, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).

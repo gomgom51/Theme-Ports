@@ -1,6 +1,6 @@
 // Inscrire un navire au défi de l'été, avant le 1er juillet : un seul pour la plupart des jeux, plusieurs pour d'autres
 // (TRIDENT_GAMES[jeu].ships). now.data.ship : le numéro du navire de chaque compagnie, ou la liste s'il y en a plusieurs ;
-// now.data.seen : ce qu'ils ont fait, effacé quand la compagnie change son seul navire.
+// now.data.seen (saved, days) : ce qu'ils ont fait.
 import { TRIDENT, TRIDENT_GAMES } from '../../data/trident.js';
 import { ageYears } from '../economy.js';
 import { shipById } from '../core.js';
@@ -21,7 +21,9 @@ export function enterWhy(state, cid, ship) {
   if (now.game === 'dance' && ageYears(state, ship) <= TRIDENT.dance.age) return `Il faut un navire de plus de ${TRIDENT.dance.age} ans.`;
   return null;
 }
-// Inscrire (ou retirer, on = false). Un seul navire : le nouveau prend la place de l'ancien et le compte repart de zéro.
+// Changer de navire, ou en retirer un, remet à zéro le compte de la compagnie : on ne passe pas d'un navire bien placé à l'autre.
+const fresh = (now, cid) => { for (const k of ['seen', 'saved', 'days']) if (now.data[k]) delete now.data[k][cid]; };
+// Inscrire (ou retirer, on = false). Un seul navire : le nouveau prend la place de l'ancien.
 export function enterShip(state, cid, shipId, on = true) {
   const ship = shipById(state, shipId), why = enterWhy(state, cid, ship);
   if (why) return fail(why);
@@ -29,11 +31,12 @@ export function enterShip(state, cid, shipId, on = true) {
   if (mine.includes(shipId) === on) return { ok: true };
   if (n === 1) {
     if (on) now.data.ship[cid] = shipId; else delete now.data.ship[cid];
-    delete now.data.seen[cid];
+    fresh(now, cid);
     return { ok: true };
   }
   const kept = mine.filter((id) => id !== shipId && shipById(state, id)?.owner === cid);
   if (on && kept.length >= n) return fail(`${n} navires au plus : retirez-en un d'abord.`);
   now.data.ship[cid] = on ? [...kept, shipId] : kept;
+  if (!on) fresh(now, cid);
   return { ok: true };
 }

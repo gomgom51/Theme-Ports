@@ -26,7 +26,8 @@ import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
-import { enterBest, planShip, PLANS } from './plans.js';
+import { enterBest } from './plankit.js';
+import { planShip, PLANS } from './plans.js';
 
 const D = HOURS_PER_DAY;
 // Une chance égale pour toutes les compagnies : qui joue le jeu sans courir après le prix.

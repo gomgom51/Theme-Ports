@@ -5,9 +5,10 @@
 //   son prix se dit, le jeu reste secret jusqu'en juin (« i want the players to not be able to anticipate too much »).
 // Toutes les compagnies jouent aux mêmes règles, l'ordinateur aussi (sim/trident/minds.js). Ignorer un défi ne coûte rien.
 // Un fichier par jeu dans sim/trident/ : fits (peut-il se jouer cette année ?), open (ce que le jeu retient), arrived (un navire
-// arrive), unload (il a déchargé), late (sa cargaison noire arrive trop tard), daily, close, rows (le classement, le premier
+// arrive), unload (il a déchargé), late (sa cargaison noire arrive trop tard), hour (un navire en mer, chaque heure), passed (il
+// passe un point choisi, sim/waypoints.js), daily, last (le 31 août, avant le classement), close, rows (le classement, le premier
 // d'abord : { cid, v, t, ok } ; ok : peut gagner), ports (ceux que Petruța peut donner au vainqueur) et build (le port où il
-// choisit un ouvrage). arrived, unload et late rendent ce qui se dit à la compagnie : { k, text, good, warn, news }. Ce module n'importe jamais les actions du joueur
+// choisit un ouvrage). arrived, unload, late, hour et passed rendent ce qui se dit à la compagnie : { k, text, good, warn, news } ; daily, une liste de la même chose (only : pour elle seule). Ce module n'importe jamais les actions du joueur
 // (sim/actions.js l'appelle) : ce qu'un joueur ou l'ordinateur fait est dans sim/trident/acts.js.
 import { TRIDENT, TRIDENT_HOSTS, TRIDENT_HOST_IDS, TRIDENT_GAMES } from '../data/trident.js';
 import { news, portName } from './core.js';
@@ -22,6 +23,12 @@ import { LIGHT } from './trident/light.js';
 import { CARGO } from './trident/cargo.js';
 import { BOTTLE } from './trident/bottle.js';
 import { PAIRS } from './trident/pairs.js';
+import { RACE } from './trident/race.js';
+import { CALL } from './trident/call.js';
+import { WHALES } from './trident/whales.js';
+import { BRIEF } from './trident/brief.js';
+import { PAINT } from './trident/paint.js';
+import { DUCKS } from './trident/ducks.js';
 import { NINETY } from './trident/ninety.js';
 import { TEN } from './trident/ten.js';
 import { GRANARY } from './trident/granary.js';
@@ -30,7 +37,7 @@ import { CRATE, crateBack, crateFound } from './trident/crate.js';
 import { MAKEOVER, foundWreck } from './trident/makeover.js';
 import { lentDaily } from './trident/lent.js';
 
-export const GAMES = Object.fromEntries([NINETY, STREAK, TEN, CITIES, LIGHT, GRANARY, PROMISE, CARGO, PAIRS, CRATE, MAKEOVER, BOTTLE, DANCE].map((g) => [g.id, g]));
+export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS].map((g) => [g.id, g]));
 
 // next : l'hôte annoncé en septembre ({ host, ship }) ; now : le défi de l'été ; last : la dernière soirée ; wins : toutes les
 // victoires ({ year, host, game, cid }) ; done : les jeux déjà joués ; ships : les navires déjà offerts par Leo ;
@@ -55,11 +62,12 @@ export function tridentDaily(state, ctx, notes) {
   if (!T.now && at(TRIDENT.opens)) open(state, ctx, notes);
   lentDaily(state, ctx);
   const now = live(state);
-  const ev = now && GAMES[now.game].daily?.(state, now);
-  if (ev?.k === 'clue') {
-    news(state, `La caisse disparue : ${ev.text}`, { kind: 'event' });
-    say(state, notes, 'clue', `La caisse disparue, un indice : ${ev.text}`, { left: ev.left });
+  if (!now) return;
+  for (const { k, text, news: line, only = null, ...more } of GAMES[now.game].daily?.(state, now, ctx) || []) {
+    if (line) news(state, line, { kind: 'event' });
+    if (text) say(state, notes, k, text, more, only);
   }
+  if (now.won && !now.told) tell(state, notes, now); // le vainqueur est connu avant la fin (la grande course, le tableau)
 }
 
 // ---------- 1er juin ----------
@@ -101,6 +109,7 @@ function close(state, notes) {
   const T = state.trident, now = T.now, X = GAMES[now.game];
   for (const c of alive(state)) if (T.mark?.[c.id] != null) now.profit[c.id] = summerProfit(state, c);
   T.summer = { ...now.profit };
+  X.last?.(state, now);
   now.closed = true;
   now.rows = X.rows(state, now);
   X.close?.(state, now);
@@ -115,6 +124,7 @@ export function tell(state, notes, now) {
   now.told = true;
   const H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null;
   const text = team ? `« ${G.name} » : ${namesOf(state, team)} remportent ${H.of}, remis le 15 septembre.`
+    : now.data.found?.how === 'owner' ? `« ${G.name} » : personne n'a trouvé. Le tableau était à bord d'un navire de ${w.name}, qui remporte ${H.of}, remis le 15 septembre.`
     : w ? `« ${G.name} » : ${w.name} remporte ${H.of}, remis le 15 septembre.`
     : now.game === 'granary' ? `« ${G.name} » : le grenier est resté vide. Personne ne gagne, et des pirates s'installent autour de ${now.data.ports.map(portName).join(', ')} pour un an.`
       : now.game === 'promise' && now.rows.length ? `« ${G.name} » : personne n'a tenu sa promesse. ${H.name} garde son argent.`
@@ -178,7 +188,7 @@ function settlePending(state, ctx) {
 // Ce qu'un jeu vient de noter, dit à la compagnie, et au journal si tout le monde doit le savoir.
 function told(state, notes, ev, company, ship, port) {
   if (!ev) return;
-  if (ev.text && company.human) say(state, notes, ev.k, ev.text, { shipId: ship.id, port, good: ev.good, warn: ev.warn }, company.id);
+  if (ev.text && company.human) say(state, notes, ev.k, ev.text, { shipId: ship.id, port, good: ev.good, warn: ev.warn, ...(ev.call ? { call: ev.call } : {}) }, company.id);
   if (ev.news) news(state, ev.news, { company: company.id, kind: 'event' });
 }
 // Un navire arrive au port (game.arrive), avant de décharger. trip : le voyage qui finit.
@@ -208,8 +218,13 @@ export function tridentUnload(state, what) {
 }
 // Un navire vient de passer un point en mer choisi pour le défi (sim/waypoints.js) ; spot.k : le jeu, spot.off : milles manqués.
 export function tridentPassed(state, ship, spot, notes) {
-  const now = live(state, spot.k), ev = now && GAMES[now.game].passed?.(state, now, ship, spot);
-  if (ev && state.companies[ship.owner].human) notes.push({ kind: 'trident', step: ev.k, company: ship.owner, shipId: ship.id, text: ev.text });
+  const now = live(state, spot.k);
+  told(state, notes, now && GAMES[now.game].passed?.(state, now, ship, spot), state.companies[ship.owner], ship, null);
+}
+// Une heure de mer (game.js) ; pos : où il est.
+export function tridentAtSea(state, ship, pos, notes) {
+  const now = state.trident.now;
+  if (now && !now.closed && GAMES[now.game].hour) told(state, notes, GAMES[now.game].hour(state, now, ship, pos), state.companies[ship.owner], ship, null);
 }
 function unloadText(state, now, ev, company, ship) {
   if (ev.k === 'country') return ev.n > 1 ? `Tour du monde : ${ev.n} pays pour le ${ship.name}.` : `Tour du monde : un premier pays pour le ${ship.name}.`;

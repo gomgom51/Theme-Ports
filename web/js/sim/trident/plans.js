@@ -1,5 +1,5 @@
 // La suite de minds.js : ce que l'ordinateur fait des jeux de la deuxième vague (le sans-faute, la vieille dame, les deux villes,
-// le grand ouvrage, la cargaison de Max, les associés, la bouteille). Mêmes règles que les autres : ce qu'un joueur voit, et
+// le grand ouvrage, la cargaison de Max, les associés, la bouteille d'Augustin ; ceux qui se jouent en mer : seaplans.js). Mêmes règles que les autres : ce qu'un joueur voit, et
 // chaque geste se paie. Un plan par jeu : { day (une fois par jour), lure (ce qu'un chargement vaut de plus), move (un navire libre
 // et vide à quai) }. W : les calculs partagés de minds.js (dayWorth, stepWorth, prizeWorth, odds, passed).
 import { SHIP_TYPES } from '../../data/ships.js';
@@ -10,23 +10,15 @@ import { shipLog, shipsOf, portName } from '../core.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
 import { dayOf, draw, matesOf, summerProfit } from './kit.js';
-import { enteredIds, enterShip, enterOpen, enterWhy, isEntered } from './enter.js';
+import { isEntered } from './enter.js';
+import { daysTo, enterBest, loadOf, roamer, usable } from './plankit.js';
 import { leadingCity, votesLeft, voteWhy } from './cities.js';
 import { pieceOf, pieceWhy } from './light.js';
 import { loadOdd, oddLoad, oddPrice } from './cargo.js';
 import { loadPiece, passContract, passWhy, sellOddHere, setErrand } from './acts.js';
+import { SEA_PLANS } from './seaplans.js';
 
 const D = HOURS_PER_DAY;
-const usable = (state, c) => shipsOf(state, c.id).filter((s) => !s.seized && !s.hijacked && !s.lent && s.status !== 'laidup');
-const loadOf = (ship, o) => (o.c?.qty ?? o.qty ?? 0) / Math.max(1, shipDwt(ship));
-const daysTo = (ctx, state, ship, port) => { const nm = ctx.distanceInfo(ship.port, port, ctx.closedCanals(state, ship))?.nm; return nm ? nm / (24 * SHIP_TYPES[ship.type].speed) : Infinity; };
-// Un bon navire pour beaucoup de voyages : vite, partout (petit tirant d'eau), avec des cales qui prennent de tout.
-export const roamer = (s) => { const T = SHIP_TYPES[s.type]; return (T.speed * (1 + 0.35 * T.holds.length)) / (6 + T.draft); };
-export function enterBest(state, now, c, fit = roamer) {
-  if (enteredIds(now, c.id).length || !enterOpen(state, now)) return;
-  const best = usable(state, c).filter((s) => !enterWhy(state, c.id, s)).sort((a, b) => fit(b) - fit(a))[0];
-  if (best) enterShip(state, c.id, best.id);
-}
 // Partir à vide vers ce port pour le défi, sa course cochée.
 function goFor(state, ctx, ship, port, why) {
   if (!act.depart(state, ctx, ship.id, port, SHIP_TYPES[ship.type].speed, true).ok) return false;
@@ -132,6 +124,6 @@ const pairs = {
     return W.prizeWorth(state, c, now.host) * W.odds(state, c, now.host) * Math.min(1, Math.max(0, o.profit || 0) / left) * 0.5;
   },
 };
-export const PLANS = { streak, dance, bottle, cities, light, cargo, pairs };
+export const PLANS = { streak, dance, bottle, cities, light, cargo, pairs, ...SEA_PLANS };
 // Le navire qui porte la cargaison de Max ou une pièce : il ne se vend pas avec.
 export const planShip = (now, ship) => isEntered(now, ship) || (oddLoad(now, ship.owner)?.ship === ship.id && !now.data.sold[ship.owner]) || !!pieceOf(now, ship);

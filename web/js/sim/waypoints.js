@@ -2,18 +2,20 @@
 // choisit au port, avec la destination (ship.via, lu par actions.planVoyage : distance, fuel et arrivée le comptent), ou en
 // pleine mer (passBy). voyage.spots : les points à venir, { id, k, lon, lat, nm, slow? } ; nm : où il est sur la route ; slow :
 // { nm, kn }, l'allure la plus haute autour du point. Au passage, sim/game.js appelle tridentPassed (sim/trident.js). Un détour ne passe jamais par
-// un canal qui n'était pas déjà sur la route (aucun péage de plus), et se refuse si le fuel à bord ne suffit pas (règle n° 1).
+// un canal qui n'était pas déjà sur la route (aucun péage de plus). En mer, un navire n'a que de quoi finir sa route : le carburant qui
+// manque lui est livré sur place, au cours du monde, payé en disant oui ; refusé s'il ne tiendrait pas dans ses soutes (règle n° 1).
 // Un point sans détour (`on`) est sur la route elle-même, à `nm` milles du départ.
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { HOURS_PER_DAY as D } from './util.js';
 import { ageYears, burnPerDay, worldFuelPrice } from './economy.js';
-import { shipLog } from './core.js';
-import { realKnots } from './tech.js';
+import { book, shipLog } from './core.js';
+import { isElectric, realKnots, tankOf } from './tech.js';
 import { burnMod } from './equipment.js';
 import { haversineNm, makeRoute, pointAlong } from './routing.js';
+import { money } from './format.js';
 
-const MARGIN = 1.05; // fuel : la marge gardée sur ce qu'il reste à faire
+const MARGIN = 1.05; // carburant : la marge gardée sur ce qu'il reste à faire
 const fail = (msg) => ({ ok: false, msg });
 
 // La route qui passe par `spot` : de `from` (un port, ou { lon, lat }) au point, puis du point au port `to`. { points, canals,
@@ -37,8 +39,9 @@ function traceBy(ctx, from, spot, to, closed) {
 // Les heures perdues à ralentir autour d'un point (il ne ralentit pas un navire déjà plus lent).
 export const slowHours = (spot, kn) => (spot.slow && spot.slow.kn < kn ? (2 * spot.slow.nm) / spot.slow.kn - (2 * spot.slow.nm) / kn : 0);
 
-// Ce que coûte le passage par `spot` pour ce navire en mer : { nm, hours, fuelT, fuel, reach (heures jusqu'au point), short (le
-// fuel à bord ne suffit pas), points, canals, at }, ou null (pas en mer, retenu, ou aucun passage).
+// Ce que coûte le passage par `spot` pour ce navire en mer : { nm, hours, fuelT, fuel (son prix), add (tonnes à lui livrer
+// en mer), pay (leur prix, payé en disant oui), short (elles ne tiendraient pas dans ses soutes), reach (heures jusqu'au point),
+// points, ahead (ce qu'il reste de route), canals, at }, ou null (pas en mer, retenu, ou aucun passage).
 export function byQuote(state, ctx, ship, spot) {
   const v = ship.voyage, route = v && ship.status === 'sea' && !v.anchor ? ctx.shipRoute(ship) : null;
   if (!route) return null;
@@ -51,9 +54,10 @@ export function byQuote(state, ctx, ship, spot) {
   const perHour = (burnPerDay(SHIP_TYPES[ship.type], v.speed, ageYears(state, ship)) * burnMod(ship)) / D, fuelT = (nm / kn) * perHour;
   const shift = done.length ? 360 * Math.round((done.at(-1)[0] - way.points[0][0]) / 360) : 0;
   const points = [...done, ...way.points.map(([x, y]) => [x + shift, y])];
+  const need = (way.nm / kn) * perHour * MARGIN, add = Math.ceil(Math.max(0, need - ship.fuel)), price = worldFuelPrice(state);
   return {
-    nm, hours, fuelT, fuel: fuelT * worldFuelPrice(state), reach: way.at / kn + wait / 2, short: ship.fuel < (way.nm / kn) * perHour * MARGIN,
-    points, canals: way.canals, at: makeRoute(done.length ? [...done, way.points[0]] : [way.points[0]]).nm + way.at,
+    nm, hours, fuelT, fuel: fuelT * price, add, pay: add * price, reach: way.at / kn + wait / 2, short: add > 0 && (isElectric(ship) || need > tankOf(ship)),
+    ahead: way.points, points, canals: way.canals, at: makeRoute(done.length ? [...done, way.points[0]] : [way.points[0]]).nm + way.at,
   };
 }
 // Le détour, en mer. Un seul à la fois : un nouveau point remplace celui qui n'est pas encore passé.
@@ -62,8 +66,10 @@ export function passBy(state, ctx, ship, spot, text = null) {
   if (ship.voyage.askHurr || ship.voyage.waitStorm) return fail('Un ouragan est devant lui : il faut d\'abord décider.');
   const q = byQuote(state, ctx, ship, spot);
   if (!q) return fail('Aucun passage en mer jusque-là.');
-  if (q.short) return fail('Il n\'a pas assez de carburant à bord pour ce détour.');
-  const v = ship.voyage;
+  if (q.short) return fail('C\'est trop loin pour ses soutes.');
+  const c = state.companies[ship.owner], v = ship.voyage;
+  if (q.pay > c.cash) return fail(`Il faut ${money(q.pay)} pour lui livrer le carburant du détour.`);
+  if (q.add) { book(state, c, -q.pay, 'carburant', ship); ship.fuel += q.add; }
   v.path = q.points; v.pathCanals = q.canals;
   v.spots = [...(v.spots || []).filter((s) => s.on), { ...spot, nm: q.at }];
   v.eta = (v.eta || state.t) + Math.round(q.hours);

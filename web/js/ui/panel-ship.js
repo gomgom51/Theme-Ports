@@ -4,6 +4,8 @@ import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, green
 import { depotShipBox } from './depot.js';
 import { shipChallenge } from './challenge.js';
 import { errandTick } from './summerkit.js';
+import { departSpots } from './aim.js';
+import { briefWarning } from './summersea.js';
 import { passButtons } from './summergames.js';
 import { sellButton, canSell } from './sellship.js';
 import { shipNamed, captainNamed, cashQuip, sailAsk, nameRefused } from './eggs.js';
@@ -343,7 +345,7 @@ export function shipPanel(app, id, tab) {
     (mine && ordersRow(app, ship, status)) || h('div.chips.orders-row', [status]),
     shipRoute(state, ctx, ship), // destination et dates bien en vue
     // Sur un même rang : l'informateur du port (un clic mène à la fiche du port) et les offres discrètes, quand il y en a (leur onglet).
-    mine ? shipChallenge(app, ship) : null, // le défi de l'été (ui/challenge.js) : un drapeau à planter, un port à fouiller, le tour du monde
+    shipChallenge(app, ship), // le défi de l'été (ui/challenge.js) : un drapeau à planter, un port à fouiller, le tour du monde
     mine ? h('div.services-row', [portServicesLink(app, ship), !ship.busyWhat && !onOrders(ship) ? offersLink(app, ship) : null]) : null,
     mine ? h('div.risk-box.oneliners', [...riskLines(state, ship, { route: at != null ? ctx.shipRoute(ship) : null, short: true }), ...shadyLines(state, ship, at, { short: true }),
       ship.contraband ? h('div.risk-line', { title: `Colis discret à bord pour ${portName(ship.contraband.to)} : ${money(ship.contraband.pay)} à la livraison, avant le ${date(ship.contraband.deadline, true)}.` }, `📦 Colis pour ${portName(ship.contraband.to)} · ${money(ship.contraband.pay)} · avant le ${date(ship.contraband.deadline, true)}`) : null,
@@ -1805,6 +1807,8 @@ function departTab(app, ship) {
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
         est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
+        ship.plan ? null : departSpots(app, ship, dest, speed), // un appel au secours, des baleines : un point en mer sur le chemin (ui/aim.js)
+        est.error ? null : briefWarning(state, ship, dest, est.seaDays), // la mallette à bord : ce qui la ferait perdre à l'arrivée
         est.error ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
       ]),

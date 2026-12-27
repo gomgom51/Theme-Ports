@@ -21,6 +21,7 @@ import { flagSVG } from './flags.js';
 import { lockEl } from './tile.js';
 import { h, bar, confirmBox, date, days, money, num, num1, tonnes } from './dom.js';
 import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs } from './summerkit.js';
+import { SEA } from './summersea.js';
 
 const D = 24;
 const line = (...kids) => h('div.tri-line', kids.filter(Boolean));
@@ -41,6 +42,7 @@ export function workWords(w) {
 
 const share = (ship) => Math.ceil((shipDwt(ship) * TRIDENT.streak.load) / 100) * 100; // les trois quarts de sa cale, à la centaine
 export const SUMMER = {
+  ...SEA, // les jeux en pleine mer et le tableau (ui/summersea.js)
   streak: {
     score: (r) => `${num(r.v)} milles`,
     detail: (now, r) => (!now.closed && r.run > 0 ? `série en cours : ${num(r.run)}` : null),

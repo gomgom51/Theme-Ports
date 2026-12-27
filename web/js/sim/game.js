@@ -49,7 +49,7 @@ import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
-import { newTrident, tridentArrived, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
+import { newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
 import { spotKnots, spotsPassed } from './waypoints.js';
 import { harbourOwner } from './trident/kit.js';
 import { spare } from './trident/favour.js';
@@ -500,6 +500,7 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const pos = pointAlong(route, v.progress);
   if (company.human && icebergDue(state, ship) && icebergWaters(pos.lon, pos.lat)) { icebergSinks(state, ctx, ship, notes, pos); return; }
+  if (state.trident?.now) tridentAtSea(state, ship, pos, notes); // le défi de l'été : des baleines tout près (sim/trident.js)
   const wx = weatherAt(state, pos.lon, pos.lat, skipOf(ship)); // un ouragan contourné ne le touche pas
   // Ouragan traversé par choix : 80 % de la vitesse, et ses dégâts une fois (crossingHit) au lieu du gros temps.
   const crossing = !!wx.storm && v.hurr?.[wx.storm.id]?.c === 'cross';

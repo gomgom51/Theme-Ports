@@ -3645,6 +3645,34 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-price > span:last-child { text-align: right; }
 .tri-price.off { opacity: 0.5; }
 .tri-mate { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* Les défis en pleine mer et le tableau (ui/summersea.js) : les trois chemins de la course, un appel, un groupe de baleines, un nom de la liste. */
+.tri-roads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tri-road { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--line); border-top: 5px solid var(--road); border-radius: 10px; background: var(--paper); }
+.tri-road.on { border-color: var(--road); box-shadow: 0 0 0 1px var(--road); }
+.tri-road .btn { margin-top: auto; }
+.tri-road-head { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.tri-num { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--road); color: #fff; }
+.tri-secret { margin: 4px 0; padding: 4px 8px; border-radius: 6px; background: var(--paper-2); font-size: 13.5px; font-weight: 700; }
+.tri-call { display: flex; flex-direction: column; gap: 6px; padding: 9px 12px; border: 1px solid var(--line); border-left: 5px solid #c4362c; border-radius: 10px; background: var(--paper); }
+.tri-call-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.tri-call-head .btn { margin-left: auto; }
+.tri-callrow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tri-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; }
+.tri-call .tri-go, .tri-callrow .tri-go { justify-content: flex-start; }
+.tri-line .tri-go .neg { color: #a3261d; }
+.tri-pods { display: grid; grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 8px; }
+.tri-pod { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tri-suspects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; }
+.tri-suspect { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 34px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.tri-suspect.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
+.tri-out { text-decoration: line-through; }
+.tri-suspect > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Viser un point de la mer (ui/aim.js) : la bande en haut de la carte, puis le prix du détour à gauche, la route visible à côté. */
+.aim-bar { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); top: calc(var(--hud-h) + var(--safe-t) + 60px); display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; }
+.panel-open .aim-bar { left: calc((100 * var(--vw) - var(--rail-w) - var(--panel-cur)) / 2); max-width: calc(100 * var(--vw) - var(--rail-w) - var(--panel-cur) - 24px); } /* au milieu de la carte qui reste */
+.dialog-wrap:has(> .dialog.aimed) { background: transparent; justify-content: flex-start; align-items: flex-start; padding: 96px 16px 16px 20px; pointer-events: none; }
+.dialog.aimed { pointer-events: auto; width: min(460px, 100%); }
+.dialog.aimed .tri-sum { margin: 5px 0; }
 .tri-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .tri-lot { display: flex; flex-direction: column; gap: 4px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .tri-lot .btn { margin-top: auto; }

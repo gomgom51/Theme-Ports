@@ -22,6 +22,12 @@ export const TRIDENT = {
   light: { each: 3, near: 2500, far: 7000, sea: 2, hours: 12, draft: 4, points: [1, 2, 3], big: 3, trade: 0.4 }, // pièces par distance (moins de near, entre les deux, plus de far) ; en mer par compagnie ; heures pour charger ; mètres d'eau gagnés ; taille au plus du port ; trade : ce qu'il importe par un nouveau terminal (comme data/works.js)
   cargo: { share: 0.0025, ports: 12, step: 0.1, low: 0.6, high: 1.4, hit: 0.3, days: 30 }, // cours normal en part de ce que valent toutes les compagnies ; chaque lundi ± step ; après une vente, −hit pendant tant de jours
   pairs: { least: 4, pass: 10 }, // compagnies au moins (la barre : celle de la promesse) ; jours pendant lesquels un contrat passé au partenaire lui est gardé
+  race: { start: { month: 5, day: 15 }, courses: [['new_york', 'le_havre'], ['santos', 'durban'], ['cartagena', 'algesiras'], ['vancouver', 'yokohama'], ['durban', 'port_hedland'], ['tubarao', 'luanda']], longer: [0.08, 0.17], odds: [[0.3, 0.4], [0.45, 0.6], [0.6, 0.7]], storm: [0.1, 0.35], good: 10, bad: 6, least: 3, delay: 2, think: 5 }, // traversées ; ce que les deux détours ajoutent ; chances de bon vent de chaque chemin (le direct d'abord) ; risque de tempête ; nœuds par bon et par mauvais vent, au moins `least` contre le courant ; jours perdus dans une tempête ; jours pour choisir
+  call: { calls: 9, first: 7, every: 9, lat: 45, around: 2500, people: [8, 40], days: [12, 20], share: 0.0025, think: 3, miss: 60 }, // appels de l'été, le premier `first` jours après le 1er juin puis tous les `every` ; latitude au plus ; `around` : milles autour de la tempête où il doit passer du monde ; personnes ; jours qu'elles tiennent ; la cargaison, en part de ce que valent toutes les compagnies ; jours pour décider ; milles manqués au plus
+  whales: { pods: 5, near: 100, slow: 30, fast: 60, kn: 8, road: 1200, apart: 1200 }, // groupes ; milles pour en voir un ; milles par jour ; nœuds autour du point choisi ; longueur au moins de leur courant ; milles au moins entre deux au départ
+  brief: { days: 20, size: 2 }, // jours au plus entre deux escales ; taille au moins du port où Viktor la laisse
+  paint: { ships: 24, least: 12, guesses: 3, back: 120, left: [0.62, 0.38, 0.22, 0.14], clues: [{ month: 5, day: 15 }, { month: 5, day: 29 }, { month: 6, day: 13 }, { month: 6, day: 27 }, { month: 7, day: 10 }] }, // navires de la liste (moins de `least` : pas de jeu) ; noms par compagnie ; jours dont un indice parle ; ce que chaque indice laisse, en part de la liste (le dernier : deux) ; leurs dates
+  ducks: { each: 3, apart: 500, weak: 0.5, strong: 1.5 }, // bouteilles par compagnie ; milles au moins d'une autre qui flotte ; la force de chaque courant cet été, × celle d'habitude
   granary: { goal: 0.5, pay: 0.45, best: 3, ports: 3, virtue: 5, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
   crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
@@ -33,12 +39,12 @@ export const TRIDENT = {
 
 // Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi).
 export const TRIDENT_HOSTS = {
-  leo: { name: 'Leo', of: 'le Trident de Leo', color: '#4a8ed8', games: ['ninety', 'streak'], prize: 'Le navire de l\'année de Leo', what: 'Un navire neuf, le même quel que soit le vainqueur.' },
+  leo: { name: 'Leo', of: 'le Trident de Leo', color: '#4a8ed8', games: ['ninety', 'race', 'streak'], prize: 'Le navire de l\'année de Leo', what: 'Un navire neuf, le même quel que soit le vainqueur.' },
   petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten', 'cities', 'light'], prize: 'Un port rien qu\'à vous', what: 'Vous n\'y payez plus de droits, les concurrents vous versent les leurs, et son avantage de port d\'attache s\'ajoute au vôtre.' },
-  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#b9a68c', games: ['granary'], prize: 'Le monde tourne dans votre sens', get what() { return `Vous poussez la boussole morale de ${TRIDENT.compass} points le soir même : vers l'ordre, ou vers le chaos.`; } },
+  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#b9a68c', games: ['granary', 'call', 'whales'], prize: 'Le monde tourne dans votre sens', get what() { return `Vous poussez la boussole morale de ${TRIDENT.compass} points le soir même : vers l'ordre, ou vers le chaos.`; } },
   max: { name: 'Max', of: 'le Trident de Max', color: '#d8443c', games: ['promise', 'cargo', 'pairs'], prize: 'Un gros sac d\'argent', what: 'Un dixième de ce que valent toutes les compagnies ensemble.' },
-  viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate'], prize: 'Viktor connaît un type qui connaît un type…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },
-  augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover', 'bottle', 'dance'], prize: 'Un navire d\'autrefois, sorti de sa cave', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
+  viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate', 'brief', 'paint'], prize: 'Viktor connaît un type qui connaît un type…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },
+  augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover', 'bottle', 'dance', 'ducks'], prize: 'Un navire d\'autrefois, sorti de sa cave', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
 };
 export const TRIDENT_HOST_IDS = Object.keys(TRIDENT_HOSTS);
 
@@ -135,6 +141,48 @@ export const TRIDENT_GAMES = {
     get win() { return `Choisissez un navire de plus de ${TRIDENT.dance.age} ans. Chaque contrat livré à l'heure rapporte son âge en points. Le plus de points l'emporte.`; },
     limit: 'La cargaison doit remplir au moins un quart de sa cale. Le négoce ne compte pas : il n\'a pas de date.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
+  },
+  race: {
+    host: 'leo', name: 'La grande course',
+    say: 'Le même voilier pour tout le monde. L\'océan décide du reste. Enfin, l\'océan et vous.',
+    win: 'Je vous prête un voilier : quatre étapes, un océan à traverser et à retraverser. Le premier rentré l\'emporte, et garde son voilier.',
+    get limit() { return `Trois chemins par étape. Vous choisissez dans les ${TRIDENT.race.think} derniers jours de l'étape d'avant ; sans réponse, le voilier prend celui qui a les meilleures chances de bon vent.`; },
+    tie: 'À égalité, le capitaine qui a choisi ses chemins le plus vite l\'emporte.',
+  },
+  call: {
+    host: 'grace', ships: 1, name: 'L\'appel',
+    say: 'Quelqu\'un appelle, là-bas, dans le mauvais temps. Qui se détourne ?',
+    get win() { return `Choisissez un navire de secours. ${TRIDENT.call.calls} appels dans l'été : le premier sur place sauve l'équipage. Le plus de personnes sauvées l'emporte.`; },
+    limit: 'L\'équipage, ou la cargaison : pas les deux. Qui prend la cargaison garde l\'argent, et les garde-côtes ramènent l\'équipage.',
+    tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
+  },
+  whales: {
+    host: 'grace', ships: 2, name: 'La route des baleines',
+    say: 'Elles passent chaque été, et personne ne les compte. Allez les voir. Doucement.',
+    get win() { return `Choisissez deux navires. Passer à moins de ${TRIDENT.whales.near} milles d'un groupe de baleines, c'est une observation. Le plus d'observations l'emporte.`; },
+    limit: 'Une observation par navire et par groupe chaque semaine. Le lundi, la carte montre où chaque groupe vient d\'être vu.',
+    tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
+  },
+  brief: {
+    host: 'viktor', ships: 2, name: 'La mallette',
+    say: 'Une mallette. Ne l\'ouvrez pas. Ne la perdez pas. Et ne dormez pas à quai avec.',
+    win: 'Choisissez deux navires. Le premier à passer là où elle attend prend la mallette. Chaque jour en mer avec elle compte : le plus de jours l\'emporte.',
+    get limit() { return `Tout le monde voit où elle va. Un navire inscrit d'un concurrent déjà à quai à son arrivée la prend. Plus de ${TRIDENT.brief.days} jours sans arriver dans un port, et elle retourne chez Viktor.`; },
+    tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
+  },
+  paint: {
+    host: 'viktor', name: 'Qui a le tableau ?',
+    say: 'Il est à bord d\'un navire. Son capitaine ne le sait pas. Moi, si.',
+    win: 'Le tableau est à bord d\'un navire de la liste. Le premier à nommer le bon l\'emporte. Si personne ne trouve, la compagnie du navire l\'emporte.',
+    get limit() { return `${TRIDENT.paint.guesses} noms pour l'été, un au plus entre deux indices. Ils restent scellés, puis s'ouvrent tous ensemble juste avant l'indice suivant.`; },
+    tie: 'Deux bons noms le même jour : le premier scellé l\'emporte.',
+  },
+  ducks: {
+    host: 'augustin', name: 'La bouteille à la mer',
+    say: 'Trois bouteilles vides. Je les ai vidées moi-même. La mer fera le reste.',
+    get win() { return `Jetez vos ${TRIDENT.ducks.each} bouteilles de vos navires en mer. Fin août, celle qu'on retrouve le plus loin de son point de départ l'emporte.`; },
+    get limit() { return `Chaque courant est plus fort ou plus faible que d'habitude cet été. Jamais à moins de ${TRIDENT.ducks.apart} milles d'une bouteille qui flotte. Celle qui touche terre s'arrête là.`; },
+    tie: 'À égalité, la première jetée l\'emporte.',
   },
 };
 // Ce que Max fait porter à tout le monde (« La même cargaison pour tous ») : une cargaison différente chaque fois.

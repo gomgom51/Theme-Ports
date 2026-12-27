@@ -61,6 +61,7 @@ import { escortFee } from './sim/ice.js';
 import { techShowDialog } from './ui/tech.js';
 import { boatShowDialog } from './ui/boatshow.js';
 import { challengeDialog, crateDialog, juneShow, tridentEvening } from './ui/challenge.js';
+import { rescueDialog } from './ui/summersea.js';
 import { specialEdition } from './ui/specialedition.js';
 import { salonCeremony } from './ui/salon.js';
 import { onOrders, waitsForOrders } from './sim/orders.js';
@@ -170,6 +171,7 @@ app.map = new MapView($('#map'), {
   },
   // Le pavillon d'un récif : son état, et de quoi le replanter (ui/reefs.js).
   onReef: (id) => { if (app.mode === 'game') reefWindow(app, id); },
+  onSummer: () => { if (app.mode === 'game') challengeDialog(app); }, // une marque du défi de l'été en mer (ui/mapsummer.js)
   onSanta: () => app.audio.play('santa'), // le père Noël des 23, 24 et 25 décembre (ui/mapsanta.js)
   // l'étiquette grue d'un chantier : le navire en construction
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
@@ -965,9 +967,12 @@ function handleNotes(notes) {
         popup(async () => { if (n.company === n.winner) here(); if (n.step === 'open') await juneShow(app, n); else if (n.step === 'gala') await tridentEvening(app); else { await specialEdition(app); await crateDialog(app); } });
         continue;
       }
+      if (n.quiet) continue; // la carte et la fenêtre du défi suffisent
+      if (n.step === 'rescue') { popup(async () => { here(); await rescueDialog(app); }); continue; } // premier à un appel : l'équipage ou la cargaison
       const good = n.good || n.step === 'country' || n.step === 'flag' || n.step === 'grain' || n.step === 'granaryFull' || n.step === 'favour';
-      if (n.step === 'clue') app.audio.play('bell');
-      toast(prefixOf(n) + n.text, { kind: good ? 'money' : n.warn || n.step === 'flagLost' || n.step === 'flagLight' ? 'warn' : 'info', timeout: n.step === 'clue' ? 15000 : 9000, action: n.step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
+      const loud = n.step === 'clue' || n.step === 'raceAsk' || n.step === 'call';
+      if (loud) app.audio.play('bell');
+      toast(prefixOf(n) + n.text, { kind: good ? 'money' : n.warn || n.step === 'flagLost' || n.step === 'flagLight' ? 'warn' : 'info', timeout: loud ? 15000 : 9000, action: n.step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
       continue;
     }
     // Défilé du salon naval annoncé (sim/boatshow.js) : la nouvelle, « Inscrire » ouvre la fenêtre des inscriptions ; la
@@ -1508,7 +1513,7 @@ function awaitingOrders() {
 function autoResume() {
   if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
   const idle = awaitingOrders();
-  const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap');
+  const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap') || !!app.map.aim; // map.aim : on vise un point de la mer (ui/aim.js)
   if (app.speed > 0 || app.idleSeen == null || app.moneyHold) { app.idleSeen = idle; return; } // coup dur : vous seul relancez le temps
   if (blocked) { if (idle > app.idleSeen) app.idleSeen = idle; return; } // on garde « il y en avait » jusqu'à la fermeture
   if (app.idleSeen > 0 && idle === 0) app.setSpeed(defaultSpeed());

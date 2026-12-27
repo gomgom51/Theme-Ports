@@ -39,7 +39,7 @@ export const LIGHT = {
     if (!p || p.home != null || ship.port !== now.data.port) return null;
     p.home = state.t; p.by = ship.owner; p.ship = null;
     const n = now.data.pieces.filter((x) => x.home != null).length, all = n === now.data.pieces.length;
-    return { k: 'piece', text: `Le ${ship.name} apporte sa pièce à ${portName(ship.port)} : +${p.pts} ${p.pts > 1 ? 'points' : 'point'}. ${n} pièces sur ${now.data.pieces.length} sont au chantier.`, good: true, news: all ? `Le grand ouvrage : les ${n} pièces sont arrivées à ${portName(ship.port)}. Le vainqueur choisira ce que le port devient.` : null };
+    return { k: 'piece', text: `Le ${ship.name} apporte sa pièce à ${portName(ship.port)} : +${p.pts} ${p.pts > 1 ? 'points' : 'point'}. Pièces au chantier : ${n} sur ${now.data.pieces.length}.`, good: true, news: all ? `Le grand ouvrage : les ${n} pièces sont arrivées à ${portName(ship.port)}. Le vainqueur choisira ce que le port devient.` : null };
   },
   // Un navire perdu, vendu ou rendu avec sa pièce : elle revient à son port.
   daily(state, now) {

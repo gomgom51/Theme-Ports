@@ -55,7 +55,7 @@ function score(now, r, mine) {
 const detail = (now, r) => (SUMMER[now.game] ? SUMMER[now.game].detail(now, r) : !now.closed && (now.game === 'ten' || now.game === 'crate' && !now.data.found) ? `${r.left} en réserve` : now.game === 'granary' ? tonnes(r.qty) : now.game === 'promise' && now.closed ? (r.ok ? `tenue : ${money(r.got)}` : `rompue : ${money(r.got)} sur ${money(r.need)}`)
   : now.game === 'makeover' && !r.gone ? `état ${num(r.condition)} %` : null);
 // Une place se mérite : rien fait encore, des ports fouillés sans la caisse ou une promesse rompue ne classent personne.
-const ranked = (now, r) => r.ok || (now.game === 'makeover' ? !r.gone : now.game === 'pairs' || (now.game !== 'crate' && now.game !== 'promise' && r.v > 0));
+const ranked = (now, r) => SUMMER[now.game]?.ranked ? SUMMER[now.game].ranked(r) : r.ok || (now.game === 'makeover' ? !r.gone : now.game === 'pairs' || (now.game !== 'crate' && now.game !== 'promise' && r.v > 0));
 // Une ligne, une compagnie ; ou une équipe (pairs.js) : r.all.
 const has = (r, cid) => r.cid === cid || !!r.all?.includes(cid);
 export function rankingEl(state, now, cid) {
@@ -74,7 +74,7 @@ const placeOf = (state, now, cid) => { if (now.game === 'promise' && !now.closed
 // Le défi sur la page d'un navire (ui/panel-ship.js), ou null.
 export function shipChallenge(app, ship) {
   const { state } = app, now = live(state);
-  if (!now) return null;
+  if (!now || (ship.owner !== app.ui.activeCompany && now.game !== 'paint')) return null; // le tableau : chacun peut nommer le navire d'un autre
   const cid = ship.owner, to = headed(state, ship), line = (...kids) => h('div.tri-line', kids);
   if (SUMMER[now.game]?.ship) { const own = SUMMER[now.game].ship(app, now, ship, to); if (own) return own; }
   if (now.game === 'ninety') {
@@ -252,7 +252,7 @@ const missed = (state, now, cid) => (enterCount(now.game) ? !enteredIds(now, cid
 // Ce qu'il reste à faire pour en être, avec sa date ; null si vous en êtes, ou si c'est trop tard.
 function unsigned(state, cid) {
   const now = live(state);
-  if (now && enterCount(now.game) && !enteredIds(now, cid).length && enterOpen(state, now)) return 'Choisir votre navire avant le 1er juillet';
+  if (now && enterCount(now.game) && !enteredIds(now, cid).length && enterOpen(state, now)) return enterCount(now.game) > 1 ? 'Choisir vos navires avant le 1er juillet' : 'Choisir votre navire avant le 1er juillet';
   if (now?.game === 'cargo' && !now.data.sold[cid] && !oddLoad(now, cid) && (enterOpen(state, now) || now.data.had?.[cid])) return now.data.had?.[cid] ? 'Remettre la cargaison de Max sur un navire' : 'Charger la cargaison de Max avant le 1er juillet';
   if (now?.game === 'promise' && !sealWhy(state, cid)) return 'Sceller votre promesse avant le 10 juin';
   if (now?.game === 'makeover' && !now.data.pick[cid] && makeoverOpen(state)) return 'Acheter votre navire avant le 1er juillet';

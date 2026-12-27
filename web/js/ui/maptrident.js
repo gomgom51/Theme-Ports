@@ -7,17 +7,20 @@
 //   le tour du monde : une coche sur le pavillon des pays que votre navire a faits ;
 //   les deux villes : une urne et ses voix, dorée pour la ville qui mène ;
 //   le grand ouvrage : une roue dentée et ses points sur les pièces à prendre, le chantier rempli comme il avance ;
-//   la cargaison de Max : l'étiquette du prix du jour sur les ports qui l'achètent, tant que la vôtre n'est pas vendue.
-// Les autres jeux ne sont nulle part : rien. La même chose se lit au survol du port (summerTip).
+//   la cargaison de Max : l'étiquette du prix du jour sur les ports qui l'achètent, tant que la vôtre n'est pas vendue ;
+//   la mallette : là où elle attend, ou le port du navire qui la porte ; pâle, celui où il va.
+// Ce qui se voit en pleine mer : ui/mapsummer.js. Les autres jeux ne sont nulle part : rien. La même chose se lit au survol du port (summerTip).
 import { PORTS, FLAGS } from '../data/ports.js';
 import { live } from '../sim/trident/kit.js';
 import { leadingCity, votesFor } from '../sim/trident/cities.js';
 import { oddLoad, oddPrice } from '../sim/trident/cargo.js';
+import { shipById } from '../sim/core.js';
 import { money } from '../sim/format.js';
 import { tr } from '../i18n.js';
 
 export const FEW = 16; // ports possibles pour la caisse : au plus autant, la carte les montre d'elle-même
-const INK = '#1c2a33', LIGHT = 'rgba(251,248,241,0.95)', GOLD = '#e0a526', GREEN = '#2f8a4c';
+export const INK = '#1c2a33', LIGHT = 'rgba(251,248,241,0.95)';
+const GOLD = '#e0a526', GREEN = '#2f8a4c';
 const POLE = 22, W = 15, H = 10.5; // le fanion : hampe, étoffe
 
 // Ce que la carte montre pour cette compagnie : { at : port → marque, done : les pavillons déjà faits }, ou null.
@@ -40,12 +43,16 @@ export function summerMarks(state, ui) {
     at.set(X.port, { k: 'site', n: X.pieces.filter((p) => p.home != null).length, all: X.pieces.length });
   }
   if (now.game === 'cargo' && !X.sold[me]) for (const port of Object.keys(X.k)) if (oddLoad(now, me)?.from !== port) { const v = oddPrice(state, now, port); at.set(port, { k: 'price', n: v, tone: v >= X.base * 1.1 ? 'up' : v <= X.base * 0.9 ? 'down' : '' }); }
+  if (now.game === 'brief') {
+    const s = X.holder != null ? shipById(state, X.holder) : null, port = s ? (s.status === 'sea' ? s.voyage?.to : s.port) : X.port;
+    if (port) at.set(port, { k: 'case', cid: s?.owner ?? null, n: s?.name || '', going: s?.status === 'sea' });
+  }
   return { at, done: new Set((now.game === 'ninety' && X.seen[me]?.flags) || []) };
 }
 // Signature : la carte redessine ses noms quand elle change.
 export function summerKey(state, ui) {
   const S = summerMarks(state, ui);
-  return S ? [...S.at].map(([p, m]) => `${p}${m.k}${m.cid ?? ''}${m.n ?? ''}${m.lead ? '!' : ''}${m.fill == null ? '' : Math.round(m.fill * 50)}`).join() + [...S.done].join() : '';
+  return S ? [...S.at].map(([p, m]) => `${p}${m.k}${m.cid ?? ''}${m.n ?? ''}${m.lead || m.going ? '!' : ''}${m.fill == null ? '' : Math.round(m.fill * 50)}`).join() + [...S.done].join() : '';
 }
 
 // ---------- Leur place ----------
@@ -102,6 +109,7 @@ export function drawMarks(g, u, placed) {
       else if (p.m.k === 'piece') cog(g, p.m.n);
       else if (p.m.k === 'site') site(g, p.m.n / p.m.all);
       else if (p.m.k === 'price') tag(g, p.m);
+      else if (p.m.k === 'case') { if (p.m.going) g.globalAlpha = 0.6; suitcase(g); }
       else crate(g);
     }
     g.restore();
@@ -123,7 +131,7 @@ function cross(g, r) {
   g.strokeStyle = LIGHT; g.lineWidth = 5.4; path(); g.stroke();
   g.strokeStyle = INK; g.lineWidth = 2.6; path(); g.stroke();
 }
-const boxed = (g, path, fill) => { g.strokeStyle = LIGHT; g.lineWidth = 4.6; g.stroke(path); g.strokeStyle = INK; g.lineWidth = 2.4; g.stroke(path); g.fillStyle = fill; g.fill(path); };
+export const boxed = (g, path, fill) => { g.strokeStyle = LIGHT; g.lineWidth = 4.6; g.stroke(path); g.strokeStyle = INK; g.lineWidth = 2.4; g.stroke(path); g.fillStyle = fill; g.fill(path); };
 const CRATE = new Path2D('M-8 -7.5H8V8H-8Z');
 function crate(g) {
   boxed(g, CRATE, '#b9824a');
@@ -140,7 +148,7 @@ function sack(g, fill) {
   g.restore();
   g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3.6, -6.4); g.lineTo(3.6, -6.4); g.stroke();
 }
-const word = (g, text, x, y, size, fill = '#fff7e2') => { g.font = `800 ${size}px Saira, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = INK; g.lineWidth = 3; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y); };
+export const word = (g, text, x, y, size, fill = '#fff7e2') => { g.font = `800 ${size}px Saira, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = INK; g.lineWidth = 3; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y); };
 // Une urne et le nombre de ses voix ; dorée pour la ville qui mène.
 const URN = new Path2D('M-8.5 -5.5H8.5V8.5H-8.5Z'), BALLOT = new Path2D('M-4.5 -11H4.5V-3H-4.5Z');
 function urn(g, m) {
@@ -170,6 +178,14 @@ function tag(g, m) {
   boxed(g, p, m.tone === 'up' ? GREEN : m.tone === 'down' ? '#b5493c' : '#8a6a3a');
   word(g, text, 1.5, 0.6, 10.5, '#fff');
 }
+// La mallette de Viktor.
+const CASE = new Path2D('M-9.5 -4.5H9.5V8H-9.5Z'), GRIP = new Path2D('M-4 -4.5V-8.5H4V-4.5');
+export function suitcase(g) {
+  g.strokeStyle = LIGHT; g.lineWidth = 6; g.stroke(GRIP); g.strokeStyle = INK; g.lineWidth = 3.4; g.stroke(GRIP);
+  boxed(g, CASE, '#7a4a26');
+  g.fillStyle = '#96633a'; g.fillRect(-8.4, -3.4, 16.8, 3); g.fillStyle = INK; g.fillRect(-8.4, 0.4, 16.8, 1.2);
+  g.fillStyle = GOLD; g.fillRect(-6, -0.6, 2.6, 3.4); g.fillRect(3.4, -0.6, 2.6, 3.4);
+}
 // La coche d'un pays fait, au coin du pavillon posé en (x, y).
 export function drawDone(g, x, y, u) {
   g.save(); g.translate(x, y); g.scale(u, u); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -181,10 +197,12 @@ export function drawDone(g, x, y, u) {
 }
 
 // ---------- Au survol ----------
+// Une marque dans le petit carré d'une bulle (de w px de côté) : k, sa taille ; son fond de papier.
+export const small = (fn, k, dy = 0) => (g, w) => { g.save(); g.translate(w / 2, w / 2 + dy * w); g.scale((w / 24) * k, (w / 24) * k); g.lineCap = 'round'; g.lineJoin = 'round'; fn(g); g.restore(); };
+export const paper = (g, w) => { g.fillStyle = '#f7f1e1'; g.fillRect(0, 0, w, w); };
 // L'étiquette de plus dans la bulle d'un port (ui/portmarks.js showPortTip) : { text, color, ink, draw(g, côté) }, ou null.
 export function summerTip(state, ui, port) {
   const S = summerMarks(state, ui), m = S?.at.get(port), co = m?.cid != null ? state.companies[m.cid].name : null, code = PORTS[port].flag;
-  const small = (fn, k, dy = 0) => (g, w) => { g.save(); g.translate(w / 2, w / 2 + dy * w); g.scale((w / 24) * k, (w / 24) * k); g.lineCap = 'round'; g.lineJoin = 'round'; fn(g); g.restore(); };
   if (S?.done.has(code)) return { text: tr(`${FLAGS[code].name} : pays déjà fait`), color: GREEN, ink: '#24703f', draw: (g, w) => drawDone(g, w / 2, w / 2, w / 14) };
   if (!m) return null;
   if (m.k === 'flag') return { text: tr(m.own ? 'Votre drapeau' : `Drapeau de ${co}`), color: INK, ink: INK, draw: (g, w) => { paper(g, w); small((q) => { q.translate(-6, 11); flag(q, m.color); }, 0.95)(g, w); } };
@@ -193,7 +211,7 @@ export function summerTip(state, ui, port) {
   if (m.k === 'vote') return { text: tr(m.mine ? `${m.n} voix pour ce port, dont ${m.mine} de vous` : `${m.n} voix pour ce port`), color: '#a87610', ink: '#80590a', draw: (g, w) => { paper(g, w); small((q) => urn(q, m), 1)(g, w); } };
   if (m.k === 'piece') return { text: tr(m.n > 1 ? `Une pièce du grand ouvrage à prendre : ${m.n} points` : 'Une pièce du grand ouvrage à prendre : 1 point'), color: '#4a6a86', ink: '#34506a', draw: (g, w) => { paper(g, w); small((q) => cog(q, m.n), 1)(g, w); } };
   if (m.k === 'site') return { text: tr(`Le chantier du grand ouvrage : ${m.n} pièces sur ${m.all}`), color: GREEN, ink: '#24703f', draw: (g, w) => { paper(g, w); small((q) => site(q, m.n / m.all), 1)(g, w); } };
+  if (m.k === 'case') return { text: tr(m.going ? `La mallette de Viktor arrive ici, à bord du ${m.n}` : m.n ? `La mallette de Viktor est ici, à bord du ${m.n}` : 'La mallette de Viktor attend ici'), color: '#80590a', ink: '#80590a', draw: (g, w) => { paper(g, w); small(suitcase, 1)(g, w); } };
   if (m.k === 'price') return { text: tr(`La cargaison de Max se vend ${money(m.n)} ici aujourd'hui`), color: '#8a6a3a', ink: '#6a4f28', draw: (g, w) => { paper(g, w); small((q) => word(q, '$', 0, 1, 17, GOLD), 1)(g, w); } };
   return { text: tr(m.fill >= 1 ? 'Le grenier est plein' : `Grenier rempli à ${Math.floor(m.fill * 100)} %`), color: '#a87610', ink: '#80590a', draw: (g, w) => { paper(g, w); small((q) => sack(q, m.fill), 0.95)(g, w); } };
 }
-const paper = (g, w) => { g.fillStyle = '#f7f1e1'; g.fillRect(0, 0, w, w); };

@@ -4,7 +4,7 @@ import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT, TRIDENT_GAMES } from '../data/trident.js';
 import { errandOf, errandWhy, freeShips, loadWhy, setErrand } from '../sim/trident/acts.js';
-import { enteredShips, enterOpen, enterShip, enterWhy } from '../sim/trident/enter.js';
+import { enterCount, enteredShips, enterOpen, enterShip, enterWhy } from '../sim/trident/enter.js';
 import { flagAt, flagsLeft } from '../sim/trident/ten.js';
 import { searchesLeft } from '../sim/trident/crate.js';
 import { votesLeft } from '../sim/trident/cities.js';
@@ -64,9 +64,13 @@ export const reach = (T) => `entre dans ${Object.values(PORTS).filter((p) => p.d
 const RUNNERS = (a, b) => SHIP_TYPES[b.type].speed - SHIP_TYPES[a.type].speed || SHIP_TYPES[a.type].draft - SHIP_TYPES[b.type].draft;
 // mine(s) : ce que l'on montre du navire inscrit ; sub(s) : ce qui aide à choisir ; none : si aucun navire ne convient.
 export function signUp(app, now, cid, redraw, { mine, sub, sort = RUNNERS, none = 'Aucun navire à inscrire.' }) {
-  const { state } = app, S = enteredShips(state, now, cid)[0], head = S ? [h('h3', 'Votre navire'), ...mine(S)] : [];
-  if (!enterOpen(state, now)) return S ? head : [lockEl('Il fallait choisir avant le 1er juillet.')];
-  const list = freeShips(state, cid).filter((s) => s !== S && !enterWhy(state, cid, s)).sort(sort);
-  return [...head, h('h3', S ? 'En changer (le compte repart de zéro)' : 'Choisissez votre navire'), h('p.muted.small', `Avant le 1er juillet : encore ${days(Math.max(0, (dayOf(now.year, TRIDENT.signBy) - state.t) / 24))}.`),
-    ...(list.length ? list.map((s) => row(state, s, sub(s), h('button.btn.small', { class: S ? 'ghost' : 'primary', onclick: () => { app.act(() => enterShip(state, cid, s.id)); redraw(); } }, 'Choisir'))) : [S ? h('p.muted.small', 'Aucun autre navire ne convient.') : lockEl(none)])];
+  const { state } = app, most = enterCount(now.game), all = enteredShips(state, now, cid), S = most === 1 ? all[0] : null, open = enterOpen(state, now);
+  const drop = (s) => (open && most > 1 ? h('button.btn.small.ghost', { title: 'Le compte de votre compagnie repart de zéro.', onclick: () => { app.act(() => enterShip(state, cid, s.id, false)); redraw(); } }, 'Retirer') : null);
+  const head = all.length ? [h('h3', all.length > 1 ? 'Vos navires' : 'Votre navire'), ...all.flatMap((s) => mine(s, drop(s)))] : [];
+  if (!open) return all.length ? head : [lockEl('Il fallait choisir avant le 1er juillet.')];
+  if (most > 1 && all.length >= most) return head;
+  const list = freeShips(state, cid).filter((s) => !all.includes(s) && !enterWhy(state, cid, s)).sort(sort);
+  const title = S ? 'En changer (le compte repart de zéro)' : most === 1 ? 'Choisissez votre navire' : all.length ? 'Choisissez-en un autre' : `Choisissez vos navires : ${most} au plus`;
+  return [...head, h('h3', title), h('p.muted.small', `Avant le 1er juillet : encore ${days(Math.max(0, (dayOf(now.year, TRIDENT.signBy) - state.t) / 24))}.`),
+    ...(list.length ? list.map((s) => row(state, s, sub(s), h('button.btn.small', { class: S ? 'ghost' : 'primary', onclick: () => { app.act(() => enterShip(state, cid, s.id)); redraw(); } }, 'Choisir'))) : [all.length ? h('p.muted.small', 'Aucun autre navire ne convient.') : lockEl(none)])];
 }
