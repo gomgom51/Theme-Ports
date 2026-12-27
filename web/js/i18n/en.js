@@ -9437,7 +9437,7 @@ export default {
   "Le {0} a livré de jeunes coraux à {1} : le récif est replanté, vertu +{2}.": "The {0} delivered young corals to {1}: the reef is replanted, virtue +{2}.",
   "Récif replanté : ses couleurs reviennent vers le {0}, vertu +{1}.": "Reef replanted: its colours come back around {0}, virtue +{1}.",
   "Un récif a retrouvé ses couleurs : {0}.": "A reef has its colours back: {0}.",
-  "Trésographe": "Pen and paper at the top",
+  "Trésographe": "Cashograph",
   // L'apparence du jeu (ui/looks.js, ui/lookcard.js)
   "L'apparence du jeu": "The look of your game",
   "Changer l'apparence du jeu": "Change the look of the game",
