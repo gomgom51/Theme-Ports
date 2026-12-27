@@ -558,6 +558,16 @@ export const PORTS = {
 
 export const PORT_IDS = Object.keys(PORTS);
 
+// Trois mouillages hors de toutes les listes : aucun marché, aucun contrat, aucun choix de l'ordinateur ne les voit. Un seul au plus
+// sert dans une partie, au nom d'une compagnie (sim/far.js) ; sim/works.js lui donne alors son nom et l'ajoute à MAP_IDS, les
+// ports que la carte et le choix d'une destination montrent. Loin de tout : Pacifique, Atlantique Sud, océan Indien.
+export const FAR_IDS = ['large_1', 'large_2', 'large_3'];
+Object.defineProperty(FLAGS, 'XX', { enumerable: false, value: { name: 'Haute mer', tax: 0, crew: 1, subsidy: 0, rating: 60, rate: 0.05 } });
+[[-150, 34], [-16, -14], [65, -10]].forEach(([lon, lat], i) => Object.defineProperty(PORTS, FAR_IDS[i], { enumerable: false, value: {
+  name: 'Haute mer', flag: 'XX', lat, lon, size: 1, draft: 30, terminals: [], fuel: 1, repair: 3, fees: 0, exp: {}, imp: {}, blurb: '', far: true,
+} }));
+export const MAP_IDS = [...PORT_IDS];
+
 // Choix du port d'attache (ui/screens.js) : continents, puis régions, puis ports, repliés tant qu'on ne clique pas.
 // Un continent d'une seule région liste ses ports directement. Chaque port y figure une fois.
 export const PORT_REGIONS = [

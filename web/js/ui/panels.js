@@ -1,5 +1,6 @@
 // Panneaux : flotte, port, courtier, bureau, marchés, aide (le journal : ui/newspaper.js).
 import { homeBonusBox, wonBonusBox } from './homebonus.js';
+import { farPanel } from './farport.js';
 import { portStormText } from './hurricane.js';
 import { depotSection } from './depot.js';
 import { HOME, homeKind, embargoedPort, setLender, electricLead, greenTaxCut, taxRate, taxDue, taxDateText } from '../sim/home.js';
@@ -136,7 +137,7 @@ function inspectBody({ typeId, condition = 100, age = 0, name = '', color, logo,
         h('div.ship-stats', [
           // Chiffres du navire réel ou commandé (génération, options), sinon ceux du modèle.
           ['Longueur', `${SHIP_ART[typeId].L} m`], ['Capacité', tonnes(ship ? shipDwt(ship) : T.dwt)], ['Vitesse', `${num1(T.speed + (ship ? techKnots(ship) : 0))} nœuds (max ${num1(T.maxSpeed + (ship ? techKnots(ship) : 0))})`],
-          ...(ship && isElectric(ship) ? [['Énergie', 'électrique'], ['Batterie', `${num(rangeDays(ship))} jours de mer`]]
+          ...(T.sail ? [['Énergie', 'le vent']] : ship && isElectric(ship) ? [['Énergie', 'électrique'], ['Batterie', `${num(rangeDays(ship))} jours de mer`]]
             : [['Consommation', `${num1(T.burn * (ship ? techBurn(ship) : 1))} t/jour`], ['Soutes', tonnes(T.tank)]]), ['Tirant d\'eau', `${num1(ship ? shipDraft(ship) : T.draft)} m`],
           ['Équipage', `${T.crew} marins`], ['Cales', T.holds.map((x) => HOLDS[x]).join(', ')],
           ['Âge', `${num1(age)} ans`], ['État', pct(condition)],
@@ -218,6 +219,7 @@ function fleetList(app, ships) {
 export function portPanel(app, id) {
   const { state } = app;
   const P = PORTS[id];
+  if (P.far) return farPanel(app, id); // ui/farport.js
   const F = FLAGS[P.flag];
   const body = h('div');
   body.append(h('p.blurb', P.blurb));
@@ -324,6 +326,7 @@ function typeSpecs(T, ship = null) {
   const dwt = ship ? shipDwt(ship) : T.dwt, speed = T.speed + (ship ? techKnots(ship) : 0);
   const burn = T.burn * (ship ? techBurn(ship) : 1), draft = ship ? shipDraft(ship) : T.draft;
   const holds = T.holds.map((x) => HOLDS[x].toLowerCase()).join(', ');
+  if (T.sail) return `${tonnes(dwt)} · ${num1(speed)} nœuds en moyenne · à la voile, sans carburant · tirant d'eau ${num1(draft)} m · ${holds}`;
   if (ship && isElectric(ship)) return `${tonnes(dwt)} · ${num1(speed)} nœuds · électrique, ${num(rangeDays(ship))} j d'autonomie · tirant d'eau ${num1(draft)} m · ${holds}`;
   return `${tonnes(dwt)} · ${num1(speed)} nœuds · ${num1(burn)} t/j · tirant d'eau ${num1(draft)} m · ${holds}`;
 }

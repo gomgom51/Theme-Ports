@@ -21,7 +21,7 @@
 //   la limite ») ; sans choix, le dernier acheté. Les navires encore au-delà paient la part des actionnaires, comme avant.
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, dateOf } from './util.js';
-import { assetWorth, shipsOf, shipById, removeShip, hasCargo, book, bookTotal, bookNow, changeTrust, news, cargoLoans } from './core.js';
+import { assetWorth, ownShips, shipById, removeShip, hasCargo, book, bookTotal, bookNow, changeTrust, news, cargoLoans } from './core.js';
 import { salePrice } from './economy.js';
 import { money, pctOf, numMax1 } from './format.js';
 
@@ -86,13 +86,14 @@ export function newPact(state, c) {
 // Partie d'avant le pacte : la flotte qu'elle a, au plafond bancaire d'avant (bankShare, sim/core.js), jusqu'à sa
 // première réunion de fin juin, qui ouvre son premier pacte.
 export function legacyPact(state, c) {
-  const n = Math.max(PACT.charter, shipsOf(state, c.id).length);
+  const n = Math.max(PACT.charter, ownShips(state, c.id).length);
   return { ...newPact(state, c), stage: 'legacy', limit: n, prevLimit: n, bank: null };
 }
 
 // Navires que la compagnie peut avoir sans payer la part des actionnaires (ai.js, brains/base.js, l'écran).
-// Les navires que compte le pacte : ceux gagnés au Trident (ship.gift, sim/trident/prizes.js) n'y sont pas, un prix ne coûte rien.
-export const pactShips = (state, cid) => shipsOf(state, cid).filter((s) => !s.gift);
+// Les navires que compte le pacte : ceux gagnés au Trident (ship.gift, sim/trident/prizes.js) n'y sont pas, un prix ne coûte rien ;
+// ni celui qu'on lui prête.
+export const pactShips = (state, cid) => ownShips(state, cid).filter((s) => !s.gift);
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
 // Tentatives de rachat qu'il reste à la compagnie (sans pacte : aucune limite).
 export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
@@ -157,6 +158,7 @@ export const forcedOn = (state, ship) => (ship && (state.war || []).find((m) => 
 // Pourquoi ce navire ne prend plus rien (null : il travaille comme les autres) : vendu par le conseil, ou parti de force, son
 // préavis passé.
 export const heldWhy = (state, ship) => (boardHeld(state, ship) ? HELD_WHY
+  : ship?.lent && state.t >= ship.lent.until ? 'Prêté pour l\'été : il repart chez son propriétaire dès que ses cales sont vides.'
   : forcedOn(state, ship)?.leaving ? 'Vendu de force : ce navire ne prend plus rien et change de compagnie dès que ses cales sont vides.' : null);
 // Libre d'être vendu : au port ou désarmé, sans travail en cours, cales vides (comme une vente, actions.sellShip).
 export const saleFree = (ship) => (ship.status === 'port' || ship.status === 'laidup') && !ship.busyWhat && !hasCargo(ship) && !ship.seized && !ship.hijacked;
@@ -373,7 +375,7 @@ function meeting(state, c, notes) {
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
   // Si le conseil vend un navire (saleDue), il lui désigne le moins cher, comme le ferait un joueur qui limite sa perte.
   const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
-  const cheap = shipsOf(state, c.id).map((s) => ({ s, p: salePrice(state, s) })).sort((a, b) => a.p - b.p)[0]?.s;
+  const cheap = ownShips(state, c.id).map((s) => ({ s, p: salePrice(state, s) })).sort((a, b) => a.p - b.p)[0]?.s;
   settle(state, c, { verdict, start, makeGood: pay, ship: cheap?.id ?? null, ...aiPick(state, c, stats) });
 }
 // Choix de l'ordinateur sans dirigeant (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut
@@ -398,7 +400,7 @@ function aiPick(state, c, stats) {
 function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, reward = 'ships', ship = null }) {
   const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
   const o = outcome(c, verdict, pay);
-  const sold = !P.sale && saleDue(o, meetingShips(state, c)) ? shipsOf(state, c.id).find((s) => s.id === ship) || boardPick(state, c) : null;
+  const sold = !P.sale && saleDue(o, meetingShips(state, c)) ? ownShips(state, c.id).find((s) => s.id === ship) || boardPick(state, c) : null;
   // Les tentatives de rachat : une promesse « rachats » jugée en accorde selon son verdict, en plus de celles qui restent
   // (choix du propriétaire 2026-12-24 ; elles expiraient en juin, et 108 sur 131 n'avaient jamais servi).
   const buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;

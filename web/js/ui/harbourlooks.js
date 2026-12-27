@@ -76,6 +76,7 @@ const LAND = {
   flat(d, HZ, k, s) { F(d, 0, HZ - 3, d.w, 4, '#5f7a5a', 0.62); blocks(d, d.w * 0.04, HZ - 2, 9, 0.6, 41 + s, 18, GREY, 8, k); blocks(d, d.w * 0.42, HZ - 2, 8, 0.6, 11 + s, 26, GREY, 8, k); },
   green(d, HZ, k, s) { ridge(d, HZ, k, 0.58, 1.2 + s, 24, 44, '#4f7f63', { tex: true }); ridge(d, HZ, k, 0.68, 4.1 + s, 14, 20, '#3b7448', { top: '#4c8a55', tex: true }); blocks(d, d.w * 0.5, HZ - 1, 30, 0.72, 77 + s, 16, PALE, 6, k); F(d, 0, HZ - 1, d.w, 2, '#ead9ac', 0.75); },
   lowgreen(d, HZ, k, s) { ridge(d, HZ, k, 0.64, 2.1 + s, 5, 9, '#47764f', { top: '#5a8c5e', tex: true }); blocks(d, d.w * 0.3, HZ - 1, 40, 0.7, 77 + s, 13, PALE, 6, k); F(d, 0, HZ - 1, d.w, 2, '#d9cc9c', 0.75); },
+  isle(d, HZ, k, s) { ridge(d, HZ, k, 0.64, 2.1 + s, 5, 9, '#47764f', { top: '#5a8c5e', tex: true }); F(d, 0, HZ - 1, d.w, 2, '#d9cc9c', 0.75); }, // sans une maison
   dry(d, HZ, k, s) { ridge(d, HZ, k, 0.58, 2.2 + s, 10, 15, '#cdb287', { tex: true }); ridge(d, HZ, k, 0.68, 5.3 + s, 4, 6, '#d9c39a', { tex: true }); blocks(d, d.w * 0.2, HZ - 1, 34, 0.72, 23 + s, 11, SAND, 6, k); },
   red(d, HZ, k, s) { ridge(d, HZ, k, 0.6, 2.8 + s, 5, 10, '#b8694a', { top: '#cf8a62', tex: true }); F(d, 0, HZ - 2, d.w, 3, '#c98a5e', 0.74); },
   crags(d, HZ, k, s) { ridge(d, HZ, k, 0.57, 1.4 + s, 26, 44, '#a08b74', { top: '#b8a48a', tex: true }); ridge(d, HZ, k, 0.68, 4.4 + s, 8, 12, '#b89c78', { tex: true }); blocks(d, d.w * 0.35, HZ - 1, 24, 0.72, 23 + s, 10, SAND, 6, k); },
@@ -163,6 +164,7 @@ const LOOKS = {
   jorf_lasfar: ['dry', 'stacks', CHALK, '#2f7a5a'], haifa: ['med', 'terraces', CHALK, '#2f6fa8'], es_sider: ['dry', 'flares', CHALK, '#8b9096'], nampo: ['taiga', 'chimney', RUSTY, '#8b9096'],
   valdez: ['fjord', 'refinery', TIN, '#8b9096'], churchill: ['tundra', 'elevator', TIMBER, '#8b9096'], nome: ['tundra', 'light', TIMBER, '#8b9096'], murmansk: ['arctic', 'alyosha', TIN, '#b8423a'],
   sabetta: ['tundra', 'lngplant', TIN, '#8b9096'], prudhoe_bay: ['tundra', 'derrick', TIN, '#8b9096'],
+  large_1: ['isle', 'light', TIMBER, '#2f7a5a'], large_2: ['isle', 'light', TIMBER, '#2f7a5a'], large_3: ['isle', 'light', TIMBER, '#2f6fa8'], // sim/far.js
 };
 export const lookOf = (port) => { const [land, mark, shed, crane] = LOOKS[port] || LOOKS.tema; return { land, mark, shed, crane }; };
 

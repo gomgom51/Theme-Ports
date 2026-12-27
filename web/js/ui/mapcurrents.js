@@ -1,6 +1,6 @@
 // Les courants marins sur la carte (choix du propriétaire, 2026-12-26 : « Let's add both options […] the off option should also be
 // available ») : des filets d'eau qui filent, ou des flèches qui avancent, plus vite et plus gros là où le courant est fort. C'est un
-// décor, comme les vagues : la simulation ne le lit jamais. Les encres changent avec la carte ; sur une mer de nuit et sur l'eau noire
+// décor pour les navires ordinaires ; les défis en mer du Trident et le voilier lisent les mêmes courants (sim/trident/drift.js). Les encres changent avec la carte ; sur une mer de nuit et sur l'eau noire
 // des pirates, ce sont celles de la nuit. Sur les cartes en pixels, chaque trait est posé point par point sur leur grille. Les vagues
 // (ui/mapsea.js) laissent la place : la houle s'y couche, les vagues dessinées n'y passent pas.
 import { KEYS, read, write } from './storage.js';

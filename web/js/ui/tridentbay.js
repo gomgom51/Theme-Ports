@@ -98,8 +98,12 @@ const LEADERS = {
   zafir: { k: 4, coat: '#f2eee2', legs: '#f2eee2', skirt: true, hat: 'bare', hair: '#f8f6ee', skin: '#c68a5e', beard: '#241814' },
 };
 export function champion(g, winner, x, y, s, p = {}) {
-  const id = winner?.id; if (!id) { captain(g, x, y, s, p); return; }
+  const id = winner?.id; if (!id) { captain(g, x, y, s, p); if (p.back) R(g, Math.round(x), Math.round(y) - 25 * s, s, s, '#f0ece0'); return; } // de dos, la casquette n'a pas d'écusson
   const L = LEADERS[id], P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); human(g, x, y, { s, ...(L || { k: 1, coat: winner.color || '#3b4b63', hat: 'officer' }), ...p });
+  if (p.back) { // de dos : les cheveux, l'étoffe, pas de visage
+    if (id === 'lucia') { P(-3.6, -25, 8.4, 9.6, L.hair); P(-4.4, -23, 10, 8, L.hair); for (const a of [-3, -0.6, 2.2]) P(a, -24, 0.7, 8, '#a85a34'); } if (id === 'hector') P(-2.4, -24.8, 6, 5, L.hair); if (id === 'akinyi') { P(-2, -23, 5, 4.6, '#1a1210'); P(-3, -26, 7, 1, '#b8541c'); P(-2, -26.6, 5, 0.8, '#f0a040'); }
+    if (id === 'zafir') { P(-3, -25, 7, 2, '#f8f6ee'); P(-4, -23.4, 9.2, 11, '#f8f6ee'); P(-1, -22, 0.7, 9, '#dcd8c8'); P(2.4, -22, 0.7, 9, '#dcd8c8'); P(-3.4, -23.6, 8, 0.9, '#16161c'); } return;
+  }
   if (id === 'lucia') { P(-3, -25, 7, 2, L.hair); P(-4, -24, 1.4, 9, L.hair); P(3.6, -24, 1.4, 9, L.hair); P(-5, -21, 1, 5, '#6a3018'); P(5, -21, 1, 5, '#6a3018'); P(-2, -17, 5, 2, L.skin); P(-3, -17, 0.8, 2, '#2c2636'); P(3, -17, 0.8, 2, '#2c2636'); P(-0.4, -18.9, 1.8, 0.7, '#b8282c'); }
   if (id === 'hector') { P(-2, -21.6, 2, 0.5, '#14141c'); P(0.8, -21.6, 2, 0.5, '#14141c'); P(-2, -20, 2, 0.4, '#14141c'); P(0.8, -20, 2, 0.4, '#14141c'); P(-1, -24.6, 5, 1, L.hair); }
   if (id === 'akinyi') { P(-3, -26, 7, 1, '#b8541c'); P(-2, -26.6, 5, 0.8, '#f0a040'); }

@@ -218,6 +218,8 @@ void     : ship lost, or one of the two companies gone, before that: the buyer i
 
 ### Limits, defences, partner
 
+- Partners of a summer at the Trident (*Strange partners*, [19](19-trident.md)) can't strike each other, nor help a strike on each other, until
+  31 August (`matesOf`).
 - The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`; not the forced sale,
   held by its yearly fifth).
 - One attacker per lever (target × move) at a time (`leverOf`): at least 30 days (`leverDays`), then as long as the

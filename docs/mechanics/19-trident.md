@@ -1,10 +1,12 @@
 # The Seven Seas Trident (« Le Trident des Sept Mers »)
 
 Every summer an advisor sets one game for **every** company, computer companies included. The winner takes the host's trident and
-prize on the night of 15 September. Ignoring it costs nothing. Built in December 2026 (PR of v0.108), **not balance-tested**.
+prize on the night of 15 September. Ignoring it costs nothing. Built in December 2026 (the event and six games in v0.108, thirteen more games
+for v0.109), **not balance-tested**.
 
 Code: `data/trident.js` (dates, hosts, games, every number: `TRIDENT`), `sim/trident.js` (the year), `sim/trident/*.js` (one file per
-game, the prizes, what a company does, the computer companies), `ui/challenge.js` (windows, cards, the evening), `ui/challengefilm.js`
+game, the prizes, what a company does, the computer companies), `ui/challenge.js` (windows, cards, the evening), `ui/summergames.js` and
+`ui/summersea.js` (what each of the thirteen later games shows: `SUMMER`), `ui/summerkit.js` (their shared pieces), `ui/challengefilm.js`
 (the full-screen stage), `ui/specialedition.js` and `data/tridentpress.js` (the newspaper), `ui/trident*.js` (the films).
 
 ## The year
@@ -13,22 +15,27 @@ game, the prizes, what a company does, the computer companies), `ui/challenge.js
 |---|---|---|
 | 1 June | The host sets the game: film, then the challenge window. First year: the host is drawn at random; later years: the host named in September. A game comes back only once all of them have been played | `open` |
 | before 10 June | *The sealed promise* only: seal your figure | `promise.until` |
-| before 1 July | *Ninety days* and *The makeover*: choose or buy your ship | `signBy` |
+| before 1 July | Every game with a ship to enter (`TRIDENT_GAMES[game].ships`: one, or two for the whales and the briefcase), Max's cargo, and *The makeover*: choose or buy your ship | `signBy`, `sim/trident/enter.js` |
 | 1 June to 31 August | Live ranking (`tridentRows`), except the promises, sealed until the end | `rows` of each game |
 | 31 August, evening | Ranking frozen (`now.rows`), winner named, special edition of the newspaper (earlier for *The missing crate*: the day it is found) | `close`, `tell` |
 | 15 September | The night of the Trident: the winner lifts the trident, chooses the prize, and the lanterns name next year's host. Only next year's **prize** is told; the game stays secret until June | `gala` |
 
-- Never the same host two years running (`drawHost`). Draws use `rand01(state.seed, 'trident', year, …)`: `state.rng` is not consumed.
+- A host has three games (Augustin four) and draws one that has not been played yet and can be played (`fits`: enough companies for the
+  partners, enough ships for the painting, two towns that qualify…). Never the same host two years running (`drawHost`). Draws use `rand01(state.seed, 'trident', year, …)`: `state.rng` is not consumed.
 - Fewer than two companies left: no challenge that year.
 - Loading an older save: `state.trident` is created empty (`sim/migrations.js`); the first challenge opens on the next 1 June.
 - A prize left unchosen, or a crate left undecided, can still be settled from the important notifications until the next 1 June; it is
   then settled for you (`settlePending`: what a computer company would choose; the crate goes back to Viktor).
 
-`state.trident = { next, now, last, wins, done, ships, summer, mark }`: `next` the host named in September (and Leo's ship),
+`state.trident = { next, now, last, wins, done, ships, summer, mark, built, known, far, boxes }`: `next` the host named in September (and Leo's ship),
 `now` this summer's challenge (`{ year, host, game, t0, end, gala, closed, rows, won, profit, ship, data }`), `last` the last evening
 (prizes given, `pending` choices, `crate`), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
-past ships, `summer` each company's profit last summer, `mark` its books on 1 June.
-Ships carry `errand` (`{ k: 'flag' | 'search', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
+past ships, `summer` each company's profit last summer, `mark` its books on 1 June, `built` the ports a summer enlarged, `known`, `far` and
+`boxes`: « A passing host » below. `now.data` belongs to the game; `last.boat` is the sailing ship the race's winner keeps.
+
+A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: `{ cid, v, t, ok }`), and what it needs among `fits`,
+`arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`.
+Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
 host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
 
 On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` in `tools/icons/more.mjs`).
@@ -56,6 +63,46 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - The crate, once found: hand it back (+8 virtue and 1 % of all companies' worth) or sell it (2 % and one star with the gang you
   choose, `grantStar` in `sim/mafia.js`; it also gives back a star a rival had taken). Sums fixed the day it is found.
 
+## The thirteen games of v0.109
+
+Kept by the owner one by one on 2026-12-26 (rules and numbers read on the review page first). Common to all: a ship entered before 1 July;
+changing her restarts her count; a ship sold or lost can be replaced until 1 July only.
+
+| Game (host) | How to win | Limits | File |
+|---|---|---|---|
+| **The great race** (Leo) | The same sailing ship lent to everybody: four legs, an ocean and back; first home wins and **keeps her** | Three roads a leg, each with its length, current, storms and odds of fair wind shown to all; the shortest has the worst odds. Each captain also knows the true wind of one road. Choose in the last `think` 5 days of the leg before; no answer: the road with the best odds. Fair wind 10 knots, foul 6, a storm 2 days. Tie: the captain who took the least time to choose | `race.js` |
+| **The perfect streak** (Leo) | One ship; every cargo delivered on time, three quarters of the hold full or more, adds its miles; the longest streak of the summer | Late, too light or empty: back to zero; the best streak stays | `streak.js` |
+| **Two cities, one harbour** (Petruța) | Delivering in one of two small towns can be a vote for it; on 31 August the town with more votes grows for good, and whoever helped it most wins, and wins that port | Ten votes per company, a quarter of the hold; both towns order twice as much all summer (`orders`) | `cities.js` |
+| **The great work** (Petruța) | Nine pieces in nine ports, 1, 2 or 3 points by distance, to bring to one small port | One piece a ship, on deck beside her cargo, two at sea per company, half a day to load. All nine there: the winner chooses what the port becomes; otherwise nothing is built, and who helped most still wins the port | `light.js` |
+| **The call** (Grace) | One rescue ship; nine calls near real storms; most people saved | First there chooses: the crew (points) or the cargo (0.25 % of all companies' worth at once; the coastguard brings the crew home) within 3 days. Nobody in time: the coastguard, no one drowns | `call.js` |
+| **The whale road** (Grace) | Two ships; passing within 100 miles of a pod is a sighting; most sightings | One a week per ship and per pod. Five pods follow a current each, 30 to 60 miles a day; every Monday the map shows where each was just seen | `whales.js` |
+| **The same cargo for everyone** (Max) | One odd cargo each, on the deck of the ship you choose; best price wins, the money is yours | Twelve ports buy it, never where it was loaded; prices move ±10 % each Monday; a sale lowers that port 30 % for a month | `cargo.js` |
+| **Strange partners** (Max) | Richest with poorest, second with last but one…; the team whose profits beat last summer's most, on average | Partners share home bonuses (`company.guests`), can pass one contract at a time (kept 10 days), and no War room move is allowed between them ([14](14-rivalry-takeovers.md)). Four companies or more; prize shared | `pairs.js` |
+| **The briefcase** (Viktor) | Two ships; first to call where it waits takes it; most days **at sea** with it | Everybody sees where it goes. A rival's entered ship already in port takes it on arrival. More than 20 days without calling anywhere: back to Viktor, who leaves it elsewhere | `brief.js` |
+| **Who has the painting?** (Viktor) | One of 24 ships carries it and doesn't know; first to name her | Five clues shorten the list (to two names on 10 August); three names per company, one between two clues, sealed, opened together. Nobody finds it: her own company wins | `paint.js` |
+| **The same bottle for everyone** (Augustin) | The same old coaster lent to everybody, same quay, with the same cash box (500,000 $) for goods; most earned by 31 August | A trip not finished doesn't count. The money is yours, the ship goes back | `bottle.js` |
+| **The old lady still dances** (Augustin) | One ship over 15 years old; each contract delivered on time is worth her age in points | A quarter of the hold; trading has no deadline, so it doesn't count | `dance.js` |
+| **The bottle at sea** (Augustin) | Three bottles thrown from any ship at sea; the one found farthest from where it was thrown | Each current is × 0.5 to 1.5 its usual strength this summer (nobody knows, bottles show it); 500 miles at least from any floating bottle; a bottle that lands stays there | `ducks.js` |
+
+- **At sea**: `sim/trident/detour.js` (pass through a point, throw a bottle), `sim/trident/drift.js` (the summer sea, read in the map's
+  currents: the only part of the simulation that reads them, with the sailing ship below), `ui/aim.js` (aiming a point on the map, with what the
+  detour costs before you say yes). A detour can take fuel at sea when the tank would run short: it is priced in the same line.
+- **The sailing ship** the race's winner keeps (`prizes.giveBoat`, `SHIP_TYPES.voilier`): [07](07-ships-crew-equipment.md), [08](08-voyages-routing-ice.md).
+- Measured before writing the rules (36 old saves, no new run): a small port gets one or two deliveries a summer, hence the doubled orders; a
+  rescue ship anywhere arrives within 12 days 60 % of the time, within 20 days 96 %; a rival can already be waiting for the briefcase 27 % of the time
+  under 4 days at sea, 90 % between 8 and 14; the race's three roads all expect 38 to 56 days in all; an old coaster earns about 1.1 M$ in a summer.
+- **Watched** on a few summers of old saves while building: computer companies alone bring two to five of the nine pieces, and mostly take the
+  cargo rather than the crew. **Not balance-tested.**
+
+## A passing host
+
+`TRIDENT_HOSTS.guest`, out of the lists (`enumerable: false`): never announced, never drawn with the others, its texts scrambled in
+`data/guest.js`. What it does is **left for players to find: say nothing of it in the changelog, the patch notes or the game's help.**
+For whoever repairs the code: `guestYear` and `openGuest` in `sim/trident.js`; games `known.js`, `habit.js`, `wait.js`; `sim/far.js` and
+`ui/farport.js` (a mooring outside the port lists: `FAR_IDS`, non-enumerable in `PORTS`, `MAP_IDS` once it exists); `ui/guestgames.js` (its
+windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/passage-*`), `ui/guestwords.js` (when it says something:
+`state.passage`, and a few notes of the last games in `KEYS.passage`). Numbers: `TRIDENT.guest`. A loop over ports must keep using `PORT_IDS`.
+
 ## The prizes
 
 `tenth(state)` = 10 % of what all living companies are worth together (`share`, at least 1 M$).
@@ -76,6 +123,15 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`), reopened
   there or left as a guarantee (`SIZE_IDS`), nor pawned (its perk never stops, so the pawn would cost nothing).
 
+## What several games share
+
+- **A ship on loan** (`ship.lent = { by, until }`, `sim/trident/lent.js`): works for the company but is not hers. Worth nothing in the accounts
+  (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records, forced sales and takeovers (`core.ownShips`); can't be
+  sold, crew and equipment can't change. After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
+- **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
+  with the great works, so one game's ports never leak into another.
+- **A point at sea**: [08](08-voyages-routing-ice.md), « Through a point at sea »; a game answers in its `passed(state, now, ship, spot)`.
+
 ## On screen
 
 - **1 June**: the film (`tridentFilm` the first year, 43.1 s; `tridentYear` later, 21.5 s, the wheel stops on the game; one tenth slower than the
@@ -84,7 +140,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
 - **All summer**: an opportunity card (`challengeCard`), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
-- **On the map, all summer** (`ui/maptrident.js`, drawn with the port names): *Ten flags*, every company's pennant on its port, yours a bit
+- **On the map, all summer** (`ui/maptrident.js`, drawn with the port names; `ui/mapsummer.js` for what floats: race, calls, whales, briefcase, bottles): *Ten flags*, every company's pennant on its port, yours a bit
   bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
   montrer sur la carte » in the window; *The granary*, a sack on the three ports, as full as the granary; *Ninety days*, a tick on the flag of
   the countries your ship has done. Nothing for the promise and the makeover. Hovering a port says it in words (`summerTip`). A mark takes
@@ -92,7 +148,8 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - **Won**: the special edition of « Le Perroquet bourré » (`specialEdition`), then the front page of the newspaper for 16 days.
 - **15 September**: `tridentEvening` chains `tridentNight` (16.9 s: the host celebrates beside the winner, `ui/happyfaces.js`), the card, one
   `tridentPrize` per prize (10 s for every host; yours after `choiceCard` when there is a choice) and `tridentNext` (13.8 s). It plays whole
-  whoever wins (owner's pick 2026-12-26). One song holds the whole evening, « A Moment of Triumph » (`TRACKS.tridentNight`, `cueSong`): each film
+  whoever wins (owner's pick 2026-12-26). Grace's prize shows how the compass moves: the winner wins the maritime council over, row by row, and
+  nobody votes (`council` in `ui/tridentcouncil.js`, asked by the owner 2026-12-26). One song holds the whole evening, « A Moment of Triumph » (`TRACKS.tridentNight`, `cueSong`): each film
   starts at its own second of it (`EVENING` in `ui/challenge.js`), and it loops only under a card. The crowd and the fireworks are sounds the
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
@@ -105,7 +162,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - Scenes or animations off: no film, the windows and cards alone.
 - The films' own words are bilingual inside their files (`tools/i18n-ignore.json`, `files`).
 
-## Computer companies (`sim/trident/minds.js`)
+## Computer companies (`sim/trident/minds.js`, `plans.js`, `seaplans.js`)
 
 Same rules, same clues, no date or sum that triggers anything by itself: each move is weighed by what it costs (days, a loss-making trip)
 against the prize's worth × its odds (one in as many companies as are left).
@@ -126,6 +183,10 @@ against the prize's worth × its odds (one in as many companies as are left).
 - `tridentLure`: dollars added to a voyage that **already pays** and helps the challenge. Used by the older AI (`ai.js`) and both kinds of
   leaders (`brains/base.js`, `brains/planner.js`). The promise counts too, for every company: a voyage that ends before 31 August is worth its
   share of what is still missing, so late August prefers the trips that come home in time.
+- The thirteen later games: one plan each, `{ day, lure, move }`, in `plans.js` (ports) and `seaplans.js` (sea, and the painting), shared tools in
+  `plankit.js`. They know what a player sees: the odds of the roads and their own secret, Monday's whales, the usual currents and the
+  bottles already drifting, the names still possible. Every move is priced (days, fuel, the late contract it would cause: never that). What a
+  good summer is worth, to weigh one more step: `LEG`, `SUMMER`, `VOTES`, `PIECES` in `plans.js`; `CREW`, `SIGHTS`, `FAR`, `STRETCH`, `GOOD` in `seaplans.js`.
 - Prize choices: `aiPrize`, `aiSecond` in `prizes.js` (second prize: the one worth most to that company, cash at equal worth).
 
 ### Leaders go harder for the prizes that help their own victory (`sim/trident/aims.js`)
@@ -173,6 +234,9 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   important event for the game. the ceremony stays, even if you lose. you can always close it, and read who gets affected by what. »
 - The tridents stand in the war room (2026-12-26): « On the wall of the war room […] so we have a better space to put them »; « yes it works »
   to the picture of the console.
+- The thirteen later games (« Alright, let's build the rest now », kept one by one, 2026-12-26). The briefcase takes two ships: « 3 is still a big
+  advantage for bigger companies »; the whales too. The race: « how about making them sail? », and the ship that stays: « leo would make a very modern
+  ship to mimick the old sailboats ».
 - From the second year the June wheel stops on the game; the six lanterns name next year's host in September (2026-12-26).
 - Measured before writing the rules (test saves and eight recorded games, no new run): a company makes about 23 deliveries in 92 days, 7 per
   ship; a ship's best three months cover 6 countries, 11 at most, about 25 possible; all companies together are worth 148 M$ in the

@@ -18,6 +18,7 @@ import { realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { depotStormHit, depotOf } from './depot.js';
 import { damage, pointCost } from './defects.js';
+import { placeSpots } from './waypoints.js';
 
 const D = HOURS_PER_DAY;
 
@@ -258,6 +259,7 @@ function applyHurricane(state, ctx, ship, o, pick, keep = false) {
       v.path = o.avoid.path;
       v.pathCanals = o.avoid.canals;
       ctx.forget(ship.id);
+      placeSpots(ctx, ship); // un point où il devait passer (sim/waypoints.js)
     }
     v.eta = (v.eta || state.t) + Math.round(o.avoid.hours);
     shipLog(state, ship, o.avoid.how === 'wait' ? `Attend que ${stormThe(s)} passe` : `Contourne ${stormThe(s)} : ${Math.round(o.avoid.nm)} milles de plus`);

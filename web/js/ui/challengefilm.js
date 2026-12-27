@@ -41,8 +41,9 @@ export function openStage(app) {
             if (over) return;
             if (!root.isConnected) { done(); return; }
             // Le film suit sa chanson : recalé quand elle avance et s'écarte de plus de 0,08 s (comme ui/scenes.js).
+            // Une chanson qui n'a pas pu sauter à sa place (loin avant `from`) ne retient pas le film : il suit sa propre horloge.
             const at = song ? app.audio?.songAt?.(song) : null;
-            if (at && at !== seen) { seen = at; if (Math.abs((now - t0) / 1000 + start - at) > 0.08) t0 = now - (at - start) * 1000; }
+            if (at && at !== seen && at > start - 1) { seen = at; if (Math.abs((now - t0) / 1000 + start - at) > 0.08) t0 = now - (at - start) * 1000; }
             const t = Math.max(0, now - t0) / 1000;
             if (t >= film.length) { done(); return; }
             for (; sounds[cue] && start + t > sounds[cue][1] - 0.1; cue++) app.audio?.playCue?.(sounds[cue][0], sounds[cue][2], sounds[cue][1] - start - t, kept);

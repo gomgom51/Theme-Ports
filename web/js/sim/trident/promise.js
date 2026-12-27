@@ -10,7 +10,7 @@ export const PROMISE = {
   id: 'promise',
   open(state) {
     const bar = {};
-    for (const c of alive(state)) bar[c.id] = Math.max(1e5, rounded(Math.max(state.trident.summer[c.id] || 0, P.floor * netWorth(state, c.id)), 1e4));
+    for (const c of alive(state)) bar[c.id] = summerBar(state, c);
     return { bar, sealed: {} };
   },
   // Pendant l'été : qui a scellé, sans le chiffre (ce que l'écran montre). Une fois fermé : promesse, résultat, tenue ou non.
@@ -19,6 +19,8 @@ export const PROMISE = {
     return { cid: c.id, v: s.p, t: s.t, need, got, ok: got != null && got >= need };
   }).sort((a, b) => (now.closed ? (b.ok - a.ok) || b.v - a.v : 0) || a.t - b.t),
 };
+// La barre d'une compagnie : son bénéfice de l'été d'avant, ou une part de ce qu'elle vaut si c'est plus (aussi pairs.js).
+export const summerBar = (state, c) => Math.max(1e5, rounded(Math.max(state.trident.summer[c.id] || 0, P.floor * netWorth(state, c.id)), 1e4));
 const needOf = (now, cid, p) => (now.data.bar[cid] || 0) * (1 + p / 100);
 export const promiseNeed = (now, cid, p = now.data.sealed[cid]?.p ?? 0) => needOf(now, cid, p);
 export function sealWhy(state, cid) {

@@ -19,7 +19,7 @@ import { PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
-import { news, chron, shipLog, changeReputation, changeVirtue, changeTrust, standing, shipsOf, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
+import { news, chron, shipLog, changeReputation, changeVirtue, changeTrust, standing, shipsOf, ownShips, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
 import { pointsEarned, XP_STEPS, portXp } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, numMax1, pctOf, tonnes } from './format.js';
@@ -105,7 +105,7 @@ const futureTons = (company) => FUTURE_GOODS.map((g) => solidOf(company).future?
 const futureDone = (company) => futureTons(company).filter((t) => t > 0).length;
 const futureValue = (company) => futureTons(company).sort((a, b) => b - a)[HONOURS.future - 1] || 0;
 // Navires gardés assez longtemps pour compter (La flotte complète).
-const keptShips = (state, company) => shipsOf(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
+const keptShips = (state, company) => ownShips(state, company.id).filter((sh) => state.t - (sh.boughtT ?? -Infinity) >= HONOURS.solidDays * D);
 export const deedCount = (company) => Object.keys(company.hon?.deeds || {}).length;
 // Crédit moral (choix du propriétaire 2026-12-10, pour la victoire « La plus respectée ») : chaque haut fait tenu pardonne,
 // sur MORAL.days jours glissants, MORAL.perDeed livraison en retard ou avariée : la pénalité du chargeur reste, la confiance
@@ -460,7 +460,7 @@ function armadaDaily(state, company, fleet) {
 }
 // Où en est une compagnie pour une flotte de n navires (page 🏆) : jours gardés, jours tous au travail.
 export function armadaTrack(state, company, n) {
-  const A = armadaOf(company), fleet = shipsOf(state, company.id).length;
+  const A = armadaOf(company), fleet = ownShips(state, company.id).length;
   if (n < 1 || fleet < n || A.since[n - 1] == null) return { fleet, days: 0, busy: 0 };
   return { fleet, days: Math.floor((state.t - A.since[n - 1]) / D), busy: A.busy[n - 1] || 0 };
 }
@@ -468,7 +468,7 @@ export function armadaTrack(state, company, n) {
 // ---------- Chaque jour ----------
 function refreshBest(state, company) {
   const H = hon(company);
-  const ships = shipsOf(state, company.id);
+  const ships = ownShips(state, company.id);
   H.best.fleet = Math.max(H.best.fleet, armadaDaily(state, company, ships.length));
   H.best.crew = Math.max(H.best.crew, ships.reduce((n, sh) => n + pointsEarned(sh), 0)); // (générique de fin)
 }

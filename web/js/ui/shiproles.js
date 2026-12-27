@@ -36,6 +36,10 @@ export const SHIP_ROLES = {
     pros: ['Seul à transporter les colis lourds : peu de concurrence', 'Prend aussi marchandises et conteneurs'],
     cons: ['Frais fixes élevés pour sa taille', 'Peu de ports expédient des colis lourds'],
   },
+  voilier: {
+    pros: ['Aucun carburant, jamais', 'Va aussi loin qu\'il y a du vent', 'Entre dans presque tous les ports'],
+    cons: ['Lent : le vent décide de sa vitesse', 'Petits profits par contrat'],
+  },
   vraquier_handy: {
     pros: ['Coût à la tonne bas', 'Beaucoup de ports', 'Céréales et bois : bons pour la vertu'],
     cons: ['Lent', 'Vrac seulement', 'Fret moins payé que le pétrole ou le gaz'],

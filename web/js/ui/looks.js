@@ -27,7 +27,7 @@ function setMap(v) {
 const FAMILIES = {
   map: { name: 'Carte', options: [...MAP_STYLES, ['dark', 'Mode sombre']], get: mapStyle, set: setMap },
   sea: { name: 'Mer', options: SEA_LOOKS, get: seaLook, set: setSeaLook },
-  current: { name: 'Courants marins', options: CURRENT_LOOKS, get: currentLook, set: setCurrentLook, note: 'Un décor : ils ne changent pas la vitesse des navires.' },
+  current: { name: 'Courants marins', options: CURRENT_LOOKS, get: currentLook, set: setCurrentLook, note: 'Ils ne changent pas la vitesse des navires. Quelques défis du Trident se jouent avec eux.' },
   view: { name: 'Navires sur la carte', options: [...MAP_SHIP_VIEWS].reverse(), get: mapShipView, set: setMapShipView },
   draw: { name: 'Dessin des navires', options: SHIP_STYLES, get: shipStyle, set: setShipStyle },
   face: { name: 'Portraits', options: FACE_STYLES, get: faceStyle, set: setFaceStyle },

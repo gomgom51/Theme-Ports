@@ -55,9 +55,9 @@ export function shipMesh(key, color, laden = true, profile = false) {
 
   // ---------- Coque : des couples de la poupe à l'étrave ----------
   const xbow = A.bow === 'xbow', round = A.stern === 'cruiser';
-  const [bow, pw] = A.bow === 'straight' ? (L > 180 ? [0.2, 2] : [0.26, 1.9]) : A.bow === 'flared' ? (boxy ? [0.2, 2.2] : [0.24, 1.75]) : xbow ? [0.22, 1.9] : A.bow === 'plumb' ? (A.containers ? [0.22, 1.9] : [0.16, 2.3]) : A.spheres ? [0.2, 2] : B >= 42 ? [0.15, 2.4] : [0.18, 2.2];
+  const [bow, pw] = A.bow === 'clipper' ? [0.32, 1.6] : A.bow === 'straight' ? (L > 180 ? [0.2, 2] : [0.26, 1.9]) : A.bow === 'flared' ? (boxy ? [0.2, 2.2] : [0.24, 1.75]) : xbow ? [0.22, 1.9] : A.bow === 'plumb' ? (A.containers ? [0.22, 1.9] : [0.16, 2.3]) : A.spheres ? [0.2, 2] : B >= 42 ? [0.15, 2.4] : [0.18, 2.2];
   const hw = (x, k) => { // demi-largeur ; k : 0 à la flottaison, 1 au pont. Étrave inversée : plus longue sur l'eau que sur le pont
-    const xb = xbow ? L * (1 - 0.05 * k) : L * (1 - (A.bow === 'plumb' ? 0.008 : 0.035) * (1 - k)), fr = x / xb;
+    const xb = xbow ? L * (1 - 0.05 * k) : L * (1 - (A.bow === 'plumb' ? 0.008 : A.bow === 'clipper' ? 0.08 : 0.035) * (1 - k)), fr = x / xb;
     if (fr >= 1) return 0;
     let w = half;
     if (fr > 1 - bow) w = half * (1 - ((fr - 1 + bow) / bow) ** (pw + (1 - k) * (xbow ? 0.2 : -0.35)));
@@ -230,6 +230,17 @@ export function shipMesh(key, color, laden = true, profile = false) {
       boxAt(x, 0, 1.1, 1.1, H, H + g.h * 1.45, pale); boxAt(x, 0, 1.1, B * 0.28, H + g.h * 1.3, H + g.h * 1.42, pale);
       const len = L * 0.13 * (g.boom || 0.7) * 1.4;
       for (const s of small ? [0] : [-1, 1]) box(Math.min(x, x + dir * len), Math.max(x, x + dir * len), s * B * 0.17 - 0.6, s * B * 0.17 + 0.6, H + 6, H + 7.3, pale);
+    } else if (g.kind === 'dyna') { // voilier : un mât, sa voile carrée brassée et creusée par le vent, le haut aux couleurs de la compagnie
+      const z0 = H + g.h * 0.12, z2 = H + g.h * 1.15, z1 = z0 + (z2 - z0) * 0.8, n = 6, at = (i, k) => { const u = (2 * i) / n - 1, w = (g.w / 2) * k; return [x + u * w * 0.45 + (1 - u * u) * 2.6 * k, u * w]; };
+      boxAt(x, 0, 0.9, 0.9, H, z2 + 2, '#37444c');
+      for (let i = 0; i < n; i++) for (const [a, b, ka, kb, col] of [[z0, z1, 1, 0.68, i % 2 ? '#eef3f3' : '#dfe7e9'], [z1, z2, 0.68, 0.55, color]]) {
+        const p = P(...at(i, ka), a), q = P(...at(i + 1, ka), a), s = P(...at(i + 1, kb), b), t = P(...at(i, kb), b);
+        quad(p, q, s, t, col); quad(q, p, t, s, col);
+      }
+    } else if (g.kind === 'fin') { // sa brigantine et ses focs : des triangles dans l'axe
+      if (g.h) boxAt(x, 0, 0.7, 0.7, H, H + g.h * 1.1, '#37444c');
+      if (g.sprit) box(x + g.sprit[0][0], x + g.sprit[1][0], -0.6, 0.6, H + 1.5, H + 3, '#37444c');
+      for (const s of g.sails) { const [a, b, c] = s.pts.map(([m, z], i) => P(x + m, i === 2 ? 1.6 : 0, H + z * 1.1)); tri(a, b, c, '#e6edee'); tri(c, b, a, '#e6edee'); }
     } else if (g.kind === 'wing') { const z = H; boxAt(x, 0, (g.chord || 10) / 2, 1.5, z, z + g.h * 0.84, '#e9ece8', '#fbfbf7'); boxAt(x, 0, (g.chord || 10) / 2, 1.5, z + g.h * 0.84, z + g.h * 1.05, color); boxAt(x, 0, 2.4, 2.4, z, z + 1.6, '#8f9a9c'); }
     else if (g.kind === 'duct') for (const s of [1, -1]) { box(x - 1.2, x + 1.2, s * half * 0.45 - 2.7, s * half * 0.45 + 2.7, H, H + 6.4, color); box(x - 1.5, x - 1.1, s * half * 0.45 - 1.9, s * half * 0.45 + 1.9, H + 0.9, H + 5.4, '#1a1f23'); }
   }
