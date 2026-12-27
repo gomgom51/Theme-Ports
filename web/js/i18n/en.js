@@ -6027,6 +6027,9 @@ export default {
   "Sanctions levées": "Sanctions lifted",
   "L'Iran et le Venezuela commercent de nouveau librement : leurs ports ne marquent plus les navires.": "Iran and Venezuela trade freely again: their ports no longer mark ships.",
   "Bandar Abbas et Puerto La Cruz deviennent des ports comme les autres pour vos contrats et votre négoce. Les gangs y travaillent toujours.": "Bandar Abbas and Puerto La Cruz become ports like any other for your contracts and trading. The gangs still work there.",
+  // Chaque phrase seule aussi : après « Pour vous : », le texte est découpé et traduit phrase par phrase.
+  "Bandar Abbas et Puerto La Cruz deviennent des ports comme les autres pour vos contrats et votre négoce.": "Bandar Abbas and Puerto La Cruz become ports like any other for your contracts and trading.",
+  "Les gangs y travaillent toujours.": "The gangs still work there.",
   "Retour des sanctions": "Sanctions return",
   "L'Iran et le Venezuela sont de nouveau sous embargo.": "Iran and Venezuela are under embargo again.",
   "Y commercer marque le navire un an ; les contrats signés avant gardent leurs conditions.": "Trading there marks the ship for a year; contracts signed before keep their terms.",
