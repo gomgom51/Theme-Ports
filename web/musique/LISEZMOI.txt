@@ -39,6 +39,10 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 même traitement (3 min 49, -15,4 LUFS, gain 0,235)
   niveau3b-2.mp3 « Sunset Harbour Jig », variante proche de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
                 traitement (3 min 10, -15,6 LUFS, gain 0,245)
+  niveau3b-3.mp3 « Rise of the Valley (live) », version de « Celtic Drive (II) » (niveau3b.mp3), même origine, même traitement
+                (3 min 20, -14,7 LUFS, gain 0,22)
+  niveau3b-4.mp3 « Rise of the Valley », version plus éloignée de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
+                traitement (2 min 53, -15,9 LUFS, gain 0,255)
 
   Seuils : niveau 0 sous 5 M$ ; niveau 1 de 5 à 15 M$ (seconde chanson à 10) ;
   niveau 2 de 15 à 35 (à 23) ; niveau 3 de 35 à 100 (à 55) ; niveau 4 de 100 à 300

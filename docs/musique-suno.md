@@ -872,9 +872,11 @@ Pour l'ajouter au jeu :
    le volume réglé pour sonner au niveau de l'original.
 3. Sa ligne dans `JUKEBOX` (`web/js/ui/jukebox.js`), et son texte anglais dans `web/js/i18n/en.js`.
 
-Au niveau 3, trois variantes de l'auteur proches des originales sont en jeu depuis le 2026-12-28 : « Sunset Quay Jig » (3 min 28,
+Au niveau 3, cinq variantes de l'auteur sont en jeu depuis le 2026-12-28 : « Sunset Quay Jig » (3 min 28,
 `niveau3-2.mp3`) et « Brass Swells of the Highlands » (3 min 49, `niveau3-3.mp3`) pour « Celtic Drive »,
-« Sunset Harbour Jig » (3 min 10, `niveau3b-2.mp3`) pour « Celtic Drive (II) ».
+« Sunset Harbour Jig » (3 min 10, `niveau3b-2.mp3`), « Rise of the Valley (live) » (3 min 20, `niveau3b-3.mp3`) et « Rise of the Valley »
+(la plus éloignée de l'original, 2 min 53, `niveau3b-4.mp3`) pour « Celtic Drive (II) ». « Brass Swells of the Highlands » et
+les deux « Rise of the Valley » reprennent le prompt de `niveau3.mp3` (section 2).
 
 Idées de reprises (**Cover**), à essayer ; tous les styles sont sans voix :
 
