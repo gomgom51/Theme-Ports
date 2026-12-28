@@ -690,7 +690,8 @@ export function advisorRoute(state, c, id = c.advisor.id, look = null) {
   const R = routeOf(state, c, id), A = c.advisor;
   const own = id === A.id ? R.findIndex((s) => s.key === A.route?.key) : -1, at = own >= 0 ? own : openAt(A, R, 0);
   const seen = look ? R.findIndex((s) => s.key === look) : -1, on = seen >= 0 ? seen : at, S = R[on];
-  return { at, on, stages: R.map((s) => ({ key: s.key, name: s.name, goal: s.goal, ok: !!A.steps[s.key] || s.done(), count: s.count?.() ?? null })), how: S.how(), say: R[at].say(), prog: S.prog(), go: S.go };
+  const count = (s) => { const [k, n] = s.count(); return [Math.min(k, n), n]; }; // jamais « 162 / 3 » : l'objectif atteint suffit
+  return { at, on, stages: R.map((s) => ({ key: s.key, name: s.name, goal: s.goal, ok: !!A.steps[s.key] || s.done(), count: s.count ? count(s) : null })), how: S.how(), say: R[at].say(), prog: S.prog(), go: S.go };
 }
 // Le titre d'une parole d'étape (« Étape 2 / 5 · La première affaire noire »).
 export const stageTitle = (route) => `Étape ${route.at + 1} / ${route.stages.length} · ${route.stages[route.at].name}`;
