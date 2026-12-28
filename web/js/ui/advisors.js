@@ -1,27 +1,21 @@
 // Conseillers (choix du propriétaire, 2026-12-07) : portraits parlants, à la manière des instructeurs des vieux jeux
 // 16 bits (la bouche, les clignements et un geste suivent le texte qui s'écrit). Le bouton « Conseil » du rail ouvre
-// la carte du conseiller ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
+// sa page (ui/advisorpage.js) ; la boîte qui parle surgit à gauche, par-dessus la colonne des opportunités (choix du
 // propriétaire, 2026-12-12 : « pas derrière les navires »), avec deux notes qui montent, sans arrêter le temps, sans couvrir
 // le panneau ni le classement, et passe derrière les fenêtres et les scènes. La fenêtre « Qui vous
 // conseille ? » s'ouvre après le premier contrat encaissé. Les règles (la route, les paroles, le conseil du mois, le
 // changement) : sim/advisors.js. Les dirigeants de l'ordinateur y parlent aussi (sim/leadersay.js) : leur portrait animé
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { drawFace, fitFace, portraitImage } from './portraits.js';
-import { leaderPortrait } from './leaders.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { h, dialog, fold } from './dom.js';
+import { h, dialog } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
-import { formatDate } from '../sim/util.js';
-import { pct } from '../sim/format.js';
-import { VICTORY, VICTORY_INFO, roadPct } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { STUNTS } from '../sim/stunts.js';
 import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
-import { COURSE_WORDS } from '../sim/course.js';
-import { threatTo } from '../sim/closeness.js';
-import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { shipsOf } from '../sim/core.js';
 import { gangHere } from '../sim/gangstars.js';
 import { PORTS } from '../data/ports.js';
@@ -29,14 +23,12 @@ import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, stageTitle, leadWhy } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, advisorRoute, stageTitle } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
 // Couleurs, textures et liserés des chemins (choix du propriétaire, 2026-12-07) : dans style.css, posés par data-vic
-// (marbre liseré or, vagues liseré jaune, ombres liseré argent, liasses liseré brun, toile liseré fer noir). Ici,
-// seulement le filet de l'en-tête du panneau (= --vic-line).
-const PATH_LINE = { riche: '#2c7a4b', domination: '#b8392f', reputation: '#c9921f', legend: '#2459b3', shadow: '#5b3a8c' };
+// (marbre liseré or, vagues liseré jaune, ombres liseré argent, liasses liseré brun, toile liseré fer noir).
 export const ADVISOR_INFO = {
   // Max Mako, le courtier des années 80 : « Seul maître à bord » depuis le 2026-12-21 (choix du propriétaire : « la
   // domination, c'est surtout racheter et les actionnaires »), « Le plus riche » avant.
@@ -72,7 +64,7 @@ export const ADVISOR_INFO = {
 // Noms propres intraduisibles, même dans une phrase (« Votre conseillère : Grace Hautecœur »).
 registerNames(Object.values(ADVISOR_INFO).flatMap((i) => [i.name, i.first]));
 export const pathName = (path) => (path === 'riche' ? 'Le plus riche' : VICTORY_INFO[path].name);
-const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon);
+export const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path].icon);
 // La règle de la victoire en une ligne (carte de choix) et en entier (carte du conseiller) ; les nombres viennent de VICTORY.
 // Une partie sans limite de temps (`endless`) : la fortune seule ne la gagne pas, le conseiller le dit.
 const pathRule = (path, endless) => ({
@@ -91,7 +83,7 @@ const pathPlain = (path, endless) => ({
   shadow: 'Travailler avec les gangs et régner dans l\'ombre.',
 }[path]);
 const RICHE_ENDLESS = 'Cette partie n\'a pas de limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire. Pour gagner la partie, choisissez un autre objectif.';
-const pathFull = (path, endless) => (path === 'riche' ? endless ? RICHE_ENDLESS : 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
+export const pathFull = (path, endless) => (path === 'riche' ? endless ? RICHE_ENDLESS : 'Si personne ne remporte une victoire avant la date limite, la compagnie qui vaut le plus gagne la partie. Petruța vous aide à grossir, et à freiner celui qui s\'approche d\'une victoire.' : VICTORY_INFO[path].text);
 // La médaille de la victoire, comme sur le panneau de commande (ici, un anneau suit la progression).
 const medal = (path, size, frac = 1) => h('span.adv-medal', { 'data-vic': path, style: { '--p': `${Math.round(Math.max(0, Math.min(1, frac)) * 100)}`, '--s': `${size}px` } }, [h('span.adv-medal-icon', pathIcon(path))]);
 
@@ -229,7 +221,7 @@ function buildBox(app) {
   ]);
   document.body.append(box);
 }
-function hideBox() {
+export function hideBox() {
   clearTimeout(timer);
   if (cur) hiddenAt = performance.now();
   cur = null;
@@ -258,6 +250,7 @@ function start(app, line) {
   // le titre et l'avancement en deux nœuds de texte (chacun se traduit seul)
   box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;
+  told.add(line.text); // sa page (ui/advisorpage.js) l'affichera sans la redire
   place(app);
   pop(app);
 }
@@ -412,78 +405,6 @@ export function updateAdvisorRail(app) {
   if (b.dataset.label !== label) { b.dataset.label = label; b.title = label; }
 }
 
-// ---------- La carte du conseiller (panneau « Conseil ») ----------
-const heroes = new Map(); // un portrait par conseiller, gardé d'un rafraîchissement à l'autre
-export function advisorPanel(app) {
-  const { state } = app, c = app.company(), A = c.advisor;
-  if (!A) return { title: 'Conseil', body: h('p.muted', 'Pas de conseiller pour cette compagnie.') };
-  A.unread = false; // ouvrir la carte, c'est la lire
-  const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c);
-  const hero = heroes.get(A.id) || heroes.set(A.id, advisorPortrait(A.id, 176, 'adv-hero-face')).get(A.id);
-  fitFace(hero, 176); // gardé : le réglage « Portraits » ou la taille ont pu changer
-  const last = A.log[A.log.length - 1];
-  const route = advisorRoute(state, c);
-  const replay = last ? () => advisorSay(app, { company: c.id, advisor: A.id, title: last.title, prog: last.prog, text: last.text, go: last.go })
-    : () => advisorSay(app, { company: c.id, advisor: A.id, title: stageTitle(route), text: route.say, go: route.go });
-  const tip = monthTip(state, c);
-  const block = path === 'riche' ? rivalsToBlock(state, c) : [];
-  const off = goal.path !== 'riche' && !goal.on;
-  // Le cap (sim/course.js) : où en est la compagnie face aux autres sur ce chemin, en mots, du 18e mois.
-  const course = A.course?.path === path ? A.course.word : null;
-  // Qui mène (sim/closeness.js threatTo), et pourquoi : son portrait s'il est un dirigeant de l'ordinateur.
-  const lead = threatTo(state, c);
-  // De quoi payer le coup qui le freine sans gêner sa propre victoire (sim/warroom.js sparePays), quand ce coup sert déjà.
-  const pay = lead && blockBites(state, lead.c, MOVE_OF[lead.kind]) ? sparePays(state, c, lead.c.id, MOVE_OF[lead.kind], path) : null;
-  return {
-    title: I.name, subtitle: `« ${I.nick} »`, color: PATH_LINE[path], nameSub: false,
-    icon: h('span.vic-panel-icon', { class: path === 'reputation' ? 'star' : '' }, pathIcon(path)),
-    body: h('div.adv-panel', { 'data-vic': path }, [
-      h('div.adv-hero', [
-        h('button.adv-hero-btn', { type: 'button', title: 'Réécouter sa dernière parole', onclick: replay }, [hero]),
-        h('div.adv-hero-side', [
-          h('div.adv-objective', [medal(path, 56, goal.path === 'riche' || off ? 0 : goal.frac), h('div', [h('div.adv-obj-k', 'Votre objectif'), h('div.adv-obj-name', pathName(path)),
-            course ? h('span.adv-obj-course', { class: course, title: 'Votre place face aux autres compagnies sur ce chemin, relevée tous les trois mois.' }, COURSE_WORDS[course]) : null]),
-            goal.path === 'riche' ? h('span.adv-goal-val', `${goal.rank} / ${goal.of} au classement`) : h('span.adv-goal-val', off ? 'désactivée' : pct(roadPct(goal.frac)))]),
-          h('p.adv-obj-rule', [h('b', 'Pour gagner :'), ' ', h('span', pathFull(path, !state.settings.duration))]),
-          h('p.adv-quote', I.line),
-        ]),
-      ]),
-      A.picked ? null : h('p.adv-note', firstGame(app) ? 'Votre conseiller pour commencer. Vous choisirez votre but, et qui vous y mène, après le premier mois.' : 'Votre conseiller par défaut. Après votre premier contrat encaissé, vous choisirez qui vous conseille.'),
-      off ? h('p.adv-note', 'Cette victoire est désactivée dans cette partie : changez de conseiller.') : null,
-      // La route (2026-12-08) : toutes les étapes par leur nom ; celle en cours ouverte (objectif, comment ça marche,
-      // avancement, « Montrez-moi ») ; les finies cochées ; une étape passée sans être finie (elle attend un
-      // événement, ou la suite est plus pressée) garde « … » ; les suivantes, leur nom seulement.
-      h('h4.adv-h', 'La route'),
-      h('ol.adv-route', route.stages.map((s, i) => {
-        const now = i === route.at, done = !now && s.ok, open = i < route.at && !s.ok;
-        return h('li.adv-stage', { class: now ? 'now' : done ? 'done' : open ? 'open' : 'later' }, [
-          h('div.adv-stage-head', [h('span.adv-stage-mark', { title: open ? 'En cours : cette étape se finira en chemin.' : null }, done ? '✓' : open ? '…' : String(i + 1)), h('b.adv-stage-name', s.name), now ? h('span.adv-stage-prog', route.prog) : null]),
-          now ? h('div.adv-stage-card', [
-            h('p.adv-stage-goal', [h('span', 'Objectif :'), ' ', h('b', s.goal)]),
-            h('p.adv-stage-how', [h('span.adv-stage-k', 'Comment ça marche'), ' ', h('span', route.how)]),
-            route.go ? h('button.btn.small.adv-show', { type: 'button', onclick: () => { hideBox(); showMe(app, route.go); } }, 'Montrez-moi') : null,
-          ]) : null,
-        ]);
-      })),
-      h('h4.adv-h', 'Ce mois-ci'),
-      tip ? h('p.adv-tip', tip.text) : h('p.adv-tip.quiet', 'Rien à signaler ce mois-ci.'),
-      lead ? h('h4.adv-h', 'En tête') : null,
-      lead ? h('div.adv-lead', [lead.c.ai?.leader ? leaderPortrait(lead.c.ai.leader.id, 56) : h('span.adv-lead-dot', { style: { background: lead.c.color } }),
-        h('div', [h('div', [h('b', { 'data-no-tr': '' }, lead.c.name), ' · ', h('span', VICTORY_INFO[lead.kind].name)]),
-          h('div.small', leadWhy(state, lead).flatMap((s, i) => (i ? [' ', h('span', s)] : [h('span', s)]))),
-          pay?.kinds.length ? h('div.small', [h('span', pay.route === 'under' ? 'Au QG stratégique, sous la table, payez avec ce que votre victoire ne demande pas :' : 'Au QG stratégique, payez avec ce que votre victoire ne demande pas :'), ' ',
-            ...pay.kinds.flatMap((id, i) => (i ? [' · ', h('span', RES[id].name)] : [h('span', RES[id].name)]))]) : null])]) : null,
-      block.length ? h('h4.adv-h', 'À freiner') : null,
-      ...block.map((b) => h('div.adv-block', [h('div', [h('b', b.rival.name), ' · ', h('span', VICTORY_INFO[b.kind].name), ' ', h('span.adv-goal-val', pct(roadPct(b.frac)))]), h('div.small', blockHow(state, b.rival, b.kind))])),
-      A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text)])))) : null,
-      h('div.adv-change', [
-        h('span.small.muted', !A.picked || canChange(state, c) ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
-        h('button.btn.small', { type: 'button', disabled: A.picked && !canChange(state, c) ? true : null, onclick: () => pickAdvisor(app, { change: A.picked }) }, A.picked ? 'Changer de conseiller' : 'Choisir maintenant'),
-      ]),
-    ]),
-  };
-}
-
 // Le portrait et le prénom à gauche d'une carte crème (ui/calm.js) : Petruța pendant la première partie (ui/guide.js), puis
 // le conseiller choisi ; la lettre du mois (ui/letter.js) porte le visage du conseiller du moment.
 export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advisorPortrait(id, px), h('span', { 'data-no-tr': '' }, ADVISOR_INFO[id].first)]);
@@ -491,15 +412,16 @@ export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advis
 // suit les mots qui s'écrivent, après deux notes et au bruit d'un télégraphe (choix du propriétaire, 2026-12-24 : « the words write themselves,
 // and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
 // de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
-// fenêtre. ps : ses paragraphes, dits à la suite. Rend le temps de la parole en ms (0 : tout est déjà écrit).
+// fenêtre. ps : ses paragraphes, dits à la suite. Sur sa page (ui/advisorpage.js), la même chose : draw peint son portrait, again
+// lui fait redire. Rend le temps de la parole en ms (0 : tout est déjà écrit).
 let speech = null; // la parole en cours : { end() }
 const told = new Set();
-export function cardSays(app, id, card, ps, key) {
+export function cardSays(app, id, card, ps, key, { draw = null, again = false } = {}) {
   speech?.end();
-  if (told.has(key) || !ps.length) return 0;
+  if ((told.has(key) && !again) || !ps.length) return 0;
   told.add(key);
   if (!animationsOn()) return 0;
-  const face = card.querySelector('.calm-face .adv-face');
+  const face = card.querySelector('.calm-face .adv-face, .adv-cut'), show = draw || ((st) => paint(face, id, st));
   let text = '';
   const parts = ps.map((p) => {
     const was = [...p.childNodes], words = was.map((n) => shownText(n.textContent)).join(''), on = h('span'), off = h('span.calm-unsaid', words);
@@ -515,14 +437,14 @@ export function cardSays(app, id, card, ps, key) {
     clearTimeout(clock);
     card.removeEventListener('click', end);
     for (const { p, was } of parts) { p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
-    paint(face, id);
+    show();
     speech = null;
     hiddenAt = performance.now();
   };
   const step = () => {
     if (card.hidden || !face.isConnected || i >= tl.length) { end(); return; }
     const { chars, st } = tl[i], letter = letterAt(text, tl[i - 1]?.chars || 0, chars);
-    paint(face, id, st);
+    show(st);
     for (const { words, on, off, from } of parts) {
       const n = Math.max(0, Math.min(words.length, chars - from));
       if (on.textContent.length < n) { on.textContent = words.slice(0, n); off.textContent = words.slice(n); }

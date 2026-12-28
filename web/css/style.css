@@ -887,8 +887,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bk-face { display: block; flex: none; image-rendering: pixelated; border: 3px solid #b8913f; outline: 1px solid #6b5224; border-radius: 6px; box-shadow: inset 0 0 0 1px #f0d68a, 0 4px 10px rgba(28, 42, 51, 0.2); }
 .bk-talk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
 .bk-name { font-family: var(--stencil); font-weight: 700; font-size: 20px; color: var(--navy); letter-spacing: 0.02em; }
-:is(.bk-line, .adv-quote, .tri-say p) { position: relative; margin: 2px 0 4px; padding: 10px 14px; background: #fffdf6; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; line-height: 1.45; font-weight: 500; color: var(--ink); box-shadow: 0 2px 0 rgba(28, 42, 51, 0.06); } /* ce que dit quelqu'un : sa bulle, sans guillemets */
-:is(.bk-line, .adv-quote, .tri-say p)::before { content: ''; position: absolute; left: -9px; top: 14px; width: 16px; height: 16px; background: #fffdf6; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+:is(.bk-line, .tri-say p) { position: relative; margin: 2px 0 4px; padding: 10px 14px; background: #fffdf6; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; line-height: 1.45; font-weight: 500; color: var(--ink); box-shadow: 0 2px 0 rgba(28, 42, 51, 0.06); } /* ce que dit quelqu'un : sa bulle, sans guillemets */
+:is(.bk-line, .tri-say p)::before { content: ''; position: absolute; left: -9px; top: 14px; width: 16px; height: 16px; background: #fffdf6; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
 .bk-talk .hint { margin: 0; }
 .bk-talk .broker-bar { margin: 2px 0 0; }
 /* Sa note de dégustation sur chaque carte d'occasion : sa voix (Saira, comme sa bulle), en italique, filet de laiton. */
@@ -950,7 +950,6 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .order-sum .resale { align-self: flex-end; margin-top: -2px; }
 .order-line { color: var(--ink-2); }
 .order-line.muted { color: var(--muted); font-size: 12.5px; }
-.order-sum .buy-why, .order-sum .buy-notes { margin-top: 4px; }
 .order-name { width: 100%; }
 @media (max-width: 860px) { .order-cols { grid-template-columns: 1fr; } }
 /* Course technologique (ui/tech.js) : bandeau de l'onglet Neuf, salon naval de janvier. */
@@ -1603,6 +1602,14 @@ html.no-motion .verdict-seal { animation: none; }
   box-shadow: 0 20px 50px rgba(28, 42, 51, 0.3);
 }
 .dialog.wide { width: min(760px, 100%); }
+/* Fenêtres où l'on achète un navire (dialog({ foot }), ui/dom.js ; demande du propriétaire, 2026-12-27) : seul le contenu défile, le
+   pied reste sous les yeux avec le prêt ou la somme qui manque à gauche et les boutons à droite. */
+.dialog.footed { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.footed > h2, .dialog.footed > .dialog-buttons { flex: none; }
+.dialog-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -20px; padding: 0 20px 14px; }
+.dialog.footed > .dialog-buttons { align-items: center; margin: 0 -20px -18px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.buy-foot { flex: 1 1 0; min-width: 0; }
+.buy-foot .buy-why { margin-top: 0; font-size: 13.5px; }
 /* Réunion des actionnaires (ui/pact.js) : la grille des douze promesses tient dans la fenêtre, sans défiler de côté ; le
    texte de chaque promesse revient à la ligne dans son bouton. */
 .dialog.pact-meeting { width: min(1040px, 100%); }
@@ -1915,7 +1922,8 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 @keyframes card-pop { from { opacity: 0; transform: translateY(18px) scale(.92); } to { opacity: 1; transform: none; } }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .intro-prompt { animation: none; } html.no-motion .title-card.pop-in { animation: none; }
 .setup-card {
-  width: min(720px, 100%); margin: auto; background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--navy);
+  /* Quatre portraits entiers de front : 176 pixels de l'écran chacun (ui/portraits.js fitFace, whole). */
+  width: min(100%, max(720px, calc(704px / var(--ui, 1) + 112px))); margin: auto; background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--navy);
   border-radius: 16px; padding: 18px 22px; box-shadow: var(--shadow);
 }
 .setup-card h2 { font-size: 23px; }
@@ -1940,11 +1948,13 @@ html.no-motion .slot .input.refused { animation: none; }
 .logo-option.active, .color-option.active { border-color: var(--ink); }
 .color-option span { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
 .color-option:disabled { opacity: 0.25; }
-/* Votre capitaine : quatre humeurs. */
+/* Votre capitaine (huit humeurs) et les dirigeants de l'ordinateur : quatre portraits de front, deux là où la place manque. */
 .mood-grid { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px; }
 .mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
 .mood-option.active { border-color: var(--ink); }
-@media (hover: hover) { .mood-option:hover:not(.active) { border-color: var(--line-2); } }
+@media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
+.mood-option:disabled { opacity: 0.35; }
+.mood-name { display: block; padding: 5px 0 3px; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-2); }
 .swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; vertical-align: middle; box-shadow: 0 0 0 2px rgba(28, 42, 51, 0.15); }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
@@ -2510,6 +2520,9 @@ html.no-motion .opp-flash { display: none; }
 .auction-log:empty { display: none; }
 .auction-log .mine { font-weight: 700; }
 .auction-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.auction-foot { display: contents; } /* au pied de la fenêtre : la mise et les réponses sur toute la largeur, les boutons sur la même ligne */
+.auction-foot > :is(.auction-now, .auction-log) { flex: 1 0 100%; box-sizing: border-box; }
+.auction-foot > .auction-actions { flex: 1 1 0; }
 .card.dubious-lot { border-left: 4px solid #5b4a6b; }
 .card.dubious-lot .card-side { display: flex; flex-direction: column; gap: 6px; }
 
@@ -3289,55 +3302,94 @@ span.juke-btn { cursor: default; border-style: dashed; }
   background: conic-gradient(transparent calc(var(--p) * 1%), var(--vic-rest) 0), var(--vic-bg); box-shadow: 0 0 0 2px var(--vic-edge); text-shadow: none; }
 .adv-medal-icon { width: calc(var(--s) - 8px); height: calc(var(--s) - 8px); border-radius: 50%; background: var(--paper); display: grid; place-items: center;
   font-size: calc(var(--s) * 0.62); line-height: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
-.adv-panel { display: flex; flex-direction: column; gap: 4px; }
-.adv-hero { display: flex; gap: 16px; align-items: flex-start; }
-.adv-hero-btn { padding: 0; border: 0; background: none; flex: none; cursor: var(--cursor-click); }
-.adv-hero-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.adv-objective { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 12px; background: color-mix(in srgb, var(--vic) 12%, var(--paper)); border: 2px solid var(--vic-edge); }
-.adv-obj-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); }
-.adv-obj-name { font-family: var(--stencil); font-weight: 700; font-size: 22px; color: var(--vic-text); line-height: 1.1; }
-.adv-obj-rule { margin: 0; font-size: 14px; line-height: 1.45; }
+/* La page du conseiller (ui/advisorpage.js ; choix du propriétaire, 2026-12-28) : en haut, il parle sur la matière de sa victoire
+   (celle des pages de victoire, .vt), découpé, la bulle à son côté ; dessous, la bande d'acier dit ce qui manque pour gagner. */
+.adv-top .vt-in { height: 206px; padding: 0; overflow: hidden; }
+.vt-in > .adv-cut-btn { position: absolute; left: 0; top: 2px; padding: 0; border: 0; background: none; cursor: var(--cursor-click); }
+.adv-cut { display: block; image-rendering: pixelated; filter: drop-shadow(4px 3px 0 rgba(20, 16, 10, 0.28)); }
+.vt-in > .adv-who { position: absolute; left: 252px; right: 100px; top: 17px; display: flex; align-items: baseline; gap: 9px; text-shadow: var(--ink-edge); white-space: nowrap; }
+.adv-who h2 { margin: 0; font-size: 22px; line-height: 1.1; color: inherit; }
+.adv-who small { font-size: 14px; font-weight: 600; opacity: 0.88; }
+.vt-in > .adv-say { position: absolute; left: 252px; right: 20px; top: 56px; bottom: 18px; display: flex; align-items: center; padding: 10px 20px; background: #fffdf6; border: 2px solid var(--vic-edge); border-radius: 14px; box-shadow: 0 5px 0 rgba(20, 16, 10, 0.16); }
+.adv-say::before { content: ''; position: absolute; left: -11px; top: 54px; width: 18px; height: 18px; background: #fffdf6; border-left: 2px solid var(--vic-edge); border-bottom: 2px solid var(--vic-edge); transform: rotate(45deg); }
+.adv-say p { margin: 0; font-size: 20px; line-height: 1.36; font-weight: 600; color: var(--ink); text-wrap: pretty; }
+.war-cards.adv-lip { flex-wrap: nowrap; gap: 12px; padding: 7px 18px 13px; }
+.adv-goal { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; color: #fff; cursor: var(--cursor-click); }
+.adv-goal-ic { font-size: 34px; line-height: 1; }
+.adv-goal b { font-family: var(--stencil); font-size: 18px; letter-spacing: 0.02em; text-align: left; line-height: 1.1; }
+.adv-goal:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.adv-lip .vt-counts { gap: 13px; }
+.adv-lip .vt-count { gap: 7px; font: 600 14px/1.2 var(--sans); letter-spacing: 0; }
+.adv-lip .vt-count b { font-family: var(--stencil); font-size: 18px; }
+.adv-lip .vt-count + .vt-count { padding-left: 13px; }
 /* Le cap (sim/course.js) : dans la course, en retard, loin derrière. */
-.adv-obj-course { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: var(--good); }
-.adv-obj-course.behind { background: var(--warn); }
-.adv-obj-course.far { background: var(--bad); }
-.adv-goal-val { margin-left: auto; font-weight: 800; color: var(--vic-text, var(--ink)); }
-.adv-objective .adv-goal-val { font-size: 18px; }
-.adv-block .adv-goal-val { margin-left: 4px; }
+.adv-course { padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; color: #fff; background: var(--good); }
+.adv-course.behind { background: var(--warn); }
+.adv-course.far { background: var(--bad); }
+.adv-page { display: flex; flex-direction: column; gap: 8px; min-height: 100%; box-sizing: border-box; }
+.adv-page .adv-note { margin: 0; }
+.adv-road { display: flex; align-items: baseline; gap: 10px; }
+.adv-road .adv-h { margin: 0; }
+.adv-page .adv-h { font-size: 16px; color: var(--vic-text); }
+.adv-road span { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+/* L'étape montrée et ses chances du jour. */
+.adv-step { display: flex; flex-direction: column; gap: 8px; padding: 11px 14px 8px; background: #fffdf6; border: 2px solid var(--vic-line); border-radius: 12px; box-shadow: 0 3px 0 color-mix(in srgb, var(--vic-line) 22%, transparent); }
+.adv-step.done { border-color: var(--good); }
+.adv-step-h { display: flex; align-items: center; gap: 12px; }
+.adv-step-n { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--vic-line); color: #fff; font-size: 16px; font-weight: 800; }
+.adv-step.done .adv-step-n { background: var(--good); }
+.adv-step-h h3 { margin: 0; font-size: 21px; line-height: 1.1; text-transform: none; letter-spacing: 0; color: var(--navy); }
+.adv-step-c { margin-left: auto; font-size: 15px; font-weight: 800; line-height: 1.2; text-align: right; }
+.adv-step.done .adv-step-h .btn { margin-left: auto; }
+.adv-step-h .btn { flex: none; }
+.adv-step-bar { height: 9px; border-radius: 5px; background: #e4dbc6; overflow: hidden; }
+.adv-step-bar i { display: block; height: 100%; border-radius: 5px; background: var(--vic-line); }
+.adv-step-how { margin: 0; font-size: 14px; line-height: 1.42; color: var(--ink-2); }
+.adv-step-how b { color: var(--ink); }
+.adv-chances { border-top: 1px solid var(--line); }
+.adv-chances-k { padding: 8px 0 1px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.adv-chance { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.adv-chance + .adv-chance { border-top: 1px dashed var(--line); }
+.adv-chance-ic { flex: none; width: 40px; display: grid; place-items: center; font-size: 25px; line-height: 1; }
+.adv-chance-t { flex: 1; min-width: 0; line-height: 1.3; }
+.adv-chance-t > b { display: block; font-size: 15px; }
+.adv-chance-t > span { font-size: 13.5px; color: var(--ink-2); }
+.adv-chance-gain { font-size: 15px; font-weight: 800; white-space: nowrap; color: var(--good); }
+.adv-chance .btn { flex: none; min-width: 96px; }
+.adv-chance.warn .adv-chance-t > b { color: var(--bad); }
+.adv-dot { width: 18px; height: 18px; border-radius: 50%; }
+.adv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.adv-foot .fold { margin: 0; }
+.adv-foot .fold[open] { flex: 1 0 100%; }
+.adv-foot .btn { margin-left: auto; }
+.adv-free { font-size: 13.5px; color: var(--ink-2); }
+/* La carte marine (ui/seachart.js) : un dessin, le même de jour et de nuit (OBJECTS, ui/darkmode.js). Les places sont en pour cent :
+   la carte suit la largeur du panneau ; trop étroite pour ses noms, elle ne garde que ceux de l'étape en cours et de l'étape montrée. */
+.sea-chart { position: relative; aspect-ratio: 732 / 322; border: 3px solid #5a4024; border-radius: 6px; overflow: hidden; container-type: inline-size; background: #83b7ca; box-shadow: 0 0 0 1px #c9a25a inset, 0 3px 0 rgba(20, 16, 10, 0.18); }
+.sea-paint, .sea-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sea-paint { image-rendering: pixelated; }
+.sea-chart path { fill: none; stroke-linecap: round; }
+.sea-grid { stroke: rgba(45, 94, 115, 0.2); }
+.sea-ahead { stroke: #fffdf2; stroke-width: 7; stroke-dasharray: 1 13; }
+.sea-bed { stroke: #fffdf2; stroke-width: 9; }
+.sea-sofar { stroke: var(--vic-line); stroke-width: 5; }
+.sea-buoy { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; box-sizing: border-box; padding: 0; display: grid; place-items: center; border: 3px solid #8a7a58; border-radius: 50%; background: #fbf8f1; color: #1c2a33; font: 800 15px/1 var(--sans); box-shadow: 0 2px 0 rgba(10, 30, 45, 0.45); cursor: var(--cursor-click); }
+.sea-buoy:hover { filter: brightness(1.07); }
+.sea-buoy.done { background: #2f7d4f; border-color: #fff; color: #fff; }
+.sea-buoy.part { width: 38px; height: 38px; border: 5px solid transparent; background: linear-gradient(#fbf8f1, #fbf8f1) padding-box, conic-gradient(var(--vic-line) calc(var(--p) * 1%), #d9cfb8 0) border-box; }
+.sea-buoy.now { width: 46px; height: 46px; border-color: #fff; background: var(--vic-line); color: #fff; font-size: 20px; box-shadow: 0 0 0 6px rgba(255, 216, 115, 0.65), 0 3px 0 6px rgba(10, 30, 45, 0.3); }
+.sea-buoy.on:not(.now) { box-shadow: 0 0 0 4px #1e3a55, 0 3px 0 4px rgba(10, 30, 45, 0.3); }
+.sea-name { position: absolute; transform: translate(-50%, 20px); width: var(--w); text-align: center; font: 700 13.5px/1.12 var(--sans); color: #14303f; text-shadow: 0 0 3px #e3f0f1, 0 0 3px #e3f0f1, 0 0 5px #e3f0f1, 0 1px 0 #e3f0f1; pointer-events: none; }
+.sea-name small { display: block; font-size: 12.5px; font-weight: 800; color: #6b4500; }
+.sea-name.now { transform: translate(-50%, 29px); font-family: var(--stencil); font-size: 16.5px; }
+.sea-end { position: absolute; transform: translate(-50%, -50%); font-size: 92px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45)); pointer-events: none; }
+.sea-ship { position: absolute; image-rendering: pixelated; pointer-events: none; }
+@container (max-width: 600px) { .sea-name:not(.now, .on) { display: none; } .sea-end { font-size: 64px; } .sea-ship { display: none; } }
+@container (max-width: 600px) { .vt-in > .adv-who { left: 170px; } .adv-who small { display: none; } .vt-in > .adv-say { left: 170px; padding: 8px 14px; } .adv-say p { font-size: 16px; } .vt-in > .adv-cut-btn { left: -50px; } } /* l'en-tête d'un panneau rétréci à la main */
 .adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
-.adv-h { margin: 12px 0 2px; }
-.adv-tip { margin: 0; padding: 10px 12px; background: #fff6dc; border: 1px solid #ecd9a3; border-radius: 10px; line-height: 1.45; }
-.adv-tip.quiet { background: var(--paper-2); border-color: var(--line); color: var(--ink-2); }
-.adv-block { padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--bad); background: var(--paper-2); border-radius: 6px; }
-/* Qui mène nettement (sim/closeness.js clearLead) : portrait du dirigeant de l'ordinateur, ou la couleur de la compagnie. */
-.adv-lead { display: flex; gap: 10px; align-items: center; padding: 6px 10px; margin-bottom: 4px; border-left: 3px solid var(--warn, #c9921f); background: var(--paper-2); border-radius: 6px; }
-.adv-lead-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
-/* « La route » : les étapes du conseiller, reliées par un trait (finies cochées, en cours ouverte aux couleurs de la
-   victoire, suivantes au nom seulement). */
-.adv-route { list-style: none; margin: 4px 0 0; padding: 0; }
-.adv-stage { position: relative; padding: 0 0 6px 34px; }
-.adv-stage::before { content: ''; position: absolute; left: 11px; top: 22px; bottom: -2px; width: 2px; background: var(--line); }
-.adv-stage:last-child::before { display: none; }
-.adv-stage.done::before { background: var(--good); }
-.adv-stage-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 24px; }
-.adv-stage-mark { position: absolute; left: 0; top: 0; width: 24px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 12px; font-weight: 800; background: var(--paper); border: 2px solid var(--line); color: var(--ink-2); }
-.adv-stage-name { font-weight: 700; line-height: 24px; }
-.adv-stage.done .adv-stage-mark { background: var(--good); border-color: var(--good); color: #fff; }
-.adv-stage.done .adv-stage-name { color: var(--ink-2); font-weight: 600; }
-.adv-stage.later .adv-stage-name { color: var(--ink-2); font-weight: 600; }
-.adv-stage.now .adv-stage-mark { background: var(--vic, var(--teal)); border-color: var(--vic-edge, var(--teal)); color: var(--vic-ink, #fff); }
-.adv-stage-card { margin: 4px 0 4px; padding: 8px 10px; background: var(--paper-2); border-left: 3px solid var(--vic-line, var(--teal)); border-radius: 6px; }
-.adv-stage.now .adv-stage-name { font-family: var(--stencil); font-size: 17px; color: var(--vic-text, var(--ink)); }
-.adv-stage-prog { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--vic-text, var(--ink-2)); }
-.adv-stage-goal { margin: 0; font-size: 14px; }
-.adv-stage-goal span, .adv-stage-k { color: var(--ink-2); }
-.adv-stage-k { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
-.adv-stage-how { margin: 5px 0 0; font-size: 14px; line-height: 1.45; }
-.adv-stage-card .adv-show { margin: 8px 0 2px; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }
 .adv-log-row p { margin: 2px 0 0; }
-.adv-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 
 /* ---------- La Mafia (sim/mafia.js, ui/mafia.js, choix du propriétaire 2026-12-10) : l'étoile de chaque gang (argent,
    contour violet, ui/mafiastar.js), la carte des contacts, le tableau, la page de la flotte fantôme. Thème sombre :
@@ -3453,10 +3505,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .crew-decide-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .crew-decide-label { font-weight: 700; }
 /* Dirigeants de l'ordinateur (ui/leaders.js leaderLine) : sous un siège de nouvelle partie et sur la carte d'un concurrent. */
-.leader-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .leader-face { display: block; flex: none; image-rendering: pixelated; }
-.slot-leader { grid-column: 1 / -1; padding: 0 4px; }
-.slot .leader-pick { width: 100%; }
+.slot-leader { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
 
 /* ---------- La une de la partie (ui/chronicle.js) ----------
    L'édition spéciale du Perroquet bourré, à la fin : une page de 1920 × 1080 px de l'interface, mise à l'échelle de l'écran

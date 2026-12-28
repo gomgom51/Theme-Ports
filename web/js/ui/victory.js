@@ -122,7 +122,7 @@ const COUNT = {
 };
 const PLACE = [(n) => `Vous, 1er sur ${n}`, (n) => `Vous, 2e sur ${n}`, (n) => `Vous, 3e sur ${n}`];
 const place = (i, n) => (PLACE[i] ? PLACE[i](n) : `Vous, ${i + 1}e sur ${n}`);
-const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
+export const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
 // Le trésor de guerre de « Seul maître à bord » (sim/chest.js), à côté des tentatives, dès qu'il y en a un.
 const chestCount = (c) => (chestOf(c) > 0 ? ['Trésor de guerre', money(chestOf(c)), 'Il ne paie que le prix et les frais d\'un rachat, et compte dans votre taille quand vous visez un concurrent.'] : null);
 /** L'en-tête d'une page de victoire (victoryPanel) : sa matière qui bouge, sa médaille, son but en une ligne ; dessous, un bout de
@@ -144,11 +144,12 @@ function raceOrder(state, kind) {
   return ranking(state).map(({ company: c, worth }) => ({ c, worth, alive: !c.bankrupt && !c.absorbed, p: on ? victoryProgress(state, c, kind) : null }))
     .sort((a, b) => (b.alive - a.alive) || (on ? b.p.frac - a.p.frac : 0) || b.worth - a.worth);
 }
+const fleetCount = (n) => (n === 1 ? '1 navire' : `${n} navires`);
 // Qui mène cette compagnie ; sa devise, ce qu'elle vise, sa taille et ses notes au survol.
 function whoLine(state, c, me, worth) {
   const L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.id] : null, S = AI_STYLES[c.ai?.style];
   const title = tips([L ? `« ${tr(L.motto)} »` : null, L ? `Vise d'ordinaire : ${VICTORY_INFO[planA(c.ai.leader.id)].name}` : null, L || !S ? null : S.line,
-    `Niveau ${levelOf(c) + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`]);
+    `Niveau ${levelOf(c) + 1} · ${fleetCount(shipsOf(state, c.id).length)} · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`]);
   return h('span.rank-who', { title }, c.id === me ? 'Vous' : c.human ? 'Joueur' : L ? [h('span', L.name), h('span', ` « ${L.nick} »`)] : S ? S.name : 'Ordinateur');
 }
 /** Une carte par compagnie, la même sur les quatre pages : son rang, qui la mène, sa barre, ce qui lui manque. more(c, alive) : ce

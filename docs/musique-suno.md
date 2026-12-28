@@ -70,9 +70,9 @@ C'est vers toi que je reviens…
 
 La musique de la partie suit le bureau de la compagnie (Bureau 💼) : quand la
 valeur nette fait passer au bureau suivant, le thème change en fondu. Chaque niveau
-a deux chansons : `niveauN.mp3`, puis `niveauNb.mp3` à partir de 10, 23, 55, 175 et
-600 M$ — Suno produit deux versions de chaque prompt, gardez les deux. Sans la seconde,
-la première continue. Un niveau atteint est acquis : si la valeur nette repasse sous son
+a deux chansons : `niveauN.mp3`, puis `niveauNb.mp3` à partir de 10, 23, 55 et
+175 M$ (le niveau 5 n'en a pas : sa chanson et ses reprises passent à tour de rôle dès 300 M$, choix de l'auteur, 2026-12-28) — Suno produit deux versions de chaque prompt, gardez les deux. Dès la seconde, les deux
+passent à tour de rôle (choix de l'auteur, 2026-12-27) ; sans elle, la première continue. Un niveau atteint est acquis : si la valeur nette repasse sous son
 seuil, le bureau et la première chanson du niveau restent. Seul le niveau 0 fait exception :
 sous 5 M$ de valeur nette (la compagnie a perdu de l'argent depuis ses débuts), c'est le
 thème du niveau 0 et le retour au cagibi, jusqu'à ce que la compagnie remonte.
@@ -98,7 +98,7 @@ vieux chant de marins et on arrive, au sommet, à la musique de multinationale.
 
 Ces morceaux accompagnent des heures de jeu : cocher **Instrumental** dans Suno,
 éviter les montées brutales, et garder la version dont la fin enchaîne le mieux
-avec le début (le jeu les joue en boucle). Durée idéale : 2 à 4 minutes.
+avec le début (seule à son tour, une chanson boucle). Durée idéale : 2 à 4 minutes.
 
 ### `niveau1.mp3` — Le cagibi du quai (5 à 15 M$)
 
@@ -207,10 +207,45 @@ vocals, singing, jazz, lounge, smooth, elevator music, bossa nova, lo-fi, jingle
 
 ### `niveau4.mp3` — L'étage de direction (100 à 300 M$)
 
-La baie vitrée sur tout le port : une bande originale de documentaire maritime.
+« De port en port » (en jeu depuis le 2026-12-28, 3 min 05) : les navires vont partout, un même air voyage d'un port à l'autre et
+change d'instruments en route. L'ancienne chanson, une pop orchestrale des années 90 (cordes, piano, guitare claire, cor), avait
+l'air le plus faible du jeu pour l'auteur (« weak dallas style ») : ni accordéon ni violon, contrairement aux autres niveaux. Il en reste
+la reprise « Luminous Horizon » (`niveau4b-2.mp3`), qui passe avec la seconde chanson du niveau, « Horizon Lumineux ».
+
+Mode **Custom**, case **Instrumental** décochée.
+
+**Style of Music** :
 
 ```
-instrumental, pop orchestrale des années 90, cordes amples, piano, guitare claire, batterie légère, cor d'harmonie, bande originale de documentaire maritime, confiant et lumineux, sans voix
+driving world fusion with a big folk band, 112 BPM, accordion lead melody, steel drums, djembe, taiko, acoustic guitar, fiddle, electric bass, string section and low brass, one memorable main motif travelling from port to port, major key, confident and adventurous, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, soap opera theme, easy listening, smooth, lounge, elevator music, soft rock, synth pads, jingle, fanfare
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: accordion alone, main motif]
+
+[Verse: acoustic guitar and djembe enter, accordion melody]
+
+[Verse: steel drums take the main motif, sunny]
+
+[Chorus: full band and strings, main motif, wide and proud]
+
+[Break: taiko and low brass, heavy seas]
+
+[Verse: fiddle takes the main motif]
+
+[Final Chorus: everyone together, bigger]
+
+[Outro: accordion returns, main motif]
+
+[End]
 ```
 
 ### `niveau5.mp3` — La tour de verre (plus de 300 M$)
@@ -582,6 +617,86 @@ malgré tout, cochez **Instrumental** en gardant le style, ou baissez le tempo �
 Si le morceau est trop court, allongez le meilleur essai avec **Extend** depuis la fin
 (« continue the slow waltz, solo trumpet, long held notes ») jusqu'à 3 minutes environ.
 
+### `liste-noire-niveau2.mp3` — Sur la liste noire, bureau de niveau 2 (en jeu depuis le 2026-12-28)
+
+« Liaison secrète » (« Μυστική Σχέση » dans Suno, 3 min 13) : un rebétiko, la musique de la pègre des ports grecs, plus petite et plus
+sournoise que le tango du niveau 3. C'est au niveau 2 que l'on entre d'ordinaire sur la liste noire : une seule chanson y suffit
+(choix de l'auteur). « Spot on at the first 5 seconds ».
+
+**Style of Music** :
+
+```
+smoky rebetiko, Greek harbour underworld, bouzouki lead melody, baglama, accordion answering, acoustic guitar and upright bass, hand drum and finger snaps, 100 BPM, minor key, sly and secretive, smugglers in a back room, one short catchy main motif, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, orchestra, brass, drum kit, electric guitar, synth, lounge, wedding dance, tourist tavern, jingle
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: bouzouki alone, main motif, slow and free]
+
+[Verse: upright bass and finger snaps enter, bouzouki melody, sneaky]
+
+[Verse: accordion answers the bouzouki, hand drum joins]
+
+[Chorus: whole small band, main motif, a little faster]
+
+[Break: bass and finger snaps only, someone at the door]
+
+[Verse: bouzouki and accordion together]
+
+[Final Chorus: whole band, main motif, bolder]
+
+[Outro: bouzouki alone, main motif, last note left hanging]
+
+[End]
+```
+
+### `liste-noire-niveau3.mp3` — Sur la liste noire, bureau de niveau 3 (en jeu depuis le 2026-12-28)
+
+Les bureaux de l'ombre ont leurs chansons (choix de l'auteur, 2026-12-28) : ce tango, « La Negociación », au niveau 3, en deux
+morceaux tirés du même style (2 min 47, et 2 min pour `liste-noire-niveau3b.mp3`), à tour de rôle ; « Pavillon noir »
+partout où un niveau n'a pas encore la sienne. Celle du niveau 2 est juste au-dessus.
+
+**Style of Music** :
+
+```
+cinematic orchestral tango, bandoneon lead melody, sharp staccato strings, grand piano and double bass on a heavy tango rhythm, solo violin answering, live drums and low toms driving, 120 BPM, minor key lifting to a proud major chorus, bold low brass, one short memorable main motif, high-stakes negotiation, powerful and sly, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, soap opera theme, easy listening, smooth, lounge, elevator music, soft rock, synth pads, jingle, fanfare
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: bandoneon alone, main motif, then piano and double bass stabs]
+
+[Verse: tango rhythm enters, bandoneon melody, tense and controlled]
+
+[Pre-Chorus: staccato strings rising, drums building]
+
+[Chorus: full orchestra, main motif, proud and powerful]
+
+[Break: solo violin and bandoneon answer each other, like two rivals]
+
+[Verse: strings take the melody, drums heavier]
+
+[Final Chorus: full orchestra, main motif, bigger]
+
+[Outro: bandoneon alone, main motif, one last sharp chord]
+
+[End]
+```
+
 ### `ombre.mp3` — La flotte fantôme approche de la victoire
 
 Les méfaits s'accumulent, la flotte grossit, chaque pays sous embargo est servi : la
@@ -602,18 +717,44 @@ mers reste sous 20 (`LAWLESS_SONG_ORDER` dans `web/js/ui/jukebox.js`). Pas de pr
 
 **Titre** : The Harbour March
 
-### `domination.mp3` — Seul maître à bord en vue
+### `domination.mp3` et `domination-2.mp3` — Seul maître à bord en vue (en jeu depuis le 2026-12-28)
 
-Les concurrents tombent un à un, ruinés ou rachetés. Une marche de conquête, impériale
-et sans pitié, comme une salle de conseil où l'on signe le rachat du dernier rival : un
-seul thème qui revient sans cesse et grandit, d'une caisse claire seule jusqu'à tout
-l'orchestre.
+Une armada quitte Cadix pour conquérir : « Armada al Viento », deux flamencos tirés du même style (3 min 45 et 3 min 04), à tour
+de rôle. Ils remplacent « Le dernier rachat », une marche impériale que l'auteur ne trouvait pas réussie. Un essai dans le style de
+Max Mako (rock synthé des années 80, accordéon) était intéressant, mais moins bon (son choix : « Let's stick with the flamenco
+songs, even if it's not his style »).
+
+**Style of Music** :
 
 ```
-instrumental, imperial conquest march, 96 bpm, relentless snare drum ostinato from the very start, one single theme repeated and growing in a long crescendo, low brass, timpani, strings in unison, ruthless and grand, cold boardroom power, the old harbour motif played by bold horns, no vocals, seamless loop
+cinematic flamenco, Spanish harbour of Cadiz, fast rhythmic flamenco guitar lead melody, palmas hand claps, cajon, castanets, low strings and bold horns, deep sea drums, 116 BPM, Phrygian minor lifting to a proud major chorus, one short memorable main motif, a great armada setting sail to conquer, instrumental, no vocals
 ```
 
-**Titre** : Le dernier rachat
+**Exclude Styles** :
+
+```
+vocals, singing, tango, lounge, latin pop, reggaeton, military march, snare drum, trailer hits, synth
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: solo flamenco guitar, main motif, free]
+
+[Verse: palmas and cajon enter, guitar melody, tense]
+
+[Chorus: low strings and horns, main motif, proud]
+
+[Break: hand claps and foot stomps only]
+
+[Verse: two guitars answering each other]
+
+[Final Chorus: whole orchestra and guitars, main motif, biggest moment]
+
+[Outro: solo guitar, main motif, last note left hanging]
+
+[End]
+```
 
 ### `respect.mp3` — La compagnie la plus respectée en vue
 
@@ -857,12 +998,132 @@ deep lows, that's what fireworks are supposed to do ».
 
 ---
 
+## 8. Autres versions d'une chanson
+
+Demande de l'auteur (2026-12-27) : les parties sont longues, des variantes évitent de réentendre toujours la même prise. Une
+autre version passe partout où l'originale passe, à tour de rôle avec elle, et se débloque au juke-box avec elle.
+
+Dans Suno, depuis la chanson d'origine, menu ⋯ → Remix/Edit : **Cover** garde l'air et change les instruments ; **Extend** la
+rallonge (partir d'avant la fin, puis **Get Whole Song**).
+
+Pour l'ajouter au jeu :
+
+1. Le fichier : `niveau1-2.mp3` (puis `-3`…), nommé d'après l'original, pochette et métadonnées retirées.
+2. Sa ligne dans `TRACKS` (`web/js/ui/audio.js`) : `tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.22, loop: true, of: 'tier1' }`,
+   le volume réglé pour sonner au niveau de l'original.
+3. Sa ligne dans `JUKEBOX` (`web/js/ui/jukebox.js`), et son texte anglais dans `web/js/i18n/en.js`.
+
+Au niveau 3, six variantes de l'auteur sont en jeu depuis le 2026-12-28 : « Sunset Quay Jig » (3 min 28,
+`niveau3-2.mp3`), « Brass Swells of the Highlands » (3 min 49, `niveau3-3.mp3`) et « Minor to Major » (la plus différente, 3 min 53,
+`niveau3-4.mp3`) pour « Celtic Drive »,
+« Sunset Harbour Jig » (3 min 10, `niveau3b-2.mp3`), « Rise of the Valley (live) » (3 min 20, `niveau3b-3.mp3`) et « Rise of the Valley »
+(la plus éloignée de l'original, 2 min 53, `niveau3b-4.mp3`) pour « Celtic Drive (II) ». « Brass Swells of the Highlands » et
+les deux « Rise of the Valley » reprennent le prompt de `niveau3.mp3` (section 2).
+
+Idées de reprises (**Cover**), à essayer ; tous les styles sont sans voix :
+
+**Chant des Marins** (2 min 12), la taverne après la fermeture (la reprise de l'auteur, « The Sailor's Lullaby », 2 min 19, est en jeu
+depuis le 2026-12-28 : `niveau1-2.mp3` ; sur « Chant des Marins (II) », « Empty Harbour Tavern », 2 min 34, `niveau1b-2.mp3` ;
+version chantée en anglais, paroles de Suno, « Haul, My Hearts », 2 min 38, `niveau1-3.mp3`) :
+
+```
+instrumental, quiet late-night version of an old sailors' tune, solo concertina, soft fingerpicked acoustic guitar, upright bass, slow gentle 6/8, empty harbour tavern after closing time, warm and tender, rustic acoustic recording, no drums, no vocals
+```
+
+**Mon rafiot** (`niveau1-4.mp3`, 2 min, en jeu depuis le 2026-12-28) : « Chant des Marins » chanté en français. Suno écrivait d'abord
+ses propres paroles ; l'auteur a dû enregistrer les siennes puis les imposer. Style : `lively sea shanty in French, warm gravelly male lead,
+small sailors' choir answering on the chorus, foot stomping, hand claps, concertina, fiddle, tin whistle, bouncy 6/8, smoky harbour tavern`.
+Paroles :
+
+```
+[Verse 1]
+Un cagibi au bout du quai,
+Une chaise et trois papiers,
+La pluie qui tape au carreau,
+Mais dehors, j'ai un bateau !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Verse 2]
+Plus de rouille que de peinture,
+Il tousse fort, mais il assure,
+Du blé, du bois, un peu de sel,
+Et cap au large sous le ciel !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Instrumental Break]
+[Verse 3]
+Le banquier compte sur ses doigts,
+Moi, je compte les fins de mois,
+Mais qu'un contrat tombe demain,
+Et c'est ma tournée, les copains !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Outro]
+(Allez, allez !)
+```
+
+**Harbour Festival Jig** (2 min 11), le violon mène la danse (rester entraînant, choix du niveau 2). Ce style, trop proche de celui de
+l'original, ne changeait presque rien ; en jeu depuis le 2026-12-28 : « Dawn Departure », 2 min 34, `niveau2-2.mp3`, après plusieurs
+styles essayés par l'auteur, et « Fresh Air Jig », 2 min, `niveau2b-2.mp3`, pour « Harbour Festival Jig (II) » :
+
+```
+instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
+```
+
+**De port en port** (niveau 4, 3 min 05), en calypso : « Escale aux Caraïbes », 3 min 06, `niveau4-2.mp3`, en jeu depuis le
+2026-12-28. Un premier style, highlife d'Afrique de l'Ouest, s'éloignait trop de la mer pour l'auteur. À exclure : `vocals, singing,
+afrobeat, electric guitar, taiko, orchestra, synth pads, tropical house, reggaeton, reggae, resort music, lounge, smooth jazz, soft rock,
+jingle`. Une structure dans le champ des paroles (vagues et un steel pan seul, couplet, refrain, percussions seules, trompette,
+refrain, mer calme, dernier refrain avec l'accordéon, steel pan seul) :
+
+```
+Caribbean calypso with a full steel drum band, steel pans carry the melody, warm trumpet and trombone section answering, strummed acoustic guitar, rolling bass, congas, bongos and maracas, live drum kit, 116 BPM, major key, sea breeze and trade winds, a big ship coming into a sunny island harbour, proud and joyful, tight live band recording, instrumental, no vocals
+```
+
+**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin. La reprise de l'auteur, « Luminous Horizon » (2 min 54,
+`niveau4b-2.mp3`), a remplacé l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est
+désormais le titre de la seconde chanson du niveau (`niveau4b.mp3`) :
+
+```
+instrumental, intimate chamber version of a 1990s maritime documentary theme, solo grand piano and string quartet, clean electric guitar arpeggios, soft french horn, light brushed drums, bright and confident, big window over the harbour in the morning, no vocals
+```
+
+**Harbour at Dawn** (niveau 5, 3 min 13), deux reprises en jeu depuis le 2026-12-28. L'auteur les a préférées à la seconde chanson du
+niveau (« your remixes of level 5 make me think we dont need 5b »), qui est sortie du jeu.
+
+« Fleet at Sunrise », deux prises gardées (3 min 13 chacune, `niveau5-2.mp3` et `niveau5-4.mp3`) : le petit groupe de la taverne du
+niveau 1, avec tout un orchestre derrière lui.
+
+```
+grand Celtic orchestra, a small harbour tavern band joined by a full symphony orchestra, uilleann pipes and fiddle carry the melody, concertina, tin whistle, bodhrans and huge drums, soaring strings, french horns, 108 BPM, major key, ocean wind, a whole fleet sailing out at sunrise, triumphant and moving, instrumental, no vocals
+```
+
+« Yacht Departure » (3 min 12, `niveau5-3.mp3`) : la Méditerranée, le yacht de l'armateur quitte le port.
+
+```
+Mediterranean rumba, two Spanish nylon guitars carry the melody, mandolin, hand claps and cajon, warm trumpet, accordion, rolling bass, string section, 114 BPM, sunlit sea, a white yacht leaving the harbour, proud, elegant and lively, tight live band recording, instrumental, no vocals
+```
+
+À exclure dans les deux : `vocals, singing, synth, electronic, corporate, piano ballad, soft rock, jingle` ; en plus, `choir, fanfare,
+military march, christmas, church bells, trailer hits` pour la première, `lounge, smooth jazz, reggaeton, tango` pour la seconde.
+
+---
+
 ## Ensuite
 
 1. Télécharger les MP3 depuis Suno.
 2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3` (et
    `victoire-domination.mp3`, `victoire-respect.mp3`, `victoire-legende.mp3`, `victoire-ombre.mp3`), et pour les
-   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`,
+   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3` (et `domination-2.mp3`), `respect.mp3`, `legende.mp3`,
    `sans-loi.mp3` et `menace.mp3`.
 3. Les déposer dans `web/musique/` du dépôt (sur GitHub : *Add file → Upload files*).
 4. Le prochain APK et la version PC les intègrent automatiquement.

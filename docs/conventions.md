@@ -60,6 +60,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race cards
   (owner's pick 2026-12-27, `victoryHead`, `raceList`; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
+- The advisor's page (owner's pick 2026-12-28, « B: the sea chart ») takes the top of the victory pages, then a painted chart that stays the
+  same by day and by night (`sea-…` in `OBJECTS`, `ui/darkmode.js`): `ui/seachart.js`, [15](mechanics/15-victories-honours.md) « The advisor's page ».
 - The sunset of the opening film stays behind the title, new game, load and end screens (owner's pick 2026-12-24, `ui/sunsetback.js`).
 - Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`; dry dock of the Chantier tab, owner's pick 2026-12-23, `ui/livingdock.js`; the small painted scenes of
   the ship's options use the same painter, `tools/yard-pictures/`). Rules: a
@@ -259,8 +261,12 @@ Read the bullet for what you are changing before you start; a change to one of t
   small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
 - The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
   as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
-  the company colour on something he wears or holds. A cast of different people was refused. Four moods (`ui/captains.js`): happy, angry,
-  sleepy, scared, « for now ».
+  the company colour on something he wears or holds. A cast of different people was refused. Eight moods (`ui/captains.js`): jolly, proud,
+  fierce, shady, angry, tired, sleepy, scared (four on 2026-12-24, « for now »; the four others again since 2026-12-27, « we need to also generate
+  the other 4 captains that we used to have »).
+- A portrait the player picks from is always shown whole, at every screen size (owner, 2026-12-27: « The captain's portraits are cut on the image
+  selection », « on the gaming creation, all portraits should be displayed », « also the other rival's portraits »): `whole` in `fitFace`. The
+  close-up of the comic is for small places where nobody chooses.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.

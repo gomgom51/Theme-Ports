@@ -146,7 +146,7 @@ async function twoLines(app, first, then, at, end = 0) {
   if (then) app.audio.playEgg(then.egg, Math.max(next, end), then);
 }
 
-// Attaque de pirates, une fois la scène lancée : la réplique du capitaine bagarreur (`fightFile` : Goku, Vegeta), puis,
+// Attaque de pirates, une fois la scène lancée : la réplique du capitaine qui en a une (`fightFile` : Goku, Vegeta, Ackbar), puis,
 // repoussée, la voix du capitaine qui en a une (`repelFile` : Ichigo), pillée ou détournée, celle du perdant (`loseFile` :
 // la revanche de Vegeta). À chaque fois (c'est rare).
 const REPEL_LEN = 1.5;
@@ -154,7 +154,7 @@ export function piratesAttacked(app, ship, repelled) {
   twoLines(app, lineOf(app.state, ship, 'fight'), lineOf(app.state, ship, repelled ? 'repel' : 'lose'), REPEL_LEN);
 }
 
-// Bagarre sur les quais (sim/brawl.js, note 'brawl') : la réplique du capitaine bagarreur pendant que les équipages
+// Bagarre sur les quais (sim/brawl.js, note 'brawl') : la réplique du capitaine (`fightFile`) pendant que les équipages
 // s'avancent, puis, à la fin du film (ui/bigpower.js, BR.clear), la voix du vainqueur (`repelFile` : Ichigo) ou du perdant
 // (`loseFile` : Vegeta). Deux navires de la même flotte (Goku contre Vegeta) : la note est celle du vainqueur, le perdant
 // y parle aussi. Un rival d'une autre compagnie parle dans sa propre note.

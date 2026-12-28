@@ -90,6 +90,8 @@ Key cross-links (each is explained in the target file):
 | A flag's tax / wages / loan rate / rating | `FLAGS` in `web/js/data/ports.js` |
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
+| Which songs take turns during a game, another version of a song | `FIRST_SONG` and `of` in `TRACKS`, `web/js/ui/audio.js` (steps: [musique-suno.md](../musique-suno.md), « Autres versions ») |
+| Which songs play on the blacklist, by office level; years on the list before « Pavillon noir (II) » | `SHADOW_OFFICE_SONGS`, `BLACKLIST_SONG_YEARS` in `web/js/ui/jukebox.js` |
 | How often the dark jobs' song may play again with the same gang | `SONG_EVERY` in `web/js/ui/dark.js` |
 | What a low reputation costs honest trade, what a gang star makes up for | `LOW_RESPECT` in `web/js/sim/lowrespect.js` |
 | The first catch the Mafia hushes up: the star that opens it, days to do the job owed | `COVER` in `web/js/sim/cover.js` |
@@ -146,6 +148,7 @@ Key cross-links (each is explained in the target file):
 | Virtue lost when an embargo fine falls | `SANCTION_VIRTUE` in `sim/shady.js` |
 | Advisors: what finishes a step, how long a step waits before the next, how far apart two lines are, moment and monthly-tip thresholds, when freight counts as falling, when leaving the road is said | `ADVISE` in `sim/advisors.js` (steps: `routeOf`, `basicsOf`; moments: `momentsOf`; money: `moneyMood`; cash gone: `brokeLine`; off the road: `offRoad`). What they say, one page per character, and the longest line (`WORDS` 18): `data/advisorlines.js`, counted by `node tools/advisor-lines.mjs` |
 | Advisors' « Montrez-moi »: which screen each key opens | `SCREENS`, `showMe` in `ui/advisors.js` |
+| Advisor's page: what each step looks for in « Vos chances aujourd'hui », how many rows; how many buoys a row holds | `STEPS`, `ALSO`, `NONE`, `MOST` in `ui/chances.js`; `plan` in `ui/seachart.js` |
 | How fast a character's words write themselves; the telegraph heard meanwhile; the two notes when they start and the pause after | `FRAME_MS`, `timeline`, `GREET_FRAMES` in `ui/advisors.js`; `KEYING`, `telegraph`, `greeting` in `ui/sounds.js` |
 | Where an old or merged tab leads (page, part to scroll to, fold to open) | `PLACES` in `ui/places.js` |
 | How many ports Set sail lists before « Tous les ports » (with a contract, buying the cargo, nearest) | `DEST_SHORT` in `ui/panel-ship.js` |

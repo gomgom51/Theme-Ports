@@ -5,7 +5,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, office art `ui/officepx.js` (the painted room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 films `ui/bighonours.js` (records, misdeeds), `ui/bigoffice.js` (new level) and `ui/scenes-office.js` (blacklist).
-Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`);
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`), their page `ui/advisorpage.js` (`ui/seachart.js`, `ui/chances.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
 ## Office levels (company maturity)
@@ -495,7 +495,7 @@ Cosmetic only: no rule reads the chronicle. A game saved before 0.059 starts its
 the first ship and the sinkings in the fleet and the last 30 ships gone (`pastShips`), and the best voyage only if it is
 still among a ship's last 20 trips.
 
-## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
+## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`, `ui/advisorpage.js`)
 
 Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings `vic_*` in `tools/icons/icons.mjs`,
 advisors `data-vic`): domination red, reputation white (dark text; the ★ score stays gold), legend blue, shadow purple;
@@ -546,11 +546,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 - **Where:** the « Conseil » button of the control panel (same shape as the other buttons, so it doesn't read as a
   fifth victory medal), with the advisor's portrait cut out of its background, a small disc of its victory at the face's right (`.rail-goal`,
   clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
-  opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
-  « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
-  gagner : » and the full rule (`pathFull`; in a game without time limit, « Le plus riche » says that a fortune does not win the game), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
-  75 % or more of a victory, with how to block each, `blockHow`), past advice (folded), and
-  « Changer de conseiller ».
+  opens panel `advisor`, the advisor's page (« The advisor's page » below).
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
   title (« Étape 2 / 10 · … », a moment's name, « Ce mois-ci ») if any, the portrait animated while the text types (mouth by letter,
@@ -587,6 +583,42 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
 
+### The advisor's page (`ui/advisorpage.js`, owner's pick 2026-12-28, « B: the sea chart »)
+
+His ask: « odnt you think they need a bit of UI love? they are kind of not really helpfull in their current structure ». The old page put
+a catchphrase in the biggest type, hid the advice behind a click on the portrait, and most steps were names that could not be opened.
+From top to bottom:
+
+- **He speaks** (`speaker`, given to the panel as `banner`, kept from one refresh to the next): the moving material of his victory
+  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait cut out of its background and large (`cutFace` in
+  `ui/portraits.js`), his name, and in the bubble the current step's line, written word by word with the moving mouth the first time
+  (`cardSays`; a line the talking box has already said is shown at once), again on a click on the portrait. Only the mouth, the eyes
+  and the eyebrows move: the outline (`cut`) follows the head at rest.
+- **The steel strip**: the victory (whole rule on hover, a click opens its page), the course word (`A.course`), and what is still
+  missing to win (`NEED`: two or three numbers; the countdown replaces the reputation once it runs).
+- **The sea chart** (`ui/seachart.js`): the road as a painted chart, a buoy per step: its number, ✓ once done, a ring that fills when the
+  step counts something, larger with a gold halo for the current one; a solid line to the current step, dots after; one of the company's
+  ships next to it; the medal at the end. The buoys find their places for any number of steps (`plan`: three rows, the medal at the end
+  of the third) and the land is drawn around their route, once per number of steps. A panel made narrow by hand keeps only the names of
+  the current step and of the one shown.
+- **The step shown** (`stepCard`): the current one, or the one whose buoy the player clicks (until the page closes): goal, « how it
+  works », progress, and « Vos chances aujourd'hui ».
+- **« Vos chances aujourd'hui »** (`ui/chances.js`): what the game offers today for that step, three rows at most, each with the ship that
+  can do it, what it brings and a button that goes there. `STEPS` gives each step its finders: contracts the ships deliver on time
+  (`contractOffers`; a ship at sea counts from its arrival; no embargoed port, except for Viktor), opportunity cards (`openCards`), the
+  broker, the shareholders' meeting, the nearest deeds and records, the rivals within reach, payments to collect, routes where guards
+  repel pirates (both chances shown), parcels, dark jobs, favours, what each country's gang still asks for. When the current step has
+  fewer than three, `ALSO` adds what serves the same victory and does not last. Nothing: one sentence says where the chance will come
+  from (`NONE`). The same calculations as the screens the buttons open: nothing is promised, no rule changes.
+- **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
+  riche » also names those at 75 %, `blockHow`), and this month's tip.
+- **Foot**: past advice (folded), the next free change, « Changer de conseiller ».
+
+**A new step** (`stage(…)` in `sim/advisors.js`) works on its own: its buoy, its goal, its line. To make it useful, give it `count: () =>
+[done, needed]` (its ring and « 2 / 5 »), and a line in `STEPS` (`ui/chances.js`) under its key with what to look for.
+
+### The road
+
 « La route » (owner's pick 2026-12-08, after « 16 cargo ships in the first month reads like a shopping list »; rebuilt
 2026-12-22, owner: « they need to be short, and explain how some things work in the game, especially core things on some
 victory paths » and « hold your hand so you do the right things in the right order »; `routeOf`, `advisorRoute`): 8 to
@@ -600,15 +632,14 @@ holds.
 How it moves (`routeDaily`, once a day): a stage done opens the next one not done yet, said the same day. A stage done is
 done for good, whoever the advisor is (`advisor.steps`), and one done ahead of its turn is skipped silently. A stage that
 waits for luck, a date or growth lets the next one through after `ADVISE.wait` months (`habit` 0.1: a way of playing to start on day one; `luck` 1, `basic` 3, `grow` 6), never
-within `quietDays` (20) of another line nor on the 1st; it keeps « … » on the card (in progress) and is ticked when it
+within `quietDays` (20) of another line nor on the 1st; its buoy keeps its number on the chart and is ticked when it
 comes. A stage whose moment comes (`cue`: the June meeting, `juneFrom` 1 month ahead, `juneFromGrace` 3; the ship
 show's entries open; a shipper has just cheated, until a first one is denounced, then the count at the first and every `denounceEvery` (5); half the infamy of the blacklist, `listFrom`; buyout attempts granted) is
 said again once per moment, even passed, the furthest one first and one line per moment (Max: « promise buyouts », not
 « promise »). `advisor.route = { key, since, t, mark, mood }`: the stage, when it opened, when it was last said, what was
 noted at opening (the smallest ship, for « Échanger pour plus gros »), how money stood when it was said (« Money before « buy » » below); `advisor.seen`: the on-time streak and
 embargo value read the day before (`offRoad`); `advisor.cues`: the last moment said per stage. The
-last stage is the victory itself. Card: every stage by name, finished ones ticked, the current one open (goal,
-explanation, « Montrez-moi », progress in the path colour), passed but unfinished ones « … », later ones numbered.
+last stage is the victory itself. On screen: « The advisor's page » above.
 
 | Advisor | Stages (what finishes each) |
 |---|---|
@@ -740,7 +771,7 @@ advisors and the computer leaders (who change plan with it). It only compares th
   where the company is in the race with at least `COURSE.road` (25 points) on it, the closest one if several; none =
   nothing to suggest.
 
-The advisor's card shows the word of its path under the objective name (`.adv-obj-course`, green / amber / red; never a
+The advisor's card shows the word of its path next to the victory's name on the steel strip (`.adv-course`, green / amber / red; never a
 number; `advisor.course = { word, path, t }`, judged again at once when the player changes advisor, saved, default in
 `fillDefaults`). When the word is « Loin derrière », on a check day, the advisor says so once every `COURSE.say` (6)
 months (`A.said.far`), title « Loin derrière », in place of the monthly tip of that month (`farWarning`): first,
@@ -842,7 +873,7 @@ point the threshold himself ». On the 1st, when a rival threatens the company (
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): how to slow it first (`blockSay`:
 the War room move of that path, `SHARED.block`, once it stops something, `moveBites`; before, what helps meanwhile, `SHARED.blockEarly`), then towards which
 victory it leads, in its own voice (`lead`). The card keeps the longer explanation (`blockHow`: `BLOCK_HOW`, `BLOCK_EARLY`). When the move starts to count, the advisor says so without waiting the 6 months. The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
-reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
+reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's page shows a red row in « Vos chances aujourd'hui » (the leader's portrait for a
 computer leader, its colour otherwise, the victory, the why, and once the move counts, what your own path can pay it with, `sparePays`: the kinds you have today minus the ones your victory needs, `AI_PAYS`, and never money for « Le plus riche ») above « À freiner », live.
 
 ## Balance targets (CLAUDE.md)

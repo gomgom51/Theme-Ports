@@ -9,12 +9,52 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   niveau1.mp3   partie, standing 1 : le cagibi du quai (vieux chant de marins)
   niveau2.mp3   partie, standing 2 : le bureau sur le port (bal folk breton)
   niveau3.mp3   partie, standing 3 : le siège de la compagnie (folk-rock cinématique)
-  niveau4.mp3   partie, standing 4 : l'étage de direction (pop orchestrale)
+  niveau4.mp3   partie, standing 4 : l'étage de direction (« De port en port », un même air qui change d'instruments d'un port à
+                l'autre, faite par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées, 3 min 05, -15,2 LUFS,
+                gain 0,195)
   niveau5.mp3   partie, standing 5 : la tour de verre (hymne de multinationale)
-  niveau1b.mp3 … niveau5b.mp3
+  niveau1b.mp3 … niveau4b.mp3
                 seconde chanson de chaque standing (une autre version du même prompt),
-                jouée à partir de 10, 23, 55, 175 et 600 M$ de valeur nette.
+                jouée à partir de 10, 23, 55 et 175 M$ de valeur nette (le niveau 5 n'en a pas).
                 Sans elle, la première chanson du niveau continue.
+  Une fois à la seconde chanson, les deux passent à tour de rôle au lieu de boucler (de même les deux
+  chansons de la liste noire). Une chanson seule à son tour boucle.
+  niveau1-2.mp3, niveau1-3.mp3, domination-2.mp3 …
+                une autre version d'une chanson (reprise ou suite faite avec Suno) : elle passe partout où
+                l'originale passe, à tour de rôle avec elle. Il lui faut sa ligne dans web/js/ui/audio.js
+                (TRACKS, avec `of`) et au juke-box (docs/musique-suno.md, « Autres versions »)
+  niveau1-2.mp3 « The Sailor's Lullaby », reprise de « Chant des Marins » (niveau1.mp3) faite par l'auteur avec Suno
+                (2 min 19, entière, pochette et métadonnées retirées sans réencodage, -16,4 LUFS, gain 0,25)
+  niveau1-3.mp3 « Haul, My Hearts », version chantée (en anglais, paroles de Suno) de « Chant des Marins », même origine,
+                même traitement (2 min 38, -15,8 LUFS, gain 0,23)
+  niveau1-4.mp3 « Mon rafiot », version chantée (en français, paroles écrites pour le jeu, dans docs/musique-suno.md) de
+                « Chant des Marins », même origine, même traitement (2 min, -15,9 LUFS, gain 0,235)
+  niveau1b-2.mp3 « Empty Harbour Tavern », reprise à la guitare de « Chant des Marins (II) » (niveau1b.mp3), même origine,
+                même traitement (2 min 34, -16,2 LUFS, gain 0,26)
+  niveau2-2.mp3 « Dawn Departure », reprise de « Harbour Festival Jig » (niveau2.mp3), même origine, même traitement
+                (2 min 34, -15,2 LUFS, gain 0,225)
+  niveau2b-2.mp3 « Fresh Air Jig », reprise de « Harbour Festival Jig (II) » (niveau2b.mp3), même origine, même traitement
+                (2 min, -15,3 LUFS, gain 0,22)
+  niveau3-2.mp3 « Sunset Quay Jig », variante proche de « Celtic Drive » (niveau3.mp3), même origine, même traitement
+                (3 min 28, -15,5 LUFS, gain 0,235)
+  niveau3-3.mp3 « Brass Swells of the Highlands », autre variante proche de « Celtic Drive » (niveau3.mp3), même origine,
+                même traitement (3 min 49, -15,4 LUFS, gain 0,235)
+  niveau3-4.mp3 « Minor to Major », la version la plus différente de « Celtic Drive » (niveau3.mp3), même origine, même
+                traitement (3 min 53, -15,5 LUFS, gain 0,235)
+  niveau3b-2.mp3 « Sunset Harbour Jig », variante proche de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
+                traitement (3 min 10, -15,6 LUFS, gain 0,245)
+  niveau3b-3.mp3 « Rise of the Valley (live) », version de « Celtic Drive (II) » (niveau3b.mp3), même origine, même traitement
+                (3 min 20, -14,7 LUFS, gain 0,22)
+  niveau3b-4.mp3 « Rise of the Valley », version plus éloignée de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
+                traitement (2 min 53, -15,9 LUFS, gain 0,255)
+  niveau4-2.mp3 « Escale aux Caraïbes », reprise en calypso de « De port en port » (niveau4.mp3), même origine, même traitement
+                (3 min 06, -15,1 LUFS, gain 0,195)
+  niveau4b-2.mp3 « Luminous Horizon », reprise de l'ancienne chanson du niveau 4 (« Horizon Lumineux », dont niveau4b.mp3 est
+                l'autre prise), même origine, même traitement (2 min 54, -16,8 LUFS, gain 0,235)
+  niveau5-2.mp3, niveau5-4.mp3 « Fleet at Sunrise », deux prises d'une reprise de « Harbour at Dawn » (niveau5.mp3) par un orchestre
+                celtique, même origine, même traitement (3 min 13, -16,6 LUFS, gain 0,225 ; 3 min 13, -16,3 LUFS, gain 0,22)
+  niveau5-3.mp3 « Yacht Departure », la même en rumba méditerranéenne, même origine, même traitement (3 min 12, -16,4 LUFS,
+                gain 0,22)
 
   Seuils : niveau 0 sous 5 M$ ; niveau 1 de 5 à 15 M$ (seconde chanson à 10) ;
   niveau 2 de 15 à 35 (à 23) ; niveau 3 de 35 à 100 (à 55) ; niveau 4 de 100 à 300
@@ -45,12 +85,20 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 de victoire et depuis le bouton « Générique et crédits » de l'accueil
 
   Thèmes de situation (remplacent le niveau tant que la situation dure) :
-  domination.mp3   victoire « Seul maître à bord » en vue (75 %) : marche de conquête
+  domination.mp3, domination-2.mp3  victoire « Seul maître à bord » en vue (75 %), à tour de rôle : « Armada al Viento », flamencos faits
+                   par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées (3 min 45, -15,6 LUFS, gain 0,225 ;
+                   3 min 04, -15,4 LUFS, gain 0,22)
   respect.mp3      victoire « La plus respectée » en vue : thème noble et lumineux
   legende.mp3      victoire « Compagnie légendaire » en vue : épopée maritime en 6/8
   ombre.mp3        victoire « La flotte fantôme » en vue : thème du méchant
   liste-noire.mp3  la compagnie est sur la liste noire internationale : saga solennelle (valse lente, trompette seule)
   liste-noireb.mp3 seconde chanson de la liste noire, après deux ans sur la liste (sans elle, la première continue)
+  liste-noire-niveau2.mp3  sur la liste noire avec un bureau de niveau 2, à la place des deux d'avant : « Liaison secrète »
+                   (« Μυστική Σχέση » dans Suno), rebétiko, même origine et même traitement que les suivantes
+                   (3 min 13, -14,5 LUFS, gain 0,21)
+  liste-noire-niveau3.mp3, liste-noire-niveau3b.mp3  sur la liste noire avec un bureau de niveau 3, à la place des deux d'avant :
+                   « La Negociación », tangos faits par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées
+                   (2 min 47, -17,1 LUFS, gain 0,285 ; 2 min, -17,6 LUFS, gain 0,3)
   menace.mp3       un concurrent est à 90 % d'une victoire : compte à rebours
   sans-loi.mp3     l'ordre des mers est sous 20 : « The Harbour March », faite par l'auteur du jeu avec Suno
                    (3 min 33, pochette et métadonnées retirées, -16,4 LUFS, jouée au gain 0,27). Tout le monde

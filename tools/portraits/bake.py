@@ -1,6 +1,6 @@
 # Cuit les portraits que le jeu affiche : chaque personne dans tous ses états (bouche, paupières, sourcils, hochement, geste), en bande dessinée
 # (160 × 160 seulement), rangée en calques dans web/js/ui/portraitdatacomic.js, en anime, 160 × 160 et 80 × 80, dans portraitdata160.js et
-# portraitdata.js, et en tatouage, portraitdatatattoo160.js et portraitdatatattoo.js ; et les quatre humeurs du capitaine du joueur. Le jeu ne fait que poser les calques (ui/portraits.js). Chaque combinaison est recomposée et comparée à la peinture directe : un pixel d'écart arrête tout.
+# portraitdata.js, et en tatouage, portraitdatatattoo160.js et portraitdatatattoo.js ; et les huit humeurs du capitaine du joueur. Le jeu ne fait que poser les calques (ui/portraits.js). Chaque combinaison est recomposée et comparée à la peinture directe : un pixel d'écart arrête tout.
 # Usage : python3 tools/portraits/bake.py [comic] [160] [80] [tattoo160] [tattoo80]   (numpy et Pillow ; vingt secondes chacun, les cinq sans
 # rien préciser ; à refaire après toute retouche de stills/ ou d'un dessin)
 import re, sys

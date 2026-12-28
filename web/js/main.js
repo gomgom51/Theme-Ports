@@ -17,7 +17,7 @@ import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
-import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
+import { unlockEarned, unlockFromSaves, endSong, blacklistSong, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews, showOpp } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
@@ -488,15 +488,14 @@ function musicTier(s, c) {
   const worth = assetWorth(s, c.id), step = musicStep(worth, c.level ?? 0, prev);
   tierCache = { s, c: c.id, step };
   if (prev != null && step === prev + 1 && step % 2 === 1) halfwayNote(worth, (step - 1) / 2);
-  return step;
+  return [step, prev != null && step > prev]; // le morceau, et s'il vient de monter
 }
-// Mi-parcours d'un niveau : la seconde chanson du niveau commence. Un mot d'encouragement dit pourquoi la musique change
-// (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle chanson suffit. Musique coupée : rien à annoncer.
+// Mi-parcours d'un niveau : la seconde chanson du niveau commence (ensuite, elle et la première passent à tour de rôle).
+// Un mot d'encouragement dit pourquoi la musique change (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle
+// chanson suffit. Musique coupée : rien à annoncer.
 function halfwayNote(worth, tier) {
   if (!app.audio.settings.music) return;
-  const next = OFFICE_TIERS[tier + 1];
-  toast(next ? `🎵 Vous y arrivez : plus que ${money(Math.max(0, next.min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`
-    : '🎵 Le sommet vous va bien : voici une nouvelle chanson !', { kind: 'money', timeout: 9000 });
+  toast(`🎵 Vous y arrivez : plus que ${money(Math.max(0, OFFICE_TIERS[tier + 1].min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`, { kind: 'money', timeout: 9000 });
 }
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
@@ -510,8 +509,7 @@ function musicMood(s, c) {
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
   if (orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend, la flotte fantôme aussi
-  // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
-  if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
+  if (!mood && c.blacklisted) mood = blacklistSong(s, c, reachedTier(c, assetWorth(s, c.id))); // selon son bureau de l'ombre
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
   moodCache = { key, mood };
   return mood;
@@ -634,7 +632,7 @@ function updateHud() {
     checkLevels(s);
     warmOffice(shownTier(c, assetWorth(s, c.id)), !!c.blacklisted, { evil: recordsHeld(s, c.id, 'evil') }); // le panneau Bureau s'ouvre alors sans attendre ses images
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicTier(s, c));
+    app.audio.setMusicTier(...musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);

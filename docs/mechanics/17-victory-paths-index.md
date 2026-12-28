@@ -62,7 +62,8 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | What | Where | Paths |
 |---|---|---|
 | Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `basicsOf`), `momentsOf`, `pathTip`, `offRoad` (leaving the road), `hitLine` (hit by a War room move), `blockHow` (`BLOCK_HOW`, `BLOCK_EARLY`, the card) and `blockSay` (spoken), `farWarning`, `leadLine`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `growToLeo`, `rivalAt`, `leadEvery`); every spoken line in `ADVISOR_LINES` and `SHARED` (`block`, `blockEarly`, `lag` by path) | `sim/advisors.js`, `data/advisorlines.js` | one each + riche |
-| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, `SCREENS` (« Montrez-moi »), the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
+| Advisor choice and box: `pathRule`, `pathFull`, `SCREENS` (« Montrez-moi ») | `ui/advisors.js` | all + riche |
+| Advisor's page: what is missing to win (`NEED`), the rival about to win (`warnings`), « Vos chances aujourd'hui » for each step (`STEPS`, `ALSO`, `NONE`) | `ui/advisorpage.js`, `ui/chances.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
 | Victory pages (`victoryHead`: medal, goal in one line, tool, count, your place; `VICTORY_PARTS`: the race, the same cards on the four pages, with what buying or breaking each rival takes on the domination one (`rankingTab`, `doorOf`), then deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/victoryart.js`, `ui/rivals.js` | all |

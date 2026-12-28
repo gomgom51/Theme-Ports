@@ -1,7 +1,8 @@
 // Le haut des pages de victoire (choix du propriétaire, 2026-12-27) : la matière de la médaille, en grand et vivante. La toile
 // d'un pavillon dans le vent, un marbre veiné d'or où passe une lumière, la houle du large, des ombres qui dérivent. Rien d'autre :
 // un tableau avec des navires a été écarté, « it's showing too much about the ending ».
-// Une seule toile pour les quatre pages, que la page affichée reprend à chaque rafraîchissement. Animations coupées
+// La page du conseiller (ui/advisorpage.js) la reprend, avec une cinquième pour Petruța : des liasses de billets.
+// Une seule toile pour toutes ces pages, que la page affichée reprend à chaque rafraîchissement. Animations coupées
 // (☰ → Animations) : la même image, arrêtée.
 import { h } from './dom.js';
 import { swell } from './bigfilm.js';
@@ -60,13 +61,35 @@ function veins(W, H) {
   return (stone = { W, H, grey, gold });
 }
 
-// ---------- Les quatre matières ----------
+// ---------- Les cinq matières ----------
 const CLOTH = ['#4a0d0c', '#6e1814', '#8f241d', '#b03329', '#c9463a', '#dd6252', '#ec8570'].map(rgb);
 const MARBLE = ['#a89c86', '#c6baa2', '#ddd3c0', '#ece4d5', '#f7f2e8', '#ffffff'].map(rgb), GILT = ['#8f6212', '#b78420', '#dcae46', '#ffe6a2', '#fffbe6'].map(rgb);
 const DEEP = ['#0c2152', '#143273', '#1d4794'].map(rgb);
 const SEA = [['#173a80', '#2a5cb4', '#7fb0ee', 4, 70], ['#1a438f', '#3168c4', '#93c0f6', 5, 58], ['#1d4c9f', '#3a76d2', '#a9d0fb', 6, 72], ['#1a4693', '#336cc8', '#bcdcff', 7, 88], ['#153a7e', '#2b60ba', '#d5eaff', 8, 104]];
 const DUSK = ['#0d0719', '#1a0f30', '#2b1a4c', '#43296f', '#5b3a8c', '#7a54b0', '#a07ed2'].map(rgb);
+const NOTES = ['#16382a', '#1f4f35', '#2a7549', '#358a5c', '#57a878', '#9fd0a6'].map(rgb), BAND = ['#c98f2c', '#e6bd5a', '#fbe6a6'].map(rgb);
 const MATTER = {
+  // Des liasses de billets rangées comme des briques : le billet du dessus (son liseré, son médaillon), la tranche, une bande de papier
+  // doré ; une lumière passe dessus.
+  riche(g, W, H, t) {
+    const LW = 62, LH = 27, EDGE = 7, beam = ((t * 110) % (W + 420)) - 160, glow = (x, y) => Math.exp(-(((x + y * 0.8 - beam) / 50) ** 2));
+    const of = (x, y) => [(x + (Math.floor(y / LH) % 2) * (LW / 2)) % LW, y % LH];
+    field(g, W, H, NOTES, (x, y) => {
+      const [a, b] = of(x, y), face = LH - EDGE, shine = glow(x, y) * 0.3;
+      if (a < 1 || b < 1) return 0;
+      if (b >= face) return (b - face) % 2 ? 0.3 : 0.12; // la tranche : les billets empilés
+      if (a === 3 || a === LW - 3 || b === 3 || b === face - 3) return 0.72 + shine; // le liseré
+      const q = ((a - LW * 0.66) / 7) ** 2 + ((b - face / 2) / 6) ** 2; // le médaillon
+      return (q < 1 ? (q > 0.55 ? 0.8 : 0.58) : 0.46) + shine;
+    });
+    const d = image.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const [a, b] = of(x, y);
+      if (a < 13 || a > 21 || b < 1) continue;
+      d.set(BAND[Math.max(0, Math.min(2, Math.floor((b >= LH - EDGE ? 0 : 0.7) + glow(x, y) * 1.5 + bay(x, y) * 0.6)))], (y * W + x) * 4);
+    }
+    g.putImageData(image, 0, 0);
+  },
   // De grands plis passent dans la toile ; sa trame se voit, une ligne sur trois.
   domination(g, W, H, t) {
     field(g, W, H, CLOTH, (x, y) => {
