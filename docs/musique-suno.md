@@ -1053,6 +1053,16 @@ styles essayés par l'auteur, et « Fresh Air Jig », 2 min, `niveau2b-2.mp3`, p
 instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
 ```
 
+**De port en port** (niveau 4, 3 min 05), en calypso : « Escale aux Caraïbes », 3 min 06, `niveau4-2.mp3`, en jeu depuis le
+2026-12-28. Un premier style, highlife d'Afrique de l'Ouest, s'éloignait trop de la mer pour l'auteur. À exclure : `vocals, singing,
+afrobeat, electric guitar, taiko, orchestra, synth pads, tropical house, reggaeton, reggae, resort music, lounge, smooth jazz, soft rock,
+jingle`. Une structure dans le champ des paroles (vagues et un steel pan seul, couplet, refrain, percussions seules, trompette,
+refrain, mer calme, dernier refrain avec l'accordéon, steel pan seul) :
+
+```
+Caribbean calypso with a full steel drum band, steel pans carry the melody, warm trumpet and trombone section answering, strummed acoustic guitar, rolling bass, congas, bongos and maracas, live drum kit, 116 BPM, major key, sea breeze and trade winds, a big ship coming into a sunny island harbour, proud and joyful, tight live band recording, instrumental, no vocals
+```
+
 **Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin. La reprise de l'auteur, « Luminous Horizon » (2 min 54,
 `niveau4b-2.mp3`), a remplacé l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est
 désormais le titre de la seconde chanson du niveau (`niveau4b.mp3`) :
