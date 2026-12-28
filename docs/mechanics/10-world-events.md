@@ -315,14 +315,14 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
 - A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
 - At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
 
-**The title line**, on the flat flip tiles of the top ribbon (`ui/flap.js`): the name, then one tile with the value, « ▼ 45 » or « ▲ 88 » once the
+**The title line**, on small drums like the top ribbon's (`ui/drum.js`, owner's pick 2026-12-27): the name, then the value on white wheels, « ▼ 45 » or « ▲ 88 » once the
 month moved a tenth of a point (purple toward the silver star, gold toward the gold star, never red/green). On the right what the stage changes
-for everyone, one tile each: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
+for everyone, one drum each, green paper when it is good for the player, red when it is bad, cream for a job: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
 pirates, insurance; ordered side: insurance, premium contracts). Nothing there in Équilibre.
 
-**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, flips the value's tile to its
+**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, turns the value's drum to its
 cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st), then to the new value; never over the map, no figure on the cause, no
-sound. When the line is full, the name gives way for that moment and comes back once the tile has shrunk (`.so-title`, else the tiles would
+sound. When the line is full, the name gives way for that moment and comes back once the drum has shrunk (`.so-title`, else the drums would
 stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous frame (and
 `seaOrder.last` when the month closes), so nothing is saved for it; one cause at a time (`SAY`), the same cause merged, at most four waiting
 when the game runs fast.
@@ -514,7 +514,9 @@ above say how the code does it). Keep them up to date with the code like the res
   painted sea, a half compass, a round compass with the stage in words. Kept from before: just right of the ranking and of its height; a
   compass needle that leans toward the month's heading (2026-12-12, not a round capsule); each move says its cause on the card, never over the map,
   no sound, and the month's trail stays (2026-12-12, « like trust and virtue »); the silver star outlined purple, the gold star outlined white;
-  hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Never « mers bien
+  hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Its title line
+  takes the top ribbon's drums (2026-12-27): « The new news box design needs to be applied to the moral compass boxes too. the value of the
+  moral compass could be a white drum. » Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
