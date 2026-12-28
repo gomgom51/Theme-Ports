@@ -25,7 +25,7 @@ export const SHIP_ROLES = {
     cons: ['Petits profits par contrat', 'Lent, faible autonomie'],
   },
   cargo_ancien: {
-    pros: ['Presque donné à l\'achat', 'Peu à perdre s\'il est saisi'],
+    pros: ['Peu à perdre s\'il est saisi'],
     cons: ['Gourmand en carburant et en marins', 'Vieux : pannes, usure et inspections fréquentes'],
   },
   polyvalent: {
