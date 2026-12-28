@@ -25,7 +25,7 @@ function progress(app, me, k) {
     : [h('div.small.muted', 'Aucun navire en route. Un canal, ou une escale sans livraison, et le tour recommence de là.')];
   const docks = rivalDocks(state, me.id);
   return [
-    h('div.small.muted', { title: fightTip() }, docks.length ? 'Des équipages rivaux sont à quai ici (vos navires y sont déjà : en foncé) :' : 'Aucun équipage rival à quai aujourd\'hui.'),
+    h('div.small.muted', { title: fightTip() }, docks.length ? 'Des équipages rivaux sont à quai ici (vos navires y sont déjà : en bleu) :' : 'Aucun équipage rival à quai aujourd\'hui.'),
     h('div.stunt-docks', [...docks.slice(0, DOCKS).map((d) => portKey(app, d.port, tips([d.n > 1 ? `${d.n} navires rivaux à quai.` : 'Un navire rival à quai.', d.mine > 1 ? `${d.mine} des vôtres y sont.` : d.mine ? 'Un des vôtres y est.' : null]), d.mine > 0)),
       docks.length > DOCKS ? h('span.small.muted', `et ${docks.length - DOCKS} autres, allumés sur la carte`) : null]),
   ];

@@ -7,7 +7,7 @@ import { setFold } from './dom.js';
 const PLACES = {
   victory: {
     course: { tab: null, focus: 'victories' },
-    classement: { tab: null, focus: 'rank-list' },
+    classement: { tab: null, focus: 'sale-box rank-list' }, // la compagnie en difficulté à vendre (ui/rivals.js), au-dessus de la course quand il y en a une
     'hauts-faits': { tab: null, focus: 'deeds-head' },
     records: { tab: null, focus: 'records-head' },
     mefaits: { tab: null, focus: 'misdeeds-head' },

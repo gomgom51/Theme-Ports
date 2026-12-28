@@ -40,14 +40,16 @@ export async function supplyDialog(app, shipId) {
   const company = state.companies[ship.owner], from = ship.port, crew = ship.crew || 0, pay = supplyPay(state, company.id), p = supplyOdds(state, ship), price = supplyWatchPrice({ pay });
   const cap = (more) => repCap({ ...company, infamy: infamyTotal(company) + SUPPLY_LOAD.infamy + more });
   let sea = null, to = null, ports = [];
+  // Où finir la route après chaque rendez-vous, calculé une fois à l'ouverture : une mer que ce navire ne peut pas rejoindre le dit.
+  const reach = supplySeas(state).map((x) => ({ ...x, ends: x.why ? [] : supplyPorts(state, ctx, ship, x.zone) })).map((x) => ({ ...x, why: x.why || (x.ends.length ? null : 'Hors de portée de ce navire.') }));
   const body = (close) => {
     const seas = h('div.supply-seas'), trip = h('div.supply-trip');
     const draw = () => {
-      seas.replaceChildren(...supplySeas(state).map((x) => h('button.supply-sea', { type: 'button', class: sea === x.zone.id ? 'on' : null, disabled: !!x.why, 'aria-pressed': sea === x.zone.id ? 'true' : 'false',
-        onclick: () => { sea = x.zone.id; ports = supplyPorts(state, ctx, ship, x.zone); to = ports[0]?.port ?? null; app.map.centerOn(x.zone.lon, x.zone.lat, Math.max(app.map.view.scale, 2)); draw(); } },
+      seas.replaceChildren(...reach.map((x) => h('button.supply-sea', { type: 'button', class: sea === x.zone.id ? 'on' : null, disabled: !!x.why, 'aria-pressed': sea === x.zone.id ? 'true' : 'false',
+        onclick: () => { sea = x.zone.id; ports = x.ends; to = ports[0]?.port ?? null; app.map.centerOn(x.zone.lon, x.zone.lat, Math.max(app.map.view.scale, 2)); draw(); } },
       [h('b', x.zone.name), h('small', seaState(x))])));
       const t = ports.find((k) => k.port === to);
-      trip.replaceChildren(...(!sea ? [h('p.hint', 'Choisissez une mer.')] : !t ? [h('p.warn-text', 'Aucun port où finir la route : ce navire ne peut pas passer par là.')] : [
+      trip.replaceChildren(...(!t ? [h('p.hint', 'Choisissez une mer.')] : [
         h('label.supply-to', [h('span', 'Puis finir la route à'), h('select', { onchange: (e) => { to = ports[e.target.selectedIndex].port; draw(); } }, ports.map((k) => h('option', { selected: k.port === to ? true : null }, portName(k.port)))),
           h('span.muted', `${num(t.plan.nm)} milles en tout · ${days(t.plan.seaDays)} · carburant ${money(t.plan.fuelCost)}`)]),
         h('button.btn.danger', { onclick: () => close({ sea, to }) }, `Embarquer et partir · cap sur ${portName(to)}`),
@@ -55,14 +57,14 @@ export async function supplyDialog(app, shipId) {
     };
     draw();
     return h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
-      h('p', [`${gangName(from)} cherche un navire pour les pirates. Le ${ship.name} passe par leur pavillon sur la carte, puis finit sa route au port que vous choisissez. Payé `, h('b.pos', money(pay)), ` en liquide au rendez-vous, et ${pctOf(PIRACY.supply.ransom)} de chaque rançon versée dans cette mer tant que la vague dure.`]),
+      h('p', [`Une commande de ${gangName(from)} : le ${ship.name} passe par le pavillon des pirates sur la carte, puis finit sa route au port que vous choisissez. Payé `, h('b.pos', money(pay)), ` en liquide au rendez-vous, et ${pctOf(PIRACY.supply.ransom)} de chaque rançon versée dans cette mer tant que la vague dure.`]),
       seas, trip,
       h('p', `Pendant ${PIRACY.supply.days} jours, les attaques y sont ${num1(PIRACY.supply.k)} fois plus fréquentes, et les pirates épargnent vos navires. Un navire déjà en mer garde le risque de son départ.`),
       h('p', [h('span', `Risque que la marine le trouve au rendez-vous : ${riskWords(p, crew)} ; si un concurrent la paie : ${riskWords(watchedSupply(p), crew)}.`), crewHint(crew)]),
       h('p', `Si elle le trouve : ni paie, ni vague de pirates, le navire est escorté à son port et confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −${DARK.caughtVirtue}, confiance et vertu plafonnées à ${cap(DARK.caughtInfamy)}/100).`),
       h('p.warn-text', `📣 Tout le monde le saura dès le départ, et chaque concurrent peut payer ${money(price)} la marine pour attendre votre navire. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
       coverLine(company, { dark: true }),
-      concealEl(ship, cargoSteps(state, ship)),
+      concealEl(ship, cargoSteps(state, ship), { navy: true }),
       justWarn(company),
       h('p.warn-text', `☠ Infamie +${SUPPLY_LOAD.infamy} : confiance et vertu plafonnées à ${cap(0)}/100. Au rendez-vous, le cap moral perd ${MOVE} points, comptés dans votre traction.`),
       h('p.hint', `Une livraison tous les ${SUPPLY.every} jours au plus. Elle compte comme une affaire noire dans ce pays.`),

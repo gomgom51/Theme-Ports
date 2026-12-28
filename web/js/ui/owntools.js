@@ -70,7 +70,7 @@ export function navyOrder(app, fire) {
   if (op) return navyRunning(app, op, fire);
   const call = navyCall(state, me.id), price = call ? 0 : ownPrice(state, me), why = call ? null : navyWhy(state, me.id), R = navyRows(state, me.id);
   const x = why ? null : [...R.seas, ...R.gangs].find((r) => `${r.kind}:${r.at}` === app.ui.navyAt && !r.why) || null, plan = x ? planOf(app, x) : [], ready = plan.length === NAVY.cargoes;
-  const row = (r) => line({ name: r.name, sub: r.kind === 'gang' ? `tenu par ${r.gang}` : r.supplied ? 'pirates ravitaillés' : r.wave > 1 ? 'vague de pirates' : 'piraterie ordinaire', note: `cap moral +${NAVY.order}`, why: r.why, price: call ? null : price, on: r === x, off: !!why,
+  const row = (r) => line({ name: r.name, sub: r.kind === 'gang' ? `tenu par ${r.gang}` : r.supplied ? 'pirates ravitaillés' : r.wave > 1 ? 'vague de pirates' : '', wide: true, why: r.why, price: call ? null : price, on: r === x, off: !!why,
     pick: () => { app.ui.navyAt = `${r.kind}:${r.at}`; app.refresh(); } });
   return sheet([
     h('div.war-row', [h('span.war-lbl', 'Quelle mer'), list('mers', R.seas.map(row))]),
