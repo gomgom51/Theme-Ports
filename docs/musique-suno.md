@@ -210,7 +210,7 @@ vocals, singing, jazz, lounge, smooth, elevator music, bossa nova, lo-fi, jingle
 « De port en port » (en jeu depuis le 2026-12-28, 3 min 05) : les navires vont partout, un même air voyage d'un port à l'autre et
 change d'instruments en route. L'ancienne chanson, une pop orchestrale des années 90 (cordes, piano, guitare claire, cor), avait
 l'air le plus faible du jeu pour l'auteur (« weak dallas style ») : ni accordéon ni violon, contrairement aux autres niveaux. Il en reste
-la reprise « Luminous Horizon » (`niveau4-2.mp3`), à tour de rôle avec celle-ci, et la seconde chanson du niveau, « Horizon Lumineux ».
+la reprise « Luminous Horizon » (`niveau4b-2.mp3`), qui passe avec la seconde chanson du niveau, « Horizon Lumineux ».
 
 Mode **Custom**, case **Instrumental** décochée.
 
@@ -1054,7 +1054,7 @@ instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energ
 ```
 
 **Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin. La reprise de l'auteur, « Luminous Horizon » (2 min 54,
-`niveau4-2.mp3`), a remplacé l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est
+`niveau4b-2.mp3`), a remplacé l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est
 désormais le titre de la seconde chanson du niveau (`niveau4b.mp3`) :
 
 ```

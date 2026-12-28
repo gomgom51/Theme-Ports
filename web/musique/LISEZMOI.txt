@@ -47,7 +47,7 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 (3 min 20, -14,7 LUFS, gain 0,22)
   niveau3b-4.mp3 « Rise of the Valley », version plus éloignée de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
                 traitement (2 min 53, -15,9 LUFS, gain 0,255)
-  niveau4-2.mp3 « Luminous Horizon », reprise de l'ancienne chanson du niveau 4 (« Horizon Lumineux », dont niveau4b.mp3 est
+  niveau4b-2.mp3 « Luminous Horizon », reprise de l'ancienne chanson du niveau 4 (« Horizon Lumineux », dont niveau4b.mp3 est
                 l'autre prise), même origine, même traitement (2 min 54, -16,8 LUFS, gain 0,235)
 
   Seuils : niveau 0 sous 5 M$ ; niveau 1 de 5 à 15 M$ (seconde chanson à 10) ;

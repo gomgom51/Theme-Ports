@@ -18,8 +18,7 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 // Les chansons de la partie passent à tour de rôle (choix du propriétaire, 2026-12-27 ; gameSong) : une fois à la seconde
 // chanson d'un niveau, elle et la première. Une autre version d'une chanson (reprise ou suite faite avec Suno) porte `of`, la
 // chanson dont elle vient, et passe partout où celle-ci passe. Pour en ajouter une : son fichier (niveau1-2.mp3), sa ligne ici
-// (tier1v2) et sa ligne au juke-box (jukebox.js). `air` : l'air qu'elle joue, quand ce n'est
-// pas celui de `of` (son propre nom : un air à elle).
+// (tier1v2) et sa ligne au juke-box (jukebox.js).
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
@@ -55,8 +54,7 @@ const TRACKS = {
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
   tier3bv3: { src: 'musique/niveau3b-3.mp3', volume: 0.22, loop: true, of: 'tier3b' }, // « Rise of the Valley (live) », 3 min 20, −14,7 LUFS
   tier3bv4: { src: 'musique/niveau3b-4.mp3', volume: 0.255, loop: true, of: 'tier3b' }, // « Rise of the Valley », plus loin de l'original, 2 min 53, −15,9 LUFS
-  // « Luminous Horizon », 2 min 54, −16,8 LUFS : une reprise de l'ancienne première chanson du niveau, donc un air à elle.
-  tier4v2: { src: 'musique/niveau4-2.mp3', volume: 0.235, loop: true, of: 'tier4', air: 'tier4v2' },
+  tier4bv2: { src: 'musique/niveau4b-2.mp3', volume: 0.235, loop: true, of: 'tier4b' }, // « Luminous Horizon », reprise de l'ancienne chanson du niveau 4, 2 min 54, −16,8 LUFS
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
@@ -854,7 +852,7 @@ export class AudioManager {
       if (fresh && this.songs.length) return this.songs[0];
     }
     if (this.music && this.songs.includes(this.musicName)) return this.musicName;
-    const at = (id) => this.lastPlay.get(id) ?? -1, tune = (id) => TRACKS[id].air || TRACKS[id].of || id;
+    const at = (id) => this.lastPlay.get(id) ?? -1, tune = (id) => TRACKS[id].of || id;
     const oldest = [...this.songs].sort((a, b) => at(a) - at(b)), last = oldest.at(-1);
     return oldest.find((id) => at(last) < 0 || tune(id) !== tune(last)) ?? oldest[0] ?? null;
   }
