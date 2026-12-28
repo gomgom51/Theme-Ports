@@ -582,6 +582,46 @@ malgré tout, cochez **Instrumental** en gardant le style, ou baissez le tempo �
 Si le morceau est trop court, allongez le meilleur essai avec **Extend** depuis la fin
 (« continue the slow waltz, solo trumpet, long held notes ») jusqu'à 3 minutes environ.
 
+### `liste-noire-niveau3.mp3` — Sur la liste noire, bureau de niveau 3 (en jeu depuis le 2026-12-28)
+
+Les bureaux de l'ombre ont leurs chansons (choix de l'auteur, 2026-12-28) : ce tango, « La Negociación », au niveau 3, en deux
+morceaux tirés du même style (2 min 47, et 2 min pour `liste-noire-niveau3b.mp3`), à tour de rôle ; « Pavillon noir »
+partout où un niveau n'a pas encore la sienne. Il en faudrait une pour le niveau 2, celui où l'on entre d'ordinaire sur la liste noire.
+
+**Style of Music** :
+
+```
+cinematic orchestral tango, bandoneon lead melody, sharp staccato strings, grand piano and double bass on a heavy tango rhythm, solo violin answering, live drums and low toms driving, 120 BPM, minor key lifting to a proud major chorus, bold low brass, one short memorable main motif, high-stakes negotiation, powerful and sly, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, soap opera theme, easy listening, smooth, lounge, elevator music, soft rock, synth pads, jingle, fanfare
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: bandoneon alone, main motif, then piano and double bass stabs]
+
+[Verse: tango rhythm enters, bandoneon melody, tense and controlled]
+
+[Pre-Chorus: staccato strings rising, drums building]
+
+[Chorus: full orchestra, main motif, proud and powerful]
+
+[Break: solo violin and bandoneon answer each other, like two rivals]
+
+[Verse: strings take the melody, drums heavier]
+
+[Final Chorus: full orchestra, main motif, bigger]
+
+[Outro: bandoneon alone, main motif, one last sharp chord]
+
+[End]
+```
+
 ### `ombre.mp3` — La flotte fantôme approche de la victoire
 
 Les méfaits s'accumulent, la flotte grossit, chaque pays sous embargo est servi : la

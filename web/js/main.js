@@ -16,7 +16,7 @@ import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
-import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
+import { unlockEarned, unlockFromSaves, endSong, blacklistSong, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
 import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
@@ -505,8 +505,7 @@ function musicMood(s, c) {
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
   if (orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend, la flotte fantôme aussi
-  // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
-  if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
+  if (!mood && c.blacklisted) mood = blacklistSong(s, c, reachedTier(c, assetWorth(s, c.id))); // selon son bureau de l'ombre
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
   moodCache = { key, mood };
   return mood;

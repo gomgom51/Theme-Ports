@@ -62,6 +62,10 @@ const TRACKS = {
   shadow: { src: 'musique/ombre.mp3', volume: 0.24, loop: true },
   blacklist: { src: 'musique/liste-noire.mp3', volume: 0.28, loop: true }, // enregistrée un peu moins fort (−17 LUFS)
   blacklistb: { src: 'musique/liste-noireb.mp3', volume: 0.24, loop: true }, // seconde chanson, après deux ans sur la liste
+  // Sur la liste noire avec un bureau de niveau 3 (SHADOW_OFFICE_SONGS, jukebox.js) : « La Negociación », tango (Suno, faite par l'auteur),
+  // deux morceaux du même style à tour de rôle, 2 min 47 (−17,1 LUFS) et 2 min (−17,6 LUFS), au niveau de « Pavillon noir ».
+  blacklist3: { src: 'musique/liste-noire-niveau3.mp3', volume: 0.285, loop: true },
+  blacklist3b: { src: 'musique/liste-noire-niveau3b.mp3', volume: 0.3, loop: true, of: 'blacklist3' },
   menace: { src: 'musique/menace.mp3', volume: 0.21, loop: true }, // enregistrée un peu plus fort (−14,5 LUFS)
   // L'ordre des mers sous LAWLESS_SONG_ORDER (jukebox.js) : « The Harbour March » (Suno, faite par l'auteur), −16,4 LUFS.
   lawless: { src: 'musique/sans-loi.mp3', volume: 0.27, loop: true }, // au niveau de « La flotte fantôme » (ombre, −15,4 LUFS à 0,24)
