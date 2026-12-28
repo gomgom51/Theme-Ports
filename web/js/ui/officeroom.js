@@ -53,7 +53,7 @@ function art(o, w, h) { // w, h : la pièce en pixels de l'écran
 }
 
 // Plaques de laiton sous les vitrines.
-const TAGS = { deed: 'Hauts faits', evil: 'Méfaits', record: 'Trophées' };
+const TAGS = { deed: 'Hauts faits', evil: 'Méfaits', record: 'Records' };
 
 // Au survol d'une distinction dans la pièce : son dessin en grand, son nom et sa ligne, sur une fiche de papier.
 const BOOK = { record: RECORDS, evil: EVIL, deed: DEEDS };

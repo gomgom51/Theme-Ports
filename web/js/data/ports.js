@@ -127,7 +127,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'vehicules', 'frigo', 'lourd'], deep: { liquide: 18 }, fuel: 0.85, repair: 1, fees: 0.9,
     exp: { raffines: 0.7, engrais: 0.5, chimie: 0.5 },
     imp: { cereales: 0.8, manufactures: 0.7, machines: 0.5, acier: 0.4, vehicules: 0.5, fruits: 0.5, colis: 0.7, camions: 0.5 },
-    blurb: 'Sur la mer Rouge, entre Suez et l\'océan Indien. Fuel bon marché.',
+    blurb: 'Sur la mer Rouge, entre Suez et l\'océan Indien. Carburant bon marché.',
   },
   ras_tanura: {
     name: 'Ras Tanura', flag: 'SA', lat: 26.65, lon: 50.17, size: 4, draft: 25,
@@ -155,7 +155,7 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'], deep: { liquide: 24.5 }, fuel: 0.9, repair: 3, fees: 0.95,
     exp: { raffines: 1, manufactures: 0.5, machines: 0.4, chimie: 0.7 },
     imp: { brut: 0.9, cereales: 0.3, manufactures: 0.3, gnl: 0.3, gpl: 0.3, fruits: 0.4, colis: 0.3, camions: 0.3 },
-    blurb: 'Le carrefour du monde : fuel le moins cher, chantiers d\'excellence, impôts très légers.',
+    blurb: 'Le carrefour du monde : carburant le moins cher, chantiers d\'excellence, impôts très légers.',
   },
   shanghai: {
     name: 'Shanghai', flag: 'CN', lat: 30.62, lon: 122.07, size: 5, draft: 17,
@@ -326,7 +326,8 @@ export const PORTS = {
     terminals: [...STD, 'chimique', 'gpl'], deep: { liquide: 22 }, fuel: 0.7, repair: 1, fees: 0.8,
     exp: { brut: 0.8, raffines: 0.5, chimie: 0.4, gpl: 0.4, engrais: 0.3, acier: 0.3 },
     imp: { cereales: 0.6, machines: 0.5, manufactures: 0.5, vehicules: 0.2 },
-    blurb: 'Sur le détroit d\'Ormuz : le fuel le moins cher du Golfe, mais un pays sous sanctions, des banques frileuses et un crédit hors de prix.',
+    blurb: 'Sur le détroit d\'Ormuz : le carburant le moins cher du Golfe, mais un pays sous sanctions, des banques frileuses et un crédit hors de prix.',
+    blurbFree: 'Sur le détroit d\'Ormuz : le carburant le moins cher du Golfe, dans un pays aux sanctions levées pour l\'instant, avec des banques frileuses et un crédit hors de prix.',
   },
   djibouti: {
     name: 'Djibouti', flag: 'DJ', lat: 11.6, lon: 43.14, size: 2, draft: 15,
@@ -368,7 +369,7 @@ export const PORTS = {
     terminals: [...STD, 'frigo'], fuel: 0.9, repair: 2, fees: 0.9,
     exp: { cafe_cacao: 0.5, manufactures: 0.3 },
     imp: { raffines: 0.5, cereales: 0.4, manufactures: 0.4, machines: 0.3 },
-    blurb: 'Escale idéale sur la route de l\'Asie : fuel bon marché et chantier compétent.',
+    blurb: 'Escale idéale sur la route de l\'Asie : carburant bon marché et chantier compétent.',
   },
   hong_kong: {
     name: 'Hong Kong', flag: 'HK', lat: 22.3, lon: 114.17, size: 5, draft: 17,
@@ -440,7 +441,8 @@ export const PORTS = {
     terminals: [...STD, 'chimique'], deep: { liquide: 20 }, fuel: 0.6, repair: 0, fees: 1.0,
     exp: { brut: 1, raffines: 0.3, engrais: 0.2 },
     imp: { cereales: 0.7, manufactures: 0.5, machines: 0.5, vehicules: 0.2 },
-    blurb: 'Le brut le plus abondant d\'Amérique et un fuel presque donné, dans un pays sous sanctions.',
+    blurb: 'Le brut le plus abondant d\'Amérique et un carburant presque donné, dans un pays sous sanctions.',
+    blurbFree: 'Le brut le plus abondant d\'Amérique et un carburant presque donné, dans un pays aux sanctions levées pour l\'instant.',
   },
   novorossiysk: {
     name: 'Novorossiïsk', flag: 'RU', lat: 44.72, lon: 37.79, size: 4, draft: 15,
@@ -503,7 +505,7 @@ export const PORTS = {
     terminals: ['vrac', 'liquide', 'divers'], fuel: 1.2, repair: 0, fees: 0.7,
     exp: { charbon: 0.8, minerai: 0.4 },
     imp: { raffines: 1, cereales: 0.8, machines: 0.5, manufactures: 0.4 },
-    blurb: 'Le port de Pyongyang, sous embargo des Nations unies : il paie très cher le fuel et les vivres et brade son charbon. Les douanes du monde entier surveillent ceux qui y vont.',
+    blurb: 'Le port de Pyongyang, sous embargo des Nations unies : il paie très cher le carburant et les vivres et brade son charbon. Les douanes du monde entier surveillent ceux qui y vont.',
   },
   valdez: {
     name: 'Valdez', flag: 'US', lat: 61.12, lon: -146.35, size: 2, draft: 20,

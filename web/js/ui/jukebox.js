@@ -170,7 +170,7 @@ export function jukeboxDialog(app) {
   render();
   dialog({
     title: '🎵 Juke-box', body,
-    buttons: [{ label: '⏹ Musique de la partie', value: 'stop', kind: 'ghost' }, { label: 'Fermer', value: null, kind: 'primary' }],
+    buttons: [{ label: '⏹ Musique de la partie', value: 'stop', kind: 'ghost' }, { label: 'Fermer', value: null, kind: 'shut' }],
   }).then((v) => {
     if (v === 'stop') audio.stopJuke();
     audio.onJuke = () => app.refresh();

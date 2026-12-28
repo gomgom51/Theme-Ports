@@ -4,9 +4,10 @@
 // ce qui manque, et combien ; si ça s'obtient en jouant (la confiance), une jauge montre le chemin qui reste.
 import { h } from './dom.js';
 
-// Une raison : [signe, texte, survol]. ✔ pour, – à savoir, ⚠ (ou une autre icône) un risque ou un coût.
-export const pro = (text, title = null) => ({ s: '✔', text, title });
-export const but = (text, title = null) => ({ s: '–', text, title, warn: true });
+// Une raison : [texte, survol], sous un drapeau vert (pour) ou brique (à savoir) ; un risque ou un coût y ajoute son icône
+// (choix du propriétaire, 2026-12-27 : plus de ✔ bleu ni de – jaune).
+export const pro = (text, title = null) => ({ text, title });
+export const but = (text, title = null) => ({ text, title, warn: true });
 export const risk = (icon, text, title = null) => ({ s: icon, text, title, warn: true, keep: true });
 
 // Trois raisons au plus. Un risque (keep) n'est jamais écarté, même au-delà (règle n° 1) ; les pour d'abord.
@@ -16,7 +17,7 @@ export function reasonsEl(list, max = 3) {
   const rest = all.filter((r) => !r.keep), pros = rest.filter((r) => !r.warn), cons = rest.filter((r) => r.warn);
   const n = Math.min(pros.length, Math.max(1, room - cons.length));
   const shown = [...pros.slice(0, n), ...cons.slice(0, Math.max(0, room - n)), ...kept];
-  return shown.length ? h('div.why-list', shown.map((r) => h('div.why-row', { class: r.warn ? 'warn-text' : '', title: r.title }, [h('span.why-sign', { 'aria-hidden': 'true' }, r.s), h('span', r.text)]))) : null;
+  return shown.length ? h('div.why-list', shown.map((r) => h('div.why-row', { class: r.warn ? 'why-con' : 'why-pro', title: r.title }, [r.s ? h('span.why-sign', { 'aria-hidden': 'true' }, r.s) : null, h('span', r.text)]))) : null;
 }
 
 // La porte fermée : 🔒 la raison en une ligne, et pour ce qui se gagne (have / need sur 100), la jauge et comment l'ouvrir.

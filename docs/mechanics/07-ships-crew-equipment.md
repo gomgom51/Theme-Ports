@@ -197,7 +197,8 @@ take moves up to the main list, marked « sous contrat ». A click elsewhere, É
 It follows the panel's refreshes (`data-cargo-key`).
 
 **Cards are clear tiles** (owner's pick « Build all five », 2026-12-22, `ui/tile.js`). Used (`listingReasons`): the model's best
-pro and its con, then every cost or danger, never dropped (rule 1): inspection or refit due within a year with its estimate,
+pro and its con, then every cost or danger, never dropped (rule 1): yard survey or refit due within a year with its estimate
+(`listingVisit`: the listing's own defects count in, so a refit's price is the one asked after buying),
 incident risk from « élevé » up or « trop usé pour être assuré », single hull, repairs (`listingWear`); under the price, the
 price once repaired; age, condition, tonnage and port in one grey line, specs on its hover, resale on the price's hover. New: two pros, one
 con, tonnage, speed, delivery. Too dear: the card fades and one 🔒 line says the sum missing « crédit compris » (`shortLock`), with
@@ -212,8 +213,8 @@ under « Caractéristiques »), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
 Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
-**Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (teal,
-with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
+**Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (the same
+contract key as a purchase in cash, owner's pick 2026-12-27, with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
@@ -530,7 +531,7 @@ Under each column, the gear that helps that part, in green (`benefits`: double h
 rotors, Mécaniciens, protection, Logisticiens, Entretien, nanomachines). Footer chips: 🏛 / Graves / Tout cocher / Décocher,
 « État après : N % », and « Réparer N avaries · cost · time ». Entretien crew pre-tick the 🏛, serious and soon-worse
 defects (and the advice's urgent ones). The broker's inspect window and the auction room show a read-only list
-(`listingLogbook`); broker cards say whether defects are serious and the repair estimate (`listingWear`). The fuel pump (`ui/pump.js`) pops up from
+(`listingLogbook`); broker cards say how many defects are serious and what repairing **everything** costs (`listingWear`). The fuel pump (`ui/pump.js`) pops up from
 the fuel tile in port (`openPump`; the tile carries « Faire le plein » when the tank is under 95 %).
 The Trade tab fills the tank too, before a purchase (« ⛽ Plein + max comptant », [06](06-trade-tenders-finance.md)).
 Thresholds have one definition each in `sim/incidents.js`: `inspectionThreshold`, `STORM_SINK_BELOW` 22 (and
@@ -550,7 +551,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
   (1 % … 10 %): starter ships are 22–26 years old and their survey would have cost nearly their price (rule 3).
 - **End of life** (scaled age ≥ `refitAge` 25, i.e. 25 years for most models): the survey becomes a **major refit**
   (`refitDue`, busy `'refonte'`): `refit` 5 % + `refitStep` 1.5 % per 5 years beyond, plus the repairs up to
-  `refitTo` 90 % (`repairCost`), 30 days, only at a full yard (`repair ≥ 2`). The alternative is selling the ship (shown
+  `refitTo` 90 % (`repairCost`), 30 days, only at a medium or large yard (`repair ≥ 2`; every text says « un chantier moyen ou grand »). The alternative is selling the ship (shown
   next to it). The AI sells when the refit costs more than `AI_REFIT_MAX` (1.5) × the ship's value after it.
 - **Grace before the first date**: new builds 5 years; starter listings (`listing.for`) `graceStarter` 730 days (the seller
   had it surveyed); other used ships and auctions `graceBuy` 45 days; saves from before v0.013 `graceSave` 180 days
@@ -598,7 +599,8 @@ about how many new defects the voyage adds. Ships that lost a knot or more to en
 (`SOOT_KNOTS` in `ui/mapships.js`). Fuel is a graduated
 vertical tank: the blue line and arrow are what the current leg needs (at sea: `fuelToFinish`; in port with a planned
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
-mer". Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
+mer". In port, when the planned departure will buy the missing fuel by itself and the cash covers it (`topUp`), nothing is red:
+the caption reads "plein au départ". « Ravitaillement automatique » is only the name of the 2030 technology. Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
 short). Used in the ship sheet header (under the picture), every fleet row, and the Port call pump, where the tank
 replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
 automatic refuel's margin, `fuelForLeg`).
@@ -670,7 +672,7 @@ everything already); the captain at the helm uses the rank-3 tick like a player'
   pour <dest> », the leg button (or the smallest) advised; between: « Prix dans la moyenne ». Reason line: the gap and
   the world fuel trend over `ADVICE.trendDays` 30 days (▲ ▼ beyond `trendStep` 2 %, else ■). Set sail card, with a
   destination: one line under the fuel line, with « Faire le plein » (tagged « conseillé ») when fuel is cheaper here,
-  or « le plein automatique de l'étape suffit » when it is dearer. Electric ships get no fuel advice. Rank 3, tick on:
+  or « le plein fait au départ pour l'étape suffit » when it is dearer. Electric ships get no fuel advice. Rank 3, tick on:
   `act.launch` fills the tank at departure when the gap reaches 4 % (paid in cash; without the cash the ordinary
   auto-refuel takes over; a ship-log line says so).
 - **Repairs** (`repairAdvice`; the card sits above the logbook): this yard's cost per point against every yard within reach (`yardQuote`: repair to
@@ -802,7 +804,7 @@ generation steps, yearly progress, « Construit pour durer »; fitted equipment 
 crew skills that act on the ship (Logisticiens, Entretien, Mécaniciens, Combattants, Contrebande, figures from the real
 formulas). « À installer » groups the cards by way of playing (`GEAR_GROUPS`: Pirates, Vieux navires, Économie,
 Équipage, Discrétion, Pétroliers, Glaces): each card has its painted scene (`gearPic`, below), its effect in one line (`brief` in `data/equipment.js`, required; the long `blurb` on hover), a « worth on this ship » line (`gearWorth`: payback in years from `WORTH` sea days and the day's
-fuel price, ✔ from 2 steps up, – below; or a « pour … » line where money is not the point), install days, price and
+fuel price, on a green flag from 2 steps up, a red one below; or a « pour … » line where money is not the point), install days, price and
 Installer (in a port without a yard, the whole list is folded). Cards stay dashed (`.card.lacking`: "not installed").
 
 **Painted scenes** (owner's pick 2026-12-23, « B: Small painted scenes », over the part fitted on the player's own ship): the

@@ -66,7 +66,7 @@ function firstRepair(app) {
 const repairButtons = (app, s, q) => {
   const see = (kind) => ({ label: 'Voir les réparations', kind, on: () => openShip(app, s, 'chantier') });
   if (q.cost > REPAIR_SHARE * company(app).cash) return [see('primary')];
-  return [{ label: `Réparer · ${money(q.cost)}`, kind: 'primary', on: () => app.act(() => repair(app.state, s.id, 100), { sound: 'pay' }) }, see('link')];
+  return [{ label: `Réparer · ${money(q.cost)}`, kind: 'pay', on: () => app.act(() => repair(app.state, s.id, 100), { sound: 'pay' }) }, see('link')];
 };
 const yardDays = (q) => Math.max(1, Math.ceil(q.hours / DAY));
 // Ce qu'un deuxième navire demande : de quoi en acheter un et garder un tiers de son prix pour naviguer.

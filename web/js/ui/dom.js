@@ -113,6 +113,19 @@ function stampDialog(wrap, shake = true) {
 }
 const unstamp = (wrap) => { stampOut(wrap); wrap.remove(); };
 
+// ---------- La touche qui paie ----------
+// Partout où une touche fait sortir de l'argent de la caisse, c'est un contrat à signer (choix du propriétaire, 2026-12-27) :
+// `.btn.pay` (style.css), avec payText('Acheter · 3,58 M$') comme contenu. Le texte est traduit ici, puis sa somme passe en
+// gras au pochoir ; au bout, la ligne en pointillé et sa plume. L'encre se trace quand l'argent est parti (ui/signature.js).
+const SUM = /([−+]?\$[\d.,]+(?:bn|[kMB])?|[−+]?\d[\d\s.,]*(?:Md|M|k)?\$)/, DOT = new RegExp(`\\s·\\s(?=${SUM.source})`, 'g');
+const SIGN = '<svg viewBox="0 0 92 28"><path d="M2 23.5H90" stroke="#7f9db3" stroke-width="1.2" stroke-dasharray="2 2.5"/><path class="ink" pathLength="100" d="M6 20C10 8 15 2 17 5S11 21 13 21 21 11 23 12 21 20 24 20 29 12 31 12 29 20 33 19 39 4 42 5 36 21 40 20 47 12 49 13 46 20 50 19 55 13 57 13 57 19 61 18 72 9 86 15"/><g class="pen"><path d="M1 22 5 11.5 12.5 4.5 17 9 10 16.5Z" fill="#d9a84e" stroke="#17324b" stroke-width="1.3" stroke-linejoin="round"/><path d="M12.5 4.5 16 1 20.5 5.5 17 9Z" fill="#17324b"/><path d="M1 22 7.5 14" stroke="#17324b" stroke-width="1.1"/></g></svg>';
+export function payText(text, ...more) {
+  const parts = tr(text).replace(DOT, ' ').split(SUM).filter(Boolean).map((x) => (x.includes('$') ? h('b', x) : x));
+  return [h('span.pay-text', { 'data-no-tr': '' }, parts), ...more, h('span.pay-sign', { 'aria-hidden': 'true', html: SIGN })];
+}
+// Le contenu d'une touche décrite par { label, kind } (boîtes, films, cartes du guide).
+export const keyText = (b) => (b.kind === 'pay' ? payText(b.label) : b.label);
+
 // Boîte de dialogue simple (confirmation ou information). dark : thème sombre de la Mafia (ses trois commandes).
 // body : texte, élément, ou fonction (close) => élément, pour un bouton du corps qui ferme la boîte avec sa valeur
 // (menu ☰). cls : classe de plus sur la boîte.
@@ -124,15 +137,15 @@ export function dialog({ title, body, buttons, vertical = false, wide = false, s
       h('div.dialog', { class: [wide ? 'wide' : '', dark ? 'dark' : '', cls].filter(Boolean).join(' ') }, [
         title ? h('h2', title) : null,
         typeof body === 'string' ? h('p', body) : typeof body === 'function' ? body(close) : body,
-        h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, b.label))),
+        h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, keyText(b)))),
       ]),
     ]);
     root.append(wrap);
     stampDialog(wrap, shake);
   });
 }
-export const confirmBox = (title, body, ok = 'Confirmer', { dark = false } = {}) =>
-  dialog({ title, body, dark, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ok, value: true, kind: 'primary' }] });
+export const confirmBox = (title, body, ok = 'Confirmer', { dark = false, pay = false } = {}) => // pay : la touche fait payer (dans une fenêtre sombre, elle reste dorée)
+  dialog({ title, body, dark, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ok, value: true, kind: pay && !dark ? 'pay' : 'primary' }] });
 
 export function promptBox(title, value = '', label = '') {
   return new Promise((resolve) => {

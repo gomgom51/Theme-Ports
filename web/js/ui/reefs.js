@@ -6,7 +6,7 @@ import { portName, shipById } from '../sim/core.js';
 import { reefById, reefName, reefsOn, reefAid, canHelp, payBlock, payReef } from '../sim/reefs.js';
 import { FRAGILE, isPolluting } from '../sim/pollution.js';
 import { aidVirtue } from '../sim/dark.js';
-import { h, money, num, tonnes, date, numMax1, dialog } from './dom.js';
+import { h, money, num, tonnes, date, numMax1, dialog, payText } from './dom.js';
 import { reefEmblem } from './mapflag.js';
 import { pixelRatio } from './scale.js';
 
@@ -35,7 +35,7 @@ export function reefWindow(app, id) {
     const r = state.reefs[id], aid = reefAid(state, id), ship = aid && shipById(state, aid.takenBy), no = payBlock(state, co, id);
     const ways = r && canHelp(state, id) ? [
       h('div.reef-way', [h('span.grow', [h('b', 'Payer le replantage'), h('span.sub', no || 'Tout de suite, sans navire')]), h('span.reef-gain', `💚 +${REEF.payVirtue}`),
-        h('button.btn.small', { class: no ? '' : 'primary', disabled: !!no, onclick: () => pay(close) }, money(REEF.pay))]),
+        h('button.btn.pay.small', { disabled: !!no, onclick: () => pay(close) }, payText(money(REEF.pay)))]),
       aid && !ship ? h('div.reef-way', [h('span.grow', [h('b', 'Apporter de jeunes coraux'), h('span.sub', `${tonnes(aid.qty)} de ${portName(aid.from)} à ${portName(aid.to)}, payées ${money(aid.pay)}`)]), h('span.reef-gain', `💚 +${numMax1(aidVirtue(state, co, aid))}`),
         h('button.btn.small', { onclick: () => { close(true); app.open('port', aid.from); } }, portName(aid.from))]) : null,
     ] : [];
@@ -50,7 +50,7 @@ export function reefWindow(app, id) {
       ]),
     ]);
   };
-  return dialog({ title: z.name, body, buttons: [{ label: 'Fermer', value: null }] });
+  return dialog({ title: z.name, body, buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 export function openReef(app, id) {
   const z = reefById(id);

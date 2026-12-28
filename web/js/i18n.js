@@ -244,7 +244,7 @@ const NAME_WORD = /^[^a-zà-ÿ\s]/;
 const looksLikeName = (g) => {
   const core = g.trim();
   if (NAMES.has(core) || TOKEN_ONLY.test(core)) return true;
-  if (/,\s/.test(g)) return false; // « Mourmansk, Gênes » : une liste de noms, traduite un à un
+  if (/,\s|\s—\s/.test(g)) return false; // « Mourmansk, Gênes », « Machines — 12 000 » : plusieurs morceaux, traduits un à un
   const w = core.split(/\s+/);
   return w.length <= 6 && /[A-Za-zÀ-ÿ0-9]/.test(w[0]) && NAME_WORD.test(w[0]) && w.every((x) => NAME_WORD.test(x) || LINK.test(x) || /^[dl]['’][A-ZÀ-ÖØ-Þ]/.test(x));
 };

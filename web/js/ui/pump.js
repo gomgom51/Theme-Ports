@@ -8,7 +8,7 @@ import * as act from '../sim/actions.js';
 import { portName } from '../sim/core.js';
 import { isElectric, tankOf, canCharge, autoFuel } from '../sim/tech.js';
 import { fuelAdvice } from '../sim/advice.js';
-import { h, money, num, pctOf, dialog } from './dom.js';
+import { h, money, num, pctOf, dialog, payText } from './dom.js';
 import { gaugeInfo, tankEl, animateTank, fuelForLeg } from './gauge.js';
 import { fuelTipCard, fuelPick, advisedTag } from './intel.js';
 
@@ -38,7 +38,7 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
   const G = gaugeInfo(state, ctx, ship);
   const gauge = tankEl(ship, G, { w: 92, h: 150, big: true });
   const qtyOut = h('span.lcd-value', qty(0)), costOut = h('span.lcd-value', '0 $');
-  const note = electric ? (canCharge(here) ? `Batterie ${qty(ship.fuel)} · électricité : suit le fuel, en bien plus calme` : `Batterie ${qty(ship.fuel)} · pas de borne ici : groupe électrogène loué, prix ×${ELECTRIC.generator}`)
+  const note = electric ? (canCharge(here) ? `Batterie ${qty(ship.fuel)} · électricité : suit le carburant, en bien plus calme` : `Batterie ${qty(ship.fuel)} · pas de borne ici : groupe électrogène loué, prix ×${ELECTRIC.generator}`)
     : `${num(ship.fuel)} / ${num(T.tank)} t à bord · moyenne mondiale ${num(world)} $/t`;
   const screen = h('div.pump-screen', [
     electric ? h('div.lcd-row', [h('span.lcd-label', 'Plein complet'), h('span.lcd-value', money(tank * price))]) : h('div.lcd-row', [h('span.lcd-label', 'Prix / t'), h('span.lcd-value', `${num(price)} $`)]),
@@ -72,8 +72,8 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
   };
   // Le bouton conseillé par les mécaniciens porte la pastille « conseillé ». Batterie : « +25 % » dit déjà la charge.
   const advised = fuelPick(tip, fills);
-  const btns = fills.map((x, i) => h('button.btn.small', { title: electric ? `Charger la batterie : ${money(x.want * price)}` : `Acheter ${qty(x.want)} de carburant : ${money(x.want * price)}` },
-    [electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? ' ' : null, i === advised ? advisedTag() : null]));
+  const btns = fills.map((x, i) => h('button.btn.pay.small', { title: electric ? `Charger la batterie : ${money(x.want * price)}` : `Acheter ${qty(x.want)} de carburant : ${money(x.want * price)}` },
+    payText(electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? advisedTag() : null)));
   btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
   const chips = fills.length ? h('div.chips', btns) : h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.');
   // Soutes pleines : la carte ne reste que pour la case du plein automatique (niveau 3).
@@ -87,6 +87,6 @@ export function openPump(app, ship) {
   dialog({
     title: isElectric(ship) ? `Recharge · ${ship.name}` : `Carburant · ${ship.name}`, wide: true, shake: false, cls: 'pump-dialog',
     body: (close) => pumpEl(app, ship, { tip, onDone: () => close(null) }),
-    buttons: [{ label: 'Fermer', value: null, kind: 'ghost' }],
+    buttons: [{ label: 'Fermer', value: null, kind: 'shut' }],
   });
 }

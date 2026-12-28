@@ -10,6 +10,7 @@ import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
 import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
+import { signIt } from './ui/signature.js';
 import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
@@ -18,7 +19,7 @@ import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
+import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews, showOpp } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { passingTick } from './ui/guestwords.js';
 import { lookTick } from './ui/lookcard.js';
@@ -73,7 +74,7 @@ import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
 import { bidDialog } from './ui/rivals.js';
 import { saleDialog } from './ui/forcedsale.js';
-import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
+import { recordsHeld, RECORDS, EVIL, imageShare } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, roadPct } from './sim/victory.js';
 import { orderOf } from './sim/order.js';
@@ -280,12 +281,14 @@ app.withRng = (fn) => {
 // Exécute une action et affiche son erreur éventuelle.
 app.act = (fn, opts = {}) => {
   const r = fn();
+  if (r?.ok) signIt(); // payé depuis un contrat : l'encre se trace sur sa ligne
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
   if (r?.ok && opts.sound) app.audio.play(typeof opts.sound === 'function' ? opts.sound(r) : opts.sound);
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
+app.showOpp = (kind) => showOpp(app, kind); // ui/advisors.js « Montrez-moi »
 app.focusShip = (id, { quiet = false } = {}) => {
   const ship = shipById(app.state, id);
   if (!ship) return;
@@ -356,7 +359,7 @@ function renderPanel() {
       // ❮ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
       def.banner || def.mast ? null : h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
-      h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
+      h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn.shut', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
     // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
@@ -419,7 +422,7 @@ function updateStandings(s, me) {
       h('span.standings-rep', { title: 'Confiance', class: repLimit(r.company) === 'trust' ? 'low' : '' }, `🤝${Math.floor(r.company.confidence)}`),
       h('span.standings-rep', { title: 'Vertu', class: repLimit(r.company) === 'virtue' ? 'low' : '' }, `💚${Math.floor(r.company.virtue)}`),
     ]),
-  ])), levelLine(assetWorth(s, me), s.companies[me]));
+  ])), levelLine(assetWorth(s, me), s.companies[me], imageShare(s, s.companies[me]) > 0));
 }
 // Médailles de victoire (en bas du panneau de commande) : les lampes autour suivent votre progression (halo à 75 %,
 // halo qui respire à 90 %), le point rouge signale un concurrent à 75 % ou plus (il bat à 90 %). Recalculé une fois par jour de jeu.
@@ -449,12 +452,12 @@ function updateVictoryRail(s, c) {
 }
 // Niveau de la compagnie (le bureau) et ce qu'il faut pour le suivant. Un niveau atteint est
 // acquis ; seul le niveau 0 (la compagnie perd de l'argent) le fait oublier, le temps de remonter.
-function levelLine(worth, company) {
+function levelLine(worth, company, image) { // image : le classement ajoute l'image de ses distinctions, le niveau du bureau non
   const bar = (k) => h('span.level-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%` } })]);
   if (worth < MUSIC_LOW) return h('span.standings-level', { title: OFFICE_TIERS[0].name }, [h('span', `🏢 Niveau 0/${OFFICE_TIERS.length} · remonter à ${money(MUSIC_LOW)}`), bar(worth / MUSIC_LOW)]);
   const tier = reachedTier(company, worth), next = OFFICE_TIERS[tier + 1];
   return h('span.standings-level', { title: OFFICE_TIERS[tier].name }, [
-    h('span', next ? `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)}` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · le sommet !`),
+    h('span', next ? image ? `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)} hors distinctions` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)}` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · le sommet !`),
     bar(next ? (worth - OFFICE_TIERS[tier].min) / (next.min - OFFICE_TIERS[tier].min) : 1),
   ]);
 }
@@ -1098,7 +1101,7 @@ function handleNotes(notes) {
         if (v === 'go') { app.open('ship', n.shipId, 'depart'); app.focusShip(n.shipId); return true; } // le temps reste arrêté pendant le choix
         return false;
       };
-      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace · ${money(escortFee(ship))}`, value: 'go', kind: 'primary' }];
+      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace · ${money(escortFee(ship))}`, value: 'go', kind: 'pay' }];
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('ship', n.shipId); app.focusShip(n.shipId); } });
       if (scenes) playScene('icecaught', sceneOpts(n, { variant: shipKind(ship.type), buttons }), choose);
       else popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); return dialog({ title: 'Pris par les glaces', body: h('p', n.text), buttons }); }, choose);

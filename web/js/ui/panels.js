@@ -27,7 +27,7 @@ import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
 import { shipStatusText, shipRoute } from './panel-ship.js';
 import { waitsForOrders } from '../sim/orders.js';
-import { h, money, tonnes, num, num1, pct, date, bar, lineChart, dialog, searchBox, fold, tips } from './dom.js';
+import { h, money, tonnes, num, num1, pct, date, bar, lineChart, dialog, searchBox, fold, tips, payText } from './dom.js';
 import { shipMarkup, artForShip } from './shipart.js';
 import { SHIP_ART } from './shipshapes.js';
 import { artKey } from './futureships.js';
@@ -63,6 +63,8 @@ import { PLANS, PLAN_IDS, fleetPremium, planOf } from '../sim/insurance.js';
 import { shipResults } from './shipresults.js';
 import { gaugeInfo, tankEl, hullBarEl, fuelCaption, hullCaption, hullTitle, fuelTitle } from './gauge.js';
 import { listingWear, listingLogbook, listingRepairs } from './logbook.js';
+import { listingDefects } from '../sim/defects.js';
+import { embargoOn } from '../data/sanctions.js';
 import { monthRecap } from './recap.js';
 import { periodOf } from '../sim/periods.js';
 import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
@@ -72,6 +74,9 @@ import { VICTORY_INFO, VICTORY_KINDS } from '../sim/victory.js';
 import { FREE } from '../sim/freeport.js';
 import { REOPEN } from '../sim/reopen.js';
 import { OWN } from '../sim/owntools.js';
+import { SHOW } from '../sim/boatshow.js';
+import { REEF } from '../data/reefs.js';
+import { DEPOT } from '../data/depot.js';
 import { rankingTab } from './rivals.js';
 import { warArt, warRoomTab, warRoomBackdrop, warTarget, warEnter } from './warroom.js';
 import { warTridents } from './wartridents.js';
@@ -102,7 +107,7 @@ export function inspectShip({ typeId, condition = 100, age = 0, name = '', color
   const T = SHIP_TYPES[typeId];
   const body = inspectBody({ typeId, condition, age, name, color, logo, laden, seed, look, compare, ship });
   // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
-  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'primary' }] : [{ label: 'Fermer', value: null, kind: 'primary' }];
+  const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'pay' }] : [{ label: 'Fermer', value: null, kind: 'shut' }];
   return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
 }
 // Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
@@ -222,11 +227,11 @@ export function portPanel(app, id) {
   if (P.far) return farPanel(app, id); // ui/farport.js
   const F = FLAGS[P.flag];
   const body = h('div');
-  body.append(h('p.blurb', P.blurb));
+  body.append(h('p.blurb', (!embargoOn(P.flag) && P.blurbFree) || P.blurb)); // blurbFree : sanctions levées (data/sanctions.js)
   body.append(h('div.ship-stats', [
     stat('Pays', F.name),
     stat('Tirant d\'eau max', draftParts(P)),
-    stat('Fuel', `${num(eco.fuelPrice(state, id))} $/t`),
+    stat('Carburant', `${num(eco.fuelPrice(state, id))} $/t`),
     stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
     stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
   ]));
@@ -343,18 +348,19 @@ function compareSets(app, typeId, used) {
 }
 
 // Remise en état à 85 % à prévoir après l'achat (au prix d'un chantier courant).
-// Visite du chantier à prévoir d'une annonce (sim/survey.js) : un navire fictif à sa date ; soon = sous un an (rouge),
+// Visite du chantier à prévoir d'une annonce (sim/survey.js) : un navire fictif à sa date, avec les avaries de l'annonce (une
+// refonte les répare : sans elles, son prix serait trop bas) ; soon = sous un an (rouge),
 // refit = la grande refonte de fin de vie. Pour sa ligne sur la carte et la note du courtier.
 function listingVisit(state, l) {
   const builtT = state.t - l.age * 365 * 24;
-  const fake = { type: l.type, builtT, condition: l.condition, surveyDue: firstSurveyDue(state.t, builtT, act.listingGrace(l)), warrantyUntil: 0 };
+  const fake = { type: l.type, builtT, condition: l.condition, surveyDue: firstSurveyDue(state.t, builtT, act.listingGrace(l)), warrantyUntil: 0, defects: listingDefects(l, state.t) };
   return { fake, soon: fake.surveyDue - state.t < 365 * 24, refit: refitDue(fake) };
 }
 // Visite du chantier à prévoir : la date et son prix, rouge sous un an.
 function listingSurvey(state, l) {
   const { fake, soon, refit } = listingVisit(state, l);
   return h(`div.card-sub${soon ? '.warn-text' : '.muted'}`, { title: 'Inspection au chantier : tous les cinq ans ; en fin de vie, une grande refonte. En retard, les chargeurs refusent le navire.' },
-    refit ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
+    refit ? `🔧 Grande refonte avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}` : `🔧 Inspection au chantier avant le ${date(fake.surveyDue, true)} · ≈ ${money(surveyEstimate(state, fake).cost)}`);
 }
 
 // Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
@@ -439,13 +445,13 @@ function firstShips(app, list, { pick, three }) {
             T.holds.includes('divers') && T.holds.includes('vrac') ? pro('Transporte presque tout') : null,
             T.vintage ? but('Gourmand en carburant et en marins') : null,
             away ? risk('⚓', `Vous attend à ${portName(l.port)}, pas chez vous`, 'Le navire est à quai là-bas : ses premiers contrats partent de ce port.') : null,
-            V.soon ? risk('📋', `Inspection obligatoire avant le ${date(V.fake.surveyDue, true)} : ≈ ${money(surveyEstimate(state, V.fake).cost)}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
+            V.soon ? risk('📋', `Inspection au chantier avant le ${date(V.fake.surveyDue, true)} : ≈ ${money(surveyEstimate(state, V.fake).cost)}`, 'Inspection au chantier en retard : les chargeurs refusent le navire.') : null,
             danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
               : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
             R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
           ].filter(Boolean), 3),
         ]),
-        h('div.card-side', [h('div.price', money(l.price)), h('button.btn.primary', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, 'Acheter')]),
+        h('div.card-side', [h('div.price', money(l.price)), h('button.btn.pay', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText('Acheter'))]),
       ]);
     })),
     h('div.center-row', h('button.btn.small', { onclick: () => { app.form.brokerAll = true; app.refresh(); } }, `Voir les ${list.length} navires à vendre`)),
@@ -459,11 +465,11 @@ function listingReasons(app, l, look) {
   const due = date(V.fake.surveyDue, true), fee = money(surveyEstimate(state, V.fake).cost);
   return [
     pro(R.pros[0]), but(R.cons[0]),
-    V.soon ? risk('📋', V.refit ? `Grande refonte avant le ${due} : ≈ ${fee}` : `Inspection obligatoire avant le ${due} : ≈ ${fee}`, 'En retard d\'inspection, les chargeurs refusent le navire.') : null,
+    V.soon ? risk('📋', V.refit ? `Grande refonte avant le ${due} : ≈ ${fee}` : `Inspection au chantier avant le ${due} : ≈ ${fee}`, 'Inspection au chantier en retard : les chargeurs refusent le navire.') : null,
     danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
       : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
     SHIP_TYPES[l.type].singleHull ? risk('⚠', 'Simple coque : amendes dans les ports exigeants', SINGLE_HULL) : null,
-    W.cost > 0 ? risk('🔧', W.serious ? `Avaries graves à réparer : ≈ ${money(W.cost)}` : `Réparations à prévoir : ≈ ${money(W.cost)}`, 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.') : null,
+    W.cost > 0 ? risk('🔧', W.serious > 1 ? `Réparations à prévoir, dont ${W.serious} graves : ≈ ${money(W.cost)}` : W.serious ? `Réparations à prévoir, dont ${W.serious} grave : ≈ ${money(W.cost)}` : `Réparations à prévoir : ≈ ${money(W.cost)}`, 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.') : null,
   ];
 }
 // Trop cher : la somme qui manque en une ligne, et la part déjà couverte par la trésorerie et le crédit.
@@ -532,7 +538,7 @@ function usedTab(app) {
         h('div.card-side', [
           h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(l.price)),
           listingRepairs(state, l) > 0 ? h('div.keep', { title: 'Le prix, plus les réparations à prévoir.' }, [h('span', 'remis en état ≈'), ' ', h('b', money(l.price + listingRepairs(state, l)))]) : null,
-          h('button.btn.primary.small', { 'data-guide': 'buy', class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: buy }, p.label),
+          h('button.btn.pay.small', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText(p.label)),
         ]),
       ]);
     })),
@@ -578,7 +584,7 @@ function newTab(app) {
       ]),
       h('div.card-side', [
         h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(price)),
-        h('button.btn.small', { class: p.loan ? 'loan' : '', disabled: !p.ok, onclick: order }, p.label),
+        h('button.btn.pay.small', { disabled: !p.ok, onclick: order }, payText(p.label)),
       ]),
     ]));
   }
@@ -620,7 +626,7 @@ export function buildWindow(app, orderId) {
       h('div.order-line.muted', `Payé à la commande : ${money(o.paid)}`),
     ]),
   ]);
-  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', o.paint ? `${T.name} neuf, génération ${o.gen}, peint aux couleurs du chantier.` : `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  dialog({ title: o.name || T.name, body: h('div', [h('p.muted', o.paint ? `${T.name} neuf, génération ${o.gen}, peint aux couleurs du chantier.` : `${T.name} neuf, génération ${o.gen}, aux couleurs de ${app.state.companies[o.owner].name}.`), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order', buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 
 // L'en-tête des fenêtres de commande : titre et sous-titre à gauche, la marque du chantier à droite.
@@ -684,12 +690,12 @@ async function orderWindow(app, id, yard) {
       nameIn,
     );
     const btn = right.closest('.dialog')?.querySelector('[data-order-buy]');
-    if (btn) { btn.textContent = p.ok ? p.dialogLabel : 'Commander'; btn.disabled = !p.ok; }
+    if (btn) { btn.replaceChildren(...payText(p.ok ? p.dialogLabel : 'Commander')); btn.disabled = !p.ok; }
   };
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
   const body = h('div', [orderTop(T.name, sub, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'primary', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'pay', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint }), { sound: 'pay' });
 }
@@ -723,7 +729,7 @@ export async function dealWindow(app) {
   ]);
   const tag = yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`);
   const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order',
-    buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'primary', attrs: { disabled: !p.ok } }] });
+    buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'pay', attrs: { disabled: !p.ok } }] });
   if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value }), { sound: 'pay' });
 }
 
@@ -745,7 +751,7 @@ function officeBackdrop(app) {
     level: `Niveau ${low ? 0 : tier + 1}/${N}`,
     fill: low ? worth / MUSIC_LOW : next ? (worth - OFFICE_TIERS[tier].min) / (next.min - OFFICE_TIERS[tier].min) : null,
     title: low ? `Niveau 0/${N} · la compagnie perd de l'argent : retour au cagibi jusqu'à ${money(MUSIC_LOW)} de valeur nette, vous en êtes à ${money(worth)}`
-      : next ? `Niveau ${tier + 1}/${N} · prochain bureau à ${money(next.min)} de valeur nette, vous en êtes à ${money(worth)}` : `Niveau ${N}/${N} : le sommet !`,
+      : next ? `Niveau ${tier + 1}/${N} · prochain bureau à ${money(next.min)} de valeur nette hors distinctions, vous en êtes à ${money(worth)}` : `Niveau ${N}/${N} : le sommet !`,
   };
   redrawOffice(app);
   warArt(tier, !!c.blacklisted, warTridents(state, c.id)); // la pièce du QG, chargée d'avance : le sas s'ouvre dessus sans attendre
@@ -854,7 +860,6 @@ function shippers(app) {
     ];
     return h('div.row.client-row', [
       h('span.grow', [clientLine(state, c, id), partnerInfo(app, id), h('div.small.muted', [`${goods} · `, r.deliveries > 1 ? `${r.deliveries} livraisons pour lui` : r.deliveries === 1 ? '1 livraison pour lui' : 'jamais travaillé ensemble', ...tags.filter(Boolean).flatMap((t) => [' ', t])])]),
-      r.loyalty > 0 || r.deliveries ? loyaltyDots(r.loyalty) : null,
     ]);
   };
   const mine = rows.filter((x) => known(x.r)), others = [...mine.splice(SHIPPERS_SHOWN), ...rows.filter((x) => !known(x.r))];
@@ -1045,7 +1050,7 @@ function reputationTab(app) {
   // Notes arrondies vers le bas, comme partout ailleurs (barre du haut, classement, victoires) : 99,6 n'affiche pas 100.
   const scoreCol = (icon, label, v, cap, low, effects) => h('div.rep-col', { class: low ? 'low' : '' }, [
     h('div.rep-col-head', [h('span', icon), ' ', h('b', label), h('b.rep-col-val', `${num(Math.floor(v))}`), h('span.muted.small', cap > 100 ? `/${num(cap)}` : '/100')]), // « Mers propres » : vertu sur 110
-    bar(v / 100, { good: 0.6, warn: 0.35 }),
+    icon === '🤝' ? h('div.bar-trust', bar(v / 100)) : bar(v / 100, { good: 0.6, warn: 0.35 }),
     h('div.rep-col-tags', [low ? h('span.tag.warn', 'retient votre réputation') : null, cap < 100 ? h('span.muted.small', `plafond ${num(cap)}`) : null]),
     h('div.rep-effects', effects.map(([l, val, sub]) => kv(l, val, sub))),
   ]);
@@ -1075,7 +1080,7 @@ function reputationTab(app) {
 // ---------- Marchés ----------
 // Une page (choix du propriétaire, 2026-12-22) : les marchandises, et repliés dessous le fret, le fuel et le prix des navires.
 export function marketsPanel(app) {
-  return { title: 'Marchés', body: h('div', [goodsTab(app), fold('courbes-marche', h('span.market-charts', 'Fret, fuel et prix des navires : chiffres et courbes'), () => indicesTab(app))]) };
+  return { title: 'Marchés', body: h('div', [goodsTab(app), fold('courbes-marche', h('span.market-charts', 'Fret, carburant et prix des navires : chiffres et courbes'), () => indicesTab(app))]) };
 }
 
 function trendOf(history, pick) {
@@ -1101,15 +1106,15 @@ function indicesTab(app) {
   const hist = state.marketHistory || [];
   const box = h('div');
   box.append(h('div.ship-stats', [
-    stat('Fuel marine', `${num(eco.worldFuelPrice(state))} $/t`, trendTag(trendOf(hist, (x) => x.fuel))),
+    stat('Carburant marin', `${num(eco.worldFuelPrice(state))} $/t`, trendTag(trendOf(hist, (x) => x.fuel))),
     stat('Navires (occasion)', num(m.shipIndex * 100), trendTag(trendOf(hist, (x) => x.ships))),
     stat('Coût des réparations', num(eco.repairIndex(state) * 100)),
   ]));
   box.append(h('h3', 'Taux de fret (100 = normal)'));
   box.append(h('div.ship-stats', eco.HOLD_TYPES.map((k) => stat(HOLDS[k], num((m.freight[k] / 1.3) * 100), trendTag(trendOf(hist, (x) => x.freight[k])))))); // fermetures de canaux et grèves : la barre du haut les dit (ui/worldnow.js)
-  box.append(h('p.hint', 'Un taux de fret élevé rend les contrats plus généreux. Le prix du fuel suit celui des produits pétroliers et réagit aux crises.'));
+  box.append(h('p.hint', 'Un taux de fret élevé rend les contrats plus généreux. Le prix du carburant suit celui des produits pétroliers et réagit aux crises.'));
   if (hist.length > 2) {
-    box.append(h('h3', 'Fuel marine ($/t)'));
+    box.append(h('h3', 'Carburant marin ($/t)'));
     box.append(lineChart([{ color: '#f2b544', points: hist.map((x) => [x.t, x.fuel]) }], { height: 140, yFormat: (v) => num(v), xFormat: (t) => String(yearOf(t)) }));
     box.append(h('h3', 'Taux de fret'));
     const colors = {
@@ -1203,7 +1208,7 @@ export function helpPanel(app) {
       p('2. Touchez votre navire (sur la carte ou dans la Flotte 🚢). Dans l\'onglet Contrats, acceptez un transport : le chargement commence et le navire partira tout seul, plein compris.'),
       p('3. Lancez le temps avec ▶. Le jeu se met en pause dès qu\'un de vos navires attend des ordres (arrivé à vide, déchargement terminé) ou qu\'un événement survient : trois coups de cloche annoncent la pause, un tic-tac le retour du temps. Dès que le dernier navire en attente a reçu ses ordres, le temps repart tout seul, à la vitesse par défaut, choisie d\'un double-clic sur ▶, ▶▶ ou ▶▶▶ (Espace aussi).'),
       p('Info-bulles : survolez un bouton, un chiffre ou une icône pour une explication. Sur téléphone ou tablette, gardez le doigt appuyé dessus.'),
-      p('Les grands événements (naufrage, pirates, douane, ouragan, banquier, crises mondiales…) s\'affichent en petite scène animée qui arrête le temps. En bas de la scène, choisissez la vitesse pour repartir (❚❚ ▶ ▶▶ ▶▶▶, ou les touches 1 à 3) ; la croix (✕) la ferme en laissant le jeu en pause. Quand une fenêtre suit toujours la scène (colis livré, navire détourné, douane…), la scène se ferme seule et la fenêtre s\'ouvre. Menu ☰ → Scènes : « Illustrations » les coupe toutes, « Événements du monde » ne garde que les scènes de vos navires.'),
+      p('Ce qui compte ou demande une décision (naufrage, douane, affaires noires, banquier, crises mondiales…) s\'affiche en scène animée au milieu de l\'écran et arrête le temps. En bas de la scène, choisissez la vitesse pour repartir (❚❚ ▶ ▶▶ ▶▶▶, ou les touches 1 à 3) ; la croix (✕) la ferme en laissant le jeu en pause. Quand une fenêtre suit toujours la scène (colis livré, navire détourné, douane…), la scène se ferme seule et la fenêtre s\'ouvre. Les autres films jouent en petit sur le côté pendant que le temps continue : touchez l\'image pour l\'arrêter, encore une fois pour repartir. Menu ☰ → Scènes : « Illustrations » les coupe tous, « Événements du monde » ne garde que ceux de vos navires, et « Les petits films jouent » les remet au milieu.'),
       p('Première partie guidée : l\'écran s\'ouvre au fil du jeu, et Petruța explique chaque chose le jour où elle sert. Répondez « Oui » à « Est-ce votre première partie ? » sur l\'écran « Nouvelle partie » ; le menu ☰ permet de tout montrer, ou d\'y revenir, à tout moment.'),
       h('h3', 'Gagner de l\'argent'),
       p('Contrats : un chargeur vous paie pour transporter sa marchandise. Revenu garanti, à condition d\'arriver avant la date limite (3 % de pénalité par jour de retard).'),
@@ -1215,36 +1220,44 @@ export function helpPanel(app) {
       p('Les navires à quai ne sont pas dessinés sur l\'eau : au bout du nom de leur port, une étiquette 🚢 par compagnie, à ses couleurs, avec leur nombre. La vôtre, plus grande, porte la pastille de ce que fait le plus pressé (! = en attente d\'ordres). Touchez une étiquette : le navire s\'ouvre, ou la liste du port s\'ils sont plusieurs.'),
       h('h3', 'Pour aller plus loin'),
       fold('aide-revenus', 'Autres revenus', [
-        p('Affaires en or (★) : un chargeur pressé paie presque le double. Une carte s\'affiche (en bas à gauche) quand l\'un de vos navires peut la prendre à temps, avec sa date limite ; elle reste jusqu\'à ce que vous la fermiez, et vous savez quand un concurrent la prend.'),
-        p('Équipage : il apprend en mer et gagne des points de spécialité (combattants, entretien, mécanique, contrebande, logistique, beaux parleurs), à choisir dans l\'onglet Équipage du navire.'),
+        p('Affaires en or (★) : un chargeur pressé paie presque le double. Rien ne les annonce : vous les découvrez au port, dans l\'onglet Contrats d\'un navire qui peut arriver à temps. Si un concurrent prend celle que vous avez vue, vous le saurez.'),
+        p('Équipage : il apprend en mer et gagne des points de spécialité (combattants, entretien, mécanique, contrebande, logistique, beaux parleurs, vieux briscards), à choisir dans l\'onglet Équipage du navire.'),
         p(`La Mafia : chaque ville d'un pays sous embargo (Iran, Venezuela, Russie, Corée du Nord) a son gang, qui vous donne de une à quatre étoiles : ✮1 Coursier, ✮2 Homme de confiance, ✮3 Associé, ✮4 De la famille. Deux colis discrets partis de chez lui font ✮2 ; deux services et un colis, ✮3 ; trois affaires noires, un service et un colis, ✮4. Votre port de l'ombre vous met à ✮2 d'emblée. Chaque étoile a son avantage dans sa ville : papiers réécrits moins chers (✮2), un retard pardonné (✮3), plus aucune fouille (✮4). Dès ✮2, à quai cales vides chez le gang, « Activer vos contacts » (onglet Contrats) : quelques jours d'attente, puis souvent une mission pour vous seul. Les services (✮2) : un prêt, une enveloppe à porter, une planque à quai ; peu payés, peu risqués, sans infamie. Dès ✮3, le gang propose aussi ses affaires à l'arrivée : contrefaçons, cigarettes, armes, passagers clandestins, déchets toxiques, cargaisons sous sanctions ; à ✮4, la drogue, le brut et le gaz sous sanctions, le passager de marque et la grosse affaire de l'année. Énormément payées, mais c'est un point de non-retour : chaque affaire ajoute de l'infamie, qui abaisse pour toujours le plafond de votre confiance et de votre vertu. Trouvée par la douane, une affaire coûte une étoile, sauf à ✮3, où seules vos missions vers ✮4 repartent de zéro (un colis, une mission). Prise par un rival au QG stratégique, une étoile revient plus vite : ${MAFIA.regain} missions pour ce gang, colis, service ou affaire. Laisser une affaire ne coûte rien ; la livrer en retard ne paie rien. Ce que vous livrez finit parfois dans les nouvelles. À l'inverse, après une catastrophe, des associations cherchent des navires pour l'aide d'urgence : contrats à perte, mais qui rendent de la vertu.`),
+        p(`Entrepôt (fiche de votre port d\'attache) : gardez-y des marchandises, jusqu\'à ${tonnes(DEPOT.sizes[1].cap)} une fois agrandi, en attendant un meilleur cours. Il coûte chaque mois, plein ou vide.`),
+        p('Ligne régulière (onglet Appareiller) : un navire à l\'équipage confirmé ou mieux, à l\'expérience au maximum, fait seul l\'aller-retour entre deux ports, avec les contrats et le négoce qu\'il y trouve. Vous reprenez la barre quand vous voulez.'),
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, moitié moins à chaque nouvelle fois dans l\'année, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Réputation.'),
         p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (s\'il lui en reste moins de cinq sûrs, son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, qui revient après quelques missions pour ce gang ; seulement quand il a ✮4 dans les quatre pays, une fois par pays) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Ils se paient officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (1x, 1,5x, 2x). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
         p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Libérer un port : payer la police d'un port louche et y apporter ${FREE.cargoes} cargaisons d'aide en ${Math.round(FREE.days / 30)} mois ; son gang s'en va pour un an, et votre vertu monte. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter le cap moral. Libérer un port et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
+      ]),
+      fold('aide-annee', 'Au fil de l\'année', [
+        p('Pacte des actionnaires (Bureau → Actionnaires) : votre conseil fixe combien de navires vous pouvez avoir sans lui verser de part, et combien la banque vous prête. À la réunion de fin juin, vous choisissez une promesse pour l\'année : elle relève ces limites tout de suite. Rompue, elle les fait redescendre, et le conseil peut vendre un de vos navires.'),
+        p(`Salon naval (1er janvier) : les chantiers y montrent leurs nouveautés, et vous pouvez y faire défiler jusqu\'à ${SHOW.max} navires, à quai dans le port du salon avant le jour dit. Les plus beaux l\'emportent, et la vertu suit. Ne pas y aller ne coûte rien.`),
+        p('Le Trident des Sept Mers : chaque été, un conseiller lance un défi à toutes les compagnies, du 1er juin au 31 août. Le vainqueur reçoit le trident et une récompense la nuit du 15 septembre. Ne pas jouer ne coûte rien.'),
       ]),
       fold('aide-couts', 'Les coûts', [
         p('Carburant (consommation ∝ vitesse³ : ralentir économise beaucoup), équipage (selon votre pavillon), entretien, taxes portuaires et canaux, réparations. Un navire âgé consomme et coûte plus.'),
       ]),
       fold('aide-contraintes', 'Les contraintes', [
         p('Chaque port a un tirant d\'eau maximal et des terminaux (vrac, liquide, marchandises diverses, conteneurs). Chaque navire a des cales adaptées à certaines marchandises et une autonomie limitée par ses soutes.'),
+        p(`Récifs de corail, dessinés sur la carte : un navire de plus de ${REEF.draft} m de tirant d\'eau en fait le tour. Abîmé, un récif devient gris ; le replanter fait monter votre vertu.`),
       ]),
       fold('aide-risques', 'Les risques', [
-        p('En mer : avaries de machine, incendies, abordages, échouements, voies d\'eau, cargaisons abîmées par la tempête (cercles colorés, force en Beaufort). Un navire vieux ou usé en subit bien plus ; même un bon navire peut sombrer, mais il est alors assuré.'),
+        p('En mer : avaries de machine, incendies, abordages, échouements, voies d\'eau, cargaisons abîmées par la tempête (les masses de nuages sur la carte ; leur force est en Beaufort). Un navire vieux ou usé en subit bien plus ; même un bon navire peut sombrer, mais il est alors assuré.'),
         p(`Assurance (Bureau → Argent) : formule complète, coque seule ou rien ; moins de prime, moins de protection. L'assurance ne couvre le navire et sa cargaison que s'il quitte le port avec au moins 40 % d'état. Les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) retiennent les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) : amende et réparations d'office.`),
         p('Pollution : une cargaison polluante (pétrole, produits, chimie) qui se déverse lors d\'un naufrage, d\'un échouement ou d\'un abordage coûte un nettoyage, plus cher près des côtes. L\'assurance paie si le navire était en état ; sinon tout est à vos frais. Quelques ports sont sur une côte fragile (fiche du port) : une marée noire à l\'approche y coûte cher en vertu, la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur, et le pays les ferme un an au pollueur dont le navire n\'était pas en état. Le départ et le contrat le disent, avec le pire cas.'),
-        p('Commerce gris : l\'Iran et le Venezuela sont sous embargo. Leurs ports paient cher ce qui leur manque, bradent leur brut, et le fret y est mieux payé, mais un navire qui y commerce est marqué un an : en Europe, en Amérique du Nord, au Japon, en Corée et en Océanie, il risque une amende (plus lourde si votre pavillon applique lui-même les sanctions).'),
+        p('Commerce gris : l\'Iran, le Venezuela, la Russie et la Corée du Nord sont sous embargo (les sanctions contre les deux premiers sont parfois levées pour un temps). Leurs ports paient cher ce qui leur manque, bradent leur brut, et le fret y est mieux payé, mais un navire qui y commerce est marqué un an : en Europe, en Amérique du Nord, au Japon, en Corée et en Océanie, il risque une amende (plus lourde si votre pavillon applique lui-même les sanctions).'),
         p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant : la chance dépend du pays, du cap moral, de vos liens avec le gang de la ville et de l\'enveloppe, et le douanier s\'en souvient un an. Les cargos les cachent mieux que les pétroliers.'),
         p('Garde-côtes : près des côtes d\'Europe, d\'Amérique du Nord, du Japon, de Corée et d\'Océanie, et partout dans les Caraïbes, les garde-côtes contrôlent les navires suspects. Seul un colis caché à bord vous expose : filer (la vitesse et un transpondeur discret aident), puis espérer que la fouille ne trouve rien (cachettes, équipage). Ils ne se laissent pas acheter.'),
-        p('Pirates : là où la mer noircit sous un pavillon noir (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse et les vigies aident), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans citadelle est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
+        p('Pirates : là où la mer noircit sous un pavillon noir (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse et les vigies aident), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans « Protection anti-pirates » (équipement) est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
         p('Votre équipage évalue les dangers : un équipage de base donne un avis général, un équipage confirmé des fourchettes, un équipage chevronné des chiffres précis voyage par voyage. Les meilleurs équipages coûtent plus cher mais provoquent moins d\'incidents. Choisissez-le à l\'escale.'),
         p('Le marché du fret suit des cycles : des années fastes, puis des années maigres où désarmer un navire (à l\'escale) coûte moins cher que de le faire travailler à perte. Aussi : grèves, fermeture du canal de Suez, sécheresse à Panama, chocs pétroliers… En vigueur : en pastilles dans la barre du haut ; le reste dans Le Perroquet bourré 📰, le journal.'),
       ]),
       fold('aide-reputation', 'Réputation : ★, 🤝 et 💚', [
-        p('En haut à gauche, sous votre trésorerie, trois chiffres. Chacun répond à une question.'),
-        p('🤝 La confiance : peut-on compter sur vous ? C\'est elle qui fait tourner vos affaires : contrats premium, exigences des chargeurs, litiges, taux et plafond de la banque, prêts sur cargaison, démarchage ; elle retient aussi vos actionnaires face à une offre de rachat. Elle monte quand vous livrez à l\'heure et tenez parole.'),
+        p('En haut à gauche, à droite de votre trésorerie, trois chiffres. Chacun répond à une question.'),
+        p('🤝 La confiance : peut-on compter sur vous ? C\'est elle qui fait tourner vos affaires : contrats premium, exigences des chargeurs, litiges, taux et plafond de la banque, prêts sur cargaison, démarchage. Elle monte quand vous livrez à l\'heure et tenez parole.'),
         p('💚 La vertu : que dit la presse de vous ? Votre image, qui compte pour la victoire « La plus respectée », pour quelques chargeurs soucieux de leur image et dans quelques ports (moins d\'inspections). Elle monte avec l\'aide d\'urgence, les marchandises utiles et une conduite propre ; elle baisse avec le pétrole, les marées noires, la contrebande et les coups bas.'),
-        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle mène à la victoire « La plus respectée », et dès 60 chaque chargeur paie un peu plus, davantage à 70, 80 et 90. Trop basse, elle coûte cher au négoce honnête : vos acheteurs paient moins. Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
+        p('★ La réputation : la plus basse des deux (celle qui la retient s\'affiche en rouge). Elle mène à la victoire « La plus respectée », et dès 60 chaque chargeur paie un peu plus, davantage à 70, 80 et 90. Elle retient aussi vos actionnaires face à une offre de rachat. Trop basse, elle coûte cher au négoce honnête : vos acheteurs paient moins. Touchez-la pour le détail au Bureau ; chaque mois, un court bilan dit ce qui a fait bouger vos notes.'),
         h('button.btn.small', { onclick: () => app.open('office', null, 'reputation') }, 'Comprendre la réputation, avec vos chiffres'),
       ]),
       fold('aide-banque', 'La banque', [

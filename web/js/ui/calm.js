@@ -1,7 +1,7 @@
 // La carte de Petruța et la lettre du mois : une seule carte crème à la fois, en haut à gauche, là où parle aussi la boîte
 // du conseiller (ui/advisors.js, qui attend tant qu'une carte est là : jamais deux voix en même temps). Elle n'arrête pas le
 // temps et ne passe jamais devant une fenêtre ou une scène.
-import { h } from './dom.js';
+import { h, keyText } from './dom.js';
 import { localRect, viewport } from './scale.js';
 
 let card = null, cur = null; // cur : { key, owner }
@@ -22,9 +22,9 @@ export function showCalm(owner, key, view) {
       h('div.calm-main', [
         h('h3', view.title),
         ...[view.body].flat().filter(Boolean).map((x) => (typeof x === 'string' ? h('p', x) : x)),
-        view.buttons?.length ? h('div.calm-buttons', view.buttons.map((b) => h('button', { type: 'button', class: b.kind === 'link' ? 'calm-link' : `btn small ${b.kind || ''}`, onclick: b.on }, b.label))) : null,
+        view.buttons?.length ? h('div.calm-buttons', view.buttons.map((b) => h('button', { type: 'button', class: b.kind === 'link' ? 'calm-link' : `btn small ${b.kind || ''}`, onclick: b.on }, keyText(b)))) : null,
       ]),
-      view.onclose ? h('button.icon-btn.calm-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: view.onclose }, '✕') : null,
+      view.onclose ? h('button.icon-btn.shut.calm-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: view.onclose }, '✕') : null,
     ].filter(Boolean));
     if (card.hidden) { card.classList.add('pop'); setTimeout(() => card.classList.remove('pop'), 400); }
   }

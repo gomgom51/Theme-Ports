@@ -5,7 +5,7 @@ import { CLIENTS } from '../data/clients.js';
 import { shipsOf, portName, companyName } from '../sim/core.js';
 import { relationOf } from '../sim/clients.js';
 import * as P from '../sim/plots.js';
-import { h, money, date, dialog, confirmBox, toast, pctOf } from './dom.js';
+import { h, money, date, dialog, confirmBox, toast, pctOf, payText } from './dom.js';
 import { numMax1 } from '../sim/format.js';
 import { intelRow } from './warroom.js';
 
@@ -46,21 +46,21 @@ export function informantSection(app, port) {
   return h('div.informant', [
     h('h3', '🐀 Informateur'),
     h('p.hint', { title: `Pour ${money(price)}, un informateur vous dit qui joue sous la table contre vous au QG stratégique, et quels navires rivaux cachent un colis (vous pourrez les dénoncer à la douane : prime de ${pctOf(P.TIP_REWARD)} de l'amende si la saisie a lieu).` }, `${money(price)} : qui joue sous la table contre vous, quels rivaux cachent un colis (prime de ${pctOf(P.TIP_REWARD)} si vous les dénoncez).`),
-    h('button.btn.small', { onclick: async () => {
+    h('button.btn.pay.small', { onclick: async () => {
       const r = app.act(() => P.buyIntel(state, me, port), { sound: 'pay' });
       if (r?.ok) await showIntel(app, r);
-    } }, `Payer l'informateur · ${money(price)}`),
+    } }, payText(`Payer l'informateur · ${money(price)}`)),
   ]);
 }
 // Un navire rival qui porte une cargaison noire : le dénoncer coûte un prix fixe et rapporte de la vertu (sim/plots.js TIP_DARK).
 function darkRow(app, t) {
   const { state } = app, me = app.ui.activeCompany, T = P.TIP_DARK;
   const why = P.tipDarkCheck(state, me, state.ships.find((s) => s.id === t.shipId));
-  const btn = h('button.btn.small.ghost', { disabled: !!why, title: why || null, onclick: async () => {
+  const btn = h('button.btn.pay.small', { disabled: !!why, title: why || null, onclick: async () => {
     if (!(await confirmBox(`Dénoncer le ${t.name} ?`, `Pendant ${T.days} jours, la douane fouille ce navire ${numMax1(T.k)} fois plus souvent (au plus ${pctOf(T.cap)}). Prix : ${money(T.price)} ; vertu +${T.virtue}. Une fois par an et par concurrent. Son armateur entendra une rumeur, sans votre nom, avec ses nouvelles chances.`, `Dénoncer · ${money(T.price)}`))) return;
     const res = app.act(() => P.tipDark(state, me, t.shipId), { sound: 'pay' });
-    if (res?.ok) { btn.disabled = true; btn.textContent = 'Dénoncé'; toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }
-  } }, t.tipped ? 'Déjà dénoncé' : `Dénoncer · ${money(T.price)}`);
+    if (res?.ok) { btn.disabled = true; btn.replaceChildren(...payText('Dénoncé')); toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }
+  } }, payText(t.tipped ? 'Déjà dénoncé' : `Dénoncer · ${money(T.price)}`));
   return h('div.row', [h('span.grow', [`🐀 Le ${t.name} (`, h('span', { 'data-no-tr': '' }, companyName(state, t.company)), `) porte une cargaison noire pour ${portName(t.to)} ; prochaine escale : ${portName(t.next)}.`]), btn]);
 }
 export async function showIntel(app, r) {
@@ -84,7 +84,7 @@ export async function showIntel(app, r) {
       h('h3', 'Colis et cargaisons noires chez vos concurrents'),
       rows.length ? h('div.list.compact', rows) : h('p.muted', 'Aucun navire rival ne cache de colis ni de cargaison noire en ce moment.'),
     ]),
-    buttons: [{ label: 'Fermer', value: 'ok', kind: 'primary' }],
+    buttons: [{ label: 'Fermer', value: 'ok', kind: 'shut' }],
     wide: true,
   });
 }
@@ -102,12 +102,12 @@ export function partnerInfo(app, clientId) {
   if (tp && relationOf(state.companies[tp.id], clientId).loyalty >= 4) {
     const price = P.poachPrice(state, clientId, tp.loyalty);
     const rival = state.companies[tp.id];
-    out.push(' ', h('button.btn.small.ghost', { onclick: async () => {
+    out.push(' ', h('button.btn.pay.small', { onclick: async () => {
       const ok = await confirmBox(`Débaucher ${CLIENTS[clientId].name} ?`, `Pour ${money(price)}, ${CLIENTS[clientId].name} rompt son partenariat avec ${rival.name} : sa fidélité retombe à zéro et ses contrats réservés lui échappent. Votre propre fidélité monte un peu. Risque que l'affaire s'ébruite : ${pctOf(P.EXPOSE.poach)} — vertu −${P.SCANDAL.poach.rep}, et ${rival.name} saura.`, `Payer · ${money(price)}`);
       if (!ok) return;
       const r = app.act(() => app.withRng((rng) => P.poachClient(state, rng, me, clientId)), { sound: 'pay' });
       if (r?.ok) toast(r.leaked ? 'Fait… mais l\'affaire s\'est ébruitée.' : `${CLIENTS[clientId].name} rompt avec ${rival.name}.`, { timeout: 4000 });
-    } }, `Débaucher · ${money(price)}`));
+    } }, payText(`Débaucher · ${money(price)}`)));
   }
   return h('span.partners', out);
 }

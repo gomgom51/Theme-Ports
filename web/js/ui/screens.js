@@ -312,7 +312,7 @@ function choosePorts(app, cfg, index) {
         h('div.ship-stats', [
           kv('Tirant d\'eau max', draftParts(P)),
           kv('Chantier', REPAIR[P.repair], P.repair >= 3 ? 'good' : P.repair === 0 ? 'bad' : ''),
-          kv('Fuel', `${Math.round(fuelPrice(app.previewState, sel))} $/t`),
+          kv('Carburant', `${Math.round(fuelPrice(app.previewState, sel))} $/t`),
         ]),
         h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]),
         h('p', ['Exporte : ', ...Object.keys(P.exp).map((g) => h('span.tag.good', `${GOODS[g].icon} ${GOODS[g].name}`)), Object.keys(P.exp).length ? '' : 'rien']),
@@ -396,7 +396,7 @@ export function endScreen(app) {
     h('div.list.compact', r.map((x, i) => h('div.row', [
       h('span.rank', `${i + 1}`),
       h('span.badge-wrap', { html: logoBadge(x.company.logo, x.company.color, 32) }),
-      h('span.grow', [h('b', x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
+      h('span.grow', [h('b.nm', { 'data-no-tr': '' }, x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
       x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null,
       h('b', money(x.worth)),
     ]))),

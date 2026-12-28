@@ -228,7 +228,7 @@ export function recordProgress(state, me, kind, id) {
   if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar, who);
   const target = beat ? beat.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
-  const missing = miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
+  const missing = miss && miss.length ? h('details.fold.rec-missing', [h('summary', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
   // Sous le seuil d'un record qui se compte d'abord autrement que sa valeur (« Tout l'avenir à bord » : les marchandises
   // d'avenir transportées, avant le tonnage) : sa propre jauge ; tenu par un autre, c'est la moitié du chemin.
   if (under) return h('div.rec-progress', [bar(beat ? under.frac / 2 : under.frac), h('div.small.muted', [beat ? `Vous : ${under.text} · puis plus de ${R.fmt(beat.value)}` : `Vous : ${under.text}`, ...who]), missing]);
@@ -249,7 +249,7 @@ function armadaProgress(state, me, rec, bar, who = []) {
 // propriétaire 2026-12-20, « make it shorter, hover extra details »).
 export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', { title: D.perkMore || null }, [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
 // Le but d'une distinction, en une ligne (texte `text`) ; le détail au survol (`more`), et un mot à survoler (`term` : la
-// liste des ports arctiques de « Le brise-glace », par exemple).
+// liste des ports qui comptent pour « Le brise-glace », par exemple).
 // Phrase et mot traduits avant la coupe : en anglais, les morceaux d'avant et d'après le mot n'ont pas de clé à eux.
 export function goalLine(D) {
   const t = tr(D.text), T = D.term, w = T && tr(T.word), at = T ? t.indexOf(w) : -1;
@@ -264,7 +264,7 @@ export function imageLine(state, c) {
     n > 1 ? `Vos ${n} distinctions : +${v} (proportionnel à votre valeur)` : n === 1 ? `Votre distinction : +${v} (proportionnel à votre valeur)` : 'Aucune distinction : rien de plus à votre valeur pour l\'instant.');
 }
 const PERK_RULE = {
-  deed: 'Chaque haut fait donne un avantage, gardé pour toujours.',
+  deed: 'Chaque haut fait donne un avantage, gardé pour toujours, sauf « Le Juste », perdu au premier écart.',
   record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
   evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
 };

@@ -8,7 +8,7 @@ import { ORDER } from '../sim/order.js';
 import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
-import { h, dialog, confirmBox, money, numMax1 } from './dom.js';
+import { h, dialog, confirmBox, money, numMax1, payText } from './dom.js';
 import { pro, but } from './tile.js';
 import { artForShip } from './shipart.js';
 import { logoBadge } from './logos.js';
@@ -90,7 +90,7 @@ function fireBlock(app, S, redraw) {
       h('div', `Le jour dit, l'écluse ne s'ouvre plus : le jury note, mais les vainqueurs restent à quai, sans parade ni vertu du salon (la confiance du Pavillon leur reste). Le cap moral recule de ${-ORDER.moves.fireship}.`),
       h('div.small', caught),
     ]),
-    why ? h('span.small', why) : h('button.btn.small', { onclick: send }, `Saboter l'écluse · ${money(F.price)}`),
+    why ? h('span.small', why) : h('button.btn.pay.small', { onclick: send }, payText(`Saboter l'écluse · ${money(F.price)}`)),
   ]);
 }
 
@@ -128,7 +128,7 @@ export function boatShowDialog(app) {
     ].filter(Boolean));
   };
   redraw();
-  return dialog({ title: `Salon naval ${S.year} · défilé à ${portName(S.port)}`, body: wrap, cls: 'bs-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  return dialog({ title: `Salon naval ${S.year} · défilé à ${portName(S.port)}`, body: wrap, cls: 'bs-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 
 // La carte de la colonne des opportunités (ui/opps.js), tant que le salon est annoncé.

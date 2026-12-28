@@ -8,7 +8,7 @@
 // lui, il joue dans le petit écran de gauche, sans arrêter la partie (ui/smallfilm.js). Un appel peut le demander aussi
 // (opts.big), et les événements du monde ont leur liste (BIG_EVENTS, scenes-world.js).
 // Les films des événements mondiaux sont dans scenes-world.js, ceux du bureau (nouveau niveau, liste noire) dans scenes-office.js.
-import { h } from './dom.js';
+import { h, keyText } from './dom.js';
 import { W, H, RES } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -216,7 +216,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     const wait = filmLength(kind, variant);
     const bar = next ? h('div.scene-next', { title: 'La suite s\'ouvre d\'elle-même' }, [h('i', { style: `animation-duration: ${wait}s` })]) : null;
     const foot = time || buttons.length ? h('div.scene-foot', [time || h('span'),
-      buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, b.label))) : null]) : null;
+      buttons.length ? h('div.dialog-buttons', buttons.map((b) => h('button.btn', { class: b.kind || '', onclick: () => close(b.value) }, keyText(b)))) : null]) : null;
     const asks = buttons.length > 0 || typeof content === 'function' || !clickClose; // une question : la somme du haut reste à jour (ui/ribbon.js)
     const wrap = h('div.dialog-wrap.scene-wrap', { class: asks ? 'asks' : null, onclick: (e) => { if (e.target === wrap) close(null); } }, [
       h('div.dialog.wide.scene-dialog', { class: [S.mood, S.grand ? 'scene-grand' : ''].filter(Boolean).join(' ') }, [
