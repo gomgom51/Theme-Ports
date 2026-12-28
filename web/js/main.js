@@ -489,9 +489,7 @@ function musicTier(s, c) {
 // chanson suffit. Musique coupée : rien à annoncer.
 function halfwayNote(worth, tier) {
   if (!app.audio.settings.music) return;
-  const next = OFFICE_TIERS[tier + 1];
-  toast(next ? `🎵 Vous y arrivez : plus que ${money(Math.max(0, next.min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`
-    : '🎵 Le sommet vous va bien : voici une nouvelle chanson !', { kind: 'money', timeout: 9000 });
+  toast(`🎵 Vous y arrivez : plus que ${money(Math.max(0, OFFICE_TIERS[tier + 1].min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`, { kind: 'money', timeout: 9000 });
 }
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {

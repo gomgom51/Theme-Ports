@@ -1,12 +1,13 @@
 // Niveaux de la compagnie (sa maturité) : le bureau s'embellit avec la valeur nette.
 // Un niveau atteint est acquis (company.level) : il sert aussi de condition aux rachats et
-// aux victoires. half : seuil où la musique passe à la seconde chanson du niveau.
+// aux victoires. half : seuil où la musique passe à la seconde chanson du niveau ; le niveau 5 n'en a
+// pas : sa chanson et ses reprises y passent dès le premier jour (choix du propriétaire, 2026-12-28).
 export const OFFICE_TIERS = [
   { min: 0, half: 10e6, name: 'Le cagibi du quai', text: 'Un bureau de fortune au bout du quai. Tout commence ici.' },
   { min: 15e6, half: 23e6, name: 'Le bureau sur le port', text: 'Une vraie fenêtre sur le port et des dossiers bien rangés.' },
   { min: 35e6, half: 55e6, name: 'Le siège de la compagnie', text: 'Boiseries, tableaux de navires et maquette sur le bureau.' },
   { min: 100e6, half: 175e6, name: 'L\'étage de direction', text: 'Une baie vitrée sur tout le port. Les banquiers vous appellent.' },
-  { min: 300e6, half: 600e6, name: 'La tour de verre', text: 'Le sommet d\'une tour. Le port entier à vos pieds.' },
+  { min: 300e6, name: 'La tour de verre', text: 'Le sommet d\'une tour. Le port entier à vos pieds.' },
 ];
 export function officeTier(netWorth) {
   let k = 0;
@@ -17,7 +18,7 @@ export function officeTier(netWorth) {
 // half : seuil où la musique passe à la seconde chanson du niveau (niveauNb.mp3).
 // Sous LOW (la compagnie a perdu de l'argent depuis ses débuts), thème du niveau 0.
 export const MUSIC_LOW = 5e6;
-// Morceau de la partie : -1 (niveau 0, la compagnie perd de l'argent), puis 0 à 9 (deux par niveau).
+// Morceau de la partie : -1 (niveau 0, la compagnie perd de l'argent), puis 0 à 8 (deux par niveau, un seul au niveau 5).
 // level : niveau déjà atteint (company.level). Un niveau atteint est acquis : en repassant
 // sous son seuil, on garde son bureau et sa musique (la première chanson du niveau) ; seul le
 // niveau 0 (sous MUSIC_LOW) ramène au cagibi et au thème du doute.

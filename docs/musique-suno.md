@@ -70,8 +70,8 @@ C'est vers toi que je reviens…
 
 La musique de la partie suit le bureau de la compagnie (Bureau 💼) : quand la
 valeur nette fait passer au bureau suivant, le thème change en fondu. Chaque niveau
-a deux chansons : `niveauN.mp3`, puis `niveauNb.mp3` à partir de 10, 23, 55, 175 et
-600 M$ — Suno produit deux versions de chaque prompt, gardez les deux. Dès la seconde, les deux
+a deux chansons : `niveauN.mp3`, puis `niveauNb.mp3` à partir de 10, 23, 55 et
+175 M$ (le niveau 5 n'en a pas : sa chanson et ses reprises passent à tour de rôle dès 300 M$, choix de l'auteur, 2026-12-28) — Suno produit deux versions de chaque prompt, gardez les deux. Dès la seconde, les deux
 passent à tour de rôle (choix de l'auteur, 2026-12-27) ; sans elle, la première continue. Un niveau atteint est acquis : si la valeur nette repasse sous son
 seuil, le bureau et la première chanson du niveau restent. Seul le niveau 0 fait exception :
 sous 5 M$ de valeur nette (la compagnie a perdu de l'argent depuis ses débuts), c'est le
@@ -1071,11 +1071,24 @@ désormais le titre de la seconde chanson du niveau (`niveau4b.mp3`) :
 instrumental, intimate chamber version of a 1990s maritime documentary theme, solo grand piano and string quartet, clean electric guitar arpeggios, soft french horn, light brushed drums, bright and confident, big window over the harbour in the morning, no vocals
 ```
 
-**Harbour at Dawn** (niveau 5, 3 min 13), la nuit en haut de la tour :
+**Harbour at Dawn** (niveau 5, 3 min 13), deux reprises en jeu depuis le 2026-12-28. L'auteur les a préférées à la seconde chanson du
+niveau (« your remixes of level 5 make me think we dont need 5b »), qui est sortie du jeu.
+
+« Fleet at Sunrise », deux prises gardées (3 min 13 chacune, `niveau5-2.mp3` et `niveau5-4.mp3`) : le petit groupe de la taverne du
+niveau 1, avec tout un orchestre derrière lui.
 
 ```
-instrumental, night-time version of a shipping group's anthem, solo piano and warm analog synth pads, muted strings, soft steady modern pulse, lone accordion recalling the old harbour, city lights seen from a glass tower, calm and prestigious, no vocals
+grand Celtic orchestra, a small harbour tavern band joined by a full symphony orchestra, uilleann pipes and fiddle carry the melody, concertina, tin whistle, bodhrans and huge drums, soaring strings, french horns, 108 BPM, major key, ocean wind, a whole fleet sailing out at sunrise, triumphant and moving, instrumental, no vocals
 ```
+
+« Yacht Departure » (3 min 12, `niveau5-3.mp3`) : la Méditerranée, le yacht de l'armateur quitte le port.
+
+```
+Mediterranean rumba, two Spanish nylon guitars carry the melody, mandolin, hand claps and cajon, warm trumpet, accordion, rolling bass, string section, 114 BPM, sunlit sea, a white yacht leaving the harbour, proud, elegant and lively, tight live band recording, instrumental, no vocals
+```
+
+À exclure dans les deux : `vocals, singing, synth, electronic, corporate, piano ballad, soft rock, jingle` ; en plus, `choir, fanfare,
+military march, christmas, church bells, trailer hits` pour la première, `lounge, smooth jazz, reggaeton, tango` pour la seconde.
 
 **Le dernier rachat** (1 min 50), plus froid, plus dépouillé :
 

@@ -12,7 +12,7 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 
 // Musiques facultatives (à déposer dans web/musique/, voir docs/musique-suno.md).
 // Pendant la partie, deux thèmes par standing de la compagnie (niveau1 puis niveau1b,
-// … niveau5b), du vieux chant de marins à la musique de multinationale, et niveau0 quand
+// … niveau4b ; le niveau 5 n'en a qu'un, avec ses reprises), du vieux chant de marins à la musique de multinationale, et niveau0 quand
 // la compagnie a perdu de l'argent (valeur nette sous 5 M$). Sans la seconde chanson d'un
 // niveau, la première continue ; jeu.mp3 en secours.
 // Les chansons de la partie passent à tour de rôle (choix du propriétaire, 2026-12-27 ; gameSong) : une fois à la seconde
@@ -40,7 +40,6 @@ const TRACKS = {
   tier2b: { src: 'musique/niveau2b.mp3', volume: 0.22, loop: true },
   tier3b: { src: 'musique/niveau3b.mp3', volume: 0.22, loop: true },
   tier4b: { src: 'musique/niveau4b.mp3', volume: 0.22, loop: true },
-  tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
   // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
   tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
   tier1v3: { src: 'musique/niveau1-3.mp3', volume: 0.23, loop: true, of: 'tier1' }, // « Haul, My Hearts », chantée en anglais, 2 min 38, −15,8 LUFS
@@ -56,6 +55,11 @@ const TRACKS = {
   tier3bv4: { src: 'musique/niveau3b-4.mp3', volume: 0.255, loop: true, of: 'tier3b' }, // « Rise of the Valley », plus loin de l'original, 2 min 53, −15,9 LUFS
   tier4v2: { src: 'musique/niveau4-2.mp3', volume: 0.195, loop: true, of: 'tier4' }, // « Escale aux Caraïbes », calypso, 3 min 06, −15,1 LUFS
   tier4bv2: { src: 'musique/niveau4b-2.mp3', volume: 0.235, loop: true, of: 'tier4b' }, // « Luminous Horizon », reprise de l'ancienne chanson du niveau 4, 2 min 54, −16,8 LUFS
+  // Reprises de « Harbour at Dawn » : « Fleet at Sunrise », orchestre celtique (3 min 13, −16,6 LUFS, et sa seconde prise, −16,3 LUFS), et
+  // « Yacht Departure », rumba méditerranéenne (3 min 12, −16,4 LUFS).
+  tier5v2: { src: 'musique/niveau5-2.mp3', volume: 0.225, loop: true, of: 'tier5' },
+  tier5v3: { src: 'musique/niveau5-3.mp3', volume: 0.22, loop: true, of: 'tier5' },
+  tier5v4: { src: 'musique/niveau5-4.mp3', volume: 0.22, loop: true, of: 'tier5' },
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
@@ -110,7 +114,7 @@ const TRACKS = {
 const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
 // Seconde chanson → la première, avec qui elle alterne (et qui reste seule si le fichier de la seconde manque).
-const FIRST_SONG = { tier1b: 'tier1', tier2b: 'tier2', tier3b: 'tier3', tier4b: 'tier4', tier5b: 'tier5', blacklistb: 'blacklist' };
+const FIRST_SONG = { tier1b: 'tier1', tier2b: 'tier2', tier3b: 'tier3', tier4b: 'tier4', blacklistb: 'blacklist' };
 // Une chanson et ses autres versions (`of` dans TRACKS).
 export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRACKS[k].of === id)];
 
@@ -815,7 +819,7 @@ export class AudioManager {
   }
 
   // ---------- Musique ----------
-  // Morceau de la partie (0 à 9 : deux par standing de la compagnie). up : la compagnie vient de franchir ce palier (ni
+  // Morceau de la partie (0 à 8 : deux par standing de la compagnie, un seul au dernier). up : la compagnie vient de franchir ce palier (ni
   // chargement, ni changement de compagnie), sa chanson commence tout de suite.
   setMusicTier(tier, up = false) {
     if (this.musicTier === tier) return;
