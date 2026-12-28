@@ -1021,7 +1021,6 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .order-sum .resale { align-self: flex-end; margin-top: -2px; }
 .order-line { color: var(--ink-2); }
 .order-line.muted { color: var(--muted); font-size: 12.5px; }
-.order-sum .buy-why, .order-sum .buy-notes { margin-top: 4px; }
 .order-name { width: 100%; }
 @media (max-width: 860px) { .order-cols { grid-template-columns: 1fr; } }
 /* Course technologique (ui/tech.js) : bandeau de l'onglet Neuf, salon naval de janvier. */
@@ -1644,6 +1643,14 @@ html.no-motion .verdict-seal { animation: none; }
   box-shadow: 0 20px 50px rgba(28, 42, 51, 0.3);
 }
 .dialog.wide { width: min(760px, 100%); }
+/* Fenêtres où l'on achète un navire (dialog({ foot }), ui/dom.js ; demande du propriétaire, 2026-12-27) : seul le contenu défile, le
+   pied reste sous les yeux avec le prêt ou la somme qui manque à gauche et les boutons à droite. */
+.dialog.footed { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.footed > h2, .dialog.footed > .dialog-buttons { flex: none; }
+.dialog-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -20px; padding: 0 20px 14px; }
+.dialog.footed > .dialog-buttons { align-items: center; margin: 0 -20px -18px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+.buy-foot { flex: 1 1 0; min-width: 0; }
+.buy-foot .buy-why { margin-top: 0; font-size: 13.5px; }
 /* Réunion des actionnaires (ui/pact.js) : la grille des douze promesses tient dans la fenêtre, sans défiler de côté ; le
    texte de chaque promesse revient à la ligne dans son bouton. */
 .dialog.pact-meeting { width: min(1040px, 100%); }
@@ -2546,6 +2553,9 @@ html.no-motion .opp-flash { display: none; }
 .auction-log:empty { display: none; }
 .auction-log .mine { font-weight: 700; }
 .auction-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.auction-foot { display: contents; } /* au pied de la fenêtre : la mise et les réponses sur toute la largeur, les boutons sur la même ligne */
+.auction-foot > :is(.auction-now, .auction-log) { flex: 1 0 100%; box-sizing: border-box; }
+.auction-foot > .auction-actions { flex: 1 1 0; }
 .card.dubious-lot { border-left: 4px solid #5b4a6b; }
 .card.dubious-lot .card-side { display: flex; flex-direction: column; gap: 6px; }
 
