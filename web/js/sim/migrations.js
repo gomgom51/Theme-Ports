@@ -315,6 +315,13 @@ function fillDefaults(state) {
       for (const k of ['said', 'cues', 'gangs', 'bigSaid', 'lead']) delete A[k];
       if (A.route) { delete A.route.t; delete A.route.mood; }
     }
+    // Ce que les conseillers surveillent et fêtent (sim/advisorwatch.js, sim/advisorcheer.js, 0.111) : une partie d'avant part de zéro ;
+    // cheers null : les moments déjà passés le sont sans un mot, au prochain jour.
+    if (c.advisor) {
+      const A = c.advisor;
+      A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null;
+      delete A.watch; // les concurrents à 75 % : la mise en garde « rival »
+    }
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)

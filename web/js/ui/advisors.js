@@ -8,10 +8,12 @@
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { h, dialog } from './dom.js';
+import { h, dialog, toast } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
-import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
+import { registerNames } from '../i18n.js';
+import { linkWords, shownText } from './keywords.js';
+import { happyFace, loadHappy } from './happyfaces.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { STUNTS } from '../sim/stunts.js';
 import { TAKEOVER } from '../sim/takeover.js';
@@ -164,11 +166,13 @@ const letterAt = (text, from, to) => { for (let i = from; i < to; i++) if (/\p{L
 const SCREENS = {
   broker: ['broker', null, 'occasion'],
   results: ['office', null, 'resultats'], finance: ['office', null, 'finances'], pact: ['office', null, 'actionnaires'], war: ['office', null, 'concurrents'],
+  rep: ['office', null, 'reputation'], insure: ['office', null, 'assurance'], clients: ['office', null, 'chargeurs'], markets: ['markets'], ports: ['ports'], fleet: ['fleet'],
   rank: ['victory', 'domination', 'classement'], deeds: ['victory', 'reputation', 'hauts-faits'], records: ['victory', 'legend', 'records'], stunts: ['victory', 'legend', 'course'],
-  misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'],
+  misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'], compass: ['victory', 'shadow', 'course'],
 };
 const SHIP_TABS = { yard: 'chantier', load: 'contrats', ship: null };
-const QUAY_TABS = { sail: 'depart', parcels: 'discret' }; // à quai, sinon Contrats (les colis aussi, quand le port n'en offre pas)
+const QUAY_TABS = { sail: 'depart', parcels: 'discret', yard: 'chantier', trade: 'negoce', ship: 'journal' }; // à quai, sinon Contrats (les colis aussi, quand le port n'en offre pas)
+const OPPS = ['tender', 'aid', 'lot', 'auction', 'yarddeal', 'dubious']; // « Montrez-moi » une opportunité : la première à votre portée
 // Le navire où regarder les contrats ou la destination : à quai d'abord, cales vides d'abord, sinon le prochain à arriver ;
 // pour les colis et les gangs, dans un port louche d'abord.
 function shipFor(app, go) {
@@ -177,14 +181,22 @@ function shipFor(app, go) {
 }
 export function showMe(app, go) {
   const [word, id] = go.split(':');
-  if (word === 'advice') { app.open('advisor'); return; } // sa page : la route, et ce qui manque pour gagner
+  if (word === 'advice') { app.open('advisor', null, 'route'); return; } // sa page : la route, et ce qui manque pour gagner
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
   if (word === 'tenders') { if (!app.showOpp('tender')) app.open(...SCREENS.records); return; } // aucun appel d'offres à votre portée : le record
+  if (word === 'aid') { if (!app.showOpp('aid')) toast('Aucun appel à l\'aide à la portée de vos navires aujourd\'hui.'); return; }
+  if (word === 'opps') { if (!OPPS.some((kind) => app.showOpp(kind))) toast('Aucune opportunité à votre portée aujourd\'hui.'); return; }
+  if (word === 'medals') { app.open('victory', ADVISOR_PATH[app.company().advisor?.id] === 'riche' ? 'legend' : ADVISOR_PATH[app.company().advisor?.id]); return; }
+  if (word === 'informant') { // il ne parle que là où un de vos navires est à quai
+    const docked = shipsOf(app.state, app.ui.activeCompany).find((s) => s.status === 'port' && !PORTS[s.port].far);
+    if (docked) app.open('port', docked.port, null, { focus: 'informant' }); else toast('Un informateur ne parle que dans un port où vous avez un navire à quai.');
+    return;
+  }
   if (word === 'port') { app.open('port', id); app.map.centerOn(PORTS[id].lon, PORTS[id].lat, Math.max(app.map.view.scale, 4)); return; } // l'aide d'urgence part de là (comme ui/opps.js)
   if (SCREENS[word]) { app.open(...SCREENS[word]); return; }
   const ship = id ? shipsOf(app.state, app.ui.activeCompany).find((s) => s.id === +id) : shipFor(app, word);
   if (!ship) { app.open(...SCREENS.broker); return; } // plus de navire (vendu, perdu) : le courtier
-  app.open('ship', ship.id, id ? SHIP_TABS[word] : ship.status === 'port' ? (QUAY_TABS[word] ?? 'contrats') : null);
+  app.open('ship', ship.id, id ? SHIP_TABS[word] : word === 'crew' ? 'equipage' : ship.status === 'port' ? (QUAY_TABS[word] ?? 'contrats') : null);
   app.focusShip(ship.id);
 }
 
@@ -194,7 +206,6 @@ let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, h
 const POP_QUIET_MS = 1500, GREET_FRAMES = 10; // les deux notes, puis une demi-seconde, avant le premier mot (images)
 const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
 const leadIn = () => (greets() ? GREET_FRAMES : 4);
-const shownText = (s) => (getLang() === 'fr' ? frenchGrammar(s) : tr(s)); // écrite lettre à lettre : traduite d'avance
 const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
 
 // Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
@@ -215,7 +226,7 @@ function buildBox(app) {
       h('div.adv-goal-pill'),
       h('div.adv-line-title'),
       h('p.adv-text', { 'data-no-tr': '' }),
-      h('button.btn.small.adv-show', { type: 'button', hidden: true, onclick: (e) => { e.stopPropagation(); const go = cur?.go; hideBox(); if (go) showMe(app, go); } }, 'Montrez-moi'),
+      h('div.adv-asks', { hidden: true }),
       h('span.adv-next', { 'aria-hidden': 'true' }),
     ]),
     h('button.adv-close.icon-btn.shut', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); hideBox(); } }, '✕'),
@@ -228,22 +239,40 @@ export function hideBox() {
   cur = null;
   if (box) box.hidden = true;
 }
-// Un clic : finir la phrase d'un coup, puis fermer.
+// Un clic : finir la phrase d'un coup, puis la suivante (un bravo dit l'étape qui vient), ou fermer.
 function skip(app) {
   if (!cur) return;
   if (cur.i < cur.tl.length - 1) { cur.i = cur.tl.length - 1; drawStep(app); return; }
-  hideBox();
+  onward(app);
+}
+function onward(app) {
+  const next = cur?.line?.then && { ...cur.line.then, company: cur.company, advisor: cur.id };
+  if (next) start(app, next); else hideBox();
+}
+// Les réponses sous une parole (sim/advisors.js : go, book, way, glad, then) : l'écran, et le sujet dans la bibliothèque (ui/advisorbook.js),
+// sur sa méthode à lui quand la question est « Comment faire ? ». Un bravo n'en a qu'une.
+export const openBook = (app, key, way = false) => app.open('advisor', key, null, way ? { focus: 'adv-way' } : {});
+function asks(app, line) {
+  const leave = (then) => (e) => { e.stopPropagation(); hideBox(); then(); };
+  const show = line.go && !line.glad ? ['Montrez-moi', leave(() => showMe(app, line.go))] : null;
+  const next = !line.glad ? null : ['Et maintenant ?', line.then ? (e) => { e.stopPropagation(); onward(app); } : leave(() => (line.book ? openBook(app, line.book, true) : app.open('advisor', null, 'route')))];
+  const why = !line.book || line.glad ? null : [line.book === 'win' ? 'Comment gagner ?' : line.way ? 'Comment faire ?' : 'Pourquoi ?', leave(() => openBook(app, line.book, !!line.way))];
+  return [why, next, show].filter(Boolean).map(([label, onclick]) => h('button.btn.small', { type: 'button', onclick }, label));
 }
 function start(app, line) {
   if (!box) buildBox(app);
   if (line.leader) return startLeader(app, line);
   const id = line.advisor || app.company()?.advisor?.id || 'petruta', I = ADVISOR_INFO[id];
   const text = shownText(line.text);
-  cur = { id, company: line.company ?? null, go: line.go || null, text, tl: timeline(id, text, leadIn()), i: animationsOn() ? 0 : Infinity };
+  cur = { id, company: line.company ?? null, line, text, tl: timeline(id, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
+  if (line.glad) { loadHappy(); cur.glad = performance.now(); }
   box.classList.remove('leader');
-  box.querySelector('.adv-show').hidden = !cur.go;
+  const answers = asks(app, line);
+  box.querySelector('.adv-asks').replaceChildren(...answers);
+  box.querySelector('.adv-asks').hidden = !answers.length;
   box.dataset.vic = ADVISOR_PATH[id];
+  box.dataset.who = id;
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
   const path = ADVISOR_PATH[id];
@@ -271,7 +300,7 @@ function startLeader(app, line) {
   cur = { leader: line.leader, company: line.company ?? null, text, tl: timeline(line.leader, text, leadIn()), i: animationsOn() ? 0 : Infinity };
   cur.i = Math.min(cur.i, cur.tl.length - 1);
   box.classList.add('leader');
-  box.querySelector('.adv-show').hidden = true;
+  box.querySelector('.adv-asks').hidden = true;
   if (line.path && line.path !== 'riche') box.dataset.vic = line.path; else delete box.dataset.vic;
   box.querySelector('.adv-name').textContent = L.name;
   box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
@@ -286,8 +315,10 @@ function drawStep(app) {
   if (!cur || !box) return;
   const f = cur.tl[cur.i], done = cur.i >= cur.tl.length - 1;
   if (!done && blocked(app)) { timer = setTimeout(() => drawStep(app), FRAME_MS); return; } // une fenêtre passe devant : il se tait
-  paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
-  box.querySelector('.adv-text').textContent = done ? cur.text : cur.text.slice(0, f.chars);
+  if (!cur.glad) paint(box.querySelector('.adv-face'), cur.leader || cur.id, done ? {} : f.st);
+  else rejoice();
+  // Finie, ses mots s'ouvrent (ui/keywords.js) ; un dirigeant de l'ordinateur ne s'explique pas.
+  box.querySelector('.adv-text').replaceChildren(...(done && cur.line ? linkWords(app, cur.line.text, { onOpen: hideBox }) : [cur.text.slice(0, f.chars)]));
   const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
   if (letter) app.audio.play('telegraph', letter);
   box.querySelector('.adv-next').textContent = done ? '▼' : '';
@@ -295,6 +326,10 @@ function drawStep(app) {
   if (done) { closeAt = performance.now() + 5000 + cur.text.length * 45; return; } // le temps de lire
   cur.i++;
   timer = setTimeout(() => drawStep(app), FRAME_MS);
+}
+// Un bravo : le portrait en fête de la cérémonie du Trident (ui/happyfaces.js), tant que la boîte est là ; le portrait au repos en attendant.
+function rejoice() {
+  drawFace(box.querySelector('.adv-face'), (side) => happyFace(cur?.id, cur?.glad ? (performance.now() - cur.glad) / 1000 : 0, side) || portraitImage(box.dataset.who, {}, side));
 }
 // À gauche, par-dessus la colonne des opportunités (choix du propriétaire, 2026-12-12) : la grande boîte, son bord
 // gauche sur celui de la colonne, son haut sous le bouton « Opportunités (n) » (le compte reste lisible), jusqu'au
@@ -316,7 +351,7 @@ function place(app) {
   const room = Math.max(320, right - left);
   const compact = room < 700;
   box.classList.toggle('compact', compact);
-  fitFace(box.querySelector('.adv-face'), compact ? 176 : 264);
+  fitFace(box.querySelector('.adv-face'), compact ? 176 : 264, { whole: !!cur?.glad }); // en fête, le portrait entier : il n'a pas de gros plan
   box.style.width = `${Math.min(compact ? 600 : 760, room)}px`;
   box.style.left = `${Math.round(left)}px`;
   box.style.top = `${Math.round(top)}px`;
@@ -379,7 +414,8 @@ export function advisorTick(app) {
   if (blocked(app)) { if (cur) closeAt += 16; return; } // une fenêtre passe devant : la boîte attend derrière
   if (cur) {
     place(app);
-    if (box.classList.contains('done') && !hover && performance.now() > closeAt) hideBox();
+    if (cur.glad && animationsOn()) rejoice();
+    if (box.classList.contains('done') && !hover && performance.now() > closeAt) onward(app);
   } else if (queue.length && !app.audio.busy() && !filmOn()) start(app, queue.shift()); // un son, un petit film finissent d'abord (ui/audio.js, ui/smallfilm.js)
   const A = c?.advisor;
   if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
@@ -423,19 +459,20 @@ export function cardSays(app, id, card, ps, key, { draw = null, again = false } 
   const face = card.querySelector('.calm-face .adv-face, .adv-cut'), show = draw || ((st) => paint(face, id, st));
   let text = '';
   const parts = ps.map((p) => {
-    const was = [...p.childNodes], words = was.map((n) => shownText(n.textContent)).join(''), on = h('span'), off = h('span.calm-unsaid', words);
+    // kept : déjà traduite, ses mots sont des liens (ui/keywords.js)
+    const was = [...p.childNodes], kept = p.hasAttribute('data-no-tr'), words = was.map((n) => (kept ? n.textContent : shownText(n.textContent))).join(''), on = h('span'), off = h('span.calm-unsaid', words);
     p.setAttribute('data-no-tr', '');
     p.replaceChildren(on, off); // ce qui n'est pas encore dit garde sa place : la carte ne grandit pas
     const from = text ? text.length + 1 : 0;
     text += (text ? ' ' : '') + words;
-    return { p, was, words, on, off, from };
+    return { p, was, kept, words, on, off, from };
   });
   const tl = timeline(id, text, leadIn());
   let i = 0, clock = 0;
   const end = () => {
     clearTimeout(clock);
     card.removeEventListener('click', end);
-    for (const { p, was } of parts) { p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
+    for (const { p, was, kept } of parts) { if (!kept) p.removeAttribute('data-no-tr'); p.replaceChildren(...was); } // rendu à la traduction et aux noms cliquables
     show();
     speech = null;
     hiddenAt = performance.now();

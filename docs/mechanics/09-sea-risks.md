@@ -216,7 +216,7 @@ The departure's pirate line (`piracyLine` in `ui/piracy.js`) gives the odds with
 guards' tick box with the repel chance before → after, and in a yard port the button that fits the protection there.
 
 Failure: with the anti-piracy protection (`citadel`) → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
-12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)`, trust −3.
+12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)` (`PIRACY.ask`), trust −3.
 Once the ransom is paid, the release is announced in the news when the ship sails again (`voyage.released`).
 Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more): `PIRACY.release`, `deal`, `dealDays`;
 the window shows the exact negotiated price (`dealPrice`). AI pays.

@@ -538,7 +538,9 @@ One guide per way to win, so a new player has a goal instead of just buying ship
 advisor walks the company along « La route » of its path, one small step at a time in the efficient order (owner's ask
 2026-12-22: « they need to hold your hand so you do the right things in the right order to be efficient »), says what to
 do now and why in about 15 words (18 at most, since 2026-12-24), gives at most one tip a month from the company's own numbers,
-and never says the same thing twice in a game (« Never twice » below).
+and never says the same thing twice in a game (« Never twice » below). Since 2026-12-28 he also coaches: he watches eighteen values and says one
+sentence when one drifts (« What they watch »), cheers what goes well (« What they cheer »), and answers every « why » from his own library
+(« The library »), opened by the words of the game in his sentences.
 Each human company has its own; computer rivals have none. No random draw (seeds unchanged).
 
 | id | Advisor | Path | Look (archetype, no real name, logo or flag) |
@@ -577,6 +579,10 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
   title (« Étape 2 / 10 · … », a moment's name, « Ce mois-ci ») if any, the portrait animated while the text types (mouth by letter,
   blinks, one gesture each; `timeline`; the computer leaders too since 2026-12-22), 80 ms a frame, click = finish then close, closes by itself once read.
+  Under the line, up to two answers (`asks`): « Pourquoi ? », « Comment faire ? » or
+  « Comment gagner ? » open the library on the line's subject (`book`, `way`), « Montrez-moi » the screen (`go`); a cheer has one, « Et maintenant ? » (the next step's line typed in the
+  same box, `then`, also when the box would close by itself; else the subject, or his page). Once the sentence is written, its words of the game become links (`ui/keywords.js`). A cheer shows his happy portrait
+  of the Trident's night (`happyFace` in `ui/happyfaces.js`, in a loop while the box is there; the usual one until the file is loaded).
   It never pauses the game and waits behind windows and scenes (`blocked`). Owner's pick 2026-12-12 (« pop up on the
   left side, and talk over the opportunities. Not behind the ships »): it pops in on the left, over the opportunities
   column (left edge on the column's, top just under the « Opportunités (n) » button so the count stays readable, never
@@ -601,7 +607,8 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   stage's card, opens the screen the line talks about. The simulation gives a key (`go` on a stage, a tip, a moment, a War
   room hit; kept in the log so the line heard again has it too), `showMe` in `ui/advisors.js` opens it: `SCREENS` (broker,
   Office pages `results` / `finance` / `pact` / `war`, `advice` = the advisor's own page, medal pages `rank` / `deeds` / `records` / `misdeeds` / `gangs` /
-  `shadow`), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` / `gangship` (a
+  `shadow` / `compass` / `medals`, Reputation and its shippers `rep` / `clients`, `insure`, `fleet`, `markets`, `ports`), `aid` / `opps` / `tenders` (the first opportunity card of
+  that kind you can serve, else a word saying there is none today), `informant` (the port page where one of your ships is docked), `trade` / `crew` / `yard` / `ship` (that tab of a ship of yours), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` / `gangship` (a
   ship of yours at the quay, empty holds first, in a shady port first for the last two; none docked: the next one to arrive; `parcels` opens
   the « Offres discrètes » tab when the port has some, `gangship` the Contracts tab, where the gang's cards are),
   or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads). It changes nothing in the game. No button on a line that names no screen.
@@ -609,6 +616,62 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
+
+### What they watch (`sim/advisorwatch.js`, `data/advisorwatch.js` `WARN`; owner's ask and pick 2026-12-28)
+
+« The ai should have thresholds on multiple values that the players should hit, ans just warn once when they drift about them, by explaining how to come back. It should also be
+multilayered. » Every day `watchDaily` reads these values (`WATCHES`; limits in `WATCH`). One sentence per drift: the first says the number and the danger and opens on
+« Pourquoi ? »; the value must come back to the good side for `settle` (14) days before it counts again; the second sentence, another one, opens on « Comment faire ? »; from
+the third on, not a word: the « Conseil » button lights up, and what drifts shows on his page (`watchList`). `apart` (20) days between two warnings, except the cash, the
+debt and a rival close to winning; nothing before the end of the first month, nor before the goal is chosen.
+
+| Value | Warns when | Counts as back when | Subject |
+|---|---|---|---|
+| Cash | under `cash.days` (30) days of last month's costs; below zero « La caisse est vide » speaks instead | 60 days | `cash` |
+| A rival close to winning | the official 75 %, then 90 %, of a victory | none is | `rival` |
+| Debt | `debt.share` (70 %) of the credit limit | 50 % | `debt` |
+| June promise | under `promise.pace` (75 %) of its pace, from a quarter of the year on; honours are counted one by one | on pace | `board` |
+| Condition | a ship within `wear.over` (5) points of what a strict port accepts | none is | `wear` |
+| Reputation | under `rep.low` (45), Grace 60, once it has been above | 10 points higher | `rep` |
+| Late deliveries | `late.n` (2) in 90 days, Leo the first one | 10 on time in a row | `late` |
+| Infamy | `infamy.at` (40), Viktor 60; once | – | `infamy` |
+| Moral compass | under 45; Grace under 80 (her countdown asks 75) once it has been above; Viktor: 5 points above its lowest | 10 points (Grace 5) | `compass` |
+| A ship that earns too little | the least cost-effective since purchase makes less than half of the fleet's median, or loses money (three ships owned six months or more); not while freight falls or the cash is gone | none does | `weak` |
+| Empty trips | 30 % of the last 90 days, three trips and two empty ones at least; one-way ships left out; Viktor stops once blacklisted (his dark jobs are taken with empty holds) | 15 % | `empty` |
+| Idle ship | docked `idle.days` (7) days with nothing to do | none is | `idle` |
+| Fleet over the agreed number | more ships than the shareholders' limit | within it | `fleet` |
+| Large fleet | past the free ships, once | – | `fleet` |
+| Your records (Leo) | a rival within 10 % of one | 20 % | `records` |
+| Your place (Max, Petruța) | a place lost for `rank.days` (14) days | the place taken back | `rank` |
+| The prey (Max) | your weight against it down by 0.2 times its worth in six months | as much back | `buyouts` |
+| Freight | average down 5 % in 60 days | up 5 % | `freight` |
+| No step | `goal.months` (6) months on the same count of steps done | a step done | `win` |
+
+A new advisor starts from today's values (`watchAnew`); what was said stays said. Saved: `advisor.watches`, `warned`.
+
+### What they cheer (`sim/advisorcheer.js`, `data/advisorwatch.js` `PRAISE`; owner's ask 2026-12-28)
+
+« are they commenting and praising the player when he's reaching a mile stone or in a good shapre to keep towards winning? » Title « Bravo ! », happy portrait, 25 words at most, once a game each, one a
+day, never on the day of a warning; one that waits longer than `CHEER.keep` (15) days is dropped. Every cheer ends on what comes next (« Et maintenant ? »).
+
+- **A step of the road done**: his word for that step (`step:<key>`), then the next step in the same box. A step done out of turn waits for a calm day.
+- **Moments** (`MOMENTS`): the last stretch (Max one rival left, Petruța first with `endMonths` (15) months to go, the others their countdown), half of it, clearly in front (from the second year: the
+  lead asked of a rival in « En tête », or number one for Petruța), the first honour of his path, each office level, a kept June promise, 25 then 100 on-time deliveries in a row, reputation back, another warned value back (once), a War
+  room move of yours that stopped a rival's countdown, the best year so far (1 January, from the second one, takeovers left out).
+- What is already behind the player when the advisor is chosen, or in an older save, passes without a word (`passCheers`). Saved: `advisor.cheers`, `glad` (waiting), `struck`, `year`.
+
+### The library (`ui/advisorbook.js`, `data/advisorbook.js`; owner's ask and pick 2026-12-28)
+
+« Every advisor should have an encyclopedia on how to play the game, and advices tailored to their goals ( nobody expects Leo to advise to aim for "le juste" primarily) »; « We need to actually have an extended
+library of advices for advisors. Its not supposed to be just a gimmick ». The second tab of his page: 41 subjects in six chapters (`CHAPTERS`, `SUBJECTS`), a red dot on the ones that drift today. A subject
+page: in the bubble, what he thinks of it (`take`, 25 words at most, said like any line); the facts, the same for everyone except where the goal changes the rule (`win`, `countdown`); then his own way in
+one to three moves (`way`), each with « Montrez-moi ». Every number comes from `bookNumbers` (`sim/advisorbook.js`): the knobs of the rules, and today's figures of the company; a fact with
+nothing to say today is hidden (null). Nothing is typed twice: a rule that changes changes the page.
+
+- **Key words** (`data/advisorwords.js`, `linkWords` in `ui/keywords.js`): in his bubble, his box, the facts and the moves, each word of the game (win, trust, freight, parcels, pirates…) opens its subject, once per
+  sentence, never the subject already open. The sentence is translated whole before it is cut (`shownText`), its element is `data-no-tr`.
+- `app.open('advisor', '<subject>')` opens a subject; a click on a tab leaves it.
+- A new subject: an entry in `SUBJECTS` (a take and a way for each of the five), its words in both languages of `KEYWORDS`, its English; `node tools/advisor-lines.mjs` counts the words, looks for French left and holes.
 
 ### The advisor's page (`ui/advisorpage.js`, owner's pick 2026-12-28, « B: the sea chart »)
 
@@ -623,6 +686,7 @@ From top to bottom:
   and the eyebrows move: the outline (`cut`) follows the head at rest.
 - **The steel strip**: the victory (whole rule on hover, a click opens its page), the course word (`A.course`), and what is still
   missing to win (`NEED`: two or three numbers; the countdown replaces the reputation once it runs).
+- **Two tabs**: « La route » (the chart and what follows) and « La bibliothèque » (« The library » above). The top and the strip stay.
 - **The sea chart** (`ui/seachart.js`): the road as a painted chart, a buoy per step: its number, ✓ once done, a ring that fills when the
   step counts something, larger with a gold halo for the current one; a solid line to the current step, dots after; one of the company's
   ships next to it; the medal at the end. The buoys find their places for any number of steps (`plan`: three rows, the medal at the end
@@ -639,8 +703,8 @@ From top to bottom:
   from (`NONE`). The same calculations as the screens the buttons open: nothing is promised, no rule changes.
   The monthly tip is left out of these rows when it only says the current step again (the bubble says it) or names the leader already in the red row (`freshTip`).
 - **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
-  riche » also names those at 75 %, `blockHow`), and this month's tip.
-- **Foot**: past advice (folded), the next free change, « Changer de conseiller ».
+  riche » also names those at 75 %, `blockHow`), up to two values that drift with « Pourquoi ? » (`driftRows`), and this month's tip.
+- **Foot**: past advice (folded; « En savoir plus » opens the subject of a warning or a cheer), the next free change, « Changer de conseiller ».
 
 **A new step** (`stage(…)` in `sim/advisors.js`) works on its own: its buoy, its goal, its line. To make it useful, give it `count: () =>
 [done, needed]` (its ring and « 2 / 5 »), and a line in `STEPS` (`ui/chances.js`) under its key with what to look for.
@@ -657,8 +721,8 @@ most: what to do, then why; « What they say » below), « Comment ça marche »
 progress line, a done test and the screen of « Montrez-moi » (`go`). Never « buy N ships »; no number typed that a knob
 holds.
 
-How it moves (`routeDaily`, once a day): a stage done opens the next one not done yet, said the same day. A stage done is
-done for good, whoever the advisor is (`advisor.steps`), and one done ahead of its turn is skipped silently. A stage that
+How it moves (`routeDaily`, once a day): a stage done gets his word of praise and opens the next one not done yet, said in the same box. A stage done is
+done for good, whoever the advisor is (`advisor.steps`), and one done ahead of its turn gets its praise on a calm day. A stage that
 waits for luck, a date or growth lets the next one through after `ADVISE.wait` months (`habit` 0.1: a way of playing to start on day one; `luck` 1, `basic` 3, `grow` 6), never
 within `quietDays` (20) of another line nor on the 1st; its buoy keeps its number on the chart and is ticked when it
 comes. A stage with a `moment` (the June meeting, `juneFrom` 1 month ahead, `juneFromGrace` 3; the ship
@@ -677,11 +741,9 @@ last stage is the victory itself. On screen: « The advisor's page » above.
 | Leo | 1 Jamais en retard (`onTimeLeo` (5) in a row: that record counts from day one) · 2 Plein à l'aller et au retour · 3 Lancer les collections (`chase` (5) ports and 5 goods: a collection stays with the first to complete it) · 4 Un nouveau port (`ports` (10) seen) · 5 Une nouvelle marchandise (`goods` (8) carried) · 6 Les appels d'offres (`cities` (5) tenders won, on the way to the `HONOURS.cities` (20) of « L'ami des villes »; « Montrez-moi » unfolds the Opportunities on the tender you can serve, `showOpp`, else the records) · 7 Un de chaque (`families` (4) ship families) · 8 La promesse de juin · 9 Une grande flotte (level `growToLeo` + 1 = 5) · 10 Deux hauts faits, un record (one place earned with deeds or misdeeds, `badgePlaces`; the line names the closest deed) · 11 Le grand voyage (« Le coup de l'année »; the bar is the record to beat, or `HONOURS.coup`) · 12 Le plus petit écart (`VICTORY.legendRecords` at once) · 13 Les exploits (the three stunts; he names the one closest to done, the fight last) · 14 Les garder (the hold; defend the record with the closest runner-up). A collection another company holds is skipped (`gone`). The big voyage came first before 2026-12-24: none of the eight legend leaders had it first (`run-bundle-33b972a`) |
 | Viktor | 1 À l'heure · 2 Les colis (✮2 with a gang: `MAFIA.ladder[1].parcel` (2) parcels out of one city; from a shadow home, that many delivered) · 3 De vieux petits cargos (ship places filled) · 4 La promesse de juin · 5 Les services (✮3) · 6 La première affaire noire (one delivered) · 7 Avant la liste noire (blacklisted; said ahead: twelve dark jobs for four ✮4 pass `BLACKLIST.infamy` before the fourth, so he prepares it) · 8 Les autres pays (✮3 in the four countries) · 9 Les quatrièmes étoiles (✮4 in the four, blacklisted) · 10 Les coups de la famille (one of the three moves of `sim/family.js` bought in the War room: they stop what lifts the compass; the cheapest price to save when the cash is short) · 11 Tenir le désordre (the order of the seas at `VICTORY.shadowOrder`; supplying the pirates takes 8 points off at once) |
 
-Moments (`momentsOf`, spoken once; `again` = the moment re-arms when it is lost, its line does not come back), for what the
-road does not already say: Petruța (« Le plus riche ») number one in the ranking (« Bine »), `ADVISE.endMonths` (15) months before the end (time-limited
-games), a rival at 75 % of a victory and how to block it (`watch`; once per victory); Max (« Seul maître à bord ») one rival still standing
-(`last`, « Plus qu'un, capitaine »); Grace
-reputation 100 (`repHold`), 3 months held, « La marine vous appelle » the day the navy calls, with the date (`navyCall`; the call waits only `NAVY.answer` days, and before 0.111 it was a tip of the 1st), « Le Conseil vous donne sa voix » the first time the council waits for the player's measure and advises each of the four answers (`councilWaits`, yearly or emergency; `councilAdvice`: a rival that pulled the order down `ADVISE.pullMin` (1) point or more in 12 months → « Chasse aux trafics »; else the rival closest to a victory with a third of its fleet under the inspection threshold → « Inspections dans tous les ports »; else half the player's laden voyages of the last 6 months in useful goods, `ADVISE.charterShare` → « Charte des cargaisons propres »; else the three in one line; the player still picks); Leo the 6-month hold starts (`legendHold`), 3 months held, a record lost
+Moments (`momentsOf`, spoken once; `again` = the moment re-arms when it is lost, its line does not come back), for what neither the
+road, the watched values nor the cheers already say: Petruța (« Le plus riche ») behind with 15 months to go in a time-limited game (how much is missing); Grace
+« La marine vous appelle » the day the navy calls, with the date (`navyCall`; the call waits only `NAVY.answer` days, and before 0.111 it was a tip of the 1st), « Le Conseil vous donne sa voix » the first time the council waits for the player's measure and advises each of the four answers (`councilWaits`, yearly or emergency; `councilAdvice`: a rival that pulled the order down `ADVISE.pullMin` (1) point or more in 12 months → « Chasse aux trafics »; else the rival closest to a victory with a third of its fleet under the inspection threshold → « Inspections dans tous les ports »; else half the player's laden voyages of the last 6 months in useful goods, `ADVISE.charterShare` → « Charte des cargaisons propres »; else the three in one line; the player still picks); Leo a record lost
 and how to take it back (`recs`); Viktor « Sur la liste » `ADVISE.listedDays` (7) days after the blacklist scene (an informant can point customs at your dark cargo, moves under the table against a blacklisted company never leak: discreet small old cargo ships, and the war room's « Sûreté »), once when another eligible shadow company pulls harder than you (« Un autre tire plus fort »), and « Le gros coup » once, when a
 big job is ready (`bigReady` in `sim/bigjob.js`; [11](11-grey-black-trade.md)).
 
@@ -697,7 +759,7 @@ the empty return, the ship that loses money), `SAME` gives one key to two wordin
 known or if the same sentence is still in the log. `hear` marks a line read on the advisor's page. When nothing new applies, the advisor is silent; what is still true
 stays readable on the page and in the past advice. Gone with it: every reminder and every « at most every N months » (`remindMonths`, `remindLast`, `yieldEvery`,
 `fallEvery`, `offDays`, `denounceEvery`, `againDays`, `leadEvery`, `COURSE.say`) and the fields that dated them (`said`, `cues`, `gangs`, `bigSaid`, `lead`, `route.t`,
-`route.mood`). A game from before 0.111 gets `heard` from what it knew (`fillDefaults`), and its log for the rest. A new line needs a key of its own, or a place in `SAME`.
+`route.mood`). The warnings follow the same rule (`watch:<value>:<0 or 1>`), and a tip that says what a warning says shares its key (`SAME`). A game from before 0.111 gets `heard` from what it knew (`fillDefaults`), and its log for the rest. A new line needs a key of its own, or a place in `SAME`.
 
 **What they say** (`data/advisorlines.js`, since 2026-12-24: one page per character, its sheet above it; the rules, steps and
 « Comment ça marche » stay in `sim/advisors.js`). The owner's rule, quoted in the notes at the end of this file: helping the player do
@@ -707,6 +769,9 @@ the next right move comes first, flavour is added on top. So for every line:
   tools/advisor-lines.mjs` counts every line, assembled as the game assembles it (part of `npm test` and of the CI; add an id or
   `tous` to print the lines);
 - flavour is optional, after the move, five words at most, never a story about their life; the advice stands without it;
+- they are the stars of the game and the player's coaches (owner, 2026-12-28: « these guys are supposed to be the super stars of the game in the lore, and coaches »): each knows he is famous and talks to a champion in
+  training. Big moments get room, `PRAISE_WORDS` (25): how you win (`win`), a cheer, what he thinks of a subject;
+- never a gender for the captain in French (the player picks theirs);
 - the character is in the tone and in what each one looks at first (table below); a risk is said before the decision (rule 1);
 - never a loan or a purchase while the cash is gone or freight falls, an impossible move without what is missing, « buy N ships », a
   colour or a screen that has changed since.
@@ -727,9 +792,9 @@ four embargoed countries: rewrite them if those change. Old lines stay in `i18n/
 
 **Money before « buy »** (owner's pick 2026-12-24, `moneyMood`, `buying`): a stage that makes the player buy (`buying`: ship places,
 trading up, a level, ship families) is said three ways, each once: the normal line; « pay cash, not credit » when the average freight rate is
-`ADVISE.freightFall` (5 %) under the one of `freightDays` (60) days before (`state.marketHistory`, the curves of the Markets page, so
+`WATCH.freight.fall` (5 %) under the one of `WATCH.freight.days` (60) days before (`state.marketHistory`, the curves of the Markets page, so
 nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero. « Fill your places » always adds to keep
-enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/panels.js`). The least cost-effective ship tip waits too.
+enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/panels.js`). The warning on the least cost-effective ship waits too.
 
 **The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whatever the advisor
 and also before the choice in a guided first game: a laden ship stuck at the quay → send it off more slowly, within the deadline; an empty one → a
@@ -738,7 +803,7 @@ game; the alert on low cash (`BANK.lowCash`) stays.
 
 **Off the road** (`offRoad`, title « Hors de la route », owner's pick 2026-12-24): said the same day, once, with what brings the player back.
 Petruța: a ship bought with a debt of `creditShare` (half) of its price or more while freight falls. Max: from April to the end of May (`attemptFrom`), a buyout attempt
-still unused while a rival can be bought today (`canTakeover`; attempts no longer expire since v0.104). Grace: an embargo deal, a grey deal (« Le Juste » restarts its two years). Leo: an on-time streak of 5 or more broken. Each once per game. Viktor: a first ship with a sealed
+still unused while a rival can be bought today (`canTakeover`; attempts no longer expire since v0.104). Grace: an embargo deal, a grey deal (« Le Juste » restarts its two years). Each once per game (Leo's broken streak is a late delivery, a watched value). Viktor: a first ship with a sealed
 transponder, once per game. Viktor also says once per game that a customs officer now knows the company, and that one refused its money
 (`viktorCustoms`, title « La douane se souvient », `sim/bribe.js`), and that the gangs' shell companies sign honest sales, once
 reputation is under 40 and a silver star makes up for it (end of `viktorDark`, title « Les sociétés-écrans »,
@@ -747,24 +812,21 @@ reputation is under 40 and a silver star makes up for it (end of `viktorDark`, t
 Monthly tip (on the 1st, from the end of the first month, `ADVISE.tipFrom` (1, was 3 before the tips said what to do),
 only when a check fires, the most useful one never said yet (`tipOf`), not with the very first letter, and none when the advisor spoke in
 the last `ADVISE.quietDays` (20) days (`spokeLately`), except Max's debt and claim (`now`); each says what to do and why,
-with « Montrez-moi »): first Max's debt or claim, or Viktor's parcel waiting beside a docked ship (`soon`); then why trust or virtue fell (owner's rule 2026-12-13, « not saying "improve your virtue" but rather telling them why it's going down and how it can go up »; never from Viktor): it reads last month's causes (`company.standingLast`, the same log as the Office's standing report), takes the score that lost at least `ADVISE.fallMin` (2) points net, names the cause that cost the most (the slow drifts « conduite propre » and « on oublie » are left out, « retour vers votre cible » kept: it is what lowers trust when rivals deliver better), says what to do about that cause (`SHARED.fall`, Grace's own `fall` for the grey ones, or how the score goes back up, `SHARED.fallUp`), then the points lost and the cause (`lossTrust`, `lossVirtue`; `fallText`), each cause once (`fall:<cause>`); empty voyages ≥ 30 % of the last 90 days (at least 3 voyages; a
-voyage with a hidden parcel counts as laden, trip flag `colis`, also for the stage « Plein à l'aller et au retour »; owner's ask 2026-12-13, the
-empty returns of one-way ships are left out of both, since their contracts already pay the way back: tankers, chemical
-tankers, gas carriers, reefers and car carriers, every hold at `BALLAST_HOLD` ≥ `ADVISE.oneWay` (1.3), `oneWay`; their
-laden trips still count, and that stage says so; owner's ask the same day, « make sure the player understands
-he's not doing something stupid: depending on your ship mix, it can be normal »: the stage's « Comment ça marche » says which ships come back empty and why; and the
-first time a one-way ship sails empty (`activityOf` 'lest'), the advisor says once per game, whoever it is, why that is
-fine (`oneWay`, title « Retour à vide »)) → take a cargo that ends where another one waits (never from Viktor: his dark jobs are taken with empty holds); the least cost-effective ship since purchase (owner's ask 2026-12-09, the 6-month loss tip flagged ships on long
-routes just before their freight was booked): « Rentabilité » = result since purchase, trade cargo on board at cost, per
-year, against the price paid (`shipYield` in `sim/core.js`, the same figure as Office › Results › By ship, sort
-« Rentabilité »), judged with `ADVISE.yieldShips` (3) ships owned `yieldMonths` (6) months or more, when the worst one
-makes less than `yieldShare` (half) of the fleet's median or has lost money since purchase; once,
-one line per advisor (`rent`; the monthly letter has its own line for a ship that loses money, once too), none while freight falls or the cash is gone; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: « Le plus riche » (Petruța), cash over 20 %
+with « Montrez-moi »): first Max's debt or claim, or Viktor's parcel waiting beside a docked ship (`soon`); then why trust or virtue fell (owner's rule 2026-12-13, « not saying "improve your virtue" but rather telling them why it's going down and how it can go up »; never from Viktor): it reads last month's causes (`company.standingLast`, the same log as the Office's standing report), takes the score that lost at least `ADVISE.fallMin` (2) points net, names the cause that cost the most (the slow drifts « conduite propre » and « on oublie » are left out, « retour vers votre cible » kept: it is what lowers trust when rivals deliver better), says what to do about that cause (`SHARED.fall`, Grace's own `fall` for the grey ones, or how the score goes back up, `SHARED.fallUp`), then the points lost and the cause (`lossTrust`, `lossVirtue`; `fallText`), each cause once (`fall:<cause>`); then one per path: « Le plus riche » (Petruța), cash over 20 %
 of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); « Seul maître à bord » (Max), a company in trouble you can buy today (`distress`), your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
 pay back before it can break you), else a rival over its limit whose top spender is you (`breakNow`: the claim, in 🚩 →
 Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room), else, with an attempt in hand, a rival small enough whose shareholders would refuse any offer and whom a forced sale would scare (`force`); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods), else the navy's cargoes promised (`navyNow`, with the deadline), or, while the compass is under 75, the tool that calls it (`navy`); Leo, while his countdown runs, the stunt closest to done (`stunt-…`); a record you have reopened (`reopenNow`), else a rival within 10 % of one of your (numbered)
 records, else a record you could reopen and prove first at your own pace (`reopen`); these tools of the war room ([14](14-rivalry-takeovers.md)) are suggested once each, the two paid 5 % of your value only with `ADVISE.toolCash` (3) times their price in cash; Viktor, the pirates to supply (`supply`, when a ✮4 gang can load today and the compass is above 10), a family move he can buy (`familyNow`, with `ADVISE.familyCash` (1.5) times its price in cash; the bought council only when it has a measure to reject, `councilAhead`), else a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best pay, read the search risk, then decide.
+
+Empty trips, the ship that earns too little and the worn ship were tips until 2026-12-28; they are watched values now, with the same measures:
+
+- a voyage with a hidden parcel counts as laden (trip flag `colis`), also for the stage « Plein à l'aller et au retour » (owner's ask 2026-12-13);
+- the empty returns of one-way ships are left out of both, since their contracts already pay the way back: tankers, chemical tankers, gas carriers, reefers and car carriers, every hold at `BALLAST_HOLD` ≥
+  `WATCH.oneWay` (1.3), `oneWay`; their laden trips still count. Owner, the same day: « make sure the player understands he's not doing something stupid: depending on your ship mix, it can be normal »: the
+  stage's « Comment ça marche » says which ships come back empty and why, and the first time a one-way ship sails empty (`activityOf` 'lest') the advisor says once per game why that is fine (title « Retour à vide »);
+- « Rentabilité » (owner's ask 2026-12-09, a 6-month loss accused ships on long routes just before their freight was booked) = result since purchase, trade cargo on board at cost, per year, against the price paid
+  (`shipYield` in `sim/core.js`, the same figure as Office › Results › By ship). The monthly letter has its own line for a ship that loses money, once too.
 
 Viktor's gang lines (owner's ask 2026-12-08: « I still do not understand as a player when a big dark job is going to
 get me offered »; in v0.036 he named every job a trusting gang posted, which came to about 39 lines a year with three
@@ -916,8 +978,11 @@ above say how the code does it). Keep them up to date with the code like the res
 
 - Never the same advice twice, and more than a gimmick (owner, 2026-12-28, after five blind players: « A plus remove any fucking repetition. There's nothing more bothering nowadays than hearing an
   advisor giving the same advice over and over again. They need to find something else to say »; « We need to actually have an extended library of advices for advisors. Its not supposed to be just a
-  gimmick »). Built: each advice once per game, the first words say how you win, « keep enough for fuel and repairs », contradictions settled. Asked for and waiting for his answer on a sample:
-  limits on several values, one warning per drift with the way back, in layers (warning, why, the advisor's own way), an encyclopedia per advisor. No game rule and no number changed.
+  gimmick »). His example: « max I notice your reputation is close to 30. This can harm your business. Click here to know why. If he clicks, max explains trust and virtue and then : "click on virtue to know how my way of doing
+  business should bring it back." ». Then, on a first sample: « I'm all in favor of clickable key words, and then the advisor explains what it is to him. Win should be a key word » ; are the lines « loaded with a bit of flavor […] (especially in
+  the way they speak) » ; do they praise the player at a milestone; « Man, these guys are supposed to be the super stars of the game in the lore, and coaches ». Card the same day, on the second sample: « Yes, all of it ». Built: each advice once per
+  game, how you win first, eighteen watched values with one sentence per drift, eleven kinds of cheers, a library of 41 subjects in each one's voice, key words. No game rule and no number changed. NOT measured: how often they
+  speak in a real player's hands.
 
 - The move first, flavour on top (owner, 2026-12-23: « can someone work on the advisors, their path, what they advise, what they should
   and shouldn't say, and how to stay in character »; 2026-12-24, on first samples of 22 to 25 words: « It's not a bad idea to give flavor,

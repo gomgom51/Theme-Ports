@@ -35,7 +35,7 @@ import { distressSale, chestWhy } from '../sim/chest.js';
 import { STUNT_IDS, STUNT_INFO, stuntOpen, stuntState, stuntText } from '../sim/stunts.js';
 import { rivalDocks } from '../sim/brawl.js';
 import { SUPPLY, supplyOdds, supplyPay, supplyWhy } from '../sim/supplies.js';
-import { ADVISE } from '../sim/advisors.js';
+import { wornShips } from '../sim/advisorwatch.js';
 import { openCards, showOpp, thereIn } from './opps.js';
 import { boatShowDialog } from './boatshow.js';
 import { openPayment } from './payment.js';
@@ -48,6 +48,7 @@ import { reefIcon } from './reefs.js';
 import { JOB_ICON, jobTitle } from './seajobs.js';
 
 const MOST = 3;
+const NEAR = 0.1; // un haut fait ou un record se montre dès un dixième du chemin
 const mine = (app) => shipsOf(app.state, app.ui.activeCompany);
 const quay = (s) => s.status === 'port' && !s.seized && !s.hijacked && !onOrders(s);
 const empty = (s) => quay(s) && !s.cargo && !s.dark && !s.busyWhat;
@@ -115,7 +116,7 @@ const newGood = (app) => {
 };
 const bigHaul = (app) => {
   const bar = Math.max(HONOURS.coup, recordHolder(app.state, 'coup')?.value || 0);
-  return contracts(app, (o) => o.profit >= bar * ADVISE.recordNear && o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
+  return contracts(app, (o) => o.profit >= bar * NEAR && o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
 };
 // Sa route croise des pirates : le risque et la chance de les repousser, avec des gardes armés, sont dits (règle n° 1).
 const pirateRoute = (app) => {
@@ -176,12 +177,12 @@ function meeting(app) {
   const t = yearStart(y) + (Date.UTC(y, PACT.month, 1) - Date.UTC(y, 0, 1)) / 3600e3, left = Math.ceil((t - state.t) / D);
   return [{ key: 'june', icon: '💼', title: 'Réunion des actionnaires', sub: [h('span', open ? `Votre promesse, avant le ${date(open.until, true)}` : 'Fin juin : vous y signez votre promesse')], gain: open ? 'Ouverte' : left > 1 ? `dans ${left} jours` : 'demain', go: () => app.open('office', null, 'actionnaires') }];
 }
-const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac >= ADVISE.recordNear).sort((a, b) => b.p.frac - a.p.frac)
+const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac >= NEAR).sort((a, b) => b.p.frac - a.p.frac)
   .map(({ d, p }) => ({ key: `deed:${d}`, icon: DEEDS[d].icon, title: DEEDS[d].name, sub: [h('span', p.text)], gain: pctOf(p.frac), go: () => app.open('victory', 'reputation', 'hauts-faits') }));
 const toRecords = (app) => () => app.open('victory', 'legend', 'records');
 const records = (app) => {
   const { state } = app, c = app.company();
-  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k >= ADVISE.recordNear && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
+  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k >= NEAR && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
     const R = RECORDS[id], held = recordHolder(state, id), v = R.value(state, c), under = R.progress && v < R.min() ? R.progress(state, c).text : null;
     return { key: `record:${id}`, icon: '🏆', title: R.name, sub: [h('span', under || (held && !R.binary ? `Vous : ${R.fmt(v)} · à battre : ${R.fmt(held.value)}` : `Vous : ${R.fmt(v)} · il faut ${R.fmt(R.min())}`))], gain: pctOf(k), go: toRecords(app) };
   });
@@ -210,7 +211,7 @@ const attempts = (app) => (buysLeft(app.company()) > 0 ? [] : [{ key: 'buys', ic
 const press = (app) => (defenceOn(app.state, app.company(), 'presse') ? [] : [{ key: 'press', icon: DEFENCES.presse.icon, title: DEFENCES.presse.name, sub: [h('span', 'Un doute semé contre vous pèsera moins')], gain: money(defencePrice(app.state, app.ui.activeCompany)), go: () => app.open('office', null, 'concurrents') }]);
 const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.activeCompany && CLIENTS[p.client])
   .map((p) => ({ key: `pay:${p.id}`, icon: '💰', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
-const worn = (app) => mine(app).filter((s) => s.condition < ADVISE.worn && s.status !== 'laidup').sort((a, b) => a.condition - b.condition)
+const worn = (app) => wornShips(app.state, app.company())
   .map((s) => ({ key: `worn:${s.id}`, icon: '🔧', title: name(s), sub: [h('span', 'Usé, il risque la panne et le retard : réparez-le')], gain: pct(s.condition), go: toShip(app, s, 'chantier') }));
 
 // Aider la marine (sim/navy.js) : ses cargaisons à prendre, son appel, ou l'appeler soi-même.

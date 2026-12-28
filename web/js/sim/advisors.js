@@ -15,7 +15,11 @@
 // seulement l'étape suivante, après la scène.
 import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, shipYield, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST } from './core.js';
+import { WARN } from '../data/advisorwatch.js';
+import { SUBJECTS } from '../data/advisorbook.js';
+import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, oneWay, rankOf } from './advisorwatch.js';
+import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths, holdMonthsOf } from './advisorcheer.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
@@ -33,7 +37,7 @@ import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TECH_STEPS } from '../data/tech.js';
-import { BALLAST_HOLD, holdFor, fitsPort, portHandles } from './economy.js';
+import { holdFor, fitsPort, portHandles } from './economy.js';
 import { closedCanals, distanceInfo } from './context.js';
 import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder, shipDwt } from './tech.js';
@@ -72,7 +76,8 @@ const line = (v, x = {}) => (typeof v === 'function' ? v(x) : v);
 const SAME = {
   brokeIdle: 'broke', brokeLoaded: 'broke', brokeSea: 'broke', noBuy: 'broke', // la caisse est vide
   idleSlot: 'places', idleFull: 'trade',         // remplir sa place, échanger pour plus gros
-  streak: 'timeLate', lost: 'lostTo',            // Leo
+  cash: 'watch:freight:0', ownDebt: 'watch:debt:0', // le fret baisse, la dette monte : la mise en garde le dit aussi (sim/advisorwatch.js)
+  lost: 'lostTo',                                // Leo
   offerTry: 'promise',                           // Max
   servicesNone: 'parcels', parcelSoon: 'parcelDocked', star2: 'services', star2Home: 'services', star3: 'dark', // Viktor
 };
@@ -116,32 +121,13 @@ export const ADVISE = {
   juneFrom: 1, juneFromGrace: 3, // la réunion des actionnaires, dite un mois avant (Grace : trois, le temps de monter sa réputation)
   listFrom: 0.5,          // Viktor : la liste noire, dite à la moitié de l'infamie qui y mène
   quietDays: 20,          // un conseiller qui vient de parler se tait autant de jours, sauf urgence ou étape franchie
-  // L'argent avant « achetez » (moneyMood) : le fret moyen a baissé de freightFall en freightDays jours. Sur les courbes de 28
-  // parties sauvées (tests/saves), c'est vrai 10 à 33 % du temps, par longues périodes.
-  freightDays: 60, freightFall: 0.05,
-  // Hors de la route, dit le jour même : Petruța, un navire dont la dette couvre creditShare du prix ; Leo, une série d'au moins
-  // onTimeLeo cassée ; Max, une tentative de rachat qui dort, attemptFrom mois avant la réunion.
+  // Hors de la route, dit le jour même : Petruța, un navire dont la dette couvre creditShare du prix ; Max, une tentative de rachat
+  // qui dort, attemptFrom mois avant la réunion.
   creditShare: 0.5, attemptFrom: 3,
-  // Les paroles de moments et les conseils.
-  endMonths: 15,          // Petruța (le plus riche) : « un an et trois mois avant la fin » (parties à durée fixe)
-  rivalAt: 0.75,          // Petruța (le plus riche) : un concurrent à 75 % d'une victoire (l'alerte officielle), comment le freiner
-  holdMonths: 3,          // Grace et Leo : mois tenus (réputation 100, cinq records)
-  emptyShare: 0.3, emptyDays: 90, emptyMin: 3, // conseil : part des voyages à vide sur 90 jours (au moins 3 voyages)
-  // Navires « aller simple » (Clement 2026-12-13 : « me dire de ne pas aller à vide de port en port avec un pétrolier et un
-  // frigorifique, ce n'est pas malin ») : leurs contrats paient déjà le retour à vide (BALLAST_HOLD de toutes leurs cales à
-  // oneWay ou plus : pétroliers, chimiquiers, gaziers, frigorifiques, transporteurs de voitures). Leurs voyages à vide ne
-  // comptent ni pour le conseil ni pour l'étape « Plein à l'aller et au retour » ; leurs voyages chargés, si.
-  oneWay: 1.3,
-  // Conseil : le navire le moins rentable depuis son achat (choix du propriétaire 2026-12-09 : les pertes sur six mois
-  // accusaient les longues routes juste avant la paie). Jugé parmi les navires gardés yieldMonths mois ou plus, s'il y en
-  // a yieldShips : moins de yieldShare fois la rentabilité médiane de la flotte, ou en perte depuis l'achat.
-  yieldShips: 3, yieldMonths: 6, yieldShare: 0.5,
-  worn: 60,               // conseil : un navire sous 60 % d'état
   // Conseil : pourquoi la confiance ou la vertu a baissé le mois dernier (choix du propriétaire 2026-12-13). Une baisse
   // nette d'au moins fallMin points, la cause qui a le plus pesé ; chaque cause une fois.
   fallMin: 2,
   idleCash: 0.2,          // Petruța : trésorerie au-delà de 20 % de la valeur nette, sans dette
-  recordNear: 0.1,        // Leo : un concurrent à moins de 10 % d'un de vos records
   familyCash: 1.5,        // Viktor : un coup de la famille conseillé avec une fois et demie son prix en caisse
   toolCash: 3,            // Grace, Leo : un outil de « Pour votre propre victoire » conseillé avec trois fois son prix en caisse
   log: 12,                // paroles gardées dans le carnet du conseiller
@@ -156,9 +142,11 @@ export const ADVISE = {
 // de « La route » ({ key, since, mark } : son nom, le jour où elle s'est ouverte, le relevé pris à l'ouverture), qui n'avance que
 // vers l'avant ; steps : les étapes franchies, une fois pour toutes, quel que soit le conseiller ({ nom: true }) ; heard : les
 // conseils déjà dits (« Jamais deux fois ») ; spoke : la dernière fois qu'il a parlé ; done : les moments passés ; hit : le
-// dernier coup du QG stratégique subi dont il a parlé (son numéro) ; seen : la série à l'heure et la valeur livrée sous
-// embargo relevées la veille, pour voir le jour où la compagnie quitte la route (offRoad).
-export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], watch: {}, route: null, steps: {}, heard: {}, spoke: null, hit: 0, seen: null, course: null });
+// dernier coup du QG stratégique subi dont il a parlé (son numéro) ; seen : la valeur livrée sous embargo relevée la veille, pour voir
+// le jour où la compagnie quitte la route (offRoad) ; watches et warned : ce qu'il surveille et sa dernière mise en garde
+// (sim/advisorwatch.js) ; cheers, glad, struck et year : les moments fêtés, les bravos qui attendent, le dernier coup du QG stratégique vu
+// et l'année en cours (sim/advisorcheer.js).
+export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], route: null, steps: {}, heard: {}, spoke: null, hit: 0, seen: null, course: null, watches: {}, warned: null, cheers: null, glad: [], struck: 0, year: null });
 
 // ---------- Changement libre, une fois par mois ----------
 const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -184,12 +172,13 @@ export function chooseAdvisor(state, companyId, id) {
     A.done = {};
     for (const s of momentsOf(state, c, id)) if (s.test()) A.done[s.key] = true;
     A.recs = recordsHeld(state, c.id);
-    A.watch = rivalMarks(state, c);
     A.tip = null;
+    watchAnew(A);
+    passCheers(state, c);
     const R = routeOf(state, c, id), tell = (W, title, extra) => { if (!heard(A, W)) say.push(keep(state, A, W, title, extra)); };
     tick(A, R);
     const s = openStep(state, c, R, 0);
-    tell(winOf(state, id), 'Comment gagner', { go: 'advice' });
+    tell(winOf(state, id), SUBJECTS.win.name, { book: 'win' });
     if (!s.moment || s.moment()) tell(s.say(), stageTitle({ at: R.indexOf(s), stages: R }), { go: s.go });
     judgeCourse(state, c); // la carte du nouveau conseiller dit tout de suite où en est la compagnie sur son chemin
   }
@@ -204,54 +193,29 @@ const winOf = (state, id) => sayOf(id, id === 'petruta' && !state.settings.durat
 }[id]);
 
 // ---------- Les paroles de moments (sans liste sur la carte) ----------
-// Ce que la route ne dit pas déjà : un concurrent à portée, le compte à rebours qui démarre, les mois tenus, les années
-// sur la liste noire. key ; label (titre de la parole) ; test() ; say() ; again : le moment se ré-arme quand il ne tient plus (compte
+// Ce que la route ne dit pas déjà : la fin de la partie qui approche, la marine qui appelle, les années sur la liste noire (ce qui se
+// fête est dans sim/advisorcheer.js). key ; label (titre de la parole) ; test() ; say() ; again : le moment se ré-arme quand il ne tient plus (compte
 // à rebours perdu, séance du conseil finie) ; la même parole, elle, ne revient pas. Une étape finie ne parle pas ici : la route annonce la suivante.
 const step = (key, label, test, say, opts = {}) => ({ key, label, test, say, ...opts });
-const heldMonths = (state, hold) => (hold ? (state.t - hold.since) / MONTH : 0);
-const monthsLeft = (state) => (state.settings.duration * 365 * D - state.t) / MONTH;
-const holdMonthsOf = (days) => Math.round(days / 365 * 12);
-const rankOf = (state, c) => {
-  const own = netWorth(state, c.id);
-  return 1 + activeCompanies(state).filter((o) => o.id !== c.id && netWorth(state, o.id) > own).length;
-};
 
 function momentsOf(state, c, id) {
   const path = ADVISOR_PATH[id], say = (key, x) => () => sayOf(id, key, x);
   if (path === 'riche') {
-    const solo = activeCompanies(state).length < 2;
-    return [
-      ...(solo ? [] : [step('first', 'Numéro un du classement', () => rankOf(state, c) === 1, say('first'))]),
-      ...(state.settings.duration ? [step('end', `${ADVISE.endMonths} mois avant la fin`, () => monthsLeft(state) <= ADVISE.endMonths, () => {
-        const n = Math.max(1, Math.round(monthsLeft(state)));
-        const lead = activeCompanies(state).filter((o) => o.id !== c.id).sort((a, b) => netWorth(state, b.id) - netWorth(state, a.id))[0];
-        if (!lead || rankOf(state, c) === 1) return sayOf(id, 'endFirst', { n });
-        return sayOf(id, 'endBehind', { n, r: lead.name, sum: money(netWorth(state, lead.id) - netWorth(state, c.id)) });
-      })] : []),
-    ];
-  }
-  if (path === 'domination') {
-    const R = dominationRivals(state, c); // le dernier concurrent encore debout
-    return [step('last', 'Un seul concurrent encore debout', () => R.out > 0 && R.left.length === 1, () => sayOf(id, 'last', { r: R.left[0].name }))];
+    if (!state.settings.duration) return [];
+    // En tête, c'est un bravo (sim/advisorcheer.js) ; derrière, de combien.
+    const lead = () => activeCompanies(state).filter((o) => o.id !== c.id).sort((a, b) => netWorth(state, b.id) - netWorth(state, a.id))[0];
+    return [step('end', `${CHEER.endMonths} mois avant la fin`, () => monthsLeft(state) <= CHEER.endMonths && rankOf(state, c) > 1,
+      () => sayOf(id, 'endBehind', { n: Math.max(1, Math.round(monthsLeft(state))), r: lead().name, sum: money(netWorth(state, lead().id) - netWorth(state, c.id)) }))];
   }
   if (id === 'grace') {
-    const months = holdMonthsOf(VICTORY.repHoldDays);
     return [
-      step('rep', 'Réputation 100 : la tenue commence', () => !!c.repHold, say('holdStart', { n: months, k: VICTORY.repHoldGrace }), { again: true }),
-      step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.repHold) >= ADVISE.holdMonths, say('holdOn', { n: ADVISE.holdMonths, k: months - ADVISE.holdMonths }), { again: true }),
       // Le conseil attend la mesure du joueur (séance de l'année ou d'urgence) : celle qui sert le mieux maintenant.
       step('voice', 'Le Conseil vous donne sa voix', () => councilWaits(state, c.id), () => councilAdvice(state, c), { again: true }),
       // La marine appelle (sim/navy.js) : dit le jour même, la réponse n'attend que NAVY.answer jours.
       step('navy', 'La marine vous appelle', () => !!navyCall(state, c.id), () => sayOf(id, 'navyCall', { n: NAVY.cargoes, date: formatDate(navyCall(state, c.id).until, true) }), { again: true, go: 'war' }),
     ];
   }
-  if (id === 'leo') {
-    const months = holdMonthsOf(VICTORY.legendHoldDays);
-    return [
-      step('hold0', `${VICTORY.legendRecords} records : la tenue commence`, () => !!c.legendHold, say('holdStart', { n: VICTORY.legendRecords, k: months, m: VICTORY.legendRecords + 1 }), { again: true }),
-      step('hold', `${ADVISE.holdMonths} mois tenus`, () => heldMonths(state, c.legendHold) >= ADVISE.holdMonths, say('holdOn', { n: ADVISE.holdMonths, k: months - ADVISE.holdMonths }), { again: true }),
-    ];
-  }
+  if (id !== 'viktor') return []; // Max, Leo
   // viktor : une autre compagnie qui pourrait gagner tire plus fort sur l'ordre des mers (la jauge, ses paliers et les
   // alertes à 75 et 90 % ont déjà leurs annonces : rien de plus ici).
   const lead = shadowLead(state, c);
@@ -281,14 +245,7 @@ function councilAdvice(state, c) {
 
 // ---------- L'argent, lu avant de dire « achetez » ----------
 // Choix du propriétaire 2026-12-24 : un conseiller regarde la caisse, la dette et le fret avant de pousser à acheter ou à
-// emprunter. Le fret : le taux moyen d'aujourd'hui contre celui d'il y a ADVISE.freightDays jours (state.marketHistory, les
-// courbes de Marchés : ce que le joueur voit, rien de l'avenir). Rend null, ou { cheaper } : le prix des navires baisse aussi.
-const mean = (rates) => { const v = Object.values(rates); return v.reduce((a, b) => a + b, 0) / v.length; };
-function freightFalls(state) {
-  const then = (state.marketHistory || []).filter((x) => x.t <= state.t - ADVISE.freightDays * D).pop();
-  if (!then || mean(state.market.freight) > (1 - ADVISE.freightFall) * mean(then.freight)) return null;
-  return { cheaper: state.market.shipIndex < then.ships };
-}
+// emprunter. Le fret : freightFalls (sim/advisorwatch.js) rend null, ou { cheaper } : le prix des navires baisse aussi.
 // 'broke' : la caisse est vide ; 'falling' : le fret baisse ; null : rien qui retienne d'acheter.
 const moneyMood = (state, c) => (c.cash < 0 ? 'broke' : freightFalls(state) ? 'falling' : null);
 // Une parole qui fait acheter, dite selon l'argent : la parole normale, « comptant », ou « n'achetez rien ».
@@ -299,33 +256,6 @@ function buying(state, c, id, key, x) {
 }
 
 // ---------- Relevés de la flotte ----------
-// Rentabilité depuis l'achat (choix du propriétaire 2026-12-09 : « souligner le moins rentable depuis le début ») : le
-// chiffre de Bureau › Résultats › Par navire, tri « Rentabilité » (sim/core.js shipYield). Seuls les navires gardés
-// ADVISE.yieldMonths mois ou plus sont jugés : sur une longue route, le fret n'est compté qu'à la livraison.
-const judged = (state, c) => shipsOf(state, c.id).map((s) => ({ s, f: shipYield(state, s) })).filter((x) => x.f.annual != null && x.f.days >= ADVISE.yieldMonths * 365 / 12);
-// Le moins rentable, s'il traîne loin derrière la flotte (moins de la moitié de la médiane) ou perd de l'argent ; mid : la
-// rentabilité médiane de la flotte jugée.
-function worstShip(state, c) {
-  const xs = judged(state, c).sort((a, b) => a.f.annual - b.f.annual);
-  if (xs.length < ADVISE.yieldShips) return null;
-  const m = xs.length >> 1, mid = xs.length % 2 ? xs[m].f.annual : (xs[m - 1].f.annual + xs[m].f.annual) / 2;
-  return xs[0].f.result < 0 || xs[0].f.annual < ADVISE.yieldShare * mid ? { ...xs[0], mid } : null;
-}
-// Un navire dont toutes les cales sont payées pour le retour à vide (ADVISE.oneWay).
-const oneWay = (s) => SHIP_TYPES[s.type].holds.every((h) => (BALLAST_HOLD[h] || 1) >= ADVISE.oneWay);
-// Les voyages de la flotte, sans les retours à vide des navires « aller simple » : leur contrat les a déjà payés.
-const fleetTrips = (state, c) => shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => !(tr.kind === 'lest' && oneWay(s))));
-const isEmpty = (tr) => tr.kind === 'lest' && !tr.colis; // un colis caché à bord, c'est un voyage qui paie
-// Voyages des 90 derniers jours : nombre, et à vide.
-function recentTrips(state, c) {
-  const trips = fleetTrips(state, c).filter((tr) => tr.d0 >= state.t - ADVISE.emptyDays * D);
-  return { n: trips.length, empty: trips.filter(isEmpty).length };
-}
-// Les derniers départs chargés d'affilée.
-function loadedRun(state, c) {
-  const trips = fleetTrips(state, c).sort((a, b) => b.d0 - a.d0), i = trips.findIndex(isEmpty);
-  return i < 0 ? trips.length : i;
-}
 // Un appel à l'aide ouvert dans le monde (sim/dark.js openAid) qu'un navire de la compagnie peut servir : la bonne cale, assez
 // grand, il entre dans les deux ports, il est au chargement avant la fin de l'offre et livre à temps. Le même tri que la carte
 // des opportunités (ui/opps.js) ; sinon Grace parle du prochain appel, jamais d'une aide impossible.
@@ -402,7 +332,7 @@ function basicsOf(state, c, id) {
 }
 
 // Le haut fait le plus proche, parmi ceux que la compagnie n'a pas : { d, p } (son nom, son avancement).
-const nearDeed = (state, c) => DEED_IDS.filter((d) => !hon(c).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
+export const nearDeed = (state, c) => DEED_IDS.filter((d) => !hon(c).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(state, c) })).filter((x) => !x.p.impossible).sort((a, b) => b.p.frac - a.p.frac)[0];
 
 function routeOf(state, c, id) {
   const path = ADVISOR_PATH[id], B = basicsOf(state, c, id), H = hon(c), lv = levelOf(c);
@@ -709,8 +639,8 @@ function routeOf(state, c, id) {
   ];
 }
 
-// Une étape vue faite l'est pour de bon, quel que soit le conseiller (A.steps).
-function tick(A, R) { for (const s of R) if (!A.steps[s.key] && s.done()) A.steps[s.key] = true; }
+// Une étape vue faite l'est pour de bon, quel que soit le conseiller (A.steps). Rend celles d'aujourd'hui.
+function tick(A, R) { const now = R.filter((s) => !A.steps[s.key] && s.done()); for (const s of now) A.steps[s.key] = true; return now.map((s) => s.key); }
 // La première étape pas encore franchie à partir de `from` (la dernière ne l'est jamais).
 const openAt = (A, R, from) => { let i = Math.min(from, R.length - 1); while (i < R.length - 1 && A.steps[R[i].key]) i++; return i; };
 // Quand une étape qui traîne laisse la place à la suivante (wait ; Infinity : jamais).
@@ -812,9 +742,6 @@ function fallSay(id, F) {
   const why = F.src === BACK_TO_TARGET ? 'fiabilité face aux autres' : F.src;
   return both(W, sayOf(id, F.key === 'virtue' ? 'lossVirtue' : 'lossTrust', { n: F.n, why }));
 }
-// Le chiffre du navire le moins rentable (f : sim/core.js shipYield ; mid : la médiane de la flotte jugée).
-const rentWhy = (f, mid) => (f.result < 0 ? SHARED.rentLoss({ sum: money(-f.result) }) : SHARED.rentShare({ have: pctOf(f.annual), need: pctOf(mid) }));
-
 // Qui mène (sim/closeness.js threatTo), et pourquoi, en phrases entières (chacune se traduit seule) ; sans le
 // seuil (choix du propriétaire 2026-12-18 : « inutile que le conseiller dise le seuil lui-même »). Sur la carte
 // (« En tête ») : la parole, elle, dit seulement qui mène et comment le freiner.
@@ -899,7 +826,7 @@ function judgeCourse(state, c) {
 // freiner), puis qui est loin devant.
 function farWarning(state, c, s) {
   const id = c.advisor.id, path = ADVISOR_PATH[id], r = s.best.c, road = fresh(c.advisor, 'road') && otherRoad(state, c, path, Object.values(ADVISOR_PATH));
-  const lag = lagOn(state, c, path, r), R = advisorRoute(state, c);
+  const lag = lagOn(state, c, path, s.best), R = advisorRoute(state, c);
   const part = line(SHARED.lag[path]?.[lag ?? ''], { need: numMax1(TAKEOVER.size), n: BLACKLIST.infamy, k: ORDER.pullMonths });
   const W = road ? sayOf(id, 'road', { p: roadName(road), who: FIRST[PATH_ADVISOR[road]] })
     : /Tenue$/.test(lag || '') ? blockSay(state, id, r, path).W
@@ -913,20 +840,9 @@ const spokeLately = (state, A) => state.t - (A.spoke ?? -1e9) < ADVISE.quietDays
 // moment, avant les conseils communs) }, ou null.
 function tipOf(state, c) {
   if (state.t < ADVISE.tipFrom * MONTH) return null; // la visite guidée et la première étape suffisent pour commencer
-  const A = c.advisor, L = ADVISOR_LINES[A.id], path = pathTips(state, c), out = path.filter((x) => x.now || x.soon);
+  const A = c.advisor, path = pathTips(state, c), out = path.filter((x) => x.now || x.soon);
   // Pourquoi la confiance ou la vertu a baissé le mois dernier, et quoi faire.
   for (const F of fallsOf(c)) { const W = fallSay(A.id, F); if (W) out.push({ W }); }
-  // Voyages à vide sur les 90 derniers jours. Jamais de Viktor : ses affaires noires viennent aux navires qui déchargent ou
-  // attendent vides à quai, et un colis caché à bord compte comme un chargement.
-  const t = recentTrips(state, c);
-  if (L.empty && t.n >= ADVISE.emptyMin && t.empty / t.n >= ADVISE.emptyShare) out.push({ go: 'sail', W: sayOf(A.id, 'empty', { k: t.empty, n: t.n }) });
-  // Le navire le moins rentable depuis son achat. Pas quand la caisse est vide ou que le fret baisse : le remplacer, c'est
-  // acheter. Jamais de Viktor : il vient de faire prendre de vieux petits cargos pour ses colis, pas pour leur fret.
-  const w = L.rent && fresh(A, 'rent') && !moneyMood(state, c) ? worstShip(state, c) : null;
-  if (w) out.push({ go: 'results', W: both(sayOf(A.id, 'rent', { s: w.s.name }), { text: rentWhy(w.f, w.mid) }) });
-  // Un navire usé.
-  const worn = shipsOf(state, c.id).filter((s) => s.condition < ADVISE.worn && s.busyWhat !== 'réparation').sort((a, b) => a.condition - b.condition)[0];
-  if (worn) out.push({ go: `yard:${worn.id}`, W: sayOf(A.id, 'worn', { s: worn.name }) });
   out.push(...path.filter((x) => !x.now && !x.soon));
   return out.find((x) => !heard(A, x.W) && (x.now || !spokeLately(state, A))) || null;
 }
@@ -986,21 +902,10 @@ function pathTips(state, c) {
       if (best) add('war', sayOf(id, 'navy', { n: NAVY.cargoes, k: NAVY.order }));
     }
   } else if (id === 'leo') {
-    let best = null;
-    for (const rid of recordsHeld(state, c.id)) {
-      const R = RECORDS[rid], rec = recordHolder(state, rid);
-      if (R.binary || !(rec?.value > 0)) continue;
-      for (const o of activeCompanies(state)) {
-        if (o.id === c.id) continue;
-        const v = R.value(state, o), gap = (rec.value - v) / rec.value;
-        if (v < rec.value && gap <= ADVISE.recordNear && (!best || gap < best.gap)) best = { o, R, gap };
-      }
-    }
     // Le compte à rebours court et il lui reste des exploits (sim/stunts.js) : le plus avancé d'abord.
     if (c.legendHold) for (const k of openStunts(state, c)) add('stunts', stuntSay(state, c, k));
     const run = reopenOn(state, c.id);
     if (run) add('records', sayOf(id, 'reopenNow', { p: RECORDS[run.record].name, r: state.companies[run.target].name }));
-    if (best) add('records', sayOf(id, 'near', { p: best.R.name, r: best.o.name, share: pctOf(best.gap) }));
     // Un record de taille qu'elle referait avant sa détentrice, à son rythme, dans les temps (sim/reopen.js).
     if (!run && fresh(A, 'reopen') && spare(state, c)) for (const o of activeCompanies(state)) {
       if (o.id === c.id || reopenWhy(state, c.id, o.id)) continue;
@@ -1080,10 +985,10 @@ function brokeLine(state, notes, c) {
 // ---------- Hors de la route ----------
 // Choix du propriétaire 2026-12-24 : le jour où la compagnie quitte la route de son conseiller, il le dit, une fois par partie, avec ce qui
 // y ramène. Petruța : un navire acheté à crédit pendant que le fret baisse ; Max : une tentative de rachat qui dort ;
-// Grace : une affaire sous embargo ou grise ; Leo : une belle série à l'heure cassée ; Viktor : un navire suivi à la trace.
+// Grace : une affaire sous embargo ou grise ; Viktor : un navire suivi à la trace. (Leo : une série cassée est une mise en garde, sim/advisorwatch.js.)
 function offRoad(state, notes, c) {
   const A = c.advisor, H = hon(c), was = A.seen, today = (t) => t != null && t >= state.t - D;
-  A.seen = { streak: H.streak || 0, embargo: H.embargoValue || 0 };
+  A.seen = { embargo: H.embargoValue || 0 };
   if (!was) return; // premier relevé
   const tell = (go, W) => speak(state, notes, c, W, 'Hors de la route', { go });
   const bought = shipsOf(state, c.id).filter((s) => today(s.boughtT));
@@ -1098,24 +1003,26 @@ function offRoad(state, notes, c) {
     }
   } else if (A.id === 'grace') {
     if (H.lastDirty > 0 && today(H.lastDirty)) tell('deeds', sayOf(A.id, H.embargoValue > was.embargo ? 'embargo' : 'grey', { p: DEEDS.mainspropres.name, n: HONOURS.handsYears }));
-  } else if (A.id === 'leo') {
-    if (was.streak >= ADVISE.onTimeLeo && H.streak < was.streak) tell('contracts', sayOf(A.id, 'streak'));
-  } else {
+  } else if (A.id === 'viktor') {
     const s = bought.find(sealedTransponder);
     if (s) tell(`ship:${s.id}`, sayOf(A.id, 'sealed'));
   }
 }
 
 // ---------- Chaque jour ----------
-// extra.prog : l'avancement, affiché à côté du titre dans son propre nœud de texte (traduit seul : un titre recollé
-// « … · … · … » ne se traduirait pas) ; extra.go : l'écran qu'ouvre « Montrez-moi ».
-// keep : la parole entre au carnet, et ne se redira plus ; speak la fait aussi dire par la boîte. Faux si elle est déjà dite.
+// Une parole part dans la boîte (ui/advisors.js) avec : prog, l'avancement, affiché à côté du titre dans son propre nœud de texte (traduit
+// seul : un titre recollé « … · … · … » ne se traduirait pas) ; go, l'écran qu'ouvre « Montrez-moi » ; book, le sujet de la bibliothèque
+// qu'ouvre « Pourquoi ? » (way : sur sa méthode, « Comment faire ? ») ; glad, un bravo (le portrait heureux, « Et maintenant ? ») ;
+// then, la parole qui suit dans la même boîte.
+// keep : la parole entre au carnet, et ne se redira plus ; speak la fait aussi dire par la boîte. Faux si elle est déjà dite. Un bravo ne
+// compte pas dans les jours de silence (spoke) : ce qu'il y a à faire n'attend pas derrière lui.
+const LOGGED = ['prog', 'go', 'book', 'way', 'glad'];
 function keep(state, A, W, title, extra = {}) {
   hear(A, W.key);
-  A.log.push({ t: state.t, id: A.id, title, text: W.text, ...(extra.prog ? { prog: extra.prog } : {}), ...(extra.go ? { go: extra.go } : {}) });
+  A.log.push({ t: state.t, id: A.id, title, text: W.text, ...Object.fromEntries(LOGGED.filter((k) => extra[k]).map((k) => [k, extra[k]])) });
   if (A.log.length > ADVISE.log) A.log.splice(0, A.log.length - ADVISE.log);
   A.unread = true;
-  A.spoke = state.t;
+  if (!extra.glad) A.spoke = state.t;
   return { title, text: W.text, ...extra };
 }
 function speak(state, notes, c, W, title, extra) {
@@ -1124,18 +1031,41 @@ function speak(state, notes, c, W, title, extra) {
   notes.push({ kind: 'advisor', company: c.id, advisor: A.id, ...keep(state, A, W, title, extra) });
   return true;
 }
+// Un bravo (data/advisorwatch.js PRAISE) ; then : la parole de l'étape suivante, dite dans la même boîte ({ W, title, extra }).
+const BRAVO = 'Bravo !';
+function praise(state, notes, c, k, x, extra = {}, next = null) {
+  const A = c.advisor, L = praiseLine(k, A.id), W = L && { key: `praise:${k}`, text: line(L, x) };
+  if (!W || heard(A, W)) return false;
+  const said = { kind: 'advisor', company: c.id, advisor: A.id, ...keep(state, A, W, BRAVO, { glad: true, ...extra }) };
+  if (next && !heard(A, next.W)) said.then = keep(state, A, next.W, next.title, next.extra);
+  notes.push(said);
+  return true;
+}
+// Une valeur a dérivé (sim/advisorwatch.js) : la première fois, le chiffre et « Pourquoi ? » ; la seconde, « Comment faire ? ».
+function warn(state, notes, c, w) {
+  const A = c.advisor, book = WATCHES[w.k].book;
+  warned(state, A, w);
+  return speak(state, notes, c, { key: `watch:${w.k}:${w.n}`, text: line(WARN[w.k][A.id][w.n], w.x) }, SUBJECTS[book].name, { go: w.go, book, ...(w.n > 0 ? { way: true } : {}) });
+}
 // La route, chaque jour. Une étape franchie ouvre la suivante, dite tout de suite ; une étape qui traîne (wait) aussi, au calme
 // (spokeLately) et jamais le 1er du mois, laissé au conseil du mois. Une étape dont le moment vient (la réunion de juin, le salon
 // naval, un chargeur qui triche…) est dite ce jour-là, même passée, tant qu'elle n'est pas faite : la plus avancée d'abord,
 // une à la fois, au calme aussi, sauf ce qui se joue aujourd'hui (now). Sinon, au calme, l'étape en cours si ce qu'elle demande
 // a changé (le fret baisse, une proie est à portée…). Jamais une parole déjà dite (speak).
 function routeDaily(state, notes, c, first) {
-  const A = c.advisor, R = routeOf(state, c, A.id), calm = !spokeLately(state, A);
-  tick(A, R);
+  const A = c.advisor, R = routeOf(state, c, A.id), calm = !spokeLately(state, A), done = tick(A, R), was = A.route?.key;
+  // Une étape franchie avant ou après son tour : son bravo attend un jour calme (sim/advisorcheer.js).
+  for (const k of done) if (k !== was && praiseLine(`step:${k}`, A.id)) (A.glad ??= []).push({ k: `step:${k}`, x: {}, t: state.t });
   let at = R.findIndex((s) => s.key === A.route?.key);
   const over = at < 0 || (at < R.length - 1 && !!A.steps[R[at].key]);
   if (over || (at < R.length - 1 && !first && calm && stageEnd(A, R[at]) <= state.t)) at = R.indexOf(openStep(state, c, R, at + 1));
-  const say = (i) => speak(state, notes, c, R[i].say(), i === at ? stageTitle({ at, stages: R }) : R[i].name, { go: R[i].go, ...(i === at && !over ? { prog: R[i].prog() } : {}) });
+  const lineOf = (i) => ({ W: R[i].say(), title: i === at ? stageTitle({ at, stages: R }) : R[i].name, extra: { go: R[i].go, ...(i === at && !over ? { prog: R[i].prog() } : {}) } });
+  const say = (i) => { const L = lineOf(i); return speak(state, notes, c, L.W, L.title, L.extra); };
+  // L'étape en cours vient d'être franchie : son bravo, et la suivante dans la même boîte (celle qui attend son moment se taira jusque-là).
+  if (done.includes(was)) {
+    const next = !R[at].moment || R[at].moment() ? lineOf(at) : null;
+    if (praise(state, notes, c, `step:${was}`, {}, next ? {} : { go: 'advice' }, next)) return;
+  }
   for (let i = R.length - 1; i >= 0; i--) {
     const s = R[i];
     if (s.moment && !A.steps[s.key] && (i <= at || s.early) && (calm || s.now) && s.moment() && say(i)) return;
@@ -1146,7 +1076,7 @@ export function advisorsDaily(state, notes) {
   if (state.over) return;
   const first = dateOf(state.t).getUTCDate() === 1;
   for (const c of state.companies) {
-    const A = c.advisor;
+    const A = c.advisor, before = notes.length;
     // Première partie (ui/firstgame.js) : le choix du conseiller attend la fin du premier mois ; Petruța conseille dès la première
     // livraison. Sa première étape (livrer à l'heure) est déjà dite par la fenêtre d'encaissement : ouverte sans parole.
     const early = !!A && !A.picked && !!state.guide?.on && c.delivered > 0;
@@ -1184,31 +1114,28 @@ export function advisorsDaily(state, notes) {
     A.recs = held;
     // Viktor : la grosse affaire de l'année est prête (sim/bigjob.js).
     if (A.id === 'viktor' && bigReady(state, c)) speak(state, notes, c, sayOf(A.id, 'big'), 'Le gros coup', { go: 'gangs' });
-    // Petruța (le plus riche) : un concurrent passe à 75 % d'une victoire (l'alerte officielle vient de partir) ; comment le freiner.
-    const marks = rivalMarks(state, c);
-    if (ADVISOR_PATH[A.id] === 'riche') for (const k of Object.keys(marks)) {
-      if (A.watch[k]) continue;
-      const [rid, kind] = k.split(':');
-      speak(state, notes, c, both(blockSay(state, A.id, state.companies[+rid], kind).W, sayOf(A.id, 'near', { p: VICTORY_INFO[kind].name })), 'À freiner', { go: 'war' });
-    }
-    A.watch = marks;
     // Le cap (choix du propriétaire 2026-12-18) : du 18e mois, un relevé tous les trois mois, le 1er (et dès qu'un autre
     // chemin est sur la carte). Vraiment loin derrière, le conseiller le dit : cette parole prend la place du
     // conseil du mois.
-    let warned = false;
+    let far = false;
     if ((first && courseDue(state)) || (courseOpen(state) && A.course?.path !== ADVISOR_PATH[A.id])) {
       const s = judgeCourse(state, c);
       if (first && courseDue(state) && s?.word === 'far') {
         const W = farWarning(state, c, s);
-        warned = speak(state, notes, c, W, COURSE_WORDS.far, { tip: 'far' });
-        if (warned) A.tip = { t: state.t, key: 'far', text: W.text, title: COURSE_WORDS.far };
+        far = speak(state, notes, c, W, COURSE_WORDS.far, { tip: 'far' });
+        if (far) A.tip = { t: state.t, key: 'far', text: W.text, title: COURSE_WORDS.far };
       }
     }
     // Qui mène (choix du propriétaire 2026-12-18 : « votre conseiller doit vous dire que ce joueur mène, parce qu'il le
     // voit ») : à la place du conseil du mois, comme le cap.
-    if (first && !warned) warned = leadLine(state, notes, c);
+    if (first && !far) far = leadLine(state, notes, c);
     // Le conseil du mois, le 1er.
-    if (first && !warned) monthTipOf(state, notes, c);
+    if (first && !far) monthTipOf(state, notes, c);
+    // Ce qu'il surveille, puis ce qu'il fête : une parole par jour, sauf ce qui presse ; jamais un bravo le jour d'une mise en garde.
+    const { due, back } = watchDaily(state, c), cheer = cheersDaily(state, c, back, (book) => SUBJECTS[book].name), quiet = notes.length === before;
+    const w = due.find((d) => d.now) || (quiet && !cheer ? due[0] : null);
+    if (w) warn(state, notes, c, w);
+    else if (cheer && quiet) { cheered(A); praise(state, notes, c, cheer.k, cheer.x, cheer.book ? { book: cheer.book, way: true } : { go: 'advice' }); }
   }
 }
 function monthTipOf(state, notes, c) {

@@ -94,8 +94,8 @@ export const PIRACY = {
   drought: { k: 1.5, days: 60, zones: ['aden', 'guinee'] },
   // Une mer ravitaillée par une compagnie de l'ombre (sim/supplies.js) : attaques × k pendant days jours, et sa part des rançons.
   supply: { k: 2.5, days: 45, ransom: 0.2 },
-  // Rançon : payée, le navire repart en `release` jours ; négociée, `deal` du prix mais `dealDays` jours de captivité.
-  release: [3, 7], deal: 0.55, dealDays: [30, 60],
+  // Rançon : une part de la valeur du navire et de sa cargaison (ask). Payée, le navire repart en `release` jours ; négociée, `deal` du prix mais `dealDays` jours de captivité.
+  ask: { ship: 0.1, cargo: 0.02 }, release: [3, 7], deal: 0.55, dealDays: [30, 60],
 };
 // Une mer ravitaillée par une compagnie de l'ombre (sim/supplies.js, poussée avec `by`) ou nettoyée par la marine
 // (sim/navy.js, state.piracy.quiet : { zone: { until, by } }). Les deux se défont : la dernière venue l'emporte.
@@ -340,7 +340,7 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
 // rançon, ou un pillage avec la protection anti-pirates. Lues aussi avant de signer un convoi de danger (sim/seajobs.js).
 export function ransomFor(state, ship) {
   const cargoValue = ship.cargo ? ship.cargo.qty * GOODS[ship.cargo.good].price : 0;
-  return Math.round(Math.max(150000, Math.min(9e6, eco.shipValue(state, ship) * 0.1 + cargoValue * 0.02)) / 10000) * 10000;
+  return Math.round(Math.max(150000, Math.min(9e6, eco.shipValue(state, ship) * PIRACY.ask.ship + cargoValue * PIRACY.ask.cargo)) / 10000) * 10000;
 }
 export const boardedCost = (state, ship) => (hasCitadel(ship) ? Math.round((LOOT[0] + LOOT[1]) / 2 * lootSize(ship) / 1000) * 1000 : ransomFor(state, ship));
 
