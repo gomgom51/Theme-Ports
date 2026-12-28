@@ -31,7 +31,11 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Records: `RECORDS`, `recordHolder`, `checkRecords` (be first over the bar, then do more), `HONOURS.solidFill` / `solidDays` (what counts); deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js`; bought in the war room, `ui/owntools.js` | shadow |
-| Tools of the war room's second row: `OWN` (price, once a year), `FREE`, `startFree`, `freeDaily` (free a port); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/freeport.js`, `sim/reopen.js` | reputation, legend |
+| Tools of the war room's second row: `OWN` (price, once a year), `callNavy` (call the navy); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/navy.js`, `sim/reopen.js` | reputation, legend |
+| Respect's compass line: `VICTORY.repOrder` 75, `repLow`; the navy's operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
+| Pirates supplied: `SUPPLY`, `startSupply`, `supplyMet`, `watchSupply` | `sim/supplies.js` | shadow |
+| The war chest: `CHEST`, `buyDistressed`, `chestOf`, `raidCash`, `payRaid` | `sim/chest.js`, `sim/takeover.js` | domination |
+| The stunts: `STUNTS`, `drawStunts`, `stuntState`, `stuntsCheck`, `tourArrived`, `fightWon` | `sim/stunts.js` | legend |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
 | Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |
 
@@ -55,6 +59,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | `imminent` (who is about to win: rep hold or rep ≥ 97 and 90 %; sole master at 75 % or with an offer or claim pending; shadow 85 %; legend hold) and the default defence (campaign: image vs reputation, ships otherwise, nothing vs legend) | `sim/brains/base.js` | all |
 | Counters: `COUNTER` (effort, share of the fleet), `clockOf` (any countdown, or a sole master's last move: full effort and sprint), `recordToBeat`, `counterGain` (what the leader loses on his scale; domination: ship campaigns only since 2026-12-20; legend: beat his record by as much as possible, `recordGain` / `recordNeed` / `recordUnits` shared with the legend brain), `counterDay` (reputation: image campaign; shadow: ships campaign + customs tip; legend: families / armada buying), `counterCouncil` (shadow: « Chasse aux trafics »), `counterDenounce` (shadow: report dishonest shippers); leaders report through their brain (`leaderDenounces`, `sim/leaders.js`) | `sim/brains/counter.js` | one branch each |
 | The judge: `COURSE`, `standOn`, `raceTop`, `lagOn`, `otherRoad`, `COURSE_WORDS` | `sim/course.js` | all + riche |
+| The stunts, for every computer player: `stuntsDay` (picks a meeting or a ship), `stuntMove` (what each ship does), `stuntSells`, `AIM` | `sim/brains/stunts.js` | legend |
 | Old AI: leanings (`conquerant`, `vertueux`, `batisseur`, `ombre`), `aiTakeover` (claims, then bids), `aiTarget` / `bestFrac`, `AI_VIRTUOUS` | `sim/ai.js`, `sim/plots.js`, `sim/game.js` (leaning by home port) | all |
 
 ## What the player sees and hears
@@ -62,10 +67,11 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | What | Where | Paths |
 |---|---|---|
 | Advisors: `ADVISOR_PATH`, `routeOf` (« La route » stages, the shared basics in `basicsOf`), `momentsOf`, `pathTip`, `offRoad` (leaving the road), `hitLine` (hit by a War room move), `blockHow` (`BLOCK_HOW`, `BLOCK_EARLY`, the card) and `blockSay` (spoken), `farWarning`, `leadLine`, `leadWhy`, `ADVISE` (`holdMonths`, `growTo`, `growToLeo`, `rivalAt`, `leadEvery`); every spoken line in `ADVISOR_LINES` and `SHARED` (`block`, `blockEarly`, `lag` by path) | `sim/advisors.js`, `data/advisorlines.js` | one each + riche |
-| Advisor card and box: `pathRule`, `pathFull`, `PATH_LINE`, `SCREENS` (« Montrez-moi »), the « En tête » and « À freiner » blocks | `ui/advisors.js` | all + riche |
+| Advisor choice and box: `pathRule`, `pathFull`, `SCREENS` (« Montrez-moi ») | `ui/advisors.js` | all + riche |
+| Advisor's page: what is missing to win (`NEED`), the rival about to win (`warnings`), « Vos chances aujourd'hui » for each step (`STEPS`, `ALSO`, `NONE`) | `ui/advisorpage.js`, `ui/chances.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay` | `data/leaderlines.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
-| Victory pages (`VICTORY_PARTS`: the race, then the companies with what buying or breaking each takes (`rankingTab`, `doorOf`), deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/rivals.js` | all |
+| Victory pages (`victoryHead`: medal, goal in one line, tool, count, your place; `VICTORY_PARTS`: the race, the same cards on the four pages, with what buying or breaking each rival takes on the domination one (`rankingTab`, `doorOf`), then deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/victoryart.js`, `ui/rivals.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
 | End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js`, `ui/bigendings.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |

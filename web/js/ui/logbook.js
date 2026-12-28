@@ -15,7 +15,7 @@ import { underWarranty, selfRepairMax, realKnots } from '../sim/tech.js';
 import { rank, SKILLS, skillWear, skillSpeed, skillHandling, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { ageYears, repairIndex } from '../sim/economy.js';
 import { portName } from '../sim/core.js';
-import { h, money, duration, dialog, pctOf, numMax1, numMax2 } from './dom.js';
+import { h, money, duration, dialog, pctOf, numMax1, numMax2, payText } from './dom.js';
 
 // ---------- Les effets, en ×N et en phrase ----------
 const x = (k) => `×${numMax1(k)}`;
@@ -178,17 +178,17 @@ export function logbookEl(app, ship, { tip = null, close = null, yardLine = true
   for (const id of [...pick.ids]) if (!can(list.find((e) => e.id === id))) pick.ids.delete(id);
 
   const boxes = new Map(); // id → case
-  const go = h('button.btn.primary.lb-go');
+  const go = h('button.btn.pay.lb-go');
   const sum = h('span.lb-sum');
   const refresh = () => {
     const ids = [...pick.ids];
     for (const [id, b] of boxes) b.checked = pick.ids.has(id);
-    if (!ids.length) { go.disabled = true; go.textContent = 'Cochez des avaries'; sum.textContent = ''; return; }
+    if (!ids.length) { go.disabled = true; go.replaceChildren(...payText('Cochez des avaries')); sum.textContent = ''; return; }
     const q = act.repairQuote(state, ship, 100, ids);
     const n = q.jobs.length, cost = q.warranty ? 'garantie' : money(q.cost), time = duration(q.hours);
     go.disabled = !n;
-    if (held) go.textContent = n > 1 ? `Réparer aussi ${n} avaries · ${cost} · ${time}` : `Réparer aussi 1 avarie · ${cost} · ${time}`;
-    else go.textContent = n > 1 ? `Réparer ${n} avaries · ${cost} · ${time}` : `Réparer 1 avarie · ${cost} · ${time}`;
+    go.replaceChildren(...payText(held ? n > 1 ? `Réparer aussi ${n} avaries · ${cost} · ${time}` : `Réparer aussi 1 avarie · ${cost} · ${time}`
+      : n > 1 ? `Réparer ${n} avaries · ${cost} · ${time}` : `Réparer 1 avarie · ${cost} · ${time}`));
     sum.textContent = `État après : ${q.to} %`;
   };
   const toggle = (id, on) => { if (on) pick.ids.add(id); else pick.ids.delete(id); refresh(); };
@@ -303,7 +303,7 @@ export function openLogbook(app, ship, tip = null) {
   dialog({
     title: `Carnet d'avaries · ${ship.name}`, wide: true, cls: 'lb-dialog', shake: false,
     body: (close) => logbookEl(app, ship, { tip, close: () => close(null) }),
-    buttons: [{ label: 'Fermer', value: null, kind: 'ghost' }],
+    buttons: [{ label: 'Fermer', value: null, kind: 'shut' }],
   });
 }
 

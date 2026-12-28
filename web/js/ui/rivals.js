@@ -2,23 +2,18 @@ import { pactLine, pactAfter } from './pact.js';
 import { buysLeft, grantedNext } from '../sim/pact.js';
 import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
-import { shipsOf, rivalsOf, imageValue } from '../sim/core.js';
+import { rivalsOf, imageValue } from '../sim/core.js';
 import { honoursHeld } from '../sim/honours.js';
-import { ranking } from '../sim/game.js';
 import { yearOf } from '../sim/util.js';
-import { VICTORY_INFO, victoryProgress } from '../sim/victory.js';
-import { raceProgress, shownOn } from './victory.js';
+import { raceTab } from './victory.js';
 import { tr } from '../i18n.js';
-import { LEADER_ROSTER, planA } from '../data/leaders.js';
 import * as TK from '../sim/takeover.js';
 import { FORCED } from '../sim/forcedsale.js';
 import { forcedWarning } from './forcedsale.js';
+import { CHEST, distressSale, chestWhy, buyDistressed } from '../sim/chest.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
-import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confirmBox, toast, lineChart, fold } from './dom.js';
+import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confirmBox, toast, lineChart, fold, payText } from './dom.js';
 import { logoBadge } from './logos.js';
-import { AI_STYLES } from '../data/aistyles.js';
-import { leaderPortrait } from './leaders.js';
-import { companyFigure } from './figures.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
 
@@ -48,69 +43,72 @@ function preyBox(state, me, o) {
     ]),
     h('div.stake', [
       h('div.stake-top', [h('span', 'Sa taille : '), h('b', `${times(ratio)} la vôtre`), h('span', ` · rachat possible à ${times(T.size)}`)]),
+      chestLine(o),
       sizeTiles(o, TK.sizeGauge(state, o, me), `rachat : ${SIZE()}`),
     ]),
     h('div.stake-foot', [h('span.grow', `Pour lui échapper : grandir plus vite qu'elle ; votre réputation retient aussi vos actionnaires. Si l'offre arrive, ils votent au bout de ${T.bidDays} jours, et vous pourrez leur demander six mois.`)]),
     able && odds < FORCED.aiOdds ? h('div.small', forcedWarning()) : null, // règle n° 1 : ce qu'elle peut faire d'abord, avant qu'elle le fasse
   ]);
 }
-// La page 🚩 sous son en-tête (ui/victory.js raceTab) : une carte par compagnie (choix du propriétaire, 2026-12-22 : elle
-// remplace la course, le tableau des concurrents et le classement, qui disaient trois fois la même chose), dans l'ordre de
-// la course : son dirigeant, sa valeur, son avance ; sur un concurrent, la porte du rachat en une ligne, qui s'ouvre d'un
-// clic, ou d'elle-même quand il se rachète ou se brise (offre, vote de ses actionnaires ; créance sur une compagnie endettée
-// au-delà de sa limite). Et, côté victime : l'offre de rachat (demander six mois, vendre), qui approche de la taille pour
-// vous racheter. Le QG stratégique (Bureau, ui/warroom.js) est à un bouton.
+// ---------- Le trésor de guerre (sim/chest.js) ----------
+// La compagnie en difficulté de l'année, en vente un mois : son prix, ce qu'elle met dans le trésor de guerre, ce qui manque pour l'acheter.
+function saleBox(app, me) {
+  const { state } = app, S = distressSale(state), why = S && chestWhy(state, me.id);
+  if (!S) return null;
+  return h('div.sale-box', [
+    h('div.grow', [
+      h('b', `À vendre jusqu'au ${date(S.until, true)} : ${S.name}, en difficulté`),
+      h('div', [h('span', 'Prix : '), h('b', money(S.price)), h('span', ' · dans votre trésor de guerre : '), h('b', money(S.value))]),
+      h('div.small.muted', why || 'La première compagnie qui paie l\'a.'),
+    ]),
+    h('button.btn.small.primary', { disabled: !!why, title: chestTip(), onclick: () => distressDialog(app) }, 'Racheter et démanteler'),
+  ]);
+}
+const chestTip = () => `Une fois par an à partir de la troisième année, une compagnie en difficulté est à vendre ${CHEST.days} jours, à la moitié de sa valeur. Elle est démantelée le jour même, et toute sa valeur va au trésor de guerre. Il ne paie que le prix et les frais d'un rachat, et compte dans votre taille quand vous visez un concurrent. Il ne vous protège pas, et ne compte ni au classement, ni à la banque, ni pour vos actionnaires.`;
+export async function distressDialog(app) {
+  const { state } = app, me = app.ui.activeCompany, c = state.companies[me], S = distressSale(state), why = chestWhy(state, me);
+  if (why) { toast(why, { kind: 'warn' }); return; }
+  const left = buysLeft(c), before = c.virtue ?? 0;
+  const ok = await confirmBox(`Racheter ${S.name} ?`, h('div', [
+    h('p', `${S.name} est démantelée le jour même : aucun navire ne rejoint votre flotte. Toute sa valeur, ${money(S.value)}, va à votre trésor de guerre.`),
+    h('p', 'Ce trésor ne paie que le prix et les frais d\'un rachat, et compte dans votre taille quand vous visez un concurrent. Il ne vous protège pas d\'un rachat.'),
+    h('p', `Prix : ${money(S.price)} comptant. Votre vertu passerait de ${Math.floor(before)} à ${Math.floor(Math.max(0, before - TK.BREAK.virtue))}.`),
+    Number.isFinite(left) ? h('p', left === 1 ? 'Elle use votre dernière tentative de rachat.' : `Elle use une de vos ${left} tentatives de rachat.`) : null,
+  ]), `Racheter et démanteler · ${money(S.price)}`, { pay: true });
+  if (!ok) return;
+  const r = app.act(() => buyDistressed(state, me), { sound: 'pay' });
+  if (r?.ok) toast(`${r.sale.name} est démantelée. Votre trésor de guerre : ${money(r.chest)}.`, { kind: 'money', timeout: 8000 });
+}
+// Sur la carte d'une compagnie qui en a un, la vôtre ou une autre : chacun voit ce qu'elle peut mettre dans un rachat (règle n° 1).
+const chestLine = (c) => (TK.chestOf(c) > 0 ? h('div.rank-chest', { title: chestTip() }, [h('span', 'Trésor de guerre : '), h('b', money(TK.chestOf(c)))]) : null);
+// La page 🚩 : la course des quatre pages (ui/victory.js raceTab), et sur la carte d'un concurrent la porte du rachat en une
+// ligne, qui s'ouvre d'un clic, ou d'elle-même quand il se rachète ou se brise (offre, vote de ses actionnaires ; créance sur
+// une compagnie endettée au-delà de sa limite) ; une compagnie sortie dit comment. Au-dessus, côté victime : l'offre de rachat
+// (demander six mois, vendre), qui approche de la taille pour vous racheter.
 export function rankingTab(app) {
   const { state } = app;
   const me = state.companies[app.ui.activeCompany];
-  const T = TK.TAKEOVER;
-  const box = h('div.rivals');
-  // La règle des deux portes : la carte de la victoire au-dessus, et le survol de chaque porte (2026-12-22).
+  const T = TK.TAKEOVER, notes = [];
+  // Vos tentatives sont comptées dans l'en-tête ; ici, seulement quand il n'y en a plus : comment en gagner.
   const left = buysLeft(me), waiting = grantedNext(me);
-  box.append(h('div.rank-top', [
-    Number.isFinite(left) ? h('div.small.grow', { class: left ? '' : 'muted', title: 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.' }, left
-      ? `Tentatives de rachat : ${left}, à utiliser quand vous voulez.`
-      : waiting ? `${waiting} tentative(s) de rachat vous attendent : signez votre prochaine promesse (Bureau → Actionnaires).`
-      : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.') : h('div.grow'),
-    h('button.war-link', { type: 'button', title: 'Les coups contre un concurrent et vos défenses (Bureau)', onclick: () => app.open('office', null, 'concurrents') }, [h('span', '⚔'), h('span', 'QG stratégique')]),
-  ]));
+  if (!left) notes.push(h('p.small.muted', waiting ? `${waiting} tentative(s) de rachat vous attendent : signez votre prochaine promesse (Bureau → Actionnaires).`
+    : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'));
   const mine = TK.reprieveOf(state, me);
-  if (mine) box.append(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
+  if (mine) notes.push(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
+  const sale = saleBox(app, me);
+  if (sale) notes.push(sale);
   const bid = TK.pendingBid(state, me.id);
-  if (bid) box.append(h('div.bid-banner', [h('b', `Offre de rachat de ${state.companies[bid.by].name} : ${money(bid.price)}`), ` · vos actionnaires votent le ${date(bid.until, true)} si elle tient toujours : ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent. `, h('button.btn.small', { onclick: () => bidDialog(app, bid.id) }, 'Réagir')]));
-  const rivals = rivalsOf(state, me.id);
-  if (TK.outOfTakeovers(me)) box.append(h('p.vic-claimed', 'Sur la liste noire, votre compagnie ne rachète plus personne : il reste à ruiner vos concurrents. Rachetée, elle serait démantelée.'));
+  if (bid) notes.push(h('div.bid-banner', [h('b', `Offre de rachat de ${state.companies[bid.by].name} : ${money(bid.price)}`), ` · vos actionnaires votent le ${date(bid.until, true)} si elle tient toujours : ${oddsText(bid.odds ?? 1)} de chances qu'ils vendent. `, h('button.btn.small', { onclick: () => bidDialog(app, bid.id) }, 'Réagir')]));
+  if (TK.outOfTakeovers(me)) notes.push(h('p.vic-claimed', 'Sur la liste noire, votre compagnie ne rachète plus personne : il reste à ruiner vos concurrents. Rachetée, elle serait démantelée.'));
   // Qui approche de la taille requise pour vous racheter (le plus gros d'abord) ?
-  const near = rivals.filter((o) => TK.mayBuy(o) && o.id !== bid?.by && TK.sizeRatio(state, o, me) >= T.size * T.warnAt)
+  const near = rivalsOf(state, me.id).filter((o) => TK.mayBuy(o) && o.id !== bid?.by && TK.sizeRatio(state, o, me) >= T.size * T.warnAt)
     .sort((a, b) => TK.sizeRatio(state, b, me) - TK.sizeRatio(state, a, me));
-  for (const o of near) box.append(preyBox(state, me, o));
-  // Les compagnies, dans l'ordre de la course puis de leur valeur ; celles qui sont sorties, à la fin.
-  const race = shownOn(state, 'domination'), prog = new Map(state.companies.map((c) => [c, victoryProgress(state, c, 'domination')]));
-  const order = ranking(state).map((x) => ({ c: x.company, worth: x.worth, alive: !x.company.bankrupt && !x.company.absorbed }));
-  order.sort((a, b) => (b.alive - a.alive) || (race ? prog.get(b.c).frac - prog.get(a.c).frac : 0) || b.worth - a.worth);
-  box.append(h('div.rank-list', order.map(({ c, worth, alive }, i) => {
-    const rival = alive && c.id !== me.id, L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.id] : null;
-    return h('div.rank-card', { class: c.id === me.id ? 'mine' : !alive ? 'out' : null }, [
-      h('div.rank-head', [
-        h('span.rank', alive ? `${i + 1}` : ''),
-        L ? leaderPortrait(c.ai.leader.id, 72) : companyFigure(c, 72),
-        h('div.grow', [
-          h('div.rank-name', [L ? h('span.badge-wrap', { html: logoBadge(c.logo, c.color, 22) }) : null, h('b', { 'data-no-tr': '' }, c.name), c.human ? (c.id === me.id ? h('span.muted.small', ' (vous)') : null) : h('span.muted.small', ' (ordinateur)'),
-            c.bankrupt ? h('span.tag.bad', outText(state, c)) : null]),
-          L ? h('div.rank-leader', { title: `« ${tr(L.motto)} »` }, [h('b', L.name), h('span.muted', ` « ${L.nick} » · `), h('span', 'Vise d\'ordinaire : '), h('b', VICTORY_INFO[planA(c.ai.leader.id)].name)]) : styleLine(c),
-          alive ? h('div.small.muted', `Niveau ${(c.level ?? 0) + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)})`) : null,
-        ]),
-        h('b.rank-worth', { title: 'Valeur nette' }, money(worth)),
-      ]),
-      alive && race ? h('div.vic-race', raceProgress(state, c, 'domination', prog.get(c), 'Victoire')) : null,
-      rival ? doorFold(app, me, c) : null,
-    ]);
-  })));
-  box.append(h('h3', 'Valeur nette'));
-  box.append(lineChart(state.companies.map((c) => ({
-    color: c.color, points: c.history.map((p) => [p.t, p.nw]),
-  })), { yFormat: (v) => money(v), xFormat: (t) => String(yearOf(t)) }));
-  return box;
+  for (const o of near) notes.push(preyBox(state, me, o));
+  return h('div.rivals', [
+    raceTab(app, 'domination', { notes, more: (c, alive) => (!alive ? h('span.tag.bad', outText(state, c)) : [chestLine(c), c.id === me.id ? null : doorFold(app, me, c)]) }),
+    h('h3', 'Valeur nette'),
+    lineChart(state.companies.map((c) => ({ color: c.color, points: c.history.map((p) => [p.t, p.nw]) })), { yFormat: (v) => money(v), xFormat: (t) => String(yearOf(t)) }),
+  ]);
 }
 // Pourquoi une compagnie n'est plus dans la partie.
 function outText(state, r) {
@@ -153,7 +151,7 @@ function buyBox(app, me, c) {
   const own = TK.ownBid(state, me.id), waiting = own?.target === c.id ? own : null; // votre offre sur elle, en attente du vote
   return h('div', [
     h('div.stake', [
-      h('div.stake-top', [h('span', 'Votre taille : '), h('b', `${times(chk.ratio)} la sienne`), h('span', ` · il faut ${SIZE()}`)]),
+      h('div.stake-top', [h('span', TK.chestOf(me) > 0 ? 'Votre taille, trésor de guerre compris : ' : 'Votre taille : '), h('b', `${times(chk.ratio)} la sienne`), h('span', ` · il faut ${SIZE()}`)]),
       sizeTiles(me, TK.sizeGauge(state, me, c), chk.ratio >= T.size ? 'taille atteinte' : `rachat : ${SIZE()}`),
       h('div.stake-foot', [
         h('div.grow', [
@@ -223,11 +221,6 @@ async function breakDialog(app, targetId) {
 function imageLine(state, c) {
   const v = imageValue(state, c);
   return v > 0 ? h('div.small.muted', `Image : ${money(v)} (${honoursHeld(state, c)} distinction${honoursHeld(state, c) > 1 ? 's' : ''}), comptée dans sa valeur nette`) : null;
-}
-// Style de jeu d'un concurrent de l'ordinateur (data/aistyles.js) : à qui l'on a affaire.
-function styleLine(c) {
-  const S = AI_STYLES[c.ai?.style];
-  return S ? h('div.small.rival-style', [h('span', S.icon), ' ', h('b', S.name), h('span.muted', ' · '), h('span.muted', S.line)]) : null;
 }
 // ---------- Racheter ----------
 // Les navires de la cible : ceux que le racheteur garde (cochés), les autres repris par le courtier le jour même
@@ -303,7 +296,7 @@ export async function takeoverDialog(app, targetId) {
   const sell = new Set(), gone = TK.dismantled(c); // liste noire : démantelée, pas reprise
   const offerBox = h('div.buyout-offer'), warnBox = h('div'); // l'amende d'une place financière suit le prix offert
   const slider = h('input.range', { type: 'range', min: Math.round(T.offerMin * 100), max: Math.round(top * 100), step: Math.round(T.offerStep * 100), value: Math.round(offer * 100), disabled: top <= T.offerMin, 'aria-label': 'Votre offre' });
-  const go = h('button.btn.primary');
+  const go = h('button.btn.pay');
   const drawOffer = () => {
     const x = TK.takeoverPreview(state, me, targetId, offer), odds = TK.takeoverOdds(state, buyer, c, offer);
     const embargo = TK.canTakeover(state, me, targetId, { offer }).embargo, fine = embargo?.fine || 0;
@@ -318,10 +311,11 @@ export async function takeoverDialog(app, targetId) {
       h('p', fine
         ? `Frais de la tentative : ${money(x.fee)}, payés tout de suite et perdus s'ils refusent. S'ils acceptent : ${money(x.price)} comptant, plus ${money(fine)} d'amende.`
         : `Frais de la tentative : ${money(x.fee)}, payés tout de suite et perdus s'ils refusent. S'ils acceptent : ${money(x.price)} comptant.`),
+      TK.chestOf(buyer) > 0 ? h('p.small.muted', `Votre trésor de guerre (${money(TK.chestOf(buyer))}) paie d'abord, votre caisse ensuite.`) : null,
       odds.p <= 0 ? h('p.warn-text', 'À cette offre, ils refuseraient à coup sûr : montez-la.') : null,
     ].filter(Boolean));
     go.disabled = odds.p <= 0;
-    go.textContent = `Faire l'offre · ${money(x.fee)} de frais`;
+    go.replaceChildren(...payText(`Faire l'offre · ${money(x.fee)} de frais`));
   };
   slider.oninput = () => { offer = TK.offerOf(Number(slider.value) / 100); drawOffer(); };
   drawOffer();

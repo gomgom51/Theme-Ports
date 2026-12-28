@@ -20,6 +20,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { companyOf, contractById, changeTrust, news, portName, shipLog } from './core.js';
 import { rank, pointsEarned } from './crew.js';
 import { eggFor } from '../data/eggs.js';
+import { fightWon } from './stunts.js';
 
 export const BRAWL = { chance: 0.02, trust: 1, days: 2, rest: 30 };
 // Ce que fait un navire qui peut se battre : l'équipage est à bord (ni en mer, ni désarmé, ni retenu, ni à recruter).
@@ -28,6 +29,19 @@ const BUSY_OK = new Set(['chargement', 'déchargement', 'réparation']);
 const canBrawl = (state, ship) => ship.status === 'port' && (!ship.busyWhat || BUSY_OK.has(ship.busyWhat))
   && !ship.seized && !ship.hijacked && !ship.detention && !companyOf(state, ship).bankrupt
   && !(ship.brawlT != null && state.t - ship.brawlT < BRAWL.rest * HOURS_PER_DAY);
+
+// Les ports où des équipages d'autres compagnies sont à quai aujourd'hui, prêts à se battre : { port, n (leurs navires), who (ces
+// compagnies), mine (les navires de cette compagnie dans ce port) }, d'abord ceux où les siens y sont, puis les plus pleins.
+export function rivalDocks(state, cid) {
+  const by = {};
+  for (const s of state.ships) {
+    if (!canBrawl(state, s)) continue;
+    const e = (by[s.port] ??= { port: s.port, n: 0, who: [], mine: 0 });
+    if (s.owner === cid) e.mine++;
+    else { e.n++; if (!e.who.includes(s.owner)) e.who.push(s.owner); }
+  }
+  return Object.values(by).filter((e) => e.n).sort((a, b) => !!b.mine - !!a.mine || b.n - a.n);
+}
 
 // Force d'un équipage, critère par critère, dans l'ordre du propriétaire ; et ce qui a décidé, vu du vainqueur et du
 // perdant, pour la note (le joueur apprend ce qui compte).
@@ -103,7 +117,7 @@ export function brawlDaily(state, rng, notes) {
     }
     const W = companyOf(state, r.win), L = companyOf(state, r.lose);
     r.win.brawlT = r.lose.brawlT = state.t;
-    if (W !== L) changeTrust(W, BRAWL.trust, 'bagarres gagnées');
+    if (W !== L) { changeTrust(W, BRAWL.trust, 'bagarres gagnées'); fightWon(state, W, notes); } // l'exploit de la légende (sim/stunts.js)
     const c = laidLow(state, r.lose);
     shipLog(state, r.win, `Bagarre sur les quais de ${portName(port)} contre l'équipage du ${r.lose.name} (${L.name}) : gagnée`);
     shipLog(state, r.lose, `Bagarre sur les quais de ${portName(port)} contre l'équipage du ${r.win.name} (${W.name}) : perdue, ${BRAWL.days} jours à quai`);

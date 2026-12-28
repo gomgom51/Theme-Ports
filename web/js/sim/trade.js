@@ -40,7 +40,7 @@ const D = HOURS_PER_DAY;
 export const OPPS = { max: 5 };
 export function openOpps(state) {
   const live = (list) => (list || []).filter((x) => x.left > 0 && x.until > state.t && !x.relief).length;
-  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && !c.charity.reef && !c.charity.free && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
+  const aid = new Set(state.contracts.filter((c) => c.charity && !c.charity.relief && !c.charity.reef && c.takenBy === null && c.expires > state.t).map((c) => `${c.to}:${c.charity.t}`)).size;
   const jobs = state.contracts.filter((c) => c.special && c.takenBy === null && c.expires > state.t).length;
   const auction = state.auction && !state.auction.closed && state.auction.until > state.t ? 1 : 0;
   const deal = state.yardDeal && !state.yardDeal.closed && state.yardDeal.until > state.t ? 1 : 0; // commande annulée (yarddeal.js)
@@ -419,7 +419,7 @@ export const dubiousById = (state, id) => (state.dubiousLots || []).find((l) => 
 // Risque d'être pris en vendant une marchandise aux papiers réécrits dans ce port (0 dans un port louche).
 export const dubiousRisk = (port) => (SHADY_PORTS.includes(port) ? 0 : DUBIOUS.check * customsLevel(PORTS[port].flag));
 // Où cette cargaison louche peut se vendre : 'raw' (sans papiers) seulement dans un port louche.
-// Un port libéré de son gang (sim/freeport.js) n'achète plus rien de volé, sauf ce qui était déjà à bord ce jour-là (règle n° 1).
+// Un port libéré de son gang (sim/navy.js) n'achète plus rien de volé, sauf ce qui était déjà à bord ce jour-là (règle n° 1).
 export const dubiousSellable = (state, cargo, port) => !cargo?.dubious || cargo.dubious === 'papers' || gangHere(state, port)
   || (SHADY_PORTS.includes(port) && (cargo.rawT ?? 0) < freedAt(state, port).t);
 function newDubious(state, rng) {

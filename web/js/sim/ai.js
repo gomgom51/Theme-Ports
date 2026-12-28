@@ -15,6 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { INCIDENT_BASE, wearRisk, inspectionThreshold, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, surveyEstimate, fakeQuote, refitDue } from './survey.js';
 import { ENFORCING } from '../data/sanctions.js';
+import { NAVY, navyStep } from './navy.js';
 import { hasEquip, installEquipment, canEquip } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
 import { acceptOffer, firstCatch, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
@@ -26,11 +27,15 @@ import { canProspect, startProspect, PROSPECT } from './prospect.js';
 import { darkPort, darkCapable } from './dark.js';
 import { aiContacts, starAt, starIn, partnerCut } from './mafia.js';
 import { closedPort } from './shadow.js';
+import { SUPPLY, aiSupply, startSupply, supplyOdds } from './supplies.js';
+import { orderOf } from './order.js';
+import { VICTORY } from './victory.js';
 import { shipDwt, sealedTransponder, genNow, tankOf, electricRange, optionOpen } from './tech.js';
 import { styleOf, aiMisses, AI_STYLE_NEUTRAL, AI_LATE_DAYS } from '../data/aistyles.js';
 import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
 import { sellOwn, tridentLure, tridentMove } from './trident/minds.js';
+import { stuntMove, stuntsDay, stuntSells } from './brains/stunts.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
@@ -153,7 +158,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
     return;
   }
 
-  // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs.
+  // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs (le tour du monde de la légende vend à chaque escale).
+  if (stuntSells(company, ship) && act.sellCargo(state, ctx, ship.id).ok) return;
   if (ship.cargo && !ship.cargo.contractId) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: avoidsEmbargo(state, company) });
     if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) { carryCargo(ship, here); return; }
@@ -166,6 +172,14 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (aiShowMove(state, ctx, ship)) return;
   // 1 ter. Le défi de l'été (sim/trident/minds.js) : fouiller le port, charger du grain, remettre l'épave en état.
   if (tridentMove(state, ctx, company, ship)) return;
+  // 1 quater. Un exploit de la légende (sim/brains/stunts.js) : un rendez-vous de la flotte, ou le tour du monde.
+  if (stuntMove(state, ctx, company, ship, {
+    jobs: () => jobOptions(state, ctx, ship, { costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: true, virtuous: false, finance: false, tradeBudget: company.cash - tankOf(ship) * eco.fuelPrice(state, here, ship) - 300000 }),
+    take: (o) => (o.kind === 'contract' ? act.acceptContract(state, ctx, ship.id, o.c.id, { speed: T.speed, autoRefuel: true }).ok
+      : act.buyCargo(state, ctx, ship.id, o.good, o.qty, null).ok && (act.depart(state, ctx, ship.id, o.to, T.speed, true), true)),
+    sail: (to) => act.depart(state, ctx, ship.id, to, T.speed, true).ok,
+    pause: (h) => { ship.aiWait = state.t + h; },
+  })) return;
 
   // 2. Entretien : un navire usé coule, se fait retenir par les inspecteurs et
   //    n'est plus assuré. On répare, quitte à emprunter.
@@ -202,6 +216,12 @@ export function aiShipIdle(state, ctx, rng, ship) {
   // 2 quater. L'ombre active ses contacts dans la ville d'un gang (✮2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
   //           famille » dans ce pays : un service ou une affaire, avant de chercher du fret.
   if (company.ai?.leaning === 'ombre' && darkPort(here) && starIn(company, PORTS[here].flag) < 4 && aiContacts(state, rng, ship)) return;
+
+  // 2 quinquies. L'ombre ravitaille les pirates (sim/supplies.js) d'un port où elle est de la famille, tant que le cap moral doit descendre.
+  if (company.ai?.leaning === 'ombre' && orderOf(state) > VICTORY.shadowOrder && supplyOdds(state, ship) <= SUPPLY.aiRisk) {
+    const go = aiSupply(state, ctx, ship);
+    if (go && startSupply(state, ctx, ship.id, go.zone.id, go.port).ok) return;
+  }
 
   // 3. Évaluer les contrats et les occasions de négoce.
   // On garde de quoi faire le plein et payer quelques semaines de frais fixes.
@@ -271,7 +291,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
     if (!d) continue;
     if (isSeasonal(p) && act.planVoyage(state, ctx, ship, p, T.speed * 0.9).iceRisk > 0) continue; // pas vers les glaces
     const n = state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.holdFor(ship.type, c.good)
-      && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).length;
+      && !act.checkContract(state, ctx, { ...ship, port: p, cargo: null }, c)).reduce((a, c) => a + (c.navy != null ? 4 : 1), 0); // la marine attend ses cargaisons
     if (n) candidates.push([p, n / (d + 800)]);
   }
   // Lots soldés : un port qui solde ce que le navire sait charger vaut le détour, s'il a de quoi
@@ -394,7 +414,7 @@ export function jobOptions(state, ctx, ship, o) {
     // compense, et le déduire faisait pencher toutes les stratégies vers les citernes.)
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
-    const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel
+    const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : c.navy != null && !company.human ? navyStep(state, company, c) * NAVY.aiPoint : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel ; une cargaison de la marine : le cap moral qu'elle fait monter
     const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
@@ -514,6 +534,7 @@ function efficiency(state, company, listing) {
 // Décisions de flotte et de trésorerie, une fois par jour.
 export function aiDaily(state, ctx, rng, company) {
   if (company.bankrupt) return;
+  stuntsDay(state, ctx, company); // les exploits de la légende (sim/brains/stunts.js)
   const ships = shipsOf(state, company.id);
   const S = styleOf(company);
   const monthlyFixed = ships.reduce((s, sh) => s + eco.fixedDayCost(SHIP_TYPES[sh.type], company.flag, sh.status, 0, sh.crew) * 30, 0);

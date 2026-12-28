@@ -42,6 +42,8 @@
 //    au bout de 30 jours (TAKEOVER.bidDays, le temps de répondre) si l'offre tient toujours (taille, trésorerie). Le dirigeant peut demander six mois aux
 //    actionnaires pour redresser la barre (chance affichée, selon sa confiance), ou vendre tout de suite. Il est prévenu
 //    dès qu'un concurrent approche de la taille requise.
+//  Trésor de guerre (sim/chest.js, choix du propriétaire 2026-12-28) : l'argent d'une compagnie en difficulté rachetée et démantelée.
+//    Il paie le prix et les frais d'un rachat avant la caisse, et compte dans la taille de l'acheteur ; jamais dans sa valeur.
 //  Ordinateur : seules les compagnies conquérantes rachètent (leur fiche le dit), avec la même règle (aiOffer).
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
@@ -104,6 +106,18 @@ export const TAKEOVER = {
 };
 
 export const netCash = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
+// Son trésor de guerre, ce qu'elle peut mettre dans un rachat (cost : le prix et les frais, tout ce qu'il a le droit de payer), et
+// le paiement : le trésor d'abord, la caisse ensuite. Rend ce que le trésor a payé.
+export const chestOf = (c) => c.warChest || 0;
+export const raidCash = (state, c, cost = Infinity) => netCash(state, c) + Math.min(chestOf(c), cost);
+function payRaid(state, buyer, sum) {
+  const k = Math.min(sum, chestOf(buyer));
+  if (k > 0) buyer.warChest = chestOf(buyer) - k;
+  if (sum > k) book(state, buyer, k - sum, 'rachats');
+  return k;
+}
+// « Vous en avez … », à la fin des refus faute d'argent.
+const haveText = (buyer, cash) => (chestOf(buyer) > 0 ? `Avec votre trésor de guerre, vous en avez ${money(Math.max(0, cash))}.` : `Vous en avez ${money(Math.max(0, cash))}.`);
 const worthOf = (state, c) => Math.max(TAKEOVER.minWorth, netWorth(state, c.id));
 // Les offres possibles (0,2 à 1, par pas de 0,1), et une offre ramenée sur ce barème.
 export const OFFERS = Array.from({ length: Math.round((TAKEOVER.offerMax - TAKEOVER.offerMin) / TAKEOVER.offerStep) + 1 }, (_, i) => Math.round((TAKEOVER.offerMin + i * TAKEOVER.offerStep) * 100) / 100);
@@ -152,11 +166,11 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin, mo
   const raw = parts.reduce((a, x) => a + x.v, 0);
   return { p: Math.max(0, Math.min(O.max, raw)), raw, parts };
 }
-// Taille de l'acheteur rapportée à celle de la cible, et jauge (0 : pas plus gros qu'elle ; 1 : la taille requise).
-export const sizeRatio = (state, buyer, target) => netWorth(state, buyer.id) / worthOf(state, target);
+// Taille de l'acheteur, son trésor de guerre compris, rapportée à celle de la cible (qui n'a pas le sien pour se défendre), et jauge (0 : pas plus gros qu'elle ; 1 : la taille requise).
+export const sizeRatio = (state, buyer, target) => (netWorth(state, buyer.id) + chestOf(buyer)) / worthOf(state, target);
 export const sizeGauge = (state, buyer, target) => Math.max(0, Math.min(1, (sizeRatio(state, buyer, target) - 1) / (TAKEOVER.size - 1)));
 // Plus de tentative accordée par le conseil (sim/pact.js) : la raison, une phrase entière.
-const noBuysWhy = 'Il ne vous reste aucune tentative de rachat : promettez des rachats à votre conseil en juin, et tenez la promesse.';
+export const NO_BUYS = 'Il ne vous reste aucune tentative de rachat : promettez des rachats à votre conseil en juin, et tenez la promesse.';
 // Un concurrent en vue (k de la taille requise) : l'ordinateur sans dirigeant promet alors des rachats (sim/pact.js aiPick).
 setBuySight((state, c, k) => state.companies.some((r) => r !== c && !r.bankrupt && sizeRatio(state, c, r) >= TAKEOVER.size * k));
 // Hors du jeu des rachats comme acheteur : la liste noire (les autorités bloqueraient la vente).
@@ -180,7 +194,7 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Rachat impossible.' };
   if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
   const k = offerOf(offer);
-  const price = takeoverPrice(state, target, buyer, k), fee = feePaid ? 0 : takeoverFee(state, target), cash = netCash(state, buyer), ratio = sizeRatio(state, buyer, target);
+  const price = takeoverPrice(state, target, buyer, k), fee = feePaid ? 0 : takeoverFee(state, target), cash = raidCash(state, buyer, price + fee), ratio = sizeRatio(state, buyer, target);
   const odds = takeoverOdds(state, buyer, target, k);
   // Place financière qui rachète une compagnie d'un pays sous embargo : amende et expulsion (home.js).
   const embargo = embargoPenalty(buyer, target, price);
@@ -190,7 +204,7 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   if (!mayBuy(buyer)) return { ...base, why: 'Cette compagnie ne rachète pas ses concurrents.' };
   if (levelOf(buyer) < TAKEOVER.minLevel) return { ...base, why: `Les rachats s'ouvrent au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).` };
   if (ratio < TAKEOVER.size) return { ...base, small: true, why: `Il faut peser ${numMax1(TAKEOVER.size)} fois sa valeur nette : vous en êtes à ${dec(Math.max(0, ratio), 1)} fois.` };
-  if (!feePaid && buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: noBuysWhy };
+  if (!feePaid && buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: NO_BUYS };
   const rp = reprieveOf(state, target);
   if (rp) return { ...base, why: `Ses actionnaires ont accordé six mois à son dirigeant : aucun rachat avant le ${formatDate(rp.until, true)}.`, reprieve: rp };
   const bid = pendingBid(state, targetId);
@@ -210,8 +224,8 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   const need = price + fee + (embargo?.fine || 0);
   if (cash < need) {
     return { ...base, why: embargo
-      ? `Il faut ${money(need)} de trésorerie nette, prix, frais et amende compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. Vous en avez ${money(Math.max(0, cash))}.`
-      : `Il faut ${money(need)} de trésorerie nette, prix et frais compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. Vous en avez ${money(Math.max(0, cash))}.` };
+      ? `Il faut ${money(need)} de trésorerie nette, prix, frais et amende compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. ${haveText(buyer, cash)}`
+      : `Il faut ${money(need)} de trésorerie nette, prix et frais compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. ${haveText(buyer, cash)}` };
   }
   return { ...base, ok: true };
 }
@@ -220,10 +234,10 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
 // somme qu'il dépenserait avant), ou null.
 export function maxOffer(state, buyerId, targetId, reserve = 1, less = 0) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
-  const cash = netCash(state, buyer) - less, fee = takeoverFee(state, target);
+  const fee = takeoverFee(state, target);
   let best = null;
   for (const k of OFFERS) {
-    const price = takeoverPrice(state, target, buyer, k), fine = embargoPenalty(buyer, target, price)?.fine || 0;
+    const price = takeoverPrice(state, target, buyer, k), cash = raidCash(state, buyer, price + fee) - less, fine = embargoPenalty(buyer, target, price)?.fine || 0;
     if (cash >= (price + fee + fine) * reserve) best = k;
   }
   return best;
@@ -310,7 +324,7 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
   let refund = 0;
   for (const o of (state.orders || []).filter((x) => x.owner === target.id)) refund += o.paid || 0;
   state.orders = (state.orders || []).filter((x) => x.owner !== target.id);
-  book(state, buyer, -chk.price, 'rachats');
+  payRaid(state, buyer, chk.price);
   book(state, buyer, target.cash + proceeds + refund, 'rachats');
   buyer.debt += target.debt;
   buyer.lastBuyout = state.t;
@@ -354,13 +368,13 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   if (!chk.ok) return { ok: false, msg: chk.why };
   for (const s of state.ships.filter((x) => x.owner === targetId && x.lent)) removeShip(state, ctx, s, 'rendu'); // un navire prêté ne se rachète pas
   const buyer = state.companies[buyerId], target = state.companies[targetId];
-  if (chk.fee) book(state, buyer, -chk.fee, 'rachats'); // frais pas encore payés (appel direct)
+  if (chk.fee) payRaid(state, buyer, chk.fee); // frais pas encore payés (appel direct)
   if (dismantled(target)) return dismantle(state, buyer, target, chk, notes, ctx, vote, claim);
   const pv = takeoverPreview(state, buyerId, targetId, chk.offer);
   // Entrepôt de la cible (sim/depot.js) : son stock est vendu au cours et le bâtiment revendu, l'argent suit la caisse.
   closeDepot(state, target);
-  // Argent : le prix aux actionnaires ; les liquidités et les dettes de la cible passent au racheteur.
-  book(state, buyer, -chk.price, 'rachats');
+  // Argent : le prix aux actionnaires (le trésor de guerre d'abord) ; les liquidités et les dettes de la cible passent au racheteur.
+  payRaid(state, buyer, chk.price);
   book(state, buyer, target.cash, 'rachats');
   buyer.debt += target.debt;
   buyer.lastBuyout = state.t;
@@ -451,7 +465,7 @@ export function makeBid(state, buyerId, targetId, notes = null, { sell = [], off
   if (!chk.ok) return { ok: false, msg: chk.why };
   if (chk.odds.p <= 0) return { ok: false, msg: 'À cette offre, ses actionnaires refuseraient à coup sûr : montez-la.' };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
-  book(state, buyer, -chk.fee, 'rachats'); // banquiers et avocats : payés quoi qu'il arrive
+  payRaid(state, buyer, chk.fee); // banquiers et avocats : payés quoi qu'il arrive
   if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
   if (buyer.voteMalus && chk.odds.parts.some((x) => x.key === 'barred' && x.v)) buyer.voteMalus = null; // « Barrer ses rachats » : ce vote-là
   for (const m of scares(state, buyer, target)) m.used = true; // « Forcer une vente » : la peur de ses actionnaires sert à cette offre-là
@@ -497,7 +511,7 @@ export function canBreak(state, buyerId, targetId, { ignore = null, due = false 
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Impossible.' };
   if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
-  const price = takeoverPrice(state, target, buyer, TAKEOVER.offerMin), cash = netCash(state, buyer);
+  const price = takeoverPrice(state, target, buyer, TAKEOVER.offerMin), cash = raidCash(state, buyer, price);
   const embargo = embargoPenalty(buyer, target, price), limit = creditLimit(state, target), top = breakerOf(state, target);
   const base = { price, cash, embargo, debt: target.debt || 0, limit, top, ok: false };
   if (outOfTakeovers(buyer)) return { ...base, out: true, why: 'Sur la liste noire, votre compagnie ne peut reprendre personne : les autorités bloqueraient la vente.' };
@@ -509,7 +523,7 @@ export function canBreak(state, buyerId, targetId, { ignore = null, due = false 
   }
   if (levelOf(buyer) < TAKEOVER.minLevel) return { ...base, why: `Briser un concurrent s'ouvre au niveau ${TAKEOVER.minLevel + 1} (${OFFICE_TIERS[TAKEOVER.minLevel].name.toLowerCase()}).` };
   if (!due) {
-    if (buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: noBuysWhy };
+    if (buysLeft(buyer) <= 0) return { ...base, noBuys: true, why: NO_BUYS };
     const claim = breakOf(state, targetId);
     if (claim && claim.id !== ignore) return { ...base, why: claim.by === buyerId ? 'Votre créance sur elle est déjà déposée.' : 'Un concurrent a déjà déposé une créance sur elle.' };
     if (pendingBid(state, targetId)) return { ...base, why: 'Une offre de rachat est déjà sur la table : ses actionnaires votent d\'abord.' };
@@ -519,7 +533,7 @@ export function canBreak(state, buyerId, targetId, { ignore = null, due = false 
     if (mine) return { ...base, why: `Votre créance sur ${state.companies[mine.target].name} attend son échéance, le ${formatDate(mine.until, true)} : une affaire à la fois.` };
   }
   const need = price + (embargo?.fine || 0);
-  if (cash < need) return { ...base, why: `Il faut ${money(need)} de trésorerie nette (liquidités moins dettes et prêts sur cargaison) : une compagnie brisée se paie comptant, sans emprunt. Vous en avez ${money(Math.max(0, cash))}.` };
+  if (cash < need) return { ...base, why: `Il faut ${money(need)} de trésorerie nette (liquidités moins dettes et prêts sur cargaison) : une compagnie brisée se paie comptant, sans emprunt. ${haveText(buyer, cash)}` };
   return { ...base, ok: true };
 }
 

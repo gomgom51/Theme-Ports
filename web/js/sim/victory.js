@@ -4,9 +4,13 @@
 //                       unbalancable »). Un concurrent sort de la course racheté (vote de ses actionnaires), brisé (trop
 //                       endetté, sim/takeover.js) ou en faillite. Une compagnie de la liste noire compte comme les autres :
 //                       rachetée, elle est démantelée (choix du propriétaire 2026-12-20).
-//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3.
+//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3, tenue six mois ; seuls comptent les jours où
+//                       le cap moral est à 75 ou plus (choix du propriétaire 2026-12-28, « the opposite of Shadow : require
+//                       an order score to trigger the win ») : en dessous, le compte attend, sans jamais repartir de zéro.
 //  Légendaire         : détenir cinq records en même temps (sur neuf ; « Toutes les escales » et « Tout l'avenir à bord »
-//                       comptent pour deux, deux hauts faits ou méfaits pour un, sim/honours.js legendCount).
+//                       comptent pour deux, deux hauts faits ou méfaits pour un, sim/honours.js legendCount), les garder six
+//                       mois, et réussir les trois exploits tirés au premier compte à rebours (choix du propriétaire 2026-12-28,
+//                       sim/stunts.js) : un exploit fait le reste, même si le compte repart de zéro.
 //  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
 //                       propriétaire 2026-12-10), et l'ordre des mers tombé à 10 puis tenu six mois (tout le monde
 //                       prévenu ; au-dessus de 10, le compte repart de zéro) : la compagnie qui l'a le plus fait descendre
@@ -23,6 +27,7 @@ import { TAKEOVER } from './takeover.js';
 import { dec, numMax1, pctOf } from './format.js';
 import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
+import { STUNTS, STUNT_INFO, STUNT_IDS, drawStunts, stuntsDone, stuntsLeft } from './stunts.js';
 
 const D = HOURS_PER_DAY;
 
@@ -34,6 +39,7 @@ export const VICTORY = {
                         // (choix du propriétaire 2026-12-19, à la place du plancher de 95 : « go back to 100 in a defined
                         // limited time if he wants the streak to hold »)
   repDeeds: 5,
+  repOrder: 75,         // les jours ne comptent qu'avec le cap moral à 75 ou plus (choix du propriétaire 2026-12-28)
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos)…
@@ -44,9 +50,9 @@ export const VICTORY = {
 export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
-  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
-  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois. ${doublesNote()} ${badgesNote()}`; } },
-  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber la boussole morale à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
+  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus : en dessous, le compte à rebours attend. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon il repart de zéro.`; } },
+  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois et réussir ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} quand le compte à rebours démarre. ${doublesNote()} ${badgesNote()}`; } },
+  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber le cap moral à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
@@ -78,6 +84,8 @@ export function shadowLead(state, company) {
 }
 // La réputation qui compte pour la tenue : avec le soutien du conseil, COUNCIL.backBoost points de plus (jamais plus de 100).
 const holdRep = (state, c) => Math.min(100, (c.reputation ?? 0) + (councilBacks(state, c.id) ? COUNCIL.backBoost : 0));
+// Le cap moral est trop bas pour que les jours de la tenue comptent : lu arrondi, comme sur la boussole.
+export const repLow = (state) => Math.round(orderOf(state)) < VICTORY.repOrder;
 // Tenue en cours et retombée sous 100 : les jours qui restent pour y revenir (arrondis au jour supérieur), sinon null.
 export const repGraceLeft = (state, c) => (c.repHold?.below == null ? null
   : Math.max(0, Math.ceil(VICTORY.repHoldGrace - (state.t - c.repHold.below) / D)));
@@ -102,10 +110,10 @@ export function victoryProgress(state, company, kind) {
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
       part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
-        : company.doubt ? (company.rumor ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
-          : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · en attente : revenir à 100 (doute semé)`)
-        : company.repHold.below == null ? `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours`
-        : `${Math.floor(hold)} / ${VICTORY.repHoldDays} jours · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
+        : company.doubt ? (company.rumor ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
+          : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : revenir à 100 (doute semé)`)
+        : company.repHold.below == null ? (repLow(state) ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : cap moral à ${VICTORY.repOrder}` : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois`)
+        : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
   } else if (kind === 'legend') {
     const n = legendCount(state, company), b = badgePlaces(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
@@ -113,8 +121,9 @@ export function victoryProgress(state, company, kind) {
     parts = [
       part('Records détenus', n / VICTORY.legendRecords, b ? `${n} / ${VICTORY.legendRecords} (dont ${b} par hauts faits ou méfaits)` : `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
       part('Tenue', hold / VICTORY.legendHoldDays, n >= VICTORY.legendRecords && legendFrozen(state, company)
-        ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours · en attente : la preuve d'un record contesté`
-        : company.legendHold ? `${Math.floor(hold)} / ${VICTORY.legendHoldDays} jours avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
+        ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois · en attente : la preuve d'un record contesté`
+        : company.legendHold ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
+      part('Exploits', stuntsDone(company) / STUNTS.drawn, company.stunts ? `${stuntsDone(company)} / ${STUNTS.drawn}` : `pas encore tirés (${VICTORY.legendRecords} records)`),
     ];
   } else {
     const done = familyIn(company);
@@ -124,9 +133,9 @@ export function victoryProgress(state, company, kind) {
       part('Sur la liste noire', company.blacklisted ? 1 : 0, company.blacklisted ? 'oui' : 'pas encore'),
       part('De la famille (✮4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_FLAGS.filter((f) => !done.includes(f)).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
-      part('Boussole morale', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
+      part('Cap moral', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
       part('Tenue', held / VICTORY.shadowHoldDays, shadowFrozen(company) ? `${Math.floor(held / 30)} / ${months} mois · en attente : une étoile de gang à regagner`
-        : state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (boussole morale à ${VICTORY.shadowOrder})`),
+        : state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (cap moral à ${VICTORY.shadowOrder})`),
       part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
@@ -167,22 +176,45 @@ export const legendClear = (state, c) => legendCount(state, c) - openContests(st
 export const legendFrozen = (state, c) => openContests(state, c).length > 0 && legendClear(state, c) < VICTORY.legendRecords;
 export const shadowFrozen = (c) => (c?.contactDebt || []).some((d) => starIn(c, d.flag) < d.back);
 
+// Le joueur apprend que son compte à rebours attend le cap moral, puis qu'il repart (repHold.low) ; un cap qui passe et
+// repasse la ligne n'est pas redit avant VICTORY.retell jours.
+function repWaitTold(state, c, low, notes) {
+  const H = c.repHold;
+  if (!!H.low === low) return;
+  H.low = low;
+  if (low) {
+    H.lowTold = c.repLowTold == null || state.t - c.repLowTold >= VICTORY.retell * D;
+    if (H.lowTold) c.repLowTold = state.t;
+  }
+  if (!c.human || !H.lowTold) return;
+  const name = VICTORY_INFO.reputation.name, v = Math.round(orderOf(state));
+  notes.push(low
+    ? { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter : les opérations de la marine, les aides d'urgence, les dénonciations et le conseil maritime.` }
+    : { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, text: `Le cap moral est remonté à ${v} : le compte à rebours de « ${name} » reprend là où il s'était arrêté.` });
+}
+
 // Chaque jour : alertes à 75 % et 90 %, puis victoire éventuelle (fin de partie).
 export function victoryDaily(state, notes) {
   if (state.over || state.victoryClaimed) return;
   // Compte à rebours de la réputation parfaite : il démarre à 100 (niveau requis atteint). Retombée sous 100, la
   // compagnie a VICTORY.repHoldGrace jours pour y revenir (les jours continuent de compter) ; sinon il repart de zéro.
   // Le soutien du conseil (sim/council.js) fait compter sa réputation COUNCIL.backBoost points de plus pendant la tenue.
+  // Un jour où le cap moral est sous VICTORY.repOrder ne compte pas (repLow) : le début est repoussé d'autant.
+  const low = repLow(state);
   for (const c of activeCompanies(state)) {
-    const H = c.repHold;
-    if (!H) {
-      if (c.reputation >= 100 && levelOf(c) >= VICTORY.repLevel) c.repHold = { since: state.t, below: null };
+    if (!c.repHold) {
+      if (c.reputation < 100 || levelOf(c) < VICTORY.repLevel) continue;
+      c.repHold = { since: state.t, below: null };
+      repWaitTold(state, c, low, notes);
       continue;
     }
+    const H = c.repHold;
+    if (low || (c.doubt && holdRep(state, c) < 100)) H.since += D; // une fois par jour, même s'il attend pour deux raisons
+    repWaitTold(state, c, low, notes);
     if (holdRep(state, c) >= 100) { H.below = null; c.doubt = null; continue; }
     // « Semer le doute » pendant la tenue (QG stratégique, sim/warroom.js) : le compte à rebours attend son retour à 100,
     // sans repartir de zéro (la règle des enquêtes, appliquée à la réputation : choix du propriétaire 2026-12-20).
-    if (c.doubt) { H.since += D; H.below = null; continue; }
+    if (c.doubt) { H.below = null; continue; }
     if (H.below == null) {
       H.below = state.t;
       if (c.human) notes.push({ kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: `Votre réputation est retombée sous 100 : revenez-y d'ici le ${formatDate(state.t + VICTORY.repHoldGrace * D, true)}, sinon le compte à rebours de « ${VICTORY_INFO.reputation.name} » repart de zéro. Les jours déjà tenus comptent toujours.` });
@@ -193,7 +225,8 @@ export function victoryDaily(state, notes) {
     }
   }
   // Compte à rebours de la légende : il démarre avec cinq records (tout le monde est prévenu, règle n° 1) et repart
-  // de zéro dès qu'un record est perdu. Les concurrents ont ces six mois pour en voler un.
+  // de zéro dès qu'un record est perdu. Les concurrents ont ces six mois pour en voler un. Au premier, ses trois exploits sont
+  // tirés (sim/stunts.js) ; une partie enregistrée avant les exploits, en plein compte à rebours, les reçoit le lendemain.
   if (victoryOn(state, 'legend')) for (const c of activeCompanies(state)) {
     const on = legendCount(state, c) >= VICTORY.legendRecords;
     // Une enquête ouverte sur un record qu'il lui faut (« Contester un record », sim/warroom.js ; legendFrozen) : le compte à
@@ -201,7 +234,11 @@ export function victoryDaily(state, notes) {
     // required action »).
     if (on && legendFrozen(state, c)) { if (c.legendHold) c.legendHold.since += D; continue; }
     const humans = state.companies.filter((x) => x.human && !x.bankrupt);
-    const months = Math.round(VICTORY.legendHoldDays / 30);
+    const months = Math.round(VICTORY.legendHoldDays / 30), late = !!c.legendHold && !c.stunts;
+    const [A, B, C] = (on && !c.stunts ? drawStunts(state, c) : []).map((k) => STUNT_INFO[k].name); // tirés aujourd'hui, ou rien
+    if (late && A) for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, text: h.id === c.id
+      ? `« ${VICTORY_INFO.legend.name} » demande maintenant trois exploits en plus des ${months} mois : « ${A} », « ${B} » et « ${C} ». Un exploit réussi le reste.`
+      : `${c.name} doit aussi réussir trois exploits pour « ${VICTORY_INFO.legend.name} » : « ${A} », « ${B} » et « ${C} ».` });
     if (c.legendHold && !on) {
       if (c.legendHold.told) {
         news(state, `${c.name} n'a plus ${VICTORY.legendRecords} records : son compte à rebours de « ${VICTORY_INFO.legend.name} » repart de zéro.`, { company: c.id, kind: 'event' });
@@ -217,9 +254,14 @@ export function victoryDaily(state, notes) {
       if (told) {
         c.legendTold = state.t;
         news(state, `${c.name} détient ${VICTORY.legendRecords} records : « ${VICTORY_INFO.legend.name} » dans ${months} mois s'il les garde.`, { company: c.id, kind: 'event' });
+        if (A) news(state, `Les trois exploits de ${c.name} : « ${A} », « ${B} » et « ${C} ».`, { company: c.id, kind: 'event' });
+        const n = stuntsLeft(c);
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: 'legend', step: 0, text: h.id === c.id
-          ? `Vous détenez ${VICTORY.legendRecords} records : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.legend.name} » est à vous. Le compte repart de zéro si vous en perdez un.`
-          : `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection : elle reste au premier), ou en contester un (Bureau → QG stratégique).` });
+          ? A ? `Vous détenez ${VICTORY.legendRecords} records. Gardez-les ${months} mois et réussissez trois exploits : « ${A} », « ${B} » et « ${C} ». La victoire « ${VICTORY_INFO.legend.name} » est alors à vous. Le compte repart de zéro si vous perdez un record ; un exploit réussi le reste.`
+            : n > 0 ? `Vous détenez de nouveau ${VICTORY.legendRecords} records : gardez-les ${months} mois et finissez vos exploits (${STUNTS.drawn - n} sur ${STUNTS.drawn}), et la victoire « ${VICTORY_INFO.legend.name} » est à vous.`
+              : `Vous détenez de nouveau ${VICTORY.legendRecords} records, et vos trois exploits sont faits : gardez-les ${months} mois et la victoire « ${VICTORY_INFO.legend.name} » est à vous.`
+          : A ? `${c.name} détient ${VICTORY.legendRecords} records : s'il les garde ${months} mois et réussit trois exploits (« ${A} », « ${B} » et « ${C} »), il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection : elle reste au premier), en contester un (Bureau → QG stratégique), ou éviter ses équipages s'il cherche la bagarre.`
+            : `${c.name} détient de nouveau ${VICTORY.legendRecords} records (exploits : ${STUNTS.drawn - n} sur ${STUNTS.drawn}) : s'il les garde ${months} mois et finit ses exploits, il remporte la victoire « ${VICTORY_INFO.legend.name} ». Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection : elle reste au premier), ou en contester un (Bureau → QG stratégique).` });
       }
     }
   }
@@ -237,8 +279,8 @@ export function victoryDaily(state, notes) {
     if (frozen) { if (state.shadowHold) state.shadowHold.since += D; }
     else if (state.shadowHold && !on) {
       if (state.shadowHold.told) {
-        news(state, `La boussole morale remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
-        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `La boussole morale n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
+        news(state, `Le cap moral remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `Le cap moral n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
       }
       state.shadowHold = null;
     } else if (!state.shadowHold && on) {
@@ -247,10 +289,10 @@ export function victoryDaily(state, notes) {
       if (told) {
         state.shadowTold = state.t;
         const top = activeCompanies(state).filter(shadowReady).sort((x, y) => pullOf(state, y.id) - pullOf(state, x.id))[0];
-        news(state, `La boussole morale est tombée à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois si elle y reste.`, { kind: 'event' });
+        news(state, `Le cap moral est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
-          ? `La boussole morale est tombée à ${VICTORY.shadowOrder} : tenez-la là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
-          : `La boussole morale est tombée à ${VICTORY.shadowOrder} : si elle y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : la remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
+          ? `Le cap moral est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
+          : `Le cap moral est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
       }
     }
   }

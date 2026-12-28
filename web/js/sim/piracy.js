@@ -92,17 +92,27 @@ export const PIRACY = {
   wave: { k: 2.5, days: [28, 56], wakeShare: 0.4 },
   recession: { k: 1.5, days: 90 },
   drought: { k: 1.5, days: 60, zones: ['aden', 'guinee'] },
+  // Une mer ravitaillée par une compagnie de l'ombre (sim/supplies.js) : attaques × k pendant days jours, et sa part des rançons.
+  supply: { k: 2.5, days: 45, ransom: 0.2 },
   // Rançon : payée, le navire repart en `release` jours ; négociée, `deal` du prix mais `dealDays` jours de captivité.
   release: [3, 7], deal: 0.55, dealDays: [30, 60],
 };
-// Le contexte de piraterie du jour : niveau de l'ordre des mers, × par zone, zones endormies réveillées par un événement.
+// Une mer ravitaillée par une compagnie de l'ombre (sim/supplies.js, poussée avec `by`) ou nettoyée par la marine
+// (sim/navy.js, state.piracy.quiet : { zone: { until, by } }). Les deux se défont : la dernière venue l'emporte.
+export const quietAt = (state, zone) => { const q = state.piracy?.quiet?.[zone]; return q && q.until > state.t ? q : null; };
+export const suppliedAt = (state, zone) => (state.piracy?.boosts || []).find((b) => b.by != null && b.until > state.t && b.zones[0] === zone) || null;
+// Un port aux pirates (sim/sequels.js) tient à la mer d'à côté : nettoyée, elle l'est aussi.
+const portQuiet = (state, port) => { const z = regionZone(port); return !!z && !!quietAt(state, z.id); };
+// Le contexte de piraterie du jour : niveau de l'ordre des mers, × par zone, zones endormies réveillées par un événement,
+// zones sans aucun pirate (off : nettoyées par la marine ; pour ce navire, celles que sa compagnie ravitaille).
 // Un navire le garde du jour de son départ (voyage.pirates, règle n° 1). ship : ce navire, s'il porte un convoi de danger
-// (convoyOf) ; la zone de son contrat le guette, même endormie.
+// (convoyOf) ; la zone de son contrat le guette, même endormie. Une mer ravitaillée monte à b.k, sans s'ajouter à une vague
+// déjà là : jamais plus fort que la plus forte des deux.
 export function piracyNow(state, ship = null) {
-  const k = {}, woke = [], run = convoyOf(ship);
+  const k = {}, woke = [], run = convoyOf(ship), off = PIRACY_ZONES.filter((z) => quietAt(state, z.id)).map((z) => z.id);
   if (run) woke.push(run.zone);
   for (const b of state.piracy?.boosts || []) {
-    if (b.until <= state.t) continue;
+    if (b.until <= state.t || b.by != null) continue;
     for (const z of PIRACY_ZONES) {
       if (b.zones && !b.zones.includes(z.id)) continue;
       if (b.wake) { if (z.wake != null && !woke.includes(z.id)) woke.push(z.id); } else k[z.id] = (k[z.id] || 1) * b.k;
@@ -111,11 +121,20 @@ export function piracyNow(state, ship = null) {
   // Une ville que personne n'a aidée (sim/sequels.js) : ses pirates, et au bout de quelques mois ceux de la région.
   const ports = [];
   for (const x of state.sequels?.pirates || []) {
+    if (portQuiet(state, x.port)) continue;
     ports.push(x.port);
     const z = x.spread <= state.t ? regionZone(x.port) : null;
     if (z?.wake != null) { if (!woke.includes(z.id)) woke.push(z.id); } else if (z) k[z.id] = (k[z.id] || 1) * SEQUEL.pirates.k;
   }
-  return { v: orderOf(state), k, woke, ports };
+  for (const b of state.piracy?.boosts || []) {
+    if (b.by == null || b.until <= state.t) continue;
+    const id = b.zones[0];
+    if (b.by === ship?.owner) { off.push(id); continue; } // les pirates épargnent leur fournisseur
+    if (PIRACY_ZONES.find((z) => z.id === id).wake != null && !woke.includes(id)) woke.push(id);
+    k[id] = Math.max(k[id] || 1, b.k);
+  }
+  if (ship?.dark?.kind === 'supply') off.push(ship.dark.zone); // le navire qu'ils attendent
+  return { v: orderOf(state), k, woke, ports, off };
 }
 // Convoi de danger à bord (sim/seajobs.js, cargo.special), pas encore attaqué : { zone }, ou null. Les pirates de sa zone
 // l'attendent : la chance d'être attaqué est celle de la carte (ORDER.jobs.convoy.odds), quelles que soient la vitesse, la
@@ -126,7 +145,7 @@ const convoyHazard = (company) => -Math.log(1 - ORDER.jobs.convoy.odds) * pirate
 export const convoyOdds = (company) => 1 - Math.exp(-convoyHazard(company));
 const pirOf = (state, ship) => ship?.voyage?.pirates ?? piracyNow(state);
 // Une zone est-elle active dans ce contexte (sans contexte : seulement les zones de toujours) ?
-export const zoneOn = (z, p) => z.wake == null || (!!p && (p.v < z.wake || p.woke.includes(z.id)));
+export const zoneOn = (z, p) => !p?.off?.includes(z.id) && (z.wake == null || (!!p && (p.v < z.wake || p.woke.includes(z.id))));
 const zoneK = (z, p) => p?.k?.[z.id] || 1;
 // Poussée de piraterie (événements) : zones (null : toutes), × k, jours ; wake : réveille les zones endormies visées.
 export function boostPiracy(state, zones, k, days, wake = false) {
@@ -135,6 +154,22 @@ export function boostPiracy(state, zones, k, days, wake = false) {
   const b = { zones, k, until: state.t + days * D, wake };
   P.boosts.push(b);
   return b;
+}
+// Les pirates de cette mer reçoivent armes et carburant de la compagnie `by` : une seule fournisseuse à la fois, la dernière ;
+// la marine partie, si elle était passée.
+export function supplySea(state, zone, by, k, days) {
+  const P = (state.piracy ??= { boosts: [] });
+  if (P.quiet) delete P.quiet[zone];
+  P.boosts = P.boosts.filter((b) => b.until > state.t && !(b.by != null && b.zones[0] === zone));
+  const b = { zones: [zone], k, until: state.t + days * D, wake: false, by };
+  P.boosts.push(b);
+  return b;
+}
+// La marine nettoie cette mer : plus aucun pirate, et la vague qui y courait (événement ou fournisseuse) est finie.
+export function quietSea(state, zone, by, days) {
+  const P = (state.piracy ??= { boosts: [] });
+  P.boosts = P.boosts.filter((b) => b.until > state.t && !(b.zones?.length === 1 && b.zones[0] === zone));
+  return ((P.quiet ??= {})[zone] = { until: state.t + days * D, by });
 }
 // Gardes armés pour un voyage (choix du propriétaire 2026-12-13 : plus d'équipe payée chaque jour, à vie) : cochés à
 // l'appareillage, payés au départ `day` $ par jour dans les eaux des pirates (au moins `minDays`), `fight` points au
@@ -229,6 +264,7 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
   const z = piracyZoneAt(pos.lon, pos.lat, P);
   if (!z) return null;
   const company = companyOf(state, ship);
+  if (suppliedAt(state, z.id)?.by === ship.owner) return null; // ses propres pirates, même pour un navire déjà en mer
   // « Corsaire » : deux fois moins souvent ; l'ordre des mers et les vagues du jour du départ multiplient (sim/order.js).
   const convoy = convoyOf(ship)?.zone === z.id && ship.voyage?.convoyNm > 0;
   if (!rng.chance(convoy ? 1 - Math.exp(-convoyHazard(company) * step / ship.voyage.convoyNm)
@@ -290,7 +326,7 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
   st.piracy.hijacked++;
   const ransom = ransomFor(state, ship);
   ship.voyage.stalledUntil = state.t + 365 * D; // retenu jusqu'au paiement
-  ship.hijacked = { ransom, t: state.t, zone: z.name };
+  ship.hijacked = { ransom, t: state.t, zone: z.name, by: suppliedAt(state, z.id)?.by ?? null }; // by : la compagnie qui ravitaille ces pirates touche sa part de la rançon
   changeTrust(company, -3, 'navires détournés');
   report.outcome = 'hijacked';
   report.ransom = ransom;
@@ -308,6 +344,14 @@ export function ransomFor(state, ship) {
 }
 export const boardedCost = (state, ship) => (hasCitadel(ship) ? Math.round((LOOT[0] + LOOT[1]) / 2 * lootSize(ship) / 1000) * 1000 : ransomFor(state, ship));
 
+// La part de la rançon pour la compagnie qui ravitaille ces pirates (sim/supplies.js).
+function ransomShare(state, ship, h, pay) {
+  const boss = h.by != null ? state.companies[h.by] : null;
+  if (!boss || boss.bankrupt || boss.id === ship.owner) return;
+  const share = Math.round((pay * PIRACY.supply.ransom) / 1000) * 1000;
+  book(state, boss, share, 'discret');
+  if (boss.human) (state.queuedNotes ??= []).push({ kind: 'favour', company: boss.id, amount: share, text: `Une rançon versée (${h.zone}) : vos pirates vous envoient votre part, ${money(share)}.` });
+}
 // Rançon : 'payer' (libéré en quelques jours) ou 'negocier' (PIRACY.deal du prix, mais un à deux mois de captivité).
 export const dealPrice = (ransom) => Math.round((ransom * PIRACY.deal) / 10000) * 10000;
 export function resolveHijack(state, rng, shipId, choice) {
@@ -319,6 +363,7 @@ export function resolveHijack(state, rng, shipId, choice) {
   const days = choice === 'negocier' ? rng.int(...PIRACY.dealDays) : rng.int(...PIRACY.release);
   book(state, company, -pay, 'sinistres', ship);
   costStat(state, 'rancons', pay);
+  ransomShare(state, ship, h, pay);
   ship.voyage.stalledUntil = state.t + days * D;
   ship.hijacked = null;
   if (choice === 'negocier') changeTrust(company, -3, 'navires détournés');

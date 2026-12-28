@@ -571,7 +571,7 @@ function letterMask(ch) {
   return (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[((y | 0) * W + (x | 0)) * 4 + 3] > 110;
 }
 // Une figure par emblème et par couleur, encadrée comme les portraits, peinte une fois (l'initiale : quand sa police est là).
-// Les essais de l'écran « Nouvelle partie » (quatre humeurs, toutes les couleurs) ne s'entassent pas : KEPT au plus.
+// Les essais de l'écran « Nouvelle partie » (huit humeurs, toutes les couleurs) ne s'entassent pas : KEPT au plus.
 const drawn = new Map(), KEPT = 60;
 const keep = (key, img) => { if (drawn.size >= KEPT) drawn.delete(drawn.keys().next().value); drawn.set(key, img); return img; };
 function figureOf(logoId, color) {
@@ -586,11 +586,11 @@ function figureOf(logoId, color) {
   return img;
 }
 const captainOf = (mood, color, logo, side) => { const key = `${mood}|${color}|${logo}|${side}|${shownStyle()}`; return drawn.get(key) || keep(key, captainImage(mood, color, logo, side)); };
-// La figure d'une compagnie, à peu près `want` pixels de l'interface de côté (comme leaderPortrait). Les scènes des
-// rivales anonymes n'existent qu'en gros pixels.
-export function companyFigure(c, want) {
+// La figure d'une compagnie, à peu près `want` pixels de l'interface de côté (comme leaderPortrait) ; whole : jamais le gros plan
+// (fitFace). Les scènes des rivales anonymes n'existent qu'en gros pixels.
+export function companyFigure(c, want, { whole = false } = {}) {
   const cv = h('canvas.leader-face', { 'aria-hidden': 'true' });
-  fitFace(cv, want, { coarse: !c.human });
+  fitFace(cv, want, { coarse: !c.human, whole });
   drawFace(cv, (side) => (c.human ? captainOf(c.mood, c.color, c.logo, side) : figureOf(c.logo, c.color)));
   return cv;
 }

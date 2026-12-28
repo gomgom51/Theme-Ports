@@ -176,7 +176,7 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
 `ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
 it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
-it is computed (screen and roll agree, humans and rivals alike). On screen it is the « Moral compass » (« Boussole morale »), a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
+it is computed (screen and roll agree, humans and rivals alike). On screen it is the « Moral compass » (« Cap moral » in French), a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
 What moves it (`ORDER.moves`, `moveOrder(state, why, cid)`): a dark job delivered −1.5 (`onDarkDone`; a sanctioned cargo half, `SANCTION.order`), a discreet parcel
 delivered −0.2 (`onParcel`), both **weighted by the company's own repetition** (owner's pick 2026-12-09, `moveShady`,
@@ -193,7 +193,8 @@ gauge is under its rest (60), every company off the blacklist lifts it by its re
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
 « what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). Grace's prize at the night of the
-Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
+Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). Pirates supplied −8 (`supply`) and a
+navy operation completed +8 (`navy`): « Pirates against the navy » below. A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
@@ -230,6 +231,33 @@ with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium a
 more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### Pirates against the navy (`sim/supplies.js`, `sim/navy.js`, owner's pick 2026-12-28)
+
+Two jobs of the same weight that pull the compass in opposite ways, so that the Shadow and Respect have something to do about it instead of
+waiting. NOT balance-tested.
+
+| | Supplying the pirates (`SUPPLY`, [11](11-grey-black-trade.md)) | Helping the navy (`NAVY`) |
+|---|---|---|
+| Who | any company at ✮4 with a gang (`star`) | the most respected company off the blacklist, reputation 75 or more (`rep`); it refuses, or says nothing for 15 days (`answer`), and the next one is asked |
+| How often | once every 90 days per company (`every`) | one call every 90 days for the whole world (`every`); « Appeler la marine » starts one without the call ([14](14-rivalry-takeovers.md)) |
+| Target | one of the nine pirate seas, a sleeping one wakes | a pirate sea, or a gang port outside the four embargoed countries |
+| To carry | one load, on an empty general cargo or container ship, past the pirates' flag on the map | 3 cargoes (`cargoes`) in 60 days (`days`), to the port itself or to one of the 3 (`ports`) nearest open ports within 1,200 miles (`near`) of the sea |
+| Pay | 2 % of the company's worth, 4 to 16 M$, and 20 % of every ransom paid there | ordinary freight for each |
+| If it works | attacks × 2.5 for 45 days (`PIRACY.supply`), your own ships spared | no pirates, or no gang, for 180 days (`gone`) |
+| Compass | −8 (`SUPPLY.order`) | +8 (`NAVY.order`) |
+
+- **The last one wins**: supplying a sea the navy has cleaned brings the pirates back (`supplySea`), and the navy ends a supplied wave
+  (`quietSea`). A supplied sea never adds to a wave already there: the stronger of the two counts.
+- **The navy's cargoes** (`navyPlan`): each fits the hold of one of your ships (`fill` 0.85) that can deliver it within 65 % of the time left
+  (`reach`), among manufactured goods, grain, machinery, trucks, fruit and refined oil (`goods`; refined oil only when it costs nothing to
+  « Mers propres », `oilDays`). They are ordinary contracts with `navy` set, reserved for you (`cargoOpen` in `sim/economy.js`), paid without
+  dispute. They are not aid: no virtue, nothing for « Main tendue ». A lost one is offered again while time is left. One missing at the
+  deadline: nothing changes there; late, it costs the trust of any late delivery.
+- **A gang port freed** (`gangHere`, `state.gangsOut`): no parcels, stolen goods or rewritten papers there for anyone meanwhile.
+- A ship at sea keeps the risk of her departure day (rule 1), as for every pirate zone.
+- State: `state.navy` (`next`, `call`, `ops[]`), `state.supplies[]`, `state.piracy.quiet`. A « Libérer un port » still running in a save from before
+  v0.110 goes on as an operation against that port (`fillDefaults`).
 
 ### Special jobs: what the gauge opens to everyone (`sim/seajobs.js`, `ORDER.jobs`, owner's pick 2026-12-22)
 
@@ -279,7 +307,8 @@ sanctions on Iran and Venezuela (`LIFTABLE` in `data/sanctions.js`) are lifted, 
 come back, also 30 days ahead. On the day (`embargoDaily`): world event `embargo_leve` / `embargo_retour` (film from
 `EVENT_SCENES`, chip « En ce moment »), `state.embargo.lifted` changes and untaken contracts touching those ports are
 withdrawn. What switches and what stays: [11](11-grey-black-trade.md). Signed contracts keep their status (rule 1).
-Russia and North Korea never lift.
+Russia and North Korea never lift. The chip reads « Embargo levé : Iran, Venezuela » or « Sous embargo : Iran, Venezuela », without an
+arrow, and the page of Bandar Abbas and Puerto La Cruz shows `blurbFree` (`data/ports.js`) while the sanctions are lifted.
 The films (`ui/scenes-world.js`): `embargoLift`, a morning at an oil terminal where the floating boom across the channel
 opens (red and white buoys, the closed-channel sign of the Suez scene), the customs launch leaves with its lights off and a
 tanker in the neutral hull (a ship of the world, not the player's) comes alongside as the flare
@@ -288,8 +317,9 @@ searchlight, the arriving tanker stops and turns back, and the terminal goes dar
 
 ### The card on screen: the « Moral compass » (`ui/seaorder.js`, drawn by `ui/moralcompass.js`)
 
-**Name.** Players read « Boussole morale » / « Moral compass » in every text (owner's picks 2026-12-24); « order of the seas » stays the name in
-the code and in these docs. News printed in a save before that date keep the old name in French (their keys stay in `en.js`).
+**Name.** Players read « Cap moral » in French (owner's pick 2026-12-27; « Boussole morale » from 2026-12-24 until then) and « Moral compass » in
+English, in every text; « order of the seas » stays the name in the code and in these docs. News printed in a save before a change of name keep the
+old one in French (their keys stay in `en.js`).
 
 A paper card at the bottom of the screen, just right of the ranking (`#standings`) and of its height (`stepSeaOrder` reads its place and size
 every frame; never lower than `LEAST`). Its look is the owner's pick of 2026-12-24: a ship's compass, its band turning behind glass in front of
@@ -314,19 +344,19 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
 - A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
 - At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
 
-**The title line**, on the flat flip tiles of the top ribbon (`ui/flap.js`): the name, then one tile with the value, « ▼ 45 » or « ▲ 88 » once the
+**The title line**, on small drums like the top ribbon's (`ui/drum.js`, owner's pick 2026-12-27): the name, then the value on white wheels, « ▼ 45 » or « ▲ 88 » once the
 month moved a tenth of a point (purple toward the silver star, gold toward the gold star, never red/green). On the right what the stage changes
-for everyone, one tile each: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
+for everyone, one drum each, green paper when it is good for the player, red when it is bad, cream for a job: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
 pirates, insurance; ordered side: insurance, premium contracts). Nothing there in Équilibre.
 
-**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, flips the value's tile to its
+**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, turns the value's drum to its
 cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st), then to the new value; never over the map, no figure on the cause, no
-sound. When the line is full, the name gives way for that moment and comes back once the tile has shrunk (`.so-title`, else the tiles would
+sound. When the line is full, the name gives way for that moment and comes back once the drum has shrunk (`.so-title`, else the drums would
 stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous frame (and
 `seaOrder.last` when the month closes), so nothing is saved for it; one cause at a time (`SAY`), the same cause merged, at most four waiting
 when the game runs fast.
 
-**Hover.** The card: « La boussole du monde entier : 60 sur 100, Équilibre » (the world's, not the player's own virtue), where it stood on the
+**Hover.** The card: « Le cap moral du monde entier : 60 sur 100, Équilibre » (the world's, not the player's own virtue), where it stood on the
 1st, how often the stage's job comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included.
 The two stars (owner's ask 2026-12-09, « the gauge does not indicate how it can move »): what lowers it / what raises it, each cause with its
 weight on the rising-bars scale (`weight`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
@@ -446,9 +476,6 @@ screens count it from its announcement.
   same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
   card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
-- **A port to free** (`charity.free`, [14](14-rivalry-takeovers.md) « Freeing a port », 2026-12-26): four aid contracts reserved for the company that paid the police
-  (`aidOpen`), with a call of their own (`free` in `state.aidCalls`): their virtue drops per goods type among the four only, and « Main tendue » counts one aid
-  for the whole port.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an
@@ -509,11 +536,13 @@ above say how the code does it). Keep them up to date with the code like the res
   rules but on the aspect »; « I really think that the compass, being able to be named "moral compass" on top of it, makes more sense. But
   there's a need to rework it's display. [...] i actually dont know what value is each bar on it »; « I think the best is actually your first
   version, that needs to be combined/refined with the number 2 » (the turning compass, with the real points of the second display). So: real
-  points and figures on the scale (the older bar showed none), the name « Moral compass » in every text. Shown and not picked: a
+  points and figures on the scale (the older bar showed none), the name « Moral compass » in every text (« Cap moral » in French, his pick 2026-12-27, was « Boussole morale »). Shown and not picked: a
   painted sea, a half compass, a round compass with the stage in words. Kept from before: just right of the ranking and of its height; a
   compass needle that leans toward the month's heading (2026-12-12, not a round capsule); each move says its cause on the card, never over the map,
   no sound, and the month's trail stays (2026-12-12, « like trust and virtue »); the silver star outlined purple, the gold star outlined white;
-  hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Never « mers bien
+  hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Its title line
+  takes the top ribbon's drums (2026-12-27): « The new news box design needs to be applied to the moral compass boxes too. the value of the
+  moral compass could be a white drum. » Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
@@ -531,3 +560,7 @@ above say how the code does it). Keep them up to date with the code like the res
   players not focusing on respect victory). I would rather make the compass more more towards order than making the shadow swing
   less. » So `ORDER.lift` helps under 60 and a dark job keeps its −1.5 (−1.25 was refused). It stops at 60: without a shadow player the
   gauge already sat at 87 to 100 by year six to eight. The numbers (0 at 50, 1 at 100) are mine, told to him; pick « All five ».
+- Pirates against the navy (owner, 2026-12-27 18:28 UTC: « Could the job be... helping pirates? »; « We could also do the opposite of Shadow :
+  require an order score to trigger the win Emergency calls, and law enforcement calls could be interesting. you could play a support role as a
+  moving goods company for a big scale operation that move heavily the compass »; 2026-12-28 02:06 UTC: « ok for pirates help or fight we both agree.
+  the numbers look ok »): both sides weigh the same, 8 points.

@@ -1,6 +1,6 @@
 # Le style « bande dessinée » (choix du propriétaire, 2026-12-24 : une bande dessinée d'aventure en mer, pour qui n'aime pas l'anime), en 160 × 160
 # seulement : « they work in 160, they don't work in 80 ». Mêmes personnes et mêmes états que faces160.py (mouth, blink, lift, dy, gy), et les
-# quatre humeurs du capitaine comme dans captains.py. Images de stills/comic/ (comicstills.py). Là où un portrait n'a que 80 pixels, le jeu en
+# huit humeurs du capitaine comme dans captains.py. Images de stills/comic/ (comicstills.py). Là où un portrait n'a que 80 pixels, le jeu en
 # montre un gros plan, sans rien réduire : NEAR = le coin de ces 80 × 80 pixels. BUTTON = le coin de la vue du bouton « Conseil », et cut(qui) la
 # personne sans son fond.
 import numpy as np
@@ -111,7 +111,11 @@ MOODS = dict(
     jolly=((77.5, 15), 9.4, (69, 18, 87, 18), 23, [(54, 110), (100, 110), (120, 118), (154, 118), (154, 159), (60, 159)], 90),
     angry=((79.5, 16), 9.9, (70, 19, 89, 20), 25, [(50, 112), (92, 112), (92, 159), (52, 159)], 90),
     sleepy=((115.5, 33), 9.7, (106, 31, 126, 39), 41, [(0, 78), (160, 78), (160, 160), (0, 160)], 50),
-    afraid=((73.5, 14), 9.3, (64, 18, 83, 18), 22, [(28, 118), (60, 103), (100, 103), (126, 116), (150, 150), (150, 160), (24, 160)], 90))
+    afraid=((73.5, 14), 9.3, (64, 18, 83, 18), 22, [(28, 118), (60, 103), (100, 103), (126, 116), (150, 150), (150, 160), (24, 160)], 90),
+    proud=((76, 15), 9.4, (67, 19, 85, 19), 23, [(60, 108), (92, 108), (97, 80), (101, 60), (108, 44), (150, 28), (160, 28), (160, 99), (116, 99), (100, 82), (96, 120), (94, 159), (60, 159)], 90),
+    fierce=((86, 15), 9.4, (77, 19, 95, 19), 24, [(40, 80), (62, 98), (90, 104), (118, 100), (130, 92), (160, 78), (160, 112), (120, 124), (106, 132), (100, 160), (76, 160), (66, 126), (50, 112), (40, 96)], 90),
+    shady=((91.5, 18.5), 9.8, (82, 21, 101, 23), 27, [(58, 100), (104, 100), (100, 160), (88, 160), (64, 130)], 90),
+    weary=((94, 17), 9.6, (85, 18, 103, 22), 24, [(46, 98), (92, 98), (86, 112), (84, 126), (84, 143), (95, 143), (95, 124), (160, 122), (160, 160), (0, 160), (0, 130), (50, 130)], 70))
 def captain_comic(mood):
     a = load(mood); (cx, cy), R, (xa, ya, xb, yb), last, P, low = MOODS[mood]; b = a.copy()
     white = np.median(a[int(cy) - 4:int(cy) - 1, int(xb) - 2 if mood != 'sleepy' else int(xb):int(xb) + 2].reshape(-1, 3), 0); navy = np.median(a[ya + 2:ya + 5, xa - 6:xa - 2].reshape(-1, 3), 0)
@@ -123,9 +127,9 @@ def captain_comic(mood):
 
 # ---------- Les petites places ----------
 NEAR = dict(lucia=(38, 2), hector=(42, 10), akinyi=(38, 16), zafir=(30, 2), augustin=(46, 30), petruta=(30, 9), max=(40, 24), grace=(32, 16), leo=(24, 18), viktor=(38, 12),
-    jolly=(28, 4), angry=(38, 8), sleepy=(58, 23), afraid=(32, 5))
+    jolly=(28, 4), angry=(38, 8), sleepy=(58, 23), afraid=(32, 5), proud=(30, 6), fierce=(38, 8), shady=(42, 12), weary=(42, 10))
 BUTTON = dict(petruta=(28, 29), max=(42, 44), grace=(30, 36), leo=(20, 36), viktor=(34, 24))
-BODY = dict(petruta=[(42, 84), (96, 78), (112, 92), (124, 104), (160, 116), (160, 160), (0, 160), (0, 104), (20, 100)], max=[(45, 100), (60, 96), (102, 98), (160, 116), (160, 160), (0, 160), (0, 130)],
+BODY = dict(petruta=[(42, 84), (96, 78), (112, 92), (124, 104), (146, 111), (153, 117), (155, 130), (158, 143), (160, 152), (160, 160), (0, 160), (0, 104), (20, 100)], max=[(45, 100), (60, 96), (102, 98), (160, 116), (160, 160), (0, 160), (0, 130)],
     grace=[(62, 92), (100, 88), (112, 98), (134, 108), (152, 122), (160, 160), (14, 160), (26, 120), (60, 110)], leo=[(16, 76), (24, 74), (48, 96), (60, 104), (78, 102), (102, 110), (112, 122), (150, 160), (0, 160), (0, 102)],
     viktor=[(38, 70), (50, 78), (72, 90), (96, 90), (106, 76), (112, 82), (116, 92), (150, 106), (160, 120), (160, 160), (0, 160), (0, 90), (30, 84)])
 NECK = dict(max=[(49, 76), (62, 94), (74, 110), (46, 106)], grace=[(64, 88), (96, 78), (114, 98), (60, 108)], viktor=[(40, 60), (50, 58), (58, 84), (34, 92), (35, 74)])

@@ -459,3 +459,29 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     30 % in 127. The later winner was within its money in 2 of Respect's 23 wins and 1 of the Legend's; with half the price paid by the target's own ships it would be 6 and 3 (and one
     Shadow win), before counting attempts and votes, and never all three rivals. Proposed, not picked.
   - Asking for 20 deliveries instead of ten to answer a doubt would lengthen Respect's countdown from about 10 to 15 months (middle, recomputed on its 23 wins), mostly for the Legend's profit. Dropped.
+- **Twenty full games on v0.109, with the Trident** (2026-12-27, owner's « 109, let's test with everythign »). One Very hard expert per victory (`--path all --new --rotate
+  --seed 101…120 --years 10 --difficulty tresdifficile --play-on`: a game goes on to year ten after its first win, without that path). The seats are human companies, so a
+  test-only switch let them play the Trident as the game's own Very hard rivals do; no rule changed. Compared with the last 48 games (v0.107 rules, no Trident): the
+  rules differ and twenty games is few.
+  - **It runs**: 200 summers, no crash, no NaN; the September evening and the summer window of every game that came up opened in Chromium without an error.
+  - **First wins**: respect **9** (middle 6.9 years), legend **9** (6.5; one by the shadow player, one by the sole master's), shadow **2** (5.2 and 7.9), sole master **0**.
+    Middle of all: 6.9 years, against 6.3 in the last 48 (6.3 too on the same twenty tables, won 8, 9, 2 and 1). Same picture.
+  - **The star that comes back** (`MAFIA.regain`) works: about 2.6 months to have it again (middle, 36 stars) instead of 4.8, read at the first mission done with four stars.
+    Rivals strike more: 40 « Faire tomber un contact » before the first win, against 29 on the same tables. So the Shadow wins no more than before.
+  - **What stops the Shadow now is the compass.** 18 of 20 had the blacklist and the four stars, around year 3.9, but the compass came down to 10 in 7 games only. From year
+    3.5 to the first win (136 summer saves, the last closed month of each) it takes 2.3 points a month off; reputations (0.9), good deeds (0.9, nearly a third of them its own),
+    the drift (0.8) and the council (0.4) give 3 back, and the compass stays near 44.
+  - **What stops the Sole Master is size, then cash.** Richest of the four at 8 first wins of 20, but in 184 summer saves from year 2.5 it was under twice the worth of the
+    Shadow in 115 and of the Legend in 110. One rival bought in 7 games (9 of 20 tables before), never two before the first win; no offer at all in 10 games.
+  - **The tools of v0.108**: « Free a port » and « Reopen a record » never used. In the saves, the Respect player lacked office level 3, or 5 % of its worth in cash, or
+    was already in its six months; the others lacked the money or a size record to pledge, and the Shadow is on the blacklist. « Force a sale » twice, after a first win.
+  - **The Trident's winners** before the first victory: legend 42, sole master 31, shadow 29, respect 25. With four companies left, the richest won 32 of 107 and the poorest
+    15. First winners had won a third of the tridents played until then; three had none. The winner held « Le grand capitaine » at four
+    first wins, two of them legends, never as the fifth record it needed.
+  - **Summers nobody won**: 15 of 200, of which the granary 8 of 10 (8 to 98 % full; at a goal of 0.25 the same grain fills 6 of 10), the bottle 2 of 6, the makeover 2 of 8,
+    the odd partners 2 of 9, the promise 1 of 7.
+  - **Few takers**: a single delivery won a harbour in 3 summers of 6 (*Two cities*); at most two entrants in 6 makeovers of 8.
+  - **Money prizes**: a tenth of all companies' worth is commonly 20 to 60 % of its winner's own. In a first summer Leo's ship is worth 6.4 to 8.4 M$, more than the tenth
+    (`yearShip` gives the cheapest new ship when none fits), for companies of 4 to 14 M$; two of its five winners won the game.
+  - **A flaw of the computer players**: in *The message in a bottle* they often sail the lent coaster empty until its box is spent (all four at a loss in 2 summers of 6, three
+    of four in another). The planner values the port of arrival as if the ship had the company's whole purse, while she only has her own box. Not fixed here.

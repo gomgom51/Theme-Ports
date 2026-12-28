@@ -108,6 +108,7 @@ export function registerGameNames(state) {
   for (const c of state.companies || []) list.push(c.name, c.captain);
   for (const s of state.ships || []) list.push(s.name, s.captainName, s.papers?.oldName); // papiers réécrits : l'ancien nom (sim/shady.js)
   if (state.auction) list.push(state.auction.name); // navire mis aux enchères
+  list.push(...(state.distress?.names || [])); // compagnies en difficulté mises en vente (sim/chest.js)
   const F = state.trident?.far; // un mouillage au nom d'une compagnie (sim/far.js) : il suit la langue
   if (F) { list.push(F.name); RENAMED.set(F.name, fill(GUEST.isle[1], [state.companies[F.cid0].name])); }
   registerNames(list);
@@ -244,7 +245,7 @@ const NAME_WORD = /^[^a-zà-ÿ\s]/;
 const looksLikeName = (g) => {
   const core = g.trim();
   if (NAMES.has(core) || TOKEN_ONLY.test(core)) return true;
-  if (/,\s/.test(g)) return false; // « Mourmansk, Gênes » : une liste de noms, traduite un à un
+  if (/,\s|\s—\s/.test(g)) return false; // « Mourmansk, Gênes », « Machines — 12 000 » : plusieurs morceaux, traduits un à un
   const w = core.split(/\s+/);
   return w.length <= 6 && /[A-Za-zÀ-ÿ0-9]/.test(w[0]) && NAME_WORD.test(w[0]) && w.every((x) => NAME_WORD.test(x) || LINK.test(x) || /^[dl]['’][A-ZÀ-ÖØ-Þ]/.test(x));
 };

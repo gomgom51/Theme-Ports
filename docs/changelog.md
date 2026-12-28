@@ -4,6 +4,88 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.110
+
+New roads to victory (pirates against the navy, a war chest, the Legend's stunts), and an advisor's page that shows your chances of the day.
+**Not balance-tested**: everything under « Rule changes ». No full game was played with these rules, except one between computers, without a
+crash. **Not seen in Firefox yet** (the top ribbon was), nor on a real graphics card.
+
+### New: the advisor's page is a sea chart
+
+- **The road to your victory is a painted chart:** a buoy per step, your ship at the current one, the medal at the end. A click on a buoy opens its
+  step.
+- **« Your chances today »:** up to three things the game offers right now for that step (a contract, an opportunity, a ship for sale, a record within
+  reach, a rival, a parcel), with the ship that can do it, what you gain and a button that takes you there.
+- **Your advisor speaks first,** in a bubble that says what to do now, and a strip says what is still missing to win. A rival about to win and
+  the tip of the month have their place under it, only when there is something to say.
+
+### Rule changes
+
+- **Pirates against the navy,** two jobs that pull the moral compass in opposite ways, 8 points each:
+  - **Supply the pirates** (from the fourth star with a gang, once every 90 days): an empty general cargo or container ship takes weapons and fuel to
+    one of the nine pirate seas. It pays 2 % of your company's worth (4 to 16 M$), then 20 % of every ransom paid there. For 45 days pirates
+    attack 2.5 times more often in that sea, and spare your ships. The compass loses 8 points and your infamy gains 15. The navy finds the
+    ship 7 to 25 % of the time, shown before you accept; a rival can pay to double the odds, and you may then throw the cargo overboard.
+  - **The navy's call** (every 90 days, to the most respected company, from 75 of reputation): three cargoes in 60 days, at the usual freight price.
+    With all three in, no more pirates in one sea, or no more gang in one port, for 180 days, and the compass gains 8 points. Refused, or without an
+    answer for 15 days, the call goes to the next company. It costs nothing to refuse.
+  - The last one wins: a new supply brings the pirates back, and the navy ends a supplied wave.
+- **« Libérer un port » becomes « Appeler la marine »** in the War room: the same operation without waiting for the call, for 5 % of your worth, once a year. The
+  four aid cargoes and the year without a gang are gone; one under way in a saved game goes on.
+- **« La plus respectée »: the six months only count while the moral compass is at 75 or more.** Below, the count waits; it never starts again
+  because of the compass.
+- **« Seul maître à bord »: a war chest.** Once a year from the third year, a shipping company in trouble is for sale for 30 days, at half its value, in cash, and
+  the first to pay gets it. It takes one of your takeover attempts, office level 3 and 10 virtue. It is broken up at once, and its whole
+  value goes to a war chest that only pays for takeovers. The chest makes you bigger when you attack, never when a rival measures itself against you.
+- **« Compagnie légendaire »: three stunts.** When your six months start, three of these four are drawn: eight of your ships in the same port, a ship in a port of
+  each of the six seas on the same day, around the world without a canal, a quay fight won against a rival. The win now asks for the six months and
+  the three stunts. A stunt done stays done. In a saved game whose six months have started, the stunts are drawn the next day.
+- Computer companies play by all of this, and Max, Grace and Leo have a step for it.
+
+### Changes
+
+- **The four victory pages share one look, in the victory's colour.** On top, the medal's own material, large and moving: flag cloth, gold-veined
+  marble, sea, drifting shadows (still with animations off). Under it, a strip of the War room's console with that victory's own tool, what is counted
+  on that road and your place in the race; then the same race cards on the four pages. The full rules show when you point at the title.
+- **The top ribbon turns on paper drums.** Money, date, news, promise and selected ship leave the black flip tiles for pale drums behind glass, and the
+  Moral compass takes the same wheels and boxes. News that pays is on green paper, news that costs on red, the rest on cream. The
+  time buttons are raised cream keys, the speed in use is navy.
+- **New game: every portrait shows whole.** Your captain has eight moods again (proud, fierce, shady and tired are back, in the three styles), and a
+  computer seat shows the four leaders side by side: click the one you want to play against, or keep « Random leader ».
+- **Buying a ship: the buttons never scroll.** Buy, Order and the bids stay at the foot of the window, with the reason when one is greyed; only the
+  information above them scrolls.
+- **One look for each thing.** Every key that spends money is a contract on blue banknote paper with its sum, and a pen signs it; every window closes
+  with the same red ✕; navy always means « what you chose »; good and bad points are green and red flags; the three tiers of the shareholders' promises
+  have a calm, a swell and a storm above them; the speed of a ship is set on a strip of sea.
+- **Selling a cargo shows the money you receive,** loan repaid, with the profit beside it.
+- **One name for each thing:** « takeover » everywhere in English (no more « buyout »), Northern Sea Route, yard survey, credit limit, Shipyard tab and
+  others. In French, « Boussole morale » becomes « Cap moral ». The pen and paper of the top bar is called « Cashograph » (« Trésographe » in French).
+- **The help page is up to date:** films, scores, storms, the seven crew specialties, and a new part on the shareholders' pact, the ship show and
+  the Trident.
+- **« Le Juste » can be lost, and the game says so first:** on the Respect page, and before you pay for a fake certificate, rewritten papers or a
+  gang's big job.
+- **Advisors, better steps** for Grace (clean hands first, all the cheats to report, repel the pirates), Leo (tenders, two deeds for one record) and
+  Viktor (the family's moves).
+- **Music: a level's songs take turns.** From the second song of a level on, it plays in turn with the first instead of looping alone, and the turn is
+  remembered from one session to the next. Other versions of the songs at levels 1 to 5, a new song for level 4 (« De port en port »), songs of their
+  own for the shadow offices of levels 2 and 3, and two flamencos when « Seul maître à bord » is near. Three older songs leave the game.
+- **More hidden names,** with their voices and their effect on the map.
+
+### Bug fixes
+
+- **The « War room » button of the « Seul maître à bord » page opened the room on another tool.** Cause: it was older than the tools and never chose one. Guard: one
+  function draws and opens the buttons of the four pages.
+- **A panel sliding away showed blank pictures.** Cause: the copy that slides out did not carry what the game had painted. Guard: the copy now takes
+  the paintings.
+- **Buy and Order could sit below the screen** with « Specifications » open. Cause: the whole window scrolled, buttons included. Guard: the foot of
+  a window never scrolls.
+- **Captains' portraits were cut on the new game screen** in small windows. Cause: under a certain size the comic style shows a close-up. Guard: a portrait you
+  choose from is always drawn whole.
+- **The refit estimate on a ship for sale was lower than the bill.** Cause: it left out the ship's defects. Guard: both use the same count.
+- **Numbers that disagreed:** « next level at X » in the ranking didn't say it leaves out the honours counted beside it; a score or a victory's percentage could
+  differ by one from one screen to another; the fuel gauge was red for a ship that fills up at departure. Cause: each screen rounded, or judged, on
+  its own. Guard: the War room and the pages read the same percentage, and a score is always rounded down.
+
 ## v0.109
 
 Thirteen more games for the Seven Seas Trident, and your tridents on show in the War room. **Not balance-tested**: the new games were

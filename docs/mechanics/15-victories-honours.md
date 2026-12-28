@@ -5,7 +5,7 @@ Files: `data/offices.js` (`OFFICE_TIERS`), `sim/victory.js` (`VICTORY`, `victory
 `sim/perks.js` (`PERKS`: the advantage each honour gives, one function per rule),
 UI: `ui/victory.js`, office art `ui/officepx.js` (the painted room behind the Office panel, `ui/officeroom.js`; `ui/officescene.js` paints the same room in the award and level-up scenes), trophies `ui/trophyart.js`,
 films `ui/bighonours.js` (records, misdeeds), `ui/bigoffice.js` (new level) and `ui/scenes-office.js` (blacklist).
-Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`);
+Advisors: `sim/advisors.js` (`ADVISE`, `advisorsDaily`, `chooseAdvisor`, `advisorRoute`), UI `ui/advisors.js` (portraits `ui/portraits.js`), their page `ui/advisorpage.js` (`ui/seachart.js`, `ui/chances.js`);
 the course judge they read: `sim/course.js` (`COURSE`, `standOn`).
 
 ## Office levels (company maturity)
@@ -58,7 +58,7 @@ what is left; the Hauts faits tab shows the credit left. A deed lost (« Le Just
 | sanstache | Sans tache | 12 months (`cleanDays` 360) without stain (any customs fine counts, rewritten papers found at a sale and a parcel found at sea too since 2026-12-22, owner: « yes, count it »), at office level 3 or more (`cleanLevel` 2). The card's bar is the lower of months / 12 and level / 3. Owner's pick 2026-12-20 (« 12 months without any delivery incident, Level 3 required (we drop all the other requirements) »); 540 days, ≥ 12 ships and ≥ 150 deliveries before |
 | fideles | Partenaires fidèles | 10 shippers at loyalty 10 at once (`loyal`; owner's pick 2026-12-20, 14 before). The hover says how loyalty moves (`clients.js`: +1 on time, −1 late, −2 damaged, −1 a month after 2 months without a delivery, 0 when reported, abandoned or poached) |
 | alerte | Lanceur d'alerte | 14 shippers denounced |
-| mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked) |
+| mainspropres | Le Juste | 2 years without embargo trade, discreet parcel, dark job or dirty trick (`handsYears`). The only deed that can be **lost** (owner's pick 2026-12-09): the first such act takes it away with `justLoss` 15 virtue, its cap point, trust bonus and bank advantage (`onDirty`), and it comes back after 2 clean years; the order of the seas moves only the first time (`deedsEver`). Every screen that leads to such an act warns first (`justWarn` in `ui/risk.js`: dark job, parcel, campaign on a rival not blacklisted, embargo trade, even on a ship already marked; a fake certificate, rewritten papers and the gang's big job too since 2026-12-27) |
 | ecole | École de la mer | 10 ships with fully trained crews (`school`; 6 points since the 6th XP step; owner's pick 2026-12-20, « this one just comes for free provided you don't sell all the time »; 12 before, 16 before the large-fleet costs, [12](12-finance-bank.md)) |
 | merspropres | Mers propres | 2 years without carrying polluting cargo, ≥ 100 deliveries (`seasYears`; owner's pick 2026-12-10, 3 before, 4 before 2026-12-09) |
 | pavois | Grand pavois | Win the Pavillon d'honneur at the Salon naval parade `HONOURS.pavois` (4) times (`hon.showWins`; owner's pick 2026-12-19, section below) |
@@ -305,8 +305,8 @@ game ready », then « On all of your screens: Name, description, Gauge, Bonus w
 honours tabs (`ui/victory.js`) reads, top to bottom:
 1. the name;
 2. the goal in one line (`text` on each entry of `DEEDS`, `RECORDS`, `EVIL`; `goalLine`). The detail (what counts, how it
-   is taken) is on hover (`more`), and a word can carry its own hover (`term`: « port arctique » lists the four ice
-   ports);
+   is taken) is on hover (`more`), and a word can carry its own hover (`term`: « port pris par les glaces l'hiver » lists the four
+   seasonal ports of Le brise-glace; Murmansk and Valdez stay open all year and do not count);
 3. the gauge (`recordProgress`, the deed's `progress`), with the holder at the end of the same line (« · Name », the date
    on hover, or « · libre »); a deed earned shows « Gagné le … »;
 4. the advantage (`perkLine`), a few words (`perk`, owner's ask 2026-12-20 « rework the bonus phrasing to make it shorter
@@ -334,7 +334,7 @@ reaching them". One rule to learn: **every honour gives its holder one advantage
 honour before it is earned (`perk` text on each entry of `DEEDS`, `RECORDS`, `EVIL`; « Avantage : … » line on the
 cards of the victory tabs, the guide and the office hover card: `perkLine` in `ui/victory.js`).
 
-- A deed is kept for good, and so is its advantage.
+- A deed is kept for good, and so is its advantage. One exception, said wherever the rule is: « Le Juste », lost at the first slip.
 - A record or a misdeed has one holder: the advantage leaves with it. The award note (and so the award scene) names
   the advantage, the loser's note says which one is lost, and the news says it changes hands.
 - **What is already signed stays as signed** (rule 1: no risk changes on the way): a contract's pay and payment
@@ -381,8 +381,8 @@ the next full balance check.
 | id | Name | Win when |
 |---|---|---|
 | domination | Seul maître à bord | « Racheter ou briser » (owner's pick 2026-12-19/20, replaced « Maître des mers », the seven seas of 2026-12-15 to 2026-12-19): every rival bought, broken or bankrupt (`dominationRivals`: every rival counts, blacklisted ones included since 2026-12-20), the winner at office level 3 (`TAKEOVER.minLevel` 2) or more, which buyouts and claims need anyway. No countdown |
-| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
-| legend | Compagnie légendaire | hold 5 of the 10 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 12 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), **two deeds or misdeeds held counting as one more, twice at most** (`BADGES`, `badgePlaces`, `legendCount`, `badgesNote`; owner's idea 2026-12-25: so at least three points of real records), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) |
+| reputation | La plus respectée | reputation 100 with ≥ 5 deeds and level 3 (`repLevel` 2, owner's pick 2026-12-10: level 4 asked for 100 M$, the sole master's yardstick), then held 180 days at 100: fallen under 100, it has `repHoldGrace` (30) days to get back, or the countdown starts over (`repHold` {since, below}; owner's pick 2026-12-19 replacing the floor of 95: « go back to 100 in a defined limited time if he wants the streak to hold »). The days under 100 still count. **Only the days when the moral compass is at `repOrder` 75 or more count** (owner's pick 2026-12-28): below, the countdown waits (`repLow`, the start is pushed back a day) and never starts over because of it. The council's backing (« Le conseil vous soutient », [10](10-world-events.md)) counts the seat's reputation `COUNCIL.backBoost` (5) higher for the hold, never above 100; reaching 100 still needs the real score |
+| legend | Compagnie légendaire | hold 5 of the 10 records at once (« Toutes les escales » and « Tout l'avenir à bord » count as two, `recordCount`: 12 points in all; the rule texts name both, `doublesNote` in `sim/honours.js`), **two deeds or misdeeds held counting as one more, twice at most** (`BADGES`, `badgePlaces`, `legendCount`, `badgesNote`; owner's idea 2026-12-25: so at least three points of real records), then keep them 180 days (`legendHoldDays`, clock `legendHold`, restarts the day one is lost) **and do the three stunts drawn at the first countdown** (below, owner's pick 2026-12-28) |
 | shadow | La flotte fantôme | owner's pick 2026-12-09 (« just waiting for 7 years, that's not real fun »): on the blacklist and « de la famille » (★4, `sim/mafia.js`) with a gang of each embargoed country (IR, VE, RU, KP; Russia from any of its cities; `familyIn`, owner's pick 2026-12-10, it replaced « a dark job per country »), and the order of the seas falls to `shadowOrder` 10, then holds there `shadowHoldDays` 180 days (owner's pick 2026-12-10: « leaves room for players to react, tension »; one world clock `state.shadowHold`, started when the gauge is at 10 or less with an eligible company, everyone warned, restarts when the gauge goes above 10 or nobody is eligible); at the end the winner is the eligible company with the biggest own pull on the gauge over the last `ORDER.pullMonths` 12 months (`pullOf` in `sim/order.js`, `shadowLead`). No ship count. |
 
 - Progress (`victoryProgress`): `parts` are the steps shown on the victory page (domination: « Concurrents éliminés »,
@@ -391,6 +391,28 @@ the next full balance check.
   countdown while it runs, else `null`. Sole master's 75 % and 90 % alerts to the others say that one rival is left and
   how to stop him (weigh more than 1 / `TAKEOVER.size` (half) of his net worth, keep their debt under their credit limit, block his
   buyouts in the war room).
+
+### Legend's stunts (`sim/stunts.js`, `STUNTS`, owner's pick 2026-12-28)
+
+The Legend won early and had only to hold on; the owner: « the ones that are winning too fast need to be given more things to do », « ask the
+legend player to perform specific stunts? ». NOT balance-tested.
+
+The day a company's first legend countdown starts, three (`drawn`) of the four stunts are drawn for it, the same on a reload, and everyone
+is told. The win comes once the six months are over AND the three are done; a stunt done stays done even if the countdown starts over, and
+they can be done from the draw on, whether or not the countdown runs. A save already in its countdown gets its three the next day.
+
+| Stunt | What to do | Read |
+|---|---|---|
+| La photo de famille 🎬 (`photo`) | 8 (`photo`) of your ships in the same port on the same day; a laid-up ship counts | at each arrival, and once a day (`stuntsCheck`) |
+| Le soleil ne se couche jamais 🌊 (`soleil`) | the same day, a ship in a port of each of the six seas (`SIX_SEAS` in `sim/regions.js`: all but the Far North) | same |
+| Le tour du monde sans canal 🧭 (`tour`) | one ship goes round the world and comes back to the port she left, without Suez or Panama (the Northern Sea Route is allowed), a cargo delivered at every stop | `ship.tour`: her stops and the degrees of longitude sailed (`tourArrived`, `tourUnload`); a canal, or a stop without a delivery, and it starts again from there; round once she is back with more than `turn` 180° behind her |
+| La bagarre sur les quais ⚔ (`quai`) | one of your crews wins a brawl against a rival's ([09](09-sea-risks.md), its rules unchanged) | `fightWon`, from `brawlDaily` |
+
+- None depends on a world event (owner: « isn't it a bit chasing random events though? »). For the fight, the page lists the ports where
+  rival crews are docked, yours in blue, and lights them on the map; the rivals see on your card that you need one and where their crews lie
+  with yours, and can try to avoid you.
+- State: `company.stunts` (`{ t, list, done: { key: date } }`, plus `plan` and `world` for a computer player), `ship.tour`.
+- On screen: `ui/stunts.js` (`stuntsTab` between the race and the records; `stuntLine` on each company's card).
 
 ### Racheter ou briser (`sim/takeover.js`, owner's pick 2026-12-19/20)
 
@@ -410,12 +432,14 @@ balance-measured.
   Owner: « If you want to buy a company, you need to convince your board first, by delivering. »
 - **When the shareholders would refuse**: the War room's sixth move forces the sale of a ship at 5 times its value, which adds up to 30
   points at the next vote within a year ([14](14-rivalry-takeovers.md), « Forcing a sale », owner 2026-12-25). Not measured.
+- **The war chest** (owner 2026-12-28): once a year a company in trouble can be bought at half its worth and broken up into money that only pays
+  takeovers and counts in your size against a rival, never to protect you ([14](14-rivalry-takeovers.md) « The war chest »). Not measured.
 - **Level 3** for both doors (`TAKEOVER.minLevel` 2, owner 2026-12-20: « We can remove level 5. Level 3 is enough. A
   player that will take buying attempts will sacrifice his growth. »).
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
 - **On screen** (one card per company since 2026-12-22): the 🚩 page lists the companies in race order, the ones that are out
-  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar (`raceProgress`) and, on a rival, one
+  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar and net worth and, on a rival, one
   line (`doorOf`, `doorFold` in `ui/rivals.js`; ⛔ on a blacklisted one): « créance » or « offre » with its date, « à briser » in
   navy when you can file a claim on it, « rachetable » in teal when you have the size, « à l'abri » and why otherwise. The line
   opens on the size tiles, the offer, the claim, its image and its pact, and is already open when you can act or a claim or an
@@ -443,25 +467,42 @@ balance-measured.
 - Computer rivals: only conquerors buy, so they are the ones that walk the steps (a builder that outweighs everyone
   has no first buyout unless its moves ruined a rival). `aiWar` (`sim/warroom.js`) aims a non-leader computer's war room move
   at a rival with only the end of a victory left (`nearWins`): a leader one step from its clock is already a target ([14](14-rivalry-takeovers.md)).
-- Shadow fleet (five parts): « Sur la liste noire », « De la famille (★4) » (countries at ★4 out of 4), « Boussole morale »
+- Shadow fleet (five parts): « Sur la liste noire », « De la famille (★4) » (countries at ★4 out of 4), « Cap moral »
   (the fall from `ORDER.rest` 60 to 10), « Tenue » (days of the hold out of 180) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
   ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
   `seaOrder.pull`, kept `pullMonths`); honest moves push the gauge up but never lower anyone's pull. The gauge already
   warns everyone at 40 and 25, the victory at 75 % and 90 %. The medal page (`shadowStatus` in `ui/victory.js`) is « la
   route de l'ombre »: your pull against the leader's, jobs left before the list, and one card per gang port (trust
-  words, today's jobs, next dates, ✓ once its country is done); the map lights the eight gang ports while it is open
+  words, today's jobs, next dates, ✓ once its country is done), the four countries two by two; the map lights the eight gang ports while it is open
   (`mapPorts` in `victoryPanel`).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): eight lamps around each
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
+  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
-  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`) and a button there, and the reputation and
-  legend pages have a button to their own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
+  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). The header of each of the four
+  pages has the push button of its own tool (`toolKey`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
+
+### The victory pages (`ui/victory.js`, `ui/victoryart.js`, owner's pick 2026-12-27)
+
+His ask: « would it be possible to harmonize the look of those tabs? also, put the defining color of the victory on top no? maybe do
+an effect so it's not just a plain color brick ». The four pages share everything but their colour (`data-vic`):
+
+- **Header** (`victoryHead`; the panel's `banner` replaces its icon and name): the material of the medal, large and moving
+  (`victoryArt`: flag cloth in the wind, gold-veined marble with a passing light, deep-sea swell, drifting shadows; 12 pictures a
+  second, a still one with ☰ → Animations off), the medal, the name and the goal in one line (`SHORT`; the whole rule on hover).
+  The other proposal, a moving scene with the player's ships, was turned down: « it's showing too much about the ending ». Never
+  show on these pages what the ending film shows.
+- **Strip of the War room's console**: the push button of the page's own tool, what is counted on that road (`COUNT`: buyout
+  attempts, deeds, records, countries won; then the war chest when there is one, or the stunts done) and your place in the race with your %.
+- **The race** (`raceTab`, `raceList`): the same card per company on the four pages (rank, portrait, who leads it, bar in the
+  victory's colour, what is missing; motto, usual aim, level, ships, scores and net worth on hover). A timed game says when it
+  ends, on the title's line. A victory switched off keeps its page, greyed, without the race.
+- Section titles and bars take the victory's colour (`--vic-title`, `--vic-line`).
 
 ### After the end: « La une de la partie » (`ui/chronicle.js`, owner's ask 2026-12-20)
 
@@ -478,7 +519,7 @@ Cosmetic only: no rule reads the chronicle. A game saved before 0.059 starts its
 the first ship and the sinkings in the fleet and the last 30 ships gone (`pastShips`), and the best voyage only if it is
 still among a ship's last 20 trips.
 
-## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`)
+## Advisors (owner's design 2026-12-07, `sim/advisors.js`, `ui/advisors.js`, `ui/advisorpage.js`)
 
 Victory colours (owner's pick 2026-12-07, rail medals `.vic-btn`, medal drawings `vic_*` in `tools/icons/icons.mjs`,
 advisors `data-vic`): domination red, reputation white (dark text; the ★ score stays gold), legend blue, shadow purple;
@@ -529,11 +570,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
 - **Where:** the « Conseil » button of the control panel (same shape as the other buttons, so it doesn't read as a
   fifth victory medal), with the advisor's portrait cut out of its background, a small disc of its victory at the face's right (`.rail-goal`,
   clear of the label and of the count badges' corner) and a green dot when it has something new (`unread`). It
-  opens panel `advisor` (header icon = the victory, not a second face): portrait (click = hear the last line again),
-  « Votre objectif » box with the medal ring, the victory name and progress (« Le plus riche »: rank in the ranking), « Pour
-  gagner : » and the full rule (`pathFull`), « La route » (below), this month's tip, « À freiner » on « Le plus riche » (rivals at
-  75 % or more of a victory, with how to block each, `blockHow`), past advice (folded), and
-  « Changer de conseiller ».
+  opens panel `advisor`, the advisor's page (« The advisor's page » below).
 - **The talking box** (owner's pick: a talking portrait like old 16-bit flight-school instructors): cream, top
   border in the path colour (not the tour's navy), an « Objectif : <victoire> » pill (textured, outlined) under the name, then the line's
   title (« Étape 2 / 10 · … », a moment's name, « Ce mois-ci ») if any, the portrait animated while the text types (mouth by letter,
@@ -570,10 +607,47 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
 
+### The advisor's page (`ui/advisorpage.js`, owner's pick 2026-12-28, « B: the sea chart »)
+
+His ask: « odnt you think they need a bit of UI love? they are kind of not really helpfull in their current structure ». The old page put
+a catchphrase in the biggest type, hid the advice behind a click on the portrait, and most steps were names that could not be opened.
+From top to bottom:
+
+- **He speaks** (`speaker`, given to the panel as `banner`, kept from one refresh to the next): the moving material of his victory
+  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait cut out of its background and large (`cutFace` in
+  `ui/portraits.js`), his name, and in the bubble the current step's line, written word by word with the moving mouth the first time
+  (`cardSays`; a line the talking box has already said is shown at once), again on a click on the portrait. Only the mouth, the eyes
+  and the eyebrows move: the outline (`cut`) follows the head at rest.
+- **The steel strip**: the victory (whole rule on hover, a click opens its page), the course word (`A.course`), and what is still
+  missing to win (`NEED`: two or three numbers; the countdown replaces the reputation once it runs).
+- **The sea chart** (`ui/seachart.js`): the road as a painted chart, a buoy per step: its number, ✓ once done, a ring that fills when the
+  step counts something, larger with a gold halo for the current one; a solid line to the current step, dots after; one of the company's
+  ships next to it; the medal at the end. The buoys find their places for any number of steps (`plan`: three rows, the medal at the end
+  of the third) and the land is drawn around their route, once per number of steps. A panel made narrow by hand keeps only the names of
+  the current step and of the one shown.
+- **The step shown** (`stepCard`): the current one, or the one whose buoy the player clicks (until the page closes): goal, « how it
+  works », progress, and « Vos chances aujourd'hui ».
+- **« Vos chances aujourd'hui »** (`ui/chances.js`): what the game offers today for that step, three rows at most, each with the ship that
+  can do it, what it brings and a button that goes there. `STEPS` gives each step its finders: contracts the ships deliver on time
+  (`contractOffers`; a ship at sea counts from its arrival; no embargoed port, except for Viktor), opportunity cards (`openCards`), the
+  broker, the shareholders' meeting, the nearest deeds and records, the rivals within reach, payments to collect, routes where guards
+  repel pirates (both chances shown), parcels, dark jobs, favours, what each country's gang still asks for. When the current step has
+  fewer than three, `ALSO` adds what serves the same victory and does not last. Nothing: one sentence says where the chance will come
+  from (`NONE`). The same calculations as the screens the buttons open: nothing is promised, no rule changes.
+  The monthly tip is left out of these rows when it only says the current step again (the bubble says it) or names the leader already in the red row (`freshTip`).
+- **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
+  riche » also names those at 75 %, `blockHow`), and this month's tip.
+- **Foot**: past advice (folded), the next free change, « Changer de conseiller ».
+
+**A new step** (`stage(…)` in `sim/advisors.js`) works on its own: its buoy, its goal, its line. To make it useful, give it `count: () =>
+[done, needed]` (its ring and « 2 / 5 »), and a line in `STEPS` (`ui/chances.js`) under its key with what to look for.
+
+### The road
+
 « La route » (owner's pick 2026-12-08, after « 16 cargo ships in the first month reads like a shopping list »; rebuilt
 2026-12-22, owner: « they need to be short, and explain how some things work in the game, especially core things on some
 victory paths » and « hold your hand so you do the right things in the right order »; `routeOf`, `advisorRoute`): 8 to
-11 small steps per advisor. The first ones are the same basics for everyone (`basicsOf`: on time = trust, laden
+13 small steps per advisor. The first ones are the same basics for everyone (`basicsOf`: on time = trust, laden
 both ways, no empty ship place, the June promise; « Le plus riche » adds trading up), said in each voice; then the path's
 own mechanics in the order that pays. Each stage (`stage(…)`) has a name, a goal, the spoken line (`say`, 18 words at
 most: what to do, then why; « What they say » below), « Comment ça marche » (`how`, 40 words at most, neutral: the rule and where it shows), a
@@ -582,24 +656,23 @@ holds.
 
 How it moves (`routeDaily`, once a day): a stage done opens the next one not done yet, said the same day. A stage done is
 done for good, whoever the advisor is (`advisor.steps`), and one done ahead of its turn is skipped silently. A stage that
-waits for luck, a date or growth lets the next one through after `ADVISE.wait` months (`luck` 1, `basic` 3, `grow` 6), never
-within `quietDays` (20) of another line nor on the 1st; it keeps « … » on the card (in progress) and is ticked when it
+waits for luck, a date or growth lets the next one through after `ADVISE.wait` months (`habit` 0.1: a way of playing to start on day one; `luck` 1, `basic` 3, `grow` 6), never
+within `quietDays` (20) of another line nor on the 1st; its buoy keeps its number on the chart and is ticked when it
 comes. A stage whose moment comes (`cue`: the June meeting, `juneFrom` 1 month ahead, `juneFromGrace` 3; the ship
-show's entries open; a shipper has just cheated; half the infamy of the blacklist, `listFrom`; buyout attempts granted) is
+show's entries open; a shipper has just cheated, until a first one is denounced, then the count at the first and every `denounceEvery` (5); half the infamy of the blacklist, `listFrom`; buyout attempts granted) is
 said again once per moment, even passed, the furthest one first and one line per moment (Max: « promise buyouts », not
 « promise »). `advisor.route = { key, since, t, mark, mood }`: the stage, when it opened, when it was last said, what was
 noted at opening (the smallest ship, for « Échanger pour plus gros »), how money stood when it was said (« Money before « buy » » below); `advisor.seen`: the on-time streak and
 embargo value read the day before (`offRoad`); `advisor.cues`: the last moment said per stage. The
-last stage is the victory itself. Card: every stage by name, finished ones ticked, the current one open (goal,
-explanation, « Montrez-moi », progress in the path colour), passed but unfinished ones « … », later ones numbered.
+last stage is the victory itself. On screen: « The advisor's page » above.
 
 | Advisor | Stages (what finishes each) |
 |---|---|
 | Petruța (« Le plus riche ») | 1 À l'heure (`ADVISE.onTime` (3) deliveries on time in a row; the line changes when the last one was late) · 2 Plein à l'aller et au retour (`loadedRun` (3) laden voyages in a row, empty returns of one-way ships left out, `loadedRun()`) · 3 Remplir ses places (as many ships as the shareholders' limit) · 4 La promesse de juin (a first promise signed) · 5 Échanger pour plus gros (the smallest ship noted at opening gone and a bigger one bought since, `tradedUp`, or level 3) · 6 Plus gros, pas plus nombreux (level `growTo` + 1 = 4; past `FLEET.free` ships each one more costs) · 7 Les honneurs valent de l'argent (one deed, record or misdeed held; image `IMAGE`) · 8 Freiner celui qui mène (number one at the deadline; War room moves; no stage 8 alone or with every victory off) |
-| Max (« Seul maître à bord ») | 1 to 4 the basics · 5 Grossir jusqu'aux rachats (level `TAKEOVER.minLevel` + 1 = 3) · 6 Choisir sa proie (weigh `TAKEOVER.size` times a rival; the prey: the one he can break, else the closest within reach whose shareholders could sell, else the closest) · 7 Le vote et le prix (its shareholders could say yes, `takeoverOdds` at the top offer ≥ `TAKEOVER.aiOddsMin`, and the price at an even chance is in cash, debts deducted; else: sow doubt, or break it when it lives on infamy, or save) · 8 Promettre des rachats (a « rachats » promise signed or attempts granted; the attempts come at the June meeting AFTER the promise is kept, so the prey is « near » from `PACT.aiSight` of the size rule; with nobody near he says to promise ships instead) · 9 L'offre (one rival out; level missing, attempts missing, or ready with the odds per 10 %) · 10 Racheter ou briser (two out; the claim) · 11 Garder sa porte (all of them; your own debt). Before 2026-12-24 he asked for the buyout promise before choosing a prey: 12 of 22 yearly periods with attempts had no offer (records of `run-bundle-33b972a`) |
-| Grace | 1 À l'heure · 2 Dénoncer les tricheurs (one shipper denounced; said again the day one cheats) · 3 Plein à l'aller et au retour (« Comment ça marche » also says to leave the ☣ at equal pay, for « Mers propres ») · 4 Remplir ses places · 5 La promesse de juin (a reputation of `PACT.repHigh` adds a ship place) · 6 Répondre à un appel à l'aide (one emergency aid delivered; an open call that one of your ships can load and deliver in time (`aidCall`, same sorting as the opportunity card) is said the same day, once a quarter at most, and « Montrez-moi » opens the port it loads in). Replaced « Laisser les ☣ » on 2026-12-24: six respect wins out of six held « Main tendue », one « Mers propres » · 7 Le salon naval (a ship entered) · 8 De plus gros navires (level `VICTORY.repLevel` + 1; crews that learn) · 9 Une année sans tache (the « Sans tache » deed) · 10 Les cinq hauts faits (progress names the closest; « Comment ça marche » holds the council seat) · 11 Tenir 100 (the press office against smears) |
-| Leo | 1 Jamais en retard (`onTimeLeo` (5) in a row: that record counts from day one) · 2 Plein à l'aller et au retour · 3 Lancer les collections (`chase` (5) ports and 5 goods: a collection stays with the first to complete it) · 4 Un nouveau port (`ports` (10) seen) · 5 Une nouvelle marchandise (`goods` (8) carried) · 6 Un de chaque (`families` (4) ship families) · 7 La promesse de juin · 8 Une grande flotte (level `growToLeo` + 1 = 5) · 9 Le grand voyage (« Le coup de l'année »; the bar is the record to beat, or `HONOURS.coup`) · 10 Le plus petit écart (`VICTORY.legendRecords` at once) · 11 Les garder (the hold; defend the record with the closest runner-up). A collection another company holds is skipped (`gone`). The big voyage came first before 2026-12-24: none of the eight legend leaders had it first (`run-bundle-33b972a`) |
-| Viktor | 1 À l'heure · 2 Les colis (✮2 with a gang: `MAFIA.ladder[1].parcel` (2) parcels out of one city; from a shadow home, that many delivered) · 3 De vieux petits cargos (ship places filled) · 4 La promesse de juin · 5 Les services (✮3) · 6 La première affaire noire (one delivered) · 7 Avant la liste noire (blacklisted; said ahead: twelve dark jobs for four ✮4 pass `BLACKLIST.infamy` before the fourth, so he prepares it) · 8 Les autres pays (✮3 in the four countries) · 9 Les quatrièmes étoiles (✮4 in the four, blacklisted) · 10 Tenir le désordre (the order of the seas at `VICTORY.shadowOrder`) |
+| Max (« Seul maître à bord ») | 1 to 4 the basics · 5 Grossir jusqu'aux rachats (level `TAKEOVER.minLevel` + 1 = 3) · 6 Choisir sa proie (weigh `TAKEOVER.size` times a rival; the prey: the one he can break, else the closest within reach whose shareholders could sell, else the closest) · 7 Le vote et le prix (its shareholders could say yes, `takeoverOdds` at the top offer ≥ `TAKEOVER.aiOddsMin`, and the price at an even chance is in cash, debts deducted; else: sow doubt, or break it when it lives on infamy, or save) · 8 Promettre des rachats (a « rachats » promise signed or attempts granted; the attempts come at the June meeting AFTER the promise is kept, so the prey is « near » from `PACT.aiSight` of the size rule; with nobody near he says to promise ships instead) · 9 Le trésor de guerre (a war chest, or a rival out; said again the day a company in trouble is for sale while he has an attempt) · 10 L'offre (one rival out; level missing, attempts missing, or ready with the odds per 10 %) · 11 Racheter ou briser (two out; the claim) · 12 Garder sa porte (all of them; your own debt). Before 2026-12-24 he asked for the buyout promise before choosing a prey: 12 of 22 yearly periods with attempts had no offer (records of `run-bundle-33b972a`) |
+| Grace | 1 Les mains propres (the deeds « Le Juste » and « Mers propres »: two years of conduct each, so it is said on day one and stays in progress while the next ones open) · 2 À l'heure · 3 Plein à l'aller et au retour · 4 Remplir ses places · 5 La promesse de juin (a reputation of `PACT.repHigh` adds a ship place) · 6 Dénoncer les tricheurs (all `HONOURS.denounce` (14) shippers denounced, one before 2026-12-27; said the day one cheats until a first one is denounced, then the count) · 7 Répondre à un appel à l'aide (one emergency aid delivered; an open call that one of your ships can load and deliver in time (`aidCall`, same sorting as the opportunity card) is said the same day, once a quarter at most, and « Montrez-moi » opens the port it loads in). Replaced « Laisser les ☣ » on 2026-12-24: six respect wins out of six held « Main tendue », one « Mers propres » · 8 Le salon naval (a ship entered) · 9 De plus gros navires (level `VICTORY.repLevel` + 1; crews that learn) · 10 Repousser les pirates (the « Corsaire » deed: armed guards ticked in Appareiller; the attacks on a convoy do not count) · 11 Une année sans tache (the « Sans tache » deed) · 12 Les cinq hauts faits (progress names the closest; « Comment ça marche » holds the council seat) · 13 Aider la marine (the moral compass at `VICTORY.repOrder` 75: the navy's call, or « Appeler la marine » in the War room) · 14 Tenir 100 (the press office against smears; the countdown waits under 75) |
+| Leo | 1 Jamais en retard (`onTimeLeo` (5) in a row: that record counts from day one) · 2 Plein à l'aller et au retour · 3 Lancer les collections (`chase` (5) ports and 5 goods: a collection stays with the first to complete it) · 4 Un nouveau port (`ports` (10) seen) · 5 Une nouvelle marchandise (`goods` (8) carried) · 6 Les appels d'offres (`cities` (5) tenders won, on the way to the `HONOURS.cities` (20) of « L'ami des villes »; « Montrez-moi » unfolds the Opportunities on the tender you can serve, `showOpp`, else the records) · 7 Un de chaque (`families` (4) ship families) · 8 La promesse de juin · 9 Une grande flotte (level `growToLeo` + 1 = 5) · 10 Deux hauts faits, un record (one place earned with deeds or misdeeds, `badgePlaces`; the line names the closest deed) · 11 Le grand voyage (« Le coup de l'année »; the bar is the record to beat, or `HONOURS.coup`) · 12 Le plus petit écart (`VICTORY.legendRecords` at once) · 13 Les exploits (the three stunts; he names the one closest to done, the fight last) · 14 Les garder (the hold; defend the record with the closest runner-up). A collection another company holds is skipped (`gone`). The big voyage came first before 2026-12-24: none of the eight legend leaders had it first (`run-bundle-33b972a`) |
+| Viktor | 1 À l'heure · 2 Les colis (✮2 with a gang: `MAFIA.ladder[1].parcel` (2) parcels out of one city; from a shadow home, that many delivered) · 3 De vieux petits cargos (ship places filled) · 4 La promesse de juin · 5 Les services (✮3) · 6 La première affaire noire (one delivered) · 7 Avant la liste noire (blacklisted; said ahead: twelve dark jobs for four ✮4 pass `BLACKLIST.infamy` before the fourth, so he prepares it) · 8 Les autres pays (✮3 in the four countries) · 9 Les quatrièmes étoiles (✮4 in the four, blacklisted) · 10 Les coups de la famille (one of the three moves of `sim/family.js` bought in the War room: they stop what lifts the compass; the cheapest price to save when the cash is short) · 11 Tenir le désordre (the order of the seas at `VICTORY.shadowOrder`; supplying the pirates takes 8 points off at once) |
 
 Moments (`momentsOf`, spoken once, `again` = re-armed when lost so a restarted clock is announced again), for what the
 road does not already say: Petruța (« Le plus riche ») number one in the ranking (« Bine »), `ADVISE.endMonths` (15) months before the end (time-limited
@@ -676,10 +749,10 @@ year, against the price paid (`shipYield` in `sim/core.js`, the same figure as O
 « Rentabilité »), judged with `ADVISE.yieldShips` (3) ships owned `yieldMonths` (6) months or more, when the worst one
 makes less than `yieldShare` (half) of the fleet's median or has lost money since purchase; at most every `yieldEvery`
 (6) months, never the same ship twice in a year (`A.said.rent`, `rent:<ship>`); one line per advisor (`rent`), none while freight falls or the cash is gone; a ship under 60 % condition → more breakdowns and detentions, repair; then one per path: « Le plus riche » (Petruța), cash over 20 %
-of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); « Seul maître à bord » (Max), your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
+of net worth with no debt (one more ship; from `FLEET.free` ships, sell a small one and buy a bigger one); « Seul maître à bord » (Max), a company in trouble you can buy today (`distress`, once per sale), your own debt past `BREAK.watch` (85 %) of your credit limit while a rival has spent against you (`ownDebt`:
 pay back before it can break you), else a rival over its limit whose top spender is you (`breakNow`: the claim, in 🚩 →
-Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room), else, with an attempt in hand, a rival small enough whose shareholders would refuse any offer and whom a forced sale would scare (`force`); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods), else the port she is freeing (`freeNow`, with its deadline; said even if she just spoke in the last two months), else, with no aid call to answer, a port to free (`free`); Leo, a record you have reopened (`reopenNow`), else a rival within 10 % of one of your (numbered)
-records, else a record you could reopen and prove first at your own pace (`reopen`); these tools of the war room ([14](14-rivalry-takeovers.md)) are suggested at most once a year each, the two paid 5 % of your value only with `ADVISE.toolCash` (3) times their price in cash; Viktor, a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
+Classement), else one whose top spender is someone else (`breakRace`: outspend them by hitting its business in the war room), else, with an attempt in hand, a rival small enough whose shareholders would refuse any offer and whom a forced sale would scare (`force`); Grace, the order of the seas under `ORDER.low[0]` (40) (→ emergency aid, a cheating shipper denounced, a port's informant to point customs at a rival's dark cargo; the higher the order, the more premium contracts and the fewer pirates), else oil loaded in the last month (→ useful goods), else the navy's cargoes promised (`navyNow`, with the deadline), its call waiting (`navyCall`), or, while the compass is under 75, the tool that calls it (`navy`); Leo, while his countdown runs, the stunt closest to done (`stunt-…`); a record you have reopened (`reopenNow`), else a rival within 10 % of one of your (numbered)
+records, else a record you could reopen and prove first at your own pace (`reopen`); these tools of the war room ([14](14-rivalry-takeovers.md)) are suggested at most once a year each, the two paid 5 % of your value only with `ADVISE.toolCash` (3) times their price in cash; Viktor, the pirates to supply (`supply`, when a ✮4 gang can load today and the compass is above 10, once every 90 days), a family move he can buy (`familyNow`, each at most once a year, with `ADVISE.familyCash` (1.5) times its price in cash; the bought council only when it has a measure to reject, `councilAhead`), else a ship of yours docked in a shady port, or arriving there within `ADVISE.parcelDays` (10) days, with
 no parcel aboard while parcels wait there → the best pay, read the search risk, then decide; last, the
 current stage said again with its progress in the title, at most once every `ADVISE.remindMonths` (3) months
 (`remindLast` 6 on the last stage), and not when the next stage opens within the month.
@@ -723,7 +796,7 @@ advisors and the computer leaders (who change plan with it). It only compares th
   where the company is in the race with at least `COURSE.road` (25 points) on it, the closest one if several; none =
   nothing to suggest.
 
-The advisor's card shows the word of its path under the objective name (`.adv-obj-course`, green / amber / red; never a
+The advisor's card shows the word of its path next to the victory's name on the steel strip (`.adv-course`, green / amber / red; never a
 number; `advisor.course = { word, path, t }`, judged again at once when the player changes advisor, saved, default in
 `fillDefaults`). When the word is « Loin derrière », on a check day, the advisor says so once every `COURSE.say` (6)
 months (`A.said.far`), title « Loin derrière », in place of the monthly tip of that month (`farWarning`): first,
@@ -754,14 +827,14 @@ rings, the 75 / 90 % alerts, the victory page, the judge above, the advisors, th
 
 | Path | Getting ready (75) | Last stage (25) |
 |---|---|---|
-| La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 |
-| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again, unless five others are free of any inquiry; the two double records fill two places (`recordWeight`), and two places may be two deeds or misdeeds each (`badgeRows`, `BADGES`: the most advanced ones, two by two) | days held out of `legendHoldDays` 180 |
+| La plus respectée | office level 3: 10; the five most advanced deeds: 9 each (own progress, `DEEDS[id].progress`); reputation from 50 to 100: 20 (full while the hold runs at 100) | days held out of `repHoldDays` 180 (it waits while the compass is under `repOrder` 75) |
+| Compagnie légendaire | the five most advanced record places: 15 each held, up to `chase` 10 while not held (`recordReach`); a contested record loses `proof` 5 until proved again, unless five others are free of any inquiry; the two double records fill two places (`recordWeight`), and two places may be two deeds or misdeeds each (`badgeRows`, `BADGES`: the most advanced ones, two by two) | days held out of `legendHoldDays` 180: 13; each of the three stunts done: `stunt` 4. While one is left there is no date (`eta`) |
 | La flotte fantôme | blacklist (infamy): 10; missions towards ✮4 in each of the four countries: 10 each; order of the seas from `ORDER.rest` 60 to 10: 25, counted only for a blacklisted company (it is the world's gauge) | days held out of `shadowHoldDays` 180, times its own pull over the strongest eligible pull (`shadowLead`) |
 | Seul maître à bord | office level 3: 10; 65 shared equally between all rivals (below) | cash to pay the last rival: 15; the offer or claim on him moving towards its vote or deadline: 10 |
 
 **Sole master, rival by rival.** A rival out (bought, broken, bankrupt, whoever did it) is worth its full share.
 A rival still standing is worth 40 % of its share for size (`size`: log of the size ratio towards ×`TAKEOVER.size` 2,
-over three months, `steadyRatio`), and the **next** one 20 % more for cash (`cash`: net cash over three months,
+over three months, `steadyRatio`), and the **next** one 20 % more for cash (`cash`: net cash over three months, war chest added,
 `steadyCash`, towards the price and fee at the lowest offer giving one chance in two, else +100 %). Money counts once: it
 can only pay the next rival. The next one is the one already under offer or claim, then the most outgrown, then the
 cheapest. The **last** rival's whole share is its size, so everything ready = 75 there too. A rival whose shareholders
@@ -825,7 +898,7 @@ point the threshold himself ». On the 1st, when a rival threatens the company (
 tête », in place of the monthly tip (one line a month: the « Loin derrière » warning goes first): how to slow it first (`blockSay`:
 the War room move of that path, `SHARED.block`, once it stops something, `moveBites`; before, what helps meanwhile, `SHARED.blockEarly`), then towards which
 victory it leads, in its own voice (`lead`). The card keeps the longer explanation (`blockHow`: `BLOCK_HOW`, `BLOCK_EARLY`). When the move starts to count, the advisor says so without waiting the 6 months. The why stays on the card (`leadWhy`, one whole sentence per case, singular and plural apart: rivals bought or broken and the office level; records held;
-reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's card shows an « En tête » block (the leader's portrait for a
+reputation and deeds; blacklist and family countries; « Son compte à rebours tourne déjà »). No closeness number is shown. The advisor's page shows a red row in « Vos chances aujourd'hui » (the leader's portrait for a
 computer leader, its colour otherwise, the victory, the why, and once the move counts, what your own path can pay it with, `sparePays`: the kinds you have today minus the ones your victory needs, `AI_PAYS`, and never money for « Le plus riche ») above « À freiner », live.
 
 ## Balance targets (CLAUDE.md)
@@ -917,7 +990,7 @@ above say how the code does it). Keep them up to date with the code like the res
   The view through the window moves, the room keeps one fixed moment per level (rain, morning, sunset, clear day, above the
   clouds; night when blacklisted) and never follows the game's hour. Trophies, deeds and misdeeds are painted finer than the
   room so they stand out on purpose. The Office opens wide (owner's pick, `--panel-room-w`): deeds lie as small medals in a
-  sloped vitrine at the room's scale, each case has a small plaque (Hauts faits, Trophées, Méfaits) and hovering any honour
+  sloped vitrine at the room's scale, each case has a small plaque (Hauts faits, Records, Méfaits) and hovering any honour
   shows it large on a paper card; a narrow panel shows the same room, smaller. Office levels are sticky (company maturity) and gate
   takeovers and claims (level 3 since v0.055, level 5 before) and the reputation victory.
 - Advantages of the honours (owner's pick 2026-12-08, "records, deeds and misdeeds should give some kind of rewards or
@@ -1053,3 +1126,15 @@ above say how the code does it). Keep them up to date with the code like the res
   built as two for one, twice at most, after he was told that it lowers the Legend's bar a little against his note of 2026-12-19. The
   three others: the trusted carrier's steps and the lift of the compass ([13](13-reputation.md)), the light first catch
   ([11](11-grey-black-trade.md)). The replay of 12 expert games: `docs/balance/history.md`.
+- What pays for each victory is on its advisor's road (owner, 2026-12-27: « what's the best approach for advisors to pave the way towards
+  victory? is there a rework neeeded? », then on the answer, no rework but better steps for three of them: « Do the adjustments for Leo
+  Viktor and Grace. »). The steps come from the 20 expert games of 2026-12-27: the 14 Respect wins all had « Lanceur d'alerte », « Corsaire »
+  and « Le Juste » when the countdown started, 13 « Mers propres »; of the 15 Legend wins, 14 had « L'ami des villes » and 13 had two deeds
+  or more; 19 of the 20 shadow fleets bought the family moves. Those computer players do not listen to the advisors: the roads
+  themselves were not measured.
+- More to do for the fast roads (owner, 2026-12-27 18:10 and 18:28 UTC; approved by card 2026-12-28 02:13 UTC, « Build everything as written »): Respect's
+  six months count only with the compass at 75 (« require an order score to trigger the win »); Legend has three stunts out of four. He took
+  out a fifth idea, a peace table with impossible guests (« this doenst have anything to do with a stunt »), and added the fight himself (« I would add
+  win a harbor fight »; « you can see where you can try to trigger them, and the other players can try to avoid you »). The fight keeps its odds: he offered to
+  raise them, and 2 % a day was kept: with a rival crew always docked beside one of yours, that is a brawl within 35 days half of the time, and in 97 % of
+  half-years (arithmetic, not measured in games). No waiting time was added anywhere: each condition gives something to do.

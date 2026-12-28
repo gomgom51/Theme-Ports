@@ -12,7 +12,7 @@ import { bestOpportunity, tenderLeads, contractOffers } from '../sim/intel.js';
 import { sellTrend, marketTrend } from '../sim/trade.js';
 import { seesTrends } from '../sim/perks.js';
 import { isEmbargoed } from '../sim/shady.js';
-import { h, money, tonnes, date, days, pctOf } from './dom.js';
+import { h, money, tonnes, date, days, pctOf, payText } from './dom.js';
 import { gradeEl } from './grade.js';
 import { pro, but } from './tile.js';
 
@@ -234,10 +234,10 @@ export function repairTipCard(app, ship, a) {
 // que fera le plein automatique) ; plus cher ici, le plein automatique de l'étape suffit.
 export function fuelTipLine(app, ship, a) {
   if (!a?.to || a.grade === 3 || a.full) return null;
-  if (a.grade <= 2) return h('div.card-sub.muted', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher à ${portName(a.to)}, le plein automatique de l'étape suffit.`);
+  if (a.grade <= 2) return h('div.card-sub.muted', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher à ${portName(a.to)}, le plein fait au départ pour l'étape suffit.`);
   const head = h('span.pos', `Vos mécaniciens : ≈ ${pctGap(a.gap)} moins cher ici qu'à ${portName(a.to)}.`);
   if (fuelDealOn(ship)) return h('div.card-sub', [head, ' ', h('span', 'Plein complet automatique au départ.')]);
   const want = tankOf(ship) - ship.fuel;
-  return h('div.card-sub', [head, ' ', h('button.btn.small', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
-    [`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, ' ', advisedTag()])]);
+  return h('div.card-sub', [head, ' ', h('button.btn.pay.small', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
+    payText(`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, advisedTag()))]);
 }

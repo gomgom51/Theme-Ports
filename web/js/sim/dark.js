@@ -51,6 +51,7 @@ import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
 import { tridentLate, tridentUnload } from './trident.js';
+import { tourUnload } from './stunts.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -157,9 +158,12 @@ export const SANCTION = {
 export const jobLv = (j) => (j.kind === 'sanction' ? SANCTION.lv[j.good] || 3 : DARK_KINDS[j.kind]?.lv || 3);
 export const sanctionGoods = (port) => SANCTION.goods.filter((g) => PORTS[port]?.exp?.[g]);
 export const sanctionCapable = (ship, good) => !sealedTransponder(ship) && !!eco.holdFor(ship.type, good);
+// La cargaison des pirates (sim/supplies.js) : jamais au tableau d'un gang, mais noire comme les autres une fois à bord.
+export const SUPPLY_LOAD = { name: 'Armes et carburant pour les pirates', low: 'des armes et du carburant pour les pirates', icon: '☠', infamy: 15, lv: 4 };
 // Ce qu'est une affaire du tableau (ou une cargaison noire à bord) : nom, icône, infamie.
 // low : le même nom au milieu d'une phrase (« … confie au Navire : low pour Port »).
 export function jobKind(j) {
+  if (j.kind === 'supply') return SUPPLY_LOAD;
   if (j.kind !== 'sanction') { const K = DARK_KINDS[j.kind]; return { ...K, low: K.low ?? K.name.toLowerCase() }; }
   const g = GOODS[j.good].name;
   return { name: `Cargaison sous sanctions : ${g}`, low: `une cargaison sous sanctions (${g})`, icon: GOODS[j.good].icon, infamy: SANCTION.infamy, lv: jobLv(j) };
@@ -508,7 +512,7 @@ export function darkCaught(state, rng, ship, port, name, notes, note, extra = nu
 // À chaque arrivée : rancune d'un gang (saisie possible), cargaison noire (douane, livraison),
 // puis éventuelle proposition. notes/note : pour les joueurs humains.
 // big : la grosse affaire de l'année (sim/bigjob.js, qui s'appuie sur ce module) : cargo() traite une grosse affaire à
-// bord (rend true si le navire est saisi), offer() la propose (rend true si c'est fait : pas d'affaire ordinaire alors).
+// bord (rend true si le navire est saisi), supply() celle des pirates (sim/supplies.js), offer() la propose (rend true si c'est fait : pas d'affaire ordinaire alors).
 export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = null) {
   const company = companyOf(state, ship);
   if (grudgeAt(state, company, port) && !ship.seized && rng.chance(DARK.grudgeSeize)) {
@@ -518,6 +522,8 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
   const dk = ship.dark;
   if (dk?.big) {
     if (big?.cargo()) return;
+  } else if (dk?.kind === 'supply') {
+    if (big?.supply()) return;
   } else if (dk) {
     if (state.t > dk.deadline) darkLate(state, ship, notes, note);
     else if (rng.chance(darkOddsAt(state, ship, port))) {
@@ -549,6 +555,7 @@ function darkPaid(state, rng, ship, port, notes, note) {
   if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
   shipLog(state, ship, dk.drop ? `Cargaison noire larguée au large de ${portName(port)}` : `Cargaison noire livrée à ${portName(port)}`);
   onDarkDone(state, company, dk.from, dk.kind === 'sanction' ? SANCTION.order : 1); // la cargaison sous sanctions use moitié moins l'ordre des mers
+  tourUnload(state, ship, port, notes); // l'exploit du tour du monde (sim/stunts.js)
   onMission(state, company, dk.from, 'dark'); // une affaire de plus pour le gang qui l'a confiée (sim/mafia.js)
   if (!dk.drop) tridentUnload(state, { company, ship, port, qty: shipDwt(ship) }); // le défi de l'été : une cargaison noire vaut une cale pleine
   if (DARK_KINDS[dk.kind]?.virtue) changeVirtue(company, DARK_KINDS[dk.kind].virtue, 'affaires noires'); // des déchets toxiques déversés : ça se sait
@@ -833,14 +840,13 @@ export function darkDaily(state, ctx, rng, notes, note) {
 // la 1re fois, puis dégressive (repeatShare), chaque marchandise comptée à part (choix du propriétaire, 2026-12-05).
 // L'appel de ce contrat d'aide. Le secours d'un port ou d'un récif a le sien (relief), à part de l'appel de la ville, même ouverts
 // le même jour au même port.
-// Les quatre cargaisons qui libèrent un port (free, sim/freeport.js) ont le leur aussi, un par port libéré.
-const reliefAid = (c) => !!(c.charity.relief || c.charity.reef || c.charity.free);
-export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c) && (a.free ?? null) === (c.charity.free ?? null));
-// Une aide qu'une compagnie s'est réservée en payant (free) : personne d'autre ne la prend, ni ne la voit dans ses listes.
-export const aidOpen = (c, cid) => !c.charity?.free || c.reservedFor === cid;
+const reliefAid = (c) => !!(c.charity.relief || c.charity.reef);
+export const aidCall = (state, c) => state.aidCalls.find((a) => a.port === c.to && a.t === c.charity.t && !!a.relief === reliefAid(c));
 const servedBy = (call, company) => Object.values(call?.served[company.id] || {}).reduce((a, v) => a + v, 0);
 // Livrer ce contrat à temps finirait l'appel en entier pour cette compagnie (« Main tendue » compte alors double) ?
 export const aidCompletes = (state, company, c) => { const call = aidCall(state, c); return !!call?.n && servedBy(call, company) === call.n - 1; };
+// Ce qu'une livraison d'aide compte pour « Main tendue » : une, plusieurs quand elle finit l'appel d'une ville.
+export const aidStep = (state, company, c) => (aidCompletes(state, company, c) ? HONOURS.aidFull : 1);
 export const aidVirtue = (state, company, c) => c.charity.rep * repeatShare(aidCall(state, c)?.served[company.id]?.[c.good]);
 // Livraison d'une aide d'urgence : vertu (dans la limite du plafond) et bonne presse. Rend le nombre de contrats de
 // l'appel quand cette livraison le finit en entier (« Main tendue » compte double), sinon 0.

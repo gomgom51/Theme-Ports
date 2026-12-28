@@ -13,6 +13,14 @@ Read the bullet for what you are changing before you start; a change to one of t
 - An advisor's line (owner's rule 2026-12-24): the next right move first, then why, about 15 words, 18 at most in both languages;
   flavour after it, five words at most, never a story about their life ([15](mechanics/15-victories-honours.md), « What they say »;
   `node tools/advisor-lines.mjs`).
+- One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
+  - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
+    (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
+    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
+  - French: carburant (not fuel), Inspection au chantier (the five-yearly visit), chargeur (not client), « 1er déc. ».
+  - Both: Records (their trophies stand in the office), Alertes / Alerts. Scores and victory percentages are always rounded down
+    (`Math.floor`, `roadPct`), so that two screens never show two numbers. The office level leaves the honours out (`assetWorth`),
+    the ranking counts them (`netWorth`): a line that sets one beside the other says « hors distinctions ».
 - English option: French stays the source language in the code. `web/js/i18n.js`
   translates every French text as it reaches the screen (DOM text nodes and
   title/aria-label attributes via a MutationObserver; map canvas labels via `tr()`),
@@ -50,6 +58,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   other side of the map, and the line then crosses the whole screen.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
+- The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race cards
+  (owner's pick 2026-12-27, `victoryHead`, `raceList`; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
+- The advisor's page (owner's pick 2026-12-28, « B: the sea chart ») takes the top of the victory pages, then a painted chart that stays the
+  same by day and by night (`sea-…` in `OBJECTS`, `ui/darkmode.js`): `ui/seachart.js`, [15](mechanics/15-victories-honours.md) « The advisor's page ».
 - The sunset of the opening film stays behind the title, new game, load and end screens (owner's pick 2026-12-24, `ui/sunsetback.js`).
 - Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`; dry dock of the Chantier tab, owner's pick 2026-12-23, `ui/livingdock.js`; the small painted scenes of
   the ship's options use the same painter, `tools/yard-pictures/`). Rules: a
@@ -97,8 +109,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - **Clear tiles and short summaries** (owner, 2026-12-22: « Can we implement more of those at scale? like having the contracts
   with the reason why you cannot take it in one line is huge in terms of ui »; « your approach on how to summerize what happened
   on the first month. Just focusing on the important parts. really good. we need more of that in the game »). A tile, with
-  `ui/tile.js`: what it is, the sum in large, two or three reasons in plain words (✔ for, – to know, an icon for a risk, which is
-  never dropped), one button; exact figures on hover. When a reason says the offer gives trust or virtue, the word carries its
+  `ui/tile.js`: what it is, the sum in large, two or three reasons in plain words, each on a small flag (green = for you, red = against, owner's pick 2026-12-27
+  instead of ✔ and –; the same flags on ships and equipment; a risk keeps its icon and is never dropped), one button; exact figures on hover. When a reason says the offer gives trust or virtue, the word carries its
   icon, 🤝 or 💚 (owner, 2026-12-22: « when they give something and it's writen in text, add the icon »), contracts and
   opportunities alike; oil, which lowers virtue, carries the green broken heart 💔. An offer that is closed says in one line what is missing and how much, and
   if playing opens it, a gauge and how. A summary says the result, the two or three things that weighed most, the next step, and
@@ -132,13 +144,27 @@ Read the bullet for what you are changing before you start; a change to one of t
   records; shadow → the shadow road and misdeeds.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
-  `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.loan` teal (it borrows money,
-  nothing else does), `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
+  `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
   switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is
   never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
+- **Spending money** (owner, 2026-12-27: « something that feels like you spend your money well », « I dont think we need another color for when you
+  borrow. you still buy »): a key that buys, orders, repairs or pays is a contract, `.btn.pay` (blue banknote paper, the sum in the title
+  type, a line waiting for a signature). The pen signs only once the money has really gone (`ui/signature.js`). In a window give the button
+  `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same paper when the bank lends
+  the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
+  the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
+- **Closing** (owner, 2026-12-27: « the red cross close this way is the obvious one »): a cream key with a red ✕, all red under the mouse. With a
+  word, `kind: 'shut'` / `.btn.shut`; alone in a corner, `.dialog-close` or `.icon-btn.shut`. Only for closing, never for refusing.
+- **Navy = what you chose** (owner, 2026-12-27: « We stick with Navy for the game. I'm fine with Teal for the display menu »): any chosen
+  option, card or tick reads `--pick`; the look panel and ☰ → Affichage alone turn it teal. Teal elsewhere = titles, links and arrows.
+- **One look per thing** (owner's picks 2026-12-27, page of 23 letters): trust 🤝 bars blue (`--trust`), virtue green; people who talk do it in one
+  bubble (`.bk-line, .adv-quote, .tri-say p`), without quotation marks; names of ships, yards and companies in bold title type; links end with
+  →; the promises' three tiers are the sea getting rougher (`pb-sea`: calm, swell, storm); a gang's windows are dark, the law's are light.
+- **Speed strip** (owner's pick 2026-12-27, `ui/speedstrip.js`): your own ship on a strip of sea, in the height of one line; the slow part is only
+  a touch greener (« just a small color difference »), and virtue hearts bubble up there, more of them the more there is to earn.
 - Section titles (owner's pick 2026-12-24): one kind, the Fleet page's: Stardos Stencil, 15 px, capitals, teal. One rule in `style.css` (`h3,
   .order-head, .goods-fam, .ps-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
 - Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
@@ -147,22 +173,27 @@ Read the bullet for what you are changing before you start; a change to one of t
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
   grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
-- Top ribbon (`ui/ribbon.js`, `ui/flap.js`, owner's picks 2026-12-23 and 24): its own design, about time, never an extension of the
-  control panel. A white ribbon; everything that moves or changes is written in ivory on a black flip tile, like a departure board; names
-  that never change are printed on the white. No gold and no green on the tiles. One piece of information = one tile: icon, words, arrows
-  and days leave together, so they are never split. The money, the date, the news and the time buttons are on tiles; the reputation
-  zone is not: it is printed, two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its
-  width is fixed and it may not push the news. Buttons that open something (📰, ☰) are raised cream keys. The shareholders' promise has its own box.
-  Nothing appears or disappears out of thin air: a tile flips, slides or unrolls (`flap`, `unroll`), and changes in place with
-  animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
-  (cash register, pump), then the tiles turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
-  (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the tiles stay black with a thin light edge, the keys turn night blue.
+- Top ribbon (`ui/ribbon.js`, `ui/drum.js`, owner's picks 2026-12-23, 24 and 27): its own design, about time, never an extension of the
+  control panel. A white ribbon; everything that moves or changes is printed on a **drum of pale paper turning behind its glass**, like the
+  Moral compass (owner, 2026-12-27: « B's is perfect », in place of the black flip tiles he was « still not convinced » by); names that never
+  change are printed on the white. Two kinds, never a third: one wheel per sign, in stencil, for the money and the date (« reuse white drums
+  for the date », their neighbours peeking at the edges); one drum of one or two lines for a news item, the promise, the selected ship. The
+  paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
+  piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
+  the left, the debt under the name is plain print. The reputation zone is not on drums: it is printed, two named bars and the star at the
+  end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
+  press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
+  Nothing appears or disappears out of thin air: a drum turns, opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
+  with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
+  (cash register, pump), then the wheels turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
+  (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
   only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
-  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value, the causes and the
-  effects are on the top ribbon's tiles, laid flat (no rim). Purple and gold say the side it moves to; green and red only the effects
-  (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
+  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value is on the
+  ribbon's white wheels, the causes and the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
+  applied to the moral compass boxes too », « the value of the moral compass could be a white drum »). Purple and gold say the side it
+  moves to; green and red paper only the effects (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
   for the logo, app icon, cursor stock and Steam assets; the "Ancre" company emblem (`logos.js`) is a separate drawing.
@@ -172,7 +203,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Dark mode (owner's pick 2026-12-22, `ui/darkmode.js`, `css/dark.css`): a new panel is dark without doing anything, provided that
   (1) its colours are in `style.css`, not in the code; (2) a light text laid on a colour is written `#fff`, not `var(--paper)` (paper
   turns dark); (3) a status colour used as a fill is written `var(--good)`, `var(--bad)`…, so it darkens under white text; (4) a drawn
-  object that must stay as by day (brass, cardboard, the control panel, the newspaper, the top ribbon's tiles and paper) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
+  object that must stay as by day (brass, cardboard, the control panel, the newspaper, the top ribbon's drums and the pen's paper) is listed in `OBJECTS` and gets its dark ink back in `dark.css`; (5) a pale
   colour kept in a variable of the panel (`--pf: #cfe7d7`) stays pale at night: give it its night value in `dark.css`, or cream text lands
   on it (the shareholders' promise, 2026-12-22); (6) it has been looked at once in dark mode, in each of its states. On the map, inks come from `ui/mapink.js`. Icons keep their black outlines in dark mode (owner,
   2026-12-22: « keep the black outlines of icons intact »): never recolour the icon font there. An almost black icon gets a thin light edge outside its
@@ -230,14 +261,18 @@ Read the bullet for what you are changing before you start; a change to one of t
   small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
 - The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
   as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
-  the company colour on something he wears or holds. A cast of different people was refused. Four moods (`ui/captains.js`): happy, angry,
-  sleepy, scared, « for now ».
+  the company colour on something he wears or holds. A cast of different people was refused. Eight moods (`ui/captains.js`): jolly, proud,
+  fierce, shady, angry, tired, sleepy, scared (four on 2026-12-24, « for now »; the four others again since 2026-12-27, « we need to also generate
+  the other 4 captains that we used to have »).
+- A portrait the player picks from is always shown whole, at every screen size (owner, 2026-12-27: « The captain's portraits are cut on the image
+  selection », « on the gaming creation, all portraits should be displayed », « also the other rival's portraits »): `whole` in `fitFace`. The
+  close-up of the comic is for small places where nobody chooses.
 - Text font (owner's pick 2026-12-01): Saira (`web/fonts/`, OFL, variable 100–900, latin and latin-ext) for all plain
   text, numbers, buttons, tabs and the map's port names: `--sans` in `style.css`, `SANS` in `map.js`, credited in
   `credits.js`. Titles and names stay in Stardos Stencil. A new font stack or canvas `font` uses these, never `system-ui` alone.
 - Newspaper (owner's pick 2026-12-23, « a more classical style »): its page alone has its own type, `--gothic` (Manufacturing Consent) for the title and
-  `--press` (Tinos, the free twin of Times New Roman, owner's pick 2026-12-26: Old Standard TT was « too round ») for everything else, ship names
-  included; black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
+  `--press` (Tinos, the free twin of Times New Roman, owner's pick 2026-12-26: Old Standard TT was « too round ») for the text, ship names
+  included; its headlines take the game's title type like the end-of-game paper (owner, 2026-12-27: « Apply the end game font as the main titles »); black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
   teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
   and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.

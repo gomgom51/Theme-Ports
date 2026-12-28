@@ -44,11 +44,11 @@ function loadFaces() {
 // les réglages (la mise en page ne bouge pas quand on en change). Les pixels fins demandent deux pixels de l'écran par gros pixel ;
 // plus petit (Classement, journal), le dessin en gros pixels reste, ou le gros plan de la bande dessinée. Un nombre impair (trois) : la toile prend la taille de l'écran, et les
 // pixels fins à cheval sont mélangés (stretch). bare : sans cadre de bois ; coarse : ce dessin n'existe
-// qu'en gros pixels.
-export function fitFace(cv, want, { bare = false, coarse = false } = {}) {
-  const art = bare ? W : FRAMED, px = crispSide(want, art), seen = Math.round(px * pixelRatio());
+// qu'en gros pixels ; whole : l'image entière partout, jamais le gros plan (la toile grandit s'il le faut).
+export function fitFace(cv, want, { bare = false, coarse = false, whole = false } = {}) {
+  const art = bare ? W : FRAMED, px = Math.max(crispSide(want, art), whole ? (art * 2) / pixelRatio() : 0), seen = Math.round(px * pixelRatio());
   const side = coarse || faceStyle() === 'chunky' || seen < art * 2 ? art : seen % (art * 2) ? seen : art * 2;
-  cv.fit = [want, { bare, coarse }];
+  cv.fit = [want, { bare, coarse, whole }];
   cv.style.width = `${px}px`; cv.style.height = `${px}px`;
   if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; cv.redraw?.(); }
 }
@@ -151,8 +151,22 @@ export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => p
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
 // La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
 export function cutImage(id) {
-  const set = loaded[setOf(shownStyle())], strip = !set, who = (strip ? comic : set.small).PORTRAITS[id], n = strip ? W * 2 : W, px = pose(who, {}, n);
+  const { px, n, who } = cutPixels(id);
+  return imageOf(n > W ? crop(px, n, who.button) : px, W);
+}
+// `cut` n'existe qu'en 160 pour la bande dessinée, en 80 pour les deux autres styles.
+function cutPixels(id, st = {}) {
+  const set = loaded[setOf(shownStyle())], who = (set ? set.small : comic).PORTRAITS[id], n = set ? W : W * 2, px = pose(who, st, n);
   let at = 0;
   who.cut.split(' ').forEach((k, i) => { if (i % 2 === 0) px.fill(0, at, at + +k); at += +k; });
-  return imageOf(strip ? crop(px, n, who.button) : px, W);
+  return { px, n, who };
+}
+// La même personne en grand et qui parle (la page du conseiller), à `want` pixels de l'interface. `cut` suit la tête au repos : ne
+// demander que la bouche, les yeux et les sourcils, jamais dy ni gy.
+export function cutFace(cv, want, id, st) {
+  const { px, n } = cutPixels(id, st), near = (want * pixelRatio()) / n, whole = Math.abs(near - Math.round(near)) < 0.02; // 2560 × 1440 : deux pixels de l'écran par pixel, juste
+  const side = whole ? n : Math.round(want * pixelRatio()), css = `${whole ? (Math.round(near) * n) / pixelRatio() : want}px`;
+  cv.style.width = css; cv.style.height = css;
+  if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
+  cv.getContext('2d').putImageData(stretch(px, n, side), 0, 0);
 }

@@ -91,11 +91,11 @@ async function incidentDialog(app, company, incident) {
     body: h('div', [
       h('p', what),
       h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${numMax2(DENOUNCE_REP * denounceK(app.state, company))} point(s) de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
-      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part cette année : chacune compte moitié moins que la précédente, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.`
-        : 'Votre première de l\'année : elle compte en entier, la suivante moitié moins, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.'),
+      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part cette année : chacune compte moitié moins que la précédente, pour votre vertu et pour le cap moral. Le compte repart à zéro le 1er janvier.`
+        : 'Votre première de l\'année : elle compte en entier, la suivante moitié moins, pour votre vertu et pour le cap moral. Le compte repart à zéro le 1er janvier.'),
       h('p', [h('b', 'Rester discret : '), `votre fidélité auprès de lui augmente. ${reward}`]),
       // Loi du silence (sim/family.js) : la dénonciation ne fait plus remonter l'ordre des mers ; le dire avant le choix.
-      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter la boussole morale.`) : null,
+      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter le cap moral.`) : null,
     ]),
     buttons: [{ label: 'Dénoncer publiquement', value: 'denoncer', kind: 'ghost' }, { label: 'Rester discret', value: 'discret', kind: 'primary' }],
   });
@@ -156,7 +156,7 @@ export async function openPayment(app, paymentId) {
       shipNow ? h('span.pay-ship-art', { html: artForShip(state, shipNow, { sky: false, slot: 'thumb' }) }) : null,
       h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${tonnes(p.qty)}`])]),
     ]),
-    C ? h('p', ['Client : ', clientLine(state, co, p.client)]) : null,
+    C ? h('p', ['Chargeur : ', clientLine(state, co, p.client)]) : null,
     lines, total,
     trustBlock(app, co, p),
     ev?.kind === 'contestation' ? h('p.hint', [
@@ -199,7 +199,7 @@ export function pendingList(app) {
   return h('div', [
     pays.length ? h('h3', `Paiements à encaisser (${pays.length})`) : null,
     pays.length ? h('div.list.compact', pays.map((p) => h('div.row', [
-      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || 'client'])]),
+      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || 'chargeur'])]),
       h('b', money(paymentBase(p))),
       h('button.btn.primary.small', { onclick: () => openPayment(app, p.id) }, 'Encaisser'),
     ]))) : null,

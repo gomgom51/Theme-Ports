@@ -28,6 +28,7 @@ import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
 import { daysTo, enterBest } from './plankit.js';
 import { boxOf, farOf } from '../far.js';
+import { stuntStays } from '../stunts.js';
 import { planShip, PLANS } from './plans.js';
 
 const D = HOURS_PER_DAY;
@@ -67,8 +68,9 @@ export function tridentStays(state, ship) {
   const now = live(state);
   return !!now && (now.data.pick?.[ship.owner]?.ship === ship.id || planShip(now, ship));
 }
-// La vente d'un navire par choix (remplacé, trop usé, visite trop chère) : pas celle d'un navire en lice.
-export const sellOwn = (state, ctx, ship) => (tridentStays(state, ship) ? { ok: false } : act.sellShip(state, ctx, ship.id));
+// La vente d'un navire par choix (remplacé, trop usé, visite trop chère) : pas celle d'un navire en lice, ni d'un navire attendu pour un
+// exploit de la légende (sim/stunts.js).
+export const sellOwn = (state, ctx, ship) => (tridentStays(state, ship) || stuntStays(state.companies[ship.owner], ship) ? { ok: false } : act.sellShip(state, ctx, ship.id));
 
 export function tridentDay(state, ctx, rng, c) {
   const now = live(state);

@@ -2,7 +2,7 @@
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/owntools.js`
 (« Pour votre propre victoire », the tools of the second row: shared price and limits), `sim/forcedsale.js` (the forced sale of a
-ship), `sim/freeport.js` (free a port from its gang), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
+ship), `sim/navy.js` (call the navy), `sim/chest.js` (the company in trouble and the war chest), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
 shared by the inquiries and the reopened records), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
 `ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
@@ -113,37 +113,21 @@ price : 5 % of your company's value (OWN.share × netWorth), cash, lost if you f
 when  : office level 3 (TAKEOVER.minLevel), once a year per tool (OWN.every, company.toolT), never on the blacklist (`ownWhy`)
 ```
 
-The picked tool stays when you open another rival's file (`app.ui.warTool`); the reputation, legend and shadow pages have a button to
-theirs (`toolLink`, `familyNote`). While one runs, its sheet shows where it stands instead of the order.
+The picked tool stays when you open another rival's file (`app.ui.warTool`); each of the four victory pages has
+the same push button to its own tool in its header, on a strip of the room's steel console marked « QG stratégique » (`toolKey`, [15](15-victories-honours.md) « The victory pages »). While one runs, its sheet shows where it stands instead of the order.
 
-### Freeing a port (`sim/freeport.js`, `FREE`)
+### Calling the navy (`sim/navy.js`, `NAVY`)
 
-Owner's words: « You cannot decide to aid if there's no one to help in the first place. Maybe a button to remove Mafia from a regular
-port? and then you send ships and goods there with the same mechanics? »
+Respect's tool (`libere`, « Appeler la marine »): the navy's operation of [10](10-world-events.md) « Pirates against the navy », started
+by you instead of waiting for its call. Same three cargoes, same two months, same reward; only the price differs (5 % of your value, once
+a year, `OWN`; nothing when the navy calls you). When its call is waiting, the same sheet answers it (« Aider la marine » / « Refuser »).
+It replaced « Libérer un port » (2026-12-26, four aid cargoes in 4 months, the gang gone a year) on 2026-12-28: the gang port is now
+one of the two kinds of target.
 
-```
-where  : a shady port outside the four embargoed countries (`freeablePorts`: 15), not freed or being freed by someone else, open to
-         your flag, and where one of your ships can bring aid
-to do  : 4 aid cargoes (cargoes) within 4 months (days 120), one deadline for all; ordinary aid contracts (`charityContract`, paid
-         CHARITY.payShare of the trip), reserved for you (`charity.free`, `aidOpen`), each the size of one of your ships; one lost, given
-         up or closed by an event is offered again while time is left (`offerCargo`)
-goods  : grain, manufactured goods, refined oil in turn, those your ships can bring there (`freeGoods`); refined oil only once « Mers
-         propres » is won, or when you loaded a polluting cargo less than 6 months ago (oilDays), or when nothing else fits
-gain   : each cargo's virtue (+6, × 0.4 per earlier one of the same goods: about 20 with three goods, 17 with two) and its step of the
-         order of the seas; all four in, ONE aid for « Main tendue », and the gang is gone for a year (gone 365)
-gone   : no parcels, no stolen goods, no rewritten papers in that port, for anyone (`gangHere` in `sim/gangstars.js`); what waits there
-         is dropped; stolen goods already on board can still be sold there
-missed : one cargo missing at the deadline: the gang stays, the money is lost; a signed cargo whose deadline a hurricane moved keeps
-         its new one
-```
-
-- `freeRows` (every port: goods, virtue, why not), `startFree`, `freeDelivered` (from `game.js`), `freeDaily`. State: `state.freePorts`
-  (`{ id, by, port, t, until, price, name, cargoes, end, won }`) and `state.gangsOut` (`{ port: { t, until, by } }`).
-- On screen: the port list with its gang and the virtue; one opportunity card for the four cargoes (« Libérer … · n sur 4 »), seen by
-  you alone; the port page and the port search say a freed port is free; an important notification with the deadline, orange in
-  the last month. Everyone is told the day a port is freed.
-- Computer players: the respect brains, once a year, with four ships or more, when it brings at least 8 virtue (`aiVirtue`) and is
-  worth its price (`freeOne`, `freeWorth`); they fetch those cargoes before any other job. Companies without a brain do not use it.
+- The sheet (`navyOrder`, `ui/owntools.js`): the nine pirate seas, then the 15 gang ports outside the four embargoed countries
+  (`freeablePorts`), each with why not (`navyRows`); once a target is picked, the three cargoes with their tons, ports and freight, before
+  you commit (`navyPlan`, worked out once per game day). While it runs: where each cargo waits, or the ship that carries it.
+- One opportunity card for the operation, seen by you alone; an important notification with the deadline, orange in the last month.
 
 ### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)
 
@@ -477,16 +461,14 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
 
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
-« buy out should be accessible in Domination on the ranking, but not in QG strategique »): two short lines of rule at
-the top, « Racheter : … » and « Briser : … » (`.rival-rules`, the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`) beside a brass « ⚔ QG stratégique » button (and the War room's « Classement · rachats » link comes
-back here); then every company in ranking order (`ranking`), a card each: rank, the leader's portrait (a player's
-seat: its old captain, `companyFigure`), name, leader « nickname » and motto, « Vise d'ordinaire », net worth; per rival, "Votre
+« buy out should be accessible in Domination on the ranking, but not in QG strategique »; the War room's « Classement ·
+rachats » link comes here): the header and the race of every victory page ([15](15-victories-honours.md) « The victory pages »), with
+the net worth on each card and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
+`breakRuleTip`): "Votre
 taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
 claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
-Under the rules, one line: « Tentatives de rachat : N, à utiliser quand vous voulez » (or none, and how to earn them;
-the use rule on hover). A blacklisted rival adds one line on what dismantling it would give today
+The attempts left are counted on the header's strip (the use rule on hover); when there are none, one line says how to earn them. A blacklisted rival adds one line on what dismantling it would give today
 (`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
 net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
 (`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
@@ -513,6 +495,30 @@ as the ranking, so growing is progress. The level-5 gate and one buyout a year k
 paths until 2026-12-20; since then the gate is level 3 and the attempts come from the shareholders, so a company that
 wants to buy gives up the extra ships of its promise (owner: « A player that will take buying attempts will sacrifice
 his growth »).
+
+## The war chest: a company in trouble for sale (`sim/chest.js`, `CHEST`)
+
+Sole Master's opportunity (owner's pick 2026-12-28; his condition: « how do we make this mechanic reserved for Sole Master? this could be
+used by other players to protect themselves »). NOT balance-tested.
+
+```
+when   : once a year from the third year (from 2), on a day drawn between the 20th and the 320th (open), for 30 days (days), seen by all
+value  : a tenth of what all companies are worth together (`tenth`, sim/trident/prizes.js)
+price  : half of it (price 0.5), from net cash, no loan; the first who pays gets it
+needs  : one buyout attempt (used up), office level 3 (TAKEOVER.minLevel), off the blacklist (`chestWhy`)
+costs  : 10 virtue (BREAK.virtue)
+result : no ship comes with it; broken up the same day, its whole value goes into your war chest (`company.warChest`)
+```
+
+- **What the chest does**: it pays the price and the fee of a takeover, or the price of a claim, before the cash does (`raidCash`,
+  `payRaid`), and it counts in your size when you go after a rival (`sizeRatio`: `netWorth(buyer) + chestOf(buyer)`).
+- **What it never does**: protect you. It is not in `netWorth`, so a rival who measures you, the ranking, the bank and the shareholders'
+  promise do not see it; it does not pay an embargo fine. Bought or bankrupt, a company loses it.
+- On screen: the sale at the top of the page of the medal 🚩 (`saleBox`, `ui/rivals.js`; « classement » opens on it), its window
+  (`distressDialog`), a note the day it opens for whoever could buy (level and attempt), « Trésor de guerre » on the page's steel strip
+  and on each company's card (`chestLine`).
+- Computer players (`aiWants`, `aiBuy`): a company that takes rivals over, between the 3rd and the 12th day (`aiWait`), with a tenth of the
+  price in reserve (`aiReserve`) and an attempt left for its real takeover, or with its only attempt when no rival is within reach yet.
 
 ## Breaking a rival: the claim (`BREAK`, `canBreak`, `fileBreak`, `breakDaily`)
 
@@ -735,3 +741,12 @@ above say how the code does it). Keep them up to date with the code like the res
   28 of them, as two in 10, as one in 3, so the whole port counts as one. Decided while building, not by him: the cargo sizes and
   goods, a lost cargo offered again, stolen goods on board still sold in a freed port, ties to the holder, the bar left on a won
   record, no contest or pawn on the two records at stake, and when the computer players use them. Not measured.
+  The way there from the victory pages (owner, 2026-12-27): « why do every victory path have a button for their war room action, while sole
+  master has the QG as a button? », then « It's either the war room button for everyone, or the attack button indeed. but this would need to
+  have the war room design »: the tool's push button on all four pages.
+- Tools that shorten the road (owner, 2026-12-27 18:10 UTC: « the idea is to try to see if we can develop tools that help shorten the road, by
+  giving opportunities to the players. at the same time, the ones that are winning too fast need to be given more things to do »; every rule
+  and number approved by card 2026-12-28 02:13 UTC, « Build everything as written »): the war chest is Sole Master's (« sole master only.
+  elegant. i like it. »), so it must never protect its owner; « Libérer un port » became « Appeler la marine ». The other parts: pirates against
+  the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), Respect's compass line and Legend's stunts in
+  [15](15-victories-honours.md).

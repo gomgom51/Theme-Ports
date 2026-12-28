@@ -20,7 +20,6 @@ import { GW, GH, bigFilm, grad, bank, shine, swell, calm, mirror, vessel, sail, 
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { worldNow, frontWorthy } from './worldnow.js';
-import { GOODS } from '../data/goods.js';
 import { formatDay } from '../sim/util.js';
 import { shipsOf } from '../sim/core.js';
 import { shipValue } from '../sim/economy.js';
@@ -106,25 +105,26 @@ function picture(n, color) {
   const S = n.topic === 'end' ? null : SCENES[EVENT_SCENES[n.ev]];
   return S ? still(`${n.t}|${n.ev}|${color}`, (g) => S.draw(g, S.still ?? 3, { color, variant: null, force: null, ship: null })) : null;
 }
-// Les jours calmes : le plus beau navire de la compagnie, en route par beau temps.
-const fairSea = bigFilm((g, t, o) => {
+// En mer par beau temps : les jours calmes, et deux histoires de la une de la partie (ui/chronicle.js). fleet : les navires,
+// du plus loin au plus proche ({ ship, len : longueur, x : milieu, wl : flottaison }, en pixels de grand film).
+export const fairSea = bigFilm((g, t, { fleet = [] }) => {
   g.drawImage(grad(['#4f94c4', '#86bcdc', '#cfe6ee', '#f4ecd4'], GW, 190), 0, 0);
   shine(g, 470, 60, 260, 120, '#fff0c0', 0.5);
   g.drawImage(bank(77, 300, 70, ['#ffffff', '#f0f4f6', '#c4d8e4', '#a4c0d4']), 20, 78);
   g.drawImage(bank(78, 230, 54, ['#ffffff', '#f0f4f6', '#c4d8e4', '#a4c0d4']), 360, 100);
   calm(g, t, 182, GH, ['#8cc0cc', '#4a94ac', '#2a6c8c', '#1c4f70'], ['#c8e8ec', '#74b4c4', '#e8f6f4'], 150);
-  if (o.ship) {
-    const v = vessel(o, 0, 470), bx = Math.round(310 + v.len / 2), wl = 264, f = v.funnel || [v.x(0.12), -60];
-    for (let j = 0; j < 14; j++) { const q = j / 14; puff(g, bx + f[0] - q * 90, wl + f[1] - 4 - q * 34, 4 + q * 11, '#c8d0d4', '#eef2f2', 0.35 + q * 0.6); }
+  for (const { ship, len, x, wl } of fleet) {
+    const v = vessel({ color: ship.color, logo: ship.logo }, 0, len, { ship, laden: ship.laden ?? true }), bx = Math.round(x + v.len / 2), f = v.funnel || [v.x(0.12), -60], k = len / 470;
+    for (let j = 0; j < 14; j++) { const q = j / 14; puff(g, bx + f[0] - q * 90 * k, wl + f[1] - 4 * k - q * 34 * k, (4 + q * 11) * k, '#c8d0d4', '#eef2f2', 0.35 + q * 0.6); }
     sail(g, v, bx, wl);
-    mirror(g, t, wl + 2, GH, { a: 0.35, squash: 2 });
-    foam(g, t, bx, wl, v.len, '#ffffff', 1.4);
+    mirror(g, t, wl + 2, Math.min(GH, wl + 2 + Math.round(72 * k)), { a: 0.35, squash: 2, x0: Math.max(0, bx - v.len - 10), x1: Math.min(GW, bx + 10) });
+    foam(g, t, bx, wl, v.len, '#ffffff', 1.4 * k);
   }
   swell(g, t, 322, { amp: 5, len: 90, sp: 0.7, seed: 3, body: '#1c4f70', top: '#2a6c8c', crest: '#c8e8ec' });
 });
 function calmPicture(state, cid) {
   const ship = shipsOf(state, cid).sort((a, b) => shipValue(state, b) - shipValue(state, a))[0], look = sceneShipOf(state, ship);
-  return still(`sea|${cid}|${ship?.id}|${ship?.name}`, (g) => fairSea(g, 2.2, { ship: look, color: look?.color }));
+  return still(`sea|${cid}|${ship?.id}|${ship?.name}`, (g) => fairSea(g, 2.2, { fleet: look ? [{ ship: look, len: 470, x: 310, wl: 264 }] : [] }));
 }
 
 // ---------- La page ----------
@@ -133,10 +133,8 @@ function calmPicture(state, cid) {
 export const mastTitle = () => h('h1.np-title', { 'aria-label': 'Le Perroquet bourré' }, [h('span', 'Le Perroquet'), h('i.np-crest', { 'aria-hidden': 'true' }), h('span', 'bourré')]);
 export const dateLine = (t, right = h('span', `Prix : ${money(1)}`)) => h('div.np-date', [h('span', `N° ${num(Math.floor(t / D) + 1)}`), h('b', date(t)), right]);
 
-// « Pour vous » : les pastilles de la barre du haut (ui/worldnow.js) avec le nom de chaque marchandise ; rouge = cela vous coûte.
-const BARE = { '🔧': 'Réparations', '🚢': 'Navires' }; // les icônes que la barre du haut laisse sans mot
-const wordOf = (icon) => BARE[icon] || Object.values(GOODS).find((g) => g.icon === icon)?.name;
-const chip = ([icon, word, dir, tone]) => h('span.np-chip', { class: tone }, [icon ? h('i', icon) : null, h('b', word || wordOf(icon)), dir ? h('em', dir > 0 ? '▲' : '▼') : null]);
+// « Pour vous » : les pastilles de la barre du haut (ui/worldnow.js) ; rouge = cela vous coûte.
+const chip = ([icon, word, dir, tone]) => h('span.np-chip', { class: tone }, [icon ? h('i', icon) : null, h('b', word), dir ? h('em', dir > 0 ? '▲' : '▼') : null]);
 
 function leadStory(app, n, now) {
   const { state } = app, s = split(n), text = s.head ? null : headline(tr(n.text));

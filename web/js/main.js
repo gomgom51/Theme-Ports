@@ -10,15 +10,16 @@ import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
 import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
+import { signIt } from './ui/signature.js';
 import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { sunsetShown } from './ui/sunsetback.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
-import { unlockEarned, unlockFromSaves, endSong, BLACKLIST_SONG_YEARS, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
+import { unlockEarned, unlockFromSaves, endSong, blacklistSong, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
-import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews } from './ui/opps.js';
+import { renderOpps, oppsTick, pruneDismissed, tenderServable, lotServable, jobServable, breakingNews, showOpp } from './ui/opps.js';
 import { guideTick, startGuide } from './ui/guide.js';
 import { passingTick } from './ui/guestwords.js';
 import { lookTick } from './ui/lookcard.js';
@@ -71,9 +72,12 @@ import { favourDialog, partnerDialog } from './ui/mafia.js';
 import { parcelLook } from './ui/parcelart.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
-import { bidDialog } from './ui/rivals.js';
+import { supplyJob, supplyWatchPrice } from './sim/supplies.js';
+import { watchSupplyDialog, dumpSupplyDialog } from './ui/supplies.js';
+import { openTool } from './ui/owntools.js';
+import { bidDialog, distressDialog } from './ui/rivals.js';
 import { saleDialog } from './ui/forcedsale.js';
-import { recordsHeld, RECORDS, EVIL } from './sim/honours.js';
+import { recordsHeld, RECORDS, EVIL, imageShare } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
 import { VICTORY, VICTORY_KINDS, VICTORY_INFO, victoryOn, victoryProgress, roadPct } from './sim/victory.js';
 import { orderOf } from './sim/order.js';
@@ -280,12 +284,14 @@ app.withRng = (fn) => {
 // Exécute une action et affiche son erreur éventuelle.
 app.act = (fn, opts = {}) => {
   const r = fn();
+  if (r?.ok) signIt(); // payé depuis un contrat : l'encre se trace sur sa ligne
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
   if (r?.ok && opts.sound) app.audio.play(typeof opts.sound === 'function' ? opts.sound(r) : opts.sound);
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
+app.showOpp = (kind) => showOpp(app, kind); // ui/advisors.js « Montrez-moi »
 app.focusShip = (id, { quiet = false } = {}) => {
   const ship = shipById(app.state, id);
   if (!ship) return;
@@ -349,14 +355,14 @@ function renderPanel() {
   if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
   panelEl.replaceChildren(...[
-    h('div.panel-head', { class: def.mast ? 'has-mast' : def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
+    h('div.panel-head', { class: def.banner ? 'has-banner' : def.mast ? 'has-mast' : def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
-      // Un titre à lui (def.mast, le journal) remplace l'icône et le nom ; les boutons restent.
-      def.mast || def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
+      // Un titre à lui (def.mast, le journal ; def.banner, les victoires) remplace l'icône et le nom ; les boutons restent.
+      def.banner || def.mast || def.icon || (def.badge ? h('span.badge-wrap', { html: logoBadge(def.badge[0], def.badge[1], 44) }) : null),
       // ❮ navire précédent (def.titlePrev) : colonne à gauche du nom, à sa hauteur ; la ligne du type reste alignée sous le nom.
-      def.mast ? null : h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
+      def.banner || def.mast ? null : h('div.panel-titles', { class: def.titlePrev ? 'has-prev' : null }, [def.titlePrev || null, def.titleStamp || def.titleNext ? h('div.panel-title-row', [h('h2', def.title), def.titleStamp, def.titleNext]) : h('h2', def.title), def.subtitle ? h('div.panel-sub', { class: def.nameSub ? 'nm' : '' }, def.subtitle) : null]),
       def.headArt || null, // dessin juste après le nom (plaque d'un port)
-      h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
+      h('div.panel-actions', [...(def.headerActions || []), h('button.icon-btn.shut', { 'aria-label': 'Fermer', title: 'Fermer', onclick: app.close }, '✕')]),
     ]),
     // Quatrième élément d'un onglet : { off, title } grisé mais ouvert (onglet Chantier d'un port sans chantier).
     tabs ? h('div.tabs', { role: 'tablist' }, tabs.map(([id, label, , opt]) => h('button.tab', {
@@ -419,7 +425,7 @@ function updateStandings(s, me) {
       h('span.standings-rep', { title: 'Confiance', class: repLimit(r.company) === 'trust' ? 'low' : '' }, `🤝${Math.floor(r.company.confidence)}`),
       h('span.standings-rep', { title: 'Vertu', class: repLimit(r.company) === 'virtue' ? 'low' : '' }, `💚${Math.floor(r.company.virtue)}`),
     ]),
-  ])), levelLine(assetWorth(s, me), s.companies[me]));
+  ])), levelLine(assetWorth(s, me), s.companies[me], imageShare(s, s.companies[me]) > 0));
 }
 // Médailles de victoire (en bas du panneau de commande) : les lampes autour suivent votre progression (halo à 75 %,
 // halo qui respire à 90 %), le point rouge signale un concurrent à 75 % ou plus (il bat à 90 %). Recalculé une fois par jour de jeu.
@@ -449,12 +455,12 @@ function updateVictoryRail(s, c) {
 }
 // Niveau de la compagnie (le bureau) et ce qu'il faut pour le suivant. Un niveau atteint est
 // acquis ; seul le niveau 0 (la compagnie perd de l'argent) le fait oublier, le temps de remonter.
-function levelLine(worth, company) {
+function levelLine(worth, company, image) { // image : le classement ajoute l'image de ses distinctions, le niveau du bureau non
   const bar = (k) => h('span.level-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%` } })]);
   if (worth < MUSIC_LOW) return h('span.standings-level', { title: OFFICE_TIERS[0].name }, [h('span', `🏢 Niveau 0/${OFFICE_TIERS.length} · remonter à ${money(MUSIC_LOW)}`), bar(worth / MUSIC_LOW)]);
   const tier = reachedTier(company, worth), next = OFFICE_TIERS[tier + 1];
   return h('span.standings-level', { title: OFFICE_TIERS[tier].name }, [
-    h('span', next ? `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)}` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · le sommet !`),
+    h('span', next ? image ? `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)} hors distinctions` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · prochain à ${money(next.min)}` : `🏢 Niveau ${tier + 1}/${OFFICE_TIERS.length} · le sommet !`),
     bar(next ? (worth - OFFICE_TIERS[tier].min) / (next.min - OFFICE_TIERS[tier].min) : 1),
   ]);
 }
@@ -482,15 +488,14 @@ function musicTier(s, c) {
   const worth = assetWorth(s, c.id), step = musicStep(worth, c.level ?? 0, prev);
   tierCache = { s, c: c.id, step };
   if (prev != null && step === prev + 1 && step % 2 === 1) halfwayNote(worth, (step - 1) / 2);
-  return step;
+  return [step, prev != null && step > prev]; // le morceau, et s'il vient de monter
 }
-// Mi-parcours d'un niveau : la seconde chanson du niveau commence. Un mot d'encouragement dit pourquoi la musique change
-// (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle chanson suffit. Musique coupée : rien à annoncer.
+// Mi-parcours d'un niveau : la seconde chanson du niveau commence (ensuite, elle et la première passent à tour de rôle).
+// Un mot d'encouragement dit pourquoi la musique change (choix du propriétaire, 2026-12-13), sans son à lui : la nouvelle
+// chanson suffit. Musique coupée : rien à annoncer.
 function halfwayNote(worth, tier) {
   if (!app.audio.settings.music) return;
-  const next = OFFICE_TIERS[tier + 1];
-  toast(next ? `🎵 Vous y arrivez : plus que ${money(Math.max(0, next.min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`
-    : '🎵 Le sommet vous va bien : voici une nouvelle chanson !', { kind: 'money', timeout: 9000 });
+  toast(`🎵 Vous y arrivez : plus que ${money(Math.max(0, OFFICE_TIERS[tier + 1].min - worth))} avant le niveau ${tier + 2}. Voici une nouvelle chanson !`, { kind: 'money', timeout: 9000 });
 }
 let moodCache = { key: null, mood: null };
 function musicMood(s, c) {
@@ -504,8 +509,7 @@ function musicMood(s, c) {
     for (const o of s.companies) if (o.id !== c.id && !o.bankrupt) rival = Math.max(rival, victoryProgress(s, o, k).frac);
   }
   if (orderOf(s) < LAWLESS_SONG_ORDER) mood = 'lawless'; // le monde entier l'entend, la flotte fantôme aussi
-  // Sur la liste noire : la première chanson, puis la seconde après deux ans (le chemin de l'ombre est long).
-  if (!mood && c.blacklisted) mood = s.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist';
+  if (!mood && c.blacklisted) mood = blacklistSong(s, c, reachedTier(c, assetWorth(s, c.id))); // selon son bureau de l'ombre
   if (!mood && rival >= VICTORY.alerts[1]) mood = 'menace';
   moodCache = { key, mood };
   return mood;
@@ -595,7 +599,7 @@ function updateHud() {
   const logoEl = $('#hud-company-logo');
   if (logoEl.dataset.key !== logoKey) { logoEl.innerHTML = logoBadge(c.logo, c.color, 42); logoEl.dataset.key = logoKey; }
   $('#hud-company-name').textContent = c.name;
-  paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs plaques (ui/ribbon.js)
+  paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs tambours (ui/ribbon.js)
   paintRespect(app, c); // la confiance, la vertu et l'étoile de la réputation (ui/respect.js)
   standingFloats(c);
   paintHudPact(app, c); // la promesse aux actionnaires, dans son cadre (ui/pact.js)
@@ -628,7 +632,7 @@ function updateHud() {
     checkLevels(s);
     warmOffice(shownTier(c, assetWorth(s, c.id)), !!c.blacklisted, { evil: recordsHeld(s, c.id, 'evil') }); // le panneau Bureau s'ouvre alors sans attendre ses images
     renderOpps(app); // cartes d'opportunité (affaires en or, aide d'urgence)
-    app.audio.setMusicTier(musicTier(s, c));
+    app.audio.setMusicTier(...musicTier(s, c));
     app.audio.setMusicMood(musicMood(s, c));
     // Juke-box : les chansons méritées se débloquent pour toutes les parties, même sans le son.
     const day = Math.floor(s.t / HOURS_PER_DAY);
@@ -1098,7 +1102,7 @@ function handleNotes(notes) {
         if (v === 'go') { app.open('ship', n.shipId, 'depart'); app.focusShip(n.shipId); return true; } // le temps reste arrêté pendant le choix
         return false;
       };
-      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace · ${money(escortFee(ship))}`, value: 'go', kind: 'primary' }];
+      const buttons = [{ label: 'Désarmer pour l\'hiver', value: 'layup', kind: 'ghost' }, { label: `Brise-glace · ${money(escortFee(ship))}`, value: 'go', kind: 'pay' }];
       toast(prefixOf(n) + n.text, { kind: 'bad', timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); app.open('ship', n.shipId); app.focusShip(n.shipId); } });
       if (scenes) playScene('icecaught', sceneOpts(n, { variant: shipKind(ship.type), buttons }), choose);
       else popup(async () => { if (cid !== app.ui.activeCompany) switchCompany(cid); return dialog({ title: 'Pris par les glaces', body: h('p', n.text), buttons }); }, choose);
@@ -1336,6 +1340,30 @@ function handleNotes(notes) {
       const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
       const action = !j || j.status !== 'open' ? null : mine ? (n.shipId != null ? 'Jeter la cargaison' : null) : !j.watch ? `Guetter · ${money(watchPrice(j))}` : null;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpDialog(app, n.shipId); else watchDialog(app, n.bigJob); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Pirates ravitaillés (sim/supplies.js) : la rumeur (payer la marine ?) ou, pour le transporteur, la marine payée (jeter ?).
+    if (n.kind === 'threat' && n.supply != null) {
+      const j = supplyJob(app.state, n.supply), cid = n.company, mine = j?.by === cid;
+      const action = j?.status !== 'open' ? null : mine ? 'Jeter la cargaison' : !j.watch ? `Payer la marine · ${money(supplyWatchPrice(j))}` : null;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpSupplyDialog(app, n.shipId); else watchSupplyDialog(app, n.supply); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // La marine demande de l'aide (sim/navy.js) : la feuille d'ordre du QG stratégique répond.
+    if (n.kind === 'navy') {
+      const cid = n.company;
+      app.audio.play('opportunity');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Répondre', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); openTool(app, 'libere'); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Une compagnie en difficulté à vendre (sim/chest.js), pour qui a une tentative de rachat.
+    if (n.kind === 'distress') {
+      const cid = n.company;
+      app.audio.play('opportunity');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); distressDialog(app); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }

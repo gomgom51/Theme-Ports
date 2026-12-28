@@ -13,7 +13,7 @@ import {
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
-import { setLifted, gangName } from '../data/sanctions.js';
+import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { closeLetter } from './letter.js';
 import { newMarks } from './periods.js';
@@ -28,7 +28,9 @@ import { createPayment, resolution, collect, dailyReceivables } from './payments
 import { noteDelivery, reportClient, clientsDaily, aiDenounces } from './clients.js';
 import { plotsDaily, aiPlots } from './plots.js';
 import { warDaily, aiWar, aiDefence } from './warroom.js';
-import { freeDaily, freeDelivered, freeDone } from './freeport.js';
+import { NAVY, navyDaily, navyDelivered, navyDone, navyName } from './navy.js';
+import { supplyMet, supplyArrived, suppliesDaily } from './supplies.js';
+import { chestDaily } from './chest.js';
 import { reopenDaily } from './reopen.js';
 import { rollIncident, incidentText, incidentDamage, sinkChance, hullInsurance, inspection, hullCheck, certCheck, STORM_SINK_BELOW, coastPort, isImagePort } from './incidents.js';
 import { DEFECTS, DEFECT, PARTS } from '../data/defects.js';
@@ -63,6 +65,7 @@ import { darkOnArrival, darkDaily, maybeDarkOffer, darkPort, charityDelivered, a
 import { resolveContacts, endHideout, envelopeOnArrival, mafiaDaily } from './mafia.js';
 import { bribeDaily } from './bribe.js';
 import { brawlDaily } from './brawl.js';
+import { stuntsCheck, tourArrived, tourUnload } from './stunts.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onTripPaid, DEEDS, HONOURS } from './honours.js';
 import { levelsDaily, victoryDaily } from './victory.js';
@@ -125,7 +128,7 @@ export function newGame(opts, ctx) {
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
     trident: newTrident(), // le Trident des Sept Mers : défi de l'été, victoires, ports gagnés (sim/trident.js)
-    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], freePorts: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), ports à libérer et libres de leur gang (freeport.js)
+    lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], navy: null, supplies: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), opérations de la marine et ports libres de leur gang (navy.js), livraisons aux pirates (supplies.js)
   };
   state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
   state.works = drawWorks(seed, 0, state.settings.duration); // grands travaux de la partie (sim/works.js), tirés à part
@@ -169,7 +172,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human, mood: c.mood || null,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
@@ -536,11 +539,13 @@ function sailHour(state, ctx, rng, ship, notes) {
       shipLog(state, ship, `Bloqué devant le ${CANAL_NAMES[c]}`);
       return;
     }
+    v.canal = c; // franchi : la route redessinée derrière lui (un ouragan contourné) ne le dit plus ; l'exploit du tour du monde le lit (sim/stunts.js)
   }
 
   const age = eco.ageYears(state, ship);
   v.progress += step;
-  if (v.spots?.length) for (const s of spotsPassed(v)) tridentPassed(state, ship, s, notes); // un point choisi vient de passer (sim/waypoints.js)
+  // Un point choisi vient de passer (sim/waypoints.js) : le rendez-vous des pirates (sim/supplies.js), ou le défi de l'été.
+  if (v.spots?.length) for (const s of spotsPassed(v)) { if (s.k === 'supply') supplyMet(state, rng, ship, notes, note); else tridentPassed(state, ship, s, notes); }
   ship.fuel -= (eco.burnPerDay(T, pace, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
@@ -726,6 +731,7 @@ function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   const to = ship.voyage.to, speed = ship.voyage.speed;
+  tourArrived(state, ship, ctx.shipRoute(ship)); // l'exploit « Le tour du monde sans canal » (sim/stunts.js)
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
@@ -747,6 +753,7 @@ function arrive(state, ctx, ship, notes, rng) {
     }
     return;
   }
+  stuntsCheck(state, company, notes); // un navire de plus au port : la photo de famille, les six mers (sim/stunts.js)
   if (company.human && seizingFlag(ship.captainName) === PORTS[to].flag) { seizedForCaptain(state, ctx, ship, company, to, notes); return; }
   const fee = eco.shipPortFee(ship, to, state); // droits réduits : logisticiens au niveau 3, haut fait ou record (sim/perks.js)
   book(state, company, -fee, 'ports', ship);
@@ -779,7 +786,7 @@ function arrive(state, ctx, ship, notes, rng) {
     contrabandOnArrival(state, rng, ship, to, onNote);
     envelopeOnArrival(state, ship, to, notes); // l'enveloppe d'un gang, remise ou rapportée (sim/mafia.js)
     // Gangs, cargaison noire ; la grosse affaire de l'année (sim/bigjob.js) : sa douane, sa livraison, sa proposition.
-    darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
+    darkOnArrival(state, ctx, rng, ship, to, notes, note, { cargo: () => bigCargo(state, rng, ship, to, notes, note), supply: () => supplyArrived(state, rng, ship, to, notes, note), offer: () => maybeBigOffer(state, ctx, rng, ship, to, notes, note) });
     if (ship.officer) ship.officer = null; // le douanier d'avant (sim/bribe.js) ne valait que pour cette arrivée
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
@@ -937,15 +944,15 @@ function deliverContract(state, ship, rng, notes) {
   onDelivered(state, company, { qty: c.qty, good: c.good, late: penalty > 0 }); // records et hauts faits
   onPortDeal(state, company, c.to, ship); // « Toutes les escales »
   tridentUnload(state, { company, ship, port: c.to, qty: c.qty, contract: c }); // le défi de l'été
-  // L'ordre des mers remonte à chaque aide (sim/order.js) ; les quatre qui libèrent un port ne font qu'une aide (sim/freeport.js) ;
-  // le grain du grenier (sim/trident) n'en est pas une.
-  if (c.charity && !c.charity.granary && !(penalty > 0)) { if (!c.charity.free) onAid(company, c.to); moveOrder(state, 'aid', company.id); }
+  tourUnload(state, ship, c.to, notes); // l'exploit du tour du monde (sim/stunts.js)
+  // L'ordre des mers remonte à chaque aide (sim/order.js) ; le grain du grenier (sim/trident) n'en est pas une.
+  if (c.charity && !c.charity.granary && !(penalty > 0)) { onAid(company, c.to); moveOrder(state, 'aid', company.id); }
   const full = !c.charity?.granary && charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
-  const freed = freeDelivered(state, company, c, penalty > 0, notes);
-  if (freed) note(state, notes, freed.all ? 'charity' : 'info', ship, freed.all
-    ? `${portName(c.to)} est libre pour un an : ${gangName(c.to)} a quitté la ville. Cela compte pour une aide de « ${DEEDS.aide.name} ».`
-    : `Libérer ${portName(c.to)}, aides arrivées : ${freeDone(freed.op)} sur ${freed.op.cargoes.length}. Les autres d'ici le ${formatDate(freed.op.until, true)}.`);
+  const helped = navyDelivered(state, company, c, penalty > 0, notes); // une cargaison promise à la marine (sim/navy.js)
+  if (helped) note(state, notes, 'info', ship, helped.all
+    ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
+    : `Cargaisons arrivées pour la marine (${navyName(helped.op)}) : ${navyDone(helped.op)} sur ${helped.op.cargoes.length}. Les autres d'ici le ${formatDate(helped.op.until, true)}.`);
   if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
@@ -1074,11 +1081,13 @@ function daily(state, ctx, rng, notes) {
   warDaily(state, notes, rng); // QG stratégique (sim/warroom.js) : fuites, coups, enquêtes, gages, défenses
   plotsDaily(state, notes); // messages différés de la journée
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
+  chestDaily(state, rng, notes); // une compagnie en difficulté à vendre, une fois par an (sim/chest.js)
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
   reefsDaily(state, rng); // récifs : guérison, et compagnies vertueuses qui les replantent
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
-  freeDaily(state, ctx, rng, notes); // ports libérés de leur gang : cargaisons à refaire, échéance, retour du gang (sim/freeport.js)
+  navyDaily(state, ctx, rng, notes); // opérations de la marine : l'appel, cargaisons à refaire, échéance, retour des pirates ou du gang (sim/navy.js)
+  suppliesDaily(state, ctx, rng, notes); // pirates ravitaillés : la marine que paient les IA (sim/supplies.js)
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
   mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)
   bigDaily(state, rng, notes); // grosses affaires : surveillance des IA, événement le jour dit
@@ -1156,6 +1165,7 @@ function daily(state, ctx, rng, notes) {
   seaJobsDaily(state, ctx, rng, notes); // missions spéciales qu'il ouvre (convois de danger, cargaisons d'État)
   familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
+  for (const c of state.companies) if (!c.bankrupt) stuntsCheck(state, c, notes); // les exploits de la légende (sim/stunts.js)
   victoryDaily(state, notes);
   advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);
@@ -1167,15 +1177,15 @@ function daily(state, ctx, rng, notes) {
 const CONVOYS = () => `Des convois de danger s'ouvrent à tous, payés ${pctOf(ORDER.jobs.convoy.pay - 1)} de plus.`;
 const CARGOES = () => `Des cargaisons d'État s'ouvrent à tous, payées ${pctOf(ORDER.jobs.state.pay - 1)} de plus.`;
 const ORDER_SAY = { // les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement
-  '-2': (v) => `Boussole morale à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
+  '-2': (v) => `Cap moral à ${v} : Sans loi. Les douanes et les ports qui appliquent l'embargo regardent à peine, les pirates et l'assurance flambent, les contrats premium se font rares. Les pirates s'éveillent aussi dans le golfe du Bengale et sur les côtes d'Haïti. ${CONVOYS()}`,
   '-1': (v, up) => (up
-    ? `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
-    : `Boussole morale à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
+    ? `Cap moral à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates du golfe du Bengale et des côtes d'Haïti se rendorment. ${CONVOYS()}`
+    : `Cap moral à ${v} : Eaux troubles. Douanes et amendes d'embargo plus rares, inspections plus légères ; plus de pirates, assurance plus chère, moins de contrats premium. Les pirates s'éveillent dans le canal du Mozambique et en mer de Chine méridionale. ${CONVOYS()}`),
   0: (v, up) => (up
-    ? `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
-    : `Boussole morale à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
-  1: (v) => `Boussole morale à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
-  2: (v) => `Boussole morale à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
+    ? `Cap moral à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale ; les pirates du canal du Mozambique et de la mer de Chine méridionale se rendorment.`
+    : `Cap moral à ${v} : Équilibre. Douanes, inspections, pirates et assurance reviennent à la normale.`),
+  1: (v) => `Cap moral à ${v} : Surveillées. Douanes, inspections et amendes d'embargo plus sévères ; assurance moins chère, plus de contrats premium. ${CARGOES()}`,
+  2: (v) => `Cap moral à ${v} : Sous contrôle. La douane trouve presque tout, les contrats premium abondent. ${CARGOES()}`,
 };
 function orderDaily(state, notes) {
   const x = orderCrossing(state);

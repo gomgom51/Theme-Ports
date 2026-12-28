@@ -7,7 +7,7 @@
 // de trésorerie), et garde le prix en trésorerie nette jusqu'au vote ou à l'échéance (reserve, base.js reserved).
 import * as eco from '../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, creditLimit } from '../core.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, breakerOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
+import { canTakeover, makeBid, raidCash, chestOf, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, breakerOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
 import { buysLeft } from '../pact.js';
 import { warPrice, WAR } from '../warroom.js';
 import { dominationRivals } from '../victory.js';
@@ -40,7 +40,7 @@ export const domination = {
       const chk = canTakeover(st, cid, r.id);
       const size = sizeRatio(st, c, r);
       if (size < TAKEOVER.size * 0.9) continue;
-      const need = chk.price + chk.fee - netCash(st, c); // l'offre la plus basse, frais compris
+      const need = chk.price + chk.fee - raidCash(st, c, chk.price + chk.fee); // l'offre la plus basse, frais compris
       if (!best || need < best.need) best = { r, need, price: chk.price, fee: chk.fee, ok: chk.ok };
     }
     return best;
@@ -56,7 +56,7 @@ export const domination = {
     if (levelOf(c) < TAKEOVER.minLevel) return 'ships';
     return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, c, r) >= TAKEOVER.size || (overLimit(st, r) && breakerOf(st, r)?.c === c))) ? 'buys' : 'ships';
   },
-  // La trésorerie nette gardée (base.js reserved), avec la marge de l'IA (TAKEOVER.aiReserve) : le prix d'une offre en
+  // La trésorerie nette gardée (base.js reserved), en plus du trésor de guerre (sim/chest.js), avec la marge de l'IA (TAKEOVER.aiReserve) : le prix d'une offre en
   // cours au jour d'aujourd'hui (la valeur de la cible bouge pendant la semaine du vote), celui d'une créance déposée, ou
   // celui du rachat en vue quand le conseil lui a laissé une tentative et que ce qui manque tient dans une année de
   // bénéfice. Plus loin, la trésorerie achète des navires (choix du propriétaire, 2026-12-20, « Idle cash buys ships » :
@@ -65,11 +65,11 @@ export const domination = {
   reserve(x) {
     const { st, cid, c } = x, M = TAKEOVER.aiReserve;
     const bid = ownBid(st, cid);
-    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * M; }
+    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * M; }
     const claim = ownBreak(st, cid);
-    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * M; }
+    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * M; }
     const t = x.mem.target;
-    return t && buysLeft(c) > 0 && t.need <= x.yearProfit() ? (t.price + t.fee) * M : 0;
+    return t && buysLeft(c) > 0 && t.need <= x.yearProfit() ? Math.max(0, t.price + t.fee - chestOf(c)) * M : 0;
   },
   // La bourse ne garde que ce que coûte un an de coups du QG stratégique (un par trimestre) contre le plus gros concurrent (ses
   // autres dépenses : le rachat se paie en trésorerie nette) ; le reste achète des navires (« Idle cash buys ships » : elle

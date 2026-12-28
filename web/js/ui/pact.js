@@ -11,7 +11,7 @@ import { salePrice } from '../sim/economy.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { creditBonus } from '../sim/perks.js';
 import { dateOf } from '../sim/util.js';
-import { cells, unroll, turnOver } from './flap.js';
+import { drum, broken } from './drum.js';
 import { tr, getLang } from '../i18n.js';
 
 const TIER_NAMES = PACT.tiers.map((T) => T.id);
@@ -126,38 +126,31 @@ export function trackText(t) {
 }
 export const trackTag = (t) => TRACK_TAGS[t.tone];
 // Dans la barre du haut, avant la date (propriétaire 2026-12-21, « what did i chose? and how far from it I am » ; 2026-12-24,
-// « profit promise should have his own encapsulation ») : la promesse en cours dans son cadre noir. Imprimé : ce que vous avez
-// promis (genre, montant, palier) ; sur des plaques : où vous en êtes ; dessous, un trait qui se remplit, de la couleur de ce
-// qui s'annonce. La réunion qui attend une réponse retourne le cadre. Sans promesse, il s'enroule. Clic : Bureau → Actionnaires.
+// « profit promise should have his own encapsulation ») : la promesse en cours sur son tambour (ui/drum.js). En haut, ce que vous avez
+// promis ; dessous, où vous en êtes, et une bande qui se remplit de la couleur de ce qui s'annonce. Il tourne quand la promesse
+// change ou qu'elle avance d'un vrai pas (STRIDE de l'objectif) ; de jour en jour, le chiffre change sur place. Sans promesse, il
+// se referme. Clic : Bureau → Actionnaires.
 const HUD_NAMES = { profit: 'Promesse de bénéfice', respect: 'Promesse de respect', dividend: 'Promesse de dividende', honours: 'Promesse d\'honneurs' };
+const HUD_FILL = { kept: '#4fae6a', short: '#e2a23a', broken: '#e0584b' }, STRIDE = 0.02;
+let hud = null, step = { face: '', ratio: 0, n: 0 }; // le tambour ; la part de l'objectif à son dernier tour
 export function paintHudPact(app, c) {
   const el = document.getElementById('hud-pact'), P = c?.pact, fresh = el.pactGame !== app.state;
   el.pactGame = app.state;
-  if (!P?.open && !P?.kind) { unroll(el, false, fresh); return; }
+  hud ??= drum(el);
+  if (!P?.open && !P?.kind) { el.pactKey = ''; hud.close(fresh); return; }
   const t = P.open ? null : track(app.state, c), n = t ? Math.max(0, Math.floor(t.have)) : 0, gain = t && t.kind === 'respect' && !t.hold ? '+' : '';
   const have = !t ? '' : t.money ? money(Math.max(0, t.have)) : `${gain}${n}`, need = !t ? '' : t.money ? money(t.need) : `${gain}${t.need}`;
-  const face = P.open ? 'open' : `${P.kind}${P.tier}${need}`, tone = t ? t.tone : 'broken', key = `${face}|${have}|${tone}|${t ? Math.round(t.ratio * 100) : ''}|${getLang()}`;
-  if (el.pactKey !== key) {
-    el.pactKey = key;
-    const [now, todo] = t ? trackText(t) : [];
-    const fill = () => {
-      if (el.dataset.face !== face) {
-        el.dataset.face = face;
-        el.replaceChildren(...(t ? [
-          h('span.hp-what', [h('span.flap-ic', '💼'), ' ', h('span', HUD_NAMES[P.kind])]),
-          h('span.hp-pace', [h('span.flap-row.small', { role: 'img', 'data-no-tr': '' }), h('span', `sur ${need}`), h('span.hp-tier', TIER_NAMES[P.tier])]),
-          h('span.hp-bar', [h('i')]),
-        ] : [h('span.hp-what', [h('span.flap-ic', '💼'), ' ', h('span', 'Promesse à choisir')])]));
-      }
-      if (t) { cells(el.querySelector('.flap-row'), tr(have)); el.querySelector('.hp-bar i').style.width = `${Math.round(Math.max(0, Math.min(1, t.ratio)) * 100)}%`; }
-      el.className = `hud-pact ${tone}`;
-      el.title = t ? `Promesse aux actionnaires (${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}), ${TRACK_TAGS[t.tone]} : ${now}, ${todo}.`
-        : `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}.`;
-    };
-    if (el.dataset.face && el.dataset.face !== face && !fresh && el.dataset.open) turnOver(el, fill); else fill();
-    el.onclick = () => app.open('office', null, 'actionnaires');
-  }
-  unroll(el, true, fresh);
+  const face = P.open ? 'open' : `${P.kind}${P.tier}${need}`, ratio = t ? Math.max(0, Math.min(1, t.ratio)) : 0, key = `${face}|${have}|${t?.tone}|${Math.round(ratio * 100)}|${getLang()}`;
+  if (el.pactKey === key) return;
+  el.pactKey = key;
+  const [now, todo] = t ? trackText(t) : [];
+  el.title = t ? `Promesse aux actionnaires (${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}), ${TRACK_TAGS[t.tone]} : ${now}, ${todo}.`
+    : `Réunion des actionnaires : choisissez votre promesse avant le ${date(P.open.until, true)}.`;
+  el.setAttribute('aria-label', t ? `${tr(HUD_NAMES[P.kind])} : ${tr(have)} ${tr(`sur ${need}`)}` : tr('Promesse à choisir'));
+  el.onclick = () => app.open('office', null, 'actionnaires');
+  if (step.face !== face || Math.abs(ratio - step.ratio) >= STRIDE) step = { face, ratio, n: step.n + 1 };
+  hud.show(t ? { key, turn: step.n, fill: [ratio, HUD_FILL[t.tone]], lines: [[{ t: tr(HUD_NAMES[P.kind]) }], [{ t: tr(have), w: 800 }, { t: tr(`sur ${need}`), w: 600 }]] }
+    : { key, turn: step.n, icon: '💼', lines: broken(tr('Promesse à choisir')) }, fresh);
 }
 function promiseCard(state, c) {
   const P = c.pact, t = track(state, c), v = provision(state, c), [big, small] = goalFace(P.kind, P.tier, P.start.worth, P.hold, false, P.deal?.ask);
@@ -218,7 +211,7 @@ function tierHead(c, i, after, reward) {
     ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${G.buys} tentative(s) de rachat à la réunion suivante, à utiliser quand vous voulez.`
     : `Navires sans part des actionnaires : ${n}. La banque prête ${pctOf(G.bank)} de la flotte.`;
   return h('div.pb-tier', { class: `t${i}`, title }, [
-    h('div.pb-tier-name', TIER_NAMES[i]),
+    h('div.pb-tier-name', [h('i'), i === 2 ? h('i') : null, h('b', TIER_NAMES[i])]) /* sa mer : style.css */,
     reward === 'buys' ? h('div.pb-tier-get', `${G.buys} tentative(s) de rachat si tenue`) : h('div.pb-ships', ships),
     reward === 'buys' ? null : h('div.pb-tier-get', G.ships ? `${n} navires (+${G.ships})` : `${n} navires`),
     h('div.pb-tier-bank', `🏦 banque ${pctOf(G.bank)}`),

@@ -7,12 +7,12 @@
 // Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
-import { rivalsOf, companyName, doubtLeft, portName } from '../sim/core.js';
+import { rivalsOf, companyName, doubtLeft } from '../sim/core.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { VICTORY_INFO, legendFrozen } from '../sim/victory.js';
+import { VICTORY_INFO, legendFrozen, roadPct } from '../sim/victory.js';
 import { RECORDS, duelOf } from '../sim/honours.js';
 import { EMBARGOED } from '../data/sanctions.js';
-import { h, money, date, pctOf, dec, confirmBox, toast } from './dom.js';
+import { h, money, date, pct, pctOf, dec, confirmBox, toast } from './dom.js';
 import { justWarn } from './risk.js';
 import { pixelRatio } from './scale.js';
 import { ROOM, paintTable, tableUnits } from './wartable.js';
@@ -26,10 +26,10 @@ import { reducedMotion, MOTION } from './motion.js';
 import { saleOrder, saleState, saleDialog, keepSaleList } from './forcedsale.js';
 import { saleToAnswer } from '../sim/forcedsale.js';
 import { regainLeft } from '../sim/mafia.js';
-import { FREE, freeOp, freeDone } from '../sim/freeport.js';
+import { NAVY, navyOp, navyDone, navyName, navyCall } from '../sim/navy.js';
 import { reopenAsk } from '../sim/reopen.js';
 import { proofProgress } from '../sim/proofs.js';
-import { ownRow, ownTips, freeOrder, reopenOrder, familyOrder, duelState } from './owntools.js';
+import { ownRow, ownTips, navyOrder, reopenOrder, familyOrder, duelState } from './owntools.js';
 
 const RIVALS = { panel: 'office', id: null, tab: 'concurrents' }; // l'onglet du QG stratégique (Bureau)
 const mult = (level) => `${dec(W.WAR.mult[level] || 0, level === 2 ? 1 : 0)}x`; // 1x, 1,5x, 2x, comme le propriétaire l'écrit
@@ -177,7 +177,7 @@ export function warRoomTab(app) {
       h('span.war-file-txt', [
         h('b', { 'data-no-tr': '' }, c.name),
         c.ai?.leader ? h('small', LEADER_ROSTER[c.ai.leader.id].name) : h('small', c.human ? 'joueur' : 'ordinateur'),
-        p.kind ? h('small', [`${VICTORY_INFO[p.kind].icon} `, h('span', VICTORY_INFO[p.kind].name), h('span.war-pct', ` · ${pctOf(p.f)}`)]) : null,
+        p.kind ? h('small', [`${VICTORY_INFO[p.kind].icon} `, h('span', VICTORY_INFO[p.kind].name), h('span.war-pct', ` · ${pct(roadPct(p.f))}`)]) : null,
       ]),
       busy ? h('span.war-stamp', 'coup en cours') : null,
     ]);
@@ -208,7 +208,7 @@ function defenceCard(app, me, id) {
     h('div.war-guard-in', [
       h('div.war-guard-top', [h('b', YOURS[id]), on ? h('span.war-guard-ok', [h('i'), h('span', `jusqu'au ${date(me.defences[id], true)}`)])
         : h('button.btn.small', { type: 'button', disabled: !!why, title: why || null, onclick: async () => {
-          if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`))) return;
+          if (!(await confirmBox(`${D.name} pour un an ?`, `${D.line} Jusqu'au ${date(state.t + W.WAR.defenceDays * HOURS_PER_DAY, true)}.`, `Payer · ${money(price)}`, { pay: true }))) return;
           const r = app.act(() => W.buyDefence(state, me.id, id), { sound: 'pay' });
           if (r?.ok) toast(`${D.name} : en place jusqu'au ${date(r.until, true)}.`, { timeout: 4000 });
         } }, `Un an · ${money(price)}`)]),
@@ -238,7 +238,7 @@ function warDesk(app, c) {
   // Les cinq coups, en cartes : le chemin visé, où il en est, et pourquoi pas aujourd'hui.
   const cards = Object.keys(W.MOVES).filter((id) => !W.MOVES[id].serves).map((id) => {
     const M = W.MOVES[id], on = !tool && k.move === id, run = mine.find((m) => m.move === id), why = W.moveWhy(state, me.id, c.id, id);
-    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pctOf(W.pathFrac(state, c, M.path))}`)] : 'Tous les chemins : son argent';
+    const aim = M.path ? [`${VICTORY_INFO[M.path].icon} `, h('span', VICTORY_INFO[M.path].name), h('span.war-pct', ` · ${pct(roadPct(W.pathFrac(state, c, M.path)))}`)] : 'Tous les chemins : son argent';
     // Un bouton-poussoir ivoire ; enfoncé, il s'allume de l'intérieur à la couleur du chemin visé (data-vic ; l'argent :
     // le vert du « plus riche »), choix du propriétaire 2026-12-21, avec le déclic d'une touche de magnétophone (play('press')).
     return h('button.war-card', { type: 'button', class: [on ? 'on' : '', M.path && M.path === best.kind ? 'aim' : ''].join(' ').trim() || null,
@@ -253,7 +253,7 @@ function warDesk(app, c) {
   } }, [h('span.war-card-head', [h('span.war-card-ic'), h('b', text)])])]);
   const tips = { ...ownTips(state, me), vente: W.moveWhy(state, me.id, c.id, 'vente') || W.MOVES.vente.line, rouvrir: W.moveWhy(state, me.id, c.id, 'rouvrir') || W.MOVES.rouvrir.line };
   const rows = [h('div.war-cards', cards), ownRow(tool, tips, (id) => { app.audio?.play('press'); app.ui.warTool = id; redraw(); })];
-  if (tool) return h('div.war-desk', [...rows, tool === 'vente' ? saleOrder(app, c, k, W.MOVES.vente.line, fire) : tool === 'rouvrir' ? reopenOrder(app, c, k, W.MOVES.rouvrir.line, fire) : tool === 'libere' ? freeOrder(app, fire) : familyOrder(app, fire)]);
+  if (tool) return h('div.war-desk', [...rows, tool === 'vente' ? saleOrder(app, c, k, W.MOVES.vente.line, fire) : tool === 'rouvrir' ? reopenOrder(app, c, k, W.MOVES.rouvrir.line, fire) : tool === 'libere' ? navyOrder(app, fire) : familyOrder(app, fire)]);
   const M = W.MOVES[k.move], list = M[k.route];
   const routes = Object.keys(W.ROUTES).map((r) => h('button.war-chip', { type: 'button', class: k.route === r ? 'on' : null, 'aria-pressed': k.route === r ? 'true' : 'false',
     title: r === 'official' ? 'Public : votre nom dessus, payé en standing. Pas de fuite, pas un coup bas.'
@@ -322,7 +322,7 @@ async function launch(app, c, plan, f) {
     h('p', `Vous payez : ${costs.join(' ; ')}.`),
     h('p.small.muted', plan.route === 'official' ? `Public : ${c.name} saura que c'est vous, et la presse en parlera.` : `${c.name} entendra une rumeur, sans votre nom, avec ce qui la frappe.`),
     f.clean ? null : justWarn(me), // un coup sous la table hors liste noire est un coup bas
-  ]), f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', { dark: plan.route === 'under' });
+  ]), f.cash ? `Lancer · ${money(f.cash)}` : 'Lancer', { dark: plan.route === 'under', pay: f.cash > 0 });
   if (!ok) return false;
   const r = app.act(() => app.withRng((rng) => W.launchWar(state, rng, me.id, plan)), { sound: 'pay' });
   if (r?.ok) toast(`« ${M.name} » est lancé contre ${c.name}.`, { timeout: 4000 });
@@ -354,10 +354,14 @@ export function warAlerts(state, cid, add) {
     const M = W.MOVES[m.move], tg = companyName(state, m.target);
     add('info', M.icon, `Votre coup « ${M.name} » contre ${tg} : ${moveState(state, m)}`, RIVALS, [`${M.name} · ${tg}`, moveState(state, m)]);
   }
-  // Un port que vous libérez (sim/freeport.js) : ce qui manque encore ; le dernier mois, avant de tout perdre, en orange.
-  const op = freeOp(state, cid);
-  if (op) add(op.until - state.t < (FREE.days / 4) * HOURS_PER_DAY ? 'watch' : 'info', '🚷', `Vous libérez ${portName(op.port)}, aides arrivées : ${freeDone(op)} sur ${op.cargoes.length}. S'il en manque une le ${date(op.until, true)}, le gang reste et vos ${money(op.price)} sont perdus.`, RIVALS,
-    [`${portName(op.port)} · ${freeDone(op)} sur ${op.cargoes.length}`, `aide à apporter avant le ${date(op.until, true)}`]);
+  // La marine (sim/navy.js) : son appel, avec sa date ; puis ce qui manque encore à l'opération, en orange le dernier mois.
+  const call = navyCall(state, cid), op = navyOp(state, cid);
+  if (call) add('watch', '🚷', `La marine demande votre aide jusqu'au ${date(call.until, true)} : ${NAVY.cargoes} cargaisons à porter au fret d'habitude, contre des pirates ou un gang au choix, et ${NAVY.order} points de cap moral. Refuser ne coûte rien.`, { warTool: 'libere' }, ['La marine', `demande votre aide · réponse avant le ${date(call.until, true)}`]);
+  if (op) {
+    const n = navyDone(op), day = date(op.until, true), soon = op.until - state.t < (NAVY.days / 2) * HOURS_PER_DAY;
+    add(soon ? 'watch' : 'info', '🚷', op.price ? `Opération de la marine (${navyName(op)}), cargaisons arrivées : ${n} sur ${op.cargoes.length}. S'il en manque une le ${day}, rien ne change là-bas et vos ${money(op.price)} sont perdus.`
+      : `Opération de la marine (${navyName(op)}), cargaisons arrivées : ${n} sur ${op.cargoes.length}. S'il en manque une le ${day}, rien ne change là-bas.`, { warTool: 'libere' }, [`${navyName(op)} · ${n} sur ${op.cargoes.length}`, `à livrer avant le ${day}`]);
+  }
 }
 // Ce que l'informateur dit des coups contre vous (ui/plots.js showIntel).
 export const intelRow = (state, m) => h('div.row', [h('span.grow', [W.MOVES[m.move].icon, ' ', h('span', `« ${W.MOVES[m.move].name} » contre vous, ${routeName(m.route)}. Derrière : ${whoOf(state, m)}.`)])]);

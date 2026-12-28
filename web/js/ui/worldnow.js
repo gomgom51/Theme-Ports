@@ -1,13 +1,14 @@
 // « En ce moment » dans la barre du haut (choix du propriétaire, 2026-12-05 : le fil qui défilait n'était pas lu).
-// Une plaque noire à bascule (ui/flap.js, son choix du 2026-12-24) par chose en vigueur qui change vos affaires : canal fermé
-// ou limité, grève, port fermé par un ouragan, crise du raffinage, glaces, et les événements du monde (pétrole, céréales,
-// acier, fret…) tant que leur histoire dure. Tout ce qui va ensemble est sur la même plaque : une icône, un ou deux mots, des
-// flèches (rouge : ça vous coûte ; sinon ivoire), les jours restants si la fin est connue, et vos navires touchés en rouge.
+// Un petit tambour (ui/drum.js, son choix du 2026-12-27) par chose en vigueur qui change vos affaires : canal fermé ou limité,
+// grève, port fermé par un ouragan, crise du raffinage, glaces, et les événements du monde (pétrole, céréales, acier, fret…) tant
+// que leur histoire dure. Tout ce qui va ensemble est sur le même : une icône et deux lignes, des flèches, les jours restants si la
+// fin est connue, et vos navires touchés. Son papier : rouge, ça vous coûte ; vert, ça vous rapporte ; crème, bon à savoir.
 // Survol : l'histoire et le « Pour vous ». Clic : le journal Le Perroquet bourré (ui/newspaper.js), où vont toutes les autres nouvelles.
-// Une nouvelle finie : sa plaque bascule sur la suivante ; sans suivante, elle se vide puis s'enroule. Rien ne paraît d'un coup.
-// Losange sarcelle sur une plaque de moins de FRESH_H heures ; la touche 📰 luit quand une nouvelle paraît.
+// Une nouvelle finie : son tambour tourne sur la suivante ; sans suivante, il se vide puis se referme. Rien ne paraît d'un coup.
+// Losange sarcelle sur une nouvelle de moins de FRESH_H heures ; la touche 📰 luit quand une nouvelle paraît.
 // Elles passent avant la plume (ui/hudpen.js), qui n'a que la place qu'elles laissent (newsWidth).
-// Place comptée (navire sélectionné) : les plaques perdent leurs mots une à une, depuis la gauche, et gardent icônes, flèches et jours.
+// Place comptée (navire sélectionné) : elles perdent leurs mots une à une et gardent icône, flèches, jours et navires ; d'abord celles
+// qui ne vous coûtent ni ne vous rapportent rien, puis celles qui rapportent, celles qui coûtent en dernier.
 import { h, date } from './dom.js';
 import { animationsOn } from './motion.js';
 import { EVENTS } from '../sim/events.js';
@@ -21,7 +22,7 @@ import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { tr, getLang } from '../i18n.js';
-import { flap, widthOf } from './flap.js';
+import { drum, broken, faceWidth, drumEdition } from './drum.js';
 
 // Une nouvelle digne du journal (ui/newspaper.js) : ni une opportunité (sa colonne), ni la date de glace d'un port (sa fiche).
 export const frontWorthy = (n) => n.topic !== 'opp' && n.topic !== 'ice';
@@ -30,27 +31,28 @@ const FRESH_H = 72;     // heures de jeu : losange sarcelle « nouveau »
 const STORY_DAYS = 60;  // jours : durée d'une pastille d'événement sans fin annoncée (récolte, Chine, fret…)
 const D = 24;
 
-// Ce que dit chaque événement du monde, en pastille. part : [icône, mot, sens, intérêt] ; intérêt 'cost' (▲ rouge),
+// Ce que dit chaque événement du monde. part : [icône, mot, sens, intérêt], sens 0 : pas de flèche (les mots disent tout) ; intérêt 'cost' (▲ rouge),
 // 'pay' (▲ vert), un identifiant de marchandise (vert ou rouge si vous en avez à bord, sinon à l'encre), ou null (à l'encre).
+// Sens 0 : pas de flèche (les mots disent tout).
 const STORY = {
-  petrole_hausse: [['⛽', 'Carburant', 1, 'cost'], [GOODS.brut.icon, null, 1, 'brut']],
-  petrole_baisse: [['⛽', 'Carburant', -1, 'cost'], [GOODS.brut.icon, null, -1, 'brut']],
+  petrole_hausse: [['⛽', 'Carburant', 1, 'cost'], [GOODS.brut.icon, GOODS.brut.name, 1, 'brut']],
+  petrole_baisse: [['⛽', 'Carburant', -1, 'cost'], [GOODS.brut.icon, GOODS.brut.name, -1, 'brut']],
   raffinerie: [['⛽', 'Carburant', 1, 'cost']],
-  embargo_leve: [['⚖', 'Embargo Iran, Venezuela', -1, null]],
-  embargo_retour: [['⚖', 'Embargo Iran, Venezuela', 1, null]],
+  embargo_leve: [['⚖', 'Embargo levé : Iran, Venezuela', 0, null]],
+  embargo_retour: [['⚖', 'Sous embargo : Iran, Venezuela', 0, null]],
   recolte_record: [[GOODS.cereales.icon, 'Céréales', -1, 'cereales'], [null, 'Fret vrac', 1, 'pay']],
   secheresse: [[GOODS.cereales.icon, 'Céréales', 1, 'cereales'], [null, 'Fret vrac', -1, 'pay']],
-  chine_relance: [[GOODS.minerai.icon, null, 1, 'minerai'], [GOODS.charbon.icon, null, 1, 'charbon'], [null, 'Fret vrac', 1, 'pay']],
-  chine_ralenti: [[GOODS.minerai.icon, null, -1, 'minerai'], [GOODS.charbon.icon, null, -1, 'charbon'], [null, 'Fret vrac', -1, 'pay']],
-  acier: [[GOODS.acier.icon, 'Acier', 1, 'acier'], ['🔧', null, 1, 'cost']],
+  chine_relance: [[GOODS.minerai.icon, GOODS.minerai.name, 1, 'minerai'], [GOODS.charbon.icon, GOODS.charbon.name, 1, 'charbon'], [null, 'Fret vrac', 1, 'pay']],
+  chine_ralenti: [[GOODS.minerai.icon, GOODS.minerai.name, -1, 'minerai'], [GOODS.charbon.icon, GOODS.charbon.name, -1, 'charbon'], [null, 'Fret vrac', -1, 'pay']],
+  acier: [[GOODS.acier.icon, 'Acier', 1, 'acier'], ['🔧', 'Réparations', 1, 'cost']],
   boom_conteneurs: [['📦', 'Fret conteneurs', 1, 'pay']],
-  recession: [[null, 'Fret', -1, 'pay'], ['🚢', null, -1, null]],
-  surcapacite: [[null, 'Fret', -1, 'pay'], ['🚢', null, -1, null]],
+  recession: [[null, 'Fret', -1, 'pay'], ['🚢', 'Navires', -1, null]],
+  surcapacite: [[null, 'Fret', -1, 'pay'], ['🚢', 'Navires', -1, null]],
   reprise: [[null, 'Fret', 1, 'pay']],
 };
 const AFTER = new Set(EVENTS.filter((e) => e.after).map((e) => e.id));
 
-const daysLeft = (state, until) => `${Math.max(1, Math.ceil((until - state.t) / D))} j`;
+const daysLeft = (state, until, words) => { const n = Math.max(1, Math.ceil((until - state.t) / D)); return words ? `${n} ${n > 1 ? 'jours' : 'jour'}` : `${n} j`; };
 // La nouvelle la plus récente d'un événement (pour l'histoire et le « Pour vous » au survol).
 const storyOf = (state, ev, test = null) => state.news.find((n) => n.ev === ev && (!test || test(n))) || null;
 // « Titre — texte Pour vous : … » : la bulle dit le titre et le « Pour vous » (l'histoire entière est dans le journal).
@@ -177,7 +179,7 @@ export function worldNow(state, ctx, cid) {
 }
 
 let root = null, row = null, tag = null, lastSig = '', lastTop = null, lastCheck = 0, glintTimer = 0, lastGame = null, wide = 0;
-let slots = []; // les plaques, dans l'ordre de la barre : { el, face, key }
+let slots = []; // les tambours, dans l'ordre de la barre : { el, drum, key, news }
 // La place que prennent la touche 📰 et les nouvelles, entières : le papier de la plume n'a que le reste (ui/hudpen.js).
 export const newsWidth = () => (tag ? tag.offsetWidth + 11 + wide : 0);
 
@@ -193,19 +195,22 @@ export function initWorldNow(app) {
   row.addEventListener('click', news);
 }
 
-// Ce qu'une plaque montre ; words : false quand la place manque.
-function tileFace(state, c, words) {
-  if (!c.parts) return { key: `calm|${getLang()}`, build: () => [h('span.flap-ic', '🌊'), h('span', tr('Mer calme'))] };
-  const fresh = state.t - c.t < FRESH_H, days = c.until ? tr(daysLeft(state, c.until)) : '', part = c.parts.map(([ic, word, dir, tone]) => [ic, words && word ? tr(word) : '', dir, tone]);
-  return {
-    key: [fresh ? 1 : 0, ...part.flat(), days, c.ships].join('|'),
-    build: () => [
-      fresh ? h('i.now-new') : null,
-      ...part.flatMap(([ic, word, dir, tone]) => [ic ? h('span.flap-ic', ic) : null, word ? h('span', word) : null, dir ? h('span.now-ar', { class: tone === 'bad' ? 'bad' : null }, dir > 0 ? '▲' : '▼') : null]),
-      days ? h('span', days) : null,
-      c.ships ? h('span.bad', [h('span.flap-ic', '🚢'), ` ${c.ships}`]) : null,
-    ].filter(Boolean),
-  };
+// Rouge, vert ou crème : ce que la nouvelle vous fait. Un de vos navires touché, elle vous coûte.
+const toneOf = (c) => (c.ships || c.parts?.some((p) => p[3] === 'bad') ? 'bad' : c.parts?.some((p) => p[3] === 'good') ? 'good' : 'plain');
+// Ce qu'un tambour montre ; words : false quand la place manque.
+function faceOf(state, c, words) {
+  if (!c.parts) return { key: `calm|${getLang()}`, turn: 'calm', icon: '🌊', lines: broken(tr('Mer calme')) };
+  const fresh = state.t - c.t < FRESH_H, days = c.until ? tr(daysLeft(state, c.until, words)) : '', ships = c.ships ? [{ t: `🚢 ${c.ships}`, c: 'bad' }] : [];
+  const piece = ([, word, dir, tone], bare) => [words && word && !bare ? { t: tr(word) } : null, dir ? { dir, c: tone } : null].filter(Boolean);
+  let lines;
+  if (c.parts.length > 1) lines = [c.parts.slice(0, -1).flatMap((p) => piece(p)), piece(c.parts.at(-1))];
+  else if (words) {
+    // Un seul mot : ce qui suit « · » ou « : » passe dessous, avec les jours et vos navires.
+    const [head, ...rest] = tr(c.parts[0][1]).split(/\s*[·:]\s+/), under = [rest.join(', '), days].filter(Boolean).join(', '), arrow = piece(c.parts[0], true);
+    lines = under || ships.length ? [[{ t: head }, ...arrow], [under ? { t: under, w: 600 } : null, ...ships].filter(Boolean)] : broken(head, arrow);
+  } else lines = [[...piece(c.parts[0]), days ? { t: days } : null].filter(Boolean), ships];
+  lines = lines.filter((l) => l.length);
+  return { key: [c.key, words, fresh, days, c.ships, toneOf(c), getLang()].join('|'), turn: c.key, icon: c.parts.find((p) => p[0])?.[0], lines: lines.length ? lines : [[]], paper: toneOf(c), fresh };
 }
 
 // Chaque image (boucle principale de main.js) ; recalculé au plus deux fois par seconde.
@@ -228,43 +233,40 @@ export function stepWorldNow(app, now) {
   lastCheck = now;
   const cid = app.ui.activeCompany, list = worldNow(state, app.ctx, cid), room = Math.floor(root.clientWidth - tag.offsetWidth - 20);
   if (room < 40) return; // barre cachée (première partie) ou trop étroite
-  const sig = `${cid}|${getLang()}|${room}|${Math.floor(state.t / D)}|${list.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
+  const sig = `${cid}|${getLang()}|${room}|${drumEdition()}|${Math.floor(state.t / D)}|${list.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
   if (sig === lastSig && state === lastGame) return;
   const quiet = state !== lastGame;
   lastSig = sig; lastGame = state;
-  showTiles(state, list.length ? list : [{ key: 'calm' }], room, quiet);
+  showNews(state, list.length ? list : [{ key: 'calm' }], room, quiet);
 }
 
-// Une plaque par nouvelle. Celle d'une nouvelle finie sert à la prochaine arrivée ; en trop, elle se vide puis s'enroule.
-function showTiles(state, list, room, quiet) {
-  const cls = 'flap-tile', free = slots.filter((s) => !list.some((c) => c.key === s.key));
+// Un tambour par nouvelle. Celui d'une nouvelle finie sert à la prochaine arrivée ; en trop, il se vide puis se referme.
+const GAP = 7, WAIT = { plain: 0, good: 1, bad: 2 }; // px entre deux ; qui cède ses mots d'abord
+function showNews(state, list, room, quiet) {
+  const free = slots.filter((s) => !list.some((c) => c.key === s.key));
   for (const c of list) {
     let s = slots.find((x) => x.key === c.key && !free.includes(x)) || free.shift();
     if (!s) {
-      s = { el: h('div', { class: cls, style: { width: '0px' } }, [h('span.flap')]) };
-      s.face = s.el.firstElementChild;
-      if (!quiet) flap(s.face, '');
+      s = { el: h('div') };
       row.append(s.el);
+      s.drum = drum(s.el);
       slots.push(s);
     }
     s.key = c.key; s.news = c;
   }
   for (const s of free) {
     slots = slots.filter((x) => x !== s);
-    flap(s.face, '', { quiet });
     s.el.title = '';
-    setTimeout(() => { s.el.style.width = '0px'; s.el.classList.add('gone'); setTimeout(() => s.el.remove(), 400); }, quiet ? 0 : 340);
+    s.drum.close(quiet, () => s.el.remove());
   }
-  // Place comptée : les mots tombent plaque par plaque, depuis la gauche, tant que la rangée dépasse.
-  const measure = (c, words) => { const f = tileFace(state, c, words); return { f, w: widthOf(cls, f.key, f.build) }; };
-  const face = slots.map((s) => measure(s.news, true)), sum = () => face.reduce((a, m) => a + m.w + 9, 0);
-  for (let i = 0; i < face.length && sum() > room; i++) face[i] = measure(slots[i].news, false);
+  const faces = slots.map((s) => faceOf(state, s.news, true)), sum = () => faces.reduce((a, f) => a + faceWidth(f) + GAP, 0);
+  const order = slots.map((s, i) => i).sort((a, b) => WAIT[faces[a].paper || 'plain'] - WAIT[faces[b].paper || 'plain'] || a - b);
+  const cut = [];
+  for (const i of order) { if (sum() <= room) break; cut.push([i, faces[i]]); faces[i] = faceOf(state, slots[i].news, false); }
+  for (const [i, full] of cut.reverse()) if (sum() - faceWidth(faces[i]) + faceWidth(full) <= room) faces[i] = full; // il reste de la place : une plus courte la prend
   wide = sum();
-  void row.offsetWidth; // une plaque neuve part de zéro
   slots.forEach((s, i) => {
-    s.el.className = cls;
-    s.el.style.width = `${face[i].w}px`;
     if (s.el.title !== s.news.tip) s.el.title = s.news.tip || '';
-    flap(s.face, face[i].f.key, { build: face[i].f.build, wait: i * 40, quiet });
+    s.drum.show(faces[i], quiet);
   });
 }

@@ -9,15 +9,15 @@
 // La page est dessinée pour 1920 × 1080 px de l'interface et mise à l'échelle de l'écran (fit).
 import { h, money, num } from './dom.js';
 import { SCENES } from './scenes.js';
-import { W, H, RES, bands, sea, cloud, gulls, wake, DAY } from './pixel.js';
-import { sceneShip, sceneShipOf } from './sceneship.js';
+import { W, H, RES } from './pixel.js';
+import { sceneShipOf } from './sceneship.js';
 import { artKey } from './futureships.js';
 import { wearOf } from './shipart.js';
 import { officeShot, officeReady, officeLayers, officeLeft, drawOfficeShot } from './officescene.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { logoBadge, shareCertificate } from './logos.js';
 import { registerShipNames } from './shipnames.js';
-import { mastTitle } from './newspaper.js';
+import { fairSea, mastTitle } from './newspaper.js';
 import { viewport } from './scale.js';
 import { shipsOf, assetWorth } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
@@ -53,21 +53,11 @@ function still(kind, t, o = {}) {
   SCENES[kind].draw(g, t, { color: '#c0392b', variant: null, force: null, ship: null, ...o });
   return c;
 }
-// En mer, par beau temps : un ou deux navires en route, chacun avec son sillage ; fit : la longueur la plus grande en pixels
-// de scène (le navire est dessiné plus loin, plus petit, pour tenir à côté de l'autre).
-function seaStill(ships) {
-  const c = h('canvas.une-pic', { width: W, height: H }), g = c.getContext('2d');
-  g.drawImage(bands('sky-une', ['#78b3d6', '#8fc1de', '#a8d0e6', '#c4e1ef'], 50), 0, 0);
-  cloud(g, 26, 10, 26); cloud(g, 120, 18, 30); cloud(g, 172, 8, 20);
-  sea(g, 2.2, DAY, 44);
-  gulls(g, 1.3, 2, [182, 26]);
-  for (const s of ships) {
-    const o = { color: s.look?.color }, full = sceneShip(o, 'box', { ship: s.look }).len;
-    const far = Math.min(1, (s.fit || Infinity) / full);
-    const sh = sceneShip(o, 'box', { ship: s.look, far, laden: s.laden });
-    wake(g, s.bow - sh.len, s.wy, 1, 1.7, Math.round(12 * far));
-    sh.draw(g, s.bow, s.wy);
-  }
+// En mer par beau temps, comme la une des jours calmes (fairSea, ui/newspaper.js) : du plus loin au plus proche.
+function seaStill(fleet) {
+  const c = h('canvas.une-pic.fine', { width: W * RES, height: H * RES }), g = c.getContext('2d');
+  g.setTransform(RES, 0, 0, RES, 0, 0);
+  fairSea(g, 2.2, { fleet: fleet.filter((s) => s.ship) });
   return c;
 }
 // Le bureau tel qu'il est, sans l'ascenseur ni les confettis (une fin sans fête).
@@ -152,8 +142,8 @@ async function storiesOf(state, co) {
     const mine = shipsOf(state, co.id).sort((a, b) => (b.st?.n || 0) - (a.st?.n || 0))[0], theirs = bestShip(state, lead.passed.id);
     out.push({ id: 'lead', t: lead.t, head: `${co.name} passe en tête`, line: `Elle double ${lead.passed.name} au classement, et ne sera plus rejointe.`,
       pic: () => seaStill([
-        { look: theirs ? sceneShipOf(state, theirs) : { type: 'feeder', art: 'feeder', name: '', color: lead.passed.color }, fit: 64, bow: 82, wy: 62, laden: true },
-        { look: mine ? sceneShipOf(state, mine) : null, fit: 104, bow: 194, wy: 90, laden: true },
+        { ship: theirs ? sceneShipOf(state, theirs) : { type: 'feeder', art: 'feeder', name: '', color: lead.passed.color }, len: 220, x: 140, wl: 216 },
+        { ship: mine ? sceneShipOf(state, mine) : null, len: 400, x: 370, wl: 286 },
       ]) });
   }
   const best = bestTrip(state, co);
@@ -161,7 +151,7 @@ async function storiesOf(state, co) {
     const good = GOODS[best.good]?.name;
     out.push({ id: 'best', t: best.t, head: `${round(best.profit)} en un seul voyage`,
       line: good ? `Le ${best.name} relie ${port(best.from)} à ${port(best.to)} (${good}) : le plus beau voyage de ${co.name}.` : `Le ${best.name} relie ${port(best.from)} à ${port(best.to)} : le plus beau voyage de ${co.name}.`,
-      pic: () => seaStill([{ look: lookOf(state, co, best), laden: true, bow: 190, wy: 88 }]), names: [best.name] });
+      pic: () => seaStill([{ ship: { ...lookOf(state, co, best), laden: true }, len: 470, x: 310, wl: 264 }]), names: [best.name] });
   }
   // Les rachats réussis (company.absorbed des compagnies rachetées) : le plus récent.
   const bought = state.companies.filter((c) => c.absorbed?.by === co.id).sort((a, b) => b.absorbed.t - a.absorbed.t)[0];
@@ -328,7 +318,7 @@ export async function openChronicle(app, cid = app.ui.activeCompany) {
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
   // Une .dialog-wrap : un clic à côté la ferme, comme toute fenêtre du jeu.
   const wrap = h('div.dialog-wrap.une-wrap', { onclick: (e) => { if (e.target === wrap || e.target === stage) close(); } });
-  const stage = h('div.une-stage', [sheet, h('div.une-buttons', [h('button.btn.primary', { onclick: close }, 'Fermer')])]);
+  const stage = h('div.une-stage', [sheet, h('div.une-buttons', [h('button.btn.shut', { onclick: close }, 'Fermer')])]);
   wrap.append(stage);
   const fit = () => { const v = viewport(); stage.style.setProperty('--k', String(Math.min(v.w / 1920, v.h / 1080))); };
   fit();

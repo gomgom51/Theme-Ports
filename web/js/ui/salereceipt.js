@@ -28,6 +28,11 @@ function moveTag(r) {
   return h('span.move', { class: r > 0 ? 'pos' : 'neg' }, `${r > 0 ? '▲ +' : '▼ −'}${pct(Math.abs(r) * 100)}`);
 }
 
+// La somme écrite sur les boutons « Vendre » d'une cargaison : ce qui entre en caisse (sim/actions.js quoteSale, received). Le
+// bénéfice se lit juste à côté (choix du propriétaire 2026-12-27 : « the button should focus on the value getting in »).
+export const receivedTip = (q) => (q.loan ? 'Ce qui entre en caisse, manutention et prêt déduits.' : 'Ce qui entre en caisse, manutention déduite.');
+const receivedLabel = (q) => (q.received < 0 ? 'Vous payez, prêt remboursé' : q.loan ? 'Vous recevez, prêt remboursé' : 'Vous recevez');
+
 // Pourquoi ce verdict, en une phrase : le cours du port visé pendant le voyage, ou le port choisi à la place.
 function whyLine(v, here) {
   const days = Math.max(1, Math.round(v.days));
@@ -70,6 +75,7 @@ export async function saleReceipt(app, ship, q, v) {
     q.loan ? h('p.small.muted', `Prêt de ${portName(q.loan.lender)} remboursé sur la vente : ${money(q.loan.interest + q.loan.short + q.loan.fee)} d'intérêts et de frais.`) : null,
     q.cut ? respectLine(state.companies[ship.owner], c.boughtAt, here, { lost: q.lost, counted: false }) : null, // mauvaise réputation (sim/lowrespect.js)
     gangCutLine(state, ship, q), // la part du gang de la ville (sim/mafia.js PARTNER)
+    h('div.pay-line', { style: at(lines.length) }, [h('span', receivedLabel(q)), h('b', money(Math.abs(q.received)))]),
     h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length) } }, [h('span', 'Résultat'), h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true))]),
     h('p.receipt-why', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length + 1) } }, whyLine(v, here)),
     // Le cachet : encre marine, les barres de l'échelle du jeu en couleur (vert, rouge, ou encre « comme prévu »).
@@ -79,7 +85,7 @@ export async function saleReceipt(app, ship, q, v) {
   ]);
   const choice = await dialog({
     title: 'Bilan du négoce', body, shake: false,
-    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Vendre · ${money(q.profit, true)}`, value: 'sell', kind: q.profit >= 0 ? 'primary' : 'danger' }],
+    buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Vendre · ${money(q.received)}`, value: 'sell', kind: q.profit >= 0 ? 'primary' : 'danger', attrs: { title: receivedTip(q) } }],
   });
   return choice === 'sell';
 }

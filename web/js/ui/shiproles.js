@@ -25,7 +25,7 @@ export const SHIP_ROLES = {
     cons: ['Petits profits par contrat', 'Lent, faible autonomie'],
   },
   cargo_ancien: {
-    pros: ['Presque donné à l\'achat', 'Peu à perdre s\'il est saisi'],
+    pros: ['Peu à perdre s\'il est saisi'],
     cons: ['Gourmand en carburant et en marins', 'Vieux : pannes, usure et inspections fréquentes'],
   },
   polyvalent: {
@@ -161,7 +161,7 @@ export function rolesEl(typeId, opts = {}) {
 // La discrétion d'un navire face à la douane, et d'où elle vient : coque, cachettes, équipage,
 // savoir-faire. Montrée avec chaque proposition de colis ou d'affaire noire.
 // short : une ligne, d'où elle vient au survol. steps : crans du méfait « Le passeur » qui valent pour cette offre (sim/shady.js cargoSteps).
-export function concealEl(ship, steps = 0, { short = false } = {}) {
+export function concealEl(ship, steps = 0, { short = false, navy = false } = {}) {
   const lv = concealLevel(concealFactor(ship, steps));
   const T = SHIP_TYPES[ship.type];
   const hull = typeConcealLevel(ship.type);
@@ -173,7 +173,7 @@ export function concealEl(ship, steps = 0, { short = false } = {}) {
   const r = rank(ship, 'contrebande');
   if (r) parts.push(`contrebande rang ${r}`);
   if (steps) parts.push('méfait « Le passeur » : un cran de plus');
-  const why = `${parts.join(' · ')}. Plus il est discret, moins la douane trouve le colis.`;
+  const why = navy ? `${parts.join(' · ')}. Plus il est discret, moins la marine a de chances de le trouver.` : `${parts.join(' · ')}. Plus il est discret, moins la douane trouve le colis.`;
   return h('div.conceal', { class: `lv${lv}`, title: short ? why : null }, [
     h('div', [`🕵 Discrétion du ${ship.name} : `, gradeEl(lv, { cls: lv <= 2 ? 'warn' : '', title: `Discrétion : ${CONCEAL_WORDS[lv]}` }), ' ', h('b', CONCEAL_WORDS[lv])]),
     short ? null : h('div.muted.small', why),

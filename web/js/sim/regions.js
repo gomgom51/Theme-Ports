@@ -32,3 +32,5 @@ const SEAS = SEA_IDS.map((id, ix) => ({
 }));
 const PORT_SEA = Object.fromEntries(SEAS.flatMap((r) => r.ports.map((p) => [p, r.ix])));
 export const seaOf = (port) => PORT_SEA[port] ?? -1;
+// Les six mers où l'on commerce toute l'année (sans le Grand Nord) : l'exploit « Le soleil ne se couche jamais » (sim/stunts.js).
+export const SIX_SEAS = SEAS.filter((r) => r.id !== 'gno').map(({ ix, name }) => ({ ix, name }));

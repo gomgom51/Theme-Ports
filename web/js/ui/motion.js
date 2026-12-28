@@ -71,6 +71,9 @@ export function drawerOutCopy(el) {
   ghost.setAttribute('aria-hidden', 'true');
   ghost.inert = true;
   el.before(ghost);
+  // Une toile copiée est vide : son image la suit (l'en-tête d'une victoire, les portraits, les navires).
+  const drawn = el.querySelectorAll('canvas');
+  ghost.querySelectorAll('canvas').forEach((c, i) => { if (drawn[i]?.width && drawn[i].height) c.getContext('2d')?.drawImage(drawn[i], 0, 0); });
   const src = el.querySelector('.panel-body'), dst = ghost.querySelector('.panel-body');
   if (src && dst) dst.scrollTop = src.scrollTop;
   const ms = Math.round(MOTION.drawerOut * (1 - Math.max(0, from) / off));

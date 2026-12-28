@@ -405,7 +405,7 @@ function giantPorts(id) {
 // Voyage de référence d'une cargaison : le moins cher des navires de référence (8 ans) qui prennent `qty` sur cette
 // route, frais du port de départ compris. Le chargeur paie la manutention au rythme des grues du port : un navire qui a
 // les siennes gagne le temps économisé dans les petits ports. Rend l'estimation (voyageEstimate) et `id`, le modèle, ou null.
-function refVoyage(state, ctx, from, to, good, qty) {
+export function refVoyage(state, ctx, from, to, good, qty) {
   let est = null;
   for (const [id] of referenceTypes(from, to, good)) {
     const R = SHIP_TYPES[id];
@@ -536,6 +536,9 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
     takenBy: null,
   };
 }
+
+// Une cargaison promise à la marine (navy, sim/navy.js) ne se voit et ne se prend que par la compagnie qui l'a promise.
+export const cargoOpen = (c, cid) => c.navy == null || c.reservedFor === cid;
 
 export const GOLDEN_CHANCE = 0.03;
 // Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence

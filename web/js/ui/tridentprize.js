@@ -24,7 +24,7 @@ export const PRIZE_WORDS = {
   fr: {
     leo: ['Et voilà', 'le navire !'], petruta: ['Le port', 'est à vous.'], grace: ['Le monde', 'vous écoute.'], max: ['Allez-y.', 'Recomptez.'], viktor: ['J\'ai passé', 'un coup de fil.'], augustin: ['Il vous', 'attendait.'],
     ship: (n) => `« ${n} » est à vous`, shipTo: (n, who) => `« ${n} » va ${to(who)}`, year: 'Le navire de l\'année de Leo', cash: (s) => `et ${s} avec lui`, wear: 'Il ne s\'usera jamais',
-    port: (p) => `${p} est à vous`, portTo: (p, who) => `${p} va ${to(who)}`, fees: 'Chaque concurrent qui accoste vous paie', feesTo: (who) => `Tous ceux qui accostent paient ${who}`, order: 'Le monde penche vers l\'ordre', chaos: 'Le monde penche vers le chaos', moral: 'Boussole morale',
+    port: (p) => `${p} est à vous`, portTo: (p, who) => `${p} va ${to(who)}`, fees: 'Chaque concurrent qui accoste vous paie', feesTo: (who) => `Tous ceux qui accostent paient ${who}`, order: 'Le monde penche vers l\'ordre', chaos: 'Le monde penche vers le chaos', moral: 'Cap moral',
     tenth: 'Un dixième de ce que possèdent toutes les compagnies', chain: 'Viktor connaît un type qui connaît un type…', trustOf: (n) => `La confiance ${of(n)}`, trust: 'Votre confiance', never: 'Ça n\'a jamais existé', customs: 'DOUANE',
   },
 };

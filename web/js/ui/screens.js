@@ -18,7 +18,7 @@ import { fuelPrice } from '../sim/economy.js';
 import { gradeEl } from './grade.js';
 import { LEADER_ROSTER, LEADER_IDS } from '../data/leaders.js';
 import { castLeaders, leaderHome } from '../sim/leaders.js';
-import { leaderLine } from './leaders.js';
+import { leaderPortrait, leaderWords } from './leaders.js';
 // Ports d'attache possibles : pas les ports saisonniers (on ne démarre pas dans les glaces).
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
@@ -42,25 +42,27 @@ const defaultNames = () => DEFAULT_NAMES[getLang()];
 registerNames(Object.values(DEFAULT_NAMES).flat()); // des noms propres : jamais traduits
 registerNames(LEADER_IDS.flatMap((id) => [LEADER_ROSTER[id].name, LEADER_ROSTER[id].company])); // les dirigeants et leurs compagnies
 const leaderCompany = (id) => tr(LEADER_ROSTER[id].company); // « Golden Sabre Holding » en anglais (i18n.js, RENAMED)
-// Le dirigeant d'une compagnie de l'ordinateur (data/leaders.js) : au hasard, ou choisi (choix du propriétaire 2026-12-18 :
-// « des compagnies tirées au hasard à chaque partie, et le choix laissé aux joueurs »). Un dirigeant par siège.
+// Le dirigeant d'une compagnie de l'ordinateur (data/leaders.js) : au hasard, ou choisi sur son portrait (choix du propriétaire
+// 2026-12-18 : « des compagnies tirées au hasard à chaque partie, et le choix laissé aux joueurs » ; 2026-12-27 : tous les portraits se
+// voient, entiers). Un dirigeant par siège : celui d'un autre siège est grisé. Rend le bouton « au hasard » et les portraits.
 function leaderPick(cfg, s, i, render) {
-  const others = new Set(cfg.slots.filter((o, j) => j !== i && o.kind === 'ai').map((o) => o.leader).filter((x) => x && x !== 'random'));
-  const cur = s.leader && !others.has(s.leader) ? s.leader : 'random';
-  return h('select.input.leader-pick', { 'aria-label': `Dirigeant de la compagnie ${i + 1}`, onchange: (e) => {
-    s.leader = e.target.value;
-    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[s.leader] ? leaderCompany(s.leader) : s.name); // l'initiale suit la compagnie
-    render();
-  } }, [
-    h('option', { value: 'random', selected: cur === 'random' }, 'Dirigeant au hasard'),
-    ...LEADER_IDS.map((id) => h('option', { value: id, selected: cur === id, disabled: others.has(id) }, `${LEADER_ROSTER[id].name} · ${leaderCompany(id)}`)),
-  ]);
-}
-// Sous le siège : qui c'est (ui/leaders.js leaderLine), ou un mot si le dirigeant sera tiré au sort.
-function leaderCard(cfg, s, i) {
   const others = new Set(cfg.slots.filter((o, j) => j !== i && o.kind === 'ai').map((o) => o.leader));
-  const id = s.leader && s.leader !== 'random' && !others.has(s.leader) ? s.leader : null;
-  return id ? h('div.slot-leader', [leaderLine(id, 64)]) : h('div.slot-note.small.muted', 'Un dirigeant de l\'ordinateur, tiré au sort au départ.');
+  const mine = LEADER_ROSTER[s.leader] && !others.has(s.leader) ? s.leader : null;
+  const choose = (id) => {
+    s.leader = id;
+    if (isInitialLogo(s.logo)) s.logo = initialLogo(LEADER_ROSTER[id] ? leaderCompany(id) : s.name); // l'initiale suit la compagnie
+    render();
+  };
+  return [
+    h('div', h('button.chip', { type: 'button', class: mine ? '' : 'active', 'aria-pressed': mine ? 'false' : 'true', onclick: () => choose('random') }, 'Dirigeant au hasard')),
+    h('div.slot-leader', [
+      h('div.mood-grid', { role: 'group', 'aria-label': `Dirigeant de la compagnie ${i + 1}` }, LEADER_IDS.map((id) => h('button.mood-option', {
+        type: 'button', class: id === mine ? 'active' : '', title: `${LEADER_ROSTER[id].name} · ${leaderCompany(id)}`, 'aria-pressed': id === mine ? 'true' : 'false', disabled: others.has(id),
+        onclick: () => choose(id),
+      }, [leaderPortrait(id, 130, { whole: true }), h('span.mood-name', LEADER_ROSTER[id].name)]))),
+      mine ? leaderWords(mine) : h('div.small.muted', 'Un dirigeant de l\'ordinateur, tiré au sort au départ.'),
+    ]),
+  ];
 }
 const REPAIR = ['aucun', 'petit (70 % max)', 'complet', 'grand chantier'];
 
@@ -185,9 +187,10 @@ export function setupScreen(app) {
           const refused = h('div.slot-note.small.warn-text', { hidden: true, role: 'status' });
           // Nom qui impose une marque (brandFor) : Ferrari ne court qu'en rouge, Warhammer porte le marteau.
           const brand = brandFor(s.name);
+          const [random, portraits] = s.kind === 'ai' ? leaderPick(cfg, s, i, render) : [];
           return h('div.slot', { class: s.kind === 'none' ? 'off' : '' }, [
             pick,
-            s.kind === 'ai' ? leaderPick(cfg, s, i, render) : h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
+            random || h('input.input', { value: s.name, maxlength: 28, disabled: s.kind === 'none', 'aria-label': `Nom de la compagnie ${i + 1}`, oninput: (e) => {
               const why = refusedName(e.target.value);
               refused.hidden = !why;
               if (why) {
@@ -214,11 +217,11 @@ export function setupScreen(app) {
               onclick: () => { s.kind = k; render(); },
             }, label))),
             refused,
-            s.kind === 'ai' ? leaderCard(cfg, s, i) : h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
+            portraits || h('div.slot-note.small.muted', { hidden: !brand }, brand?.line || ''),
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
               emblems,
               colorGrid(s, taken, set),
-              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, quatre humeurs, à votre emblème et votre couleur.
+              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, huit humeurs, à votre emblème et votre couleur.
               s.open && s.kind === 'human' ? moodGrid(s, set) : null,
             ]),
           ]);
@@ -312,7 +315,7 @@ function choosePorts(app, cfg, index) {
         h('div.ship-stats', [
           kv('Tirant d\'eau max', draftParts(P)),
           kv('Chantier', REPAIR[P.repair], P.repair >= 3 ? 'good' : P.repair === 0 ? 'bad' : ''),
-          kv('Fuel', `${Math.round(fuelPrice(app.previewState, sel))} $/t`),
+          kv('Carburant', `${Math.round(fuelPrice(app.previewState, sel))} $/t`),
         ]),
         h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]),
         h('p', ['Exporte : ', ...Object.keys(P.exp).map((g) => h('span.tag.good', `${GOODS[g].icon} ${GOODS[g].name}`)), Object.keys(P.exp).length ? '' : 'rien']),
@@ -396,7 +399,7 @@ export function endScreen(app) {
     h('div.list.compact', r.map((x, i) => h('div.row', [
       h('span.rank', `${i + 1}`),
       h('span.badge-wrap', { html: logoBadge(x.company.logo, x.company.color, 32) }),
-      h('span.grow', [h('b', x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
+      h('span.grow', [h('b.nm', { 'data-no-tr': '' }, x.company.name), x.company.human ? '' : h('span.muted.small', ' (ordinateur)')]),
       x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null,
       h('b', money(x.worth)),
     ]))),

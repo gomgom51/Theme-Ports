@@ -33,8 +33,8 @@ function body(app, ship, o, keep) {
     h('h3', '↪ Contourner'),
     v ? h('ul', [
       line('⏳', `+${daysText(v.hours)}`, { sub: v.how === 'wait' ? `il attend que ${stormThe(a.s)} passe` : `${num(v.nm)} milles de détour`, title: `Arrivée à ${portName(ship.voyage.to)} vers le ${eta(v.hours)}.` }),
-      line('⛽', `+${num(v.fuelT)} t de fuel`, { title: `≈ ${money(v.fuel)}` }),
-      v.fuelShort ? line('⚠', 'Pas assez de fuel pour le détour', { tone: 'warn', sub: 'soutage d\'urgence en mer' }) : null,
+      line('⛽', `+${num(v.fuelT)} t de carburant`, { title: `≈ ${money(v.fuel)}` }),
+      v.fuelShort ? line('⚠', 'Pas assez de carburant pour le détour', { tone: 'warn', sub: 'soutage d\'urgence en mer' }) : null,
       lateLine(v.late, ship),
       line('✓', 'Aucun dégât', { tone: 'good' }),
     ]) : h('p.muted', 'Pas de passage par la mer autour de cet ouragan : il faut le traverser.'),
@@ -101,7 +101,7 @@ export function hurricaneSetting(app, ship) {
     ]),
     h('p.hint', ship.orders?.kind === 'captain'
       ? 'Capitaine à la barre : il choisit seul le moins cher, sans jamais risquer le navire.'
-      : `Contourner : du temps et du fuel, aucun dégât. Traverser : 80 % de la vitesse, mais la coque et la cargaison souffrent. L'équipage vous redemande si traverser peut faire passer la coque sous ${STORM_SINK_BELOW} %, ou si le détour met en retard un contrat que traverser livrerait à l'heure.`),
+      : `Contourner : du temps et du carburant, aucun dégât. Traverser : 80 % de la vitesse, mais la coque et la cargaison souffrent. L'équipage vous redemande si traverser peut faire passer la coque sous ${STORM_SINK_BELOW} %, ou si le détour met en retard un contrat que traverser livrerait à l'heure.`),
   ]);
 }
 

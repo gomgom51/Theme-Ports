@@ -9,8 +9,8 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
-import { aidVirtue, aidOpen, CHARITY } from '../sim/dark.js';
-import { freeOp, freeDone } from '../sim/freeport.js';
+import { aidVirtue, CHARITY } from '../sim/dark.js';
+import { NAVY, navyOp, navyDone, navyName } from '../sim/navy.js';
 import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
@@ -84,7 +84,7 @@ const jobShips = (state, cid, c) => shipsFor(state, cid, c).filter((s) => !s.sei
 export const jobServable = (state, cid, c) => jobShips(state, cid, c).length > 0;
 
 // Échéance d'une carte (pour mettre les plus pressées en tête).
-const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'trident' ? o.n.end : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'reef' ? o.r.call
+const deadlineOf = (o) => (o.kind === 'show' ? o.s.t : o.kind === 'trident' ? o.n.end : o.kind === 'tender' ? o.t.until : o.kind === 'lot' || o.kind === 'dubious' ? o.l.until : o.kind === 'auction' ? o.a.until : o.kind === 'yarddeal' ? o.d.until : o.kind === 'navy' ? o.op.until : o.kind === 'reef' ? o.r.call
   : o.kind === 'lead' ? o.c.reservedUntil : o.kind === 'convoy' || o.kind === 'state' ? o.c.expires : Math.max(...o.list.map((c) => c.expires)));
 
 // Les opportunités du moment pour une compagnie (sans celles qu'elle a fermées).
@@ -94,13 +94,16 @@ export function opportunities(state, ctx, cid) {
   const out = [];
   const aid = new Map();
   for (const c of state.contracts) {
-    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t || !aidOpen(c, cid)) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
-    const key = c.charity.free ? `free:${c.charity.free}` : `aid:${c.to}:${c.charity.t ?? 0}`; // free : les cargaisons d'un port que vous libérez (sim/freeport.js)
+    if (!c.charity || c.charity.relief || c.charity.reef || c.takenBy !== null || c.expires <= state.t) continue; // relief : sur la page de son port (ui/sequels.js) ; reef : la carte du récif
+    const key = `aid:${c.to}:${c.charity.t ?? 0}`;
     if (dismissed[key] != null) continue;
     if (!aid.has(key)) aid.set(key, { key, kind: 'aid', to: c.to, charity: c.charity, list: [] });
     aid.get(key).list.push(c);
   }
   out.push(...aid.values());
+  // Les cargaisons promises à la marine (sim/navy.js) que personne n'a encore chargées.
+  const op = navyOp(state, cid), left = op ? state.contracts.filter((c) => c.navy === op.id && c.takenBy === null) : [];
+  if (left.length && dismissed[`navy:${op.id}`] == null) out.push({ key: `navy:${op.id}`, kind: 'navy', op, list: left, open: true });
   // Un récif blanchi à replanter (sim/reefs.js).
   for (const [id, r] of Object.entries(state.reefs)) {
     const key = `reef:${id}:${r.t}`;
@@ -187,11 +190,11 @@ const forYou = (x) => pro(`Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La su
 const allPromised = () => risk('–', 'Tout est promis à d\'autres, arrivez avant eux', 'Premier arrivé, premier servi. Le détail se lit plus bas.');
 const under = (unit, market) => Math.max(0, Math.round((1 - unit / market) * 100));
 const when = (d) => (d < 0.5 ? 'sur place' : days(d));
+export const thereIn = (ship, days) => { const n = Math.round(days); return days < 0.5 ? `${ship.name} : déjà sur place` : n > 1 ? `${ship.name} : sur place dans ${n} jours` : `${ship.name} : sur place demain`; };
 // Le navire le plus proche, en une raison : « Polarstern : sur place dans 4 jours ».
 function shipPro(r, title = null) {
   if (!r) return null;
-  const n = Math.round(r.days);
-  return pro(r.days < 0.5 ? `${r.ship.name} : déjà sur place` : n > 1 ? `${r.ship.name} : sur place dans ${n} jours` : `${r.ship.name} : sur place demain`, title);
+  return pro(thereIn(r.ship, r.days), title);
 }
 // Un navire : nom, type, délai pour être sur place.
 const shipBits = (r) => [h('b', { 'data-no-tr': '' }, r.ship.name), ' · ', h('span', SHIP_TYPES[r.ship.type].name), ' · ', h('span', when(r.days))];
@@ -211,7 +214,7 @@ const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'l
 const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
 function aidCard(app, o) {
   const { state } = app;
-  const cid = app.ui.activeCompany, op = o.charity.free ? freeOp(state, cid) : null; // le port qu'il libère (QG stratégique)
+  const cid = app.ui.activeCompany;
   const end = Math.max(...o.list.map((c) => c.expires));
   // Chaque navire capable qui peut signer avant la fin de l'appel, avec son délai jusqu'au port de départ le plus proche
   // (le délai de livraison court à partir de la signature : arriver tard ne met pas en retard).
@@ -226,7 +229,7 @@ function aidCard(app, o) {
   const refund = hasDeed(state.companies[cid], 'aide'); // « Main tendue » : le voyage payé à son coût (PERKS.aidPay)
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
-    head: op ? [h('span.opp-icon', '🚷'), h('b', `Libérer ${portName(o.to)} · ${freeDone(op)} sur ${op.cargoes.length}`)] : [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
+    head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
     ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: sequelWarn(null) } : {}),
     sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`, sub: h('span', 'de vertu'),
     shut: why,
@@ -241,10 +244,33 @@ function aidCard(app, o) {
     more: [
       h('b', 'Aide d\'urgence'),
       h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
-      h('div', op ? `Toutes doivent être arrivées le ${date(op.until, true)} : sinon le gang reste, et vos ${money(op.price)} sont perdus.` : 'Le délai de livraison court à partir de la signature.'),
+      h('div', 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
     ],
+  };
+}
+
+// Les cargaisons promises à la marine : réservées, au fret d'habitude ; un toucher mène à leur port, ou au navire déjà là.
+function navyCard(app, o) {
+  const { state } = app, cid = app.ui.activeCompany, op = o.op, best = new Map();
+  for (const c of o.list) for (const r of reachList(state, app.ctx, shipsFor(state, cid, c).filter((s) => !(s.status === 'port' && (s.cargo || s.dark))), c.from)) if (!best.has(r.ship.id) || best.get(r.ship.id).days > r.days) best.set(r.ship.id, r);
+  const able = [...best.values()].sort((a, b) => a.days - b.days);
+  return {
+    head: [h('span.opp-icon', '🚷'), h('b', `Marine · ${navyDone(op)} sur ${op.cargoes.length} arrivées`)],
+    sum: money(o.list.reduce((a, c) => a + c.pay, 0)), sub: h('span', o.list.length > 1 ? `pour ${o.list.length} cargaisons à prendre` : 'pour la dernière à prendre'),
+    shut: able.length ? null : 'Vos navires qui la portent sont occupés ou à l\'arrêt',
+    reasons: [shipPro(able[0]), pro(`Toutes livrées à temps : ${NAVY.order} points de cap moral`), op.price ? but(`S'il en manque une, vos ${money(op.price)} sont perdus`) : null],
+    row: h('div.opp-from', o.list.map((c) => {
+      const s = able.find((r) => r.ship.status === 'port' && r.ship.port === c.from)?.ship;
+      return h('button.opp-port', { type: 'button', title: `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`,
+        onclick: () => { if (s) { app.open('ship', s.id, 'contrats'); app.focusShip(s.id); } else { app.open('port', c.from); app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4)); } } }, `${GOODS[c.good].icon} ${portName(c.from)}`);
+    })),
+    facts: factsLine(state, op.until, navyName(op)),
+    actions: [],
+    more: [h('b', 'Opération de la marine'),
+      ...o.list.map((c) => h('div', `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`)),
+      h('div.muted', 'Pour vous seul : aucun concurrent ne peut les prendre.'), ...shipsMore(able)],
   };
 }
 
@@ -565,7 +591,7 @@ function flash(el, t, card, kind) {
 const OPEN_DELAY = 140;
 let openKey = null, openTimer = 0;
 
-const CARDS = { show: boatShowCard, trident: challengeCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, reef: reefCard, convoy: jobCard, state: jobCard };
+const CARDS = { show: boatShowCard, trident: challengeCard, tender: tenderCard, lot: lotCard, dubious: dubiousCard, auction: auctionCard, yarddeal: yardDealCard, lead: leadCard, aid: aidCard, navy: navyCard, reef: reefCard, convoy: jobCard, state: jobCard };
 let lastKey = '';
 // « Là où vous en étiez » (ui/letter.js) : les cartes se replient sous leur bouton tant qu'elle est là, puis reviennent seules
 // (choix du propriétaire, 2026-12-24). Le réglage du joueur n'y touche pas ; un clic sur le bouton range la carte et déplie.
@@ -642,6 +668,24 @@ export function renderOpps(app) {
     if (card) flash(card, t, true);
     else if (collapsed) flash(root.querySelector('.opps-toggle'), t, false, k.split(':')[0]);
   }
+}
+
+// Les opportunités de ces sortes que la compagnie peut prendre aujourd'hui, pour la page du conseiller (ui/chances.js) :
+// { o, card, left }, la carte et le temps qu'il reste, en mots.
+export const openCards = (app, kinds) => opportunities(app.state, app.ctx, app.ui.activeCompany).filter((o) => kinds.includes(o.kind))
+  .map((o) => ({ o, card: CARDS[o.kind](app, o), left: until(app.state, deadlineOf(o)) })).filter(({ card }) => !card.gone && !card.shut);
+// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée (ou celle de cette clé),
+// colonne dépliée, avec son flash. Rien à montrer : false.
+export function showOpp(app, kind, key = null) {
+  const cid = app.ui.activeCompany;
+  const o = openCards(app, [kind]).find((x) => !key || x.o.key === key)?.o;
+  if (!o) return false;
+  if (aside) closeBack();
+  writeFlag(KEYS.oppsCollapsed, false);
+  lastKey = '';
+  renderOpps(app);
+  breakingNews(app, cid, o.key);
+  return true;
 }
 
 // Les fermetures anciennes sont oubliées (la sauvegarde ne grossit pas).

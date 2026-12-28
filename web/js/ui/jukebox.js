@@ -7,29 +7,50 @@ import { VICTORY_KINDS } from '../sim/victory.js';
 import { orderOf } from '../sim/order.js';
 import { eggFor } from '../data/eggs.js';
 import { familyIn } from '../sim/mafia.js';
+import { versionsOf } from './audio.js';
 
 // id : clé de TRACKS (audio.js) ; title : le titre de la chanson ; role : où on l'entend.
 export const JUKEBOX = [
   { id: 'title', title: 'Port d\'attache', role: 'Écran d\'accueil', hint: '' },
   { id: 'tier1', title: 'Chant des Marins', role: 'Le cagibi du quai', hint: 'Commencer une partie' },
+  { id: 'tier1v2', title: 'The Sailor\'s Lullaby', role: 'Le cagibi du quai, autre version', hint: 'Commencer une partie' },
+  { id: 'tier1v3', title: 'Haul, My Hearts', role: 'Le cagibi du quai, chantée en anglais', hint: 'Commencer une partie' },
+  { id: 'tier1v4', title: 'Mon rafiot', role: 'Le cagibi du quai, chantée en français', hint: 'Commencer une partie' },
   { id: 'tier1b', title: 'Chant des Marins (II)', role: 'Le cagibi du quai, seconde chanson', hint: 'Atteindre 10 M$ de valeur nette' },
+  { id: 'tier1bv2', title: 'Empty Harbour Tavern', role: 'Le cagibi du quai, seconde chanson, autre version', hint: 'Atteindre 10 M$ de valeur nette' },
   { id: 'tier2', title: 'Harbour Festival Jig', role: 'Le bureau sur le port', hint: 'Atteindre 15 M$ de valeur nette' },
+  { id: 'tier2v2', title: 'Dawn Departure', role: 'Le bureau sur le port, autre version', hint: 'Atteindre 15 M$ de valeur nette' },
   { id: 'tier2b', title: 'Harbour Festival Jig (II)', role: 'Le bureau sur le port, seconde chanson', hint: 'Atteindre 23 M$ de valeur nette' },
+  { id: 'tier2bv2', title: 'Fresh Air Jig', role: 'Le bureau sur le port, seconde chanson, autre version', hint: 'Atteindre 23 M$ de valeur nette' },
   { id: 'tier3', title: 'Celtic Drive', role: 'Le siège de la compagnie', hint: 'Atteindre 35 M$ de valeur nette' },
+  { id: 'tier3v2', title: 'Sunset Quay Jig', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
+  { id: 'tier3v3', title: 'Brass Swells of the Highlands', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
+  { id: 'tier3v4', title: 'Minor to Major', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3b', title: 'Celtic Drive (II)', role: 'Le siège de la compagnie, seconde chanson', hint: 'Atteindre 55 M$ de valeur nette' },
-  { id: 'tier4', title: 'Horizon Lumineux', role: 'L\'étage de direction', hint: 'Atteindre 100 M$ de valeur nette' },
-  { id: 'tier4b', title: 'Horizon Lumineux (II)', role: 'L\'étage de direction, seconde chanson', hint: 'Atteindre 175 M$ de valeur nette' },
+  { id: 'tier3bv2', title: 'Sunset Harbour Jig', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
+  { id: 'tier3bv3', title: 'Rise of the Valley (live)', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
+  { id: 'tier3bv4', title: 'Rise of the Valley', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
+  { id: 'tier4', title: 'De port en port', role: 'L\'étage de direction', hint: 'Atteindre 100 M$ de valeur nette' },
+  { id: 'tier4v2', title: 'Escale aux Caraïbes', role: 'L\'étage de direction, autre version', hint: 'Atteindre 100 M$ de valeur nette' },
+  { id: 'tier4b', title: 'Horizon Lumineux', role: 'L\'étage de direction, seconde chanson', hint: 'Atteindre 175 M$ de valeur nette' },
+  { id: 'tier4bv2', title: 'Luminous Horizon', role: 'L\'étage de direction, seconde chanson, autre version', hint: 'Atteindre 175 M$ de valeur nette' },
   { id: 'tier5', title: 'Harbour at Dawn', role: 'La tour de verre', hint: 'Atteindre 300 M$ de valeur nette' },
-  { id: 'tier5b', title: 'Harbour at Dawn (II)', role: 'La tour de verre, seconde chanson', hint: 'Atteindre 600 M$ de valeur nette' },
+  { id: 'tier5v2', title: 'Fleet at Sunrise', role: 'La tour de verre, autre version', hint: 'Atteindre 300 M$ de valeur nette' },
+  { id: 'tier5v3', title: 'Yacht Departure', role: 'La tour de verre, autre version', hint: 'Atteindre 300 M$ de valeur nette' },
+  { id: 'tier5v4', title: 'Fleet at Sunrise (II)', role: 'La tour de verre, autre version', hint: 'Atteindre 300 M$ de valeur nette' },
   { id: 'tier0', title: 'Windswept Harbour', role: 'Au bord de la faillite', hint: 'Frôler la faillite (sous 5 M$ de valeur nette, ou le banquier qui s\'inquiète)' },
   { id: 'menace', title: 'Le temps presse', role: 'Un concurrent va gagner', hint: 'Voir un concurrent tout près d\'une victoire' },
-  { id: 'domination', title: 'Le dernier rachat', role: 'Seul maître à bord en vue', hint: 'Approcher de la victoire « Seul maître à bord »' },
+  { id: 'domination', title: 'Armada al Viento', role: 'Seul maître à bord en vue', hint: 'Approcher de la victoire « Seul maître à bord »' },
+  { id: 'dominationv2', title: 'Armada al Viento (II)', role: 'Seul maître à bord en vue, autre version', hint: 'Approcher de la victoire « Seul maître à bord »' },
   { id: 'reputation', title: 'Le pavillon d\'honneur', role: 'La plus respectée en vue', hint: 'Approcher de la victoire « La plus respectée »' },
   { id: 'legend', title: 'La légende des sept mers', role: 'Compagnie légendaire en vue', hint: 'Approcher de la victoire « Compagnie légendaire »' },
   { id: 'shadow', title: 'La flotte fantôme', role: 'La flotte de l\'ombre en vue', hint: 'Approcher de la victoire « La flotte fantôme »' },
   { id: 'blacklist', title: 'Pavillon noir', role: 'Sur la liste noire', hint: 'Finir sur la liste noire internationale' },
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
-  { id: 'lawless', title: 'The Harbour March', role: 'La boussole morale s\'effondre', get hint() { return `Voir la boussole morale tomber sous ${LAWLESS_SONG_ORDER}`; } },
+  { id: 'blacklist2', title: 'Liaison secrète', role: 'Sur la liste noire, niveau 2', hint: 'Être sur la liste noire au niveau 2 ou plus' },
+  { id: 'blacklist3', title: 'La Negociación', role: 'Sur la liste noire, niveau 3', hint: 'Être sur la liste noire au niveau 3 ou plus' },
+  { id: 'blacklist3b', title: 'La Negociación (II)', role: 'Sur la liste noire, niveau 3, seconde chanson', hint: 'Être sur la liste noire au niveau 3 ou plus' },
+  { id: 'lawless', title: 'The Harbour March', role: 'Le cap moral s\'effondre', get hint() { return `Voir le cap moral tomber sous ${LAWLESS_SONG_ORDER}`; } },
   { id: 'pirates', title: 'Toast Beneath the Moon', role: 'La fête des pirates', hint: 'Voir une vague de piraterie' },
   { id: 'familyKP', title: 'The Solemn Vow', role: 'De la famille en Corée du Nord', hint: 'Gagner la quatrième étoile d\'un gang de Corée du Nord' },
   { id: 'familyRU', title: 'The Brother\'s Oath', role: 'De la famille en Russie', hint: 'Gagner la quatrième étoile d\'un gang de Russie' },
@@ -67,11 +88,18 @@ export function endSong(state) {
   return humans.length && humans.every((c) => c.bankrupt) ? 'endLost' : 'end';
 }
 
+const BLACKLIST_SONG_YEARS = 2; // années sur la liste noire avant la seconde chanson
+// Les bureaux de l'ombre ont leurs chansons (choix du propriétaire, 2026-12-28) : niveau du bureau → sa chanson. Un niveau absent
+// garde « Pavillon noir », puis sa seconde chanson après BLACKLIST_SONG_YEARS.
+const SHADOW_OFFICE_SONGS = { 2: 'blacklist2', 3: 'blacklist3' };
+// La chanson d'une compagnie sur la liste noire ; tier : son bureau, de 0 à 4 (reachedTier, data/offices.js).
+export const blacklistSong = (state, c, tier) => SHADOW_OFFICE_SONGS[tier + 1]
+  || (state.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist');
+
 // Chansons méritées par une compagnie, lues dans la partie elle-même : elles se débloquent même si
 // la musique était coupée, si le juke-box jouait autre chose à ce moment-là, ou si la partie date
 // d'avant le juke-box. Mêmes étapes que la musique de la partie (musicStep, musicMood dans main.js).
 // nw : valeur nette actuelle (en partie) ; sinon, l'historique hebdomadaire suffit.
-export const BLACKLIST_SONG_YEARS = 2; // années sur la liste noire avant la seconde chanson
 export const LAWLESS_SONG_ORDER = 20;  // ordre des mers sous lequel « The Harbour March » joue (choix du propriétaire, 2026-12-11)
 export function earnedTracks(state, c, nw = null) {
   const ids = [];
@@ -94,6 +122,7 @@ export function earnedTracks(state, c, nw = null) {
   if (c.blacklisted) {
     ids.push('blacklist');
     if (state.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24) ids.push('blacklistb');
+    for (const [level, id] of Object.entries(SHADOW_OFFICE_SONGS)) if (top + 1 >= level) ids.push(id);
   }
   if (orderOf(state) < LAWLESS_SONG_ORDER) ids.push('lawless'); // l'ordre des mers effondré, en ce moment
   // Une vague de piraterie au journal : la chanson de la fête des pirates, même sans l'avoir entendue (musique coupée,
@@ -107,7 +136,7 @@ export function earnedTracks(state, c, nw = null) {
     for (const e of [eggFor(s.name, 'ship'), eggFor(s.captainName, 'captain')]) if (e?.song) ids.push(e.song);
   }
   if (state.over) ids.push(endSong(state)); // la chanson de fin qui a joué
-  return ids;
+  return ids.flatMap(versionsOf); // une chanson méritée l'est avec toutes ses versions
 }
 
 // Débloque, pour toutes les parties, ce que les compagnies humaines de cette partie ont mérité.
@@ -170,7 +199,7 @@ export function jukeboxDialog(app) {
   render();
   dialog({
     title: '🎵 Juke-box', body,
-    buttons: [{ label: '⏹ Musique de la partie', value: 'stop', kind: 'ghost' }, { label: 'Fermer', value: null, kind: 'primary' }],
+    buttons: [{ label: '⏹ Musique de la partie', value: 'stop', kind: 'ghost' }, { label: 'Fermer', value: null, kind: 'shut' }],
   }).then((v) => {
     if (v === 'stop') audio.stopJuke();
     audio.onJuke = () => app.refresh();

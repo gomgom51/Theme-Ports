@@ -31,11 +31,12 @@ export function colorGrid(x, taken, set) {
   }, h('span', { style: { background: c.id } }))));
 }
 
-// Les quatre humeurs du capitaine, sur une rangée (130 : en pixels fins à partir de 2560 × 1440, et les quatre tiennent partout).
+// Les huit humeurs du capitaine, chaque image entière à toutes les tailles d'écran (whole, ui/portraits.js fitFace) : par rangées de
+// quatre sur l'écran « Nouvelle partie », autant que la largeur en met dans le panneau.
 export function moodGrid(x, set) {
   const mine = moodOf(x.mood);
   return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).map(([mood, name]) => h('button.mood-option', {
     type: 'button', class: mood === mine ? 'active' : '', title: name, 'aria-label': name, 'aria-pressed': mood === mine ? 'true' : 'false',
     onclick: () => set('mood', mood),
-  }, companyFigure({ human: true, mood, color: x.color, logo: x.logo }, 130))));
+  }, companyFigure({ human: true, mood, color: x.color, logo: x.logo }, 130, { whole: true }))));
 }

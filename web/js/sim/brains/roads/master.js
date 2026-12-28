@@ -13,7 +13,7 @@
 //   48 parties du 2026-12-25, c'est la vertu qui tenait sa réputation basse neuf mois sur dix, et le pétrole d'abord.
 import * as eco from '../../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue } from '../../core.js';
-import { canTakeover, makeBid, netCash, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
+import { canTakeover, makeBid, netCash, raidCash, chestOf, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
 import { saleOn } from '../../forcedsale.js';
 import { buysLeft, PACT } from '../../pact.js';
 import { dateOf } from '../../util.js';
@@ -98,8 +98,8 @@ export const master = {
     const { st, c } = x, ready = this.tryIn(x);
     if (levelOf(c) < TAKEOVER.minLevel || c.blacklisted || ready == null) return null;
     // La marchandise en mer redevient de l'argent en quelques semaines dès qu'il cesse d'en racheter (reserve).
-    const net = netCash(st, c) + 0.95 * tradeStock(st, x.cid); // netCash a déjà ôté les prêts sur cargaison
-    const year = x.yearProfit(), mine = netWorth(st, x.cid), all = this.rivals(x), hulls = all.length === 1 ? 0.9 * x.ships.reduce((a, s) => a + eco.salePrice(st, s), 0) : 0;
+    const net = raidCash(st, c) + 0.95 * tradeStock(st, x.cid); // netCash a déjà ôté les prêts sur cargaison ; le trésor de guerre paie et pèse
+    const year = x.yearProfit(), mine = netWorth(st, x.cid) + chestOf(c), all = this.rivals(x), hulls = all.length === 1 ? 0.9 * x.ships.reduce((a, s) => a + eco.salePrice(st, s), 0) : 0;
     let best = null;
     for (const r of all) {
       const offer = OFFERS.find((k) => takeoverOdds(st, c, r, k).p >= 0.5) ?? TAKEOVER.offerMax, o = takeoverOdds(st, c, r, offer);
@@ -126,17 +126,17 @@ export const master = {
   reserve(x) {
     const { st, cid, c } = x;
     const bid = ownBid(st, cid);
-    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * KEEP; }
+    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * KEEP; }
     const claim = ownBreak(st, cid);
-    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return ((k.price || 0) + (k.embargo?.fine || 0)) * KEEP; }
+    if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * KEEP; }
     const t = x.mem.target;
-    return t && t.wait <= 1 && (t.fleet || t.need <= x.yearProfit() * SOON) ? t.price * KEEP : 0;
+    return t && t.wait <= 1 && (t.fleet || t.need <= x.yearProfit() * SOON) ? Math.max(0, t.price - chestOf(c)) * KEEP : 0;
   },
   // Combien de rachats seront à portée dans l'année des tentatives : la taille, le niveau et la caisse projetés d'un an.
   within(x) {
-    const { st, c } = x, year = Math.max(x.yearProfit(), 0), mine = netWorth(st, c.id) + year;
+    const { st, c } = x, year = Math.max(x.yearProfit(), 0), mine = netWorth(st, c.id) + chestOf(c) + year;
     if (assetWorth(st, c.id) + year < LEVEL) return 0;
-    let cash = netCash(st, c) + year + 0.8 * Math.max(0, assetWorth(st, c.id) - netCash(st, c) - x.ships.reduce((a, s) => a + eco.shipValue(st, s), 0)), n = 0;
+    let cash = raidCash(st, c) + year + 0.8 * Math.max(0, assetWorth(st, c.id) - netCash(st, c) - x.ships.reduce((a, s) => a + eco.shipValue(st, s), 0)), n = 0;
     for (const w of this.rivals(x).map((r) => Math.max(TAKEOVER.minWorth, netWorth(st, r.id) * growthOf(st, r))).sort((a, b) => a - b)) {
       if (mine / w < TAKEOVER.size * EARLY || cash < w * 1.6 * EARLY) break;
       cash -= w * 1.6 * 0.6; n++; // une bonne part du prix revient avec les navires de la cible
@@ -166,7 +166,7 @@ export const master = {
     let best = null;
     for (const r of this.rivals(x)) {
       if (saleOn(st, r.id)?.by === cid || !canTakeover(st, cid, r.id).ok) continue;
-      const o = this.offerFor(x, r, netCash(st, c)), t = x.mem.target;
+      const o = this.offerFor(x, r, raidCash(st, c)), t = x.mem.target;
       if (!o) continue;
       if (t?.id === r.id && t.at > 0 && t.v * WAIT ** t.at > o.v) continue; // une tentative est rare : la meilleure offre, payable bientôt, vaut mieux
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));

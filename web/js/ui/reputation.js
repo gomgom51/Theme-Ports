@@ -123,8 +123,8 @@ const li = (text, mine = null) => h('li', [h('span', text), mine ? ' ' : null, m
 function scoreCard(icon, name, question, value, cap, intro, brings, up, down, extra = null) {
   return h('div.rep-card', [
     h('div.rep-card-head', [h('span.rep-card-icon', { class: icon === '★' ? 'star' : '' }, icon), h('div.grow', [h('b', name), h('div.small.muted', question)]),
-      value != null ? h('b.rep-value', `${num(value)}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
-    value != null ? (icon === '★' ? h('div.bar-star', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or
+      value != null ? h('b.rep-value', `${num(Math.floor(value))}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
+    value != null ? (icon === '★' || icon === '🤝' ? h(icon === '★' ? 'div.bar-star' : 'div.bar-trust', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or, 🤝 toujours bleue
     cap != null && cap < 100 ? h('div.small.muted', `Plafond actuel : ${num(cap)}`) : null,
     h('p', intro),
     brings.length ? h('h4', 'Ce qu\'elle vous apporte') : null,
@@ -143,7 +143,7 @@ export function reputationGuide(app) {
     h('h3', 'Vos points, cause par cause'),
     h('div.rep-bilans', [bilanTable(c, 'confidence'), bilanTable(c, 'virtue')]),
     h('h3', 'Comprendre les trois notes'),
-    h('p.hint', 'Trois chiffres sous votre trésorerie, en haut à gauche : ★ la réputation, 🤝 la confiance et 💚 la vertu. Chacun répond à une question.'),
+    h('p.hint', 'Trois chiffres à droite de votre trésorerie, en haut à gauche : ★ la réputation, 🤝 la confiance et 💚 la vertu. Chacun répond à une question.'),
     h('div.rep-cards', [
       scoreCard('🤝', 'Confiance', 'Peut-on compter sur vous ?', e.T, trustCap(c),
         'C\'est elle qui fait tourner vos affaires : toute l\'économie la regarde.',
@@ -170,7 +170,7 @@ export function reputationGuide(app) {
       scoreCard('★', 'Réputation', 'La plus basse des deux', Math.min(e.T, e.V), repCap(c),
         'Elle mène à la victoire « La plus respectée ». Impossible de n\'en soigner qu\'une : l\'armateur efficace qui pollue plafonne, le saint qui livre en retard aussi. La note qui la retient s\'affiche en rouge.',
         [li(`Transporteur de confiance : chaque chargeur vous paie ${pctOf(TRUSTED.steps[0][1])} de plus dès ${TRUSTED.steps[0][0]}, puis davantage, jusqu'à ${pctOf(TRUSTED.steps.at(-1)[1])} dès ${TRUSTED.steps.at(-1)[0]}. Fixé à la signature (l'aide d'urgence exceptée).`, trustedPay(c.reputation) ? `Pour vous : +${pctOf(trustedPay(c.reputation))}.` : 'Pas encore pour vous.'),
-          li(`Boussole morale : sous ${ORDER.rest}, chaque compagnie respectée la remonte tous les mois, d'autant plus que sa réputation dépasse ${ORDER.lift.from} (jusqu'à ${ORDER.lift.max} point à 100). Rien sur la liste noire.`, liftOf(c) ? `Pour vous : +${dec(liftOf(c), 1)} par mois.` : 'Pas encore pour vous.'),
+          li(`Cap moral : sous ${ORDER.rest}, chaque compagnie respectée le remonte tous les mois, d'autant plus que sa réputation dépasse ${ORDER.lift.from} (jusqu'à ${ORDER.lift.max} point à 100). Rien sur la liste noire.`, liftOf(c) ? `Pour vous : +${dec(liftOf(c), 1)} par mois.` : 'Pas encore pour vous.'),
           li(RESPECT_TIP, respectNow(c))],
         null, null,
         h('p.small', { title: `La victoire demande 100 aux deux notes (la conduite ordinaire s'arrête à ${REP_BASE_CAP}, chacun des ${VICTORY.repDeeds} premiers hauts faits ajoute un point), le bureau niveau ${VICTORY.repLevel + 1}, puis tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.` },

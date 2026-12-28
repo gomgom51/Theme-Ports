@@ -34,7 +34,7 @@ import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
 import { but, lockEl, pro, reasonsEl } from './tile.js';
-import { h, bar, date, dialog, money, num, num1, tonnes } from './dom.js';
+import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
 import { tridentNext, tridentNight } from './tridentgala.js';
@@ -182,7 +182,7 @@ const ACTIONS = {
       return h('div.tri-lot', [h('span.tri-lot-art', { html: shipMarkup(l.type, { condition: l.condition, age: l.age, color: '#6e7a82', logo: 'ancre', name: l.name, seed: l.i + l.name, gen: l.gen, look: l.look, slot: 'card' }) }),
         h('div.tri-name', { 'data-no-tr': '' }, l.name), h('div.small', T.name), h('div.small.muted', `${num(l.age)} ans · état ${num(l.condition)} % · livré à ${portName(port)}`),
         b.short ? lockEl(`Il manque ${money(b.short)}`) : null,
-        h('button.btn.small', { class: b.short ? '' : 'primary', disabled: !!b.short, onclick: buy }, b.miss && !b.short ? `Emprunter ${money(b.miss)} et acheter · ${money(l.price)}` : `Acheter · ${money(l.price)}`)]);
+        h('button.btn.pay.small', { disabled: !!b.short, onclick: buy }, payText(b.miss && !b.short ? `Emprunter ${money(b.miss)} et acheter · ${money(l.price)}` : `Acheter · ${money(l.price)}`))]);
     };
     return [h('h3', 'Les cinq d\'Augustin'), h('p.muted.small', `Les mêmes pour toutes les compagnies, chacune reçoit le sien. Avant le 1er juillet. Un navire acheté en juin au courtier sous ${TRIDENT.makeover.under} % d'état peut aussi concourir.`),
       h('div.tri-lots', now.data.lots.map(lot)),
@@ -205,7 +205,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
     if (now.host === 'guest') { wrap.replaceChildren(...guestWindow(app, now, whenEl(state, now), first)); return; }
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null, act = SUMMER[now.game]?.act || ACTIONS[now.game];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', `« ${G.say} »`)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', G.say)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (team?.includes(cid) ? 'Votre équipe l\'emporte. Un trident pour chacune et le prix, partagé, le 15 septembre.' : team ? `${namesOf(state, team)} l'emportent. Un trident pour chacune et le prix, partagé, le 15 septembre.` : w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : act(app, now, cid, redraw).filter(Boolean)),
@@ -215,7 +215,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
   };
   redraw();
   shown?.(() => { first = false; redraw(); });
-  return dialog({ title: `Le Trident des Sept Mers ${now.year}`, body: wrap, cls: 'tri-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  return dialog({ title: `Le Trident des Sept Mers ${now.year}`, body: wrap, cls: 'tri-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }
 
 // ---------- La caisse de Viktor, trouvée ----------
@@ -345,8 +345,8 @@ function prizeLine(state, p, cid, me) {
   if (p.host === 'petruta' && p.work) return mine ? say(`Le port de ${port} est à vous, et le grand ouvrage y est bâti : ${WORK_DONE[p.work]}.`) : say(`Le port de ${port} est à ${w}, et le grand ouvrage y est bâti : ${WORK_DONE[p.work]}. Vous et les autres lui payez désormais vos droits de port là-bas.`, 'neg');
   if (p.host === 'petruta') return mine ? say(`Le port de ${port} est à vous, avec son avantage de port d'attache. Tous les concurrents vous y paient leurs droits de port.`) : say(`Le port de ${port} est à ${w}. Vous et les autres lui payez désormais vos droits de port là-bas.`, 'neg');
   if (p.host === 'grace') {
-    if (p.side === 'chaos') return say(mine ? `Vous poussez la boussole morale de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.` : `${w} pousse la boussole morale de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.`, null);
-    return say(mine ? `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. Vous gagnez ${TRIDENT.compassVirtue} points de vertu.` : `La boussole morale passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. ${w} gagne ${TRIDENT.compassVirtue} points de vertu.`);
+    if (p.side === 'chaos') return say(mine ? `Vous poussez le cap moral de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.` : `${w} pousse le cap moral de ${num(p.before)} à ${num(p.after)}, vers le chaos, pour tout le monde.`, null);
+    return say(mine ? `Le cap moral passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. Vous gagnez ${TRIDENT.compassVirtue} points de vertu.` : `Le cap moral passe de ${num(p.before)} à ${num(p.after)}, vers l'ordre, pour tout le monde. ${w} gagne ${TRIDENT.compassVirtue} points de vertu.`);
   }
   if (p.host === 'max' && p.team) {
     if (p.team.includes(me)) return { text: `Max partage son sac entre associées : ${money(p.cash)} pour vous.`, tone: 'pos' };
@@ -373,7 +373,7 @@ function choiceCard(state, cid, host, last, done) {
         opt ??= { port: ch.ports[0] };
         kids.push(h('p', `Les neuf pièces sont arrivées, et ${portName(ch.ports[0])} est à vous. Que bâtit-on ?`), h('div.tri-picks', ch.works.map((x) => { const [title, sub] = workWords(x); return tile(title, sub, { port: ch.ports[0], work: x.k }, opt.work === x.k); })));
       } else if (at === 'petruta') kids.push(h('p', 'Quel port portera votre nom ? Vous n\'y paierez plus de droits, chaque concurrent vous versera les siens, et son avantage de port d\'attache s\'ajoutera au vôtre.'), h('div.tri-picks.many', [...ch.ports].sort((a, b) => tr(portName(a)).localeCompare(tr(portName(b)))).map((p) => tile(portName(p), harbourOwner(state, p) ? `au nom de ${harbourOwner(state, p).name}` : FLAGS[PORTS[p].flag].name, { port: p }, same({ port: p }), p === state.companies[cid].homePort ? h('span.small.muted', 'Votre port d\'attache : vous avez déjà son avantage') : homeTag(p)))));
-      else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Boussole morale +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' })), tile('Vers le chaos', `Boussole morale −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }))]));
+      else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Cap moral +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' })), tile('Vers le chaos', `Cap moral −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }))]));
       else if (at === 'viktor') kids.push(h('p', 'Que demandez-vous à Viktor ?'), h('div.tri-picks', ch.favours.flatMap((f) => (f === 'trust' ? [tile('Un mot pour vous', `🤝 +${TRIDENT.trust} de confiance (vous : ${num(standing(state.companies[cid]).confidence)})`, { favour: 'trust' }, same({ favour: 'trust' }))] : f === 'wipe' ? [tile('Un ami haut placé', 'Votre prochaine amende, détention ou saisie est effacée, une fois', { favour: 'wipe' }, same({ favour: 'wipe' }))]
         : ch.targets.map((t) => tile(`Un doute sur ${state.companies[t].name}`, `Sa confiance −${TRIDENT.trust}, jamais sous ${TRIDENT.trustFloor} (aujourd'hui ${num(standing(state.companies[t]).confidence)})`, { favour: 'doubt', target: t }, same({ favour: 'doubt', target: t })))))));
       else opt ??= {};

@@ -6,7 +6,8 @@ INK = dict(
  lucia={'.': '#dc9e64', ',': '#b8703c', 'g': '#2f8a58'}, hector={'.': '#f8bf96', ',': '#cd9466', 'n': '#8a4a20', 't': '#7a3a18'}, akinyi={'.': '#a15c2b', ',': '#82451f', 'n': '#6a3216'},
  zafir={'.': '#c47d41', ',': '#855227', 'n': '#7a4220'}, augustin={'.': '#f29d79', ',': '#d26b4b', 'b': '#4f8098'}, petruta={'.': '#f1bf9b', ',': '#da9e75', 'b': '#3f8fe0'}, max={'.': '#eca366', ',': '#b17038', 'b': '#3a80d0'},
  grace={'.': '#9d5828', ',': '#723d1c', 'n': '#6a3418', 'p': '#ab134d', 'd': '#7a0e2d'}, leo={'.': '#f0b36f', ',': '#d58e4d', 'n': '#6b3c1a'}, viktor={'.': '#f2cd9b', ',': '#c48e58', 'b': '#6fb4dc', 'n': '#6b4422'},
- jolly={'p': '#f0dfb8', 'o': '#edb32e'}, angry={'b': '#3a86e0'}, afraid={'b': '#3a86e0'})
+ jolly={'p': '#f0dfb8', 'o': '#edb32e'}, angry={'b': '#3a86e0'}, afraid={'b': '#3a86e0'},
+ proud={'.': '#f6a262', 'b': '#3a86e0'}, fierce={'.': '#faa967', 'b': '#3a86e0'}, shady={'.': '#f4a463', 'b': '#3a86e0'}, weary={'b': '#3a86e0'})
 box = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 ARM = [(135, 108), (137, 95), (145, 92), (153, 98), (157, 108), (156, 123), (151, 134), (154, 148), (158, 160), (139, 160), (139, 137), (133, 134), (133, 109)]  # la main et le bras de Lucía
 ROBE = [(45, 28), (52, 12), (66, 3), (84, 2), (100, 8), (104, 26), (108, 34), (112, 56), (120, 92), (126, 102), (118, 116), (104, 108), (112, 160), (62, 160), (44, 110), (36, 98), (44, 60)]
@@ -33,5 +34,9 @@ HAND = {
  ('grace', 80): [(27, 28, ['..kkkkkk.', '.kkkkkkkk', '.kwwnknwk', '..wwnnnw.', '...kkkk..']), (41, 26, ['...kkkkkk..', '..kkkkkkkkk', '.kwwnknwk..', '.wwwnnnw...', '..kkkkkk...']), (33, 40, ['......kkkk....', '..kkkkpppkkkk.', '.kdddpppddk...', 'kkkkkkkkkkkk..', '..kppppppk....', '...kpppkk.....', '....,,,.......'])],
  ('leo', 80): [(33, 30, ['.kkkkkk.', 'kwnknwk.', '.wnnnw..', '..kkk...']), (48, 32, ['.kkkkkk', 'kwnknwk', '.wnnnw.', '..kkk..'])],
  ('jolly', 80): [(5, 29, ['kppkokppk', 'pppkokppp', 'pppkokppp', 'kkkkokkkk', 'ooooooooo', 'kkkkokkkk', 'pppkokppp', 'pppkokppp', 'kppkokppk'])],
+ ('proud', 80): [(22, 30, ['kwbkww', '.wbbww', '..kkk.']), (36, 31, ['kwbkwwk', '.wbbwww', '..kkkk.'])],
+ ('fierce', 80): [(24, 30, ['kkkkkk', 'kwwbkk', '.kwbbk', '..kkk.']), (36, 31, ['kwwbkwk', 'kwwbbwk', '.kkkkk.'])],
+ ('shady', 80): [(24, 31, ['kwwbbk', '.wwbkk', '..kkk.']), (36, 32, ['kwwwbbk', 'kwwwbkk', '.kkkkk.'])],
+ ('weary', 80): [(30, 32, ['k']), (28, 33, ['bk', 'bb']), (40, 34, ['bk', 'bb'])],
  ('angry', 80): [(24, 30, ['wbbk', 'wkbw', 'wbbw']), (36, 30, ['kkwwww', 'bbwwww', 'kbwwww', 'bbwwwk'])],
  ('afraid', 80): [(26, 33, ['bbb', 'bkb', 'bbb']), (38, 34, ['bbb', 'bkb', 'bbb']), (23, 45, ['  kwwwwwwwwkk', ' kwwkwwkwwwwwkk', ' kwwkwwkwwkwwwwk', ' kkkkkkkkwwkwwkwwk', ' kwkwwkwwkkkkkkwwk', '  kwkwwkwwkwwkkkk', '   kkkkkkwwkwwkwk', '          kkkkwk'])]}

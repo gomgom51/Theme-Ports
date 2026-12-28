@@ -21,6 +21,9 @@
   --warn: #e8b04f;
   --bad: #f3857a;
   --virtue: #66c78d;
+  --trust: #4a90bb;
+  --pick: color-mix(in srgb, var(--navy) 38%, var(--paper));
+  --flag-good: #46a56c; --flag-bad: #d3674f;
   --star: #f0c04a;
   --hand-ink: #b9d3f0;
   /* les mêmes couleurs d'état quand elles servent de fond, sous un texte blanc */
@@ -42,9 +45,10 @@
 @font-palette-values --night { font-family: 'PdaIcons'; override-colors: 0 #c3d0da; }
 *, ::before, ::after { font-palette: --night !important; }
 :is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page), :is(.office-plate, .office-tag, .war-file, .war-card, .war-link, .np-page) * { font-palette: normal !important; }
-/* Barre du haut : le ruban devient bleu nuit, les plaques noires restent ; le papier de la plume, sous une lampe, est moins blanc. */
-:root { --flap-lip: rgba(255, 255, 255, 0.07); --flap-rim: #48617b; }
-.hud-paper { filter: brightness(0.82); }
+/* Barre du haut : le ruban devient bleu nuit ; ses tambours et le papier de la plume, sous une lampe, sont moins blancs. */
+:root { --drum-lip: #2c4159; --drum-rim: #48617b; }
+.drum canvas, .hud-paper { filter: brightness(0.82); }
+.hud-paper .drum canvas { filter: none; }
 /* La réputation : ce qui dépasse l'étoile s'efface dans le bleu nuit au lieu de briller plus que le reste. */
 #hud-trust { --seg: #4a90bb; --pale: #2c4d69; }
 #hud-virtue { --seg: #4bb06c; --pale: #28533f; }
@@ -55,13 +59,20 @@
 .hud-key { background: linear-gradient(#2a4461, #1f344b); box-shadow: inset 0 1px rgba(255, 255, 255, 0.14), 0 0 0 1px #0f1d2d, 0 4px 0 1px #0f1d2d; }
 .hud-key:hover { background: linear-gradient(#34537a, #284360); }
 .hud-key:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px #0f1d2d, 0 1px 0 1px #0f1d2d; }
+.speed button { --k1: #2a4461; --k2: #1f344b; --kr: #0f1d2d; --kl: rgba(255, 255, 255, 0.14); }
+.speed button.active { --k1: #cbbf9f; --k2: #e6dcc3; color: #1c2a33; } /* la nuit, celle qui tourne s'allume */
 .news-new { box-shadow: 0 0 0 2px #1f344b; }
 /* Encre des chemins de victoire et du « plus riche » (médailles inchangées). */
 [data-vic="domination"] { --vic-text: #f18d83; }
-[data-vic="reputation"] { --vic-text: #f1ebdc; }
+[data-vic="reputation"] { --vic-text: #f1ebdc; --vic-title: #e6bf62; }
 [data-vic="legend"] { --vic-text: #8fb6f2; }
 [data-vic="shadow"] { --vic-text: #bda0e6; }
 [data-vic="riche"] { --vic-text: #66c78d; }
+/* Les pages de victoire : le marbre garde son encre foncée, un peu moins blanc que de jour ; les barres bleue et violette, plus claires. */
+.vt[data-vic="reputation"] { color: #1e3a55; }
+.vt[data-vic="reputation"] .vt-in { filter: brightness(0.86); }
+.victory-page[data-vic="legend"] { --vic-line: #4a80d8; }
+.victory-page[data-vic="shadow"] { --vic-line: #8b62c9; }
 /* Familles de marchandises : la case prend une nuance foncée de sa famille. */
 [data-fam] { --fam-bg: color-mix(in srgb, var(--fam) 26%, #182a3f); --fam-line: color-mix(in srgb, var(--fam) 55%, #30465e); }
 /* Noms de compagnies : la teinte claire de leur couleur, déjà prévue pour les fenêtres sombres. */
@@ -74,8 +85,11 @@
 .pact-track.broken { --pb: #3b262b; --pl: #83433f; }
 .pt-meter { background: rgba(255, 255, 255, 0.14); } /* le reste de la jauge */
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
-/* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
-.pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
+/* Les paliers du pacte gardent leur mer de jour, un peu baissée. */
+.pb-tier-name { filter: brightness(0.88); }
+/* Un contrat à signer : du papier, sous une lampe. */
+.btn.pay { --key: linear-gradient(#cfdce4, #aebfcb); --key-rim: #22384c; --key-lit: rgba(255, 255, 255, 0.55); --key-over: rgba(255, 255, 255, 0.2); --key-flat: #9fb0bc; }
+.btn.pay, .btn.pay * { font-palette: normal !important; }
 /* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
 .port-tag > span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
@@ -91,7 +105,11 @@
 .war-card { --navy: #1e3a55; }
 /* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */
 .panel.panel-press, .np-sheet { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
-.panel-press .panel-head .icon-btn { --ink: #f1ebdc; }
+.panel-press .panel-head .icon-btn { --ink: #f1ebdc; --bad: #f3857a; }
 .np-page .co:not(.mine), .np-rival h4 { color: color-mix(in srgb, var(--co-ink) 82%, black); }
 /* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */
 .pb-tag { background: color-mix(in srgb, var(--pc) 66%, black); }
+/* La page du conseiller (ui/advisorpage.js) : les bleus et les violets s'éclaircissent sur le bleu nuit ; une barre vide reste sombre. */
+.adv-page[data-vic="legend"] { --vic-line: #4a80d8; }
+.adv-page[data-vic="shadow"] { --vic-line: #8b62c9; }
+.adv-step-bar { background: #33465a; }

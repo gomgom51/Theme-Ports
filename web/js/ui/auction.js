@@ -5,7 +5,7 @@
 import { SHIP_TYPES } from '../data/ships.js';
 import { portName } from '../sim/core.js';
 import { auctionBid, auctionQuit, auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
-import { h, money, pct, num1, dialog, date } from './dom.js';
+import { h, money, pct, num1, dialog, date, payText } from './dom.js';
 import { shipMarkup } from './shipart.js';
 import { rolesEl } from './shiproles.js';
 import { fleetFee } from './fleetcost.js';
@@ -31,7 +31,7 @@ export async function auctionDialog(app) {
     const bid = nextBid(a);
     now.replaceChildren(h('span', a.leader ? `En tête : ${a.leader}` : 'Mise à prix'), ' · ', h('b', money(a.leader ? a.price : a.start)));
     actions.replaceChildren(...[
-      h('button.btn.primary', { disabled: busy || bid > company.cash, onclick: place }, `Enchérir · ${money(bid)}`),
+      h('button.btn.pay', { disabled: busy || bid > company.cash, onclick: place }, payText(`Enchérir · ${money(bid)}`)),
       h('button.btn.ghost', { disabled: busy, onclick: quit }, 'Se retirer'),
       bid > company.cash ? h('span.warn-text', `Il faut ${money(bid)} en caisse (paiement comptant).`) : null,
     ].filter(Boolean));
@@ -76,13 +76,13 @@ export async function auctionDialog(app) {
     ]),
     rolesEl(a.type, { age: a.age }),
     listingLogbook(state, a), // le carnet d'avaries vendu avec le navire (ui/logbook.js)
-    now, log, actions,
     h('p.hint', 'Chaque acheteur s\'arrête à son prix, que personne ne connaît. Payé comptant, le navire est livré à quai dans l\'état annoncé.'),
   ]);
   draw();
   if (a.leader) say(`Dernière enchère : ${a.leader}, ${money(a.price)}.`, 'muted');
-  const wait = dialog({ title: `🏛 Enchères à ${portName(a.port)}`, body, buttons: [{ label: 'Quitter la salle', value: null, kind: 'ghost' }], wide: true, shake: false });
-  close = () => body.closest('.dialog-wrap')?.querySelector('.dialog-buttons .btn')?.click();
+  // Les enchères au pied de la fenêtre : la mise, les réponses et les boutons ne défilent pas avec la fiche du navire.
+  const wait = dialog({ title: `🏛 Enchères à ${portName(a.port)}`, body, foot: h('div.auction-foot', [now, log, actions]), buttons: [{ label: 'Quitter la salle', value: null, kind: 'ghost', attrs: { 'data-leave': '' } }], wide: true, shake: false });
+  close = () => body.closest('.dialog-wrap')?.querySelector('[data-leave]')?.click();
   await wait;
   app.refresh();
 }

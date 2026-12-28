@@ -2,7 +2,7 @@
 // Tous les cinq ans depuis sa construction, un navire passe une visite dans un port à chantier : une part du prix
 // d'un navire neuf qui grandit avec l'âge, une à deux semaines à quai. On peut la faire jusqu'à six mois en avance,
 // le calendrier ne bouge pas. À la fin de sa vie (25 ans pour la plupart des modèles), la visite devient une grande
-// refonte (plus chère, un mois, réparations comprises, grand chantier) : refondre ou vendre à la casse.
+// refonte (plus chère, un mois, réparations comprises, chantier moyen ou grand) : refondre ou vendre à la casse.
 // Rappels dans les notifications importantes (règle 1) ; en retard, les chargeurs refusent le navire (ni contrat ni
 // négoce : actions.checkContract, actions.buyCargo), qui peut toujours naviguer à vide jusqu'à un chantier.
 // Dans un pays sous embargo, un certificat de complaisance s'achète en un jour, sans chantier (actions.survey, fake) :
@@ -44,7 +44,7 @@ function shareAt(age) {
 // Le prix de la visite elle-même (sans le tarif du chantier ni les réparations d'une refonte).
 const surveyBase = (state, ship) => SHIP_TYPES[ship.type].price * 1e6 * shareAt(surveyAge(ship)) * eco.repairIndex(state);
 
-// Devis au port p, ou null : pas de chantier (une refonte demande un grand chantier, niveau 2 ou plus).
+// Devis au port p, ou null : pas de chantier (une refonte demande un chantier moyen ou grand, niveau 2 ou 3).
 // { refit, cost (réparations comprises), repairs, hours, to (état après une refonte) }
 export function surveyQuote(state, ship, p = ship.port) {
   const P = PORTS[p];

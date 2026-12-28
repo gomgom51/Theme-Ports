@@ -1,23 +1,22 @@
 // La barre du haut (choix du propriétaire, 2026-12-24) : un ruban blanc sur le temps qui passe. Ici, l'argent, la date et le
-// navire sélectionné, sur leurs plaques noires (ui/flap.js). Autour : la réputation (main.js), la touche 📰 et les nouvelles
-// (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
-import { h, money, num, num1 } from './dom.js';
+// navire sélectionné, sur leurs tambours (ui/drum.js, son choix du 2026-12-27). Autour : la réputation (main.js), la touche 📰 et
+// les nouvelles (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
+import { money, num, num1 } from './dom.js';
 import { isSail } from '../sim/tech.js';
-import { cells, spin, flap, unroll, widthOf } from './flap.js';
-import { flagSVG } from './flags.js';
+import { counter, drum, sumWheels, numberWheels, unroll } from './drum.js';
 import { etaOf } from './panel-ship.js';
 import { cargoLoans, shipById, portName } from '../sim/core.js';
 import { fuelToFinish } from '../sim/actions.js';
-import { formatDate, HOURS_PER_DAY } from '../sim/util.js';
+import { formatDate, formatDay, dateOf, HOURS_PER_DAY } from '../sim/util.js';
 import { PORTS } from '../data/ports.js';
 import { tr, getLang } from '../i18n.js';
 
-// Une grosse somme fait défiler les chiffres : au moins `min`, et cette part de la caisse. La note du jour (équipages,
+// Une grosse somme fait faire des tours aux roues : au moins `min`, et cette part de la caisse. La note du jour (équipages,
 // entretien, intérêts) tombe d'un bloc à minuit : elle ne compte que si elle dépasse `bill` fois celle de la veille.
 const SWING = { min: 50000, share: 0.02, bill: 3 };
-// Le bruit (choix du propriétaire, 2026-12-25) : un battement par plaque quand peu basculent, le grand brassage du tableau dès
-// que `many` basculent ensemble (une grosse somme, un mois qui change). Il reste rare : pas deux grosses sommes à moins de
-// `rest` ms, et la date ne s'entend qu'à la vitesse 1 (un jour toutes les 8 s). turn : ms d'une date qui bascule.
+// Le bruit (choix du propriétaire, 2026-12-25) : un battement par roue quand peu tournent, le grand brassage du tableau dès
+// que `many` tournent ensemble (une grosse somme, un mois qui change). Il reste rare : pas deux grosses sommes à moins de
+// `rest` ms, et la date ne s'entend qu'à la vitesse 1 (un jour toutes les 8 s). turn : ms d'une date qui tourne.
 // Chacun son tour (« cash in should play first, then you can make your tick and change the money », même jour) : la caisse, la
 // pompe ou la corne d'abord ; la somme change après `after` ms de silence. Au bout de `hold` ms, elle change quand même, sans bruit.
 const CLACK = { sum: 0.5, day: 0.3, many: 3, rest: 4000, turn: 480, after: 120, hold: 3000 };
@@ -26,16 +25,16 @@ const FIRST = '.scene-wrap:not(.asks), .no-receipt, .cash-env';
 let seen = { game: null, who: null, cash: 0, day: 0, bill: Infinity }; // la première nuit, pas de veille à comparer : sans bruit
 let lastSum = -Infinity, held = null; // la dernière grosse somme entendue ; celle qui attend son tour
 
+let sum = null, days = null, plate = null; // les tambours de l'argent, de la date et du navire, posés à la première image
+let written = { text: '', cash: 0 }; // ce que montrent les roues de l'argent
+
 export function paintRibbon(app, c) {
   const s = app.state, day = Math.floor(s.t / HOURS_PER_DAY), fresh = seen.game !== s, same = !fresh && seen.who === c.id;
-  // L'argent : de petits frais font basculer un chiffre sans bruit, une grosse somme attend le silence, puis fait défiler la rangée.
-  const row = document.getElementById('hud-cash'), text = tr(money(c.cash)), cls = c.cash < 0 ? 'bad' : '', gap = Math.abs(c.cash - seen.cash), midnight = day !== seen.day;
+  // L'argent : de petits frais font avancer une roue sans bruit, une grosse somme attend le silence, puis fait tourner toute la rangée.
+  const gap = Math.abs(c.cash - seen.cash), midnight = day !== seen.day;
   if (!same) held = null;
   const big = held || (same && gap >= Math.max(SWING.min, SWING.share * Math.abs(c.cash)) && !(midnight && gap < seen.bill * SWING.bill));
-  if (fresh) row.flapText = null;
-  const when = document.getElementById('hud-date'), key = `${getLang()}|${day}`;
-  let turned = 0;
-  if (when.dataset.key !== key) { when.dataset.key = key; turned = paintDate(when, s.t); }
+  const turned = paintDate(s.t, day, fresh);
   if (big) {
     const now = performance.now();
     held ??= { since: now, stir: now };
@@ -46,12 +45,11 @@ export function paintRibbon(app, c) {
       held = null;
       const heard = still && now - lastSum >= CLACK.rest;
       if (heard) lastSum = now;
-      let many = false;
-      const { n, ms } = spin(row, text, () => { if (heard && !many) app.audio.play('flap', CLACK.sum); }, cls);
-      many = n >= CLACK.many;
-      if (heard && many) app.audio.play('shuffle', ms);
+      const { n, ms, stops } = paintSum(c.cash, true);
+      if (heard && n >= CLACK.many) app.audio.play('shuffle', ms);
+      else if (heard) for (const at of stops) setTimeout(() => app.audio.play('flap', CLACK.sum), at);
     }
-  } else cells(row, text, cls);
+  } else paintSum(c.cash, false, fresh);
   if (same && midnight) {
     seen.bill = gap;
     if (app.speed === 1 && !big && app.audio.quiet()) { if (turned >= CLACK.many) app.audio.play('shuffle', CLACK.turn); else app.audio.play('flap', CLACK.day); }
@@ -61,50 +59,62 @@ export function paintRibbon(app, c) {
   paintContext(app, fresh);
 }
 
-// Sous un trait imprimé : ce qui est emprunté (banque et prêts sur cargaison) ; le cadre s'enroule sans dette.
+// Les roues vont vers le haut quand l'argent rentre, vers le bas quand il sort. Rend ce qui tourne (ui/drum.js counter).
+function paintSum(cash, big, quiet = false) {
+  const el = document.getElementById('hud-cash'), text = tr(money(cash)), up = cash >= written.cash;
+  if (written.text === text && !quiet) return { n: 0, ms: 0, stops: [] };
+  sum ??= counter(el);
+  written = { text, cash };
+  el.setAttribute('aria-label', text);
+  return sum.set(sumWheels(text), { up, big, quiet, bad: cash < 0 });
+}
+
+// Sous le nom, imprimé : ce qui est emprunté (banque et prêts sur cargaison) ; la ligne s'enroule sans dette.
 function paintDebt(s, c, quiet) {
   const el = document.getElementById('hud-debt'), loans = cargoLoans(s, c.id), owed = c.debt + loans, key = `${money(owed)}|${money(c.debt)}`;
   if (owed >= 1000 && el.dataset.key !== key) {
     el.dataset.key = key;
-    cells(document.getElementById('hud-owed'), tr(money(owed)));
+    document.getElementById('hud-owed').textContent = tr(money(owed));
     el.title = `Banque : ${money(c.debt)} · prêts sur cargaison : ${money(loans)}`;
   }
   unroll(el, owed >= 1000, quiet);
 }
 
-// Jour, mois, année : une plaque par signe. Les mois français ont quatre lettres au plus, les anglais trois : le reste est vide.
-// Rend combien de plaques basculent.
-function paintDate(el, t) {
-  const [d, m, y] = tr(formatDate(t, true)).split(/[\s\u202f\u00a0]+/);
-  if (!el.firstChild) el.append(...['jour', 'mois', 'an'].map((k) => h('span.flap-row', { 'data-part': k })));
-  const parts = [d.padStart(2, '0'), m.replace('.', '').toUpperCase().padEnd(getLang() === 'fr' ? 4 : 3), y];
-  let turned = 0;
-  parts.forEach((text, i) => { const was = el.children[i].flapText ?? ''; turned += [...text].filter((c, k) => c !== was[k]).length; cells(el.children[i], text); });
+// La date, sur les mêmes roues que l'argent (choix du propriétaire, 2026-12-27 : « i would reuse white drums for the date ») : le
+// jour, le mois, l'année, un montant entre les trois. Rend combien de roues tournent ; le mois compte double : il se remarque.
+const TENS = ['0', '1', '2', '3'], POST = { post: true };
+let months = { lang: '', faces: [] };
+function paintDate(t, day, fresh) {
+  const el = document.getElementById('hud-date'), lang = getLang(), key = `${lang}|${day}`;
+  if (el.dataset.key === key && !fresh) return 0;
+  el.dataset.key = key;
+  const quiet = fresh || months.lang !== lang, d = dateOf(t);
+  if (months.lang !== lang) months = { lang, faces: Array.from({ length: 12 }, (_, m) => tr(formatDate(((m + 0.5) * 365 * HOURS_PER_DAY) / 12, true)).split(/[\s\u202f\u00a0]+/)[1].replace('.', '').slice(0, lang === 'fr' ? 4 : 3).toUpperCase()) };
+  days ??= counter(el, 26);
+  const dd = d.getUTCDate(), month = d.getUTCMonth();
+  const { n } = days.set([{ faces: TENS, at: Math.floor(dd / 10) }, ...numberWheels(dd % 10, 1), POST, { faces: months.faces, at: month }, POST, ...numberWheels(d.getUTCFullYear(), 4)], { quiet });
   el.setAttribute('aria-label', tr(formatDate(t)));
-  return turned;
+  return n + (dd === 1 ? 1 : 0);
 }
 
-// Le navire sélectionné : son nom, en mer son carburant (à bord / à prévoir, dit au survol), et où il va ou se trouve. Une seule plaque, qui se déroule à la
-// sélection et bascule quand le navire ou sa route change ; le carburant, qui baisse à chaque heure, change sur place.
+// Le navire sélectionné : son nom, en mer son carburant (à bord / à prévoir, dit au survol), où il va et quand il arrive, ou bien où il se trouve. Un
+// seul tambour, qui s'ouvre à la sélection et tourne quand le navire ou sa route change ; le carburant, qui baisse à chaque heure, change sur place.
 function paintContext(app, fresh) {
   const el = document.getElementById('hud-context'), s = app.state, ship = app.ui.selectedShip != null ? shipById(s, app.ui.selectedShip) : null;
-  if (!ship) { if (el.dataset.key) { el.dataset.key = ''; unroll(el, false, fresh); } return; }
+  plate ??= drum(el);
+  if (!ship) { if (el.dataset.key) { el.dataset.key = ''; plate.close(fresh); } return; }
   const sea = ship.status === 'sea', v = ship.voyage, mine = ship.owner === app.ui.activeCompany, at = sea ? v.to : ship.port;
   const key = [ship.id, ship.name, sea, at, mine, getLang(), Math.floor(s.t / 6), Math.round(ship.fuel), sea ? v.speed : ''].join('|');
   if (el.dataset.key === key) return;
-  const was = el.dataset.trip, trip = `${ship.id}|${sea}|${at}`;
   el.dataset.key = key;
-  el.dataset.trip = trip;
-  const flag = () => h('span.flag', { html: flagSVG(PORTS[at].flag) }), port = tr(portName(at));
-  const line = sea ? tr(`arrivée le ${formatDate(etaOf(s, app.ctx, ship), true)}`) : mine ? '' : s.companies[ship.owner].name;
-  const need = sea ? fuelToFinish(s, app.ctx, ship, v.speed) : 0;
-  const build = () => [h('span.ctx-ship', [
-    h('span', [h('b', ship.name), sea && isSail(ship) ? h('span.ctx-fuel', [h('span.flap-ic', '⛵'), ' ', tr(`${num1(v.speed)} nœuds`)]) : sea ? h('span.ctx-fuel', { class: need > ship.fuel ? 'bad' : null }, [h('span.flap-ic', '⛽'), ' ', tr(`${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`)]) : null]),
-    h('span', [sea ? '→ ' : '⚓ ', port, ' ', flag(), line ? ` · ${line}` : null]),
-  ])];
-  if (!el.firstChild) el.append(h('span.flap'));
-  el.title = sea && !isSail(ship) ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''; // la plaque est data-no-tr : l'infobulle se traduit ici
-  el.style.width = `${widthOf('hud-context', key, build)}px`;
-  flap(el.firstChild, key, { build, quiet: was === trip || !el.dataset.open });
-  unroll(el, true, fresh);
+  const sail = sea && isSail(ship), need = sea ? fuelToFinish(s, app.ctx, ship, v.speed) : 0, eta = sea ? etaOf(s, app.ctx, ship) : 0, port = tr(portName(at));
+  const fuel = sail ? { t: `⛵ ${tr(`${num1(v.speed)} nœuds`)}`, w: 600 } : { t: `⛽ ${tr(`${num(Math.round(ship.fuel))} t / ${num(Math.round(need))} t`)}`, w: 600, c: need > ship.fuel ? 'bad' : null };
+  const when = sea ? tr(formatDay(eta)) : mine ? '' : s.companies[ship.owner].name;
+  // Le tambour est data-no-tr : l'infobulle se traduit ici.
+  el.title = [sea ? tr(`Arrivée le ${formatDate(eta)}`) : '', sea && !sail ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''].filter(Boolean).join('\n');
+  el.setAttribute('aria-label', [ship.name, sea ? fuel.t : '', port, when].filter(Boolean).join(', '));
+  plate.show({
+    key, turn: `${ship.id}|${sea}|${at}`, paper: 'sea', pad: 12,
+    lines: [[[{ t: ship.name, s: true }], sea ? [fuel] : []], [[{ t: `${sea ? '→' : '⚓'} ${port}`, w: 600 }, { flag: PORTS[at].flag }], when ? [{ t: when, w: 600 }] : []]],
+  }, fresh);
 }

@@ -34,7 +34,7 @@ const nights = (x, state) => Math.floor((state.t - x.since) / 24);
 // La fenêtre de l'été (ui/challenge.js challengeDialog). when : l'étiquette des jours qui restent. first : l'hôte n'a pas fini sa phrase.
 export function guestWindow(app, now, when, first = false) {
   const { state } = app, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.stead];
-  const top = h('div.tri-top', [advisorPortrait(now.stead, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('p', `« ${say(first ? 'begin' : 'again')} »`)]), h('div.tri-side', first ? [] : [when])]);
+  const top = h('div.tri-top', [advisorPortrait(now.stead, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('p', say(first ? 'begin' : 'again'))]), h('div.tri-side', first ? [] : [when])]);
   if (first) return [top];
   const more = { known: () => [], habit: () => [h('p.tri-envelope', say('envelope'))],
     wait() {
