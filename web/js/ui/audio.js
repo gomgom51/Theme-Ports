@@ -12,9 +12,13 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 
 // Musiques facultatives (à déposer dans web/musique/, voir docs/musique-suno.md).
 // Pendant la partie, deux thèmes par standing de la compagnie (niveau1 puis niveau1b,
-// … niveau5b), du vieux chant de marins à la musique de multinationale, et niveau0 quand
+// … niveau4b ; le niveau 5 n'en a qu'un, avec ses reprises), du vieux chant de marins à la musique de multinationale, et niveau0 quand
 // la compagnie a perdu de l'argent (valeur nette sous 5 M$). Sans la seconde chanson d'un
 // niveau, la première continue ; jeu.mp3 en secours.
+// Les chansons de la partie passent à tour de rôle (choix du propriétaire, 2026-12-27 ; gameSong) : une fois à la seconde
+// chanson d'un niveau, elle et la première. Une autre version d'une chanson (reprise ou suite faite avec Suno) porte `of`, la
+// chanson dont elle vient, et passe partout où celle-ci passe. Pour en ajouter une : son fichier (niveau1-2.mp3), sa ligne ici
+// (tier1v2) et sa ligne au juke-box (jukebox.js).
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
@@ -30,21 +34,48 @@ const TRACKS = {
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
   tier2: { src: 'musique/niveau2.mp3', volume: 0.22, loop: true },
   tier3: { src: 'musique/niveau3.mp3', volume: 0.22, loop: true },
-  tier4: { src: 'musique/niveau4.mp3', volume: 0.22, loop: true },
+  tier4: { src: 'musique/niveau4.mp3', volume: 0.195, loop: true }, // « De port en port », −15,2 LUFS
   tier5: { src: 'musique/niveau5.mp3', volume: 0.22, loop: true },
   tier1b: { src: 'musique/niveau1b.mp3', volume: 0.22, loop: true },
   tier2b: { src: 'musique/niveau2b.mp3', volume: 0.22, loop: true },
   tier3b: { src: 'musique/niveau3b.mp3', volume: 0.22, loop: true },
   tier4b: { src: 'musique/niveau4b.mp3', volume: 0.22, loop: true },
-  tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
+  // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
+  tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
+  tier1v3: { src: 'musique/niveau1-3.mp3', volume: 0.23, loop: true, of: 'tier1' }, // « Haul, My Hearts », chantée en anglais, 2 min 38, −15,8 LUFS
+  tier1v4: { src: 'musique/niveau1-4.mp3', volume: 0.235, loop: true, of: 'tier1' }, // « Mon rafiot », chantée en français, 2 min, −15,9 LUFS
+  tier1bv2: { src: 'musique/niveau1b-2.mp3', volume: 0.26, loop: true, of: 'tier1b' }, // « Empty Harbour Tavern », à la guitare, 2 min 34, −16,2 LUFS
+  tier2v2: { src: 'musique/niveau2-2.mp3', volume: 0.225, loop: true, of: 'tier2' }, // « Dawn Departure », 2 min 34, −15,2 LUFS
+  tier2bv2: { src: 'musique/niveau2b-2.mp3', volume: 0.22, loop: true, of: 'tier2b' }, // « Fresh Air Jig », 2 min, −15,3 LUFS
+  tier3v2: { src: 'musique/niveau3-2.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Sunset Quay Jig », proche de l'original, 3 min 28, −15,5 LUFS
+  tier3v3: { src: 'musique/niveau3-3.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Brass Swells of the Highlands », proche aussi, 3 min 49, −15,4 LUFS
+  tier3v4: { src: 'musique/niveau3-4.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Minor to Major », la plus différente pour l'auteur, 3 min 53, −15,5 LUFS
+  tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
+  tier3bv3: { src: 'musique/niveau3b-3.mp3', volume: 0.22, loop: true, of: 'tier3b' }, // « Rise of the Valley (live) », 3 min 20, −14,7 LUFS
+  tier3bv4: { src: 'musique/niveau3b-4.mp3', volume: 0.255, loop: true, of: 'tier3b' }, // « Rise of the Valley », plus loin de l'original, 2 min 53, −15,9 LUFS
+  tier4v2: { src: 'musique/niveau4-2.mp3', volume: 0.195, loop: true, of: 'tier4' }, // « Escale aux Caraïbes », calypso, 3 min 06, −15,1 LUFS
+  tier4bv2: { src: 'musique/niveau4b-2.mp3', volume: 0.235, loop: true, of: 'tier4b' }, // « Luminous Horizon », reprise de l'ancienne chanson du niveau 4, 2 min 54, −16,8 LUFS
+  // Reprises de « Harbour at Dawn » : « Fleet at Sunrise », orchestre celtique (3 min 13, −16,6 LUFS, et sa seconde prise, −16,3 LUFS), et
+  // « Yacht Departure », rumba méditerranéenne (3 min 12, −16,4 LUFS).
+  tier5v2: { src: 'musique/niveau5-2.mp3', volume: 0.225, loop: true, of: 'tier5' },
+  tier5v3: { src: 'musique/niveau5-3.mp3', volume: 0.22, loop: true, of: 'tier5' },
+  tier5v4: { src: 'musique/niveau5-4.mp3', volume: 0.22, loop: true, of: 'tier5' },
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
-  domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
+  // « Armada al Viento », deux flamencos du même style à tour de rôle (Suno, faits par l'auteur) : 3 min 45 (−15,6 LUFS) et 3 min 04 (−15,4 LUFS).
+  domination: { src: 'musique/domination.mp3', volume: 0.225, loop: true },
+  dominationv2: { src: 'musique/domination-2.mp3', volume: 0.22, loop: true, of: 'domination' },
   reputation: { src: 'musique/respect.mp3', volume: 0.24, loop: true },
   legend: { src: 'musique/legende.mp3', volume: 0.24, loop: true },
   shadow: { src: 'musique/ombre.mp3', volume: 0.24, loop: true },
   blacklist: { src: 'musique/liste-noire.mp3', volume: 0.28, loop: true }, // enregistrée un peu moins fort (−17 LUFS)
   blacklistb: { src: 'musique/liste-noireb.mp3', volume: 0.24, loop: true }, // seconde chanson, après deux ans sur la liste
+  // Sur la liste noire, une chanson selon le bureau (SHADOW_OFFICE_SONGS, jukebox.js), faites par l'auteur avec Suno, au niveau de « Pavillon noir ».
+  // Niveau 2 : « Liaison secrète », rebétiko, 3 min 13, −14,5 LUFS.
+  blacklist2: { src: 'musique/liste-noire-niveau2.mp3', volume: 0.21, loop: true },
+  // Niveau 3 : « La Negociación », deux tangos du même style à tour de rôle, 2 min 47 (−17,1 LUFS) et 2 min (−17,6 LUFS).
+  blacklist3: { src: 'musique/liste-noire-niveau3.mp3', volume: 0.285, loop: true },
+  blacklist3b: { src: 'musique/liste-noire-niveau3b.mp3', volume: 0.3, loop: true, of: 'blacklist3' },
   menace: { src: 'musique/menace.mp3', volume: 0.21, loop: true }, // enregistrée un peu plus fort (−14,5 LUFS)
   // L'ordre des mers sous LAWLESS_SONG_ORDER (jukebox.js) : « The Harbour March » (Suno, faite par l'auteur), −16,4 LUFS.
   lawless: { src: 'musique/sans-loi.mp3', volume: 0.27, loop: true }, // au niveau de « La flotte fantôme » (ombre, −15,4 LUFS à 0,24)
@@ -84,8 +115,10 @@ const TRACKS = {
 // sans musique, elle garde le projecteur des autres.
 const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
-// Seconde chanson d'un thème de situation : sans elle, la première.
-const MOOD_FALLBACK = { blacklistb: 'blacklist' };
+// Seconde chanson → la première, avec qui elle alterne (et qui reste seule si le fichier de la seconde manque).
+const FIRST_SONG = { tier1b: 'tier1', tier2b: 'tier2', tier3b: 'tier3', tier4b: 'tier4', blacklistb: 'blacklist' };
+// Une chanson et ses autres versions (`of` dans TRACKS).
+export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRACKS[k].of === id)];
 
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
@@ -210,6 +243,9 @@ export class AudioManager {
     this.state = {};
     this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
     this.tail = 0; // fin des longs sons hors de la file (scène à son propre son, affaire à saisir) : busy()
+    this.songs = []; // les chansons de la partie qui passent à tour de rôle en ce moment (gameSong)
+    this.lastPlay = new Map(Object.entries(readJSON(KEYS.songTurn, {}))); // chanson → heure de son dernier départ, gardée d'une séance à l'autre
+    this.newStep = false; // un palier vient d'être franchi : sa chanson passe avant son tour
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
     document.addEventListener('pointerdown', unlock, true);
@@ -785,10 +821,12 @@ export class AudioManager {
   }
 
   // ---------- Musique ----------
-  // Morceau de la partie (0 à 9 : deux par standing de la compagnie).
-  setMusicTier(tier) {
+  // Morceau de la partie (0 à 8 : deux par standing de la compagnie, un seul au dernier). up : la compagnie vient de franchir ce palier (ni
+  // chargement, ni changement de compagnie), sa chanson commence tout de suite.
+  setMusicTier(tier, up = false) {
     if (this.musicTier === tier) return;
     this.musicTier = tier;
+    this.newStep = up;
     if (this.sceneName === 'game' && this.musicScene) { this.musicScene = null; this.playMusic('game'); }
   }
   // Thème de situation (null : la musique du niveau).
@@ -801,19 +839,31 @@ export class AudioManager {
     const ok = (k) => TRACKS[k] && !this.missing?.has(TRACKS[k].src);
     if (this.song && scene === 'game' && ok(this.song)) return this.song; // la chanson d'une scène, le temps qu'elle passe
     if (this.juke && ok(this.juke.id)) return this.juke.id; // le juke-box du bureau passe avant tout
-    if (scene === 'game' && this.musicMood && ok(this.musicMood)) return this.musicMood;
-    if (scene === 'game' && MOOD_FALLBACK[this.musicMood] && ok(MOOD_FALLBACK[this.musicMood])) return MOOD_FALLBACK[this.musicMood]; // sans la seconde chanson, la première continue
-    if (scene === 'game') {
-      const step = this.musicTier ?? 0;
-      if (step < 0) return ok('tier0') ? 'tier0' : ok('tier1') ? 'tier1' : ok('game') ? 'game' : null; // niveau 0 : les temps sont durs
-      const k = `tier${Math.floor(step / 2) + 1}`;
-      const kb = step % 2 ? `${k}b` : null;
-      return kb && ok(kb) ? kb : ok(k) ? k : ok('game') ? 'game' : null;
-    }
+    if (scene === 'game') return this.gameSong(ok);
     if (scene === 'end' && this.endSong && ok(this.endSong)) return this.endSong; // la chanson de cette fin (victoire, partie perdue)
     return ok(scene) ? scene : null;
   }
-  playMusic(scene) {
+  // La chanson de la partie, dans son tour : celles du thème de situation, sinon celles du palier de la compagnie. Un palier
+  // tout juste franchi joue la sienne ; sinon celle qui joue continue si elle est du tour ; sinon vient celle qu'on n'a pas
+  // entendue depuis le plus longtemps (d'abord les jamais entendues, dans l'ordre), sans enchaîner deux versions du même air
+  // quand le tour en a un autre. ok(id) : son fichier existe.
+  gameSong(ok) {
+    const turn = (id) => [id, FIRST_SONG[id]].filter(Boolean).flatMap(versionsOf).filter(ok);
+    this.songs = this.musicMood ? turn(this.musicMood) : [];
+    if (!this.songs.length) {
+      const step = this.musicTier ?? 0;
+      this.songs = turn(step < 0 ? 'tier0' : `tier${Math.floor(step / 2) + 1}${step % 2 ? 'b' : ''}`); // niveau 0 : les temps sont durs
+      if (!this.songs.length) this.songs = (step < 0 ? ['tier1', 'game'] : ['game']).filter(ok).slice(0, 1);
+      const fresh = this.newStep;
+      this.newStep = false;
+      if (fresh && this.songs.length) return this.songs[0];
+    }
+    if (this.music && this.songs.includes(this.musicName)) return this.musicName;
+    const at = (id) => this.lastPlay.get(id) ?? -1, tune = (id) => TRACKS[id].of || id;
+    const oldest = [...this.songs].sort((a, b) => at(a) - at(b)), last = oldest.at(-1);
+    return oldest.find((id) => at(last) < 0 || tune(id) !== tune(last)) ?? oldest[0] ?? null;
+  }
+  playMusic(scene, fadeIn = 2500) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }
     if (this.musicHeld) { this.musicScene = null; return; } // l'intro : la corne d'abord (introHorn)
     const key = this.song && scene === 'game' ? `song:${this.song}` : this.juke ? `juke:${this.juke.id}` : scene === 'game' ? `game:${this.musicTier ?? 0}:${this.musicMood || ''}` : scene === 'end' ? `end:${this.endSong || ''}` : scene;
@@ -822,7 +872,8 @@ export class AudioManager {
     const name = this.trackFor(scene);
     const track = TRACKS[name];
     if (!track || !this.settings.music) { this.fadeOutMusic(); return; }
-    const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop;
+    // Le juke-box suit son mode ; une chanson de la partie ne boucle que si elle est seule à son tour.
+    const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop && (scene !== 'game' || this.songs.length < 2);
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
     // Le morceau en cours ne s'efface que quand le suivant joue vraiment : si la seconde
     // chanson d'un niveau n'existe pas, la première continue sans reprendre au début.
@@ -835,7 +886,14 @@ export class AudioManager {
     el.addEventListener('ended', () => {
       if (this.music === el && this.song === name && this.songHold === name) { if (!this.songFinal) { el.currentTime = track.loopTo || 0; el.play().catch(() => {}); } return; } // tenue : la boucle reprend après l'ouverture ; après le final, le silence
       if (this.music === el && this.song === name) { this.song = null; this.musicScene = null; this.playMusic(this.sceneName); return; } // la chanson finie, la partie reprend sa musique
-      if (this.music !== el || !this.juke || this.juke.mode !== 'all') return;
+      if (this.music !== el) return;
+      if (this.juke?.id !== name) { // une chanson de la partie est finie : la suivante du tour, sans fondu (rien à couvrir)
+        if (scene !== 'game') return;
+        this.music = null; this.musicSrc = null; this.musicScene = null;
+        this.playMusic('game', 300);
+        return;
+      }
+      if (this.juke.mode !== 'all') return;
       const next = this.juke.next(this.juke.id);
       if (next === this.juke.id) { el.currentTime = 0; el.play().catch(() => {}); return; }
       this.juke.id = next;
@@ -863,7 +921,9 @@ export class AudioManager {
       if (this.paused) el.pause(); // son coupé entre-temps : il reprendra au retour (resume)
       this.stopOthers(el); // le nouveau morceau joue : tous les autres s'effacent
       markHeard(name); // débloqué pour le juke-box
-      this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : 2500); // une chanson de scène entre tout de suite
+      this.lastPlay.set(name, Date.now());
+      writeJSON(KEYS.songTurn, Object.fromEntries(this.lastPlay));
+      this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : fadeIn); // une chanson de scène entre tout de suite
       // La musique couvre un peu l'ambiance.
       if (this.ambBus) this.ambBus.gain.setTargetAtTime(0.6, this.ctx.currentTime, 1);
     }).catch(() => {});
