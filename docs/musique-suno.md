@@ -928,7 +928,7 @@ Mon rafiot, c'est le plus beau !
 
 **Harbour Festival Jig** (2 min 11), le violon mène la danse (rester entraînant, choix du niveau 2). Ce style, trop proche de celui de
 l'original, ne changeait presque rien ; en jeu depuis le 2026-12-28 : « Dawn Departure », 2 min 34, `niveau2-2.mp3`, après plusieurs
-styles essayés par l'auteur :
+styles essayés par l'auteur, et « Fresh Air Jig », 2 min, `niveau2b-2.mp3`, pour « Harbour Festival Jig (II) » :
 
 ```
 instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals

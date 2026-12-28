@@ -47,6 +47,7 @@ const TRACKS = {
   tier1v4: { src: 'musique/niveau1-4.mp3', volume: 0.235, loop: true, of: 'tier1' }, // « Mon rafiot », chantée en français, 2 min, −15,9 LUFS
   tier1bv2: { src: 'musique/niveau1b-2.mp3', volume: 0.26, loop: true, of: 'tier1b' }, // « Empty Harbour Tavern », à la guitare, 2 min 34, −16,2 LUFS
   tier2v2: { src: 'musique/niveau2-2.mp3', volume: 0.225, loop: true, of: 'tier2' }, // « Dawn Departure », 2 min 34, −15,2 LUFS
+  tier2bv2: { src: 'musique/niveau2b-2.mp3', volume: 0.22, loop: true, of: 'tier2b' }, // « Fresh Air Jig », 2 min, −15,3 LUFS
   tier3v2: { src: 'musique/niveau3-2.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Sunset Quay Jig », proche de l'original, 3 min 28, −15,5 LUFS
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue

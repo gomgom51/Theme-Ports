@@ -21,6 +21,7 @@ export const JUKEBOX = [
   { id: 'tier2', title: 'Harbour Festival Jig', role: 'Le bureau sur le port', hint: 'Atteindre 15 M$ de valeur nette' },
   { id: 'tier2v2', title: 'Dawn Departure', role: 'Le bureau sur le port, autre version', hint: 'Atteindre 15 M$ de valeur nette' },
   { id: 'tier2b', title: 'Harbour Festival Jig (II)', role: 'Le bureau sur le port, seconde chanson', hint: 'Atteindre 23 M$ de valeur nette' },
+  { id: 'tier2bv2', title: 'Fresh Air Jig', role: 'Le bureau sur le port, seconde chanson, autre version', hint: 'Atteindre 23 M$ de valeur nette' },
   { id: 'tier3', title: 'Celtic Drive', role: 'Le siège de la compagnie', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3v2', title: 'Sunset Quay Jig', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3b', title: 'Celtic Drive (II)', role: 'Le siège de la compagnie, seconde chanson', hint: 'Atteindre 55 M$ de valeur nette' },
