@@ -717,18 +717,44 @@ mers reste sous 20 (`LAWLESS_SONG_ORDER` dans `web/js/ui/jukebox.js`). Pas de pr
 
 **Titre** : The Harbour March
 
-### `domination.mp3` — Seul maître à bord en vue
+### `domination.mp3` et `domination-2.mp3` — Seul maître à bord en vue (en jeu depuis le 2026-12-28)
 
-Les concurrents tombent un à un, ruinés ou rachetés. Une marche de conquête, impériale
-et sans pitié, comme une salle de conseil où l'on signe le rachat du dernier rival : un
-seul thème qui revient sans cesse et grandit, d'une caisse claire seule jusqu'à tout
-l'orchestre.
+Une armada quitte Cadix pour conquérir : « Armada al Viento », deux flamencos tirés du même style (3 min 45 et 3 min 04), à tour
+de rôle. Ils remplacent « Le dernier rachat », une marche impériale que l'auteur ne trouvait pas réussie. Un essai dans le style de
+Max Mako (rock synthé des années 80, accordéon) était intéressant, mais moins bon (son choix : « Let's stick with the flamenco
+songs, even if it's not his style »).
+
+**Style of Music** :
 
 ```
-instrumental, imperial conquest march, 96 bpm, relentless snare drum ostinato from the very start, one single theme repeated and growing in a long crescendo, low brass, timpani, strings in unison, ruthless and grand, cold boardroom power, the old harbour motif played by bold horns, no vocals, seamless loop
+cinematic flamenco, Spanish harbour of Cadiz, fast rhythmic flamenco guitar lead melody, palmas hand claps, cajon, castanets, low strings and bold horns, deep sea drums, 116 BPM, Phrygian minor lifting to a proud major chorus, one short memorable main motif, a great armada setting sail to conquer, instrumental, no vocals
 ```
 
-**Titre** : Le dernier rachat
+**Exclude Styles** :
+
+```
+vocals, singing, tango, lounge, latin pop, reggaeton, military march, snare drum, trailer hits, synth
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: solo flamenco guitar, main motif, free]
+
+[Verse: palmas and cajon enter, guitar melody, tense]
+
+[Chorus: low strings and horns, main motif, proud]
+
+[Break: hand claps and foot stomps only]
+
+[Verse: two guitars answering each other]
+
+[Final Chorus: whole orchestra and guitars, main motif, biggest moment]
+
+[Outro: solo guitar, main motif, last note left hanging]
+
+[End]
+```
 
 ### `respect.mp3` — La compagnie la plus respectée en vue
 
@@ -1090,12 +1116,6 @@ Mediterranean rumba, two Spanish nylon guitars carry the melody, mandolin, hand 
 À exclure dans les deux : `vocals, singing, synth, electronic, corporate, piano ballad, soft rock, jingle` ; en plus, `choir, fanfare,
 military march, christmas, church bells, trailer hits` pour la première, `lounge, smooth jazz, reggaeton, tango` pour la seconde.
 
-**Le dernier rachat** (1 min 50), plus froid, plus dépouillé :
-
-```
-instrumental, cold minimal version of an imperial march, 96 bpm, low cellos and double basses carry the theme, soft relentless snare, ticking pulse, piano in octaves, muted horns, empty boardroom at night, ruthless and patient, slow crescendo, no vocals
-```
-
 ---
 
 ## Ensuite
@@ -1103,7 +1123,7 @@ instrumental, cold minimal version of an imperial march, 96 bpm, low cellos and 
 1. Télécharger les MP3 depuis Suno.
 2. Les renommer exactement `accueil.mp3`, `niveau1.mp3` à `niveau5.mp3`, `victoire.mp3` (et
    `victoire-domination.mp3`, `victoire-respect.mp3`, `victoire-legende.mp3`, `victoire-ombre.mp3`), et pour les
-   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3`, `respect.mp3`, `legende.mp3`,
+   thèmes de situation `liste-noire.mp3` (et `liste-noireb.mp3`), `ombre.mp3`, `domination.mp3` (et `domination-2.mp3`), `respect.mp3`, `legende.mp3`,
    `sans-loi.mp3` et `menace.mp3`.
 3. Les déposer dans `web/musique/` du dépôt (sur GitHub : *Add file → Upload files*).
 4. Le prochain APK et la version PC les intègrent automatiquement.

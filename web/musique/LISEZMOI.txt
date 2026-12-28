@@ -85,7 +85,9 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 de victoire et depuis le bouton « Générique et crédits » de l'accueil
 
   Thèmes de situation (remplacent le niveau tant que la situation dure) :
-  domination.mp3   victoire « Seul maître à bord » en vue (75 %) : marche de conquête
+  domination.mp3, domination-2.mp3  victoire « Seul maître à bord » en vue (75 %), à tour de rôle : « Armada al Viento », flamencos faits
+                   par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées (3 min 45, -15,6 LUFS, gain 0,225 ;
+                   3 min 04, -15,4 LUFS, gain 0,22)
   respect.mp3      victoire « La plus respectée » en vue : thème noble et lumineux
   legende.mp3      victoire « Compagnie légendaire » en vue : épopée maritime en 6/8
   ombre.mp3        victoire « La flotte fantôme » en vue : thème du méchant

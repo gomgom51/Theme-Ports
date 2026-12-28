@@ -62,7 +62,9 @@ const TRACKS = {
   tier5v4: { src: 'musique/niveau5-4.mp3', volume: 0.22, loop: true, of: 'tier5' },
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
-  domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
+  // « Armada al Viento », deux flamencos du même style à tour de rôle (Suno, faits par l'auteur) : 3 min 45 (−15,6 LUFS) et 3 min 04 (−15,4 LUFS).
+  domination: { src: 'musique/domination.mp3', volume: 0.225, loop: true },
+  dominationv2: { src: 'musique/domination-2.mp3', volume: 0.22, loop: true, of: 'domination' },
   reputation: { src: 'musique/respect.mp3', volume: 0.24, loop: true },
   legend: { src: 'musique/legende.mp3', volume: 0.24, loop: true },
   shadow: { src: 'musique/ombre.mp3', volume: 0.24, loop: true },
