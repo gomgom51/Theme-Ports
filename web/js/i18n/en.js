@@ -10924,6 +10924,7 @@ export default {
   "Pour vous seul : aucun concurrent ne peut les prendre.": "For you alone: no rival can take them.",
   "{0} : cales prises jusqu'au rendez-vous.": "{0}: holds taken until the meeting.",
   "Appeler la marine": "Call the navy",
+  "La marine": "The navy",
   "La marine vous demande de l'aide.": "The navy asks for your help.",
   "Les {0} cargaisons arrivées, plus de pirates pendant {1} mois ({2}).": "Once the {0} cargoes are in, no more pirates for {1} months ({2}).",
   "Les {0} cargaisons arrivées, le gang quitte {1} pour {2} mois.": "Once the {0} cargoes are in, the gang leaves {1} for {2} months.",
