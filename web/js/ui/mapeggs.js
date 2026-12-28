@@ -20,7 +20,7 @@ import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
 
 const TRAIL = {
-  reactor: 'ion', // Phalanx, Serenity, Enterprise, Faucon Millenium, Arcadia, Hypérion (couleur `glow` de l'œuf)
+  reactor: 'ion', // Phalanx, Serenity, Enterprise, Faucon Millenium, Arcadia, Hypérion, Étoile de la Mort (couleur `glow` de l'œuf)
   snow: 'ice', // Elsa : la mer gèle derrière elle
   halo: 'ghostly', // Hollandais volant
   aura: 'gold', // Goku, Vegeta, Gohan (couleur `aura` de l'œuf)
