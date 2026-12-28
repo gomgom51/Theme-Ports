@@ -117,7 +117,7 @@ const COUNT = {
 };
 const PLACE = [(n) => `Vous, 1er sur ${n}`, (n) => `Vous, 2e sur ${n}`, (n) => `Vous, 3e sur ${n}`];
 const place = (i, n) => (PLACE[i] ? PLACE[i](n) : `Vous, ${i + 1}e sur ${n}`);
-const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
+export const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
 /** L'en-tête d'une page de victoire (victoryPanel) : sa matière qui bouge, sa médaille, son but en une ligne ; dessous, un bout de
  * la console du QG stratégique, avec le bouton-poussoir de son outil et où en est votre compagnie. */
 export function victoryHead(app, kind) {

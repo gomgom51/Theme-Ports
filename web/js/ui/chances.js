@@ -18,7 +18,7 @@ import { orderK } from '../sim/order.js';
 import { shipDwt, sealedTransponder } from '../sim/tech.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { paymentBase } from '../sim/payments.js';
-import { PACT } from '../sim/pact.js';
+import { PACT, buysLeft } from '../sim/pact.js';
 import { SHOW, yearStart } from '../sim/boatshow.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, HONOURS, FAMILIES, hon, recordHolder, recordsHeld } from '../sim/honours.js';
 import { recordReach } from '../sim/closeness.js';
@@ -30,7 +30,7 @@ import { boardOf, darkPorts, jobFor, jobKind, jobOdds } from '../sim/dark.js';
 import { DARK_FLAGS, FAVOURS, contactsWhy, ladderOf, starAt, starIn } from '../sim/mafia.js';
 import { FAMILY_IDS, FAMILY_MOVES, familyCheck } from '../sim/family.js';
 import { ADVISE } from '../sim/advisors.js';
-import { openCards, showOpp } from './opps.js';
+import { openCards, showOpp, thereIn } from './opps.js';
 import { boatShowDialog } from './boatshow.js';
 import { openPayment } from './payment.js';
 import { favourDialog } from './mafia.js';
@@ -44,14 +44,15 @@ const empty = (s) => quay(s) && !s.cargo && !s.dark && !s.busyWhat;
 const name = (ship) => h('b', { 'data-no-tr': '' }, ship.name);
 const toShip = (app, ship, tab) => () => { app.open('ship', ship.id, tab); app.focusShip(ship.id); };
 
-// ---------- Les contrats que vos navires à quai, cales vides, livreraient à temps ----------
-// Relus une fois par jour du jeu (la page se redessine chaque seconde), ou quand un navire arrive, part ou charge.
+// ---------- Les contrats que vos navires livreraient à temps ----------
+// Un navire à quai, cales vides, ou en mer : il se libère en arrivant (sim/intel.js freeAt). Relus une fois par jour du jeu (la page
+// se redessine chaque seconde), ou quand un navire arrive, part ou charge.
 let day = {};
 function offers(app) {
-  const { state, ctx } = app, ships = mine(app).filter(empty).slice(0, 8);
-  const key = `${app.ui.activeCompany}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.port}`).join()}`;
+  const { state, ctx } = app, ships = mine(app).filter((s) => empty(s) || (s.status === 'sea' && !s.hijacked && !s.seized && !s.orders)).slice(0, 8);
+  const key = `${app.ui.activeCompany}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
   if (day.state !== state || day.key !== key) {
-    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, ship).filter((o) => o.profit > 0 && !o.contract.charity && !o.contract.embargo).map((o) => ({ ...o, ship }))) };
+    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && !o.contract.embargo).map((o) => ({ ...o, ship }))) };
   }
   return day.list.filter((o) => o.contract.takenBy === null && (o.contract.expires ?? Infinity) > state.t);
 }
@@ -62,8 +63,8 @@ function best(list) {
   return [...first, ...once.filter((o) => !first.includes(o))].slice(0, MOST);
 }
 const contract = (app, o, why) => {
-  const here = o.ship.port === o.port, go = () => { if (here) app.open('ship', o.ship.id, 'contrats'); else app.sailTo(o.ship, o.port); app.focusShip(o.ship.id); };
-  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [name(o.ship), ' · ', h('span', why)], gain: `+${money(o.profit)}`, go };
+  const go = () => { if (empty(o.ship) && o.ship.port !== o.port) app.sailTo(o.ship, o.port); else app.open('ship', o.ship.id, 'contrats'); app.focusShip(o.ship.id); };
+  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ' · ', h('span', why)], gain: `+${money(o.profit)}`, go };
 };
 const contracts = (app, keep, sort, why) => best(offers(app).filter(keep).sort(sort)).map((o) => contract(app, o, why(o)));
 const byPay = (a, b) => b.perDay - a.perDay;
@@ -91,7 +92,7 @@ const newGood = (app) => {
 };
 const bigHaul = (app) => {
   const bar = Math.max(HONOURS.coup, recordHolder(app.state, 'coup')?.value || 0);
-  return contracts(app, (o) => o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
+  return contracts(app, (o) => o.profit >= bar * ADVISE.recordNear && o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
 };
 // Sa route croise des pirates : le risque et la chance de les repousser, avec des gardes armés, sont dits (règle n° 1).
 const pirateRoute = (app) => {
@@ -135,7 +136,7 @@ function broker(app, keep = () => true) {
 function smallest(app) {
   const ship = mine(app).filter((s) => !s.gift).sort((a, b) => shipDwt(a) - shipDwt(b))[0];
   if (!ship || room(app)) return [];
-  return [{ key: `small:${ship.id}`, icon: '🔁', title: ['Le plus petit :', ' ', name(ship)], sub: [h('span', 'Un plus gros tient dans la même place')], gain: `+${money(eco.salePrice(app.state, ship))}`, go: toShip(app, ship, null) }];
+  return [{ key: `small:${ship.id}`, icon: '🔁', title: ['Le plus petit :', ' ', name(ship)], sub: [h('span', 'Un plus gros tiendrait dans la même place')], gain: `Vendu : ${money(eco.salePrice(app.state, ship))}`, go: toShip(app, ship, null) }];
 }
 const bigger = (app) => [...cards('auction', 'yarddeal')(app), ...broker(app), ...smallest(app)];
 const families = (app) => {
@@ -151,12 +152,12 @@ function meeting(app) {
   const t = yearStart(y) + (Date.UTC(y, PACT.month, 1) - Date.UTC(y, 0, 1)) / 3600e3, left = Math.ceil((t - state.t) / D);
   return [{ key: 'june', icon: '💼', title: 'Réunion des actionnaires', sub: [h('span', open ? `Votre promesse, avant le ${date(open.until, true)}` : 'Fin juin : vous y signez votre promesse')], gain: open ? 'Ouverte' : left > 1 ? `dans ${left} jours` : 'demain', go: () => app.open('office', null, 'actionnaires') }];
 }
-const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac > 0).sort((a, b) => b.p.frac - a.p.frac)
+const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac >= ADVISE.recordNear).sort((a, b) => b.p.frac - a.p.frac)
   .map(({ d, p }) => ({ key: `deed:${d}`, icon: DEEDS[d].icon, title: DEEDS[d].name, sub: [h('span', p.text)], gain: pctOf(p.frac), go: () => app.open('victory', 'reputation', 'hauts-faits') }));
 const toRecords = (app) => () => app.open('victory', 'legend', 'records');
 const records = (app) => {
   const { state } = app, c = app.company();
-  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k > 0 && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
+  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k >= ADVISE.recordNear && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
     const R = RECORDS[id], held = recordHolder(state, id), v = R.value(state, c), under = R.progress && v < R.min() ? R.progress(state, c).text : null;
     return { key: `record:${id}`, icon: '🏆', title: R.name, sub: [h('span', under || (held && !R.binary ? `Vous : ${R.fmt(v)} · à battre : ${R.fmt(held.value)}` : `Vous : ${R.fmt(v)} · il faut ${R.fmt(R.min())}`))], gain: pctOf(k), go: toRecords(app) };
   });
@@ -180,6 +181,8 @@ const votes = rivals((state, c, r, k) => {
   return { sub: [h('span', `${oddsText(takeoverOdds(state, c, r, ask).p)} de chances à +${pctOf(ask)}`)], gain: money(takeoverPrice(state, r, c, ask)) };
 });
 const debts = rivals((state, c, r, k) => ({ sub: [h('span', `Sa dette : ${pctOf((r.debt || 0) / Math.max(1, creditLimit(state, r)))} de sa limite`)], gain: `× ${dec(Math.max(0, k), 1)}` }));
+// Plus une tentative : aucune offre, aucune créance avant la prochaine promesse « rachats » tenue.
+const attempts = (app) => (buysLeft(app.company()) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', sub: [h('span', 'Promettez des rachats à la réunion de fin juin, et tenez la promesse')], gain: '', go: () => app.open('office', null, 'actionnaires') }]);
 const press = (app) => (defenceOn(app.state, app.company(), 'presse') ? [] : [{ key: 'press', icon: DEFENCES.presse.icon, title: DEFENCES.presse.name, sub: [h('span', 'Un doute semé contre vous pèsera moins')], gain: money(defencePrice(app.state, app.ui.activeCompany)), go: () => app.open('office', null, 'concurrents') }]);
 const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.activeCompany && CLIENTS[p.client])
   .map((p) => ({ key: `pay:${p.id}`, icon: '🧾', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
@@ -221,7 +224,7 @@ const all = (...fs) => (app) => fs.flatMap((f) => f(app));
 const SHARED = { time: early, 'never-late': early, loaded: bothWays, places: all(cards('auction', 'yarddeal'), broker), june: meeting };
 const STEPS = {
   petruta: { trade: all(smallest, bigger), bigger, image: all(deeds, records), block: records },
-  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, offer: votes, break: debts, door: debts },
+  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
   grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, hold: press },
   leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, hold: threatened },
   viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: jobs },
@@ -232,18 +235,24 @@ const ALSO = {
   leo: cards('tender', 'show', 'aid'), viktor: all(jobs, favours, parcels, cards('dubious')),
 };
 // Rien aujourd'hui : d'où viendra l'occasion.
+const gangBoard = () => 'Rien aujourd\'hui : le tableau d\'un gang ne se lit qu\'à quai chez lui, cales vides.';
 const NONE = {
   denounce: () => 'Rien aujourd\'hui : l\'occasion vient à l\'encaissement, quand un chargeur paie mal.',
   aid: () => 'Rien aujourd\'hui : les appels à l\'aide viennent après une catastrophe.',
   show: () => `Rien aujourd'hui : les inscriptions ouvrent ${SHOW.notice} jours avant le 1er janvier.`,
   cities: () => 'Rien aujourd\'hui : aucune ville n\'achète ce que vos navires portent.',
+  families: () => 'Rien aujourd\'hui : aucune famille qui vous manque n\'est à votre portée chez le courtier.',
+  coup: () => 'Rien aujourd\'hui : aucun contrat à votre portée n\'approche du record.',
+  hold: (app, id) => (id === 'leo' ? 'Rien aujourd\'hui : aucun concurrent n\'approche de vos records.' : null),
+  parcels: () => 'Rien aujourd\'hui : les colis se proposent à un navire à quai dans un port de gang.',
+  dark: gangBoard, list: gangBoard, order: gangBoard,
+  family: (app) => familyCheck(app.state, app.company(), FAMILY_IDS[0]) || familyCheck(app.state, app.company(), FAMILY_IDS[1]),
 };
-const SHIPS = 'Aucune aujourd\'hui. Un navire à quai, cales vides, en montrerait.';
-const NEEDS_SHIP = new Set([early, bothWays, clean, newPort, newGood, bigHaul, pirateRoute, parcels, jobs]);
-/** Les chances de cette étape aujourd'hui : { rows, none }. current : l'étape en cours, que les autres occasions complètent ; most : le
- * nombre de lignes. none : la phrase à dire quand il n'y a rien. */
+/** Les chances de cette étape aujourd'hui : { own, also, none }. own : les siennes ; also : les autres occasions de la même victoire,
+ * pour l'étape en cours (current) seulement ; most : le nombre de lignes en tout. none : la phrase à dire quand own est vide. */
 export function chancesOf(app, id, step, { current = true, most = MOST } = {}) {
   const find = STEPS[id][step] || SHARED[step], seen = new Set();
-  const rows = [...(find?.(app) || []), ...(current ? ALSO[id](app) : [])].filter((r) => !seen.has(r.key) && seen.add(r.key)).slice(0, most);
-  return { rows, none: NONE[step]?.() || (NEEDS_SHIP.has(find) && !mine(app).some(empty) ? SHIPS : 'Rien à saisir aujourd\'hui pour cette étape.') };
+  const once = (list, n) => list.filter((r) => !seen.has(r.key) && seen.add(r.key)).slice(0, n);
+  const own = once(find?.(app) || [], most), also = current && own.length < most ? once(ALSO[id](app), most - own.length) : [];
+  return { own, also, none: NONE[step]?.(app, id) || 'Rien à saisir aujourd\'hui pour cette étape.' };
 }

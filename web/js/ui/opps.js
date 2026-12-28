@@ -187,11 +187,11 @@ const forYou = (x) => pro(`Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La su
 const allPromised = () => risk('–', 'Tout est promis à d\'autres, arrivez avant eux', 'Premier arrivé, premier servi. Le détail se lit plus bas.');
 const under = (unit, market) => Math.max(0, Math.round((1 - unit / market) * 100));
 const when = (d) => (d < 0.5 ? 'sur place' : days(d));
+export const thereIn = (ship, days) => { const n = Math.round(days); return days < 0.5 ? `${ship.name} : déjà sur place` : n > 1 ? `${ship.name} : sur place dans ${n} jours` : `${ship.name} : sur place demain`; };
 // Le navire le plus proche, en une raison : « Polarstern : sur place dans 4 jours ».
 function shipPro(r, title = null) {
   if (!r) return null;
-  const n = Math.round(r.days);
-  return pro(r.days < 0.5 ? `${r.ship.name} : déjà sur place` : n > 1 ? `${r.ship.name} : sur place dans ${n} jours` : `${r.ship.name} : sur place demain`, title);
+  return pro(thereIn(r.ship, r.days), title);
 }
 // Un navire : nom, type, délai pour être sur place.
 const shipBits = (r) => [h('b', { 'data-no-tr': '' }, r.ship.name), ' · ', h('span', SHIP_TYPES[r.ship.type].name), ' · ', h('span', when(r.days))];

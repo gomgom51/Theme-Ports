@@ -42,7 +42,7 @@ import { officeRoom } from './officeroom.js';
 import { harbourLine } from './challenge.js';
 import { newspaperPanel } from './newspaper.js';
 import { portSearchPanel } from './portsearch.js';
-import { advisorPanel } from './advisors.js';
+import { advisorPanel } from './advisorpage.js';
 import { looksPanel } from './looks.js';
 import { onOfficeArt } from './officepx.js';
 import { pendingList, clientLine, loyaltyDots } from './payment.js';

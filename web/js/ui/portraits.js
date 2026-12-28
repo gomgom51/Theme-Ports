@@ -151,8 +151,20 @@ export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => p
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
 // La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
 export function cutImage(id) {
-  const set = loaded[setOf(shownStyle())], strip = !set, who = (strip ? comic : set.small).PORTRAITS[id], n = strip ? W * 2 : W, px = pose(who, {}, n);
+  const { px, n, who } = cutPixels(id);
+  return imageOf(n > W ? crop(px, n, who.button) : px, W);
+}
+// `cut` n'existe qu'en 160 pour la bande dessinée, en 80 pour les deux autres styles.
+function cutPixels(id, st = {}) {
+  const set = loaded[setOf(shownStyle())], who = (set ? set.small : comic).PORTRAITS[id], n = set ? W : W * 2, px = pose(who, st, n);
   let at = 0;
   who.cut.split(' ').forEach((k, i) => { if (i % 2 === 0) px.fill(0, at, at + +k); at += +k; });
-  return imageOf(strip ? crop(px, n, who.button) : px, W);
+  return { px, n, who };
+}
+// La même personne en grand et qui parle (la page du conseiller), à `want` pixels de l'interface. `cut` suit la tête au repos : ne
+// demander que la bouche, les yeux et les sourcils, jamais dy ni gy.
+export function cutFace(cv, want, id, st) {
+  const { px, n } = cutPixels(id, st), seen = Math.round(want * pixelRatio()), side = seen % n ? seen : n;
+  if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
+  cv.getContext('2d').putImageData(stretch(px, n, side), 0, 0);
 }
