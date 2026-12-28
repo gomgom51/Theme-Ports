@@ -10,15 +10,16 @@ import { tridentImage } from './trident.js';
 
 // En pixels du dessin de la pièce (ROOM dans wartable.js) : le milieu de chaque place, la ligne où posent les socles, la découpe du
 // globe (GLOBE dans tools/office-rooms/warexport.py) et la taille des tridents.
-const AT = { leo: 119, petruta: 200, grace: 281, max: 503, viktor: 584, augustin: 665 }, MID = 392, FLOOR = 154;
+const AT = { leo: 119, petruta: 200, grace: 281, max: 503, viktor: 584, augustin: 665 }, END = 730, MID = 392, FLOOR = 154; // END : un hôte de passage
 const GLOBE = { x: 332, y: 57 }, TALL = 104, GREAT = 150;
 
-/** Vos tridents pour la console, ou null avant le premier : { wins : { hôte : [victoires] }, great, key }. */
+/** Vos tridents pour la console, ou null avant le premier : { at : { hôte : x }, wins : { hôte : [victoires] }, great, n, key }. */
 export function warTridents(state, me) {
   const all = (state.trident?.wins || []).filter((w) => w.cid === me);
   if (!all.length) return null;
-  const wins = Object.fromEntries(Object.keys(AT).map((id) => [id, all.filter((w) => w.host === id)])), great = recordHolder(state, 'capitaine')?.holder === me;
-  return { wins, great, n: all.length, key: Object.keys(AT).filter((id) => wins[id].length).join('+') + (great ? '!' : '') };
+  const at = all.some((w) => w.host === 'guest') ? { ...AT, guest: END } : AT;
+  const wins = Object.fromEntries(Object.keys(at).map((id) => [id, all.filter((w) => w.host === id)])), great = recordHolder(state, 'capitaine')?.holder === me;
+  return { at, wins, great, n: all.length, key: Object.keys(at).filter((id) => wins[id].length).join('+') + (great ? '!' : '') };
 }
 
 // Un trident (ou un socle nu : 'none') posé en x, son ombre sur le feutre, dans la lumière chaude de la pièce.
@@ -32,9 +33,19 @@ function stand(g, x, y, tall, host) {
   q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0);
   g.drawImage(c, Math.round(x - c.width / 2), y - c.height + 3);
 }
+// La silhouette seule, aux bords adoucis.
+function shade(g, x, y) {
+  const im = tridentImage('seas', 117, { base: true, lean: 0.4 }), c = Object.assign(document.createElement('canvas'), { width: im.width, height: Math.round(im.height * 0.74) }), q = c.getContext('2d');
+  q.drawImage(im, 0, 0);
+  q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(4, 3, 10)'; q.fillRect(0, 0, c.width, c.height);
+  g.save(); g.globalAlpha = 0.3;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(c, Math.round(x - c.width / 2) + 5 + dx, y - c.height + dy);
+  g.restore();
+}
 /** Peint les tridents sur la pièce déjà peinte dans g ; up : les lignes de mur montrées au-dessus de la ligne 0 ; globe : son image. */
 export function paintTridents(g, up, T, globe) {
-  for (const id of Object.keys(AT)) stand(g, AT[id], up + FLOOR, TALL, T.wins[id].length ? id : 'none');
+  if (T.at.guest) shade(g, END, up + FLOOR - 22);
+  for (const id of Object.keys(T.at)) stand(g, T.at[id], up + FLOOR, TALL, T.wins[id].length && id !== 'guest' ? id : 'none');
   if (T.great) stand(g, MID, up + FLOOR, GREAT, 'seas'); else if (globe) g.drawImage(globe, GLOBE.x, up + GLOBE.y);
 }
 
@@ -44,9 +55,9 @@ export function tridentSpots(T, up, k, left) {
   const spot = (x, tall, wide, title) => h('div.war-trident', { title, style: { left: `${left + (x - wide / 2) * k}px`, top: `${Math.max(0, up + FLOOR - tall) * k}px`, width: `${wide * k}px`, height: `${Math.min(tall, up + FLOOR) * k}px` } });
   const record = RECORDS.capitaine.name;
   return [
-    ...Object.keys(AT).map((id) => {
+    ...Object.keys(T.at).map((id) => {
       const won = T.wins[id], name = capital(tr(TRIDENT_HOSTS[id].of));
-      return spot(AT[id], won.length ? TALL : 34, 74, [name, ...(won.length ? won.map((w) => `${w.year} · ${tr(TRIDENT_GAMES[w.game].name)}`) : [tr('Pas encore gagné')])].join('\n'));
+      return spot(T.at[id], won.length ? TALL : 34, 74, [name, ...(won.length ? won.map((w) => `${w.year} · ${tr(TRIDENT_GAMES[w.game].name)}`) : [tr('Pas encore gagné')])].join('\n'));
     }),
     T.great ? spot(MID, GREAT, 84, tips(['Le grand Trident', `Votre record « ${record} » : ${T.n} Tridents gagnés.`])) : spot(MID, 90, 70, tips(['La place du grand Trident', `Il se dresse ici tant que le record « ${record} » est à vous.`])),
   ];

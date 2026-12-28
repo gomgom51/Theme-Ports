@@ -415,7 +415,7 @@ balance-measured.
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
 - **On screen** (one card per company since 2026-12-22): the 🚩 page lists the companies in race order, the ones that are out
-  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar (`raceProgress`) and, on a rival, one
+  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar and net worth and, on a rival, one
   line (`doorOf`, `doorFold` in `ui/rivals.js`; ⛔ on a blacklisted one): « créance » or « offre » with its date, « à briser » in
   navy when you can file a claim on it, « rachetable » in teal when you have the size, « à l'abri » and why otherwise. The line
   opens on the size tiles, the offer, the claim, its image and its pact, and is already open when you can act or a claim or an
@@ -449,19 +449,36 @@ balance-measured.
   `seaOrder.pull`, kept `pullMonths`); honest moves push the gauge up but never lower anyone's pull. The gauge already
   warns everyone at 40 and 25, the victory at 75 % and 90 %. The medal page (`shadowStatus` in `ui/victory.js`) is « la
   route de l'ombre »: your pull against the leader's, jobs left before the list, and one card per gang port (trust
-  words, today's jobs, next dates, ✓ once its country is done); the map lights the eight gang ports while it is open
+  words, today's jobs, next dates, ✓ once its country is done), the four countries two by two; the map lights the eight gang ports while it is open
   (`mapPorts` in `victoryPanel`).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): eight lamps around each
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the race on top, then domination →
+  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
-  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`) and a button there, and the reputation and
-  legend pages have a button to their own tool (`toolLink`, [14](14-rivalry-takeovers.md) « For your own victory »).
+  bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). The header of each of the four
+  pages has the push button of its own tool (`toolKey`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
   (ranking by net worth). The first victory ends the game (`state.victoryClaimed`, `state.over`).
+
+### The victory pages (`ui/victory.js`, `ui/victoryart.js`, owner's pick 2026-12-27)
+
+His ask: « would it be possible to harmonize the look of those tabs? also, put the defining color of the victory on top no? maybe do
+an effect so it's not just a plain color brick ». The four pages share everything but their colour (`data-vic`):
+
+- **Header** (`victoryHead`; the panel's `banner` replaces its icon and name): the material of the medal, large and moving
+  (`victoryArt`: flag cloth in the wind, gold-veined marble with a passing light, deep-sea swell, drifting shadows; 12 pictures a
+  second, a still one with ☰ → Animations off), the medal, the name and the goal in one line (`SHORT`; the whole rule on hover).
+  The other proposal, a moving scene with the player's ships, was turned down: « it's showing too much about the ending ». Never
+  show on these pages what the ending film shows.
+- **Strip of the War room's console**: the push button of the page's own tool, what is counted on that road (`COUNT`: buyout
+  attempts, deeds, records, countries won) and your place in the race with your %.
+- **The race** (`raceTab`, `raceList`): the same card per company on the four pages (rank, portrait, who leads it, bar in the
+  victory's colour, what is missing; motto, usual aim, level, ships, scores and net worth on hover). A timed game says when it
+  ends, on the title's line. A victory switched off keeps its page, greyed, without the race.
+- Section titles and bars take the victory's colour (`--vic-title`, `--vic-line`).
 
 ### After the end: « La une de la partie » (`ui/chronicle.js`, owner's ask 2026-12-20)
 
