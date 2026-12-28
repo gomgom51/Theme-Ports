@@ -21,6 +21,7 @@ import { BIG_KINDS, bigDetect, bigJob, bigReady } from '../sim/bigjob.js';
 import { MAFIA, starAt } from '../sim/mafia.js';
 import { gangCard, partnerLine } from './mafia.js';
 import { starEl } from './mafiastar.js';
+import { supplyRisk, zoneById } from '../sim/supplies.js';
 import { coverReady } from '../sim/cover.js';
 import { coverLine, COVER_TIP } from './cover.js';
 
@@ -58,6 +59,16 @@ function vendettaLine(state, company, to, short) {
   return short ? h('div.risk-line.neg', { title: vendettaText(state, v, to) }, `🧨 Vendetta à ${portName(to)} : cales vides à quai, le navire saute`) : h('div.risk-line.neg', `🧨 ${vendettaText(state, v, to)}`);
 }
 
+// Armes et carburant pour les pirates (sim/supplies.js) : c'est la marine qui les cherche, au rendez-vous, pas la douane d'une escale.
+function supplyLine(state, ship, short = false) {
+  const dk = ship.dark, zone = zoneById(dk.zone).name, p = supplyRisk(state, ship), icon = kindOf(dk).icon;
+  const caught = `Si la marine la trouve : ni paie, ni vague de pirates, navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(darkFine(dk.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −${DARK.caughtVirtue}).`;
+  if (dk.found) return h('div.risk-line.neg', `${icon} Armes trouvées par la marine : escorté à ${portName(dk.to)}, où la justice l'attend.`);
+  const cls = `div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`;
+  return short ? h(cls, { title: caught }, [h('span', `${icon} Rendez-vous des pirates (${zone}) · la marine :`), ' ', h('b', riskWords(p, ship.crew || 0))])
+    : h(cls, [h('span', `${icon} Armes et carburant pour les pirates (${zone}) : ${money(dk.pay)} au rendez-vous. Risque que la marine le trouve : ${riskWords(p, ship.crew || 0)}.`), crewHint(ship.crew), ' ', h('span', caught)]);
+}
+
 // Lignes de risque pour un navire (cargaison noire à bord) et une escale `to`.
 export function darkLines(state, ship, to, { short = false } = {}) {
   const out = [];
@@ -66,8 +77,9 @@ export function darkLines(state, ship, to, { short = false } = {}) {
   if (short) {
     if (ship.dark) {
       const K = kindOf(ship.dark);
-      const p = to ? oddsAt(state, ship, to) : 0;
-      if (ship.dark.kind === 'vip') out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: vipCaughtText(ship.dark.from, ship.dark.pay * VIP.blood) },
+      const p = to && ship.dark.kind !== 'supply' ? oddsAt(state, ship, to) : 0;
+      if (ship.dark.kind === 'supply') out.push(supplyLine(state, ship, true));
+      else if (ship.dark.kind === 'vip') out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: vipCaughtText(ship.dark.from, ship.dark.pay * VIP.blood) },
         to ? [h('span', `${K.icon} Passager de marque · fouille à ${portName(to)} :`), ' ', h('b', riskWords(p, ship.crew || 0))] : `${K.icon} Passager de marque pour ${portName(ship.dark.to)} · ${money(ship.dark.pay)} · avant le ${date(ship.dark.deadline, true)}`));
       else out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, { title: coverReady(company) ? COVER_TIP : company.secretInfamy
         ? `Si la douane la trouve : navire confisqué (caution ${money(bailOf(state, ship))}), amende de ${money(darkFine(ship.dark.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25), et votre dossier secret sort avec (infamie +${num(company.secretInfamy)}).`
@@ -86,7 +98,9 @@ export function darkLines(state, ship, to, { short = false } = {}) {
     if (vs) out.push(vs);
     return out;
   }
-  if (ship.dark?.kind === 'vip') {
+  if (ship.dark?.kind === 'supply') {
+    out.push(supplyLine(state, ship), ship.dark.found ? null : coverLine(company, { dark: true }));
+  } else if (ship.dark?.kind === 'vip') {
     const K = kindOf(ship.dark), here = to === ship.dark.to;
     const p = to ? oddsAt(state, ship, to) : null;
     out.push(h(`div.risk-line.${p >= 0.2 ? 'neg' : 'warn-text'}`, [

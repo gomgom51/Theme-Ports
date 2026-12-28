@@ -24,6 +24,7 @@ import { cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { isBlacklisted, closedPort, addInfamy } from './shadow.js';
 import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
+import { tourUnload } from './stunts.js';
 import { closeSuez, oilGlut } from './events.js';
 import { bestFrac, tipK } from './plots.js';
 import { sealedTransponder, tankOf, realKnots } from './tech.js';
@@ -253,6 +254,7 @@ export function bigCargo(state, rng, ship, port, notes, note) {
   const tr = lastTrip(state, ship);
   if (tr && tr.rev == null) tr.rev = Math.round(dk.pay);
   shipLog(state, ship, `Grosse affaire livrée à ${portName(port)}`);
+  tourUnload(state, ship, port, notes); // l'exploit du tour du monde (sim/stunts.js)
   const moved = onDarkDone(state, company, dk.from); // compte comme une affaire noire du pays (méfaits, flotte fantôme)
   if (j) { j.status = 'delivered'; j.darkMoved = moved; } // ce que la livraison a déjà pris à l'ordre (poids de la répétition)
   const n0 = notes.length;

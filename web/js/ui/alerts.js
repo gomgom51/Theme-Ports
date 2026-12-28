@@ -10,7 +10,7 @@ import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { shipsOf, creditLimit, cargoLoans, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
-import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn } from '../sim/pact.js';
+import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn, buysLeft } from '../sim/pact.js';
 import { provisionLine, trackText, trackTag } from './pact.js';
 import { isStrict, inspectionThreshold, SEAWORTHY, certRisk, holdSerious } from '../sim/incidents.js';
 import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } from '../sim/defects.js';
@@ -36,7 +36,10 @@ import { saleDialog, forcedWarning } from './forcedsale.js';
 import { FORCED } from '../sim/forcedsale.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, TAKEOVER, BREAK, breakOf, ownBreak, breakerOf, overLimit, canBreak } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull, shadowLoan } from '../sim/shadow.js';
-import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft, repLow } from '../sim/victory.js';
+import { orderOf } from '../sim/order.js';
+import { distressSale } from '../sim/chest.js';
+import { STUNTS, stuntsLeft } from '../sim/stunts.js';
 import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
 import { pointsFree as crewPoints } from '../sim/crew.js';
 import { isSeasonal, iceRisk, iceForecast, forecastText, escortText, ICE } from '../sim/ice.js';
@@ -48,6 +51,8 @@ import { partnerDialog } from './mafia.js';
 import { PARTNER, partnerState, partnerKeep } from '../sim/mafia.js';
 import { COVER_JOBS, coverOwed, coverReady } from '../sim/cover.js';
 import { bigAlerts, watchDialog, dumpDialog } from './bigjob.js';
+import { supplyAlerts, watchSupplyDialog, dumpSupplyDialog } from './supplies.js';
+import { openTool } from './owntools.js';
 import { isElectric } from '../sim/tech.js';
 import { CANAL_NAMES } from '../sim/context.js';
 import { canalShips } from './worldnow.js';
@@ -59,7 +64,7 @@ const LEVELS = { urgent: 0, watch: 1, info: 2 };
 
 // Les nombres et unités de somme (k$, M$, Md$) sont retirés : une valeur qui passe de « 998 k$ » à « 1 M$ » ne refait pas
 // une alerte non lue.
-const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.bigWatch ?? t.bigDump ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
+const alertKey = (level, icon, text, t) => `${level}|${icon}|${t ? (t.ship ?? t.ransom ?? t.customs ?? t.held ?? t.jettison ?? t.seized ?? t.bigWatch ?? t.bigDump ?? t.supplyWatch ?? t.supplyDump ?? t.warTool ?? t.panel ?? '') : ''}|${text.replace(/(Md|M|k)\$/g, '$').replace(/[\d\s.,%$−+-]+/g, '')}`;
 
 // ---------- Lu / non lu, comme des courriels ----------
 // Les compteurs rouges ne comptent que ce que vous n'avez pas encore vu. Une alerte vue
@@ -312,7 +317,7 @@ export function computeAlerts(state, ctx, companyId) {
       const to = ship.voyage.to, risk = iceRisk(state, to, etaOf(state, ctx, ship), ship);
       if (risk > 0) add(risk >= 1 ? 'urgent' : 'watch', '❄', `Le ${ship.name} risque de trouver ${PORTS[to].name} pris par les glaces à son arrivée (${risk >= 1 ? 'certain' : pct(risk * 100)}, ${forecastText(state, to, ship)}) : un brise-glace coûterait ${escortText(ship, state)}. Accélérez si possible.`, go, [ship.name, `glaces à l'arrivée à ${PORTS[to].name} (${risk >= 1 ? 'certain' : pct(risk * 100)})`]);
     }
-    if (ship.dark && !ship.dark.big && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts
+    if (ship.dark && !ship.dark.big && ship.dark.kind !== 'supply' && ship.status === 'sea' && ship.voyage) { // grosse affaire : ui/bigjob.js bigAlerts ; pirates ravitaillés : ui/supplies.js supplyAlerts
       const p = tipK(state, ship, darkDetect(ship, ship.voyage.to, company, ship.dark.steps || 0, ship.dark.customsK ?? 1, ship.dark.kind));
       if (ship.dark.kind === 'vip') add(p >= 0.2 ? 'urgent' : 'watch', jobKind(ship.dark).icon, `Passager de marque à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} le trouve dans ${Math.round(p * 100)} % des cas (vendetta de la Mafia).`, go, [ship.name, `passager de marque · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
       else if (coverReady(company)) add('watch', jobKind(ship.dark).icon, `Cargaison noire à bord du ${ship.name} : la douane de ${PORTS[ship.voyage.to].name} la trouve dans ${Math.round(p * 100)} % des cas (première prise : la Mafia l'étouffe).`, go, [ship.name, `cargaison noire · fouille ${Math.round(p * 100)} % à ${PORTS[ship.voyage.to].name}`]);
@@ -349,6 +354,7 @@ export function computeAlerts(state, ctx, companyId) {
   challengeAlerts(state, companyId, add); // le défi de l'été : ce qu'il reste à faire, la caisse trouvée, un prix à choisir
   boatShowAlerts(state, ctx, companyId, add); // défilé du salon naval : vos inscrits, ceux qui n'y seront pas à temps
   bigAlerts(state, companyId, add); // grosses affaires : la vôtre, et les rumeurs (guetter, jeter la cargaison)
+  supplyAlerts(state, companyId, add); // pirates ravitaillés : la vôtre, les rumeurs et les vagues en cours
   // Coups de la famille en cours (sim/family.js) : les vôtres, et ceux d'une compagnie de l'ombre (ce qu'ils coupent, jusqu'à quand).
   for (const o of state.companies) for (const id of FAMILY_IDS) {
     const u = o.bankrupt ? 0 : o.family?.until?.[id] ?? 0;
@@ -409,6 +415,11 @@ export function computeAlerts(state, ctx, companyId) {
     if (chk.ok) add('info', '🚩', `Votre créance sur ${tg.name} : si sa dette reste au-dessus de sa limite jusqu'au ${day}, ses créanciers vous la cèdent pour ${money(chk.price)}.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `créance · échéance le ${day}`]);
     else add('urgent', '🚩', `Votre créance sur ${tg.name} ne tient plus : ${chk.why} Si rien ne change d'ici le ${day}, elle tombera.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [tg.name, `créance · échéance le ${day}`]);
   }
+  // Une compagnie en difficulté est à vendre, et la vôtre a une tentative de rachat (sim/chest.js).
+  const S = distressSale(state);
+  if (S && levelOf(company) >= TAKEOVER.minLevel && !company.blacklisted && buysLeft(company) > 0) {
+    add('info', '🚩', `${S.name}, en difficulté, est à vendre jusqu'au ${date(S.until, true)} : ${money(S.price)}, et ${money(S.value)} de plus dans votre trésor de guerre pour racheter vos concurrents. La première qui paie l'a.`, { panel: 'victory', id: 'domination', tab: 'classement' }, [S.name, `à vendre · jusqu'au ${date(S.until, true)}`]);
+  }
   // Les pirates d'une compagnie démantelée chassent vos navires (sim/takeover.js DISMANTLE).
   if (company.pirateHunt) {
     const H = company.pirateHunt, day = date(H.until, true);
@@ -416,6 +427,9 @@ export function computeAlerts(state, ctx, companyId) {
   }
   // « La plus respectée » : votre réputation parfaite est retombée sous 100 pendant la tenue, le délai pour y revenir court
   // (règle n° 1 : sinon le compte à rebours repart de zéro).
+  if (company.repHold && victoryOn(state, 'reputation') && repLow(state)) {
+    add('watch', '🌟', `Le cap moral est à ${Math.round(orderOf(state))} : le compte à rebours de « ${VICTORY_INFO.reputation.name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis.`, { panel: 'victory', id: 'reputation', tab: 'course' }, ['Compte à rebours en attente', `cap moral à ramener à ${VICTORY.repOrder}`]);
+  }
   const graceLeft = victoryOn(state, 'reputation') ? repGraceLeft(state, company) : null;
   if (graceLeft != null) {
     const day = date(company.repHold.below + VICTORY.repHoldGrace * 24, true);
@@ -425,7 +439,10 @@ export function computeAlerts(state, ctx, companyId) {
   if (victoryOn(state, 'legend')) for (const o of state.companies) {
     if (o.bankrupt || !o.legendHold) continue;
     const day = date(o.legendHold.since + VICTORY.legendHoldDays * 24, true);
-    if (o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » le ${day} si vous les gardez.`, { panel: 'victory', id: 'legend', tab: 'records' }, [`${VICTORY.legendRecords} records`, `victoire le ${day}`]);
+    const left = stuntsLeft(o); // ses exploits à faire (sim/stunts.js) : tant qu'il en reste, pas de date sûre
+    if (left && o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : gardez-les jusqu'au ${day}, et finissez vos exploits (${STUNTS.drawn - left} sur ${STUNTS.drawn}) pour la victoire « Compagnie légendaire ».`, { panel: 'victory', id: 'legend', tab: 'course' }, ['Exploits à faire', `${STUNTS.drawn - left} sur ${STUNTS.drawn}`]);
+    else if (left) add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records (exploits : ${STUNTS.drawn - left} sur ${STUNTS.drawn}). S'il garde ses records jusqu'au ${day} et finit ses exploits, la victoire « Compagnie légendaire » est à lui. Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection), ou en contester un.`, { panel: 'victory', id: 'legend', tab: 'course' }, [o.name, `exploits : ${STUNTS.drawn - left} sur ${STUNTS.drawn}`]);
+    else if (o.id === companyId) add('info', '🏆', `Vous détenez ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » le ${day} si vous les gardez.`, { panel: 'victory', id: 'legend', tab: 'records' }, [`${VICTORY.legendRecords} records`, `victoire le ${day}`]);
     else add('watch', '🏆', `${o.name} détient ${VICTORY.legendRecords} records : victoire « Compagnie légendaire » pour lui le ${day} s'il les garde. Pour l'arrêter : lui prendre un record en faisant plus que lui (pas une collection), ou en contester un.`, { panel: 'victory', id: 'legend', tab: 'records' }, [o.name, `légendaire le ${day}`]);
   }
   // Navires qui attendent vos ordres (un navire sous ordres permanents repart seul, sauf s'il vous appelle).
@@ -450,7 +467,7 @@ export function alertsPanel(app) {
   // ôté, « victoire le 24 févr. » se lisait comme cette année.
   const yr = +(date(app.state.t).match(/\d{4}/) || [0])[0];
   const near = (txt) => txt.replace(new RegExp(` ${yr}\\b`, 'g'), '');
-  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.trident) challengeDialog(app); else if (a.target.tridentCrate) crateDialog(app); else if (a.target.tridentCall) rescueDialog(app); else if (a.target.tridentPrize) tridentEvening(app, { alone: true }); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.sale != null) saleDialog(app, a.target.sale); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
+  const go = (a) => { if (a.target.ransom != null) openRansom(app, a.target.ransom); else if (a.target.customs != null) openCase(app, a.target.customs); else if (a.target.council) councilDialog(app); else if (a.target.boatShow) boatShowDialog(app); else if (a.target.trident) challengeDialog(app); else if (a.target.tridentCrate) crateDialog(app); else if (a.target.tridentCall) rescueDialog(app); else if (a.target.tridentPrize) tridentEvening(app, { alone: true }); else if (a.target.bid != null) bidDialog(app, a.target.bid); else if (a.target.sale != null) saleDialog(app, a.target.sale); else if (a.target.jettison != null) jettisonDialog(app, a.target.jettison); else if (a.target.bigWatch != null) watchDialog(app, a.target.bigWatch); else if (a.target.bigDump != null) dumpDialog(app, a.target.bigDump); else if (a.target.supplyWatch != null) watchSupplyDialog(app, a.target.supplyWatch); else if (a.target.supplyDump != null) dumpSupplyDialog(app, a.target.supplyDump); else if (a.target.warTool) openTool(app, a.target.warTool); else if (a.target.seized != null) seizedDialog(app, a.target.seized); else if (a.target.vendetta != null) vendettaDialog(app, a.target.vendetta); else if (a.target.partner != null) partnerDialog(app, a.target.partner); else if (a.target.ship != null) { app.open('ship', a.target.ship, a.target.tab ?? null); app.focusShip(a.target.ship); } else app.open(a.target.panel, a.target.id ?? null, a.target.tab ?? null); };
   body.append(h('div.alert-list', alerts.map((a) => h(a.target ? 'button.alert-row' : 'div.alert-row', {
     type: a.target ? 'button' : null, class: `lv${a.level}${app.ui.newAlerts?.has(a.key) ? ' unread' : ''}`, title: a.text, onclick: a.target ? () => go(a) : null,
   }, [

@@ -7,6 +7,8 @@
 // monde), puis sur la nouvelle valeur. À droite, ce que le palier change pour tout le monde, sur les mêmes petits tambours que les
 // nouvelles : verts, bon pour vous, rouges, mauvais. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
 // l'a fait bouger ce mois-ci. L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
+import { NAVY } from '../sim/navy.js';
+import { SUPPLY } from '../sim/supplies.js';
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, liftOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { attackIn } from '../sim/seajobs.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
@@ -62,6 +64,7 @@ const WHY = {
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
   contact: 'Contacts de l\'ombre tombés (QG stratégique)', trident: 'Nuit du Trident des Sept Mers',
+  supply: 'Pirates ravitaillés', navy: 'Opérations de la marine',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
 // [titre au clic, mot court sur le tambour]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
@@ -88,6 +91,7 @@ const weight = (d) => Math.max(0.5, Math.min(5, Math.round((1 + Math.log2(Math.a
 // [texte, points, précision] ; les points viennent des constantes (sim/order.js, dark.js, bigjob.js), l'écran suit les règles.
 const DOWN = () => [
   ['Grosse affaire de l\'année', BIG.order],
+  ['Pirates ravitaillés', SUPPLY.order, `✮${SUPPLY.star} auprès d'un gang, tous les ${SUPPLY.every} jours au plus`],
   ['Méfait signé ou ravi', ORDER.moves.evil],
   ['Coup dur dans le monde', -ORDER.world.step, 'pirates, pénuries, crises'],
   ['Affaire de l\'ombre livrée', ORDER.moves.dark, 'plus lourde à chaque fois'],
@@ -99,6 +103,7 @@ const DOWN = () => [
   ['Écluse sabotée au salon naval', ORDER.moves.fireship, 'pas de parade des vainqueurs'],
 ];
 const UP = () => [
+  ['Opération de la marine réussie', NAVY.order, `${NAVY.cargoes} cargaisons à lui porter`],
   ['Mesure du conseil maritime', COUNCIL.order],
   ['Haut fait gagné', ORDER.moves.deed],
   ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
@@ -142,7 +147,7 @@ const SHORT = {
   stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
-  contact: 'contact tombé', trident: 'nuit du Trident',
+  contact: 'contact tombé', trident: 'nuit du Trident', supply: 'pirates ravitaillés', navy: 'opération de la marine',
 };
 const SAY = { gap: 1100, hold: 1700, max: 4 }; // ms par cause quand une autre attend, puis pour la dernière ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente

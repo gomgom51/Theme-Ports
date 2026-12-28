@@ -1,15 +1,15 @@
 // « Pour votre propre victoire » : la seconde rangée du QG stratégique (ui/warroom.js), un outil par chemin de victoire (choix du
 // propriétaire 2026-12-25 : « Should we design one for each victory? »). Forcer une vente a sa feuille d'ordre à elle
-// (ui/forcedsale.js) ; ici, la rangée, et les feuilles des trois autres : libérer un port (sim/freeport.js), rouvrir un record
+// (ui/forcedsale.js) ; ici, la rangée, et les feuilles des trois autres : appeler la marine (sim/navy.js), rouvrir un record
 // (sim/reopen.js), les coups de la famille (sim/family.js, déplacés de la page de la flotte fantôme). Tout est dit avant de
 // payer (règle n° 1) : ce que ça coûte, ce que ça rapporte, ce qui se perd si on échoue.
 // L'outil choisi tient quand on passe d'un dossier à l'autre (app.ui.warTool), comme le port et le coup choisis dans sa liste.
-import { FREE, freeOp, freeDone, freeRows, freeWhy, startFree } from '../sim/freeport.js';
+import { NAVY, navyOp, navyDone, navyRows, navyWhy, navyPlan, navyName, navyCall, callNavy, answerNavy, refuseNavy } from '../sim/navy.js';
 import { REOPEN, reopenOn, reopenRows, reopenWhy, reopenAsk, stakesOf, startReopen } from '../sim/reopen.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
 import { ownPrice } from '../sim/owntools.js';
 import { proofProgress } from '../sim/proofs.js';
-import { RECORDS, DEEDS } from '../sim/honours.js';
+import { RECORDS } from '../sim/honours.js';
 import { VICTORY_INFO, shadowReady } from '../sim/victory.js';
 import { MOVES, contestStops } from '../sim/warroom.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
@@ -24,7 +24,7 @@ const MONTHS = (days) => Math.round(days / 30);
 // La rangée, dans l'ordre des chemins : le nom d'un bouton, son icône, sa couleur (data-vic, comme les coups d'au-dessus).
 export const OWN_TOOLS = {
   vente: { name: MOVES.vente.name, icon: MOVES.vente.icon, vic: 'domination' },
-  libere: { name: 'Libérer un port', icon: '🚷', vic: 'reputation' },
+  libere: { name: 'Appeler la marine', icon: '🚷', vic: 'reputation' },
   rouvrir: { name: MOVES.rouvrir.name, icon: MOVES.rouvrir.icon, vic: 'legend' },
   famille: { name: 'Coups de la famille', icon: '💍', vic: 'shadow' },
 };
@@ -33,12 +33,14 @@ const key = (id, on) => h('button.war-card', { type: 'button', 'data-vic': OWN_T
 /** La rangée. tool : l'outil choisi, ou null ; tips : ce qui empêche un outil aujourd'hui, ou ce qu'il fait (au survol) ; pick(id). */
 export const ownRow = (tool, tips, pick) => h('div.war-cards.war-own', [h('span.war-own-lbl', 'Pour votre propre victoire'),
   ...Object.keys(OWN_TOOLS).map((id) => key(id, { class: tool === id ? 'on' : null, 'aria-pressed': tool === id ? 'true' : 'false', title: tips[id] || null, onclick: () => pick(id) }))]);
-export const ownTips = (state, me) => ({ libere: freeWhy(state, me.id), famille: shadowReady(me) ? null : familyLock(me) });
+export const ownTips = (state, me) => ({ libere: navyCall(state, me.id) ? 'La marine vous demande de l\'aide.' : navyWhy(state, me.id), famille: shadowReady(me) ? null : familyLock(me) });
 /** Sur la page de chaque victoire (ui/victory.js victoryHead) : le même bouton-poussoir, qui ouvre le QG stratégique sur cet outil. */
 export const toolKey = (app, vic) => {
   const id = Object.keys(OWN_TOOLS).find((k) => OWN_TOOLS[k].vic === vic);
-  return key(id, { onclick: () => { app.audio?.play('press'); app.ui.warTool = id; app.open('office', null, 'concurrents'); } });
+  return key(id, { onclick: () => { app.audio?.play('press'); openTool(app, id); } });
 };
+/** Le QG stratégique, ouvert sur cet outil. */
+export function openTool(app, id) { app.ui.warTool = id; app.open('office', null, 'concurrents'); }
 
 // ---------- La feuille d'ordre, la même pour les trois ----------
 const pays = (label, body) => h('div.war-row', [h('span.war-lbl', label), h('div.war-pays', body)]);
@@ -50,57 +52,78 @@ const line = ({ name, sub, note, why, price, on, off, pick, wide }) => h('button
 ]);
 const list = (of, rows) => h('div.war-ships', { 'data-of': of }, rows);
 
-// ---------- Libérer un port ----------
+// ---------- Appeler la marine (sim/navy.js) ----------
+// Quand c'est la marine qui appelle, la même feuille répond : rien à payer, et on peut refuser. Les trois cargaisons de la cible
+// choisie sont dites avant d'accepter : leur calcul passe en revue la flotte et les ports, il n'est refait qu'une fois par jour de jeu.
+let planned = { key: null, list: [] };
+function planOf(app, x) {
+  const { state } = app, cid = app.ui.activeCompany, k = `${cid}|${x.kind}|${x.at}|${Math.floor(state.t / 24)}`;
+  if (planned.key !== k) planned = { key: k, list: navyPlan(state, app.ctx, cid, x.kind, x.at) };
+  return planned.list;
+}
+const GONE = () => MONTHS(NAVY.gone);
+const won = (x) => (x.kind === 'sea' ? `Les ${NAVY.cargoes} cargaisons arrivées, plus de pirates pendant ${GONE()} mois (${navyName(x)}).` : `Les ${NAVY.cargoes} cargaisons arrivées, le gang quitte ${navyName(x)} pour ${GONE()} mois.`);
+const TO_YOU = 'Les cargaisons sont à vous seul. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
-export function freeOrder(app, fire) {
-  const { state } = app, me = state.companies[app.ui.activeCompany], op = freeOp(state, me.id);
-  if (op) return freeRunning(app, op, fire);
-  const price = ownPrice(state, me), why = freeWhy(state, me.id), rows = freeRows(state, me.id);
-  const x = why ? null : rows.find((r) => r.port === app.ui.freePort && !r.why) || null;
-  const goods = x ? [...new Set(x.goods)].map((g) => GOODS[g]) : [];
+export function navyOrder(app, fire) {
+  const { state } = app, me = state.companies[app.ui.activeCompany], op = navyOp(state, me.id);
+  if (op) return navyRunning(app, op, fire);
+  const call = navyCall(state, me.id), price = call ? 0 : ownPrice(state, me), why = call ? null : navyWhy(state, me.id), R = navyRows(state, me.id);
+  const x = why ? null : [...R.seas, ...R.gangs].find((r) => `${r.kind}:${r.at}` === app.ui.navyAt && !r.why) || null, plan = x ? planOf(app, x) : [], ready = plan.length === NAVY.cargoes;
+  const row = (r) => line({ name: r.name, sub: r.kind === 'gang' ? `tenu par ${r.gang}` : r.supplied ? 'pirates ravitaillés' : r.wave > 1 ? 'vague de pirates' : 'piraterie ordinaire', note: `cap moral +${NAVY.order}`, why: r.why, price: call ? null : price, on: r === x, off: !!why,
+    pick: () => { app.ui.navyAt = `${r.kind}:${r.at}`; app.refresh(); } });
   return sheet([
-    h('div.war-row', [h('span.war-lbl', 'Quel port'), list('ports', rows.map((r) => line({ name: portName(r.port), sub: `tenu par ${r.gang}`, note: `${FREE.cargoes} cargaisons · vertu +${num(r.virtue)}`, why: r.why, price, on: r === x, off: !!why,
-      pick: () => { app.ui.freePort = r.port; app.refresh(); } })))]),
-    pays('Ce que vous payez', [h('b', money(price)), ' ', h('span', 'pour la police · vos navires portent l\'aide à perte')]),
-    pays('Ce que vous gagnez', x ? `Environ ${num(x.virtue)} points de vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de cap moral, et une aide pour « ${DEEDS.aide.name} ».`
-      : `De la vertu, ${num(ORDER.moves.aid * FREE.cargoes)} points de cap moral, et une aide pour « ${DEEDS.aide.name} ».`),
+    h('div.war-row', [h('span.war-lbl', 'Quelle mer'), list('mers', R.seas.map(row))]),
+    h('div.war-row', [h('span.war-lbl', 'Ou quel port'), list('ports', R.gangs.map(row))]),
+    pays('Ce que vous payez', call ? `Rien : c'est la marine qui vous appelle, jusqu'au ${date(call.until, true)}.` : [h('b', money(price)), ' ', h('span', 'pour lancer l\'opération')]),
+    pays('Ce que vous gagnez', ready ? `${NAVY.order} points de cap moral, et ${money(plan.reduce((a, k) => a + k.pay, 0))} de fret pour les ${NAVY.cargoes} cargaisons.` : `${NAVY.order} points de cap moral, et le fret d'habitude pour chaque cargaison.`),
   ], [
-    x ? h('div', [h('b', `Les ${FREE.cargoes} cargaisons arrivées, le gang quitte ${portName(x.port)} pour un an.`)])
-      : h('div', [h('div.war-line', 'Payez la police d\'un port et apportez-lui de l\'aide : son gang s\'en va pour un an.'), why ? null : h('b', 'Choisissez un port.')]),
-    x ? h('div.small', 'Là-bas, plus de colis, de marchandise volée ni de papiers réécrits, pour personne.') : null,
-    x ? h('div.small', ['À apporter : ', ...goods.flatMap((g, i) => [i ? ', ' : null, g.icon, ' ', h('span', g.name.toLowerCase())]), '.']) : null,
-    x ? h('div.small.warn-text', `S'il en manque une dans ${MONTHS(FREE.days)} mois, le gang reste et votre argent est perdu.`) : null,
+    x ? h('div', [h('b', won(x))]) : h('div', [h('div.war-line', call ? 'La marine demande votre aide pour chasser des pirates ou un gang : portez-lui de quoi tenir.' : 'Aidez la marine à chasser les pirates d\'une mer, ou le gang d\'un port : portez-lui de quoi tenir.'), why ? null : h('b', 'Choisissez une mer ou un port.')]),
+    x && ready ? h('div.small', [h('span', `À porter avant le ${date(state.t + NAVY.days * 24, true)} :`), ...plan.map((k) => h('div', [GOODS[k.good].icon, ' ', h('span', `${GOODS[k.good].name} : ${tonnes(k.qty)}, de ${portName(k.from)} à ${portName(k.to)}`), ' · ', h('b', money(k.pay))]))]) : null,
+    x && !ready ? h('div.small.warn-text', `Vos navires ne pourraient pas livrer les ${NAVY.cargoes} cargaisons à temps.`) : null,
+    x && x.kind === 'sea' ? h('div.small', 'Un navire déjà en mer garde le risque de son départ. De nouvelles armes livrées aux pirates finiraient le calme.') : x ? h('div.small', 'Là-bas, plus de colis, de marchandise volée ni de papiers réécrits, pour personne.') : null,
+    x ? h('div.small.warn-text', call ? `S'il en manque une dans ${MONTHS(NAVY.days)} mois, rien ne change là-bas.` : `S'il en manque une dans ${MONTHS(NAVY.days)} mois, rien ne change là-bas et votre argent est perdu.`) : null,
     why ? h('div.small.warn-text', why) : null,
-    fire(x ? `Lancer · ${money(price)}` : 'Lancer', !!x, () => askFree(app, x, price)),
-  ], 'Une fois par an. Les cargaisons sont à vous seul. Les quatre pays de la flotte fantôme restent hors d\'atteinte.');
+    fire(call ? 'Aider la marine' : x ? `Lancer · ${money(price)}` : 'Lancer', ready, () => (call ? go(app, x, () => answerNavy(state, app.ctx, me.id, x.kind, x.at)) : askNavy(app, x, price))),
+    call ? h('button.war-chip', { type: 'button', title: 'Elle demandera à la compagnie suivante. Cela ne vous coûte rien.', onclick: () => app.act(() => refuseNavy(state, me.id)) }, 'Refuser') : null,
+  ], [h('span', call ? 'Une réponse et une opération à la fois.' : `Une fois par an ; la marine appelle aussi d'elle-même, tous les ${MONTHS(NAVY.every)} mois, la compagnie la mieux réputée (${NAVY.rep} ou plus).`), ' ', h('span', TO_YOU)]);
 }
 // En cours : chaque cargaison, où elle se charge, et ce qui est déjà arrivé ; un clic mène à son port, ou au navire qui la porte.
-function freeRunning(app, op, fire) {
-  const { state } = app, n = freeDone(op);
+function navyRunning(app, op, fire) {
+  const { state } = app, n = navyDone(op), left = op.cargoes.some((x) => !x.done);
   return sheet([
     h('div.war-row', [h('span.war-lbl', 'Vos cargaisons'), list('cargaisons', op.cargoes.map((x) => {
       const c = x.done ? null : contractById(state, x.id), s = c?.takenBy != null ? shipById(state, c.takenBy) : null;
-      return line({ name: GOODS[x.good].name, sub: c ? `${tonnes(c.qty)}, à charger à ${portName(c.from)}` : '', on: x.done, off: !c,
+      return line({ name: GOODS[x.good].name, sub: c ? `${tonnes(c.qty)}, de ${portName(c.from)} à ${portName(c.to)}` : '', on: x.done, off: !c,
         note: x.done ? 'arrivée' : !c ? 'bientôt proposée' : s ? `à bord du ${s.name}` : 'personne ne l\'a prise', pick: () => (s ? app.open('ship', s.id) : app.open('port', c.from)) });
     }))]),
-    pays('Vous avez payé', money(op.price)),
+    pays('Vous avez payé', op.price ? money(op.price) : 'Rien : la marine vous a appelé.'),
+    pays('Ce que vous gagnez', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`),
   ], [
-    h('div', [h('b', `${portName(op.port)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),
-    h('div.small', 'Elles vous attendent dans les contrats de leur port, et parmi les opportunités.'),
-    h('div.small.warn-text', 'S\'il en manque une ce jour-là, le gang reste et votre argent est perdu.'),
+    h('div', [h('b', `${navyName(op)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),
+    left ? h('div.small', 'Elles vous attendent dans les contrats de leur port, et parmi les opportunités.') : null,
+    h('div.small', won(op)),
+    h('div.small.warn-text', op.price ? 'S\'il en manque une ce jour-là, rien ne change là-bas et votre argent est perdu.' : 'S\'il en manque une ce jour-là, rien ne change là-bas.'),
     fire('Lancer', false, () => false),
-  ], 'Une fois par an. Les cargaisons sont à vous seul.');
+  ], TO_YOU);
 }
-async function askFree(app, x, price) {
-  const { state } = app, me = state.companies[app.ui.activeCompany], until = date(state.t + FREE.days * 24, true), port = portName(x.port);
-  const ok = await confirmBox(`Libérer ${port} ?`, h('div', [
-    h('p', `Vous payez ${money(price)} à la police de ${port}, et vous promettez ${FREE.cargoes} cargaisons d'aide d'ici le ${until}, payées moins que leur coût.`),
-    h('p', 'Toutes arrivées à temps, le gang part pour un an. Sinon il reste, et votre argent est perdu.'),
-    h('p.small.muted', 'Public : la presse en parlera, et tout le monde perd ce port pour ses colis.'),
+function go(app, x, run) {
+  const { state } = app, r = app.act(run, { sound: 'pay' });
+  if (!r?.ok) return false;
+  app.ui.navyAt = null;
+  toast(`Opération de la marine (${navyName(x)}) : ${NAVY.cargoes} cargaisons à livrer avant le ${date(state.t + NAVY.days * 24, true)}.`, { timeout: 5000 });
+  return true;
+}
+async function askNavy(app, x, price) {
+  const { state } = app, cid = app.ui.activeCompany, until = date(state.t + NAVY.days * 24, true);
+  const ok = await confirmBox('Appeler la marine ?', h('div', [
+    h('p', x.kind === 'sea' ? `Vous payez ${money(price)} pour une opération contre les pirates (${navyName(x)}), et vous promettez ${NAVY.cargoes} cargaisons d'ici le ${until}.`
+      : `Vous payez ${money(price)} pour une opération contre le gang de ${navyName(x)}, et vous promettez ${NAVY.cargoes} cargaisons d'ici le ${until}.`),
+    h('p', won(x)),
+    h('p', 'S\'il en manque une, rien ne change là-bas et votre argent est perdu.'),
+    h('p.small.muted', 'Public : la presse en parlera.'),
   ]), `Payer · ${money(price)}`, { pay: true });
-  if (!ok) return;
-  const r = app.act(() => app.withRng((rng) => startFree(state, app.ctx, rng, me.id, x.port)), { sound: 'pay' });
-  if (r?.ok) toast(`${port} : ${FREE.cargoes} cargaisons d'aide à apporter avant le ${until}.`, { timeout: 5000 });
+  return ok ? go(app, x, () => callNavy(state, app.ctx, cid, x.kind, x.at)) : false;
 }
 
 // ---------- Rouvrir un record ----------

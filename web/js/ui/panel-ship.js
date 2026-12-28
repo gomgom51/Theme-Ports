@@ -58,8 +58,8 @@ import { partnerCut } from '../sim/mafia.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { routeChip } from './route.js';
 import { prospectOdds, canProspect, startProspect, PROSPECT } from '../sim/prospect.js';
-import { grudgeAt, aidVirtue, aidOpen, vendettaOf } from '../sim/dark.js';
-import { FREE } from '../sim/freeport.js';
+import { grudgeAt, aidVirtue, vendettaOf } from '../sim/dark.js';
+import { NAVY, navyOp, navyDone, navyName } from '../sim/navy.js';
 import { virtueCap, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
 import { speedStrip } from './speedstrip.js';
 import { imageFactor, shipperK, trustedK, trustedNext, IMAGE_PAY, RESERVE_BONUS, ABANDON, abandonFee, clientRel, relationOf, LOYAL } from '../sim/clients.js';
@@ -80,6 +80,11 @@ function reservedTip(c) {
   if (c.family) return `Contrat familial : votre port d'attache vous le garde jusqu'au ${until}, sans exigence de confiance.`;
   if (c.prospect) return `Piste de vos commerciaux : gardée pour ce navire jusqu'au ${until}, avec un fret ${Math.round((1 - PROSPECT.pay) * 100)} % moins payé (on est venu le chercher).`;
   return `Votre chargeur fidèle vous le propose en priorité jusqu'au ${until}, avec un fret ${Math.round(RESERVE_BONUS * 100)} % plus élevé.`;
+}
+// Une cargaison promise à la marine (sim/navy.js) : à quoi elle sert, où en sont les autres.
+function navyTip(state, company) {
+  const op = navyOp(state, company.id);
+  return op ? `Opération de la marine (${navyName(op)}), cargaisons arrivées : ${navyDone(op)} sur ${op.cargoes.length}. Toutes à livrer avant le ${date(op.until, true)} : ${NAVY.order} points de cap moral à la dernière.` : null;
 }
 // Seconde ligne d'une destination d'Appareiller : ses étiquettes, ou rien (la ligne reste sur une seule rangée).
 const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
@@ -491,7 +496,7 @@ function contractsBase(app, ship) {
   const T = SHIP_TYPES[ship.type];
   const fam = familyBlocked(state, state.companies[ship.owner], ship.port);
   if (fam) return [h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : vous êtes son plus grand concurrent, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`)];
-  const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null && aidOpen(c, ship.owner));
+  const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null && eco.cargoOpen(c, ship.owner));
   if (ship.dark) return [h('p.muted', 'Les cales sont prises par la cargaison noire : livrez-la avant de prendre un contrat.')];
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
   if (PORTS[ship.port].far) return [h('p.muted', say('isleDeep'))];
@@ -630,13 +635,13 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
   return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : '', wary ? 'wary' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     advised ? adviceRibbon() : null,
     h('div.card-main', [
-      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
+      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), c.navy != null ? h('span.tag.good', { title: navyTip(state, company) }, '🚷 pour la marine') : reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0 }),
       // Une ligne de plus quand la cargaison change la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
       reasonsEl(why ? [virtueLine(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (virtueLine(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : c.charity.free ? `❤ ${c.charity.name} : une des ${FREE.cargoes} cargaisons qui chasseront le gang de ${portName(c.to)}, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
@@ -1855,7 +1860,7 @@ function departTab(app, ship) {
     const seaDays = nm / (24 * realKnots(ship, speed));
     const exp = Object.keys(PORTS[p].exp).filter((g) => eco.holdFor(ship.type, g)).length;
     const famBlock = familyBlocked(state, state.companies[ship.owner], p); // port familial d'un concurrent qui nous vise : rien pour nous
-    const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && aidOpen(c, ship.owner) && eco.holdFor(ship.type, c.good));
+    const here = famBlock ? [] : state.contracts.filter((c) => c.from === p && c.takenBy === null && eco.cargoOpen(c, ship.owner) && eco.holdFor(ship.type, c.good));
     const contracts = here.length;
     // Ceux que ce navire pourrait vraiment prendre en arrivant : les mêmes règles que l'onglet Contrats
     // (capacité, tirant d'eau, vitesse, terminaux, confiance exigée, chargeur fâché ou qui réserve,

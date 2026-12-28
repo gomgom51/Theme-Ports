@@ -9,7 +9,7 @@ import { isFragile } from './pollution.js';
 import { REEFS, REEF } from '../data/reefs.js';
 import { hurtReef } from './reefs.js';
 import { iceOpen } from './ice.js';
-import { PIRACY, PIRACY_ZONES, piracyNow, zoneOn, boostPiracy } from './piracy.js';
+import { PIRACY, PIRACY_ZONES, piracyNow, quietAt, zoneOn, boostPiracy } from './piracy.js';
 import { num1, money } from './format.js';
 import { orderOf, worldPush } from './order.js';
 import { shipDraft } from './tech.js';
@@ -179,9 +179,10 @@ export const EVENTS = [
     id: 'pirates', weight: 2,
     run(state, rng) {
       const W = PIRACY.wave, days = rng.int(W.days[0], W.days[1]), P = piracyNow(state);
-      const asleep = PIRACY_ZONES.filter((z) => !zoneOn(z, P)), awake = PIRACY_ZONES.filter((z) => zoneOn(z, P));
+      const calm = PIRACY_ZONES.filter((z) => !quietAt(state, z.id)); // jamais une mer que la marine vient de nettoyer (sim/navy.js)
+      const asleep = calm.filter((z) => !zoneOn(z, P)), awake = calm.filter((z) => zoneOn(z, P));
       const wake = asleep.length > 0 && rng.chance(W.wakeShare);
-      const z = rng.pick(wake ? asleep : awake);
+      const z = rng.pick(wake || !awake.length ? asleep : awake);
       const b = boostPiracy(state, [z.id], W.k, days, wake);
       const end = formatDate(b.until, true);
       (state.followUps ??= []).push({ t: b.until, text: `La vague de piraterie retombe : ${z.name} retrouve son calme d'avant.`, ev: 'pirates' });

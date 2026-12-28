@@ -16,6 +16,8 @@ import { coverOwed } from '../sim/cover.js';
 import { gangName } from '../data/sanctions.js';
 import { portName, shipById } from '../sim/core.js';
 import { coverNote } from './cover.js';
+import { SUPPLY } from '../sim/supplies.js';
+import { supplyButton } from './supplies.js';
 
 // Les avantages en deux mots (le texte entier au survol).
 const PERK_SHORT = { 2: 'Papiers moins chers', 3: 'Retard pardonné', 4: 'Jamais fouillé' };
@@ -109,6 +111,7 @@ export function contactsCard(app, ship) {
       why && !v ? h('div.small.mafia-dim', why) : null,
     ]));
   }
+  if (lv >= SUPPLY.star && !v && !ship.busyWhat) box.append(supplyButton(app, ship)); // armes et carburant pour les pirates (ui/supplies.js)
   if (v) box.append(h('p.small.neg', 'Vendetta dans ce pays : la Mafia veut votre sang, pas vos services.'));
   const mine = (company.favours || []).filter((f) => f.port === port && f.until > state.t && (f.kind === 'pret' || f.shipId === ship.id));
   if (mine.length) box.append(h('div.mafia-favours', mine.map((f) => favourRow(app, f))));

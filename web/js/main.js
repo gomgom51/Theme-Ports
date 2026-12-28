@@ -72,7 +72,10 @@ import { favourDialog, partnerDialog } from './ui/mafia.js';
 import { parcelLook } from './ui/parcelart.js';
 import { bigOfferDialog, watchDialog, dumpDialog } from './ui/bigjob.js';
 import { bigJob, watchPrice } from './sim/bigjob.js';
-import { bidDialog } from './ui/rivals.js';
+import { supplyJob, supplyWatchPrice } from './sim/supplies.js';
+import { watchSupplyDialog, dumpSupplyDialog } from './ui/supplies.js';
+import { openTool } from './ui/owntools.js';
+import { bidDialog, distressDialog } from './ui/rivals.js';
 import { saleDialog } from './ui/forcedsale.js';
 import { recordsHeld, RECORDS, EVIL, imageShare } from './sim/honours.js';
 import { honourSVG } from './ui/trophyart.js';
@@ -1339,6 +1342,30 @@ function handleNotes(notes) {
       const j = bigJob(app.state, n.bigJob), cid = n.company, mine = j?.by === cid;
       const action = !j || j.status !== 'open' ? null : mine ? (n.shipId != null ? 'Jeter la cargaison' : null) : !j.watch ? `Guetter · ${money(watchPrice(j))}` : null;
       toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpDialog(app, n.shipId); else watchDialog(app, n.bigJob); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Pirates ravitaillés (sim/supplies.js) : la rumeur (payer la marine ?) ou, pour le transporteur, la marine payée (jeter ?).
+    if (n.kind === 'threat' && n.supply != null) {
+      const j = supplyJob(app.state, n.supply), cid = n.company, mine = j?.by === cid;
+      const action = j?.status !== 'open' ? null : mine ? 'Jeter la cargaison' : !j.watch ? `Payer la marine · ${money(supplyWatchPrice(j))}` : null;
+      toast(prefixOf(n) + n.text, { kind: 'warn', timeout: 15000, action, onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); if (mine) dumpSupplyDialog(app, n.shipId); else watchSupplyDialog(app, n.supply); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // La marine demande de l'aide (sim/navy.js) : la feuille d'ordre du QG stratégique répond.
+    if (n.kind === 'navy') {
+      const cid = n.company;
+      app.audio.play('opportunity');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Répondre', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); openTool(app, 'libere'); } });
+      if (app.state.settings.autoPause) paused = true;
+      continue;
+    }
+    // Une compagnie en difficulté à vendre (sim/chest.js), pour qui a une tentative de rachat.
+    if (n.kind === 'distress') {
+      const cid = n.company;
+      app.audio.play('opportunity');
+      toast(prefixOf(n) + n.text, { timeout: 15000, action: 'Voir', onAction: () => { if (cid !== app.ui.activeCompany) switchCompany(cid); distressDialog(app); } });
       if (app.state.settings.autoPause) paused = true;
       continue;
     }

@@ -1,6 +1,5 @@
 // Actions des joueurs (et de l'IA). Chaque action renvoie { ok: true, ... }
 // ou { ok: false, msg } avec un message lisible par le joueur.
-import { aidOpen } from './dark.js';
 import { HOME, winterKit, familyBlocked, familyDiscount, gradeBonus, nationalYard, nationalYards, perkVal, winterPayK, electricLead } from './home.js';
 import { handlingDelay, closedWhy } from './hurricanes.js';
 import { slowHours, wayBy } from './waypoints.js';
@@ -39,6 +38,7 @@ import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { tridentUnload, tridentBought } from './trident.js';
+import { tourUnload } from './stunts.js';
 import { farOpen } from './far.js';
 import { say } from '../data/guest.js';
 import { syncCondition, handlingK } from './defects.js';
@@ -487,7 +487,7 @@ export function contractBlock(state, ctx, ship, contract) {
   if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
   if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
-  if (!aidOpen(contract, company.id)) return no('client', `Aide réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}, qui veut libérer ce port.`);
+  if (!eco.cargoOpen(contract, company.id)) return no('client', `Cargaison de la marine, réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}.`);
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
@@ -781,7 +781,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
   if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
-  if (!quiet) tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); // le défi de l'été (sim/trident.js)
+  if (!quiet) { tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); tourUnload(state, ship, ship.port); } // le défi de l'été (sim/trident.js) ; l'exploit du tour du monde (sim/stunts.js)
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`

@@ -15,7 +15,7 @@ export function starAt(company, port) {
   if (!company || !darkPort(port)) return 0;
   return Math.max(entryOf(company, port)?.lv || 0, shadowHome(company, port) ? HOME_STAR : 0);
 }
-// Un port libéré (« Libérer un port », sim/freeport.js) : son gang en est parti pour un an ({ t, until, by }), ou null. D'ici là, ni
+// Un port libéré par la marine (sim/navy.js) : son gang en est parti pour un temps ({ t, until, by }), ou null. D'ici là, ni
 // colis, ni lots volés, ni papiers réécrits chez lui, pour personne ; les quatre pays sous embargo ne se libèrent pas.
 export const freedAt = (state, port) => { const g = state.gangsOut?.[port]; return g && g.until > state.t ? g : null; };
 export const gangHere = (state, port) => SHADY_PORTS.includes(port) && !freedAt(state, port);

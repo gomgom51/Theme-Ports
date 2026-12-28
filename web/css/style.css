@@ -2433,7 +2433,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 :is(.opp, .opps-toggle).dubious { --kind: #5b4a6b; }
 /* Missions de l'ordre des mers : violet du côté de l'étoile de la Mafia, or du côté de l'étoile d'or (ui/seaorder.js). */
 :is(.opp, .opps-toggle).convoy { --kind: #8a5cc4; }
-:is(.opp, .opps-toggle).state { --kind: #c9971f; }
+:is(.opp, .opps-toggle):is(.state, .navy) { --kind: #c9971f; } /* la marine (sim/navy.js) : du même côté */
 :is(.opp, .opps-toggle).auction { --kind: #a2703a; }
 :is(.opp, .opps-toggle).show { --kind: #e07b39; } /* défilé du salon naval : orange de fête (ni le bleu marine des boutons, ni le gris d'une carte fermée, ni le violet des lots douteux) */
 .opp.lot .opp-icon { color: #4d8a3c; }
@@ -2633,6 +2633,16 @@ html.no-motion :is(.parcel-back, .parcel-box, .stow-hole .parcel-mini) { transit
 .big-job > b { font-size: 14px; }
 .big-job > .btn { margin-top: auto; align-self: flex-start; }
 .big-job.off { opacity: 0.6; }
+/* Ravitailler les pirates (ui/supplies.js) : les neuf mers, trois par ligne, puis le port où finir la route. */
+.supply-seas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0 10px; }
+.supply-sea { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 8px; text-align: left; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; font-size: 13px; line-height: 1.3; cursor: var(--cursor-click); }
+.supply-sea small { font-size: 12px; opacity: 0.75; }
+.supply-sea:hover:not(:disabled) { border-color: currentColor; }
+.supply-sea.on { box-shadow: inset 0 0 0 2px currentColor; }
+.supply-sea:disabled { opacity: 0.5; cursor: default; }
+.supply-trip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 40px; margin-bottom: 10px; }
+.supply-trip > .btn { margin-left: auto; }
+.supply-to { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .big-target { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
 .big-target .btn { align-self: flex-start; }
 /* Titre de section précédé d'une image d'équipage (onglet Offres discrètes, tableau du gang). */
@@ -3012,6 +3022,17 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .race-top h3 { margin: 0; cursor: help; }
 .war-hit { border-left-color: #b4513a; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
+/* La compagnie en difficulté de l'année, à vendre (ui/rivals.js, sim/chest.js) ; le trésor de guerre sur la carte d'une compagnie. */
+.sale-box { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: #fbf1d6; border: 1px solid #e0c78a; }
+.sale-box .grow { flex: 1; min-width: 0; }
+.sale-box .btn { flex: none; }
+.rank-chest { font-size: 13px; cursor: help; }
+/* Les exploits de la légende (ui/stunts.js) : une carte par exploit, et une étiquette par exploit sur la carte de chaque compagnie. */
+.trophy-grid:has(.stunt-card) { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+.stunt-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--paper); border: 1px solid var(--line-2); }
+.stunt-line, .stunt-seas, .stunt-docks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+.stunt-line .tag, .stunt-seas .tag { margin: 0; }
+.stunt-docks .chip { padding: 3px 9px; font-size: 13px; }
 .bid-wait { margin-top: 3px; padding: 3px 7px; border-radius: 6px; background: #fbf1d6; border: 1px solid #e0c78a; }
 /* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
    dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */

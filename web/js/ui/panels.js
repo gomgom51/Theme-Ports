@@ -70,8 +70,11 @@ import { periodOf } from '../sim/periods.js';
 import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
 import { adviseShips, adviceRibbon, isOpen, openGate } from './firstgame.js';
 import { victoryHead, raceTab, deedsTab, recordsTab } from './victory.js';
+import { stuntsTab, stuntPorts } from './stunts.js';
 import { VICTORY_INFO, VICTORY_KINDS } from '../sim/victory.js';
-import { FREE } from '../sim/freeport.js';
+import { NAVY } from '../sim/navy.js';
+import { SUPPLY } from '../sim/supplies.js';
+import { PIRACY } from '../sim/piracy.js';
 import { REOPEN } from '../sim/reopen.js';
 import { OWN } from '../sim/owntools.js';
 import { SHOW } from '../sim/boatshow.js';
@@ -88,7 +91,7 @@ import { genNow, goodGen, shipDwt, shipDraft, techBurn, techKnots, isElectric, r
 import { BUILD_OPTIONS, TECH_START, ELECTRIC } from '../data/tech.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { iceOpen, forecastText } from '../sim/ice.js';
-import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf, aidOpen } from '../sim/dark.js';
+import { DARK, grudgeAt, darkPort, darkPorts, vendettaOf } from '../sim/dark.js';
 import { worksAt, projectOf, worksEffects } from '../sim/works.js';
 import { boardLines, vendettaDialog } from './dark.js';
 import { pctOf } from '../sim/format.js';
@@ -275,7 +278,7 @@ export function portPanel(app, id) {
     h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
   ]));
   if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
-  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && aidOpen(c, app.ui.activeCompany));
+  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany));
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
     h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
@@ -826,7 +829,7 @@ export function officePanel(app, _id, tab) {
 const VICTORY_PARTS = {
   domination: (app) => [rankingTab(app)],
   reputation: (app) => [raceTab(app, 'reputation'), deedsTab(app)],
-  legend: (app) => [raceTab(app, 'legend'), recordsTab(app, 'record')],
+  legend: (app) => [raceTab(app, 'legend'), stuntsTab(app), recordsTab(app, 'record')],
   shadow: (app) => [raceTab(app, 'shadow'), recordsTab(app, 'evil')],
 };
 export function victoryPanel(app, kind) {
@@ -834,7 +837,9 @@ export function victoryPanel(app, kind) {
   return {
     banner: victoryHead(app, k),
     body: h('div.victory-page', { 'data-vic': k }, VICTORY_PARTS[k](app)),
-    ...(k === 'shadow' ? { mapPorts: darkPorts() } : {}), // la flotte fantôme : les ports noirs s'allument sur la carte (comme la recherche de ports)
+    // La flotte fantôme : les ports noirs s'allument sur la carte (comme la recherche de ports). La légende, quand il lui faut une bagarre :
+    // les ports où des équipages rivaux sont à quai.
+    ...(k === 'shadow' ? { mapPorts: darkPorts() } : k === 'legend' ? { mapPorts: stuntPorts(app.state, app.ui.activeCompany) } : {}),
   };
 }
 
@@ -1201,7 +1206,7 @@ export function helpPanel(app) {
     title: 'Comment jouer',
     body: h('div.help', [
       h('h3', 'Le but'),
-      p(`Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (racheter ou briser tous vos concurrents), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps) ou flotte fantôme (faire tomber le cap moral depuis la liste noire). En chemin, des hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.`),
+      p(`Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (racheter ou briser tous vos concurrents), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps, puis trois exploits) ou flotte fantôme (faire tomber le cap moral depuis la liste noire). En chemin, des hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.`),
       h('div.chips', VICTORY_KINDS.map((k) => h('button.chip', { onclick: () => app.open('victory', k) }, [VICTORY_INFO[k].icon, ' ', h('span', VICTORY_INFO[k].name)]))),
       h('h3', 'Démarrer'),
       p('1. Ouvrez le Courtier 🏗️ et achetez un premier navire d\'occasion : deux bateaux abordables vous attendent dans votre port d\'attache.'),
@@ -1228,7 +1233,8 @@ export function helpPanel(app) {
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, moitié moins à chaque nouvelle fois dans l\'année, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Réputation.'),
         p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (s\'il lui en reste moins de cinq sûrs, son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, qui revient après quelques missions pour ce gang ; seulement quand il a ✮4 dans les quatre pays, une fois par pays) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Ils se paient officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (1x, 1,5x, 2x). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
-        p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Libérer un port : payer la police d'un port louche et y apporter ${FREE.cargoes} cargaisons d'aide en ${Math.round(FREE.days / 30)} mois ; son gang s'en va pour un an, et votre vertu monte. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter le cap moral. Libérer un port et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
+        p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Appeler la marine : ${NAVY.cargoes} cargaisons à lui porter en ${Math.round(NAVY.days / 30)} mois, au fret d'habitude ; les pirates d'une mer, ou le gang d'un port, s'en vont pour ${Math.round(NAVY.gone / 30)} mois, et le cap moral monte de ${NAVY.order} points. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter le cap moral. Appeler la marine et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
+        p(`Les pirates contre la marine : avec ✮${SUPPLY.star} auprès d'un gang, un cargo ou un porte-conteneurs peut livrer armes et carburant aux pirates d'une mer au choix (onglet Contrats, « Vos contacts ») : le cap moral baisse de ${Math.abs(SUPPLY.order)} points, et les attaques y sont plus fréquentes pendant ${PIRACY.supply.days} jours. En face, tous les ${Math.round(NAVY.every / 30)} mois, la marine demande l'aide de la compagnie la mieux réputée. La dernière venue l'emporte.`),
       ]),
       fold('aide-annee', 'Au fil de l\'année', [
         p('Pacte des actionnaires (Bureau → Actionnaires) : votre conseil fixe combien de navires vous pouvez avoir sans lui verser de part, et combien la banque vous prête. À la réunion de fin juin, vous choisissez une promesse pour l\'année : elle relève ces limites tout de suite. Rompue, elle les fait redescendre, et le conseil peut vendre un de vos navires.'),
