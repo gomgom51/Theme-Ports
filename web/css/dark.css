@@ -109,3 +109,7 @@
 .np-page .co:not(.mine), .np-rival h4 { color: color-mix(in srgb, var(--co-ink) 82%, black); }
 /* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */
 .pb-tag { background: color-mix(in srgb, var(--pc) 66%, black); }
+/* La page du conseiller (ui/advisorpage.js) : les bleus et les violets s'éclaircissent sur le bleu nuit ; une barre vide reste sombre. */
+.adv-page[data-vic="legend"] { --vic-line: #4a80d8; }
+.adv-page[data-vic="shadow"] { --vic-line: #8b62c9; }
+.adv-step-bar { background: #33465a; }

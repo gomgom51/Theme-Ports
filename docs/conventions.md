@@ -60,6 +60,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
 - The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race cards
   (owner's pick 2026-12-27, `victoryHead`, `raceList`; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
+- The advisor's page (owner's pick 2026-12-28, « B: the sea chart ») takes the top of the victory pages, then a painted chart that stays the
+  same by day and by night (`sea-…` in `OBJECTS`, `ui/darkmode.js`): `ui/seachart.js`, [15](mechanics/15-victories-honours.md) « The advisor's page ».
 - The sunset of the opening film stays behind the title, new game, load and end screens (owner's pick 2026-12-24, `ui/sunsetback.js`).
 - Living pictures (owner's pick 2026-12-22: opening film, ship at sea, harbour; `ui/sunsetfilm.js`, `ui/living.js`; dry dock of the Chantier tab, owner's pick 2026-12-23, `ui/livingdock.js`; the small painted scenes of
   the ship's options use the same painter, `tools/yard-pictures/`). Rules: a

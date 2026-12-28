@@ -87,14 +87,14 @@ function warnings(app, path) {
 }
 function chances(app, id, route, current) {
   const { state } = app, S = route.stages[route.on], tip = current ? monthTip(state, app.company()) : null, warn = current ? warnings(app, ADVISOR_PATH[id]) : [];
-  const { own, also, none } = chancesOf(app, id, S.key, { current, most: tip || warn.length ? 2 : 3 }), go = route.go ? () => showMe(app, route.go) : null;
+  const { own, also, none } = chancesOf(app, id, S.key, { current, most: 3 - !!tip - !!warn.length }), go = route.go ? () => showMe(app, route.go) : null;
   return h('div.adv-chances', [
     h('div.adv-chances-k', 'Vos chances aujourd\'hui'),
     ...own.map((r, i) => row(r, !i)),
     own.length ? null : h('div.adv-chance.none', [h('div.adv-chance-t', [h('span', none)]), go ? h('button.btn.small.primary', { type: 'button', onclick: () => { hideBox(); go(); } }, 'Montrez-moi') : null]),
+    ...warn.map((r) => row(r)),
     ...also.map((r) => row(r)),
     tip ? row({ cls: 'tip', icon: '💡', title: 'Ce mois-ci', sub: tip.text, go: tip.go ? () => showMe(app, tip.go) : null }) : null,
-    ...warn.map((r) => row(r)),
   ]);
 }
 

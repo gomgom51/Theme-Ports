@@ -3364,7 +3364,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .sea-end { position: absolute; transform: translate(-50%, -50%); font-size: 92px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45)); pointer-events: none; }
 .sea-ship { position: absolute; image-rendering: pixelated; pointer-events: none; }
 @container (max-width: 600px) { .sea-name:not(.now, .on) { display: none; } .sea-end { font-size: 64px; } .sea-ship { display: none; } }
-@container (max-width: 600px) { .vt-in > .adv-who { left: 170px; } .vt-in > .adv-say { left: 170px; padding: 8px 14px; } .adv-say p { font-size: 16px; } .vt-in > .adv-cut-btn { left: -50px; } } /* l'en-tête d'un panneau rétréci à la main */
+@container (max-width: 600px) { .vt-in > .adv-who { left: 170px; } .adv-who small { display: none; } .vt-in > .adv-say { left: 170px; padding: 8px 14px; } .adv-say p { font-size: 16px; } .vt-in > .adv-cut-btn { left: -50px; } } /* l'en-tête d'un panneau rétréci à la main */
 .adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }

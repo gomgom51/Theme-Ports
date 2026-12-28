@@ -50,9 +50,10 @@ const toShip = (app, ship, tab) => () => { app.open('ship', ship.id, tab); app.f
 let day = {};
 function offers(app) {
   const { state, ctx } = app, ships = mine(app).filter((s) => empty(s) || (s.status === 'sea' && !s.hijacked && !s.seized && !s.orders)).slice(0, 8);
-  const key = `${app.ui.activeCompany}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
+  const grey = app.company().advisor.id === 'viktor'; // un port sous embargo marque le navire un an : seul Viktor y envoie
+  const key = `${app.ui.activeCompany}|${grey}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
   if (day.state !== state || day.key !== key) {
-    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && !o.contract.embargo).map((o) => ({ ...o, ship }))) };
+    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && (grey || (!eco.isEmbargoedPort(o.port) && !eco.isEmbargoedPort(o.to)))).map((o) => ({ ...o, ship }))) };
   }
   return day.list.filter((o) => o.contract.takenBy === null && (o.contract.expires ?? Infinity) > state.t);
 }
@@ -63,7 +64,12 @@ function best(list) {
   return [...first, ...once.filter((o) => !first.includes(o))].slice(0, MOST);
 }
 const contract = (app, o, why) => {
-  const go = () => { if (empty(o.ship) && o.ship.port !== o.port) app.sailTo(o.ship, o.port); else app.open('ship', o.ship.id, 'contrats'); app.focusShip(o.ship.id); };
+  // À quai : ses contrats, ou Appareiller vers le port du contrat ; en mer, le port, où le contrat se lit.
+  const go = () => {
+    if (!empty(o.ship)) { app.open('port', o.port); return; }
+    if (o.ship.port !== o.port) app.sailTo(o.ship, o.port); else app.open('ship', o.ship.id, 'contrats');
+    app.focusShip(o.ship.id);
+  };
   return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ' · ', h('span', why)], gain: `+${money(o.profit)}`, go };
 };
 const contracts = (app, keep, sort, why) => best(offers(app).filter(keep).sort(sort)).map((o) => contract(app, o, why(o)));
@@ -248,11 +254,13 @@ const NONE = {
   dark: gangBoard, list: gangBoard, order: gangBoard,
   family: (app) => familyCheck(app.state, app.company(), FAMILY_IDS[0]) || familyCheck(app.state, app.company(), FAMILY_IDS[1]),
 };
+// Une étape qui se joue par contrat, tous les navires en route : le prochain se choisit au port.
+const FREIGHT = new Set([early, bothWays, clean, newPort, newGood, pirateRoute]), SAILING = 'Rien aujourd\'hui : vos navires sont pris, leur prochain contrat se choisira à l\'arrivée.';
 /** Les chances de cette étape aujourd'hui : { own, also, none }. own : les siennes ; also : les autres occasions de la même victoire,
  * pour l'étape en cours (current) seulement ; most : le nombre de lignes en tout. none : la phrase à dire quand own est vide. */
 export function chancesOf(app, id, step, { current = true, most = MOST } = {}) {
   const find = STEPS[id][step] || SHARED[step], seen = new Set();
   const once = (list, n) => list.filter((r) => !seen.has(r.key) && seen.add(r.key)).slice(0, n);
   const own = once(find?.(app) || [], most), also = current && own.length < most ? once(ALSO[id](app), most - own.length) : [];
-  return { own, also, none: NONE[step]?.(app, id) || 'Rien à saisir aujourd\'hui pour cette étape.' };
+  return { own, also, none: NONE[step]?.(app, id) || (FREIGHT.has(find) && !mine(app).some(empty) ? SAILING : null) || 'Rien à saisir aujourd\'hui pour cette étape.' };
 }

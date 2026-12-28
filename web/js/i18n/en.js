@@ -7271,6 +7271,7 @@ export default {
   "Rien aujourd'hui : aucun contrat à votre portée n'approche du record.": "Nothing today: no contract within your reach comes near the record.",
   "Rien aujourd'hui : aucun concurrent n'approche de vos records.": "Nothing today: no competitor comes near your records.",
   "Rien aujourd'hui : les colis se proposent à un navire à quai dans un port de gang.": "Nothing today: parcels are offered to a ship at the quay in a gang's port.",
+  "Rien aujourd'hui : vos navires sont pris, leur prochain contrat se choisira à l'arrivée.": "Nothing today: your ships are busy, their next contract will be chosen on arrival.",
   "Rien à saisir aujourd'hui pour cette étape.": "Nothing to seize today for this step.",
 
   // Les coups de la famille (sim/family.js, ui/victory.js, ui/alerts.js, ui/payment.js)
