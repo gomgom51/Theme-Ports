@@ -3318,12 +3318,12 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .vt-in > .adv-say { position: absolute; left: 252px; right: 20px; top: 56px; bottom: 18px; display: flex; align-items: center; padding: 10px 20px; background: #fffdf6; border: 2px solid var(--vic-edge); border-radius: 14px; box-shadow: 0 5px 0 rgba(20, 16, 10, 0.16); }
 .adv-say::before { content: ''; position: absolute; left: -11px; top: 54px; width: 18px; height: 18px; background: #fffdf6; border-left: 2px solid var(--vic-edge); border-bottom: 2px solid var(--vic-edge); transform: rotate(45deg); }
 .adv-say p { margin: 0; font-size: 20px; line-height: 1.36; font-weight: 600; color: var(--ink); text-wrap: pretty; }
-.war-cards.adv-lip { flex-wrap: nowrap; gap: 12px; padding: 7px 18px 13px; }
+.war-cards.adv-lip { gap: 4px 12px; padding: 7px 18px 13px; }
 .adv-goal { display: flex; align-items: center; gap: 11px; padding: 0; border: 0; background: none; color: #fff; cursor: var(--cursor-click); }
 .adv-goal-ic { font-size: 34px; line-height: 1; }
 .adv-goal b { font-family: var(--stencil); font-size: 18px; letter-spacing: 0.02em; text-align: left; line-height: 1.1; }
 .adv-goal:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.adv-lip .vt-counts { gap: 13px; }
+.adv-lip .vt-counts { flex-wrap: wrap; justify-content: flex-end; gap: 4px 13px; } /* quatre comptes (La plus respectée) : une seconde ligne, jamais coupés au bord */
 .adv-lip .vt-count { gap: 7px; font: 600 14px/1.2 var(--sans); letter-spacing: 0; }
 .adv-lip .vt-count b { font-family: var(--stencil); font-size: 18px; }
 .adv-lip .vt-count + .vt-count { padding-left: 13px; }
