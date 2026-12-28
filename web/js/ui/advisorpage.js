@@ -98,7 +98,7 @@ function chances(app, id, route, current) {
     own.length ? null : h('div.adv-chance.none', [h('div.adv-chance-t', [h('span', none)]), go ? h('button.btn.small.primary', { type: 'button', onclick: () => { hideBox(); go(); } }, 'Montrez-moi') : null]),
     ...warn.map((r) => row(r)),
     ...also.map((r) => row(r)),
-    tip ? row({ cls: 'tip', icon: '💡', title: 'Ce mois-ci', sub: tip.text, go: tip.go ? () => showMe(app, tip.go) : null }) : null,
+    tip ? row({ cls: 'tip', icon: '🗣', title: 'Ce mois-ci', sub: tip.text, go: tip.go ? () => showMe(app, tip.go) : null }) : null,
   ]);
 }
 

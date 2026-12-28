@@ -44,6 +44,7 @@ import { OWN_TOOLS, openTool } from './owntools.js';
 import { distressDialog } from './rivals.js';
 import { supplyDialog } from './supplies.js';
 import { reefName } from '../sim/reefs.js';
+import { reefIcon } from './reefs.js';
 import { JOB_ICON, jobTitle } from './seajobs.js';
 
 const MOST = 3;
@@ -125,7 +126,7 @@ const OPP = {
   aid: { icon: '❤', title: ({ o }) => `${portName(o.to)} a besoin d'aide` },
   show: { icon: '🚢', title: ({ o }) => `Salon naval · ${portName(o.s.port)}`, gain: ({ card }) => [h('span', 'jusqu\'à'), ' ', card.sum], go: (app) => boatShowDialog(app), label: 'Inscrire' },
   tender: { icon: '📣', title: ({ o }) => `${portName(o.t.port)} achète ${GOODS[o.t.good].name.toLowerCase()}`, gain: ({ o }) => (o.t.need || isCleanGood(o.t.good) ? '🤝 💚' : '🤝') },
-  reef: { icon: '🪸', title: ({ o }) => reefName(o.id) },
+  reef: { get icon() { return reefIcon(26, true); }, title: ({ o }) => reefName(o.id) },
   state: { icon: JOB_ICON.state, title: ({ o }) => jobTitle(o.c) },
   lead: { icon: '📋', title: ({ o }) => [h('span', portName(o.c.from)), ' → ', h('span', portName(o.c.to))] },
   lot: { icon: '💰', title: ({ o }) => `${portName(o.l.port)} solde ${GOODS[o.l.good].name.toLowerCase()}`, gain: ({ card }) => card.sub },
@@ -201,7 +202,7 @@ const debts = rivals((state, c, r, k) => ({ sub: [h('span', `Sa dette : ${pctOf(
 const attempts = (app) => (buysLeft(app.company()) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', sub: [h('span', 'Promettez des rachats à la réunion de fin juin, et tenez la promesse')], gain: '', go: () => app.open('office', null, 'actionnaires') }]);
 const press = (app) => (defenceOn(app.state, app.company(), 'presse') ? [] : [{ key: 'press', icon: DEFENCES.presse.icon, title: DEFENCES.presse.name, sub: [h('span', 'Un doute semé contre vous pèsera moins')], gain: money(defencePrice(app.state, app.ui.activeCompany)), go: () => app.open('office', null, 'concurrents') }]);
 const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.activeCompany && CLIENTS[p.client])
-  .map((p) => ({ key: `pay:${p.id}`, icon: '🧾', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
+  .map((p) => ({ key: `pay:${p.id}`, icon: '💰', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
 const worn = (app) => mine(app).filter((s) => s.condition < ADVISE.worn && s.status !== 'laidup').sort((a, b) => a.condition - b.condition)
   .map((s) => ({ key: `worn:${s.id}`, icon: '🔧', title: name(s), sub: [h('span', 'Usé, il risque la panne et le retard : réparez-le')], gain: pct(s.condition), go: toShip(app, s, 'chantier') }));
 
