@@ -193,7 +193,8 @@ gauge is under its rest (60), every company off the blacklist lifts it by its re
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
 « what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). Grace's prize at the night of the
-Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). A blacklisted company's big job ([11](11-grey-black-trade.md))
+Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). Pirates supplied −8 (`supply`) and a
+navy operation completed +8 (`navy`): « Pirates against the navy » below. A blacklisted company's big job ([11](11-grey-black-trade.md))
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
@@ -230,6 +231,33 @@ with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium a
 more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
 never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
 `sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+
+### Pirates against the navy (`sim/supplies.js`, `sim/navy.js`, owner's pick 2026-12-28)
+
+Two jobs of the same weight that pull the compass in opposite ways, so that the Shadow and Respect have something to do about it instead of
+waiting. NOT balance-tested.
+
+| | Supplying the pirates (`SUPPLY`, [11](11-grey-black-trade.md)) | Helping the navy (`NAVY`) |
+|---|---|---|
+| Who | any company at ✮4 with a gang (`star`) | the most respected company off the blacklist, reputation 75 or more (`rep`); it refuses, or says nothing for 15 days (`answer`), and the next one is asked |
+| How often | once every 90 days per company (`every`) | one call every 90 days for the whole world (`every`); « Appeler la marine » starts one without the call ([14](14-rivalry-takeovers.md)) |
+| Target | one of the nine pirate seas, a sleeping one wakes | a pirate sea, or a gang port outside the four embargoed countries |
+| To carry | one load, on an empty general cargo or container ship, past the pirates' flag on the map | 3 cargoes (`cargoes`) in 60 days (`days`), to the port itself or to one of the 3 (`ports`) nearest open ports within 1,200 miles (`near`) of the sea |
+| Pay | 2 % of the company's worth, 4 to 16 M$, and 20 % of every ransom paid there | ordinary freight for each |
+| If it works | attacks × 2.5 for 45 days (`PIRACY.supply`), your own ships spared | no pirates, or no gang, for 180 days (`gone`) |
+| Compass | −8 (`SUPPLY.order`) | +8 (`NAVY.order`) |
+
+- **The last one wins**: supplying a sea the navy has cleaned brings the pirates back (`supplySea`), and the navy ends a supplied wave
+  (`quietSea`). A supplied sea never adds to a wave already there: the stronger of the two counts.
+- **The navy's cargoes** (`navyPlan`): each fits the hold of one of your ships (`fill` 0.85) that can deliver it within 65 % of the time left
+  (`reach`), among manufactured goods, grain, machinery, trucks, fruit and refined oil (`goods`; refined oil only when it costs nothing to
+  « Mers propres », `oilDays`). They are ordinary contracts with `navy` set, reserved for you (`cargoOpen` in `sim/economy.js`), paid without
+  dispute. They are not aid: no virtue, nothing for « Main tendue ». A lost one is offered again while time is left. One missing at the
+  deadline: nothing changes there; late, it costs the trust of any late delivery.
+- **A gang port freed** (`gangHere`, `state.gangsOut`): no parcels, stolen goods or rewritten papers there for anyone meanwhile.
+- A ship at sea keeps the risk of her departure day (rule 1), as for every pirate zone.
+- State: `state.navy` (`next`, `call`, `ops[]`), `state.supplies[]`, `state.piracy.quiet`. A « Libérer un port » still running in a save from before
+  v0.110 goes on as an operation against that port (`fillDefaults`).
 
 ### Special jobs: what the gauge opens to everyone (`sim/seajobs.js`, `ORDER.jobs`, owner's pick 2026-12-22)
 
@@ -448,9 +476,6 @@ screens count it from its announcement.
   same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
   card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
-- **A port to free** (`charity.free`, [14](14-rivalry-takeovers.md) « Freeing a port », 2026-12-26): four aid contracts reserved for the company that paid the police
-  (`aidOpen`), with a call of their own (`free` in `state.aidCalls`): their virtue drops per goods type among the four only, and « Main tendue » counts one aid
-  for the whole port.
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
 
 - **What follows** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): one aid on time and the city rebuilds, with an
@@ -535,3 +560,7 @@ above say how the code does it). Keep them up to date with the code like the res
   players not focusing on respect victory). I would rather make the compass more more towards order than making the shadow swing
   less. » So `ORDER.lift` helps under 60 and a dark job keeps its −1.5 (−1.25 was refused). It stops at 60: without a shadow player the
   gauge already sat at 87 to 100 by year six to eight. The numbers (0 at 50, 1 at 100) are mine, told to him; pick « All five ».
+- Pirates against the navy (owner, 2026-12-27 18:28 UTC: « Could the job be... helping pirates? »; « We could also do the opposite of Shadow :
+  require an order score to trigger the win Emergency calls, and law enforcement calls could be interesting. you could play a support role as a
+  moving goods company for a big scale operation that move heavily the compass »; 2026-12-28 02:06 UTC: « ok for pirates help or fight we both agree.
+  the numbers look ok »): both sides weigh the same, 8 points.

@@ -156,7 +156,8 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Abandoning a ship or crew to a gang | −8 | dark.resolveSeized |
 | « Semer le doute » under the table (war room) | −4 / −6 / −8 by step, × `pressK` (`'doute semé'`) | warroom.launchWar |
 | Virtue paid for a war room move (under the table) | −6 (`WAR.virtue`, `'QG stratégique'`) | warroom.launchWar |
-| Freeing a port from its gang (war room): each of its four aid cargoes | +6, × 0.4 per earlier one of the same goods among them | dark.charityDelivered, `freeport.js` |
+| A company in trouble bought and broken up for the war chest ([14](14-rivalry-takeovers.md)) | −10 (`BREAK.virtue`) | chest.buyDistressed |
+| Pirates supplied, found by the navy ([11](11-grey-black-trade.md)) | as any dark cargo caught (and infamy +15 at loading, `SUPPLY_LOAD`) | supplies.supplyArrived |
 | Forcing the sale of a rival's ship (war room), kept or not | −10 (`FORCED.virtue`, `'QG stratégique'`) | forcedsale.forceSale |
 | Scandal (under-the-table move leaked, each payer) | −12 (`WAR.leakVirtue`, `'scandales'`) + a fine of half the money it paid | warroom.leak |
 | Poaching leaked | −6 | plots.poachClient |

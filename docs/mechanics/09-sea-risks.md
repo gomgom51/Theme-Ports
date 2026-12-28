@@ -186,7 +186,13 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
   contract always waits on the port's page (`openRelief`). The map paints the circle in the same dark water, cut by the coast; a ship in that
   port, or on its way there, has an important notification. A ship already at sea keeps the risk of its departure day. The same circle comes
   around the three ports of « Le grenier vide » when nobody filled the granary by 31 August ([19](19-trident.md)).
-- `piracyNow(state)` = `{ v, k, woke, ports }` (order, zone multipliers, zones woken by an event, ports ringed by pirates; `zonesNow` lists the zones on); a voyage keeps the one of its
+- **Supplied, or cleaned by the navy** (owner's pick 2026-12-28, [10](10-world-events.md) « Pirates against the navy »): a boost with `by` (the
+  company that supplies them) wakes the zone and sets it to × `PIRACY.supply.k` 2.5 for `days` 45, never on top of another wave (the stronger
+  counts); that company's ships are spared, even already at sea, and it gets `ransom` 20 % of the ransoms (`ship.hijacked.by`). A cleaned zone
+  (`state.piracy.quiet[zone]`, `quietAt`) has no pirate at all for 180 days, the pirates around a port next to it included; the pirate wave
+  event never picks it.
+- `piracyNow(state)` = `{ v, k, woke, ports, off }` (order, zone multipliers, zones woken by an event, ports ringed by pirates, `off`: zones without any
+  pirate, or spared for that ship; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
   zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
 - Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
@@ -281,6 +287,9 @@ rules below apply.
 Knobs: `HURRICANE` in `sim/hurricanes.js`.
 
 ## Crew brawls in port (`sim/brawl.js`)
+
+(A won brawl is also the harbour fight stunt of the Legend, [15](15-victories-honours.md): the rules below did not change for it, owner
+2026-12-28, « i'm advising against the change of the rules for the fights ». `rivalDocks` lists the ports where rival crews are docked.)
 
 Owner's idea and rules (2026-12-14; the numbers below are his pick « Build as proposed »). Ships of two rival companies
 docked in the same port can brawl on the quay. A small speed bump (rule 1: no warning before docking), never a major setback.
