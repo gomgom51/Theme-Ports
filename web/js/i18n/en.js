@@ -3010,6 +3010,7 @@ export default {
   "Le cagibi du quai, chantée en français": "The dockside cubbyhole, sung in French",
   "Le cagibi du quai, seconde chanson, autre version": "The dockside cubbyhole, second song, another version",
   "Le bureau sur le port, seconde chanson": "The harbour office, second song",
+  "Le bureau sur le port, autre version": "The harbour office, another version",
   "Le siège de la compagnie, seconde chanson": "The company headquarters, second song",
   "Le siège de la compagnie, autre version": "The company headquarters, another version",
   "Le siège de la compagnie, seconde chanson, autre version": "The company headquarters, second song, another version",
