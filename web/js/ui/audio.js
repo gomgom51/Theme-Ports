@@ -34,7 +34,7 @@ const TRACKS = {
   tier1: { src: 'musique/niveau1.mp3', volume: 0.22, loop: true },
   tier2: { src: 'musique/niveau2.mp3', volume: 0.22, loop: true },
   tier3: { src: 'musique/niveau3.mp3', volume: 0.22, loop: true },
-  tier4: { src: 'musique/niveau4.mp3', volume: 0.22, loop: true },
+  tier4: { src: 'musique/niveau4.mp3', volume: 0.235, loop: true }, // « Luminous Horizon », −16,8 LUFS
   tier5: { src: 'musique/niveau5.mp3', volume: 0.22, loop: true },
   tier1b: { src: 'musique/niveau1b.mp3', volume: 0.22, loop: true },
   tier2b: { src: 'musique/niveau2b.mp3', volume: 0.22, loop: true },
@@ -54,7 +54,6 @@ const TRACKS = {
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
   tier3bv3: { src: 'musique/niveau3b-3.mp3', volume: 0.22, loop: true, of: 'tier3b' }, // « Rise of the Valley (live) », 3 min 20, −14,7 LUFS
   tier3bv4: { src: 'musique/niveau3b-4.mp3', volume: 0.255, loop: true, of: 'tier3b' }, // « Rise of the Valley », plus loin de l'original, 2 min 53, −15,9 LUFS
-  tier4v2: { src: 'musique/niveau4-2.mp3', volume: 0.235, loop: true, of: 'tier4' }, // « Luminous Horizon », 2 min 54, −16,8 LUFS
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
