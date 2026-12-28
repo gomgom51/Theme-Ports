@@ -872,8 +872,8 @@ Pour l'ajouter au jeu :
    le volume réglé pour sonner au niveau de l'original.
 3. Sa ligne dans `JUKEBOX` (`web/js/ui/jukebox.js`), et son texte anglais dans `web/js/i18n/en.js`.
 
-Au niveau 3, « Sunset Quay Jig » (3 min 28, `niveau3-2.mp3`), variante de l'auteur proche de « Celtic Drive », est en jeu depuis le
-2026-12-28.
+Au niveau 3, deux variantes de l'auteur proches des originales sont en jeu depuis le 2026-12-28 : « Sunset Quay Jig » (3 min 28,
+`niveau3-2.mp3`) pour « Celtic Drive » et « Sunset Harbour Jig » (3 min 10, `niveau3b-2.mp3`) pour « Celtic Drive (II) ».
 
 Idées de reprises (**Cover**), à essayer ; tous les styles sont sans voix :
 
