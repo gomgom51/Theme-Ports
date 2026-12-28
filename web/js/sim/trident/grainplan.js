@@ -13,6 +13,7 @@ import { contractById, netWorth, portName, shipLog } from '../core.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
 import { alive } from './kit.js';
+import { xpCap } from '../crew.js';
 import { virtueAim } from './aims.js';
 import { GRAIN_PORTS, grainOffers } from './granary.js';
 import { daysTo, usable } from './plankit.js';
@@ -23,8 +24,9 @@ const D = HOURS_PER_DAY, G = TRIDENT.granary, GRAIN = 'cereales';
 // trident), en part de ce qu'elle vaut. over : sa part, un peu plus large que la juste part : un joueur n'en fera peut-être pas
 // autant. trip : jours d'un aller et retour, pour deviner si le grenier peut encore se remplir. work : part de ce qu'un jour rapporte
 // d'habitude perdue en portant du grain. empty : un jour à vide coûte tant de jours d'habitude (le carburant). far : jours à vide au
-// plus pour aller en chercher. lure : part de ce que vaut le grain qu'on ira charger après un fret.
-const PLAN = { care: 0.01, over: 1.2, trip: 30, work: 0.6, empty: 1.5, far: 12, lure: 0.5 };
+// plus pour aller en chercher. lure : part de ce que vaut le grain qu'on ira charger après un fret. crew : ce
+// qu'un équipage formé rapporte de plus (cales, vitesse, usure), en part d'un jour : G.xp jours d'avance valent autant de jours de ce plus.
+const PLAN = { care: 0.01, over: 1.2, trip: 30, work: 0.6, empty: 1.5, far: 12, lure: 0.5, crew: 0.12 };
 const grainShip = (s) => !!eco.holdFor(s.type, GRAIN);
 const hold = (list) => list.reduce((a, s) => a + shipDwt(s), 0);
 
@@ -43,14 +45,15 @@ function stand(state, now, c) {
   };
 }
 // Ce que vaut un chargement de qty tonnes : la part du grenier qu'il remplit, ou le voyage de plus au classement (ses trois
-// meilleurs navires), le plus grand des deux ; et la vertu de l'aide, une seule fois. fetch : aller le chercher exprès se fait pour
+// meilleurs navires), le plus grand des deux ; la vertu de l'aide, une seule fois ; et l'expérience de l'équipage. fetch : aller le chercher exprès se fait pour
 // remplir le grenier, jamais pour le seul classement (sinon l'été entier n'est plus qu'une course de grain).
 function loadWorth(state, now, c, ship, qty, S, W, fetch) {
   const all = W.prizeWorth(state, c, now.host) * W.odds(state, c, now.host) + PLAN.care * Math.max(0, netWorth(state, c.id));
   const part = S.mine > 0 ? all * Math.min(1, qty / S.fair) : 0;
   const step = !fetch && (S.ships.size < G.best || S.ships.has(String(ship.id))) ? W.stepWorth(state, now, c, S.trips) : 0;
   const virtue = S.ships.size ? 0 : G.virtue * (c.ai?.leaning === 'vertueux' ? 400000 : 150000) + virtueAim(state, c, G.virtue);
-  return S.hope * ((fetch && !S.left ? 0 : virtue) + Math.max(part, step));
+  const crew = G.xp * PLAN.crew * W.dayWorth(state, c, ship) * Math.max(0, 1 - (ship.xp || 0) / xpCap(ship));
+  return S.hope * ((fetch && !S.left ? 0 : virtue + crew) + Math.max(part, step));
 }
 // Le meilleur chargement depuis ce port : { o, v }, v ce qu'il laisse une fois payé (le coût que l'aide ne couvre pas, les jours).
 function bestLoad(state, ctx, now, c, ship, from, S, W, after = 0) {

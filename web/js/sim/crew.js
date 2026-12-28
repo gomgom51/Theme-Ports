@@ -105,11 +105,12 @@ export function gainXp(ship, hours = 1, k = 1) {
   ship.xp = Math.min(xpCap(ship), (ship.xp || 0) + (hours / 24) * learnRate(ship, k));
   return pointsEarned(ship) > before;
 }
-// Port nouveau : PORT_XP jours d'un coup, à quai ; renvoie les jours vraiment gagnés (l'expérience s'arrête au dernier palier).
+// Des jours d'expérience donnés d'un coup, sans la vitesse à laquelle l'équipage apprend : un port nouveau (PORT_XP), un voyage pour le
+// grenier vide (sim/trident/granary.js). Renvoie les jours vraiment gagnés (l'expérience s'arrête au dernier palier).
 // Un point gagné ainsi s'annonce à l'heure suivante, comme en mer (ship.crewUp, lu par game.stepHour).
-export function portXp(ship) {
+export function giveXp(ship, days = PORT_XP) {
   const had = ship.xp || 0, before = pointsEarned(ship);
-  ship.xp = Math.min(xpCap(ship), had + PORT_XP);
+  ship.xp = Math.min(xpCap(ship), had + days);
   if (pointsEarned(ship) > before) ship.crewUp = true;
   return ship.xp - had;
 }

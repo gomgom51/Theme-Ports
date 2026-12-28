@@ -56,7 +56,10 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   something: found between 30 June and 26 July after three or four clues (seeds 1 to 6).
 - Ties: the first to reach the figure (first sealed, first bought).
 - **Rule 1, the granary**: if it is not full on 31 August nobody wins, and pirates stay around the three ports for a year
-  (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper.
+  (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper on
+  31 August (`granary.virtue`), and **proud crews**: every grain trip gives 30 days of experience (`granary.xp`) to the crew of the ship that
+  made it. The trips already made are paid the day the granary fills, each later one when it unloads; a ship sold meanwhile gets nothing, and
+  experience stops at the crew's last point. The window says it from 1 June, the ship's log says what each crew got.
 - Grain contracts exist only once taken (`takeGrain`, `contract.charity.granary`): they are not emergency aid (no deed, no
   compass, no virtue per delivery).
 - A dark cargo counts as a full hold for the countries and the flags (`dark.js` → `tridentUnload`).
@@ -183,7 +186,8 @@ against the prize's worth × its odds (one in as many companies as are left).
   nothing. A load that fills this share is worth its part of the prize and of a small goodwill (`care`, 1 % of net worth: an empty granary
   means no trident and a year of pirates), or one more trip in the ranking if that is worth more, times the chance the granary can still be
   filled. A free ship loads grain where it is, or sails up to 12 days empty (`far`) to fetch it, days and fuel counted; fetching is only for
-  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`).
+  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`). The crew's experience
+  counts too: thirty days ahead, at what a trained crew brings (`crew`, 12 % of a day's earnings), less as the crew nears its last point.
 - **The lent coaster** (*The message in a bottle*, 2026-12-28): the Hard and Very hard players value every port with what is left in her box
   (`brains/planner.js` `sight`, `moneyFor`), count only the days she still has before 31 August, never send her empty on a company errand
   (a missing port of the records, a gang), and repair her only as much as the inspectors ask (`brains/base.js` `repair`).
@@ -238,6 +242,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 - Leo's and Max's big money (2026-12-28), after the twenty games of v0.109 (Leo's first ship worth about a whole company, and the games not
   decided by it): « that's exactly the goal : big prize that do not look your victory » (look = lock). They stay this big.
 - The granary: « Please teach the players to fill the granary as well » rather than a smaller goal (2026-12-28).
+  « should we give more prize to this game in any shape? (Not.money, but something else?) »: « Proud crews », picked the same day. Turned
+  down: quiet seas around the three ports (« not really interesting for shadow »).
 - « i would rather have time limit events where every player can participate and compete for a real prize » and « What if advisors were
   giving challenges? » (2026-12-25): one yearly challenge, interesting for every play style, hosted by the advisors. This lifts the earlier
   rule « advisors give no gameplay bonus » for this event alone.
