@@ -18,7 +18,7 @@ import { KEYS, readJSON, writeJSON } from './storage.js';
 // Les chansons de la partie passent à tour de rôle (choix du propriétaire, 2026-12-27 ; gameSong) : une fois à la seconde
 // chanson d'un niveau, elle et la première. Une autre version d'une chanson (reprise ou suite faite avec Suno) porte `of`, la
 // chanson dont elle vient, et passe partout où celle-ci passe. Pour en ajouter une : son fichier (niveau1-2.mp3), sa ligne ici
-// (tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.22, loop: true, of: 'tier1' }) et sa ligne au juke-box (jukebox.js).
+// (tier1v2) et sa ligne au juke-box (jukebox.js).
 const TRACKS = {
   title: { src: 'musique/accueil.mp3', volume: 0.45, loop: true },
   game: { src: 'musique/jeu.mp3', volume: 0.22, loop: true },
@@ -41,6 +41,8 @@ const TRACKS = {
   tier3b: { src: 'musique/niveau3b.mp3', volume: 0.22, loop: true },
   tier4b: { src: 'musique/niveau4b.mp3', volume: 0.22, loop: true },
   tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
+  // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
+  tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
