@@ -57,13 +57,15 @@ const toShip = (app, ship, tab) => () => { app.open('ship', ship.id, tab); app.f
 // ---------- Les contrats que vos navires livreraient à temps ----------
 // Un navire à quai, cales vides, ou en mer : il se libère en arrivant (sim/intel.js freeAt). Relus une fois par jour du jeu (la page
 // se redessine chaque seconde), ou quand un navire arrive, part ou charge.
+const harmless = (o) => (GOODS[o.good].pollution || 0) < 0.2; // sans ☣
 let day = {};
 function offers(app) {
   const { state, ctx } = app, ships = mine(app).filter((s) => empty(s) || (s.status === 'sea' && !s.hijacked && !s.seized && !s.orders)).slice(0, 8);
-  const grey = app.company().advisor.id === 'viktor'; // un port sous embargo marque le navire un an : seul Viktor y envoie
-  const key = `${app.ui.activeCompany}|${grey}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
+  const who = app.company().advisor.id; // un port sous embargo marque le navire un an : seul Viktor y envoie ; Grace ne propose rien de ☣
+  const fine = (o) => (who === 'viktor' || (!eco.isEmbargoedPort(o.port) && !eco.isEmbargoedPort(o.to))) && (who !== 'grace' || harmless(o));
+  const key = `${app.ui.activeCompany}|${who}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
   if (day.state !== state || day.key !== key) {
-    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && (grey || (!eco.isEmbargoedPort(o.port) && !eco.isEmbargoedPort(o.to)))).map((o) => ({ ...o, ship }))) };
+    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && fine(o)).map((o) => ({ ...o, ship }))) };
   }
   return day.list.filter((o) => o.contract.takenBy === null && (o.contract.expires ?? Infinity) > state.t);
 }
@@ -80,7 +82,7 @@ const contract = (app, o, why) => {
     if (o.ship.port !== o.port) app.sailTo(o.ship, o.port); else app.open('ship', o.ship.id, 'contrats');
     app.focusShip(o.ship.id);
   };
-  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ' · ', h('span', why)], gain: `+${money(o.profit)}`, go };
+  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ...[].concat(why).flatMap((x) => [' · ', h('span', x)])], gain: `+${money(o.profit)}`, go };
 };
 const contracts = (app, keep, sort, why) => best(offers(app).filter(keep).sort(sort)).map((o) => contract(app, o, why(o)));
 const byPay = (a, b) => b.perDay - a.perDay;
@@ -89,18 +91,23 @@ const early = (app) => {
   const slack = (o) => Math.floor((o.contract.deadline - app.state.t) / D - o.days);
   return contracts(app, (o) => slack(o) >= 2, byPay, (o) => `${slack(o)} jours d'avance à l'arrivée`);
 };
-const bothWays = (app) => {
-  const waits = new Map(), next = (o) => {
+// Combien de contrats attendent ce navire là où il livrerait.
+const waiting = (app) => {
+  const waits = new Map();
+  return (o) => {
     const k = `${o.ship.id}:${o.to}`;
     if (!waits.has(k)) waits.set(k, app.state.contracts.filter((c) => c.from === o.to && c.takenBy === null && !c.charity && !c.special && c.qty <= shipDwt(o.ship) && eco.holdFor(o.ship.type, c.good) && eco.fitsPort(c.to, o.ship)).length);
     return waits.get(k);
   };
-  return contracts(app, (o) => next(o) > 0, (a, b) => (next(b) > 2) - (next(a) > 2) || byPay(a, b), (o) => (next(o) === 1 ? 'un contrat l\'attend ensuite là-bas' : `${next(o)} contrats l'attendent ensuite là-bas`));
 };
-const clean = (app) => contracts(app, (o) => (GOODS[o.good].pollution || 0) < 0.2, byPay, () => 'sans ☣, elle compte pour « Mers propres »');
+const thenWaits = (n) => (n === 1 ? 'un contrat l\'attend ensuite là-bas' : `${n} contrats l'attendent ensuite là-bas`);
+const bothWays = (app) => { const next = waiting(app); return contracts(app, (o) => next(o) > 0, (a, b) => (next(b) > 2) - (next(a) > 2) || byPay(a, b), (o) => thenWaits(next(o))); };
+const clean = (app) => contracts(app, harmless, byPay, () => 'sans ☣, elle compte pour « Mers propres »');
 const newPort = (app) => {
-  const seen = app.company().portsServed || [], fresh = (o) => [o.port, o.to].filter((p) => !seen.includes(p));
-  return contracts(app, (o) => fresh(o).length > 0, (a, b) => fresh(b).length - fresh(a).length || byPay(a, b), (o) => (fresh(o).length > 1 ? 'deux ports jamais vus' : `${portName(fresh(o)[0])} : jamais vu`));
+  // D'abord ceux d'où il ne repartira pas à vide : Leo ne veut ni voyage vide, ni port déjà vu.
+  const seen = app.company().portsServed || [], fresh = (o) => [o.port, o.to].filter((p) => !seen.includes(p)), next = waiting(app);
+  return contracts(app, (o) => fresh(o).length > 0, (a, b) => !!next(b) - !!next(a) || fresh(b).length - fresh(a).length || byPay(a, b),
+    (o) => [fresh(o).length > 1 ? 'deux ports jamais vus' : `${portName(fresh(o)[0])} : jamais vu`, ...(next(o) ? [thenWaits(next(o))] : [])]);
 };
 const newGood = (app) => {
   const had = hon(app.company()).solid?.goods || {};

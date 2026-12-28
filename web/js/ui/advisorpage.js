@@ -26,7 +26,7 @@ import { STUNTS, stuntsDone } from '../sim/stunts.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
-import { ADVISOR_PATH, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, leadWhy } from '../sim/advisors.js';
+import { ADVISOR_PATH, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, leadWhy, hear } from '../sim/advisors.js';
 
 // ---------- Il parle ----------
 const FACE = 240; // px de l'interface : deux pixels de l'écran par pixel du dessin en 2560 × 1440
@@ -87,8 +87,8 @@ function warnings(app, path) {
     ...(path === 'riche' ? rivalsToBlock(state, c) : []).map((b) => ({ cls: 'warn', icon: face(b.rival), title: [...who(b.rival, b.kind), ' · ', h('span', pctOf(roadPct(b.frac) / 100))], sub: blockHow(state, b.rival, b.kind), go: war, label: 'Le freiner' })),
   ].filter(Boolean);
 }
-// Le conseil du mois, sauf s'il redit l'étape en cours (la bulle la dit déjà) ou le rival en tête (sa ligne est juste au-dessus).
-const freshTip = (state, c, warn) => { const t = monthTip(state, c); return !t || /^(?:stage|turn)-/.test(t.key) || (t.key === 'lead' && warn.length) ? null : t; };
+// Le conseil du mois, sauf s'il redit le rival en tête (sa ligne est juste au-dessus).
+const freshTip = (state, c, warn) => { const t = monthTip(state, c); return t?.key === 'lead' && warn.length ? null : t; };
 function chances(app, id, route, current) {
   const { state } = app, S = route.stages[route.on], warn = current ? warnings(app, ADVISOR_PATH[id]) : [], tip = current ? freshTip(state, app.company(), warn) : null;
   const { own, also, none } = chancesOf(app, id, S.key, { current, most: 3 - !!tip - !!warn.length }), go = route.go ? () => showMe(app, route.go) : null;
@@ -121,6 +121,7 @@ export function advisorPanel(app) {
   A.unread = false; // ouvrir la page, c'est la lire
   const I = ADVISOR_INFO[A.id], path = ADVISOR_PATH[A.id], goal = advisorGoal(state, c), off = goal.path !== 'riche' && !goal.on;
   const route = advisorRoute(state, c, A.id, page.step), done = route.stages.filter((s, i) => s.ok && i !== route.at).length;
+  hear(A, route.sayKey); // lue ici, sa boîte ne la redira pas
   const pick = (key) => { page.step = key === route.stages[route.at].key ? null : key; app.refresh(); };
   const free = !A.picked || canChange(state, c);
   return {

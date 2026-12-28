@@ -34,7 +34,7 @@ function linesOf(id) {
   join('far (autre chemin)', say(L.road), say(L.far));
   for (const [path, moves] of Object.entries(SHARED.lag)) for (const [part, v] of Object.entries(moves)) join(`far ${path} ${part}`, say(v), say(L.far));
   join('far (étape en cours)', say(SHARED.lagStep), say(L.far));
-  for (const v of [SHARED.rentLoss, SHARED.rentShare]) join('rent', say(L.rent), say(v));
+  if (L.rent) for (const v of [SHARED.rentLoss, SHARED.rentShare]) join('rent', say(L.rent), say(v));
   return out;
 }
 const count = (t) => t.replace(/[$]?\d[\d.,]*(?:\s?(?:Md\$|[MkB]\$?|%)(?![\p{L}]))?/gu, 'N').replace(/N (?:mars|March|Mar) N|(?:March|Mar) N,? N/g, 'N').split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;

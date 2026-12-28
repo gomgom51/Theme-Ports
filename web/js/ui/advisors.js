@@ -23,7 +23,7 @@ import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, advisorRoute, stageTitle } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, advisorRoute } from '../sim/advisors.js';
 
 // ---------- Qui ils sont ----------
 const months = (days) => Math.round(days / 365 * 12);
@@ -177,6 +177,7 @@ function shipFor(app, go) {
 }
 export function showMe(app, go) {
   const [word, id] = go.split(':');
+  if (word === 'advice') { app.open('advisor'); return; } // sa page : la route, et ce qui manque pour gagner
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
   if (word === 'tenders') { if (!app.showOpp('tender')) app.open(...SCREENS.records); return; } // aucun appel d'offres à votre portée : le record
   if (word === 'port') { app.open('port', id); app.map.centerOn(PORTS[id].lon, PORTS[id].lat, Math.max(app.map.view.scale, 4)); return; } // l'aide d'urgence part de là (comme ui/opps.js)
@@ -359,14 +360,11 @@ export async function pickAdvisor(app, { change = false } = {}) {
     });
     const co = app.state.companies[cid];
     if (!co?.advisor) return;
-    const was = co.advisor.id, first = !co.advisor.picked;
-    const r = chooseAdvisor(app.state, cid, id || was); // fermée sans choisir : on garde le conseiller du moment
+    const r = chooseAdvisor(app.state, cid, id || co.advisor.id); // fermée sans choisir : on garde le conseiller du moment
     if (G) G.medal = ADVISOR_PATH[co.advisor.id]; // seule sa médaille reste au rail pour commencer (ui/firstgame.js)
-    if (r.ok && (r.fresh || first)) {
-      // Une seule boîte (2026-12-22) : l'étape de la route où la compagnie commence (les étapes déjà faites sont passées).
-      const R = advisorRoute(app.state, co);
-      advisorSay(app, { company: cid, advisor: co.advisor.id, title: stageTitle(R), text: R.say, go: R.go });
-    }
+    // Comment on gagne, puis l'étape de la route où la compagnie commence. Un conseiller qui revient les a déjà dites : sa page.
+    for (const x of r.say || []) advisorSay(app, { company: cid, advisor: co.advisor.id, ...x });
+    if (r.pick && !r.say.length) app.open('advisor');
     app.refresh();
   } finally { picking = false; }
 }
@@ -418,6 +416,7 @@ let speech = null; // la parole en cours : { end() }
 const told = new Set();
 export function cardSays(app, id, card, ps, key, { draw = null, again = false } = {}) {
   speech?.end();
+  queue = queue.filter((q) => q.text !== key); // sa page la dit : la boîte ne la redira pas derrière
   if ((told.has(key) && !again) || !ps.length) return 0;
   told.add(key);
   if (!animationsOn()) return 0;

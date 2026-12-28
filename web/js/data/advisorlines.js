@@ -11,7 +11,9 @@
 // - le caractère est dans le ton, et dans ce que chacun regarde en premier ;
 // - un risque se dit avant la décision, jamais après (règle n° 1) ;
 // - jamais un prêt quand la caisse est vide ou que le fret baisse (cash, noBuy) ; jamais un geste impossible aujourd'hui sans
-//   dire ce qui manque ; jamais « achetez N navires » ; jamais une couleur ou un écran qui a changé depuis.
+//   dire ce qui manque ; jamais « achetez N navires » ; jamais une couleur ou un écran qui a changé depuis ;
+// - jamais deux fois : une clé se dit une seule fois par partie (le propriétaire, 2026-12-28 ; sim/advisors.js « Jamais deux
+//   fois »). Deux clés qui donnent le même conseil sont déclarées dans SAME ; un nouveau conseil dit autre chose.
 //
 // Une ligne : un texte, ou (x) => texte. x porte les noms et les nombres du moment : r une compagnie, s un navire, p un port
 // ou une victoire, n et les autres des nombres déjà écrits. Les mêmes clés chez tous pour ce que tous disent.
@@ -22,10 +24,12 @@ export const ADVISOR_LINES = {
   // navires. Peu de mots, un seul silence « … », aucun point d'exclamation. « Bine » est son plus grand compliment, gardé pour
   // les grands moments. Jamais : « empruntez » quand le fret baisse, une plaisanterie, un compliment gratuit.
   petruta: {
+    win: 'Soyez la plus riche à la date limite. … Et ne laissez personne gagner avant.',
+    winEndless: 'Grossissez : toutes les victoires commencent là. … La fortune seule ne gagne pas cette partie.',
     timeLate: 'Prenez des délais plus larges. … Un retard fait baisser la confiance 🤝, donc vos prochains contrats.',
     timeOk: 'Continuez à livrer à l\'heure. … La confiance 🤝 monte : meilleurs contrats, crédit moins cher.',
     loaded: 'Regardez ce qui attend à l\'arrivée avant de signer. … Un voyage à vide ne paie rien.',
-    places: (x) => `Remplissez vos ${x.n} places de navires. … Empruntez, si le navire gagne plus que le prêt ne coûte.`,
+    places: (x) => `Remplissez vos ${x.n} places, à crédit s'il le faut. … Gardez de quoi payer carburant et réparations.`,
     june: 'Fin juin, promettez ce que vous tiendrez à coup sûr. … De nouvelles places de navires s\'ouvrent.',
     cash: (x) => (x.cheaper ? 'Achetez comptant, pas à crédit. … Le fret baisse, le prix des navires aussi.' : 'Achetez comptant, pas à crédit. … Le fret baisse.'),
     noBuy: 'N\'achetez rien tant que la caisse est vide. … Remplissez d\'abord vos navires.',
@@ -49,7 +53,7 @@ export const ADVISOR_LINES = {
     lossVirtue: (x) => `… ${x.n} points de vertu en moins (${x.why}).`,
     // Caisse vide : un navire vide à quai, un navire chargé à quai, tous en mer
     brokeIdle: 'N\'achetez rien. … Prenez un contrat court, là où un navire attend déjà.',
-    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement. … Il brûle moins de carburant, et sa livraison remplit la caisse.`,
+    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, sans dépasser son délai. … Moins de carburant, et l'argent rentre.`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison. … Un découvert coûte ${x.rate} par an.`,
     // Hors de la route
     credit: 'Remplissez ce navire tout de suite. … Il est à crédit, et le fret baisse.',
@@ -64,10 +68,11 @@ export const ADVISOR_LINES = {
   // l'argent partout ; « capitaine » et les points d'exclamation sont sa saveur. Jamais : une morale, ni un geste cher sans
   // son prix ou ce qui manque pour le faire.
   max: {
+    win: (x) => `Rachetez ou brisez tous vos concurrents, capitaine ! D'abord, grossir : les rachats s'ouvrent à ${x.sum} d'actifs !`,
     timeLate: 'Visez des délais plus larges, capitaine : un retard, c\'est de la confiance 🤝 perdue, donc de l\'argent !',
     timeOk: 'Continuez à livrer à l\'heure ! La confiance 🤝, c\'est de l\'argent : meilleurs contrats, crédit moins cher !',
     loaded: 'Avant de signer, regardez ce qui attend à l\'arrivée : un navire vide, c\'est de l\'argent perdu !',
-    places: (x) => `Remplissez vos ${x.n} places, capitaine ! Empruntez, tant que le navire gagne plus que le prêt ne coûte !`,
+    places: (x) => `Remplissez vos ${x.n} places, capitaine, à crédit s'il le faut ! Gardez juste de quoi payer carburant et réparations !`,
     june: 'Fin juin, promettez ce que vous tiendrez à coup sûr : de nouvelles places de navires, donc plus d\'argent !',
     cash: 'Achetez comptant, capitaine, pas à crédit : le fret baisse, le prêt, lui, coûte toujours autant !',
     noBuy: 'N\'achetez rien, capitaine, la caisse est vide : remplissez d\'abord vos navires !',
@@ -100,7 +105,7 @@ export const ADVISOR_LINES = {
     lossTrust: (x) => `${x.n} points de confiance perdus, capitaine (${x.why}) !`,
     lossVirtue: (x) => `${x.n} points de vertu perdus, capitaine (${x.why}) !`,
     brokeIdle: 'Contrat court, capitaine, là où un navire attend déjà ! On encaisse d\'abord, on achète après !',
-    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, capitaine : moins de carburant à payer, et sa livraison nous renfloue !`,
+    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, capitaine, mais dans les délais : moins de carburant, et l'argent rentre !`,
     brokeSea: (x) => `On n'achète rien avant la prochaine livraison, capitaine : ce découvert coûte ${x.rate} par an !`,
     attempt: (x) => `Faites une offre, capitaine : une tentative dort, et ${x.r} est à votre portée !`,
     lead: (x) => `Elle mène vers « ${x.p} », capitaine !`,
@@ -113,10 +118,11 @@ export const ADVISOR_LINES = {
   // d'aide. Chaleureuse, toujours avec la prochaine bonne action. Jamais : un reproche, un conseil de contrebande, une rumeur
   // sous la table (elle passe par la voie officielle), une vraie perte prise à la légère.
   grace: {
+    win: (x) => `Visez 100 de réputation et ${x.n} hauts faits, tenus ${x.k} mois. Ma page compte le reste !`,
     timeLate: 'Choisissez des délais plus larges : la confiance 🤝 remonte à chaque livraison à l\'heure. On y arrive !',
     timeOk: 'Continuez à livrer à l\'heure : la confiance 🤝 monte, avec de meilleurs contrats et un crédit moins cher !',
     loaded: 'Avant de signer, regardez ce qui attend à l\'arrivée : vos navires peuvent gagner à l\'aller et au retour !',
-    places: (x) => `Remplissez vos ${x.n} places de navires, et empruntez si le navire gagne plus que le prêt ne coûte !`,
+    places: (x) => `Remplissez vos ${x.n} places de navires, en gardant toujours de quoi payer carburant et réparations !`,
     june: (x) => `Arrivez fin juin avec ${x.n} de réputation : vos actionnaires ajoutent une place de navire à votre promesse !`,
     cash: 'Remplissez d\'abord vos navires, et achetez comptant plutôt qu\'à crédit : le fret baisse en ce moment.',
     noBuy: 'Remplissez d\'abord vos navires, et n\'achetez rien tant que la caisse est vide. Ça va revenir !',
@@ -125,7 +131,7 @@ export const ADVISOR_LINES = {
     denounce: (x) => `Dénoncez chaque chargeur qui vous triche : la vertu 💚 monte, et ${x.n} dénonciations font un haut fait !`,
     aidNow: (x) => `Livrez cette aide d'urgence, même payée à ${x.share} : la vertu 💚 monte, et ${x.n} font un haut fait !`,
     navy: (x) => `Appelez la marine au QG stratégique : ${x.n} cargaisons à livrer, et le cap moral monte de ${x.k} points !`,
-    navyCall: (x) => `Répondez à la marine : ${x.n} cargaisons bien payées, et le cap moral monte de ${x.k} points !`,
+    navyCall: (x) => `Répondez à la marine avant le ${x.date}, au QG stratégique : ${x.n} cargaisons à porter, au fret d'habitude !`,
     navyNow: (x) => `Livrez les cargaisons de la marine avant le ${x.date} : il en reste ${x.n}, et toutes comptent !`,
     navyStep: (x) => `Aidez la marine quand elle appelle : ${x.n} cargaisons livrées, et le cap moral monte de ${x.k} points !`,
     aid: (x) => `Répondez au prochain appel à l'aide : la vertu 💚 monte, et ${x.n} aides livrées font un haut fait !`,
@@ -161,7 +167,7 @@ export const ADVISOR_LINES = {
     },
     block: { reputation: (x) => `Semez le doute sur ${x.r} au QG stratégique, par la voie officielle.` },
     brokeIdle: 'Prenez un contrat court là où un navire attend déjà, et n\'achetez rien. On va s\'en sortir !',
-    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement : moins de carburant à payer, et sa livraison remplit la caisse. Courage !`,
+    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, mais dans les délais : moins de carburant, et l'argent rentre. Courage !`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison : ce découvert coûte ${x.rate} par an. On va s'en sortir !`,
     embargo: (x) => `Plus d'affaire sous embargo, et « ${x.p} » est à vous dans ${x.n} ans. On repart !`,
     grey: (x) => `Plus d'affaire grise ni de coup bas, et « ${x.p} » est à vous dans ${x.n} ans. On repart !`,
@@ -175,11 +181,12 @@ export const ADVISOR_LINES = {
   // compare à vous en trois ou quatre mots, sans ouvrir par « Moi, ». Jamais : une histoire de sa vie, une leçon de vertu, une
   // vantardise qu'on prendrait pour une règle.
   leo: {
+    win: (x) => `Tenez ${x.n} des ${x.k} records en même temps, pendant ${x.m} mois. Ma page les compte.`,
     timeLate: 'Livrez à l\'heure à chaque fois : un seul retard remet la série à zéro.',
-    timeOk: 'Livrez à l\'heure à chaque fois : un seul retard remet la série à zéro.',
+    timeOk: 'Livrez à l\'heure à chaque fois : la plus longue série sans retard fait un record.',
     loaded: 'Avant de signer, vérifiez qu\'une cargaison vous attend à l\'arrivée.',
     chase: 'Visez d\'abord les collections : ports, marchandises, familles. Le premier qui les complète les garde. Comme moi.',
-    ports: (x) => `À paie égale, allez dans un port nouveau : les ${x.n} comptent pour deux records.`,
+    ports: (x) => `À paie égale, allez dans un port nouveau où une cargaison attend : les ${x.n} comptent pour deux records.`,
     goods: (x) => `À paie égale, portez une marchandise nouvelle : ${x.n} font un record.`,
     cities: (x) => `Répondez aux appels d'offres des villes, payés au prix promis : ${x.n} remportés font un record.`,
     families: (x) => `Prochain navire : une famille que vous n'avez pas. Il en faut ${x.n} pour un record.`,
@@ -210,7 +217,7 @@ export const ADVISOR_LINES = {
     lossTrust: (x) => `${x.n} points de confiance perdus (${x.why}). Moi, jamais.`,
     lossVirtue: (x) => `${x.n} points de vertu perdus (${x.why}). Moi, jamais.`,
     brokeIdle: 'N\'achetez rien, et prenez un contrat court là où un navire attend déjà. J\'ai connu pire.',
-    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement : moins de carburant, et sa livraison remplit la caisse. J'ai connu pire.`,
+    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, mais dans les délais : moins de carburant, l'argent rentre. J'ai connu pire.`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison : ce découvert coûte ${x.rate} par an. J'ai connu pire.`,
     streak: 'Prenez plus de marge au prochain voyage : ce retard remet votre série à zéro.',
     lead: (x) => `Elle mène vers « ${x.p} ». Pour l'instant.`,
@@ -223,11 +230,12 @@ export const ADVISOR_LINES = {
   // point d'exclamation. Jamais : un bravo sincère, une morale, une affaire sans son risque ; ni la marchandise, la paie, la
   // destination ou la date d'une affaire noire (le propriétaire, 2026-12-10 : pas un disque rayé).
   viktor: {
+    win: 'Visez la liste noire, la confiance totale des gangs de quatre pays, puis le désordre en mer.',
     timeLate: 'Livrez à l\'heure. Jusqu\'à la liste noire, il vous faut la confiance 🤝 et son crédit pas cher.',
     timeOk: 'Continuez à livrer à l\'heure. Jusqu\'à la liste noire, la confiance 🤝 amène contrats et crédit. Touchant.',
     parcelsHome: (x) => `Cachez ${x.n} colis avec vos cargaisons : un voyage, payé deux fois. Lisez d'abord le risque de fouille.`,
     parcels: (x) => `Prenez ${x.n} colis dans la même ville : son gang s'en souvient. Lisez d'abord le risque de fouille.`,
-    places: (x) => `Remplissez vos ${x.n} places de vieux petits cargos. La douane les fouille moins, les perdre coûte peu.`,
+    places: (x) => `Remplissez vos ${x.n} places de vieux petits cargos : la douane les fouille moins. Gardez de quoi les réparer.`,
     june: 'Fin juin, promettez le plus facile à tenir. De nouvelles places de navires s\'ouvrent. Les naïfs.',
     cash: 'Achetez comptant, jamais à crédit. Le fret baisse, et une banque ne pardonne pas.',
     noBuy: 'N\'achetez rien, la caisse est vide. Remplissez déjà vos navires. Si vous savez faire.',
@@ -260,11 +268,10 @@ export const ADVISOR_LINES = {
     officer: (x) => `Préférez les colis pour ${x.p} : ce douanier vous connaît, et fouille ${x.share} moins souvent.`,
     officerNo: (x) => `Évitez les colis pour ${x.p} jusqu'au ${x.date} : plus personne n'y prendra votre argent.`,
     sealed: 'Pas d\'affaires noires avec ce navire : son transpondeur le trahit. Gardez un vieux cargo.',
-    rent: (x) => `Remplacez le ${x.s} par plus utile.`,
     worn: (x) => `Réparez le ${x.s} : usé, il casse, et les inspecteurs le retiennent. Vieux, oui. Épave, non.`,
     oneWay: 'Rien à corriger : ce navire rentre à vide, et son contrat a payé le retour. Respirez.',
     brokeIdle: 'N\'achetez rien. Contrat court, là où un navire attend déjà. Même vous, vous y arriverez.',
-    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement. Moins de carburant, et sa livraison remplit la caisse. Même la vôtre.`,
+    brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, mais dans les délais. Moins de carburant, et l'argent rentre. Miracle.`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison. Ce découvert coûte ${x.rate} par an. Les banquiers adorent.`,
     // Ce que le coup arrête ; le nom de la victoire seulement quand il est trop tôt pour le jouer (early).
     lead: (x) => (x.early ? `Elle mène vers « ${x.p} ». Dommage.` : x.kind === 'domination' ? 'Sa prochaine offre y perdra. Dommage.' : 'Son compte à rebours attendra. Dommage.'),
@@ -282,6 +289,9 @@ export const SHARED = {
     'retards': 'Prenez des contrats avec quelques jours de marge.',
     'cargaisons avariées': 'Réparez vos navires usés : la cargaison s\'y abîme.',
     'détentions': 'Passez au chantier avant un port strict.',
+    'incidents': 'Réparez vos navires usés : ils ont plus d\'accidents.',
+    'coque rouillée': 'Réparez au chantier : les ports soigneux voient la rouille.',
+    'promesse rompue': 'En juin, promettez seulement ce que vous tiendrez.',
     'simple coque': 'Renforcez au chantier la coque de votre vieux pétrolier.',
     'pannes sèches': 'Faites le plein indiqué dans Appareiller.',
     'contrats abandonnés': 'Ne signez que ce que votre navire peut livrer.',
