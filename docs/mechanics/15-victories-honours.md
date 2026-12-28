@@ -610,6 +610,7 @@ From top to bottom:
   repel pirates (both chances shown), parcels, dark jobs, favours, what each country's gang still asks for. When the current step has
   fewer than three, `ALSO` adds what serves the same victory and does not last. Nothing: one sentence says where the chance will come
   from (`NONE`). The same calculations as the screens the buttons open: nothing is promised, no rule changes.
+  The monthly tip is left out of these rows when it only says the current step again (the bubble says it) or names the leader already in the red row (`freshTip`).
 - **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
   riche » also names those at 75 %, `blockHow`), and this month's tip.
 - **Foot**: past advice (folded), the next free change, « Changer de conseiller ».

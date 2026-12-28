@@ -87,8 +87,10 @@ function warnings(app, path) {
     ...(path === 'riche' ? rivalsToBlock(state, c) : []).map((b) => ({ cls: 'warn', icon: face(b.rival), title: [...who(b.rival, b.kind), ' · ', h('span', pctOf(roadPct(b.frac) / 100))], sub: blockHow(state, b.rival, b.kind), go: war, label: 'Le freiner' })),
   ].filter(Boolean);
 }
+// Le conseil du mois, sauf s'il redit l'étape en cours (la bulle la dit déjà) ou le rival en tête (sa ligne est juste au-dessus).
+const freshTip = (state, c, warn) => { const t = monthTip(state, c); return !t || /^(?:stage|turn)-/.test(t.key) || (t.key === 'lead' && warn.length) ? null : t; };
 function chances(app, id, route, current) {
-  const { state } = app, S = route.stages[route.on], tip = current ? monthTip(state, app.company()) : null, warn = current ? warnings(app, ADVISOR_PATH[id]) : [];
+  const { state } = app, S = route.stages[route.on], warn = current ? warnings(app, ADVISOR_PATH[id]) : [], tip = current ? freshTip(state, app.company(), warn) : null;
   const { own, also, none } = chancesOf(app, id, S.key, { current, most: 3 - !!tip - !!warn.length }), go = route.go ? () => showMe(app, route.go) : null;
   return h('div.adv-chances', [
     h('div.adv-chances-k', 'Vos chances aujourd\'hui'),
