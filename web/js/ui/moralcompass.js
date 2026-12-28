@@ -1,4 +1,4 @@
-// La boussole morale, le dessin (choix du propriétaire, 2026-12-24 : « the best is actually your first version, that needs to be
+// Le cap moral, le dessin (choix du propriétaire, 2026-12-24 : « the best is actually your first version, that needs to be
 // combined/refined with the number 2 ») : la bande d'un compas de marine qui tourne derrière une vitre, devant une grande aiguille.
 // L'échelle est la vraie : un trait tous les 5 points, un chiffre tous les 10, chaque palier large de ses points (EDGES). Le pied
 // de l'aiguille est sur la valeur exacte ; elle penche vers où le mois l'emmène. L'étoile d'argent est à 10 (la victoire de la

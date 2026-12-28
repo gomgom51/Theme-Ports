@@ -559,7 +559,7 @@ html.no-motion .hud-news-tag.glint { animation: none; }
 .level-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
 @media (max-width: 600px) { .standings-row:not(.me) > * { display: none; } }
 
-/* ---------- La boussole morale (ui/seaorder.js), à droite du classement et de sa hauteur ----------
+/* ---------- Le cap moral (ui/seaorder.js), à droite du classement et de sa hauteur ----------
    Choix du propriétaire 2026-12-24 : le compas qui tourne derrière sa vitre (dessiné par ui/moralcompass.js), sur la même carte
    de papier que le classement ; au-dessus, son nom et ce qui change, sur les plaques à bascule de la barre du haut.
    left, height : posés par le module d'après #standings. */
