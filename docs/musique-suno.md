@@ -885,6 +885,47 @@ version chantée en anglais, paroles de Suno, « Haul, My Hearts », 2 min 38, `
 instrumental, quiet late-night version of an old sailors' tune, solo concertina, soft fingerpicked acoustic guitar, upright bass, slow gentle 6/8, empty harbour tavern after closing time, warm and tender, rustic acoustic recording, no drums, no vocals
 ```
 
+**Mon rafiot** (`niveau1-4.mp3`, 2 min, en jeu depuis le 2026-12-28) : « Chant des Marins » chanté en français. Suno écrivait d'abord
+ses propres paroles ; l'auteur a dû enregistrer les siennes puis les imposer. Style : `lively sea shanty in French, warm gravelly male lead,
+small sailors' choir answering on the chorus, foot stomping, hand claps, concertina, fiddle, tin whistle, bouncy 6/8, smoky harbour tavern`.
+Paroles :
+
+```
+[Verse 1]
+Un cagibi au bout du quai,
+Une chaise et trois papiers,
+La pluie qui tape au carreau,
+Mais dehors, j'ai un bateau !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Verse 2]
+Plus de rouille que de peinture,
+Il tousse fort, mais il assure,
+Du blé, du bois, un peu de sel,
+Et cap au large sous le ciel !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Instrumental Break]
+[Verse 3]
+Le banquier compte sur ses doigts,
+Moi, je compte les fins de mois,
+Mais qu'un contrat tombe demain,
+Et c'est ma tournée, les copains !
+[Chorus]
+Allez, allez, on s'en va,
+La marée n'attendra pas !
+Allez, allez, matelots,
+Mon rafiot, c'est le plus beau !
+[Outro]
+(Allez, allez !)
+```
+
 **Harbour Festival Jig** (2 min 11), le violon mène la danse (rester entraînant, choix du niveau 2) :
 
 ```

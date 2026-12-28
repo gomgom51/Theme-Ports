@@ -44,6 +44,7 @@ const TRACKS = {
   // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
   tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
   tier1v3: { src: 'musique/niveau1-3.mp3', volume: 0.23, loop: true, of: 'tier1' }, // « Haul, My Hearts », chantée en anglais, 2 min 38, −15,8 LUFS
+  tier1v4: { src: 'musique/niveau1-4.mp3', volume: 0.235, loop: true, of: 'tier1' }, // « Mon rafiot », chantée en français, 2 min, −15,9 LUFS
   tier1bv2: { src: 'musique/niveau1b-2.mp3', volume: 0.26, loop: true, of: 'tier1b' }, // « Empty Harbour Tavern », à la guitare, 2 min 34, −16,2 LUFS
   tier3v2: { src: 'musique/niveau3-2.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Sunset Quay Jig », proche de l'original, 3 min 28, −15,5 LUFS
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
@@ -223,7 +224,7 @@ export class AudioManager {
     this.seq = { end: 0, batch: null, waiting: new Set() }; // file cloche → confiance → vertu
     this.tail = 0; // fin des longs sons hors de la file (scène à son propre son, affaire à saisir) : busy()
     this.songs = []; // les chansons de la partie qui passent à tour de rôle en ce moment (gameSong)
-    this.lastPlay = new Map(); // chanson → heure de son dernier départ
+    this.lastPlay = new Map(Object.entries(readJSON(KEYS.songTurn, {}))); // chanson → heure de son dernier départ, gardée d'une séance à l'autre
     this.newStep = false; // un palier vient d'être franchi : sa chanson passe avant son tour
     this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
     const unlock = (e) => this.unlock(e);
@@ -900,7 +901,8 @@ export class AudioManager {
       if (this.paused) el.pause(); // son coupé entre-temps : il reprendra au retour (resume)
       this.stopOthers(el); // le nouveau morceau joue : tous les autres s'effacent
       markHeard(name); // débloqué pour le juke-box
-      this.lastPlay.set(name, performance.now());
+      this.lastPlay.set(name, Date.now());
+      writeJSON(KEYS.songTurn, Object.fromEntries(this.lastPlay));
       this.fade(el, () => this.musicLevel(track.volume), this.song === name ? 300 : fadeIn); // une chanson de scène entre tout de suite
       // La musique couvre un peu l'ambiance.
       if (this.ambBus) this.ambBus.gain.setTargetAtTime(0.6, this.ctx.currentTime, 1);
