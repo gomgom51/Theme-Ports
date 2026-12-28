@@ -69,7 +69,7 @@ import { monthRecap } from './recap.js';
 import { periodOf } from '../sim/periods.js';
 import { pro, but, risk, reasonsEl, lockEl } from './tile.js';
 import { adviseShips, adviceRibbon, isOpen, openGate } from './firstgame.js';
-import { raceTab, deedsTab, recordsTab } from './victory.js';
+import { victoryHead, raceTab, deedsTab, recordsTab } from './victory.js';
 import { VICTORY_INFO, VICTORY_KINDS } from '../sim/victory.js';
 import { FREE } from '../sim/freeport.js';
 import { REOPEN } from '../sim/reopen.js';
@@ -820,20 +820,20 @@ export function officePanel(app, _id, tab) {
   };
 }
 
-// Une victoire (médailles de l'écran principal) : une seule page (choix du propriétaire, 2026-12-22), la course puis ce qui
-// s'y rattache. « Records » ou « Classement » dans un lien mènent à leur partie de la page (ui/places.js).
+// Une victoire (médailles de l'écran principal) : une seule page (choix du propriétaire, 2026-12-22), sous le même en-tête à la
+// matière de sa médaille (2026-12-27) : la course puis ce qui s'y rattache. « Records » ou « Classement » dans un lien mènent
+// à leur partie de la page (ui/places.js).
 const VICTORY_PARTS = {
-  domination: (app) => rankingTab(app),
-  reputation: (app) => deedsTab(app),
-  legend: (app) => recordsTab(app, 'record'),
-  shadow: (app) => recordsTab(app, 'evil'),
+  domination: (app) => [rankingTab(app)],
+  reputation: (app) => [raceTab(app, 'reputation'), deedsTab(app)],
+  legend: (app) => [raceTab(app, 'legend'), recordsTab(app, 'record')],
+  shadow: (app) => [raceTab(app, 'shadow'), recordsTab(app, 'evil')],
 };
 export function victoryPanel(app, kind) {
   const k = VICTORY_INFO[kind] ? kind : 'domination';
-  const info = VICTORY_INFO[k];
   return {
-    title: info.name, subtitle: 'Victoire', icon: h('span.vic-panel-icon', { class: k === 'reputation' ? 'star' : '' }, info.icon),
-    body: h('div.victory-page', [raceTab(app, k), VICTORY_PARTS[k](app)]),
+    banner: victoryHead(app, k),
+    body: h('div.victory-page', { 'data-vic': k }, VICTORY_PARTS[k](app)),
     ...(k === 'shadow' ? { mapPorts: darkPorts() } : {}), // la flotte fantôme : les ports noirs s'allument sur la carte (comme la recherche de ports)
   };
 }

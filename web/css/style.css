@@ -373,7 +373,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 }
 [data-vic="reputation"], .vic-btn[data-victory="reputation"] {
   --vic: #f7f3ea; --vic-bg: url('vic/marble.svg') #f7f3ea; --vic-edge: #b07a14; --vic-line: #b07a14; --vic-text: var(--navy);
-  --vic-ink: var(--navy); --vic-ink-shadow: none; --glow: rgba(201, 146, 31, 0.45);
+  --vic-ink: var(--navy); --vic-ink-shadow: none; --vic-title: #8a5f10; --glow: rgba(201, 146, 31, 0.45);
 }
 [data-vic="legend"], .vic-btn[data-victory="legend"] {
   --vic: #2459b3; --vic-bg: url('vic/waves.svg') #2459b3; --vic-edge: #55877a; --vic-line: #2459b3; --vic-text: #2459b3; --glow: rgba(36, 89, 179, 0.45);
@@ -416,7 +416,6 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 .vic-dot[hidden] { display: none; }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .vic-btn.hot .vic-lamps, html.no-motion .vic-dot.hot { animation: none; }
 .vic-panel-icon { font-size: 34px; line-height: 1; width: 44px; text-align: center; flex: none; }
-.vic-shadow-status { margin-top: 12px; }
 .badge {
   position: absolute; z-index: 1; top: -5px; left: -8px; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px;
   background: var(--red); color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center;
@@ -2632,16 +2631,8 @@ html.no-motion .opp-flash { display: none; }
 /* ---------- Victoires et trophées ---------- */
 .victories { display: grid; gap: 10px; }
 .vic-claimed { background: #fbf1d6; border: 1px solid #e0c17a; border-radius: 8px; padding: 8px 10px; }
-.vic-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 10px 12px; }
-.vic-card.off { opacity: 0.6; }
-.vic-head { display: flex; align-items: flex-start; gap: 10px; }
-.vic-icon { font-size: 24px; line-height: 1; width: 30px; text-align: center; flex: none; }
-.vic-rows { display: grid; gap: 7px; margin-top: 9px; }
-.vic-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--paper); border: 1px solid transparent; }
-.vic-row.mine { border-color: var(--teal); }
-.vic-row .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .vic-line { display: flex; justify-content: space-between; gap: 8px; }
-.vic-line .nm { font-size: 15px; }
+.vic-line .nm { font-size: 16px; }
 .vic-pct { font-weight: 800; font-variant-numeric: tabular-nums; }
 .vic-bar { display: block; height: 6px; border-radius: 3px; background: var(--paper-3); overflow: hidden; }
 .vic-bar > span { display: block; height: 100%; background: var(--teal); border-radius: 3px; }
@@ -2786,7 +2777,35 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .fold-sub { color: var(--ink-2); font-weight: 500; }
 .rank-door > summary { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .lock-line { padding: 6px 0; cursor: help; }
+.victory-page, .victories, .rank-list { grid-template-columns: minmax(0, 1fr); }
 .victory-page { display: grid; gap: 6px; }
+.victory-page h3 { color: var(--vic-title, var(--vic-text)); }
+.victory-page .vic-bar:not(.warm):not(.hot) > span, .victory-page .rec-bar > span { background: var(--vic-line); }
+/* L'en-tête d'une victoire (ui/victory.js victoryHead) : sa matière qui bouge (ui/victoryart.js), sa médaille, son but ; dessous, un bout de
+   la console du QG stratégique. Le voile assombrit (ou éclaircit, sur le marbre) la matière sous les mots. */
+.panel-head.has-banner { position: relative; display: block; padding: 0; border-top: 0; container-type: inline-size; }
+.has-banner > .icon-btn, .has-banner > .panel-actions { position: absolute; z-index: 1; top: 12px; right: 14px; }
+.has-banner > .panel-back { right: 58px; }
+.vt { color: #fff; --veil: rgba(58, 8, 8, 0.36); --ink-edge: 0 2px 0 rgba(0, 0, 0, 0.45); }
+.vt[data-vic="legend"] { --veil: rgba(6, 20, 58, 0.33); }
+.vt[data-vic="shadow"] { --veil: rgba(12, 6, 26, 0.42); }
+.vt[data-vic="reputation"] { color: #1e3a55; --veil: rgba(255, 252, 244, 0.72); --ink-edge: 0 1px 0 #fff; }
+.vt-in { position: relative; display: flex; align-items: center; gap: 16px; height: 158px; box-sizing: border-box; padding: 12px 20px; background: var(--vic-bg); }
+.vt-in::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--veil) 42%, transparent 74%); }
+.vt-in > * { position: relative; z-index: 2; }
+.vt-in > .vt-art { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.vt-medal { flex: none; font-size: 104px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45)); }
+.vt-txt { min-width: 0; padding-right: 90px; cursor: help; }
+.vt-txt h2 { margin: 0 0 5px; font-size: 33px; line-height: 1.05; text-shadow: var(--ink-edge); }
+.vt-txt p { margin: 0; font-size: 15.5px; font-weight: 600; line-height: 1.35; text-shadow: var(--ink-edge); }
+@container (max-width: 600px) { .vt-medal { font-size: 76px; } .vt-txt h2 { font-size: 25px; } .vt-txt p { font-size: 14px; } } /* un panneau rétréci à la main */
+.vt.off .vt-in { filter: grayscale(1) brightness(0.8); }
+.war-cards.vt-lip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 9px 18px 15px; border-top: 4px solid var(--vic-edge); border-radius: 0; }
+.vt-counts { display: flex; gap: 16px; margin-left: auto; }
+.vt-count { display: flex; align-items: baseline; gap: 10px; font-family: var(--stencil); font-size: 15px; letter-spacing: 0.03em; white-space: nowrap; color: #e9e2cf; }
+.vt-count[title] { cursor: help; }
+.vt-count b { font-size: 21px; color: #fff; }
+.vt-count + .vt-count { padding-left: 16px; border-left: 2px solid rgba(255, 255, 255, 0.16); }
 /* Carte d'un navire à vendre : le fret de ses cales aujourd'hui (panels.js freightLine). */
 .card-freight { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; cursor: help; }
 /* Onglets Navire et Argent : quatre cases sur la largeur. */
@@ -2910,14 +2929,13 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-guard-line { order: 2; font-size: 14.5px; line-height: 1.25; color: var(--ink-2); }
 .war-guard-ok { order: 3; display: flex; align-items: center; gap: 5px; min-height: 26px; font-size: 13.5px; font-weight: 700; color: var(--good); white-space: nowrap; } .war-guard-ok i { width: 8px; height: 8px; border-radius: 50%; background: #2f9a58; }
 .war-against { display: grid; padding: 4px 13px 5px; line-height: 1.3; background: var(--bad); color: #fff; border-radius: 3px 3px 0 0; font-size: 13.5px; } .war-against + .war-guard-in { border-radius: 0 0 3px 3px; }
-/* Le bouton vers le Classement (et, au Classement, vers le QG) : une plaque de laiton, comme celle du Bureau. */
+/* Le bouton vers le Classement : une plaque de laiton, comme celle du Bureau. */
 .war-link {
   display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; flex: none; cursor: pointer;
   font-family: var(--stencil); font-size: 15px; letter-spacing: 0.03em; color: #2a1a0e;
   background: linear-gradient(#f2d48c, #d7aa55 55%, #c3913e); border: 2px solid #5a4119; border-radius: 4px;
 }
 .war-link:hover { filter: brightness(1.08); }
-.war-link.to-tool { width: max-content; margin: 2px 0 14px; } /* d'une page de victoire à son outil (ui/owntools.js) */
 /* Les dossiers des concurrents, un trombone sur la photo du dirigeant. */
 .war-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .war-file {
@@ -3049,36 +3067,37 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-table.narrow .war-order { grid-template: auto / minmax(0, 1fr); }
 .war-table.narrow .war-order > * { grid-area: auto; }
 /* ---------- Classement de la médaille 🚩 (ui/rivals.js rankingTab) : portraits, puis les portes du rachat ---------- */
-.rank-top { display: flex; align-items: center; gap: 12px; }
-.rank-top .grow { flex: 1; min-width: 0; }
-.rank-card { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
-.rank-list { display: grid; gap: 8px; margin: 10px 0; }
-.rank-door { margin: 0; }
-.rank-door > summary { padding: 4px 0; color: var(--ink); font-weight: 500; }
-.rank-door > :not(summary) { margin-top: 8px; }
-.rank-card.mine { border-color: var(--green); background: #eef5ec; }
+.rank-list { display: grid; gap: 7px; margin: 0 0 14px; }
+.rank-card { display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-left: 5px solid transparent; border-radius: 8px; background: var(--paper-2); }
+.rank-card.mine { background: #fff; border-color: var(--vic-line); }
 .rank-card.out { opacity: 0.6; }
-.rank-head { display: flex; align-items: center; gap: 12px; }
-.rank-head .grow { min-width: 0; display: grid; gap: 2px; }
-.rank-head .rank { font-family: var(--stencil); font-size: 22px; min-width: 22px; text-align: center; color: var(--ink-2); }
-.rank-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rank-name b { font-family: var(--stencil); font-size: 16px; letter-spacing: 0.02em; }
-.rank-name .badge-wrap { line-height: 0; }
-.rank-leader { font-size: 13px; }
-.rank-worth { font-size: 17px; font-variant-numeric: tabular-nums; align-self: flex-start; padding-top: 4px; }
+.rank-card .rank { flex: none; align-self: center; width: 20px; font-family: var(--stencil); font-size: 21px; text-align: center; color: var(--ink-2); }
+.rank-card:has(.rank-door[open]) .rank { align-self: flex-start; margin-top: 18px; }
+.rank-card .leader-face { border: 2px solid var(--vic-edge); border-radius: 4px; }
+.rank-card > .grow { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 1.1; }
+.rank-who { font-size: 12.5px; color: var(--muted); cursor: help; }
+.rank-worth { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rank-card > .grow > .tag { justify-self: start; }
+.rank-door { margin: 0; }
+.rank-door > summary { padding: 2px 0; color: var(--ink); font-weight: 500; }
+.rank-door > :not(summary) { margin-top: 8px; }
+.race-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.race-top h3 { margin: 0; cursor: help; }
 .war-hit { border-left-color: #b4513a; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
 .bid-wait { margin-top: 3px; padding: 3px 7px; border-radius: 6px; background: #fbf1d6; border: 1px solid #e0c78a; }
 /* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
    dessous ; l'encadré rose quand c'est vous la proie (ui/rivals.js). */
-.stake { display: grid; gap: 6px; padding: 8px 12px 8px 10px; border-radius: 8px; background: var(--paper); }
+.stake { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 12px 8px 10px; border-radius: 8px; background: var(--paper); }
 .stake-top b { font-weight: 700; }
 .stake-tiles { position: relative; display: flex; gap: 5px; padding-top: 22px; margin-right: 4px; }
-.stake-tile { flex: 1; height: 50px; border: 1.5px solid var(--ink-2); border-radius: 5px; background: var(--paper); display: grid; place-items: center; position: relative; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
+.stake-tile { flex: 1; min-width: 0; height: 50px; border: 1.5px solid var(--ink-2); border-radius: 5px; background: var(--paper); display: grid; place-items: center; position: relative; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12); }
 .stake-tile::before { content: ''; position: absolute; inset: 3px; border: 1px dashed rgba(67, 82, 92, 0.25); border-radius: 3px; }
 .stake-tile.held { border-width: 2px; }
 .stake-tile.held::before { display: none; }
 .stake-tile .badge-wrap { line-height: 0; }
+.stake-tile svg { max-width: 100%; height: auto; }
 .stake-ctrl { position: absolute; top: 6px; bottom: -4px; left: 100%; width: 3px; margin-left: 2px; background: var(--ink); border-radius: 2px; }
 .stake-ctrl span { position: absolute; top: -6px; right: 8px; font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 .stake-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -3410,6 +3429,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .mafia-grid .mafia-card { margin-bottom: 0; }
+.mafia-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.mafia-four .mafia-country { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
+.mafia-four .mafia-grid { grid-template-columns: minmax(0, 1fr); }
 .mafia-card.compact { padding: 8px 10px; }
 /* Le partenariat du gang (ui/mafia.js gangCutLine, partnerLine) : la ligne dans un cadre aux couleurs de la Mafia hors de sa
    carte (carte de la cargaison, bilan du négoce, fenêtre d'achat), demande du propriétaire 2026-12-22 ; dans la carte du

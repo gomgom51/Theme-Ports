@@ -101,7 +101,7 @@ changing her restarts her count; a ship sold or lost can be replaced until 1 Jul
 For whoever repairs the code: `guestYear` and `openGuest` in `sim/trident.js`; games `known.js`, `habit.js`, `wait.js`; `sim/far.js` and
 `ui/farport.js` (a mooring outside the port lists: `FAR_IDS`, non-enumerable in `PORTS`, `MAP_IDS` once it exists); `ui/guestgames.js` (its
 windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/passage-*`), `ui/guestwords.js` (when it says something:
-`state.passage`, and a few notes of the last games in `KEYS.passage`). Numbers: `TRIDENT.guest`. A loop over ports must keep using `PORT_IDS`.
+`state.passage`, and a few notes of the last games in `KEYS.passage`), `END` in `ui/wartridents.js`. Numbers: `TRIDENT.guest`. A loop over ports must keep using `PORT_IDS`.
 
 ## The prizes
 
