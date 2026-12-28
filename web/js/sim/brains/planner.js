@@ -47,6 +47,8 @@ import { tankOf, realKnots, genNow } from '../tech.js';
 import { burnMod } from '../equipment.js';
 import { auctionOpen, nextBid, auctionBid } from '../auction.js';
 import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
+import { stuntsLeft, stuntStays } from '../stunts.js';
+import { stuntSells, stuntsDay } from './stunts.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, clockOf } from './counter.js';
 import { noteLines, recordWorth, hullWorth, raceGain, contestPick } from './records.js';
 import { worthOfPorts, laneDeal, lanesOf, marketOf, legOf, AHEAD, IX } from './ahead.js';
@@ -70,6 +72,7 @@ export const PLAN = {
   steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
   opening: 1.4e6,      // le premier navire, travaux compris, au plus autant au-dessus de la caisse (192 débuts d'experts : 5 ruinés sur 19 au-delà de 1,5 M$, aucun des 173 autres)
   chest: 0.2,          // une enquête contre la légende : au plus cette part des actifs
+  stuntDays: 30,       // une légende à qui il reste des exploits (sim/stunts.js) : au moins tant de jours chacun avant sa victoire
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
 const monthKey = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
@@ -308,11 +311,13 @@ export class Planner extends Expert {
       if (k && this.sail(ship, k.to, T.speed)) return;
       pause(12); return;
     }
+    if (stuntSells(c, ship) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
     if (ship.cargo) { if (!this.outlet(ship)) pause(24); return; }
     if (this.repair(ship, false) || this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
+    if (this.stunt(ship)) return; // les exploits de la légende (base.js)
     if (B.shipHook?.(this, ship)) return;
     const jobs = this.options(ship), pick = this.choose(ship, jobs);
     if (pick && (pick.run ? pick.run() : pick.kind === 'empty' ? this.sail(ship, pick.to, this.pace(ship, pick.to)) : this.take(ship, pick))) {
@@ -521,7 +526,7 @@ export class Planner extends Expert {
     for (const r of st.companies) {
       if (r.id === this.cid || r.bankrupt || !moveBites(st, r, 'contester') || !contestPick(this, r)) continue;
       const price = warPrice(st, r.id), at = Math.max(st.t, nextAt(c, r.id, 'contester'), (c.warLast ?? -Infinity) + WAR.aiEvery * D);
-      const left = VICTORY.legendHoldDays - (r.legendHold ? (st.t - r.legendHold.since) / D : 0);
+      const left = Math.max(VICTORY.legendHoldDays - (r.legendHold ? (st.t - r.legendHold.since) / D : 0), stuntsLeft(r) * PLAN.stuntDays); // ses exploits la retiennent aussi
       if (at <= st.t + WAR.aiEvery * D && price <= PLAN.chest * this.assets() && (!v || left < v.left)) v = { r, price, left, at };
     }
     this._legend = { day, v };
@@ -555,6 +560,7 @@ export class Planner extends Expert {
     this.fleetWeek();
     this.overLimit();
     this.brain.day?.(this, notes);
+    stuntsDay(st, this.ctx, c); // les exploits de la légende
     this.defend();
     if (st.t % (30 * D) === 0) this.prune();
     if (!this.report) return;
@@ -658,7 +664,7 @@ export class Planner extends Expert {
   // faisait la moitié des échanges). L'écart d'une année paie ce que l'échange laisse au courtier et l'équipage à refaire.
   swap(P, budget) {
     const { st, ctx } = this, M = this.mind;
-    const mine = this.ships.filter((s) => s.status !== 'laidup' && !tridentStays(st, s) && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
+    const mine = this.ships.filter((s) => s.status !== 'laidup' && !tridentStays(st, s) && !stuntStays(this.c, s) && !this.brain.keepShip?.(this, s) && !s.dark && !s.contraband && this.ripe(s)).map((s) => ({ s, r: this.sight(s, 'full').rate * 365 * this.trueK - this.ageCost(s.type, eco.ageYears(st, s), s.condition) }));
     mine.sort((a, b) => a.r - b.r);
     const weak = mine[0];
     if (!weak) return;

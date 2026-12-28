@@ -8,7 +8,7 @@
 // - tests/saves.test.mjs charge les sauvegardes de tests/saves/ (vraies parties des versions publiées)
 //   à chaque test : avant de changer le format, en ajouter une faite par la version publiée
 //   (tools/save-fixture.mjs).
-import { Rng } from './util.js';
+import { Rng, HOURS_PER_DAY } from './util.js';
 import { standing, firstSurveyDue, bookTotal, book, shipLog } from './core.js';
 import { AI_LEANINGS } from './ai.js';
 import { legacyPact, PACT } from './pact.js';
@@ -226,10 +226,19 @@ function fillDefaults(state) {
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)
-  state.freePorts ??= []; state.gangsOut ??= {}; // ports qu'une compagnie libère, et ceux que leur gang a quittés pour un an (sim/freeport.js, 0.108)
+  state.gangsOut ??= {}; // ports que leur gang a quittés (sim/navy.js)
+  state.navy ??= { next: state.t + 15 * HOURS_PER_DAY, call: null, ops: [] }; state.supplies ??= []; // opérations de la marine, livraisons aux pirates (sim/supplies.js), 0.110
+  state.distress ??= { year: 0, names: [], sale: null }; // la compagnie en difficulté de l'année (sim/chest.js), 0.110
+  // « Libérer un port » (0.108) est devenu « Appeler la marine » : une opération en cours continue ; l'aide déjà à bord compte à
+  // son arrivée, les cargaisons que personne n'a prises sont proposées de nouveau, au fret d'habitude.
+  for (const o of state.freePorts || []) if (o.end == null) state.navy.ops.push({ id: o.id, by: o.by, kind: 'gang', at: o.port, t: o.t, until: o.until, price: o.price, cargoes: o.cargoes, end: null, won: false });
+  delete state.freePorts;
+  state.contracts = state.contracts.filter((c) => !c.charity?.free || c.takenBy !== null);
+  for (const c of state.contracts) if (c.charity?.free) { c.navy = c.charity.free; c.charity.relief = true; delete c.charity.free; }
   for (const c of state.companies) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
+    c.warChest ??= 0; // trésor de guerre (sim/chest.js), 0.110
     c.duels ??= {}; c.toolT ??= {}; // preuves d'un record rouvert (sim/reopen.js) ; prochain achat de chaque outil (sim/owntools.js), 0.108
     c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations de l'année (sim/clients.js)
     c.parcelCaught ??= null; // dernière prise d'un colis (sim/shady.js firstCatch)
@@ -241,7 +250,6 @@ function fillDefaults(state) {
   // durée du tampon d'embargo et crans de discrétion pris avec un colis ou une affaire noire (ligne des navires),
   // compagnies prévenues d'un appel d'offres (t.told ; null : partie d'avant, l'oreille des villes déjà prévenue).
   // Mauvais procédé d'un chargeur (c.fate, sim/payments.js) : absent sur un contrat signé avant, tiré à l'encaissement.
-  for (const c of state.contracts) if (c.charity) c.charity.free ??= null; // l'aide d'un port à libérer (sim/freeport.js, 0.108)
   for (const c of state.contracts) if (c.charity) c.charity.leg ??= null; // délai de l'aide depuis la signature (sim/dark.js) ; null : date fixe d'avant
   state.market.cycle ??= 0;
   state.trustReport ??= null;
@@ -266,6 +274,7 @@ function fillDefaults(state) {
     c.taxWarned ??= 0; // date du prélèvement déjà annoncé (game.taxWarn)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)
+    c.stunts ??= null; // ses exploits, tirés au premier compte à rebours de la légende (sim/stunts.js), 0.110
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix

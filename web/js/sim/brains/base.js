@@ -61,6 +61,7 @@ import { stormAhead, hurricaneOptions, crewPick, decideHurricane } from '../hurr
 import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
+import { stuntMove, stuntsDay, stuntSells } from './stunts.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
 import { money } from '../format.js';
 import { hireGuards } from '../seajobs.js';
@@ -253,6 +254,7 @@ export class Expert {
       pause(12); return;
     }
     // Marchandise à bord : vendre ici ou là où elle se vend mieux.
+    if (stuntSells(c, ship) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
     if (ship.cargo) {
       const best = bestOutlet(st, ctx, ship, { avoidEmbargo: B.avoidEmbargo(this), skip: (p) => !!B.portBlocked?.(this, ship, p) });
       if (best.port !== here && this.sail(ship, best.port, T.speed)) { carryCargo(ship, here); return; }
@@ -264,6 +266,7 @@ export class Expert {
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;
     if (surveyOpen(st, ship) && this.survey(ship)) return;
     if (tridentMove(st, ctx, c, ship)) return; // le défi de l'été (sim/trident/minds.js)
+    if (this.stunt(ship)) return;
     if (B.shipHook?.(this, ship)) return;
     const opts = this.options(ship);
     const plan = this.choose(opts); // un pas du plan (ou d'un contre), pour rien ou payé par la bourse
@@ -280,6 +283,18 @@ export class Expert {
     // (jamais quand le cerveau veut toute la flotte au travail : L'Armada compte les jours où tous ses navires travaillent)
     if (!B.keepWorking?.(this) && !counterKeepsWorking(this) && st.t - this.idleSince.get(ship.id) > K.layupDays * D && eco.freightLevel(st, ship.type) < K.layupFreight && c.cash > this.monthlyFixed() && act.layUp(st, ship.id).ok) { this.idleSince.delete(ship.id); return; }
     pause(12);
+  }
+
+  // Les exploits de la légende (brains/stunts.js) : un navire attendu à un rendez-vous, ou en route autour du monde. Les chargements sont ceux
+  // du jeu, sans prêt.
+  stunt(ship) {
+    const { st, ctx, c } = this, T = SHIP_TYPES[ship.type], spare = c.cash - tankOf(ship) * eco.fuelPrice(st, ship.port, ship) - this.monthlyFixed() * 0.5;
+    return stuntMove(st, ctx, c, ship, {
+      jobs: () => jobOptions(st, ctx, ship, { costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: true, virtuous: false, finance: false, tradeBudget: Math.max(0, spare) }),
+      take: (o) => { if (o.kind === 'trade') o.own = o.buy = act.quoteBuy(st, ship, o.good, o.qty).total; return this.take(ship, o); },
+      sail: (to) => this.sail(ship, to, T.speed),
+      pause: (h) => this.wait.set(ship.id, st.t + h),
+    });
   }
 
   // Les chargements d'ici : contrats et négoce (le même calcul que le capitaine à la barre, sans erreur d'estimation), en
@@ -448,6 +463,7 @@ export class Expert {
     this.sabotage();
     this.grow(); // les navires qui paient d'abord, le plan ensuite (option A)
     this.brain.day?.(this, notes);
+    stuntsDay(st, this.ctx, c); // les exploits de la légende
     this.defend();
     if (st.t % (30 * D) === 0) this.prune();
     if (!this.report) return;

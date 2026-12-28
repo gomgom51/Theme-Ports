@@ -89,7 +89,7 @@ export function buyIntel(state, cid, port) {
   book(state, company, -price, 'divers');
   const moves = (state.war || []).filter((m) => m.open && m.target === cid);
   for (const m of moves) if (!m.known.includes(cid)) m.known.push(cid);
-  const traffickers = state.ships.filter((s) => s.owner !== cid && (s.contraband || s.dark) && !state.companies[s.owner].bankrupt)
+  const traffickers = state.ships.filter((s) => s.owner !== cid && (s.contraband || (s.dark && s.dark.kind !== 'supply')) && !state.companies[s.owner].bankrupt)
     .map((s) => ({ shipId: s.id, name: s.name, company: s.owner, dark: !s.contraband, to: (s.contraband || s.dark).to, next: s.voyage?.to || s.port, tipped: !!(s.tip && s.tip.until > state.t) }));
   company.intel = { t: state.t, port, moves: moves.map((m) => m.id), traffickers };
   return { ok: true, price, moves, traffickers };
@@ -110,6 +110,7 @@ export const tipK = (state, ship, p) => (tippedDark(state, ship) && p < TIP_DARK
 export function tipDarkCheck(state, cid, ship) {
   const by = state.companies[cid];
   if (!ship?.dark || ship.owner === cid) return 'Ce navire ne transporte plus rien de suspect.';
+  if (ship.dark.kind === 'supply') return 'La marine s\'occupe des pirates, pas la douane.'; // on paie la marine pour l'attendre (sim/supplies.js)
   const rival = state.companies[ship.owner];
   if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
   // Douane à la solde (sim/family.js) : le tuyau ne servirait à rien, il ne se vend pas.
@@ -182,7 +183,7 @@ export function aiPlots(state, rng, company) {
   if (company.bankrupt) return;
   const S = styleOf(company);
   if (company.ai?.leaning === 'vertueux' && company.cash > TIP_DARK.price * 3) {
-    const ship = state.ships.find((s) => s.dark && s.owner !== company.id && state.companies[s.owner].blacklisted && bestFrac(state, state.companies[s.owner]) >= 0.5
+    const ship = state.ships.find((s) => s.dark && s.dark.kind !== 'supply' && s.owner !== company.id && state.companies[s.owner].blacklisted && bestFrac(state, state.companies[s.owner]) >= 0.5
       && !tipDarkCheck(state, company.id, s));
     if (ship && !aiMisses(state, rng)) tipDark(state, company.id, ship.id);
   }

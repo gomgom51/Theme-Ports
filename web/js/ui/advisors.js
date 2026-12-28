@@ -13,6 +13,7 @@ import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
 import { getLang, tr, frenchGrammar, registerNames } from '../i18n.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
+import { STUNTS } from '../sim/stunts.js';
 import { TAKEOVER } from '../sim/takeover.js';
 import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { shipsOf } from '../sim/core.js';
@@ -69,8 +70,8 @@ export const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path
 const pathRule = (path, endless) => ({
   riche: endless ? 'Partie sans limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement.' : 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
-  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois.`,
-  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois. ${doublesNote()}`,
+  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois, et ${STUNTS.drawn} exploits à réussir. ${doublesNote()}`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 // Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
@@ -163,7 +164,7 @@ const letterAt = (text, from, to) => { for (let i = from; i < to; i++) if (/\p{L
 const SCREENS = {
   broker: ['broker', null, 'occasion'],
   results: ['office', null, 'resultats'], finance: ['office', null, 'finances'], pact: ['office', null, 'actionnaires'], war: ['office', null, 'concurrents'],
-  rank: ['victory', 'domination', 'classement'], deeds: ['victory', 'reputation', 'hauts-faits'], records: ['victory', 'legend', 'records'],
+  rank: ['victory', 'domination', 'classement'], deeds: ['victory', 'reputation', 'hauts-faits'], records: ['victory', 'legend', 'records'], stunts: ['victory', 'legend', 'course'],
   misdeeds: ['victory', 'shadow', 'mefaits'], gangs: ['victory', 'shadow', 'course'], shadow: ['victory', 'shadow', 'course'],
 };
 const SHIP_TABS = { yard: 'chantier', load: 'contrats', ship: null };

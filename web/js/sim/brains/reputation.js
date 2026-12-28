@@ -12,9 +12,10 @@ import { tripCost } from '../ai.js';
 import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
-import { aidVirtue, aidOpen } from '../dark.js';
-import { FREE, aidStep, aiFree, freeOp, startFree } from '../freeport.js';
+import { aidVirtue, aidStep } from '../dark.js';
+import { NAVY, navyOp, navyStep, navyWhy, navyName, aiTarget, callNavy } from '../navy.js';
 import { ownPrice } from '../owntools.js';
+import { orderOf } from '../order.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../honours.js';
 import { proposeParcel, acceptProposal, seizureVirtue } from '../shady.js';
@@ -35,6 +36,7 @@ const clean = (type) => CLEAN_FAMILIES.includes(SHIP_TYPES[type].holds[0]);
 // Les hauts faits qu'un voyage ou un salon fait avancer tout de suite (Main tendue, Partenaires fidèles, Grand pavois) :
 // visés tant qu'il en manque pour la victoire, même moins avancés que les autres (deedTarget).
 const WORKABLE = ['aide', 'fideles', 'pavois'];
+const ORDER_SPARE = 4; // marge de cap moral gardée au-dessus de VICTORY.repOrder : il redescend un peu tout seul entre deux opérations
 // La réputation, une ressource (choix du propriétaire, 2026-12-20 : « The goal is not to be an all time virtue player,
 // it's to win ») : jouer comme tout armateur, garder un haut fait propre seulement quand ses propres navires portent
 // l'affaire, dépenser la vertu et la confiance tant que l'année reste en hausse.
@@ -187,7 +189,15 @@ export const reputation = {
       dT += VIRTUE_SOURCES.tenderTrust;
       if (!FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.tenderNeed + VIRTUE_SOURCES.opportunity;
     }
-    return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + (deeds * ROAD.reputation.deed) / 100;
+    // Une cargaison promise à la marine (sim/navy.js) : sa part des points de cap moral, qui doit rester à VICTORY.repOrder pour la tenue.
+    const navy = o.kind === 'contract' && o.c.navy != null ? navyStep(st, c, o.c) * this.orderWorth(x) : 0;
+    return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + (deeds * ROAD.reputation.deed) / 100 + navy;
+  },
+  // Un point de cap moral sur l'échelle : beaucoup quand il manque à une tenue commencée ou proche (sous VICTORY.repOrder et sa
+  // marge), presque rien au-dessus. La promesse faite à la marine se tient dans tous les cas (le plancher).
+  orderWorth(x) {
+    const { st, c } = x, short = orderOf(st) < VICTORY.repOrder + ORDER_SPARE, near = c.repHold ? 1 : Math.max(0, ((c.reputation ?? 0) - 70) / 30);
+    return Math.max(0.0015, short ? 0.006 * near : 0);
   },
   // La réputation (le plus bas de la confiance et de la vertu) qu'élèvent dV de vertu et dT de confiance, sous leurs plafonds,
   // sur l'échelle (ROAD.reputation : `rep` points de `from` à 100). Aussi pendant la tenue : retombée sous 100, elle a
@@ -230,19 +240,19 @@ export const reputation = {
   // où il charge, et la réputation n'y passait presque jamais (aucune aide dans les huit parties de la v0.055).
   shipHook(x, ship) {
     const { st, ctx, c } = x, here = ship.port, T = SHIP_TYPES[ship.type];
-    // Les cargaisons d'un port qu'elle libère (QG stratégique, sim/freeport.js) d'abord : l'argent est déjà payé, une seule manque et il est perdu.
-    const own = freeOp(st, x.cid), any = this.deedTarget(x, 'aide') && hon(c).aid < HONOURS.aid;
+    // Les cargaisons promises à la marine (sim/navy.js) d'abord : une seule manque et l'opération est perdue.
+    const own = navyOp(st, x.cid), any = this.deedTarget(x, 'aide') && hon(c).aid < HONOURS.aid;
     if (ship.cargo || ship.contraband || (!any && !own)) return false;
     const chased = (x._aid ??= new Map());
     for (const [id, v] of chased) if (v.until < st.t || v.ship === ship.id) chased.delete(id);
-    const calls = st.contracts.filter((k) => k.charity && k.takenBy === null && aidOpen(k, x.cid) && (any || k.charity.free) && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
+    const calls = st.contracts.filter((k) => (k.charity ? any : k.navy != null && eco.cargoOpen(k, x.cid)) && k.takenBy === null && k.from !== here && !chased.has(k.id) && eco.holdFor(ship.type, k.good)
       && this.cargoOk(x, k.good));
     if (!calls.length) return false;
     let best = null;
     for (const k of calls) {
       const go = tripCost(st, ctx, ship, k.from);
       if (!go || st.t + (go.days + 2) * D > (k.expires ?? k.deadline)) continue;
-      const mine = !!k.charity.free;
+      const mine = k.navy != null;
       if (!best || mine > best.mine || (mine === best.mine && go.days < best.go.days)) best = { k, go, mine };
     }
     if (!best) return false;
@@ -252,7 +262,7 @@ export const reputation = {
     if ((!best.mine && cost > x.spendable()) || !x.sail(ship, best.k.from, T.speed)) return false;
     x.spend(cost, 'aide');
     chased.set(best.k.id, { ship: ship.id, until: st.t + (best.go.days + 2) * D });
-    x.note(`part à vide vers ${PORTS[best.k.from].name} pour un appel d'aide`);
+    x.note(best.mine ? `part à vide vers ${PORTS[best.k.from].name} pour la marine` : `part à vide vers ${PORTS[best.k.from].name} pour un appel d'aide`);
     return true;
   },
   // Les avaries qui coûtent de la vertu (data/defects.js, fx.virtue : « Coque rouillée à vue », −1 à chaque escale dans un port
@@ -283,7 +293,7 @@ export const reputation = {
       x.mem.planM = month;
       this.replan(x);
       x.mem.rep = [...(x.mem.rep || []), x.c.reputation].slice(-(RESPECT.months + 1)); // la tendance de l'année (trendOk)
-      this.freeOne(x);
+      this.navyOne(x);
     }
     // Pendant la garde de « Mers propres » : un pétrolier ou un chimiquier à la fois (venu d'un autre plan), échangé contre une
     // coque propre qui rapporte ; le prix pour le plan est ce qu'il rapportait de plus en un an, payé par la bourse.
@@ -299,18 +309,18 @@ export const reputation = {
       if (sh && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, sh.id).ok) { x.spend(TIP_DARK.price, 'dénonciations'); x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`); }
     }
   },
-  // Libérer un port (QG stratégique, sim/freeport.js), une fois par an : quand la bourse du plan paie la police et que cela en vaut
-  // la peine (freeWorth). Pas pendant la tenue : il ne lui manque plus rien.
-  freeOne(x) {
+  // Appeler la marine sans attendre son appel (QG stratégique, sim/navy.js), une fois par an : quand le cap moral manque à la tenue
+  // et que la bourse du plan paie (navyWorth).
+  navyOne(x) {
     const { st, c } = x, price = ownPrice(st, c);
-    if (c.repHold || price > x.spendable()) return;
-    const k = aiFree(st, x.ctx, x.cid);
-    if (!k || !this.freeWorth(x, k, price) || !x.withRng((rng) => startFree(st, x.ctx, rng, x.cid, k.port)).ok) return;
-    x.spend(price, 'aide');
-    x.note(`QG stratégique : libère ${PORTS[k.port].name} (${m(price)}, vertu +${Math.round(k.virtue)})`);
+    if (price > x.spendable() || navyWhy(st, x.cid) || !this.navyWorth(x, price)) return;
+    const k = aiTarget(st, x.ctx, c), r = k && callNavy(st, x.ctx, x.cid, k.kind, k.at);
+    if (!r?.ok) return;
+    x.spend(price, 'marine');
+    x.note(`QG stratégique : appelle la marine (${navyName(r.op)}, ${m(price)})`);
   },
-  // Assez de vertu à gagner, et une réputation qui en manque ou « Main tendue » à finir.
-  freeWorth(x, k) { const s = standing(x.c); return k.virtue >= FREE.aiVirtue && (this.deedTarget(x, 'aide') || s.virtue <= s.confidence); },
+  // La tenue commencée, ou presque, et un cap moral trop bas pour elle.
+  navyWorth(x) { return this.orderWorth(x) * NAVY.order > 0.02; },
   backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   marks(x) {

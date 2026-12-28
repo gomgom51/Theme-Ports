@@ -258,7 +258,7 @@ export const gangPay = (state, cid, pay) => Math.round((pay * gangPayK(state, ci
 export function refreshOffers(state, ctx, rng) {
   state.offers = (state.offers || []).filter((o) => o.expires > state.t);
   for (const p of SHADY_PORTS) {
-    if (freedAt(state, p)) continue; // son gang est parti (sim/freeport.js)
+    if (freedAt(state, p)) continue; // son gang est parti (sim/navy.js)
     const n = state.offers.filter((o) => o.from === p).length;
     const cap = state.companies.some((c) => shadowHome(c, p)) ? HOME.parcels : 2; // plus de colis au port de l'ombre d'une compagnie
     if (n < cap && rng.chance(n ? 0.15 : 0.4)) {

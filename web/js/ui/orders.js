@@ -33,7 +33,7 @@ function holdTag(ship) {
   const label = h('span.orders-hold-label', 'À bord :');
   if (ship.dark) { // une affaire noire prend les cales comme une autre cargaison (choix du propriétaire, 2026-12-22)
     const K = ship.dark.big ? BIG_KINDS[ship.dark.kind] : jobKind(ship.dark);
-    return h('span.tag.orders-hold', { title: `${K.name} pour ${portName(ship.dark.to)} : cales prises jusqu'à la livraison.` },
+    return h('span.tag.orders-hold', { title: ship.dark.kind === 'supply' ? `${K.name} : cales prises jusqu'au rendez-vous.` : `${K.name} pour ${portName(ship.dark.to)} : cales prises jusqu'à la livraison.` },
       [label, h('span', K.icon), h('b', ship.dark.kind === 'vip' ? 'passager' : 'cargaison noire')]);
   }
   if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);

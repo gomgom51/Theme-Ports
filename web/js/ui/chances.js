@@ -26,14 +26,23 @@ import { dominationRivals } from '../sim/victory.js';
 import { TAKEOVER, OFFERS, sizeRatio, takeoverOdds, takeoverPrice } from '../sim/takeover.js';
 import { DEFENCES, defenceOn, defencePrice } from '../sim/warroom.js';
 import { detectionChance, gangPay } from '../sim/shady.js';
-import { boardOf, darkPorts, jobFor, jobKind, jobOdds } from '../sim/dark.js';
+import { SUPPLY_LOAD, boardOf, darkPorts, jobFor, jobKind, jobOdds } from '../sim/dark.js';
 import { DARK_FLAGS, FAVOURS, contactsWhy, ladderOf, starAt, starIn } from '../sim/mafia.js';
 import { FAMILY_IDS, FAMILY_MOVES, familyCheck } from '../sim/family.js';
+import { NAVY, navyCall, navyOp, navyWhy } from '../sim/navy.js';
+import { ownPrice } from '../sim/owntools.js';
+import { distressSale, chestWhy } from '../sim/chest.js';
+import { STUNT_IDS, STUNT_INFO, stuntOpen, stuntState, stuntText } from '../sim/stunts.js';
+import { rivalDocks } from '../sim/brawl.js';
+import { SUPPLY, supplyOdds, supplyPay, supplyWhy } from '../sim/supplies.js';
 import { ADVISE } from '../sim/advisors.js';
 import { openCards, showOpp, thereIn } from './opps.js';
 import { boatShowDialog } from './boatshow.js';
 import { openPayment } from './payment.js';
 import { favourDialog } from './mafia.js';
+import { OWN_TOOLS, openTool } from './owntools.js';
+import { distressDialog } from './rivals.js';
+import { supplyDialog } from './supplies.js';
 import { reefName } from '../sim/reefs.js';
 import { reefIcon } from './reefs.js';
 import { JOB_ICON, jobTitle } from './seajobs.js';
@@ -124,6 +133,7 @@ const OPP = {
   dubious: { icon: '🕴', title: ({ o }) => `${portName(o.l.port)} · lot louche`, gain: ({ card }) => card.sub },
   auction: { icon: '🏛', title: ({ o }) => `Enchères · ${portName(o.a.port)}` },
   yarddeal: { icon: '🏗', title: () => 'Commande annulée', gain: ({ card }) => card.sub },
+  navy: { icon: OWN_TOOLS.libere.icon, title: () => 'Cargaisons de la marine', gain: () => `cap moral +${NAVY.order}` },
 };
 const cards = (...kinds) => (app) => openCards(app, kinds).map((x) => {
   const K = OPP[x.o.kind], why = x.card.reasons.find(Boolean)?.text;
@@ -196,7 +206,29 @@ const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.
 const worn = (app) => mine(app).filter((s) => s.condition < ADVISE.worn && s.status !== 'laidup').sort((a, b) => a.condition - b.condition)
   .map((s) => ({ key: `worn:${s.id}`, icon: '🔧', title: name(s), sub: [h('span', 'Usé, il risque la panne et le retard : réparez-le')], gain: pct(s.condition), go: toShip(app, s, 'chantier') }));
 
+// Aider la marine (sim/navy.js) : ses cargaisons à prendre, son appel, ou l'appeler soi-même.
+const navy = (app) => {
+  const { state } = app, cid = app.ui.activeCompany, k = navyCall(state, cid), { icon } = OWN_TOOLS.libere, go = () => openTool(app, 'libere');
+  if (navyOp(state, cid)) return cards('navy')(app);
+  if (k) return [{ key: 'navy-call', icon, title: 'La marine vous demande de l\'aide', sub: [h('span', `Réponse avant le ${date(k.until, true)}, au fret d'habitude`)], gain: `cap moral +${NAVY.order}`, go }];
+  return navyWhy(state, cid) ? [] : [{ key: 'navy-tool', icon, title: OWN_TOOLS.libere.name, sub: [h('span', `${NAVY.cargoes} cargaisons à lui porter, cap moral +${NAVY.order}`)], gain: money(ownPrice(state, app.company())), go }];
+};
+// La compagnie en difficulté de l'année (sim/chest.js) : ce qui empêche de l'avoir est dit.
+const distress = (app) => {
+  const S = distressSale(app.state), why = S && chestWhy(app.state, app.ui.activeCompany);
+  return S ? [{ key: 'distress', icon: '🚩', title: h('span', { 'data-no-tr': '' }, S.name), sub: [h('span', why || `En difficulté, à moitié prix jusqu'au ${date(S.until, true)}`)], gain: money(S.price), go: () => (why ? app.open('victory', 'domination', 'classement') : distressDialog(app)) }] : [];
+};
+// Les exploits qui restent (sim/stunts.js), le plus avancé d'abord ; la bagarre dit où les vôtres côtoient des équipages rivaux.
+const stunts = (app) => {
+  const { state } = app, c = app.company(), meet = rivalDocks(state, c.id).filter((d) => d.mine);
+  return STUNT_IDS.filter((k) => stuntOpen(c, k)).map((k) => ({ k, f: stuntState(state, c, k).frac })).sort((a, b) => b.f - a.f)
+    .map(({ k, f }) => ({ key: `stunt:${k}`, icon: STUNT_INFO[k].icon, title: STUNT_INFO[k].name, sub: [h('span', k !== 'quai' ? stuntText(state, c, k) : meet.length ? `Des rivaux à quai près des vôtres à ${portName(meet[0].port)}` : 'Aucun rival à quai près des vôtres')], gain: k === 'quai' ? '' : pctOf(f), go: () => app.open('victory', 'legend', 'course') }));
+};
+
 // ---------- L'ombre ----------
+// Ravitailler les pirates (sim/supplies.js) : un navire qui peut partir d'ici aujourd'hui.
+const pirates = (app) => mine(app).filter((s) => quay(s) && !supplyWhy(app.state, s)).slice(0, 1)
+  .map((s) => ({ key: `supply:${s.id}`, icon: SUPPLY_LOAD.icon, title: 'Ravitailler les pirates', sub: [name(s), ' · ', h('span', `cap moral ${SUPPLY.order}`), ' · ', h('span', `prise ${oddsText(supplyOdds(app.state, s))}`)], gain: `+${money(supplyPay(app.state, app.ui.activeCompany))}`, go: () => supplyDialog(app, s.id) }));
 const parcels = (app) => {
   const { state } = app, c = app.company();
   return (state.offers || []).filter((o) => o.expires > state.t).flatMap((o) => mine(app).filter((s) => quay(s) && s.port === o.from && !s.contraband && !sealedTransponder(s)).slice(0, 1).map((s) => ({ o, s, p: Math.min(1, detectionChance(s, o.to, c, 0, orderK(state, 'customs'))) })))
@@ -231,14 +263,14 @@ const all = (...fs) => (app) => fs.flatMap((f) => f(app));
 const SHARED = { time: early, 'never-late': early, loaded: bothWays, places: all(cards('auction', 'yarddeal'), broker), june: meeting };
 const STEPS = {
   petruta: { trade: all(smallest, bigger), bigger, image: all(deeds, records), block: records },
-  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
-  grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, hold: press },
-  leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, hold: threatened },
-  viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: jobs },
+  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
+  grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, navy, hold: all(press, navy) },
+  leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, stunts, hold: all(threatened, stunts) },
+  viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: all(pirates, jobs) },
 };
 // Ce qui sert la même victoire et ne dure pas, sous les chances de l'étape en cours.
 const ALSO = {
-  petruta: cards('lot', 'lead', 'auction', 'yarddeal', 'tender'), max: cards('lot', 'lead', 'auction', 'yarddeal'), grace: cards('aid', 'show', 'tender', 'reef', 'state'),
+  petruta: cards('lot', 'lead', 'auction', 'yarddeal', 'tender'), max: all(distress, cards('lot', 'lead', 'auction', 'yarddeal')), grace: cards('navy', 'aid', 'show', 'tender', 'reef', 'state'),
   leo: cards('tender', 'show', 'aid'), viktor: all(jobs, favours, parcels, cards('dubious')),
 };
 // Rien aujourd'hui : d'où viendra l'occasion.
@@ -248,6 +280,9 @@ const NONE = {
   aid: () => 'Rien aujourd\'hui : les appels à l\'aide viennent après une catastrophe.',
   show: () => `Rien aujourd'hui : les inscriptions ouvrent ${SHOW.notice} jours avant le 1er janvier.`,
   cities: () => 'Rien aujourd\'hui : aucune ville n\'achète ce que vos navires portent.',
+  chest: () => 'Rien aujourd\'hui : une compagnie en difficulté est à vendre une fois par an, à partir de la troisième année.',
+  navy: (app) => navyWhy(app.state, app.ui.activeCompany),
+  stunts: () => 'Rien aujourd\'hui : vos exploits sont tirés quand votre compte à rebours démarre.',
   families: () => 'Rien aujourd\'hui : aucune famille qui vous manque n\'est à votre portée chez le courtier.',
   coup: () => 'Rien aujourd\'hui : aucun contrat à votre portée n\'approche du record.',
   hold: (app, id) => (id === 'leo' ? 'Rien aujourd\'hui : aucun concurrent n\'approche de vos records.' : null),

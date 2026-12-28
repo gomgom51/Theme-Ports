@@ -9,7 +9,7 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { assetWorth, shipsOf, creditRoom } from '../core.js';
-import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, jobKind, sanctionCapable, darkFine } from '../dark.js';
+import { darkPort, darkPorts, boardOf, boardPay, jobFor, acceptDark, jobOdds, darkCapable, kindCapable, grudgeAt, vendettaOf, jobKind, sanctionCapable, darkFine, bailOf } from '../dark.js';
 import { MAFIA, DARK_FLAGS, starAt, starIn, familyIn, contactsWhy, startContacts, acceptFavour, declineFavour, hideoutOdds } from '../mafia.js';
 import { detectionChance, cargoSteps, cargoCustomsK, firstCatch, seizureFine, acceptOffer, proposeParcel, acceptProposal } from '../shady.js';
 import { patrolRisk } from '../patrols.js';
@@ -20,7 +20,8 @@ import { fakeQuote } from '../survey.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
 import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
-import { shadowFrozen, shadowReady } from '../victory.js';
+import { VICTORY, shadowFrozen, shadowReady } from '../victory.js';
+import { SUPPLY, aiSupply, startSupply, supplyOdds, supplyPay, supplyShut, zoneById } from '../supplies.js';
 import { m, D } from './base.js';
 
 // Les limites de risque d'un appétit neutre ; celui du dirigeant les multiplie (base.js, R.odds : Hector ×0,5 … Lucía ×1,5).
@@ -101,6 +102,29 @@ export const shadow = {
     if (p > this.riskCap(x, j.from) || fine > FINE_CASH * liquid || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid)) || ev <= 0) return null;
     return { p, ev };
   },
+  // Ravitailler les pirates (sim/supplies.js), d'un port ✮4, tant que le cap moral est au-dessus de la ligne : un navire discret, et le pire
+  // payable comme pour toute affaire noire. { zone, port, plan, p, pay, ev } ou null.
+  supplyFor(x, ship) {
+    const { st, ctx, c } = x;
+    if (orderOf(st) <= VICTORY.shadowOrder || supplyShut(st, c)) return null;
+    const a = aiSupply(st, ctx, ship);
+    if (!a) return null;
+    const p = supplyOdds(st, ship), pay = supplyPay(st, x.cid), fine = darkFine(pay), loss = fine + Math.min(eco.shipValue(st, ship), bailOf(st, ship));
+    if (p > SUPPLY.aiRisk * x.R.odds || !finesFit(x, fine) || loss > WORST_SHARE * Math.max(5e6, assetWorth(st, x.cid))) return null;
+    return { ...a, p, pay, ev: pay * (1 - p) - p * loss };
+  },
+  supplyGo(x, ship, a) {
+    if (!x.cashFor((a.plan.fuelCost || 0) + (a.plan.fees || 0)) || !startSupply(x.st, x.ctx, ship.id, a.zone.id, a.port).ok) return false;
+    x.note(`ravitaille les pirates (${zoneById(a.zone.id).name}) : ${m(a.pay)}, marine ${Math.round(a.p * 100)} %`);
+    return true;
+  },
+  // Un navire capable peut aller embarquer pour les pirates : le port ✮4 le plus proche, quand la livraison du trimestre est possible.
+  supplyPort(x, ship) {
+    const { st, ctx, c } = x;
+    if (orderOf(st) <= VICTORY.shadowOrder || supplyShut(st, c) || !darkCapable(ship) || supplyOdds(st, ship) > SUPPLY.aiRisk * x.R.odds) return null;
+    return darkPorts().filter((p) => p !== ship.port && starAt(c, p) >= SUPPLY.star && !vendettaOf(st, c, p) && eco.fitsPort(p, ship))
+      .map((p) => ({ p, d: ctx.distanceInfo(ship.port, p)?.nm })).filter((r) => r.d).sort((a, b) => a.d - b.d)[0] || null;
+  },
   // Un colis : le risque des escales et des patrouilles, l'amende à sa taille (FINE_SHARE, comme l'écran l'annonce), et les
   // amendes en route (finesFit).
   parcelOk(x, ship, o) {
@@ -135,6 +159,9 @@ export const shadow = {
         if (x.sail(ship, to, T.speed)) return true;
       }
     }
+    // 0 ter. Les pirates d'abord : une livraison pèse cinq affaires noires sur le cap moral (sim/supplies.js).
+    const supply = this.supplyFor(x, ship);
+    if (supply && this.supplyGo(x, ship, supply)) return true;
     // 1. Une affaire au tableau d'ici, pour ce navire : la prendre si elle passe.
     if (darkPort(here)) {
       const jobs = boardOf(st, x.c, here).filter((j) => j.until > st.t).map((j) => ({ j, q: jobFor(st, ctx, ship, j) })).filter((r) => r.q.ok);
@@ -168,6 +195,9 @@ export const shadow = {
         return false;
       }
     }
+    // 2 bis. La livraison aux pirates est possible : un navire, un seul, va embarquer au port ✮4 le plus proche.
+    const gang = this.supplyPort(x, ship), chase = x.mem.supplyGo;
+    if (gang && !(chase && chase.until > st.t && chase.ship !== ship.id) && x.sail(ship, gang.p, T.speed)) { x.mem.supplyGo = { ship: ship.id, until: st.t + (gang.d / (24 * T.speed) + 4) * D }; return true; }
     // 3. Une affaire attend à un tableau ailleurs (de préférence dans un pays à gagner d'abord, firstCountries) et elle passerait pour ce
     // navire : y aller à vide, un seul navire par affaire.
     if (darkCapable(ship) || SHIP_TYPES[ship.type].holds.some((h) => h === 'vrac' || h === 'liquide')) {

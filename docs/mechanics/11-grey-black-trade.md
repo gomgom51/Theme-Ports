@@ -471,8 +471,8 @@ terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laf
 Each shady port has its own invented gang (`GANGS` in `data/sanctions.js`, read with `gangName(port)`), the same
 for the whole game: it makes the dark-job offer, holds the grudge shown in the departure risks, seizes ships and
 crews, sells dubious lots ([06](06-trade-tenders-finance.md)), and is named in the seizure window and the news.
-A company can drive a gang out of a shady port outside the four embargoed countries for a year (« Libérer un port », 2026-12-26,
-[14](14-rivalry-takeovers.md)): no parcels, stolen goods or rewritten papers there meanwhile (`gangHere`, `state.gangsOut`).
+A navy operation can drive a gang out of a shady port outside the four embargoed countries for 180 days
+([10](10-world-events.md) « Pirates against the navy »): no parcels, stolen goods or rewritten papers there meanwhile (`gangHere`, `state.gangsOut`).
 
 Marseille joined the shady ports with the owner's gang name « Hauts l'un pique » (kept as is in English): parcels,
 a `louche` cargo-loan profile and dubious lots there; no dark jobs (not embargoed). Before the war room (2026-12-20), "La Mafia" also named the ships front of
@@ -555,6 +555,26 @@ numbers (owner's answer "10 to 16M" to the proposal; knobs `BIG`, `BIG_KINDS`):
 - Saved: `state.bigJobs[]` (`{id, by, kind, shipId, from, to, target, port, region, ports, pay, t, date, status: open |
   delivered | done | failed, watch, end}`, kept `BIG.keep` days after the end), `state.oilGlut`, `company.bigNext`,
   `company.bigAskAt`, `ship.dark.big` (same `ship.dark` as a dark job, so every « dark cargo on board » check applies).
+
+## Supplying the pirates (`sim/supplies.js`, `SUPPLY`; owner's pick 2026-12-28)
+
+The Shadow's job, open to every company at ✮4 with a gang. What it does to the sea and its opposite, the navy's operation, are in
+[10](10-world-events.md) « Pirates against the navy ». NOT balance-tested.
+
+- **Taking it**: button « Ravitailler les pirates » of a docked, empty general cargo or container ship (no sealed transponder), in the city of
+  a gang at ✮4 without a vendetta there. The window (`supplyDialog`, `ui/supplies.js`) shows the nine seas (how dangerous today, asleep,
+  out of the ship's range), the port that ends the trip (the 8 nearest she can reach, `near`), the pay, the odds, what being caught
+  costs. She sails at once, through the pirates' flag on the map (a way point, `sim/waypoints.js`, `ship.via`).
+- **Pay**: 2 % of the company's worth (`share`), 4 to 16 M$ (`pay`), in cash at the meeting; then 20 % of every ransom paid for an attack in
+  that sea during the wave (`PIRACY.supply.ransom`, `ransomShare`; book `discret`).
+- **The navy at the meeting** (`supplyOdds`): 25 % for a gaudy ship to 7 % for one above suspicion (the scale of the hideout,
+  `MAFIA.hideout.raid`), fixed at loading and shown before. Found, she gets no pay and no wave, is escorted to her port and judged there like any
+  dark cargo (`darkCaught`: fine, bail, virtue, infamy; the Mafia hushes up a first catch).
+- **Everybody hears** the day she loads. One rival can pay the navy a quarter of the pay (`BIG.watch`): the odds double, 30 % at least
+  (`BIG.watchMin`). The carrier is told at once, with the new odds, and can throw everything overboard (`dumpSupply`: no pay, no wave).
+- **What it costs**: infamy +15 (`SUPPLY_LOAD.infamy`), the clean deeds (`onDirty`); at the meeting it counts as a dark job of the country
+  that loaded her, and the compass loses 8 points in all, counted in the company's pull.
+- Customs informants do not work on her (« La marine s'occupe des pirates, pas la douane. »).
 
 ## The family's moves (`sim/family.js`, owner's pick 2026-12-19)
 
@@ -679,3 +699,5 @@ above say how the code does it). Keep them up to date with the code like the res
   with a first catch at 1 × every model gains (107 to 463 k$, cargo ships still best; sums on the formulas, ship days lost not counted).
   A company that lives off parcels still pays the full price from its second catch. The computer rivals know it (`light` in `parcelOk`,
   `oddParcel` in `sim/brains/roads/parcel.js`).
+- Supplying the pirates (owner, 2026-12-27: « Could the job be... helping pirates? »; rules approved 2026-12-28 02:13 UTC): the Shadow's way to pull the
+  compass down in big steps, on its own initiative, because all else was ready by year 4 in 18 of the 20 games on v0.109 and the compass was the wall.

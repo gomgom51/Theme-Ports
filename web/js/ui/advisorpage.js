@@ -21,6 +21,8 @@ import { deedCount, legendCount } from '../sim/honours.js';
 import { DARK_FLAGS, familyIn } from '../sim/mafia.js';
 import { orderOf } from '../sim/order.js';
 import { buysLeft } from '../sim/pact.js';
+import { chestOf } from '../sim/takeover.js';
+import { STUNTS, stuntsDone } from '../sim/stunts.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
@@ -54,9 +56,9 @@ const months = (days) => Math.round(days / 30);
 const held = (state, since, days) => ['Tenue', `${Math.floor((state.t - since) / 24 / 30)} / ${months(days)} mois`];
 const NEED = {
   riche: (state, c, goal) => [['Rang', `${goal.rank} / ${goal.of}`], ['Valeur nette', money(netWorth(state, c.id))]],
-  domination: (state, c) => { const { counted, out } = dominationRivals(state, c), n = buysLeft(c); return [['Concurrents éliminés', `${out} / ${counted.length}`], Number.isFinite(n) ? ['Tentatives de rachat', String(n)] : null]; },
-  reputation: (state, c) => [c.repHold ? held(state, c.repHold.since, VICTORY.repHoldDays) : ['Réputation', `${Math.floor(c.reputation)} / 100`], ['Hauts faits', `${deedCount(c)} / ${VICTORY.repDeeds}`], ['Niveau', `${levelOf(c) + 1} / ${VICTORY.repLevel + 1}`]],
-  legend: (state, c) => [['Records', `${legendCount(state, c)} / ${VICTORY.legendRecords}`], c.legendHold ? held(state, c.legendHold.since, VICTORY.legendHoldDays) : null],
+  domination: (state, c) => { const { counted, out } = dominationRivals(state, c), n = buysLeft(c); return [['Concurrents éliminés', `${out} / ${counted.length}`], Number.isFinite(n) ? ['Tentatives de rachat', String(n)] : null, chestOf(c) > 0 ? ['Trésor de guerre', money(chestOf(c))] : null]; },
+  reputation: (state, c) => [c.repHold ? held(state, c.repHold.since, VICTORY.repHoldDays) : ['Réputation', `${Math.floor(c.reputation)} / 100`], ['Hauts faits', `${deedCount(c)} / ${VICTORY.repDeeds}`], ['Niveau', `${levelOf(c) + 1} / ${VICTORY.repLevel + 1}`], ['Cap moral', `${Math.round(orderOf(state))} / ${VICTORY.repOrder}`]],
+  legend: (state, c) => [['Records', `${legendCount(state, c)} / ${VICTORY.legendRecords}`], c.legendHold ? held(state, c.legendHold.since, VICTORY.legendHoldDays) : null, c.stunts ? ['Exploits', `${stuntsDone(c)} / ${STUNTS.drawn}`] : null],
   shadow: (state, c) => [['Liste noire', c.blacklisted ? '✓' : '✕'], ['Pays acquis', `${familyIn(c).length} / ${DARK_FLAGS.length}`], ['Cap moral', `${Math.round(orderOf(state))} → ${VICTORY.shadowOrder}`]],
 };
 function strip(app, path, goal, off) {

@@ -23,6 +23,7 @@ import { ORDER, orderOf } from '../../order.js';
 import { ROAD } from '../../closeness.js';
 import { VICTORY } from '../../victory.js';
 import { BLACKLIST } from '../../shadow.js';
+import { SUPPLY, supplyPay } from '../../supplies.js';
 import { shadow } from '../shadow.js';
 import { D, m } from '../base.js';
 
@@ -75,6 +76,8 @@ export const ghost = Object.assign(Object.create(shadow), {
     const order = need > 0 && c.blacklisted ? (Math.min(need, -ORDER.moves.dark) / (ORDER.rest - VICTORY.shadowOrder)) * (R.order / 100) : 0;
     return list + order;
   },
+  // Ce que des points de cap moral en moins font gagner sur la route, une fois sur la liste.
+  orderGain(x, points) { const need = Math.max(0, orderOf(x.st) - VICTORY.shadowOrder); return x.c.blacklisted ? (Math.min(need, points) / (ORDER.rest - VICTORY.shadowOrder)) * (R.order / 100) : 0; },
   stakeOk(x, fine, loss) {
     const { st, c } = x, liquid = Math.max(0, c.cash) + creditRoom(st, c) * 0.8;
     return finesAtSea(x) + fine <= liquid * 0.8 * x.R.odds && loss <= WORST * Math.max(5e6, assetWorth(st, x.cid));
@@ -111,6 +114,12 @@ export const ghost = Object.assign(Object.create(shadow), {
     if (sealedTransponder(ship) && !darkPort(here)) return rows;
     const daysTo = (p) => { const nm = ctx.distanceInfo(here, p, ctx.closedCanals(st, ship))?.nm; return nm ? nm / (24 * T.speed) + 1 : null; };
     if (darkPort(here) && !vendettaOf(st, c, here)) {
+      // Ravitailler les pirates (shadow.js supplyFor) : la paie et la baisse du cap moral, face au voyage et à la marine.
+      const S = this.supplyFor(x, ship);
+      if (S) {
+        const trip = (S.plan.fuelCost || 0) + (S.plan.fees || 0) + S.plan.seaDays * eco.fixedDayCost(T, c.flag, 'active', eco.ageYears(st, ship), ship.crew);
+        rows.push({ kind: 'supply', to: S.port, days: S.plan.seaDays + 1, net: S.ev - trip, profit: S.ev - trip, gain: this.orderGain(x, -SUPPLY.order) * (1 - S.p), run: () => this.supplyGo(x, ship, S) });
+      }
       for (const j of boardOf(st, c, here)) {
         const q = jobFor(st, ctx, ship, j), r = q.ok ? this.worth(x, ship, j, q.pay) : null, days = q.ok ? daysTo(q.to) : null;
         if (!r || !days) continue;
@@ -169,6 +178,7 @@ export const ghost = Object.assign(Object.create(shadow), {
     const E = ship.envelope;
     if (E && (E.back ? E.from : E.to) === p) v += x.worthOfGain(STEP) + 300000;
     if (darkPort(p) && p !== ship.port && !sealedTransponder(ship) && (st.offers || []).some((q) => q.from === p && q.deadline > st.t + (days + 3) * D)) v += this.owed(x) * 0.4; // un colis y attend, pour la mission due
+    if (starAt(c, p) >= SUPPLY.star && p !== ship.port && this.supplyPort(x, ship)?.p === p && !x.ships.some((s) => s.id !== ship.id && darkCapable(s) && (s.port === p || s.voyage?.to === p))) v += (supplyPay(st, x.cid) + x.worthOfGain(this.orderGain(x, -SUPPLY.order))) * 0.5; // les pirates attendent leur livraison
     const list = this.waiting(x)[p];
     if (!list || p === ship.port || sealedTransponder(ship)) return v;
     const fits = list.filter((j) => j.until > st.t + (days + 1) * D && jobLv(j) <= starAt(c, p) && (j.kind === 'sanction' ? sanctionCapable(ship, j.good) : kindCapable(ship, j.kind)));

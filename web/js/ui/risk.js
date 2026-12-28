@@ -32,7 +32,7 @@ export function parcelAboardLine(company, ship, from) {
 }
 export function darkAboardLine(company, ship) {
   const dk = ship?.dark;
-  if (!dk) return null;
+  if (!dk || dk.kind === 'supply') return null; // sans échéance (sim/supplies.js)
   return h('p.warn-text', lateGrudge(company, dk.from)
     ? `📦 Une cargaison noire est à bord, pour ${portName(dk.to)} avant le ${date(dk.deadline, true)}. La douane fouille chacun à part. Si elle trouve ce colis, à quai ou en mer, le navire est retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours : la cargaison noire risque d'arriver en retard, sans paie, et le gang vous en voudra.`
     : `📦 Une cargaison noire est à bord, pour ${portName(dk.to)} avant le ${date(dk.deadline, true)}. La douane fouille chacun à part. Si elle trouve ce colis, à quai ou en mer, le navire est retenu ${PARCEL_HOLD[0]} à ${PARCEL_HOLD[1]} jours : la cargaison noire risque d'arriver en retard, sans paie.`);
