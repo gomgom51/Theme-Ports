@@ -65,8 +65,10 @@ const TRACKS = {
   shadow: { src: 'musique/ombre.mp3', volume: 0.24, loop: true },
   blacklist: { src: 'musique/liste-noire.mp3', volume: 0.28, loop: true }, // enregistrée un peu moins fort (−17 LUFS)
   blacklistb: { src: 'musique/liste-noireb.mp3', volume: 0.24, loop: true }, // seconde chanson, après deux ans sur la liste
-  // Sur la liste noire avec un bureau de niveau 3 (SHADOW_OFFICE_SONGS, jukebox.js) : « La Negociación », tango (Suno, faite par l'auteur),
-  // deux morceaux du même style à tour de rôle, 2 min 47 (−17,1 LUFS) et 2 min (−17,6 LUFS), au niveau de « Pavillon noir ».
+  // Sur la liste noire, une chanson selon le bureau (SHADOW_OFFICE_SONGS, jukebox.js), faites par l'auteur avec Suno, au niveau de « Pavillon noir ».
+  // Niveau 2 : « Liaison secrète », rebétiko, 3 min 13, −14,5 LUFS.
+  blacklist2: { src: 'musique/liste-noire-niveau2.mp3', volume: 0.21, loop: true },
+  // Niveau 3 : « La Negociación », deux tangos du même style à tour de rôle, 2 min 47 (−17,1 LUFS) et 2 min (−17,6 LUFS).
   blacklist3: { src: 'musique/liste-noire-niveau3.mp3', volume: 0.285, loop: true },
   blacklist3b: { src: 'musique/liste-noire-niveau3b.mp3', volume: 0.3, loop: true, of: 'blacklist3' },
   menace: { src: 'musique/menace.mp3', volume: 0.21, loop: true }, // enregistrée un peu plus fort (−14,5 LUFS)

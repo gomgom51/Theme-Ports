@@ -617,11 +617,51 @@ malgré tout, cochez **Instrumental** en gardant le style, ou baissez le tempo �
 Si le morceau est trop court, allongez le meilleur essai avec **Extend** depuis la fin
 (« continue the slow waltz, solo trumpet, long held notes ») jusqu'à 3 minutes environ.
 
+### `liste-noire-niveau2.mp3` — Sur la liste noire, bureau de niveau 2 (en jeu depuis le 2026-12-28)
+
+« Liaison secrète » (« Μυστική Σχέση » dans Suno, 3 min 13) : un rebétiko, la musique de la pègre des ports grecs, plus petite et plus
+sournoise que le tango du niveau 3. C'est au niveau 2 que l'on entre d'ordinaire sur la liste noire : une seule chanson y suffit
+(choix de l'auteur). « Spot on at the first 5 seconds ».
+
+**Style of Music** :
+
+```
+smoky rebetiko, Greek harbour underworld, bouzouki lead melody, baglama, accordion answering, acoustic guitar and upright bass, hand drum and finger snaps, 100 BPM, minor key, sly and secretive, smugglers in a back room, one short catchy main motif, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, orchestra, brass, drum kit, electric guitar, synth, lounge, wedding dance, tourist tavern, jingle
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: bouzouki alone, main motif, slow and free]
+
+[Verse: upright bass and finger snaps enter, bouzouki melody, sneaky]
+
+[Verse: accordion answers the bouzouki, hand drum joins]
+
+[Chorus: whole small band, main motif, a little faster]
+
+[Break: bass and finger snaps only, someone at the door]
+
+[Verse: bouzouki and accordion together]
+
+[Final Chorus: whole band, main motif, bolder]
+
+[Outro: bouzouki alone, main motif, last note left hanging]
+
+[End]
+```
+
 ### `liste-noire-niveau3.mp3` — Sur la liste noire, bureau de niveau 3 (en jeu depuis le 2026-12-28)
 
 Les bureaux de l'ombre ont leurs chansons (choix de l'auteur, 2026-12-28) : ce tango, « La Negociación », au niveau 3, en deux
 morceaux tirés du même style (2 min 47, et 2 min pour `liste-noire-niveau3b.mp3`), à tour de rôle ; « Pavillon noir »
-partout où un niveau n'a pas encore la sienne. Il en faudrait une pour le niveau 2, celui où l'on entre d'ordinaire sur la liste noire.
+partout où un niveau n'a pas encore la sienne. Celle du niveau 2 est juste au-dessus.
 
 **Style of Music** :
 

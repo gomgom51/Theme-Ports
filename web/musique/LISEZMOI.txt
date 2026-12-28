@@ -85,6 +85,9 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   ombre.mp3        victoire « La flotte fantôme » en vue : thème du méchant
   liste-noire.mp3  la compagnie est sur la liste noire internationale : saga solennelle (valse lente, trompette seule)
   liste-noireb.mp3 seconde chanson de la liste noire, après deux ans sur la liste (sans elle, la première continue)
+  liste-noire-niveau2.mp3  sur la liste noire avec un bureau de niveau 2, à la place des deux d'avant : « Liaison secrète »
+                   (« Μυστική Σχέση » dans Suno), rebétiko, même origine et même traitement que les suivantes
+                   (3 min 13, -14,5 LUFS, gain 0,21)
   liste-noire-niveau3.mp3, liste-noire-niveau3b.mp3  sur la liste noire avec un bureau de niveau 3, à la place des deux d'avant :
                    « La Negociación », tangos faits par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées
                    (2 min 47, -17,1 LUFS, gain 0,285 ; 2 min, -17,6 LUFS, gain 0,3)

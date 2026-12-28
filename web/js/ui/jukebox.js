@@ -43,6 +43,7 @@ export const JUKEBOX = [
   { id: 'shadow', title: 'La flotte fantôme', role: 'La flotte de l\'ombre en vue', hint: 'Approcher de la victoire « La flotte fantôme »' },
   { id: 'blacklist', title: 'Pavillon noir', role: 'Sur la liste noire', hint: 'Finir sur la liste noire internationale' },
   { id: 'blacklistb', title: 'Pavillon noir (II)', role: 'Deux ans sur la liste noire', hint: 'Rester deux ans sur la liste noire' },
+  { id: 'blacklist2', title: 'Liaison secrète', role: 'Sur la liste noire, niveau 2', hint: 'Être sur la liste noire au niveau 2 ou plus' },
   { id: 'blacklist3', title: 'La Negociación', role: 'Sur la liste noire, niveau 3', hint: 'Être sur la liste noire au niveau 3 ou plus' },
   { id: 'blacklist3b', title: 'La Negociación (II)', role: 'Sur la liste noire, niveau 3, seconde chanson', hint: 'Être sur la liste noire au niveau 3 ou plus' },
   { id: 'lawless', title: 'The Harbour March', role: 'La boussole morale s\'effondre', get hint() { return `Voir la boussole morale tomber sous ${LAWLESS_SONG_ORDER}`; } },
@@ -86,7 +87,7 @@ export function endSong(state) {
 const BLACKLIST_SONG_YEARS = 2; // années sur la liste noire avant la seconde chanson
 // Les bureaux de l'ombre ont leurs chansons (choix du propriétaire, 2026-12-28) : niveau du bureau → sa chanson. Un niveau absent
 // garde « Pavillon noir », puis sa seconde chanson après BLACKLIST_SONG_YEARS.
-const SHADOW_OFFICE_SONGS = { 3: 'blacklist3' };
+const SHADOW_OFFICE_SONGS = { 2: 'blacklist2', 3: 'blacklist3' };
 // La chanson d'une compagnie sur la liste noire ; tier : son bureau, de 0 à 4 (reachedTier, data/offices.js).
 export const blacklistSong = (state, c, tier) => SHADOW_OFFICE_SONGS[tier + 1]
   || (state.t - c.blacklisted.t >= BLACKLIST_SONG_YEARS * 365 * 24 ? 'blacklistb' : 'blacklist');
