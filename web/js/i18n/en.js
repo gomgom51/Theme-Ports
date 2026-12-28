@@ -9541,7 +9541,7 @@ export default {
   "Pour en changer : menu ☰, Affichage.": "To change it: ☰ menu, Display.",
   "Pour repartir": "To start again",
   "Espace": "Space",
-  "arrivée le {0}": "arriving {0}",
+  "Arrivée le {0}": "Arriving {0}",
   "{0} en retard à {1}": "{0} overdue in {1}",
   "{0} à livrer à {1}": "{0} due in {1}",
   "{0} arrive à {1} le {2}.": "{0} reaches {1} on {2}.",

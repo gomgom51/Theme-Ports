@@ -121,7 +121,7 @@ const SAMPLES = {
   // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
   // de la musique (« click button », universfield).
   railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
-  // Une plaque de la barre du haut se pose (ui/flap.js) : quatre battements d'un vrai tableau des départs (« split flap
+  // Une roue de la barre du haut s'arrête (ui/drum.js) : quatre battements d'un vrai tableau des départs (« split flap
   // display », freesound_community, Pixabay, fourni par Clement, 2026-12-25), pour ne jamais entendre deux fois le même.
   flap1: 'sons/plaque-1.mp3', flap2: 'sons/plaque-2.mp3', flap3: 'sons/plaque-3.mp3', flap4: 'sons/plaque-4.mp3',
   // Le grand brassage du même enregistrement, quand plusieurs plaques basculent ensemble (son choix, 2026-12-25) : deux longueurs.
@@ -478,7 +478,7 @@ export class AudioManager {
     return !!c && this.settings.sfx && c.state === 'running' && (!!this.seq.batch || c.currentTime < Math.max(this.seq.end, this.tail));
   }
 
-  // Aucun bruit du jeu ne s'entend (la musique et l'ambiance ne comptent pas) : les plaques de la barre du haut attendent leur
+  // Aucun bruit du jeu ne s'entend (la musique et l'ambiance ne comptent pas) : les tambours de la barre du haut attendent leur
   // tour (ui/ribbon.js). Mesuré sur ce qui joue vraiment : la fin presque muette d'un son ne fait pas attendre.
   quiet() {
     const c = this.ctx;
@@ -620,7 +620,7 @@ export class AudioManager {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'flap') {
-      // Une plaque se pose (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
+      // Une roue s'arrête (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
       this.lastFlap = ((this.lastFlap ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4;
       this.playSample(`flap${this.lastFlap + 1}`, { gain: arg, fadeOut: 0.02, at: t + 0.04 });
     } else if (name === 'shuffle') {

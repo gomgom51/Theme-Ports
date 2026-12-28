@@ -1,0 +1,311 @@
+// Les tambours de la barre du haut (choix du propriétaire, 2026-12-27 : « B's is perfect », à la place des plaques noires à
+// bascule) : tout ce qui change est imprimé sur un tambour de papier clair qui tourne derrière sa vitre, comme le cap moral.
+// Deux sortes : counter(), une roue par signe (la caisse, la date) ; drum(), un tambour qui porte une ou deux lignes (une
+// nouvelle, la promesse, le navire sélectionné, les cases du cap moral). Rien ne paraît d'un coup : un tambour tourne, s'ouvre
+// ou se referme en poussant ses voisins. Animations coupées (☰ → Animations) : il change sur place.
+// Dessinés sur canevas, et seulement pendant qu'ils tournent. La vitre et son cadre : « Tambours » dans css/style.css.
+// Le texte reçu est déjà traduit (tr) : l'élément porte data-no-tr et, pour qui ne voit pas le dessin, un aria-label.
+import { h } from './dom.js';
+import { animationsOn } from './motion.js';
+import { pixelRatio } from './scale.js';
+import { flagImage } from './flags.js';
+
+const DRUM = {
+  tall: 46,       // px : la hauteur d'un tambour de la barre du haut
+  roll: 620,      // ms : un tour, d'une face à la suivante
+  open: 360,      // ms : une fenêtre s'ouvre, se ferme ou change de largeur
+  tick: 420,      // ms : une roue avance d'un cran ou de quelques-uns
+  sum: [1500, 60, 120], // une grosse somme : ms de la roue des unités ; chaque roue à sa gauche part plus tard, et tourne moins longtemps
+};
+const INK = '#1c2a33', BAD = '#b8322a';
+const TONES = { good: '#22703f', bad: BAD, knife: '#5b3a8c', star: '#9a6b10' }; // les mêmes que dans les textes ; violet et or : les deux côtés du cap moral
+// Le papier d'un tambour : [haut, bas, filet]. good : ça vous rapporte ; bad : ça vous coûte ; sea : votre navire.
+const PAPER = { plain: ['#fffaec', '#f0e6cf', '#7d8a92'], good: ['#dcf0dc', '#b9dcbf', '#2c7a4b'], bad: ['#fbdcd3', '#efb9ac', BAD], sea: ['#dbe8ee', '#b9d0da', '#1e3a55'] };
+const sans = (px, w) => `${w} ${px}px PdaIcons, Saira, sans-serif`;
+const stencil = (px) => `700 ${px}px PdaIcons, 'Stardos Stencil', Georgia, serif`;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const slow = (k) => 1 - (1 - k) ** 3;
+const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
+const moving = () => animationsOn() && !document.hidden;
+
+// ---------- La boucle : ne dessine que ce qui tourne ----------
+const all = new Set(), turning = new Set();
+let loop = 0, edition = 0;
+// Change quand les polices arrivent ou que l'interface change de taille : les largeurs sont à compter de nouveau.
+export const drumEdition = () => edition;
+function turn(now) {
+  loop = 0;
+  const q = pixelRatio();
+  for (const d of turning) if (!d.paint(now, q)) turning.delete(d);
+  if (turning.size) loop = requestAnimationFrame(turn);
+}
+function start(d) {
+  if (!d.paint(performance.now(), pixelRatio())) { turning.delete(d); return; }
+  turning.add(d);
+  loop ||= requestAnimationFrame(turn);
+}
+function reprint() {
+  edition++;
+  for (const d of all) { d.measure(); start(d); }
+}
+document.fonts?.ready.then(reprint);
+document.fonts?.addEventListener?.('loadingdone', reprint); // une police qui n'arrive qu'à son premier signe
+window.addEventListener('uiscale', reprint);
+window.addEventListener('resize', reprint); // aussi un écran d'une autre finesse
+
+// ---------- Ce qu'ils ont en commun ----------
+const pen = document.createElement('canvas').getContext('2d');
+const long = (font, text) => { pen.font = font; return pen.measureText(text).width; };
+// Un canevas au pixel près ; size() rend son crayon, en px de l'interface.
+function sheet() {
+  const el = h('canvas', { 'aria-hidden': 'true' }), g = el.getContext('2d');
+  let was = '';
+  return { el, size(w, tall, q) {
+    const W = Math.max(1, Math.round(w * q)), H = Math.max(1, Math.round(tall * q)), key = `${W}|${H}|${q}`;
+    if (key !== was) { was = key; el.width = W; el.height = H; el.style.width = `${W / q}px`; el.style.height = `${H / q}px`; }
+    g.setTransform(q, 0, 0, q, 0, 0);
+    return g;
+  } };
+}
+function paper(g, w, tall, [a, b]) {
+  const G = g.createLinearGradient(0, 0, 0, tall);
+  G.addColorStop(0, a); G.addColorStop(1, b);
+  g.fillStyle = G; g.fillRect(0, 0, w, tall);
+}
+// Le rond du tambour : ses deux bords s'éloignent dans l'ombre, un trait de lumière en haut.
+const ROUND = [[0, 0.5], [0.07, 0.25], [0.2, 0.06], [0.34, 0], [0.68, 0], [0.84, 0.08], [0.94, 0.26], [1, 0.5]];
+function round(g, w, tall) {
+  const G = g.createLinearGradient(0, 0, 0, tall), k = tall < DRUM.tall ? 0.7 : 1; // un petit tambour, moins d'ombre : son texte est près des bords
+  for (const [at, a] of ROUND) G.addColorStop(at, `rgba(52, 42, 24, ${a * k})`);
+  g.fillStyle = G; g.fillRect(0, 0, w, tall);
+  g.fillStyle = 'rgba(255, 255, 255, 0.4)'; g.fillRect(0, tall * 0.17, w, 1.2);
+}
+// La fente entre deux roues.
+function slit(g, x, tall) {
+  g.fillStyle = 'rgba(40, 32, 18, 0.38)'; g.fillRect(x - 0.5, 0, 1, tall);
+  g.fillStyle = 'rgba(255, 255, 255, 0.6)'; g.fillRect(x + 0.5, 0, 0.7, tall);
+}
+// La fenêtre : sa largeur glisse ; ouverte ou fermée, elle rend à ses voisins l'espace qui les sépare.
+function frame(el) {
+  let w = 0, from = 0, goal = 0, t0 = 0, gap = 0;
+  return {
+    get now() { return w; }, get goal() { return goal; },
+    to(width, quiet) {
+      if (width === goal) return;
+      if (!goal || !width) gap = parseFloat(getComputedStyle(el.parentElement || el).columnGap) || 0;
+      from = quiet ? width : w; goal = width; t0 = performance.now();
+      if (quiet) w = width;
+    },
+    step(now) {
+      const k = from === goal ? 1 : clamp((now - t0) / DRUM.open, 0, 1);
+      w = from + (goal - from) * ease(k);
+      if (k >= 1) from = goal;
+      el.style.marginLeft = w < gap ? `${w - gap}px` : '';
+      return k < 1;
+    },
+  };
+}
+
+// ---------- Un compteur : une roue par signe ----------
+const DIGITS = [...'0123456789'], R = 47, STEP = Math.PI / 5; // le rayon d'une roue, et l'angle d'un cran
+const NARROW = /[.,\s\u202f\u00a0]/;
+// Une somme : une roue par chiffre ; les autres signes sont fixes.
+export const sumWheels = (text) => [...text].map((c) => (/\d/.test(c) ? { faces: DIGITS, at: +c } : { faces: [c], at: 0, thin: NARROW.test(c) }));
+export const numberWheels = (n, digits) => [...String(n).padStart(digits, '0')].map((c) => ({ faces: DIGITS, at: +c }));
+// px : la hauteur des chiffres. Les roues sont comptées depuis la droite : celles des unités restent en place quand la somme grandit.
+export function counter(el, px = 28) {
+  const c = sheet(), tall = DRUM.tall, font = stencil(px), base = tall / 2 + px * 0.343;
+  let list = [], ink = INK;
+  el.classList.add('drum');
+  el.append(c.el);
+  const wide = (o) => (o.post ? 4 : o.faces === DIGITS ? px * 0.72 : o.thin ? px * 0.32 : Math.max(...o.faces.map((f) => long(font, f))) + px * 0.14);
+  const me = {
+    // wheels : de gauche à droite, { faces, at }, ou { post } entre deux parties. up : dans quel sens ; big : une grosse somme, les
+    // roues font des tours. Rend combien tournent, en combien de ms, et quand chacune s'arrête.
+    set(wheels, { up = true, big = false, quiet = false, bad = false } = {}) {
+      const now = performance.now(), old = list, still = quiet || !moving() || !old.length, stops = [];
+      ink = bad ? BAD : INK;
+      list = [...wheels].reverse().map((next, i) => {
+        const was = old[i]?.faces === next.faces ? old[i] : null, n = next.faces?.length || 1, o = { ...next, goal: wide(next), w: old[i]?.w ?? 0 };
+        o.from = o.w;
+        o.t0 = now;
+        if (still) { o.w = o.from = o.goal; o.pos = o.a = o.b = o.at; return o; }
+        o.a = was ? mod(was.pos, n) : n > 1 ? o.at + (up ? -1 : 1) : 0;
+        let way = n > 1 ? (up ? mod(o.at - o.a, n) : -mod(o.a - o.at, n)) : 0;
+        if (Math.abs(way) < 0.01 || Math.abs(way) > n - 0.01) way = 0;
+        const [ms, late, less] = DRUM.sum, k = stops.length;
+        if (big && n > 1) way += (up ? n : -n) * (k < 2 ? 2 : 1);
+        o.b = o.a + way; o.pos = o.a;
+        o.wait = big ? k * late : 0; o.ms = big ? Math.max(600, ms - k * less) : DRUM.tick;
+        if (way) stops.push(o.wait + o.ms);
+        return o;
+      });
+      start(me);
+      return { n: stops.length, ms: Math.max(0, ...stops), stops };
+    },
+    measure() { for (const o of list) { o.goal = wide(o); if (!turning.has(me)) o.w = o.from = o.goal; } },
+    paint(now, q) {
+      let run = false;
+      for (const o of list) {
+        const k = clamp((now - o.t0) / DRUM.open, 0, 1), r = o.a === o.b ? 1 : clamp((now - o.t0 - o.wait) / o.ms, 0, 1);
+        o.w = o.from + (o.goal - o.from) * ease(o.from === o.goal ? 1 : k);
+        o.pos = o.a + (o.b - o.a) * (r < 1 ? slow(r) : 1);
+        if (r < 1 || (o.from !== o.goal && k < 1)) run = true; else o.from = o.goal;
+      }
+      const w = list.reduce((s, o) => s + o.w, 0), g = c.size(w, tall, q);
+      paper(g, w, tall, PAPER.plain);
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = font; g.fillStyle = ink;
+      let x = w;
+      for (const o of list) {
+        x -= o.w;
+        if (o.post) continue;
+        const n = o.faces.length, mid = x + o.w / 2, near = Math.round(o.pos);
+        if (n === 1) { g.fillText(o.faces[0], mid, base); continue; }
+        for (let k = near - 1; k <= near + 1; k++) {
+          const a = (o.pos - k) * STEP, C = Math.cos(a);
+          g.save();
+          g.beginPath(); g.rect(x, 0, o.w, tall); g.clip();
+          g.translate(mid, tall / 2 + Math.sin(a) * R); g.scale(1, C);
+          g.fillText(o.faces[mod(k, n)], 0, base - tall / 2);
+          g.restore();
+        }
+      }
+      round(g, w, tall);
+      x = w;
+      list.forEach((o, i) => {
+        x -= o.w;
+        if (o.post) { g.fillStyle = INK; g.fillRect(x, 0, o.w, tall); return; } // le montant entre deux parties
+        if (i < list.length - 1 && !o.thin && !list[i + 1].post) slit(g, x, tall);
+      });
+      return run;
+    },
+  };
+  all.add(me);
+  return me;
+}
+
+// ---------- Un tambour à une ou deux lignes ----------
+// Une face : { key, turn, icon, lines, paper, fill, fresh, pad }.
+//   key : dit tout ce qu'elle montre ; turn : il tourne quand celui-ci change, sinon la face est réimprimée sur place ;
+//   icon : à gauche, en grand ; lines : une ou deux, chacune une liste de morceaux, ou [morceaux, morceaux à droite] ;
+//   morceau : { t : texte, c : couleur (TONES), w : graisse, s : au pochoir, wheels : chaque chiffre sur sa roue }, { dir, c } : flèche, ou { flag } ;
+//   fill : [part, couleur] sous la deuxième ligne ; fresh : le losange sarcelle ; pad : px avant et après (sinon 8).
+const sizeOf = (tall) => (tall < 16 ? 11.2 : tall < DRUM.tall ? 13 : 13.5);
+const fontOf = (p, px) => (p.s ? stencil(px * 1.26) : sans(px, p.w || 700));
+const gapOf = (px) => px * 0.36;
+const partW = (p, px) => (p.flag ? px * 1.12 : p.dir ? px * 0.78 : p.wheels ? p.t.length * px * 0.98 : long(fontOf(p, px), p.t));
+const sideW = (list, px) => list.reduce((s, p, i) => s + partW(p, px) + (i ? gapOf(px) : 0), 0);
+const sidesOf = (line) => (Array.isArray(line[0]) ? line : [line, []]);
+// Un texte seul en face d'une icône : coupé en deux lignes, au plus près du milieu, pour ne pas prendre toute la barre. last : la suite de la fin.
+export function broken(text, last = []) {
+  const cuts = [...text.matchAll(/ /g)].map((m) => m.index), mid = text.length / 2, at = cuts.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
+  return text.length > 10 && at ? [[{ t: text.slice(0, at) }], [{ t: text.slice(at + 1) }, ...last]] : [[{ t: text }, ...last]];
+}
+export function faceWidth(f, tall = DRUM.tall) {
+  const px = sizeOf(tall), pad = f.pad ?? 8, text = Math.max(0, ...f.lines.map((l) => { const [a, b] = sidesOf(l); return sideW(a, px) + (b.length ? px + sideW(b, px) : 0); }));
+  return Math.ceil(2 * pad + (f.icon ? px * 1.8 : 0) + (f.icon && text ? 6 : 0) + text);
+}
+function printSide(g, list, x, y, px, tall) {
+  for (const p of list) {
+    const w = partW(p, px);
+    g.fillStyle = TONES[p.c] || INK;
+    if (p.flag) {
+      const img = flagImage(p.flag), tallF = w * 0.67;
+      if (img.complete && img.naturalWidth) g.drawImage(img, x, y - tallF + 0.5, w, tallF);
+      else img.addEventListener('load', reprint, { once: true });
+    } else if (p.dir) {
+      const top = y - px * 0.67, low = y - px * 0.04, [a, b] = p.dir > 0 ? [low, top] : [top, low];
+      g.beginPath(); g.moveTo(x, a); g.lineTo(x + w, a); g.lineTo(x + w / 2, b); g.fill();
+    } else if (p.wheels) {
+      const cell = w / p.t.length;
+      g.font = fontOf(p, px); g.textAlign = 'center';
+      [...p.t].forEach((ch, i) => { g.fillText(ch, x + cell * (i + 0.5), y + px * 0.08); if (i) slit(g, x + cell * i, tall); });
+      slit(g, x - 1, tall);
+      g.textAlign = 'left';
+    } else { g.font = fontOf(p, px); g.fillText(p.t, x, y); }
+    x += w + gapOf(px);
+  }
+}
+function print(g, f, w, tall) {
+  const px = sizeOf(tall), pad = f.pad ?? 8, two = f.lines.length > 1, ink = PAPER[f.paper || 'plain'];
+  paper(g, w, tall, ink);
+  g.fillStyle = ink[2]; g.fillRect(0, 0, w, 1); // l'arête, vue quand il tourne
+  if (f.fill) {
+    const [part, color] = f.fill, y = tall * 0.53, x = w * clamp(part, 0, 1);
+    g.fillStyle = color; g.globalAlpha = 0.42; g.fillRect(0, y, x, tall); g.globalAlpha = 1;
+    if (part > 0 && part < 1) g.fillRect(x - 1.5, y, 1.5, tall);
+  }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  let x = pad;
+  if (f.icon) { g.fillStyle = INK; g.font = sans(px * 1.78, 400); g.fillText(f.icon, x - 1, tall / 2 + px * 0.64); x += px * 1.8 + 6; }
+  f.lines.forEach((line, i) => {
+    const [a, b] = sidesOf(line), y = two ? tall * (i ? 0.804 : 0.435) : tall / 2 + px * 0.36;
+    printSide(g, a, x, y, px, tall);
+    if (b.length) printSide(g, b, w - pad - sideW(b, px), y, px, tall);
+  });
+  if (f.fresh) for (const [r, c] of [[5, '#fffaec'], [3.7, '#0f6f76']]) { g.save(); g.translate(9, 9); g.rotate(Math.PI / 4); g.fillStyle = c; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
+}
+
+export function drum(el, tall = DRUM.tall) {
+  const c = sheet(), win = frame(el), radius = tall * 0.96, step = Math.PI / 3, blank = { key: '', lines: [] };
+  let face = blank, old = null, t0 = 0, shut = true, after = null;
+  el.classList.add('drum');
+  el.append(c.el);
+  const me = {
+    get width() { return win.goal; },
+    // Montre une face ; il s'ouvre s'il était fermé. quiet : tout de suite (une partie s'ouvre).
+    show(f, quiet = false) {
+      if (!shut && f.key === face.key) return;
+      const jump = quiet || !moving(), was = face;
+      if (jump || shut) old = null; else if (was.turn !== f.turn) { old = was; t0 = performance.now(); }
+      face = f; shut = false; after = null;
+      el.hidden = false;
+      all.add(me);
+      win.to(faceWidth(f, tall), jump);
+      start(me);
+    },
+    // Il se vide et se referme. done : une fois fermé (sinon il est seulement caché).
+    close(quiet = false, done = () => { el.hidden = true; }) {
+      if (shut) return;
+      shut = true; after = done;
+      const jump = quiet || !moving();
+      if (!jump) { old = face; t0 = performance.now(); }
+      face = blank;
+      win.to(0, jump);
+      start(me);
+    },
+    measure() { if (!shut) win.to(faceWidth(face, tall), true); },
+    drop() { all.delete(me); turning.delete(me); }, // son élément s'en va sans se refermer
+    paint(now, q) {
+      const sliding = win.step(now), w = win.now, k = old ? clamp((now - t0) / DRUM.roll, 0, 1) : 1, g = c.size(w, tall, q);
+      if (k >= 1) old = null;
+      if (!old) print(g, face, w, tall);
+      else for (const [f, a] of [[old, -ease(k) * step], [face, (1 - ease(k)) * step]]) {
+        const half = (tall / 2 + 1) * Math.cos(a);
+        g.save();
+        g.translate(0, tall / 2 + Math.sin(a) * radius - half); g.scale(1, (half * 2) / tall);
+        g.beginPath(); g.rect(0, 0, w, tall); g.clip();
+        print(g, f, w, tall);
+        g.restore();
+      }
+      round(g, w, tall);
+      if (shut && !sliding) { old = null; all.delete(me); after?.(); after = null; return false; }
+      return sliding || !!old;
+    },
+  };
+  return me;
+}
+
+// Un texte imprimé de la barre entre ou sort : il se déroule en poussant ses voisins, ou s'enroule. quiet : tout de suite.
+export function unroll(el, on, quiet = false) {
+  if ((el.dataset.open === '1') === on) return;
+  el.dataset.open = on ? '1' : '';
+  el.getAnimations().forEach((a) => a.cancel());
+  el.hidden = false;
+  if (quiet || !moving() || !el.offsetWidth) { el.hidden = !on; return; }
+  const shut = { width: '0px', overflow: 'hidden' }, open = { width: `${el.offsetWidth}px`, overflow: 'hidden' };
+  const a = el.animate(on ? [shut, open] : [open, shut], { duration: DRUM.open, easing: 'ease-in-out' });
+  if (!on) a.onfinish = () => { if (!el.dataset.open) el.hidden = true; };
+}

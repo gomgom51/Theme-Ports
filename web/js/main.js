@@ -598,7 +598,7 @@ function updateHud() {
   const logoEl = $('#hud-company-logo');
   if (logoEl.dataset.key !== logoKey) { logoEl.innerHTML = logoBadge(c.logo, c.color, 42); logoEl.dataset.key = logoKey; }
   $('#hud-company-name').textContent = c.name;
-  paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs plaques (ui/ribbon.js)
+  paintRibbon(app, c); // l'argent, la date et le navire sélectionné, sur leurs tambours (ui/ribbon.js)
   paintRespect(app, c); // la confiance, la vertu et l'étoile de la réputation (ui/respect.js)
   standingFloats(c);
   paintHudPact(app, c); // la promesse aux actionnaires, dans son cadre (ui/pact.js)
