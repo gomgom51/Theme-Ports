@@ -3015,6 +3015,7 @@ export default {
   "Le siège de la compagnie, seconde chanson": "The company headquarters, second song",
   "Le siège de la compagnie, autre version": "The company headquarters, another version",
   "Le siège de la compagnie, seconde chanson, autre version": "The company headquarters, second song, another version",
+  "L'étage de direction, autre version": "The executive floor, another version",
   "L'étage de direction, seconde chanson": "The executive floor, second song",
   "La tour de verre, seconde chanson": "The glass tower, second song",
   "Atteindre {0} M$ de valeur nette": "Reach ${0}M of net worth",

@@ -31,6 +31,7 @@ export const JUKEBOX = [
   { id: 'tier3bv3', title: 'Rise of the Valley (live)', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
   { id: 'tier3bv4', title: 'Rise of the Valley', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
   { id: 'tier4', title: 'Horizon Lumineux', role: 'L\'étage de direction', hint: 'Atteindre 100 M$ de valeur nette' },
+  { id: 'tier4v2', title: 'Luminous Horizon', role: 'L\'étage de direction, autre version', hint: 'Atteindre 100 M$ de valeur nette' },
   { id: 'tier4b', title: 'Horizon Lumineux (II)', role: 'L\'étage de direction, seconde chanson', hint: 'Atteindre 175 M$ de valeur nette' },
   { id: 'tier5', title: 'Harbour at Dawn', role: 'La tour de verre', hint: 'Atteindre 300 M$ de valeur nette' },
   { id: 'tier5b', title: 'Harbour at Dawn (II)', role: 'La tour de verre, seconde chanson', hint: 'Atteindre 600 M$ de valeur nette' },

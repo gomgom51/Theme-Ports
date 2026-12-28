@@ -938,7 +938,8 @@ styles essayés par l'auteur, et « Fresh Air Jig », 2 min, `niveau2b-2.mp3`, p
 instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
 ```
 
-**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin :
+**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin (la reprise de l'auteur, « Luminous Horizon », 2 min 54,
+qu'il trouve meilleure que l'original, est en jeu depuis le 2026-12-28 : `niveau4-2.mp3`) :
 
 ```
 instrumental, intimate chamber version of a 1990s maritime documentary theme, solo grand piano and string quartet, clean electric guitar arpeggios, soft french horn, light brushed drums, bright and confident, big window over the harbour in the morning, no vocals
