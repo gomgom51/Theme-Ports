@@ -644,11 +644,15 @@ export function renderOpps(app) {
   }
 }
 
-// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée, colonne dépliée, avec son
-// flash. Rien à montrer : false.
-export function showOpp(app, kind) {
+// Les opportunités de ces sortes que la compagnie peut prendre aujourd'hui, pour la page du conseiller (ui/chances.js) :
+// { o, card, left }, la carte et le temps qu'il reste, en mots.
+export const openCards = (app, kinds) => opportunities(app.state, app.ctx, app.ui.activeCompany).filter((o) => kinds.includes(o.kind))
+  .map((o) => ({ o, card: CARDS[o.kind](app, o), left: until(app.state, deadlineOf(o)) })).filter(({ card }) => !card.gone && !card.shut);
+// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée (ou celle de cette clé),
+// colonne dépliée, avec son flash. Rien à montrer : false.
+export function showOpp(app, kind, key = null) {
   const cid = app.ui.activeCompany;
-  const o = opportunities(app.state, app.ctx, cid).filter((x) => x.kind === kind).find((x) => { const k = CARDS[kind](app, x); return !k.gone && !k.shut; });
+  const o = openCards(app, [kind]).find((x) => !key || x.o.key === key)?.o;
   if (!o) return false;
   if (aside) closeBack();
   writeFlag(KEYS.oppsCollapsed, false);
