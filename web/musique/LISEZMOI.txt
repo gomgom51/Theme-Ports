@@ -9,8 +9,9 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
   niveau1.mp3   partie, standing 1 : le cagibi du quai (vieux chant de marins)
   niveau2.mp3   partie, standing 2 : le bureau sur le port (bal folk breton)
   niveau3.mp3   partie, standing 3 : le siège de la compagnie (folk-rock cinématique)
-  niveau4.mp3   partie, standing 4 : l'étage de direction (« Luminous Horizon », reprise de l'ancienne chanson du niveau par l'auteur
-                avec Suno, 2 min 54, -16,8 LUFS, gain 0,235)
+  niveau4.mp3   partie, standing 4 : l'étage de direction (« De port en port », un même air qui change d'instruments d'un port à
+                l'autre, faite par l'auteur du jeu avec Suno, son intact, métadonnées et pochette retirées, 3 min 05, -15,2 LUFS,
+                gain 0,195)
   niveau5.mp3   partie, standing 5 : la tour de verre (hymne de multinationale)
   niveau1b.mp3 … niveau5b.mp3
                 seconde chanson de chaque standing (une autre version du même prompt),
@@ -46,6 +47,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 (3 min 20, -14,7 LUFS, gain 0,22)
   niveau3b-4.mp3 « Rise of the Valley », version plus éloignée de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
                 traitement (2 min 53, -15,9 LUFS, gain 0,255)
+  niveau4-2.mp3 « Luminous Horizon », reprise de l'ancienne chanson du niveau 4 (« Horizon Lumineux », dont niveau4b.mp3 est
+                l'autre prise), même origine, même traitement (2 min 54, -16,8 LUFS, gain 0,235)
 
   Seuils : niveau 0 sous 5 M$ ; niveau 1 de 5 à 15 M$ (seconde chanson à 10) ;
   niveau 2 de 15 à 35 (à 23) ; niveau 3 de 35 à 100 (à 55) ; niveau 4 de 100 à 300

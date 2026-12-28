@@ -207,10 +207,45 @@ vocals, singing, jazz, lounge, smooth, elevator music, bossa nova, lo-fi, jingle
 
 ### `niveau4.mp3` — L'étage de direction (100 à 300 M$)
 
-La baie vitrée sur tout le port : une bande originale de documentaire maritime.
+« De port en port » (en jeu depuis le 2026-12-28, 3 min 05) : les navires vont partout, un même air voyage d'un port à l'autre et
+change d'instruments en route. L'ancienne chanson, une pop orchestrale des années 90 (cordes, piano, guitare claire, cor), avait
+l'air le plus faible du jeu pour l'auteur (« weak dallas style ») : ni accordéon ni violon, contrairement aux autres niveaux. Il en reste
+la reprise « Luminous Horizon » (`niveau4-2.mp3`), à tour de rôle avec celle-ci, et la seconde chanson du niveau, « Horizon Lumineux ».
+
+Mode **Custom**, case **Instrumental** décochée.
+
+**Style of Music** :
 
 ```
-instrumental, pop orchestrale des années 90, cordes amples, piano, guitare claire, batterie légère, cor d'harmonie, bande originale de documentaire maritime, confiant et lumineux, sans voix
+driving world fusion with a big folk band, 112 BPM, accordion lead melody, steel drums, djembe, taiko, acoustic guitar, fiddle, electric bass, string section and low brass, one memorable main motif travelling from port to port, major key, confident and adventurous, instrumental, no vocals
+```
+
+**Exclude Styles** :
+
+```
+vocals, singing, soap opera theme, easy listening, smooth, lounge, elevator music, soft rock, synth pads, jingle, fanfare
+```
+
+**Paroles** (structure seulement) :
+
+```
+[Intro: accordion alone, main motif]
+
+[Verse: acoustic guitar and djembe enter, accordion melody]
+
+[Verse: steel drums take the main motif, sunny]
+
+[Chorus: full band and strings, main motif, wide and proud]
+
+[Break: taiko and low brass, heavy seas]
+
+[Verse: fiddle takes the main motif]
+
+[Final Chorus: everyone together, bigger]
+
+[Outro: accordion returns, main motif]
+
+[End]
 ```
 
 ### `niveau5.mp3` — La tour de verre (plus de 300 M$)
@@ -978,9 +1013,9 @@ styles essayés par l'auteur, et « Fresh Air Jig », 2 min, `niveau2b-2.mp3`, p
 instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
 ```
 
-**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin. La reprise de l'auteur, « Luminous Horizon » (2 min 54), a pris
-la place de l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est désormais le titre de la
-seconde chanson du niveau (`niveau4b.mp3`) :
+**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin. La reprise de l'auteur, « Luminous Horizon » (2 min 54,
+`niveau4-2.mp3`), a remplacé l'original le 2026-12-28 (son choix : « better than the original already ») ; « Horizon Lumineux » est
+désormais le titre de la seconde chanson du niveau (`niveau4b.mp3`) :
 
 ```
 instrumental, intimate chamber version of a 1990s maritime documentary theme, solo grand piano and string quartet, clean electric guitar arpeggios, soft french horn, light brushed drums, bright and confident, big window over the harbour in the morning, no vocals
