@@ -60,8 +60,9 @@ const bestOf = (B) => Object.values(B.ships).sort((a, b) => b - a).slice(0, G.be
 
 // Le grain qu'un navire libre peut charger ici pour le grenier : un contrat par port qui manque, à sa cale pleine. Il n'existe
 // dans la partie qu'une fois pris (sim/trident/acts.js takeGrain) : aucune quantité à se disputer, chacun charge le sien.
-export function grainOffers(state, ctx, ship) {
-  const now = live(state, 'granary'), hold = ship && eco.holdFor(ship.type, GRAIN), from = ship?.port;
+// from : un autre port, pour savoir ce qu'il y trouverait (sim/trident/grainplan.js).
+export function grainOffers(state, ctx, ship, from = ship?.port) {
+  const now = live(state, 'granary'), hold = ship && eco.holdFor(ship.type, GRAIN);
   if (!now || !hold || !from || !GRAIN_PORTS.includes(from) || !eco.portHandles(from, hold)) return [];
   const T = SHIP_TYPES[ship.type], qty = Math.floor(shipDwt(ship) / 10) * 10, flag = state.companies[ship.owner]?.flag || null;
   return now.data.ports.map((to) => {

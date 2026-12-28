@@ -22,7 +22,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { dateOf } from '../util.js';
-import { boxLeft, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
+import { boxLeft, shipStock, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
@@ -138,6 +138,9 @@ export class Planner extends Expert {
     if (mode === 'share') {
       const n = Math.max(1, this.ships.length), P = this.purse();
       own = Math.min(P.have, (P.have / n) * 1.25); room = (creditLimit(st, c) * this.R.free) / n; // la part gardée libre peut servir à un prêt sur cargaison, vite rendu
+      // Un navire prêté n'achète qu'avec sa caisse, sans prêt (moneyFor) : un port ne vaut pour lui que ce que cette caisse y paie.
+      const box = boxLeft(ship);
+      if (box != null) { own = Math.max(0, Math.min(c.cash, box) + shipStock(ship)); room = 0; key += '|box'; }
       const step = Math.round(Math.log(1 + own / 250000) * 2.5); // des tranches : la table sert à plusieurs navires
       key += `|${step}`; own = (Math.exp(step / 2.5) - 1) * 250000;
     }
@@ -339,15 +342,18 @@ export class Planner extends Expert {
     if (surveyLate(st, ship)) return [];
     const S = this.sight(ship, 'share'), P = this.purse(), out = [];
     const show = showOpen(st) && entered(st, ship) ? showOf(st) : null;
+    // Un navire prêté travaille jusqu'à son retour : un port ne vaut pour lui que les jours qui lui restent après l'arrivée, et il
+    // ne part pas à vide pour les affaires de la compagnie (un port manquant, un gang) : l'été s'y perdait.
+    const lent = ship.lent, ahead = (days) => Math.exp(-days / AHEAD.look) * (lent ? 1 - Math.exp(-Math.max(0, (lent.until - st.t) / D - days) / AHEAD.look) : 1);
     const late = (days, to) => show && st.t + (days + 2) * D + this.legHours(to, show.port, T) > show.t;
     const add = (o) => {
       if (o.kind !== 'empty' && !o.run && B.goodBlocked?.(this, o.kind === 'contract' ? o.c.good : o.good)) return;
       if (late(o.days, o.to) || (B.keep && o.kind !== 'empty' && !B.keep(this, ship, o))) return;
-      const g = (o.kind === 'empty' ? 0 : B.gain?.(this, ship, o) || 0) + (B.pull?.(this, ship, o.to, o) || 0);
+      const idle = lent && o.kind === 'empty', g = (o.kind === 'empty' ? 0 : B.gain?.(this, ship, o) || 0) + (idle ? 0 : B.pull?.(this, ship, o.to, o) || 0);
       const k = o.kind === 'empty' ? 0 : counterGain(this, ship, o) + raceGain(this, ship, o), r = counterReposition(this, ship, o.to) ? 0.004 : 0;
       if (o.kind !== 'empty' && !o.run && OIL_GOODS.includes(o.kind === 'contract' ? o.c.good : o.good)) o.net -= oilVirtueLoss(c) * this.saleCost();
       if (o.kind !== 'empty' && !o.run && B.loss) { o.loss = B.loss(this, ship, o) || 0; o.net -= o.loss; }
-      o.money = o.net + recordWorth(this, ship, o) + Math.exp(-o.days / AHEAD.look) * S.V[IX[o.to]] + (B.lure?.(this, ship, o.to, o.days) || 0)
+      o.money = o.net + ahead(o.days) * S.V[IX[o.to]] + (idle ? 0 : recordWorth(this, ship, o) + (B.lure?.(this, ship, o.to, o.days) || 0))
         + (o.kind !== 'empty' && !o.run && o.net > 0 ? tridentLure(st, ship, o) : 0); // le défi de l'été
       o.gain = (o.gain || 0) + g + k + r; o.why = k + r > g ? 'contre' : B.kind;
       out.push(o);
@@ -367,7 +373,7 @@ export class Planner extends Expert {
     // Négoce : tous les trajets d'ici, vite ; puis les meilleurs aux devis exacts du jeu.
     if (money.own > 200000 && S.E.open[i]) {
       const M = marketOf(st), rows = [];
-      for (const L of lanesOf(M, ship.type)) if (L.i === i && !B.goodBlocked?.(this, L.g)) { const d = laneDeal(this, E, M, L, money); if (d && d.profit > 0) { d.rank = d.net + Math.exp(-d.days / AHEAD.look) * S.V[d.j] + this.worthOfGain((B.gain?.(this, ship, d) || 0) + raceGain(this, ship, d)) + recordWorth(this, ship, d); rows.push(d); } }
+      for (const L of lanesOf(M, ship.type)) if (L.i === i && !B.goodBlocked?.(this, L.g)) { const d = laneDeal(this, E, M, L, money); if (d && d.profit > 0) { d.rank = d.net + ahead(d.days) * S.V[d.j] + this.worthOfGain((B.gain?.(this, ship, d) || 0) + raceGain(this, ship, d)) + recordWorth(this, ship, d); rows.push(d); } }
       for (const d of rows.sort((a, b) => b.rank - a.rank).slice(0, PLAN.exact)) { const o = this.exact(ship, d, P, money.cash); if (o) add(o); }
     }
     // À vide.
@@ -387,8 +393,10 @@ export class Planner extends Expert {
     const { st, c } = this, P = this.purse(), held = this.reserved(), tank = Math.max(0, tankOf(ship) - ship.fuel) * 0.6 * eco.fuelPrice(st, ship.port, ship);
     const bank = held <= 0 && P.back > P.bank ? this.room() : 0, cash = c.cash - this.floor() - tank;
     const own = held > 0 ? Math.min(cash, c.cash - c.debt - cargoLoans(st, this.cid) - held) : cash + bank;
-    const box = boxLeft(ship) ?? Infinity; // un navire prêté : sa caisse, sans prêt (sim/trident/bottle.js)
-    return { own: Math.max(0, Math.min(own, box)), room: held > 0 || box < Infinity ? 0 : Math.max(0, creditRoom(st, c) - bank), cash: Math.max(0, Math.min(cash, box)), lambda: P.lambda, worth: Math.max(3e6, netWorth(st, this.cid)) };
+    const box = boxLeft(ship), worth = Math.max(3e6, netWorth(st, this.cid));
+    // Un navire prêté : sa caisse, sans prêt (sim/trident/bottle.js). Cet argent-là est donné pour ses achats : le plancher de la compagnie n'y touche pas.
+    if (box != null) { const mine = Math.max(0, Math.min(c.cash - tank, box)); return { own: mine, room: 0, cash: mine, lambda: 0, worth }; }
+    return { own: Math.max(0, own), room: held > 0 ? 0 : Math.max(0, creditRoom(st, c) - bank), cash: Math.max(0, cash), lambda: P.lambda, worth };
   }
   exact(ship, d, P, cash) {
     const { st, ctx, c } = this, hold = eco.holdFor(ship.type, d.good), q = act.quoteBuy(st, ship, d.good, d.qty);

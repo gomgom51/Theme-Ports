@@ -384,8 +384,9 @@ export class Expert {
     if (PORTS[ship.port].repair < 1) return false;
     const age = eco.ageYears(st, ship), th = inspectionThreshold(age);
     const near = ship.condition < th + 6;
-    if (!near && (nearOnly || ship.condition >= K.repairBelow)) return false;
-    const to = Math.max(K.repairTo, th + 12);
+    // Un navire prêté se répare juste ce qu'il faut pour rester en règle : le neuf partirait avec lui le 31 août.
+    if (!near && (nearOnly || ship.lent || ship.condition >= K.repairBelow)) return false;
+    const to = ship.lent ? th + 12 : Math.max(K.repairTo, th + 12);
     const rc = eco.repairCost(st, ship, ship.port, to);
     if (!rc || rc.points <= 5) return false;
     // Une vieille coque dont la remise en état coûte plus du double de ce qu'elle vaudrait : vendue.

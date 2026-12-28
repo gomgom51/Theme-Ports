@@ -176,8 +176,17 @@ against the prize's worth × its odds (one in as many companies as are left).
   the restored wreck is worth more; a leader only trades a ship held for `K.swapDays`. No other ship is bought until she is restored
   (ordinary companies).
 - `tridentStays` / `sellOwn`: a ship in the running (tour, wreck) is not sold by choice before 31 August; an empty till still can.
-- `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain, repair the
-  wreck (on a loan if needed).
+- `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain or go and
+  fetch some, repair the wreck (on a loan if needed).
+- **The granary is filled together** (`grainplan.js`, 2026-12-28). Each company's share is what is still missing, in proportion to what its
+  grain ships carry, a fifth more (`over`); it is worked out again on what is left each time, so the others top up when a player brings
+  nothing. A load that fills this share is worth its part of the prize and of a small goodwill (`care`, 1 % of net worth: an empty granary
+  means no trident and a year of pirates), or one more trip in the ranking if that is worth more, times the chance the granary can still be
+  filled. A free ship loads grain where it is, or sails up to 12 days empty (`far`) to fetch it, days and fuel counted; fetching is only for
+  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`).
+- **The lent coaster** (*The message in a bottle*, 2026-12-28): the Hard and Very hard players value every port with what is left in her box
+  (`brains/planner.js` `sight`, `moneyFor`), count only the days she still has before 31 August, never send her empty on a company errand
+  (a missing port of the records, a gang), and repair her only as much as the inspectors ask (`brains/base.js` `repair`).
 - The crate: a computer company waits for clues while the possible ports outnumber all the searches the companies still have (× its own
   patience, drawn each summer), then goes (`crateHunt`).
 - `tridentLure`: dollars added to a voyage that **already pays** and helps the challenge. Used by the older AI (`ai.js`) and both kinds of
@@ -216,12 +225,19 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   hardly moves (5.3 countries instead of 5.2): Leo's prize already pulled everybody. *The crate* hardly moves either.
 - **The granary's goal**, 1.2 trips of every grain ship at first, now 0.5 (owner's pick, 2026-12-26): with computer companies alone it ended
   between 6 and 59 % full in five test summers and nobody ever won; at 0.5 they fill it in two of the five, and a player's trips tip the others.
-  In the twenty full games of v0.109 they filled it in 2 summers of 10 (the others 8 to 98 % full).
-- **Known flaw**: with the lent coaster of *The message in a bottle*, the Hard and Very hard players often sail empty until her box is spent
-  (`brains/planner.js` values the port of arrival with the company's purse, not the box).
+  In the twenty full games of v0.109, played by the test players, they filled it in 2 summers of 10 (the others 8 to 98 % full).
+- **Computers taught to fill it** (owner's ask, 2026-12-28; the goal stays at 0.5). Before, a ship loaded grain only when it happened to be empty
+  in a grain port, and each company counted only its own chance of the prize. Ten of those summers replayed from their saves with the
+  game's own Very hard leaders: 7 full before the change (on average day 59), 9 after (day 11 to 40), the last one 65 % instead of 36 %.
+  Four of them with one company that brings nothing: all full, day 28 to 54. The winner makes more trips than before in most of them.
+- **The lent coaster**: six summers replayed the same way, Very hard: 18 of 24 coasters end with a gain instead of 7 of 23, the middle one
+  +0.4 M$ instead of -0.5 M$. In one of them a single gang job brought the Shadow's coaster 15 M$. Single summers from saves, not a balance test.
 
 ## Owner's design notes
 
+- Leo's and Max's big money (2026-12-28), after the twenty games of v0.109 (Leo's first ship worth about a whole company, and the games not
+  decided by it): « that's exactly the goal : big prize that do not look your victory » (look = lock). They stay this big.
+- The granary: « Please teach the players to fill the granary as well » rather than a smaller goal (2026-12-28).
 - « i would rather have time limit events where every player can participate and compete for a real prize » and « What if advisors were
   giving challenges? » (2026-12-25): one yearly challenge, interesting for every play style, hosted by the advisors. This lifts the earlier
   rule « advisors give no gameplay bonus » for this event alone.

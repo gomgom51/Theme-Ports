@@ -10624,6 +10624,7 @@ export default {
   "Se détourne vers les baleines": "Turns towards the whales",
   "En route vers un appel au secours": "On her way to a call for help",
   "En route vers {0} pour la mallette": "On her way to {0} for the briefcase",
+  "En route vers {0} pour charger du grain": "On her way to {0} to load grain",
   "Le défi est fini.": "The challenge is over.",
   // Un détour en mer
   "Il faut viser la mer.": "Pick a point at sea.",
