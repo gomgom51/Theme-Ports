@@ -25,6 +25,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 (2 min 19, entière, pochette et métadonnées retirées sans réencodage, -16,4 LUFS, gain 0,25)
   niveau1b-2.mp3 « Empty Harbour Tavern », reprise à la guitare de « Chant des Marins (II) » (niveau1b.mp3), même origine,
                 même traitement (2 min 34, -16,2 LUFS, gain 0,26)
+  niveau3-2.mp3 « Sunset Quay Jig », variante proche de « Celtic Drive » (niveau3.mp3), même origine, même traitement
+                (3 min 28, -15,5 LUFS, gain 0,235)
 
   Seuils : niveau 0 sous 5 M$ ; niveau 1 de 5 à 15 M$ (seconde chanson à 10) ;
   niveau 2 de 15 à 35 (à 23) ; niveau 3 de 35 à 100 (à 55) ; niveau 4 de 100 à 300

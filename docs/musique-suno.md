@@ -872,7 +872,10 @@ Pour l'ajouter au jeu :
    le volume réglé pour sonner au niveau de l'original.
 3. Sa ligne dans `JUKEBOX` (`web/js/ui/jukebox.js`), et son texte anglais dans `web/js/i18n/en.js`.
 
-Idées de reprises (**Cover**) pour les plus courtes, à essayer ; tous les styles sont sans voix :
+Au niveau 3, « Sunset Quay Jig » (3 min 28, `niveau3-2.mp3`), variante de l'auteur proche de « Celtic Drive », est en jeu depuis le
+2026-12-28.
+
+Idées de reprises (**Cover**), à essayer ; tous les styles sont sans voix :
 
 **Chant des Marins** (2 min 12), la taverne après la fermeture (la reprise de l'auteur, « The Sailor's Lullaby », 2 min 19, est en jeu
 depuis le 2026-12-28 : `niveau1-2.mp3` ; sur « Chant des Marins (II) », « Empty Harbour Tavern », 2 min 34, `niveau1b-2.mp3`) :
@@ -885,6 +888,18 @@ instrumental, quiet late-night version of an old sailors' tune, solo concertina,
 
 ```
 instrumental, harbour festival dance tune led by fiddle and bouzouki, fast energetic jig in 6/8, bodhran, hand claps, foot stomping, accordion answering, sunset on the quay, joyful and spirited, tight warm band recording, no vocals
+```
+
+**Horizon Lumineux** (niveau 4, 2 min 53), en petit comité, le matin :
+
+```
+instrumental, intimate chamber version of a 1990s maritime documentary theme, solo grand piano and string quartet, clean electric guitar arpeggios, soft french horn, light brushed drums, bright and confident, big window over the harbour in the morning, no vocals
+```
+
+**Harbour at Dawn** (niveau 5, 3 min 13), la nuit en haut de la tour :
+
+```
+instrumental, night-time version of a shipping group's anthem, solo piano and warm analog synth pads, muted strings, soft steady modern pulse, lone accordion recalling the old harbour, city lights seen from a glass tower, calm and prestigious, no vocals
 ```
 
 **Le dernier rachat** (1 min 50), plus froid, plus dépouillé :
