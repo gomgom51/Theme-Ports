@@ -3285,7 +3285,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
    (celle des pages de victoire, .vt), découpé, la bulle à son côté ; dessous, la bande d'acier dit ce qui manque pour gagner. */
 .adv-top .vt-in { height: 206px; padding: 0; overflow: hidden; }
 .vt-in > .adv-cut-btn { position: absolute; left: 0; top: 2px; padding: 0; border: 0; background: none; cursor: var(--cursor-click); }
-.adv-cut { display: block; width: 240px; height: 240px; image-rendering: pixelated; filter: drop-shadow(4px 3px 0 rgba(20, 16, 10, 0.28)); }
+.adv-cut { display: block; image-rendering: pixelated; filter: drop-shadow(4px 3px 0 rgba(20, 16, 10, 0.28)); }
 .vt-in > .adv-who { position: absolute; left: 252px; right: 100px; top: 17px; display: flex; align-items: baseline; gap: 9px; text-shadow: var(--ink-edge); white-space: nowrap; }
 .adv-who h2 { margin: 0; font-size: 22px; line-height: 1.1; color: inherit; }
 .adv-who small { font-size: 14px; font-weight: 600; opacity: 0.88; }

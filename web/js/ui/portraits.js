@@ -164,7 +164,9 @@ function cutPixels(id, st = {}) {
 // La même personne en grand et qui parle (la page du conseiller), à `want` pixels de l'interface. `cut` suit la tête au repos : ne
 // demander que la bouche, les yeux et les sourcils, jamais dy ni gy.
 export function cutFace(cv, want, id, st) {
-  const { px, n } = cutPixels(id, st), seen = Math.round(want * pixelRatio()), side = seen % n ? seen : n;
+  const { px, n } = cutPixels(id, st), near = (want * pixelRatio()) / n, whole = Math.abs(near - Math.round(near)) < 0.02; // 2560 × 1440 : deux pixels de l'écran par pixel, juste
+  const side = whole ? n : Math.round(want * pixelRatio()), css = `${whole ? (Math.round(near) * n) / pixelRatio() : want}px`;
+  cv.style.width = css; cv.style.height = css;
   if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
   cv.getContext('2d').putImageData(stretch(px, n, side), 0, 0);
 }
