@@ -678,7 +678,7 @@ export default {
   "Ordinateur": "Computer",
   "Aucune": "None",
   "Touchez l'emblème d'une compagnie pour changer son logo, sa couleur et l'humeur de son capitaine.": "Tap a company's emblem to change its logo, its colour and its captain's mood.",
-  "Votre capitaine": "Your captain", "Jovial": "Jolly", "En colère": "Angry", "Endormi": "Sleepy", "Effrayé": "Afraid",
+  "Votre capitaine": "Your captain", "Jovial": "Jolly", "Fier": "Proud", "Farouche": "Fierce", "En colère": "Angry", "Épuisé": "Tired", "Endormi": "Sleepy", "Effrayé": "Afraid",
   "Il faut au moins une compagnie « Joueur ».": "You need at least one \"Player\" company.",
   "Mettre le jeu en pause quand un navire attend des ordres": "Pause the game when a ship is waiting for orders",
   "Choisir les ports d'attache →": "Choose home ports →",
