@@ -117,7 +117,7 @@ const COUNT = {
 };
 const PLACE = [(n) => `Vous, 1er sur ${n}`, (n) => `Vous, 2e sur ${n}`, (n) => `Vous, 3e sur ${n}`];
 const place = (i, n) => (PLACE[i] ? PLACE[i](n) : `Vous, ${i + 1}e sur ${n}`);
-const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
+export const counter = ([label, value, title]) => h('span.vt-count', { title: title || null }, [h('span', label), h('b', value)]);
 /** L'en-tête d'une page de victoire (victoryPanel) : sa matière qui bouge, sa médaille, son but en une ligne ; dessous, un bout de
  * la console du QG stratégique, avec le bouton-poussoir de son outil et où en est votre compagnie. */
 export function victoryHead(app, kind) {
@@ -137,11 +137,12 @@ function raceOrder(state, kind) {
   return ranking(state).map(({ company: c, worth }) => ({ c, worth, alive: !c.bankrupt && !c.absorbed, p: on ? victoryProgress(state, c, kind) : null }))
     .sort((a, b) => (b.alive - a.alive) || (on ? b.p.frac - a.p.frac : 0) || b.worth - a.worth);
 }
+const fleetCount = (n) => (n === 1 ? '1 navire' : `${n} navires`);
 // Qui mène cette compagnie ; sa devise, ce qu'elle vise, sa taille et ses notes au survol.
 function whoLine(state, c, me, worth) {
   const L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.id] : null, S = AI_STYLES[c.ai?.style];
   const title = tips([L ? `« ${tr(L.motto)} »` : null, L ? `Vise d'ordinaire : ${VICTORY_INFO[planA(c.ai.leader.id)].name}` : null, L || !S ? null : S.line,
-    `Niveau ${levelOf(c) + 1} · ${shipsOf(state, c.id).length} navires · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`]);
+    `Niveau ${levelOf(c) + 1} · ${fleetCount(shipsOf(state, c.id).length)} · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`]);
   return h('span.rank-who', { title }, c.id === me ? 'Vous' : c.human ? 'Joueur' : L ? [h('span', L.name), h('span', ` « ${L.nick} »`)] : S ? S.name : 'Ordinateur');
 }
 /** Une carte par compagnie, la même sur les quatre pages : son rang, qui la mène, sa barre, ce qui lui manque. more(c, alive) : ce
@@ -228,7 +229,7 @@ export function recordProgress(state, me, kind, id) {
   if (kind !== 'evil' && id === 'armada') return armadaProgress(state, me, rec, bar, who);
   const target = beat ? beat.value : R.min();
   const miss = R.missing ? R.missing(state, me) : null;
-  const missing = miss && miss.length ? h('details.rec-missing', [h('summary.small', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
+  const missing = miss && miss.length ? h('details.fold.rec-missing', [h('summary', `Il vous manque : ${miss.length}`), h('div.small', miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)]))]) : null;
   // Sous le seuil d'un record qui se compte d'abord autrement que sa valeur (« Tout l'avenir à bord » : les marchandises
   // d'avenir transportées, avant le tonnage) : sa propre jauge ; tenu par un autre, c'est la moitié du chemin.
   if (under) return h('div.rec-progress', [bar(beat ? under.frac / 2 : under.frac), h('div.small.muted', [beat ? `Vous : ${under.text} · puis plus de ${R.fmt(beat.value)}` : `Vous : ${under.text}`, ...who]), missing]);
@@ -249,7 +250,7 @@ function armadaProgress(state, me, rec, bar, who = []) {
 // propriétaire 2026-12-20, « make it shorter, hover extra details »).
 export const perkLine = (D) => (D?.perk ? h('div.small.honour-perk', { title: D.perkMore || null }, [h('b', 'Avantage :'), ' ', h('span', D.perk)]) : null);
 // Le but d'une distinction, en une ligne (texte `text`) ; le détail au survol (`more`), et un mot à survoler (`term` : la
-// liste des ports arctiques de « Le brise-glace », par exemple).
+// liste des ports qui comptent pour « Le brise-glace », par exemple).
 // Phrase et mot traduits avant la coupe : en anglais, les morceaux d'avant et d'après le mot n'ont pas de clé à eux.
 export function goalLine(D) {
   const t = tr(D.text), T = D.term, w = T && tr(T.word), at = T ? t.indexOf(w) : -1;
@@ -264,7 +265,7 @@ export function imageLine(state, c) {
     n > 1 ? `Vos ${n} distinctions : +${v} (proportionnel à votre valeur)` : n === 1 ? `Votre distinction : +${v} (proportionnel à votre valeur)` : 'Aucune distinction : rien de plus à votre valeur pour l\'instant.');
 }
 const PERK_RULE = {
-  deed: 'Chaque haut fait donne un avantage, gardé pour toujours.',
+  deed: 'Chaque haut fait donne un avantage, gardé pour toujours, sauf « Le Juste », perdu au premier écart.',
   record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
   evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
 };

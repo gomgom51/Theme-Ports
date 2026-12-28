@@ -123,8 +123,8 @@ const li = (text, mine = null) => h('li', [h('span', text), mine ? ' ' : null, m
 function scoreCard(icon, name, question, value, cap, intro, brings, up, down, extra = null) {
   return h('div.rep-card', [
     h('div.rep-card-head', [h('span.rep-card-icon', { class: icon === '★' ? 'star' : '' }, icon), h('div.grow', [h('b', name), h('div.small.muted', question)]),
-      value != null ? h('b.rep-value', `${num(value)}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
-    value != null ? (icon === '★' ? h('div.bar-star', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or
+      value != null ? h('b.rep-value', `${num(Math.floor(value))}/${cap > 100 ? num(cap) : 100}`) : null]), // « Mers propres » : vertu sur 110
+    value != null ? (icon === '★' || icon === '🤝' ? h(icon === '★' ? 'div.bar-star' : 'div.bar-trust', bar(value / 100)) : bar(value / 100, { good: 0.6, warn: 0.35 })) : null, // ★ toujours en or, 🤝 toujours bleue
     cap != null && cap < 100 ? h('div.small.muted', `Plafond actuel : ${num(cap)}`) : null,
     h('p', intro),
     brings.length ? h('h4', 'Ce qu\'elle vous apporte') : null,
@@ -143,7 +143,7 @@ export function reputationGuide(app) {
     h('h3', 'Vos points, cause par cause'),
     h('div.rep-bilans', [bilanTable(c, 'confidence'), bilanTable(c, 'virtue')]),
     h('h3', 'Comprendre les trois notes'),
-    h('p.hint', 'Trois chiffres sous votre trésorerie, en haut à gauche : ★ la réputation, 🤝 la confiance et 💚 la vertu. Chacun répond à une question.'),
+    h('p.hint', 'Trois chiffres à droite de votre trésorerie, en haut à gauche : ★ la réputation, 🤝 la confiance et 💚 la vertu. Chacun répond à une question.'),
     h('div.rep-cards', [
       scoreCard('🤝', 'Confiance', 'Peut-on compter sur vous ?', e.T, trustCap(c),
         'C\'est elle qui fait tourner vos affaires : toute l\'économie la regarde.',

@@ -79,7 +79,7 @@ async function askSale(app, c, k, x, f) {
     h('p.small.muted', `Public : ${c.name} saura que c'est vous, et la presse en parlera. Elle peut garder le navire en payant ${money(x.value)} à l'équipage ; l'argent vous revient alors, pas la vertu.`),
     aid > 0 ? h('p.small.muted', `Construit avec l'aide de son pavillon : le revendre aujourd'hui vous ferait rendre ${money(aid)}.`) : null,
     justWarn(me),
-  ]), `Payer · ${money(x.price)}`);
+  ]), `Payer · ${money(x.price)}`, { pay: true });
   if (!ok) return;
   const r = app.act(() => F.forceSale(state, me.id, c.id, x.ship.id), { sound: 'pay' });
   if (!r?.ok) return;
@@ -105,7 +105,7 @@ export async function saleDialog(app, id) {
     buttons: [
       { label: `Laisser partir · ${money(m.half)}`, value: 'go', kind: 'ghost' },
       { label: 'Plus tard', value: null, kind: 'ghost' },
-      poor ? null : { label: `Garder · ${money(m.value)}`, value: 'keep', kind: 'primary' },
+      poor ? null : { label: `Garder · ${money(m.value)}`, value: 'keep', kind: 'pay' },
     ].filter(Boolean),
   });
   if (v === 'keep') {

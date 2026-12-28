@@ -2,7 +2,7 @@
 // should give some kind of rewards or capacity, to reward players for reaching them, or unlock things »).
 // Une règle à apprendre : chaque distinction donne à son détenteur un avantage dans son domaine, écrit sur sa carte
 // avant même qu'elle soit gagnée (texte `perk` de DEEDS, RECORDS et EVIL, sim/honours.js).
-//  - Un haut fait se garde pour toujours, son avantage aussi.
+//  - Un haut fait se garde pour toujours, son avantage aussi (sauf « Le Juste », perdu au premier écart, regagné après deux ans).
 //  - Un record ou un méfait n'a qu'un détenteur : l'avantage part avec lui. Ce qui est déjà signé reste comme signé
 //    (fret d'un contrat, paie et discrétion d'un colis ou d'une affaire noire, durée d'un tampon d'embargo, fuite
 //    d'un coup du QG stratégique, date de livraison d'un chantier) : jamais de risque qui change en cours de route (règle n° 1).

@@ -6,7 +6,7 @@ import { PORTS } from '../data/ports.js';
 import * as eco from '../sim/economy.js';
 import * as dep from '../sim/depot.js';
 import { portName } from '../sim/core.js';
-import { h, money, tonnes, pctOf, chance, num, bar, confirmBox } from './dom.js';
+import { h, money, tonnes, pctOf, chance, num, bar, confirmBox, payText } from './dom.js';
 import { gradeEl } from './grade.js';
 import { RESPECT_TIP } from './lowrespect.js';
 
@@ -44,16 +44,16 @@ export function depotSection(app) {
     const draft = { port: c.homePort, size: 1, paid: S.price, insured: false, lots: [] };
     // Une ligne et le bouton (choix du propriétaire, 2026-12-22) : place, frais et risques sont dans la fenêtre, avant de payer.
     box.append(h('p.hint', `Gardez ${tonnes(S.cap)} de marchandises chez vous en attendant un meilleur cours. ${money(S.upkeep)} par mois, plein ou vide.`));
-    box.append(h('button.btn.small.primary', { disabled: S.price > c.cash, title: S.price > c.cash ? `Il faut ${money(S.price)} en caisse.` : null, onclick: async () => {
+    box.append(h('button.btn.pay.small', { disabled: S.price > c.cash, title: S.price > c.cash ? `Il faut ${money(S.price)} en caisse.` : null, onclick: async () => {
       if (!(await confirmBox(`Construire un entrepôt à ${portName(c.homePort)} ?`, h('div', [
         h('p', `${tonnes(S.cap)} de place. Frais fixes de ${money(S.upkeep)} par mois, plein ou vide, plus ${pctOf(DEPOT.fee)} de la valeur du stock.`),
         h('p', `Pas de périssables. Le stock ne sert pas les appels d'offres de ${portName(c.homePort)}, et une marchandise achetée ici n'y rapporte que son prix.`),
         riskRows(state, draft),
         h('p.small.muted', `Revendu, il rend ${pctOf(DEPOT.resale)} de son prix.`),
-      ]), `Construire · ${money(S.price)}`))) return;
+      ]), `Construire · ${money(S.price)}`, { pay: true }))) return;
       const r = app.act(() => dep.buildDepot(state, c.id));
       if (r?.ok && r.note) app.handleNotes([r.note]);
-    } }, `Construire · ${money(S.price)}`));
+    } }, payText(`Construire · ${money(S.price)}`)));
     return box;
   }
   // Place, frais du mois, assurance.
@@ -97,7 +97,7 @@ export function depotSection(app) {
       const sizes = [...new Set([1000, 10000, max].filter((q) => q >= 100 && q <= max))];
       const chips = why ? [h('span.muted.small', why)] : sizes.map((q) => {
         const quote = dep.quoteDepotBuy(state, c, g, q);
-        return h('button.btn.small', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, `${tonnes(q)} · ${money(quote.total)}`);
+        return h('button.btn.pay.small', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, payText(`${tonnes(q)} · ${money(quote.total)}`));
       });
       return h('div.row', [h('span.goods-icon', G.icon), h('span.grow', [h('b', G.name), h('span.muted.small', ` ${money(eco.buyPrice(state, d.port, g))}/t`)]), ...chips]);
     })));
@@ -105,9 +105,9 @@ export function depotSection(app) {
   // Agrandir, revendre.
   const next = DEPOT.sizes[d.size];
   box.append(h('div.inline', [
-    next ? h('button.btn.small', { disabled: next.price > c.cash, onclick: async () => {
-      if (await confirmBox('Agrandir l\'entrepôt ?', `${tonnes(next.cap)} de place ; frais fixes de ${money(next.upkeep)} par mois au lieu de ${money(dep.depotUpkeep(d))}.`, `Agrandir · ${money(next.price)}`)) app.act(() => dep.enlargeDepot(state, c.id));
-    } }, `Agrandir à ${tonnes(next.cap)} · ${money(next.price)}`) : null,
+    next ? h('button.btn.pay.small', { disabled: next.price > c.cash, onclick: async () => {
+      if (await confirmBox('Agrandir l\'entrepôt ?', `${tonnes(next.cap)} de place ; frais fixes de ${money(next.upkeep)} par mois au lieu de ${money(dep.depotUpkeep(d))}.`, `Agrandir · ${money(next.price)}`, { pay: true })) app.act(() => dep.enlargeDepot(state, c.id));
+    } }, payText(`Agrandir à ${tonnes(next.cap)} · ${money(next.price)}`)) : null,
     h('button.btn.small.danger', { disabled: d.lots.length > 0, title: d.lots.length ? 'Videz d\'abord l\'entrepôt.' : null, onclick: async () => {
       if (await confirmBox('Vendre l\'entrepôt ?', `Vous récupérez ${money(dep.depotResale(d))}, la moitié de ce qu'il a coûté.`, 'Vendre')) app.act(() => dep.sellDepot(state, c.id), { sound: 'cash' });
     } }, `Vendre l'entrepôt · ${money(dep.depotResale(d))}`),
@@ -131,7 +131,7 @@ export function depotShipBox(app, ship) {
         h('div.card-sub', `${tonnes(dep.depotFree(d))} de place libre.`),
         why ? h('div.card-why', why) : q.whole ? null : h('div.card-sub', `Place pour ${tonnes(q.qty)} : le reste reste à bord.`),
       ]),
-      h('div.card-side', why ? [] : [h('button.btn.small', { onclick: () => app.act(() => dep.storeCargo(state, ctx, ship.id)) }, `Mettre en entrepôt · ${money(q.handling)}`)]),
+      h('div.card-side', why ? [] : [h('button.btn.pay.small', { onclick: () => app.act(() => dep.storeCargo(state, ctx, ship.id)) }, payText(`Mettre en entrepôt · ${money(q.handling)}`))]),
     ]);
   }
   if (!d.lots.length) return null;

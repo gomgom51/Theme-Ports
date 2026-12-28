@@ -11,7 +11,7 @@ import * as TK from '../sim/takeover.js';
 import { FORCED } from '../sim/forcedsale.js';
 import { forcedWarning } from './forcedsale.js';
 import { crossesLine, BLACKLIST } from '../sim/shadow.js';
-import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confirmBox, toast, lineChart, fold } from './dom.js';
+import { h, money, num, numMax1, dec, date, pct, pctOf, oddsText, dialog, confirmBox, toast, lineChart, fold, payText } from './dom.js';
 import { logoBadge } from './logos.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ageYears } from '../sim/economy.js';
@@ -261,7 +261,7 @@ export async function takeoverDialog(app, targetId) {
   const sell = new Set(), gone = TK.dismantled(c); // liste noire : démantelée, pas reprise
   const offerBox = h('div.buyout-offer'), warnBox = h('div'); // l'amende d'une place financière suit le prix offert
   const slider = h('input.range', { type: 'range', min: Math.round(T.offerMin * 100), max: Math.round(top * 100), step: Math.round(T.offerStep * 100), value: Math.round(offer * 100), disabled: top <= T.offerMin, 'aria-label': 'Votre offre' });
-  const go = h('button.btn.primary');
+  const go = h('button.btn.pay');
   const drawOffer = () => {
     const x = TK.takeoverPreview(state, me, targetId, offer), odds = TK.takeoverOdds(state, buyer, c, offer);
     const embargo = TK.canTakeover(state, me, targetId, { offer }).embargo, fine = embargo?.fine || 0;
@@ -279,7 +279,7 @@ export async function takeoverDialog(app, targetId) {
       odds.p <= 0 ? h('p.warn-text', 'À cette offre, ils refuseraient à coup sûr : montez-la.') : null,
     ].filter(Boolean));
     go.disabled = odds.p <= 0;
-    go.textContent = `Faire l'offre · ${money(x.fee)} de frais`;
+    go.replaceChildren(...payText(`Faire l'offre · ${money(x.fee)} de frais`));
   };
   slider.oninput = () => { offer = TK.offerOf(Number(slider.value) / 100); drawOffer(); };
   drawOffer();

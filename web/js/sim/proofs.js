@@ -64,7 +64,7 @@ export function newProof(state, rng, tg, id, level, byId) {
 // Avant de payer : ce que demandera la preuve (les cibles nommées le seront à l'ouverture).
 export function proofPreview(state, tg, id, level) {
   if (id === 'ponctuel') return `${need(PROOF.ponctuel, level)} contrats livrés à l'heure d'affilée (un retard remet la preuve à zéro)`;
-  if (id === 'glace') return `${need(PROOF.glace, level)} vrais voyages depuis ou vers un port arctique`;
+  if (id === 'glace') return `${need(PROOF.glace, level)} vrais voyages depuis ou vers un port pris par les glaces l'hiver`;
   if (id === 'villes') return `${need(PROOF.villes, level)} appels d'offres remportés`;
   if (id === 'coup') return `${need(PROOF.coup, level)} voyage(s) à ${pctOf(PROOF.coupShare)} de son meilleur (${money(PROOF.coupShare * (hon(tg).bestTrip || 0))})`;
   if (id === 'produits') return `les ${need(PROOF.produits, level)} marchandises qu'il a le moins transportées, chacune sur un vrai voyage (nommées à l'ouverture)`;
@@ -108,7 +108,7 @@ export function proofTodo(state, tg, id, k) {
   if (id === 'coup') return `${k.need} voyage(s) d'au moins ${money(k.min)} de bénéfice`;
   if (id === 'familles') return `${k.per} vrais voyages pour chaque famille de navires (${Object.keys(k.got).length} familles)`;
   if (id === 'armada') return `${k.per} vrais voyages pour chacun de vos navires, sans passer sous ${k.size} navires`;
-  return p ? `${k.need} ${{ ponctuel: 'contrats livrés à l\'heure d\'affilée (un retard remet la preuve à zéro)', glace: 'vrais voyages depuis ou vers un port arctique', villes: 'appels d\'offres remportés' }[id]}` : '';
+  return p ? `${k.need} ${{ ponctuel: 'contrats livrés à l\'heure d\'affilée (un retard remet la preuve à zéro)', glace: 'vrais voyages depuis ou vers un port pris par les glaces l\'hiver', villes: 'appels d\'offres remportés' }[id]}` : '';
 }
 export const proofDone = (state, tg, id, k) => {
   const p = proofProgress(state, tg, id, k);

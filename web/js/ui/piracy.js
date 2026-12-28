@@ -6,7 +6,7 @@ import { hasDeed } from '../sim/perks.js';
 import { defence, hasEquip, canEquip, equipPrice, installBlock, installEquipment } from '../sim/equipment.js';
 import { EQUIPMENT } from '../data/equipment.js';
 import { lookout } from '../sim/crew.js';
-import { h, money, dialog, toast, pctOf, num1, date } from './dom.js';
+import { h, money, dialog, toast, pctOf, num1, date, payText } from './dom.js';
 import { gradeEl } from './grade.js';
 import { PORTS } from '../data/ports.js';
 
@@ -48,8 +48,8 @@ export function guardFixes(app, ship, route, speed, company, ok, p, loaded = shi
   // La protection anti-pirates, posée ici avant de partir (seulement dans un port à chantier).
   if (!hasEquip(ship, 'citadelle') && canEquip(ship, 'citadelle') && PORTS[ship.port]?.repair) {
     const why = installBlock(state, ship, 'citadelle'), E = EQUIPMENT.citadelle;
-    box.append(h('div', h('button.btn.small', { disabled: !!why, title: why || E.blurb, onclick: () => app.act(() => installEquipment(state, ship.id, 'citadelle'), { sound: 'pay' }) },
-      `🔧 Poser la protection anti-pirates ici · ${money(equipPrice(ship, 'citadelle'))} · départ +${Math.round(E.hours / 24)} j`)));
+    box.append(h('div', h('button.btn.pay.small', { disabled: !!why, title: why || E.blurb, onclick: () => app.act(() => installEquipment(state, ship.id, 'citadelle'), { sound: 'pay' }) },
+      payText(`🔧 Poser la protection anti-pirates ici · ${money(equipPrice(ship, 'citadelle'))} · départ +${Math.round(E.hours / 24)} j`))));
   }
   return box;
 }
@@ -84,7 +84,7 @@ export function battleReport(report) {
 }
 
 export async function showBattle(app, note) {
-  await dialog({ title: `Pirates — ${note.report.zone}`, body: battleReport(note.report), buttons: [{ label: 'Fermer', value: 'ok', kind: 'primary' }] });
+  await dialog({ title: `Pirates — ${note.report.zone}`, body: battleReport(note.report), buttons: [{ label: 'Fermer', value: 'ok', kind: 'shut' }] });
 }
 
 // Navire détourné : payer la rançon tout de suite, ou négocier (moins cher, mais long).
@@ -100,8 +100,8 @@ export async function openRansom(app, shipId, report = null) {
       h('p', `Payer : le navire est libéré en ${PIRACY.release[0]} à ${PIRACY.release[1]} jours. Négocier : vous paierez ${money(dealPrice(r.ransom))}, mais la captivité durera ${PIRACY.dealDays[0]} à ${PIRACY.dealDays[1]} jours (contrat en retard, confiance entamée).`),
     ]),
     buttons: [
-      { label: `Négocier · ${money(dealPrice(r.ransom))}`, value: 'negocier', kind: 'ghost' },
-      { label: `Payer la rançon · ${money(r.ransom)}`, value: 'payer', kind: 'primary' },
+      { label: `Négocier · ${money(dealPrice(r.ransom))}`, value: 'negocier', kind: 'pay' },
+      { label: `Payer la rançon · ${money(r.ransom)}`, value: 'payer', kind: 'pay' },
     ],
   });
   if (!choice) return;
@@ -125,6 +125,6 @@ export async function showPatrol(app, note) {
       h('ol.battle-phases', r.phases.map((p) => h('li', { class: p.ok ? 'pos' : 'neg' }, [h('b', `${p.label} : `), p.text]))),
       h(`p.battle-result.${res[1]}`, res[0]),
     ]),
-    buttons: [{ label: 'Fermer', value: 'ok', kind: 'primary' }],
+    buttons: [{ label: 'Fermer', value: 'ok', kind: 'shut' }],
   });
 }

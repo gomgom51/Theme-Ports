@@ -8,7 +8,7 @@
 // - La souris posée dessus le garde (sans ralentir le temps) ; ⤢ l'ouvre en grand, au milieu, le temps arrêté.
 // - Une fenêtre s'ouvre par-dessus : le film l'attend. Une longue lettre ou un conseiller qui descend jusqu'à sa place : le film
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
-import { h, toast } from './dom.js';
+import { h, keyText, toast } from './dom.js';
 import { SCENES, drawFilm, filmCanvas, filmLength } from './scenes.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
@@ -53,12 +53,12 @@ function open(app, film) {
       canvas, o.content ? [o.content].flat().find(isPin) : null, h('span.sf-stopped', { 'aria-hidden': 'true' }, '❚❚'),
       h('div.sf-keys', [
         h('button', { type: 'button', title: 'Voir en grand (arrête le temps)', 'aria-label': 'Voir en grand', onclick: (e) => { e.stopPropagation(); shut(); app.bigFilm(kind, o, film.after); } }, '⤢'),
-        h('button', { type: 'button', title: 'Fermer', 'aria-label': 'Fermer', onclick: (e) => { e.stopPropagation(); if (cur) cur.gone = true; } }, '✕'),
+        h('button.shut', { type: 'button', title: 'Fermer', 'aria-label': 'Fermer', onclick: (e) => { e.stopPropagation(); if (cur) cur.gone = true; } }, '✕'),
       ]),
     ]),
     h('div.sf-says', [
       h('div.sf-text', [h('b', o.title || S.title), ...words(o).map((x) => (typeof x === 'string' ? h('p', x) : x))]),
-      ...(o.buttons || []).map((b) => h('button.btn.small', { type: 'button', class: b.kind || '', onclick: () => { cur.gone = true; press(app, film, b); } }, b.label)),
+      ...(o.buttons || []).map((b) => h('button.btn.small', { type: 'button', class: b.kind || '', onclick: () => { cur.gone = true; press(app, film, b); } }, keyText(b))),
     ]),
   ]);
   document.body.append(box);

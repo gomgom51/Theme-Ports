@@ -42,14 +42,15 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 export function dateOf(t) { return new Date(START + t * 3600e3); }
+const dayOf = (d) => (d.getUTCDate() === 1 ? '1er' : d.getUTCDate()); // « 1er déc. », « 2 déc. »
 export function formatDate(t, short = false) {
   const d = dateOf(t);
-  return `${d.getUTCDate()} ${(short ? MONTHS_SHORT : MONTHS)[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${dayOf(d)} ${(short ? MONTHS_SHORT : MONTHS)[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 // Jour et mois court, sans l'année (« 28 août ») : les dates du journal (ui/newspaper.js).
 export function formatDay(t) {
   const d = dateOf(t);
-  return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}`;
+  return `${dayOf(d)} ${MONTHS_SHORT[d.getUTCMonth()]}`;
 }
 export function monthOf(t) { return dateOf(t).getUTCMonth(); }
 export function yearOf(t) { return dateOf(t).getUTCFullYear(); }

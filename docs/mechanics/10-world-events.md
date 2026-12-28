@@ -279,7 +279,8 @@ sanctions on Iran and Venezuela (`LIFTABLE` in `data/sanctions.js`) are lifted, 
 come back, also 30 days ahead. On the day (`embargoDaily`): world event `embargo_leve` / `embargo_retour` (film from
 `EVENT_SCENES`, chip « En ce moment »), `state.embargo.lifted` changes and untaken contracts touching those ports are
 withdrawn. What switches and what stays: [11](11-grey-black-trade.md). Signed contracts keep their status (rule 1).
-Russia and North Korea never lift.
+Russia and North Korea never lift. The chip reads « Embargo levé : Iran, Venezuela » or « Sous embargo : Iran, Venezuela », without an
+arrow, and the page of Bandar Abbas and Puerto La Cruz shows `blurbFree` (`data/ports.js`) while the sanctions are lifted.
 The films (`ui/scenes-world.js`): `embargoLift`, a morning at an oil terminal where the floating boom across the channel
 opens (red and white buoys, the closed-channel sign of the Suez scene), the customs launch leaves with its lights off and a
 tanker in the neutral hull (a ship of the world, not the player's) comes alongside as the flare

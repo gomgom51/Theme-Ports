@@ -33,6 +33,7 @@ const D = 24;
 
 // Ce que dit chaque événement du monde. part : [icône, mot, sens, intérêt], sens 0 : pas de flèche (les mots disent tout) ; intérêt 'cost' (▲ rouge),
 // 'pay' (▲ vert), un identifiant de marchandise (vert ou rouge si vous en avez à bord, sinon à l'encre), ou null (à l'encre).
+// Sens 0 : pas de flèche (les mots disent tout).
 const STORY = {
   petrole_hausse: [['⛽', 'Carburant', 1, 'cost'], [GOODS.brut.icon, GOODS.brut.name, 1, 'brut']],
   petrole_baisse: [['⛽', 'Carburant', -1, 'cost'], [GOODS.brut.icon, GOODS.brut.name, -1, 'brut']],

@@ -28,5 +28,5 @@ export async function specialEdition(app) {
       ]),
     ]),
   ]);
-  await dialog({ title: null, body: sheet, cls: 'np-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'primary' }] });
+  await dialog({ title: null, body: sheet, cls: 'np-dialog', shake: false, buttons: [{ label: 'Fermer', value: null, kind: 'shut' }] });
 }

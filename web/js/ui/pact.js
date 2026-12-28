@@ -211,7 +211,7 @@ function tierHead(c, i, after, reward) {
     ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${G.buys} tentative(s) de rachat à la réunion suivante, à utiliser quand vous voulez.`
     : `Navires sans part des actionnaires : ${n}. La banque prête ${pctOf(G.bank)} de la flotte.`;
   return h('div.pb-tier', { class: `t${i}`, title }, [
-    h('div.pb-tier-name', TIER_NAMES[i]),
+    h('div.pb-tier-name', [h('i'), i === 2 ? h('i') : null, h('b', TIER_NAMES[i])]) /* sa mer : style.css */,
     reward === 'buys' ? h('div.pb-tier-get', `${G.buys} tentative(s) de rachat si tenue`) : h('div.pb-ships', ships),
     reward === 'buys' ? null : h('div.pb-tier-get', G.ships ? `${n} navires (+${G.ships})` : `${n} navires`),
     h('div.pb-tier-bank', `🏦 banque ${pctOf(G.bank)}`),

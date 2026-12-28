@@ -21,6 +21,9 @@
   --warn: #e8b04f;
   --bad: #f3857a;
   --virtue: #66c78d;
+  --trust: #4a90bb;
+  --pick: color-mix(in srgb, var(--navy) 38%, var(--paper));
+  --flag-good: #46a56c; --flag-bad: #d3674f;
   --star: #f0c04a;
   --hand-ink: #b9d3f0;
   /* les mêmes couleurs d'état quand elles servent de fond, sous un texte blanc */
@@ -82,8 +85,11 @@
 .pact-track.broken { --pb: #3b262b; --pl: #83433f; }
 .pt-meter { background: rgba(255, 255, 255, 0.14); } /* le reste de la jauge */
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
-/* Le palier « audacieux » du pacte : or sur noir, comme de jour. */
-.pb-tier.t2 .pb-tier-name, .pb-tier.t2 .pb-stake, .pb-big.t2 { background: #0b1624; }
+/* Les paliers du pacte gardent leur mer de jour, un peu baissée. */
+.pb-tier-name { filter: brightness(0.88); }
+/* Un contrat à signer : du papier, sous une lampe. */
+.btn.pay { --key: linear-gradient(#cfdce4, #aebfcb); --key-rim: #22384c; --key-lit: rgba(255, 255, 255, 0.55); --key-over: rgba(255, 255, 255, 0.2); --key-flat: #9fb0bc; }
+.btn.pay, .btn.pay * { font-palette: normal !important; }
 /* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
 .port-tag > span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
@@ -99,7 +105,11 @@
 .war-card { --navy: #1e3a55; }
 /* Le journal : du papier sous une lampe, un peu moins blanc que de jour ; les noms des compagnies un peu plus foncés dessus. */
 .panel.panel-press, .np-sheet { --sheet: #d5c9ad; --sheen: rgba(255, 255, 255, 0.14); --ink: #1c2a33; --ink-2: #43525c; --muted: #5a666d; --teal: #17636a; --good: #22653d; --bad: #a82c25; }
-.panel-press .panel-head .icon-btn { --ink: #f1ebdc; }
+.panel-press .panel-head .icon-btn { --ink: #f1ebdc; --bad: #f3857a; }
 .np-page .co:not(.mine), .np-rival h4 { color: color-mix(in srgb, var(--co-ink) 82%, black); }
 /* Étiquette de chance d'une promesse : blanc sur la couleur du palier (--pc), foncée. */
 .pb-tag { background: color-mix(in srgb, var(--pc) 66%, black); }
+/* La page du conseiller (ui/advisorpage.js) : les bleus et les violets s'éclaircissent sur le bleu nuit ; une barre vide reste sombre. */
+.adv-page[data-vic="legend"] { --vic-line: #4a80d8; }
+.adv-page[data-vic="shadow"] { --vic-line: #8b62c9; }
+.adv-step-bar { background: #33465a; }

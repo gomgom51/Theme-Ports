@@ -128,7 +128,8 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
   Sold elsewhere than aimed, the report also shows the aimed port's price today and says whether the detour paid.
 - **Report window** (`ui/salereceipt.js`, built like the contract collection window): « Vendre ici » opens it instead
   of selling at once (it replaces the "sell at a loss?" check); lines arrive one by one, then a round navy-ink seal
-  lands with the verdict (bars in green, grey or red; not the red customs stamp, which means a sanction). The cash
+  lands with the verdict (bars in green, grey or red; not the red customs stamp, which means a sanction). « Vous recevez » (`quoteSale().received`: sale, handling and
+  loan deducted) stands above « Résultat », and both « Vendre » keys show it. The cash
   sound plays on its « Vendre » button, no longer on the card's button (owner's call). « Plus tard » keeps the cargo.
   ☰ → Scènes → « Vente au négoce : bilan / en un clic » goes back to the one-click sale (`KEYS.saleReceipt`). Rewritten
   papers facing customs keep the customs window instead. Automatic sales (standing orders) open nothing.

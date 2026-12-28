@@ -91,7 +91,7 @@ function showBack(app, c) {
     one ? letterRow('⚓', `Le ${one.name} attend vos ordres`, empty ? `à ${portName(one.port)}, cales vides` : `à ${portName(one.port)}, chargé`, offers ? (offers > 1 ? `${offers} contrats` : '1 contrat') : null) : null,
     idle.length > 1 ? letterRow('⚓', `${idle.length} navires attendent vos ordres`, idle.slice(0, 4).map((s) => s.name).join(', ') + (idle.length > 4 ? '…' : '')) : null,
     due ? factRow({ k: 'due', amount: due }) : null,
-    urgent ? letterRow('⚠️', urgent > 1 ? `${urgent} alertes pressantes` : '1 alerte pressante', 'dans les notifications importantes') : null,
+    urgent ? letterRow('⚠️', urgent > 1 ? `${urgent} alertes pressantes` : '1 alerte pressante', 'dans les alertes') : null,
     step ? letterRow('🧭', `Votre étape : ${step.name}`, route.prog) : null,
   ].filter(Boolean);
   if (!rows.length) { back = null; return; }

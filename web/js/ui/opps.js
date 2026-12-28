@@ -187,11 +187,11 @@ const forYou = (x) => pro(`Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La su
 const allPromised = () => risk('–', 'Tout est promis à d\'autres, arrivez avant eux', 'Premier arrivé, premier servi. Le détail se lit plus bas.');
 const under = (unit, market) => Math.max(0, Math.round((1 - unit / market) * 100));
 const when = (d) => (d < 0.5 ? 'sur place' : days(d));
+export const thereIn = (ship, days) => { const n = Math.round(days); return days < 0.5 ? `${ship.name} : déjà sur place` : n > 1 ? `${ship.name} : sur place dans ${n} jours` : `${ship.name} : sur place demain`; };
 // Le navire le plus proche, en une raison : « Polarstern : sur place dans 4 jours ».
 function shipPro(r, title = null) {
   if (!r) return null;
-  const n = Math.round(r.days);
-  return pro(r.days < 0.5 ? `${r.ship.name} : déjà sur place` : n > 1 ? `${r.ship.name} : sur place dans ${n} jours` : `${r.ship.name} : sur place demain`, title);
+  return pro(thereIn(r.ship, r.days), title);
 }
 // Un navire : nom, type, délai pour être sur place.
 const shipBits = (r) => [h('b', { 'data-no-tr': '' }, r.ship.name), ' · ', h('span', SHIP_TYPES[r.ship.type].name), ' · ', h('span', when(r.days))];
@@ -642,6 +642,24 @@ export function renderOpps(app) {
     if (card) flash(card, t, true);
     else if (collapsed) flash(root.querySelector('.opps-toggle'), t, false, k.split(':')[0]);
   }
+}
+
+// Les opportunités de ces sortes que la compagnie peut prendre aujourd'hui, pour la page du conseiller (ui/chances.js) :
+// { o, card, left }, la carte et le temps qu'il reste, en mots.
+export const openCards = (app, kinds) => opportunities(app.state, app.ctx, app.ui.activeCompany).filter((o) => kinds.includes(o.kind))
+  .map((o) => ({ o, card: CARDS[o.kind](app, o), left: until(app.state, deadlineOf(o)) })).filter(({ card }) => !card.gone && !card.shut);
+// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée (ou celle de cette clé),
+// colonne dépliée, avec son flash. Rien à montrer : false.
+export function showOpp(app, kind, key = null) {
+  const cid = app.ui.activeCompany;
+  const o = openCards(app, [kind]).find((x) => !key || x.o.key === key)?.o;
+  if (!o) return false;
+  if (aside) closeBack();
+  writeFlag(KEYS.oppsCollapsed, false);
+  lastKey = '';
+  renderOpps(app);
+  breakingNews(app, cid, o.key);
+  return true;
 }
 
 // Les fermetures anciennes sont oubliées (la sauvegarde ne grossit pas).

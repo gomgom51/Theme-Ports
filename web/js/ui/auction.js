@@ -5,7 +5,7 @@
 import { SHIP_TYPES } from '../data/ships.js';
 import { portName } from '../sim/core.js';
 import { auctionBid, auctionQuit, auctionOpen, nextBid, auctionResale } from '../sim/auction.js';
-import { h, money, pct, num1, dialog, date } from './dom.js';
+import { h, money, pct, num1, dialog, date, payText } from './dom.js';
 import { shipMarkup } from './shipart.js';
 import { rolesEl } from './shiproles.js';
 import { fleetFee } from './fleetcost.js';
@@ -31,7 +31,7 @@ export async function auctionDialog(app) {
     const bid = nextBid(a);
     now.replaceChildren(h('span', a.leader ? `En tête : ${a.leader}` : 'Mise à prix'), ' · ', h('b', money(a.leader ? a.price : a.start)));
     actions.replaceChildren(...[
-      h('button.btn.primary', { disabled: busy || bid > company.cash, onclick: place }, `Enchérir · ${money(bid)}`),
+      h('button.btn.pay', { disabled: busy || bid > company.cash, onclick: place }, payText(`Enchérir · ${money(bid)}`)),
       h('button.btn.ghost', { disabled: busy, onclick: quit }, 'Se retirer'),
       bid > company.cash ? h('span.warn-text', `Il faut ${money(bid)} en caisse (paiement comptant).`) : null,
     ].filter(Boolean));
