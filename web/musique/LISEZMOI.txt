@@ -37,6 +37,8 @@ Déposez ici vos fichiers MP3 (générés avec Suno, par exemple) sous ces noms 
                 (3 min 28, -15,5 LUFS, gain 0,235)
   niveau3-3.mp3 « Brass Swells of the Highlands », autre variante proche de « Celtic Drive » (niveau3.mp3), même origine,
                 même traitement (3 min 49, -15,4 LUFS, gain 0,235)
+  niveau3-4.mp3 « Minor to Major », la version la plus différente de « Celtic Drive » (niveau3.mp3), même origine, même
+                traitement (3 min 53, -15,5 LUFS, gain 0,235)
   niveau3b-2.mp3 « Sunset Harbour Jig », variante proche de « Celtic Drive (II) » (niveau3b.mp3), même origine, même
                 traitement (3 min 10, -15,6 LUFS, gain 0,245)
   niveau3b-3.mp3 « Rise of the Valley (live) », version de « Celtic Drive (II) » (niveau3b.mp3), même origine, même traitement

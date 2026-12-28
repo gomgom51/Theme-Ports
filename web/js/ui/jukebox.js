@@ -25,6 +25,7 @@ export const JUKEBOX = [
   { id: 'tier3', title: 'Celtic Drive', role: 'Le siège de la compagnie', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3v2', title: 'Sunset Quay Jig', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3v3', title: 'Brass Swells of the Highlands', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
+  { id: 'tier3v4', title: 'Minor to Major', role: 'Le siège de la compagnie, autre version', hint: 'Atteindre 35 M$ de valeur nette' },
   { id: 'tier3b', title: 'Celtic Drive (II)', role: 'Le siège de la compagnie, seconde chanson', hint: 'Atteindre 55 M$ de valeur nette' },
   { id: 'tier3bv2', title: 'Sunset Harbour Jig', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },
   { id: 'tier3bv3', title: 'Rise of the Valley (live)', role: 'Le siège de la compagnie, seconde chanson, autre version', hint: 'Atteindre 55 M$ de valeur nette' },

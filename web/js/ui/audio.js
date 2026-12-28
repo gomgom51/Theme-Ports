@@ -50,6 +50,7 @@ const TRACKS = {
   tier2bv2: { src: 'musique/niveau2b-2.mp3', volume: 0.22, loop: true, of: 'tier2b' }, // « Fresh Air Jig », 2 min, −15,3 LUFS
   tier3v2: { src: 'musique/niveau3-2.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Sunset Quay Jig », proche de l'original, 3 min 28, −15,5 LUFS
   tier3v3: { src: 'musique/niveau3-3.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Brass Swells of the Highlands », proche aussi, 3 min 49, −15,4 LUFS
+  tier3v4: { src: 'musique/niveau3-4.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Minor to Major », la plus différente pour l'auteur, 3 min 53, −15,5 LUFS
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS
   tier3bv3: { src: 'musique/niveau3b-3.mp3', volume: 0.22, loop: true, of: 'tier3b' }, // « Rise of the Valley (live) », 3 min 20, −14,7 LUFS
   tier3bv4: { src: 'musique/niveau3b-4.mp3', volume: 0.255, loop: true, of: 'tier3b' }, // « Rise of the Valley », plus loin de l'original, 2 min 53, −15,9 LUFS
