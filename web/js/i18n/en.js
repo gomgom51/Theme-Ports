@@ -8081,6 +8081,7 @@ export default {
   "Après une catastrophe. Un appel servi en entier (tous ses contrats livrés à temps) compte {0} fois.": "After a disaster. A call served in full (all its contracts delivered on time) counts {0} times.",
   "Aides payées au prix plein ; aucun droit de port dans les villes aidées": "Aid paid at full price; no port fees in the cities you helped",
   "{0} / {1} aides": "{0} / {1} aid missions",
+  "« {0} » : {1} / {2} aides": "“{0}”: {1} / {2} aid missions",
   "{0} mois sans incident, au niveau {1}.": "{0} months without an incident, at level {1}.",
   "Incident : retard, détention, marée noire, amende, saisie, contrat abandonné ou navire vendu par la banque. Le compte repart de zéro au premier. Niveau de bureau {0} au moins.": "Incident: late delivery, detention, oil spill, fine, seizure, abandoned contract or ship sold by the bank. The count starts again from zero at the first one. Office level {0} at least.",
   "{0} / {1} mois · niveau {2} / {3}": "{0} / {1} months · level {2} / {3}",
