@@ -43,6 +43,7 @@ const TRACKS = {
   tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
   // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
   tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
+  tier1v3: { src: 'musique/niveau1-3.mp3', volume: 0.23, loop: true, of: 'tier1' }, // « Haul, My Hearts », chantée en anglais, 2 min 38, −15,8 LUFS
   tier1bv2: { src: 'musique/niveau1b-2.mp3', volume: 0.26, loop: true, of: 'tier1b' }, // « Empty Harbour Tavern », à la guitare, 2 min 34, −16,2 LUFS
   tier3v2: { src: 'musique/niveau3-2.mp3', volume: 0.235, loop: true, of: 'tier3' }, // « Sunset Quay Jig », proche de l'original, 3 min 28, −15,5 LUFS
   tier3bv2: { src: 'musique/niveau3b-2.mp3', volume: 0.245, loop: true, of: 'tier3b' }, // « Sunset Harbour Jig », proche de l'original, 3 min 10, −15,6 LUFS

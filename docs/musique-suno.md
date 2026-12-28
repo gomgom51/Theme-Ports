@@ -878,7 +878,8 @@ Au niveau 3, deux variantes de l'auteur proches des originales sont en jeu depui
 Idées de reprises (**Cover**), à essayer ; tous les styles sont sans voix :
 
 **Chant des Marins** (2 min 12), la taverne après la fermeture (la reprise de l'auteur, « The Sailor's Lullaby », 2 min 19, est en jeu
-depuis le 2026-12-28 : `niveau1-2.mp3` ; sur « Chant des Marins (II) », « Empty Harbour Tavern », 2 min 34, `niveau1b-2.mp3`) :
+depuis le 2026-12-28 : `niveau1-2.mp3` ; sur « Chant des Marins (II) », « Empty Harbour Tavern », 2 min 34, `niveau1b-2.mp3` ;
+version chantée en anglais, paroles de Suno, « Haul, My Hearts », 2 min 38, `niveau1-3.mp3`) :
 
 ```
 instrumental, quiet late-night version of an old sailors' tune, solo concertina, soft fingerpicked acoustic guitar, upright bass, slow gentle 6/8, empty harbour tavern after closing time, warm and tender, rustic acoustic recording, no drums, no vocals

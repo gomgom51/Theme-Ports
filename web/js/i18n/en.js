@@ -3006,6 +3006,7 @@ export default {
   "Commencer une partie": "Start a game",
   "Le cagibi du quai, seconde chanson": "The dockside cubbyhole, second song",
   "Le cagibi du quai, autre version": "The dockside cubbyhole, another version",
+  "Le cagibi du quai, version chantée": "The dockside cubbyhole, sung version",
   "Le cagibi du quai, seconde chanson, autre version": "The dockside cubbyhole, second song, another version",
   "Le bureau sur le port, seconde chanson": "The harbour office, second song",
   "Le siège de la compagnie, seconde chanson": "The company headquarters, second song",
