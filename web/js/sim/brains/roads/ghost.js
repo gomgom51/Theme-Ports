@@ -1,5 +1,5 @@
 // « La flotte fantôme », nouvel expert (sim/brains/planner.js) : la liste noire, ✮4 avec un gang de chacun des quatre pays sous
-// embargo, la boussole morale à 10 tenue six mois (règles : sim/victory.js, sim/mafia.js, sim/dark.js, sim/order.js).
+// embargo, le cap moral à 10 tenu six mois (règles : sim/victory.js, sim/mafia.js, sim/dark.js, sim/order.js).
 // - Le travail des gangs entre dans la même liste que le négoce (extra) : une affaire noire, un colis, une visite aux
 //   contacts se comparent à une cargaison par ce qu'ils rapportent en moyenne (la chance de la douane × ce qu'elle prend).
 // - Dans chaque pays, une seule ville : la plus avancée (cities) ; chaque mission qui lui manque est un pas de la route.

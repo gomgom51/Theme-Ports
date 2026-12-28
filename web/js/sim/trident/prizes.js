@@ -4,7 +4,7 @@
 //  Petruța : un port à votre nom, pour de bon (company.harbours) : vous n'y payez plus de droits de port, les concurrents vous
 //   versent les leurs, et son avantage de port d'attache est à vous (sim/home.js isHome). Après « Le grand ouvrage », si les neuf
 //   pièces sont arrivées, ce que ce port devient (light.js lightWorks, state.trident.built).
-//  Grace : la boussole morale bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
+//  Grace : le cap moral bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
 //  Viktor : 20 points de confiance, 20 de moins pour un concurrent (jamais sous 30), ou la prochaine punition effacée.
 //  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
 import { PORTS, PORT_IDS } from '../../data/ports.js';

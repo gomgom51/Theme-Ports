@@ -91,11 +91,11 @@ async function incidentDialog(app, company, incident) {
     body: h('div', [
       h('p', what),
       h('p', [h('b', 'Dénoncer publiquement : '), `sa fiabilité baisse de ${DENOUNCE_HIT[incident.kind]} points aux yeux de tout le marché (il devra mieux payer ses transporteurs) et vous gagnez ${numMax2(DENOUNCE_REP * denounceK(app.state, company))} point(s) de vertu (votre image dans la presse), mais il ne travaillera plus avec vous pendant ${Math.round(GRUDGE_DAYS / 30)} mois.`]),
-      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part cette année : chacune compte moitié moins que la précédente, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.`
-        : 'Votre première de l\'année : elle compte en entier, la suivante moitié moins, pour votre vertu et pour la boussole morale. Le compte repart à zéro le 1er janvier.'),
+      h('p.small.muted', lately ? `Déjà ${lately} dénonciation(s) de votre part cette année : chacune compte moitié moins que la précédente, pour votre vertu et pour le cap moral. Le compte repart à zéro le 1er janvier.`
+        : 'Votre première de l\'année : elle compte en entier, la suivante moitié moins, pour votre vertu et pour le cap moral. Le compte repart à zéro le 1er janvier.'),
       h('p', [h('b', 'Rester discret : '), `votre fidélité auprès de lui augmente. ${reward}`]),
       // Loi du silence (sim/family.js) : la dénonciation ne fait plus remonter l'ordre des mers ; le dire avant le choix.
-      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter la boussole morale.`) : null,
+      familyOn(app.state, 'silence') ? h('p.small.warn-text', `Loi du silence jusqu'au ${date(familyEnd(app.state, 'silence'), true)} : une dénonciation ne fait pas remonter le cap moral.`) : null,
     ]),
     buttons: [{ label: 'Dénoncer publiquement', value: 'denoncer', kind: 'ghost' }, { label: 'Rester discret', value: 'discret', kind: 'primary' }],
   });

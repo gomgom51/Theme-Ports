@@ -46,7 +46,7 @@ export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois : retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
   legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, et les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois. ${doublesNote()} ${badgesNote()}`; } },
-  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber la boussole morale à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
+  shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber le cap moral à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
@@ -124,9 +124,9 @@ export function victoryProgress(state, company, kind) {
       part('Sur la liste noire', company.blacklisted ? 1 : 0, company.blacklisted ? 'oui' : 'pas encore'),
       part('De la famille (✮4)', done.length / DARK_FLAGS.length, [`${done.length} / ${DARK_FLAGS.length}`, ...(done.length < DARK_FLAGS.length // pays un à un (traduits chacun à l'écran)
         ? [' ', '(reste :', ' ', ...DARK_FLAGS.filter((f) => !done.includes(f)).flatMap((f, i) => [i ? ', ' : null, EMBARGOED[f].name]), ')'] : [])]),
-      part('Boussole morale', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
+      part('Cap moral', Math.max(0, Math.min(1, fall)), `${Math.round(v)} → ${VICTORY.shadowOrder}`),
       part('Tenue', held / VICTORY.shadowHoldDays, shadowFrozen(company) ? `${Math.floor(held / 30)} / ${months} mois · en attente : une étoile de gang à regagner`
-        : state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (boussole morale à ${VICTORY.shadowOrder})`),
+        : state.shadowHold ? `${Math.floor(held / 30)} / ${months} mois à ${VICTORY.shadowOrder} ou moins` : `pas encore (cap moral à ${VICTORY.shadowOrder})`),
       part('Traction sur 12 mois', lead.frac, lead.text),
     ];
   }
@@ -237,8 +237,8 @@ export function victoryDaily(state, notes) {
     if (frozen) { if (state.shadowHold) state.shadowHold.since += D; }
     else if (state.shadowHold && !on) {
       if (state.shadowHold.told) {
-        news(state, `La boussole morale remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
-        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `La boussole morale n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
+        news(state, `Le cap moral remonte : le compte à rebours de « ${name} » repart de zéro.`, { kind: 'event' });
+        for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: h.id, victory: 'shadow', step: 0, lost: true, text: `Le cap moral n'est plus à ${VICTORY.shadowOrder} (ou plus personne n'est en lice) : le compte à rebours de « ${name} » repart de zéro.` });
       }
       state.shadowHold = null;
     } else if (!state.shadowHold && on) {
@@ -247,10 +247,10 @@ export function victoryDaily(state, notes) {
       if (told) {
         state.shadowTold = state.t;
         const top = activeCompanies(state).filter(shadowReady).sort((x, y) => pullOf(state, y.id) - pullOf(state, x.id))[0];
-        news(state, `La boussole morale est tombée à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois si elle y reste.`, { kind: 'event' });
+        news(state, `Le cap moral est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
-          ? `La boussole morale est tombée à ${VICTORY.shadowOrder} : tenez-la là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
-          : `La boussole morale est tombée à ${VICTORY.shadowOrder} : si elle y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : la remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
+          ? `Le cap moral est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
+          : `Le cap moral est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
       }
     }
   }

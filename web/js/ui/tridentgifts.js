@@ -54,7 +54,7 @@ export function stand(g, x, y, r, foot) {
   const n = Math.round(r * 3.4), a0 = -Math.PI / 2 + TILT; for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI, X = x + Math.cos(a) * (r + 8), Y = y + Math.sin(a) * (r + 8); R(g, X - 3, Y - 3, 7, 7, INK); } for (let i = 0; i <= n; i++) { const a = a0 + i / n * Math.PI, X = x + Math.cos(a) * (r + 8), Y = y + Math.sin(a) * (r + 8); R(g, X - 2, Y - 2, 5, 5, i % 9 ? '#c08428' : '#8a5410'); R(g, X - 2, Y - 2, 2, 5, '#ffdc80'); }
   for (const s of [-1, 1]) R(g, x + s * Math.sin(TILT) * (r + 5) - 4, y - s * Math.cos(TILT) * (r + 5) - 4, 8, 8, '#ffdc80'); const top = y + r + 8; for (let j = 0; top + j < foot; j++) { const q = j / (foot - top), w = q < 0.55 ? 7 : 7 + (q - 0.55) ** 1.4 * r * 1.6; R(g, x - w - 1, top + j, w * 2 + 2, 1, INK); R(g, x - w, top + j, w * 2, 1, BRASS[2 + (j % 7 === 0 ? 2 : 0)]); R(g, x - w, top + j, w * 0.5, 1, BRASS[4]); R(g, x + w * 0.6, top + j, w * 0.4, 1, BRASS[1]); }
 }
-// La boussole morale en bandeau : les étoffes des cinq paliers glissent derrière la vitre, l'aiguille ne bouge pas (ui/moralcompass.js).
+// Le cap moral en bandeau : les étoffes des cinq paliers glissent derrière la vitre, l'aiguille ne bouge pas (ui/moralcompass.js).
 const TIERS = [0, ORDER.low[1], ORDER.low[0], ORDER.high[0], ORDER.high[1], 100], SILK = [['#25123f', '#3a2166'], ['#5e3a93', '#8d68c2'], ['#a9a2b8', '#d2cdd2'], ['#ece6da', '#faf6ec'], ['#f1d993', '#d9ac4e']];
 export function compass(g, x, y, w, h, v, say) {
   x = Math.round(x); y = Math.round(y); const P = 6, cx = x + w / 2, at = (n) => cx + (n - v) * P; R(g, x - 6, y - 6, w + 12, h + 12, INK); R(g, x - 5, y - 5, w + 10, h + 10, BRASS[3]); R(g, x - 5, y - 5, w + 10, 1, BRASS[5]); R(g, x - 5, y + h + 3, w + 10, 2, BRASS[1]);

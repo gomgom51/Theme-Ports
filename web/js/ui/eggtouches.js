@@ -587,6 +587,55 @@ function cracks(g, f, t, seed) {
 }
 const quake = (t, seed) => { const { el } = turn(t, seed, CRACKS.every), a = 1 - el / 0.9; return a > 0 ? { aside: Math.sin(el * 52) * 0.016 * a } : null; };
 
+// ---------- Ackbar ----------
+// Un casier à homards flotte droit devant ; le navire fait un écart, le casier claque dans le vide et s'en va.
+const TRAP = { every: 13, len: 7.2, from: 2.5, to: -2.6, aside: 0.42 };
+function trapAt(t, seed) {
+  const { n, el } = turn(t, seed, TRAP.every);
+  return el > TRAP.len ? null : { n, el, a: TRAP.from + (TRAP.to - TRAP.from) * (el / TRAP.len) };
+}
+function trap(g, f, t, seed, { sea, dark }) {
+  const T = trapAt(t, seed), { U, L } = f;
+  if (!T) return;
+  const s = Math.max(10 * U, L * 0.12), way = f.u[0] < 0 ? 1 : -1, out = ease(T.el / 0.7) * ease((TRAP.len - T.el) / 0.8), [x, y0] = spot(f, T.a, 0), y = y0 + Math.sin(t * 2.3) * U, w = (1.6 * U) / s;
+  if (![-1.2, 0, 1.4].every((k) => sea(x + s * k, y))) return;
+  const shut = ease((0.62 - Math.abs(T.a)) / 0.12), snap = Math.max(0, 1 - Math.abs(T.a - 0.56) / 0.22);
+  g.globalAlpha = out;
+  // La corde et sa bouée, un peu plus loin.
+  const bx = x - way * s * 1.75, by = y + s * 0.1 + Math.sin(t * 2.7 + 1) * U;
+  line(g, [[x - way * s * 0.8, y + s * 0.2], [x - way * s * 1.25, y + s * 0.42], [bx, by]], 'rgba(74,52,28,0.8)', 1.1 * U);
+  foam(g, bx, by + s * 0.12, s * 0.38, U);
+  shape(g, () => g.ellipse(bx, by - s * 0.14, s * 0.25, s * 0.32, 0.15, 0, TAU), '#ffce3a', 1.5 * U);
+  g.fillStyle = '#ffffff'; g.fillRect(bx - s * 0.24, by - s * 0.2, s * 0.48, s * 0.15);
+  line(g, [[bx + s * 0.05, by - s * 0.44], [bx + s * 0.09, by - s * 0.8]], '#3a2a1e', 1.2 * U);
+  foam(g, x, y + s * 0.3, s * (1.12 + 0.04 * Math.sin(t * 2.4)), 1.3 * U);
+  g.save(); g.beginPath(); g.rect(x - s * 3, y - s * 4, s * 6, s * 4.36); g.clip(); // sa quille reste sous l'eau
+  g.translate(x, y + s * 1.2 * (1 - out)); g.rotate(Math.sin(t * 1.9 + seed) * 0.06); g.scale(s * way, s); // l'ouverture vers le navire
+  // Une pince bleue sort de l'ouverture, et rentre quand il se ferme.
+  if (shut < 0.95) {
+    g.save(); g.translate(0.82, -0.1); g.scale(1 - shut, 1 - shut); g.rotate(-0.55 + 0.18 * Math.sin(t * 5));
+    line(g, [[-0.2, 0.1], [0.34, -0.12]], INK, 0.17 + w); line(g, [[-0.2, 0.1], [0.34, -0.12]], '#2f6fb8', 0.17);
+    const gape = 0.16 + 0.14 * Math.sin(t * 6);
+    for (const m of [-1, 1]) { g.save(); g.translate(0.36, -0.13); g.rotate(-0.35 + m * gape); shape(g, () => { g.moveTo(0, 0); g.quadraticCurveTo(0.12, m * 0.34, 0.62, m * 0.06); g.quadraticCurveTo(0.3, m * 0.04, 0, 0); }, m < 0 ? '#5b9be0' : '#3f82cf', w); g.restore(); }
+    g.restore();
+  }
+  // Le casier : un demi-tonneau de lattes, son filet, son ouverture ronde.
+  const body = () => { g.moveTo(-0.95, 0.42); g.lineTo(-0.95, -0.1); g.quadraticCurveTo(-0.9, -0.72, -0.1, -0.74); g.lineTo(0.3, -0.74); g.quadraticCurveTo(0.92, -0.72, 0.95, -0.1); g.lineTo(0.95, 0.42); g.closePath(); };
+  shape(g, body, '#5c3b1f', w);
+  g.save(); g.beginPath(); body(); g.clip();
+  for (let i = -5; i < 6; i++) { line(g, [[i * 0.24 - 0.5, 0.5], [i * 0.24 + 0.5, -0.8]], 'rgba(236,214,164,0.55)', 0.035); line(g, [[i * 0.24 + 0.5, 0.5], [i * 0.24 - 0.5, -0.8]], 'rgba(236,214,164,0.55)', 0.035); }
+  for (const [yy, c] of [[-0.62, '#e0ab62'], [-0.34, '#cf9850'], [-0.04, '#bd8541'], [0.26, '#a87235']]) { g.fillStyle = 'rgba(40,22,8,0.75)'; g.fillRect(-1, yy + 0.02, 2, 0.17); g.fillStyle = c; g.fillRect(-1, yy, 2, 0.13); }
+  g.restore();
+  for (const px of [-0.62, 0.05]) line(g, [[px, 0.42], [px, -0.7]], '#8a5a2a', 0.09);
+  shape(g, () => g.ellipse(0.62, -0.12, 0.25, 0.33, 0, 0, TAU), '#e8c98e', w); shape(g, () => g.ellipse(0.62, -0.12, 0.17, 0.25, 0, 0, TAU), '#1c1008');
+  if (shut > 0.05) { g.save(); g.beginPath(); g.ellipse(0.62, -0.12, 0.17, 0.25, 0, 0, TAU); g.clip(); g.fillStyle = '#a87235'; g.fillRect(0.4, -0.4, 0.46, 0.56 * shut); g.restore(); }
+  g.restore();
+  if (snap > 0) for (let i = 0; i < 5; i++) { const q = -1.5 + i * 0.5, r0 = s * (0.75 + 0.4 * (1 - snap)); line(g, [[x + way * (s * 0.62 + Math.cos(q) * r0), y - s * 0.12 + Math.sin(q) * r0], [x + way * (s * 0.62 + Math.cos(q) * (r0 + 4.5 * U)), y - s * 0.12 + Math.sin(q) * (r0 + 4.5 * U)]], dark ? `rgba(255,246,206,${snap})` : `rgba(18,30,44,${snap})`, 1.7 * U); }
+  g.globalAlpha = 1;
+}
+// L'écart : franc à l'approche, sans hâte au retour.
+const trapPose = (t, seed) => { const T = trapAt(t, seed); if (!T) return null; const k = ease((1.95 - T.a) / 0.7) * ease((T.a + 2.1) / 0.9); return k ? { aside: -TRAP.aside * k } : null; };
+
 /** Les effets de ce module, par leur nom dans data/eggs.js (`map`). */
 export const TOUCHES = {
   spout: { over: spout },
@@ -618,4 +667,5 @@ export const TOUCHES = {
   room: { under: roomUnder, over: roomOver, pose: roomPose },
   pieces: { pose: piecesPose },
   cracks: { under: cracks, pose: quake },
+  trap: { over: trap, pose: trapPose },
 };

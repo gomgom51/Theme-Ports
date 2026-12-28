@@ -43,7 +43,8 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             et se relève), 'cuts' (trois coups de sabre dans l'eau), 'tangerines' (mandarines dans le
 //             sillage), 'bloom' (tirs qui s'ouvrent en fleur), 'hearts' (cœurs au lieu de sa fumée), 'petals' (pluie de
 //             pétales), 'arms' (des bras rament), 'shark' (un requin-baleine sous l'eau), 'haki' (éclairs noirs),
-//             'fireflies' (lucioles de feu), 'room' (un dôme où il change de place), 'cracks' (l'air se fend). Le navire
+//             'fireflies' (lucioles de feu), 'room' (un dôme où il change de place), 'cracks' (l'air se fend), 'trap' (un casier à
+//             homards flotte devant, il l'évite et le casier claque dans le vide). Le navire
 //             lui-même bouge : 'stretch' (il s'étire), 'leap' (il bondit hors de l'eau), 'pieces' (il se démonte)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
@@ -133,6 +134,9 @@ export const EASTER_EGGS = [
   { id: 'goldorak', kind: 'ship', names: ['Goldorak', 'Grendizer'], file: 'goldorak', voice: true, on: ['rename'], toast: 'Il va falloir un quai plus grand.', map: 'saucer' },
   { id: 'oro-jackson', kind: 'ship', names: ['Oro Jackson'], file: 'oro-jackson', voice: true, on: ['rename'], toast: 'Un navire qui a tout vu, même le bout du monde.', map: 'treasure' },
   { id: 'polar-tang', kind: 'ship', names: ['Polar Tang'], file: 'polar-tang', voice: true, on: ['rename'], toast: 'Un sous-marin jaune vif. Pour la discrétion, on repassera.', map: 'bubbles' },
+  // Étoile de la Mort (choix du propriétaire, 2026-12-27) : un sillage vert, et rien d'autre. Ni image, ni son, ni
+  // moment de l'œuvre : c'est sa règle pour les noms les plus connus.
+  { id: 'etoile-mort', kind: 'ship', names: ['Death Star', 'Étoile de la Mort', 'Étoile Noire'], file: 'etoile-mort', voice: true, on: ['rename'], toast: 'Un nom à faire fuir les clients. La peinture, elle, est très jolie.', map: 'reactor', glow: '#8dff9e' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -202,6 +206,10 @@ export const EASTER_EGGS = [
     nameFile: 'ramius-nom', nameVoice: true, file: 'ramius', voice: true, on: ['depart'], every: 10, map: 'silent' },
   { id: 'raynor', kind: 'captain', names: ['Raynor', 'Jim Raynor', 'James Raynor'], toast: 'Un ancien shérif monte à bord, l\'air de quelqu\'un qui a vu pire.',
     nameFile: 'raynor-nom', nameVoice: true, file: 'raynor', voice: true, on: ['depart'], every: 10, map: 'fighters' },
+  // Ackbar (choix du propriétaire, 2026-12-27) : un casier à homards qu'il évite. Au baptême, le port parle de lui ; lui ne
+  // parle qu'aux attaques de pirates et aux bagarres sur les quais. Jamais « Akbar » : un nom de tous les jours.
+  { id: 'ackbar', kind: 'captain', names: ['Ackbar', 'Amiral Ackbar', 'Admiral Ackbar', 'Gial Ackbar'], file: 'ackbar', voice: true, on: ['rename'], toast: 'Il se méfie de tout. Surtout des casiers à homards.',
+    fightFile: 'ackbar-bagarre', fightVoice: true, map: 'trap' },
   { id: 'skynet-cap', kind: 'captain', names: ['Skynet'], toast: 'Le nouveau capitaine ne dort jamais. L\'équipage non plus, désormais.', map: 'eyes' },
   { id: 'grand-taurus-cap', kind: 'captain', names: ['Grand Taurus'], song: 'levelUp', toast: 'Une nouvelle chanson se débloque au juke-box du bureau.', map: 'notes' },
   { id: 'sailor-moon-cap', kind: 'captain', names: ['Sailor Moon', 'Sailormoon'], toast: 'Ce n\'est pas tout à fait le genre de marins qu\'on avait en tête en faisant ce jeu…', map: 'ribbon' },

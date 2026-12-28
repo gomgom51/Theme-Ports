@@ -103,12 +103,13 @@ const LIVERIES = ['#5d6b75', '#7a5c3e', '#3f5e4a', '#6b4f6b', '#4a5f7a', '#8a6d2
 
 // Grande fiche d'un navire : dessin, radar, atouts et défauts, caractéristiques.
 // compare : [{ label, stats }] : séries qu'on peut superposer au radar (en pointillés) pour comparer.
-export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, look = 0, subtitle = '', buy = null, compare = [], extra = null, ship = null }) {
+export function inspectShip({ typeId, condition = 100, age = 0, name = '', color, logo, laden = false, seed, look = 0, subtitle = '', buy = null, note = null, compare = [], extra = null, ship = null }) {
   const T = SHIP_TYPES[typeId];
   const body = inspectBody({ typeId, condition, age, name, color, logo, laden, seed, look, compare, ship });
-  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète.
+  // buy : { label } → boutons « Annuler » et achat ; la promesse renvoie 'buy' si le joueur achète. note : à côté d'eux, le
+  // prêt ou la somme qui manque (purchase().note).
   const buttons = buy ? [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: buy.label, value: 'buy', kind: 'pay' }] : [{ label: 'Fermer', value: null, kind: 'shut' }];
-  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true });
+  return dialog({ title: name ? `${name} — ${T.name}` : T.name, body: h('div', [subtitle ? h('p.muted', subtitle) : null, extra, body]), buttons, wide: true, foot: buyFoot(note) });
 }
 // Le dessin, les atouts et défauts, le radar et les chiffres repliés (fiche d'inspection, fenêtre de commande).
 // room : la salle d'exposition du chantier derrière le navire (fenêtre de commande d'un navire neuf, showroompx.js) ;
@@ -380,6 +381,8 @@ function purchase(app, price, order = false) {
   const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
   return out({ ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) });
 }
+// Le pied des fenêtres d'achat : cette note à gauche des boutons, qui ne défilent jamais (dialog({ foot }), ui/dom.js).
+const buyFoot = (note) => h('div.buy-foot', note);
 const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
 
 // Alertes du courtier : un modèle ou toute une catégorie (menu ui/alertmenu.js), un prix maximum facultatif (en M$) ; la
@@ -518,7 +521,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l), p.note?.cloneNode(true)]), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -663,7 +666,7 @@ async function orderWindow(app, id, yard) {
   const free = yards[yard].free || null; // l'option offerte par le chantier : cochée, sans prix ni délai
   const closed = (x) => (optsOf([x]).length ? null : `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`);
   const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
-  const left = h('div.order-ship'), right = h('div.order-side'), sub = h('span');
+  const left = h('div.order-ship'), right = h('div.order-side'), sub = h('span'), foot = buyFoot(null);
   let p = null, o = [], paint = null;
   const draw = () => {
     const q = quote(optsOf(on));
@@ -685,17 +688,17 @@ async function orderWindow(app, id, yard) {
         h('div.order-line', `🏗 Livraison à ${portName(yard)} dans ${days} jours`),
         h('div.order-line', warranty ? `🔧 Réparations gratuites pendant ${Math.round(warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
         aid ? h('div.order-line.muted', `Aide de l'État : ${money(aid)}, en partie à rendre si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.`) : null,
-        p.note,
       ]),
       nameIn,
     );
+    foot.replaceChildren(...[p.note].filter(Boolean));
     const btn = right.closest('.dialog')?.querySelector('[data-order-buy]');
     if (btn) { btn.replaceChildren(...payText(p.ok ? p.dialogLabel : 'Commander')); btn.disabled = !p.ok; }
   };
   draw();
   // La marque du chantier en haut à droite, face au titre (choix du propriétaire 2026-12-13 : jamais sur la photo).
   const body = h('div', [orderTop(T.name, sub, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
-  const opened = dialog({ title: null, body, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'pay', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
+  const opened = dialog({ title: null, body, foot, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'pay', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
   if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint }), { sound: 'pay' });
 }
@@ -723,12 +726,11 @@ export async function dealWindow(app) {
       h('div.order-line', `🏗 Livraison à ${portName(d.yard)} dans ${days} jours`),
       h('div.order-line', '🔧 Réparations gratuites la première année'),
       h('div.order-line.muted', `${pctOf(YARD_DEAL.cut)} sous le prix du chantier, sans aide de l'État. En vente jusqu'au ${date(d.until, true)} ; vos concurrents peuvent l'acheter avant vous.`),
-      p.note,
     ]),
     nameIn,
   ]);
   const tag = yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`);
-  const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), cls: 'order',
+  const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), foot: buyFoot(p.note), cls: 'order',
     buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'pay', attrs: { disabled: !p.ok } }] });
   if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value }), { sound: 'pay' });
 }
@@ -1201,7 +1203,7 @@ export function helpPanel(app) {
     title: 'Comment jouer',
     body: h('div.help', [
       h('h3', 'Le but'),
-      p(`Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (racheter ou briser tous vos concurrents), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps) ou flotte fantôme (faire tomber la boussole morale depuis la liste noire). En chemin, des hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.`),
+      p(`Faire de votre compagnie maritime la plus riche (valeur nette : trésorerie + navires − dettes) à la fin du temps imparti, ou finir la partie plus tôt par l\'une des quatre victoires : seul maître à bord (racheter ou briser tous vos concurrents), la plus respectée (réputation parfaite), compagnie légendaire (cinq records en même temps) ou flotte fantôme (faire tomber le cap moral depuis la liste noire). En chemin, des hauts faits à décrocher, des trophées pour vos records… et des méfaits pour les autres.`),
       h('div.chips', VICTORY_KINDS.map((k) => h('button.chip', { onclick: () => app.open('victory', k) }, [VICTORY_INFO[k].icon, ' ', h('span', VICTORY_INFO[k].name)]))),
       h('h3', 'Démarrer'),
       p('1. Ouvrez le Courtier 🏗️ et achetez un premier navire d\'occasion : deux bateaux abordables vous attendent dans votre port d\'attache.'),
@@ -1228,7 +1230,7 @@ export function helpPanel(app) {
         p('Glaces : Churchill, Nome, Sabetta et Prudhoe Bay ne sont ouverts que l\'été, et le passage du Nord-Est (raccourci entre l\'Europe et l\'Asie) aussi. Le dégel et le retour des glaces tombent chaque année dans les mêmes semaines, à quelques jours près : la fenêtre est affichée, la date exacte est annoncée quinze jours avant. Un navire pris par les glaces peut attendre le dégel (désarmé, il coûte moins) ou partir avec un brise-glace. La coque de classe glace (équipement) allonge la saison de trois semaines à chaque bout et rend le brise-glace moins cher ; certains contrats de fin de saison lui sont réservés.'),
         p('Chargeurs : chaque contrat affiche les risques à l\'encaissement (impayé, litige, retard de paiement). Livrer à l\'heure rend un chargeur fidèle : moins d\'ennuis, et ses contrats vous sont proposés en priorité. Un chargeur qui vous paie mal, vous pouvez le dénoncer (il perd la confiance du marché, vous gagnez en vertu, moitié moins à chaque nouvelle fois dans l\'année, il vous boude quatre mois) ou rester discret (certains vous en remercient). Bureau → Réputation.'),
         p('QG stratégique (Bureau) : sur la grande table, le dossier de chaque concurrent et cinq coups. Quatre visent chacun un chemin de victoire : contester un de ses records (s\'il lui en reste moins de cinq sûrs, son compte à rebours de la légende attend qu\'il refasse la preuve), semer le doute (sa confiance ou sa vertu baisse, sa tenue à 100 attend), barrer ses rachats (des points en moins au vote de sa prochaine offre), faire tomber un contact (une étoile de gang de moins, qui revient après quelques missions pour ce gang ; seulement quand il a ✮4 dans les quatre pays, une fois par pays) ; le cinquième frappe ses affaires (de l\'argent perdu sur ses navires). Ils se paient officiellement (public, votre nom dessus) ou sous la table (une rumeur, qui peut s\'ébruiter), avec une, deux ou trois sortes de ressources : argent, confiance, vertu, infamie, un honneur mis en gage (son avantage coupé six mois), une tentative de rachat, une place de navire, un navire prêté, l\'usure d\'un navire, l\'expérience d\'un équipage, la fidélité d\'un chargeur, une étoile de gang. Plus de sortes, plus fort (1x, 1,5x, 2x). Un même coup contre la même compagnie : une fois tous les six mois ; un attaquant à la fois par levier. Pour vous protéger : avocats, service de presse ou sûreté, pour un an.'),
-        p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Libérer un port : payer la police d'un port louche et y apporter ${FREE.cargoes} cargaisons d'aide en ${Math.round(FREE.days / 30)} mois ; son gang s'en va pour un an, et votre vertu monte. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter la boussole morale. Libérer un port et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
+        p(`Pour votre propre victoire (QG stratégique, sous les cinq coups) : quatre outils, un par chemin, ouverts à toutes les compagnies. Forcer une vente : prendre un navire à un concurrent, très cher, presque tout à l'équipage : ses actionnaires prennent peur, et votre prochaine offre de rachat a plus de chances. Libérer un port : payer la police d'un port louche et y apporter ${FREE.cargoes} cargaisons d'aide en ${Math.round(FREE.days / 30)} mois ; son gang s'en va pour un an, et votre vertu monte. Rouvrir un record : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde ; vous laissez un de vos records en gage. Coups de la famille : pour la flotte fantôme, contre ce qui fait remonter le cap moral. Libérer un port et rouvrir un record coûtent chacun ${pctOf(OWN.share)} de la valeur de votre compagnie, une fois par an.`),
       ]),
       fold('aide-annee', 'Au fil de l\'année', [
         p('Pacte des actionnaires (Bureau → Actionnaires) : votre conseil fixe combien de navires vous pouvez avoir sans lui verser de part, et combien la banque vous prête. À la réunion de fin juin, vous choisissez une promesse pour l\'année : elle relève ces limites tout de suite. Rompue, elle les fait redescendre, et le conseil peut vendre un de vos navires.'),
@@ -1247,7 +1249,7 @@ export function helpPanel(app) {
         p(`Assurance (Bureau → Argent) : formule complète, coque seule ou rien ; moins de prime, moins de protection. L'assurance ne couvre le navire et sa cargaison que s'il quitte le port avec au moins 40 % d'état. Les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) retiennent les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) : amende et réparations d'office.`),
         p('Pollution : une cargaison polluante (pétrole, produits, chimie) qui se déverse lors d\'un naufrage, d\'un échouement ou d\'un abordage coûte un nettoyage, plus cher près des côtes. L\'assurance paie si le navire était en état ; sinon tout est à vos frais. Quelques ports sont sur une côte fragile (fiche du port) : une marée noire à l\'approche y coûte cher en vertu, la ville ferme alors son port aux pétroliers sans coque renforcée du pollueur, et le pays les ferme un an au pollueur dont le navire n\'était pas en état. Le départ et le contrat le disent, avec le pire cas.'),
         p('Commerce gris : l\'Iran, le Venezuela, la Russie et la Corée du Nord sont sous embargo (les sanctions contre les deux premiers sont parfois levées pour un temps). Leurs ports paient cher ce qui leur manque, bradent leur brut, et le fret y est mieux payé, mais un navire qui y commerce est marqué un an : en Europe, en Amérique du Nord, au Japon, en Corée et en Océanie, il risque une amende (plus lourde si votre pavillon applique lui-même les sanctions).'),
-        p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant : la chance dépend du pays, de la boussole morale, de vos liens avec le gang de la ville et de l\'enveloppe, et le douanier s\'en souvient un an. Les cargos les cachent mieux que les pétroliers.'),
+        p('Commerce noir : dans certains ports, des intermédiaires proposent des colis discrets, payés en liquide à la livraison. La douane de chaque escale peut les trouver : saisie, amende, immobilisation, sauf arrangement dans un port accommodant : la chance dépend du pays, du cap moral, de vos liens avec le gang de la ville et de l\'enveloppe, et le douanier s\'en souvient un an. Les cargos les cachent mieux que les pétroliers.'),
         p('Garde-côtes : près des côtes d\'Europe, d\'Amérique du Nord, du Japon, de Corée et d\'Océanie, et partout dans les Caraïbes, les garde-côtes contrôlent les navires suspects. Seul un colis caché à bord vous expose : filer (la vitesse et un transpondeur discret aident), puis espérer que la fouille ne trouve rien (cachettes, équipage). Ils ne se laissent pas acheter.'),
         p('Pirates : là où la mer noircit sous un pavillon noir (golfe d\'Aden, golfe de Guinée, Malacca, mer de Sulu, côtes du Venezuela), un navire peut être attaqué. Le combat se joue en trois phases : approche (la vitesse et les vigies aident), abordage (barbelés, lances à eau, équipage), combat à bord (gardes armés). Abordé, un navire sans « Protection anti-pirates » (équipement) est détourné : rançon à payer ou à négocier. Le départ indique le risque et vos chances.'),
         p('Votre équipage évalue les dangers : un équipage de base donne un avis général, un équipage confirmé des fourchettes, un équipage chevronné des chiffres précis voyage par voyage. Les meilleurs équipages coûtent plus cher mais provoquent moins d\'incidents. Choisissez-le à l\'escale.'),

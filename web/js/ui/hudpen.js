@@ -1,12 +1,12 @@
 // La plume et le papier de la barre du haut (choix du propriétaire, 2026-12-24 : « make the pen an option we can disable »,
 // ☰ → Affichage). Le papier défile avec le temps. À gauche de la plume : la trésorerie, tracée à l'encre au fil de la partie.
-// À droite : ce qui a une date, sur de petites plaques qui avancent vers elle (arrivées de vos navires, contrats à livrer). Au
-// bout, une plaque bascule sur ce qui s'est passé, puis la fente l'avale. Éteinte au départ, et les nouvelles du monde passent
+// À droite : ce qui a une date, sur de petites étiquettes qui avancent vers elle (arrivées de vos navires, contrats à livrer). Au
+// bout, une étiquette tourne sur ce qui s'est passé, puis la fente l'avale. Éteinte au départ, et les nouvelles du monde passent
 // d'abord (choix du propriétaire, 2026-12-24 : « the news are the part actually being squeezed because of this giant thingy ») :
 // le papier n'a que la place qu'elles laissent, et s'enroule quand il en reste trop peu.
 // L'encre n'est pas enregistrée dans la partie : une partie chargée commence sur du papier blanc.
 import { h, date } from './dom.js';
-import { flap, widthOf } from './flap.js';
+import { drum, faceWidth } from './drum.js';
 import { animationsOn } from './motion.js';
 import { pixelRatio } from './scale.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
@@ -21,12 +21,12 @@ const PEN = {
   day: 30,       // px par jour
   room: 300, slack: 40, // px : en dessous, le papier s'enroule ; de quoi ne pas s'enrouler et se dérouler sans cesse
   height: 54, rail: 0.2, // hauteur du papier ; place de la plume, en part de sa largeur
-  rows: [13.6, 26.2, 38.8], tall: 12.2, // les trois étages de plaques
-  under: 21,     // px que la plume couvre : un texte collé à la fente commence après
+  rows: [13.6, 26.2, 38.8], tall: 12.2, // les trois étages d'étiquettes
+  under: 21,     // px que la plume couvre : le mot de la fin, collé à la fente, commence après
   frame: 30,     // ms entre deux dessins
   ink: 20,       // jours d'encre gardés
   spring: [150, 15], // la main suit la caisse comme un ressort (raideur, frein)
-  stay: 1250, slide: 550, // ms : la plaque arrivée se lit, puis glisse dans la fente
+  stay: 1250, slide: 550, // ms : l'étiquette arrivée se lit, puis glisse dans la fente
   span: 0.02,    // la hauteur du papier vaut au moins cette part de la caisse (de petits frais ne font pas des montagnes)
 };
 
@@ -37,7 +37,7 @@ export function setPenOn(on) { flag = !!on; writeFlag(KEYS.hudPen, on); }
 
 let E = null; // les éléments, faits à la première image
 let game = null, who = null, hours = 0, last = 0, checked = 0, inks = new Map(), hand = null, lift = 1, low = null, high = null;
-const tags = new Map(); // clé → plaque du papier
+const tags = new Map(); // clé → étiquette du papier
 
 function build(root) {
   E = { sheet: h('canvas.pen-sheet'), ahead: h('div.pen-ahead'), hand: h('canvas.pen-hand') };
@@ -55,7 +55,7 @@ function roll(on, quiet) {
 }
 
 // ---------- Ce qui vient ----------
-// Une plaque : fin (heure), mot de la fin, icône seule quand la place manque, bulle.
+// Une étiquette : fin (heure), mot de la fin, icône seule quand la place manque, bulle.
 function coming(state, ctx, cid) {
   const out = [];
   for (const s of shipsOf(state, cid)) {
@@ -72,27 +72,28 @@ function coming(state, ctx, cid) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
-// Une plaque n'est plus dans la liste : ce qui s'est passé, ou rien (voyage détourné, navire vendu, contrat abandonné).
+// Une étiquette n'est plus dans la liste : ce qui s'est passé, ou rien (voyage détourné, navire vendu, contrat abandonné).
 function endOf(state, o) {
   const s = shipById(state, o.ship);
   return s && s.status !== 'sea' && s.port === o.to ? o.end : null;
 }
 
 const xOf = (t) => ((t - hours) / D) * PEN.day; // px depuis la fente
-const words = (o, w) => (w === 'icon' ? { key: `${o.icon}${o.more || ''}`, build: () => [h('span.flap-ic', o.icon), o.more ? h('span', String(o.more + 1)) : null].filter(Boolean) }
-  : { key: `${o.late ? '!' : ''}${o.text}`, build: () => [h('span.flap-ic', o.icon), h('span', { class: o.late ? 'bad' : null }, o.text)] });
+// Le petit tambour d'une chose à venir : bleu pour un navire, crème pour un contrat, rouge en retard.
+const words = (o, w) => { const t = w === 'icon' ? `${o.icon}${o.more ? ` ${o.more + 1}` : ''}` : `${o.icon} ${o.text}`; return { key: t, turn: o.key, pad: 4, paper: o.late ? 'bad' : o.icon === '🚢' ? 'sea' : 'plain', lines: [[{ t }]] }; };
+const wide = (f) => faceWidth(f, PEN.tall);
 
 function place(state, ctx, cid, quiet) {
   const list = coming(state, ctx, cid), paper = E.ahead.clientWidth;
   const keep = new Set(), full = PEN.rows.map(() => -Infinity), short = [...full];
-  // Navires et livraisons, du plus proche au plus lointain : un étage où le texte de la plaque d'avant tient en entier, sinon où
-  // son icône tient ; plus aucun : elle rejoint la dernière plaque de son genre, qui compte les siennes.
+  // Navires et livraisons, du plus proche au plus lointain : un étage où le texte de l'étiquette d'avant tient en entier, sinon où
+  // son icône tient ; plus aucun : elle rejoint la dernière étiquette de son genre, qui compte les siennes.
   const rows = PEN.rows.map(() => []);
   for (const o of list) {
     const x = Math.max(0, xOf(o.t));
     if (x > paper + 60) break;
     const was = tags.get(o.key)?.row, f = words(o), i = words(o, 'icon');
-    o.wide = widthOf('pen-tag', f.key, f.build); o.slim = widthOf('pen-tag', i.key, i.build);
+    o.wide = wide(f); o.slim = wide(i);
     const fits = (end) => [was, 0, 1, 2].find((r) => r != null && end[r] <= x);
     o.row = fits(full) ?? fits(short);
     if (o.row == null) {
@@ -107,37 +108,35 @@ function place(state, ctx, cid, quiet) {
   for (const line of rows) line.forEach((o, i) => {
     const next = line[i + 1], big = !o.more && (!next || o.x + o.wide + 3 <= next.x), f = words(o, big ? '' : 'icon');
     keep.add(o.key);
-    put(state, o, f, big ? o.wide : widthOf('pen-tag', f.key, f.build), quiet);
+    put(state, o, f, quiet);
   });
   for (const [k, g] of tags) if (!keep.has(k) && !g.leaving) leave(state, g, quiet);
 }
-function put(state, o, f, width, quiet) {
+function put(state, o, f, quiet) {
   let g = tags.get(o.key);
   if (g?.leaving) return;
   if (!g) {
-    g = { el: h('div.pen-tag', [h('span.flap')]), t: o.t };
-    g.face = g.el.firstElementChild;
+    g = { el: h('div.pen-tag'), t: o.t };
+    g.drum = drum(g.el, PEN.tall); // il s'ouvre à sa date
     E.ahead.append(g.el);
     tags.set(o.key, g);
-    if (!quiet && animationsOn()) { g.el.style.width = '0px'; void g.el.offsetWidth; } // elle se déroule à sa date
   }
-  Object.assign(g, { o, row: o.row, width });
+  Object.assign(g, { o, row: o.row });
   g.el.style.top = `${PEN.rows[o.row]}px`;
-  g.el.style.width = `${width}px`;
   if (g.tip !== o.tip) { g.tip = o.tip; g.el.title = o.tip; }
-  flap(g.face, f.key, { build: f.build, quiet });
+  g.drum.show(f, quiet);
 }
-// La plaque s'en va : sur sa face ivoire, ce qui s'est passé ; puis la fente l'avale, ou elle s'enroule sur place.
+// L'étiquette s'en va : sur sa dernière face, ce qui s'est passé ; puis la fente l'avale, ou elle s'enroule sur place.
 function leave(state, g, quiet) {
   const key = [...tags].find(([, x]) => x === g)[0], word = endOf(state, g.o);
-  const gone = () => { g.el.remove(); if (tags.get(key) === g) tags.delete(key); };
+  const gone = () => { g.drum.drop(); g.el.remove(); if (tags.get(key) === g) tags.delete(key); };
   if (quiet || !animationsOn()) { gone(); return; }
   g.leaving = true;
   g.el.classList.add('leaving'); // elle se lit par-dessus celles qui avancent dessous
   g.el.title = '';
-  if (word) flap(g.face, tr(word), { build: () => [h('span', g.o.icon), h('span', tr(word))], cls: 'iv' });
+  if (word) g.drum.show({ key: `fin|${word}`, turn: 'fin', lines: [[{ t: `${g.o.icon} ${tr(word)}` }]], pad: xOf(g.t) < PEN.under ? 23 : 4 });
   setTimeout(() => {
-    if (word && xOf(g.t) < 70) { g.exit = performance.now(); setTimeout(gone, PEN.slide); } else { g.el.style.width = '0px'; g.el.classList.add('gone'); setTimeout(gone, 400); }
+    if (word && xOf(g.t) < 70) { g.exit = performance.now(); setTimeout(gone, PEN.slide); } else g.drum.close(false, gone);
   }, word ? PEN.stay : 0);
 }
 const ease = (p) => 1 - (1 - Math.min(1, Math.max(0, p))) ** 3;
@@ -146,7 +145,6 @@ function ride(now, dt) {
     if (g.leaving) g.t = Math.max(g.t, hours); else g.t += (g.o.t - g.t) * (Math.abs(g.o.t - g.t) > 200 * D ? 1 : Math.min(1, dt * 6)); // un retard : elle glisse à sa nouvelle date
     let x = Math.max(0, xOf(g.t));
     if (g.exit) x -= ease((now - g.exit) / PEN.slide) * (g.el.offsetWidth + 6);
-    g.el.classList.toggle('near', x < PEN.under);
     const at = `translateX(${x.toFixed(2)}px)`;
     if (g.at !== at) g.el.style.transform = g.at = at;
   }
@@ -221,7 +219,7 @@ export function stepPen(app, now, acc) {
   if (!E) build(root);
   const cid = app.ui.activeCompany, fresh = state !== game, other = fresh || cid !== who;
   if (fresh) { game = state; inks = new Map(); hours = state.t; }
-  if (other) { who = cid; hand = { v: state.companies[cid].cash, s: 0 }; low = high = null; for (const g of tags.values()) g.el.remove(); tags.clear(); checked = 0; }
+  if (other) { who = cid; hand = { v: state.companies[cid].cash, s: 0 }; low = high = null; for (const g of tags.values()) { g.drum.drop(); g.el.remove(); } tags.clear(); checked = 0; }
   const on = penOn() && root.clientWidth - newsWidth() >= PEN.room + (E.paper.hidden ? PEN.slack : 0);
   if (on === E.paper.hidden && !busy) roll(on, fresh);
   if (now - last < PEN.frame && !other) return;

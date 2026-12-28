@@ -1,10 +1,11 @@
-// La boussole morale à l'écran (dans le code et la simulation : l'ordre des mers, sim/order.js) : une carte en bas, juste à droite
+// Le cap moral à l'écran (dans le code et la simulation : l'ordre des mers, sim/order.js) : une carte en bas, juste à droite
 // du classement et de sa hauteur (choix du propriétaire, 2026-12-08/09). Depuis le 2026-12-24, un compas de marine (« being able to
 // be named "moral compass" on top of it, makes more sense ») : la bande qui tourne derrière sa vitre est dessinée par
 // ui/moralcompass.js ; ici, la ligne du titre, les survols et le clic.
-// La ligne du titre : le nom, puis une plaque à bascule (ui/flap.js) avec la valeur exacte ; à chaque mouvement elle bascule sur
-// sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du monde), puis sur la nouvelle valeur. À droite, ce que le palier
-// change pour tout le monde. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
+// La ligne du titre : le nom, puis la valeur exacte sur un tambour blanc, les mêmes roues que l'argent (ui/drum.js ; choix du
+// propriétaire, 2026-12-27) ; à chaque mouvement il tourne sur sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du
+// monde), puis sur la nouvelle valeur. À droite, ce que le palier change pour tout le monde, sur les mêmes petits tambours que les
+// nouvelles : verts, bon pour vous, rouges, mauvais. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
 // l'a fait bouger ce mois-ci. L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
 import { orderOf, orderRules, orderMonth, orderBand, pullOf, liftOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
 import { attackIn } from '../sim/seajobs.js';
@@ -16,7 +17,7 @@ import { h, dialog, numMax1, pctOf } from './dom.js';
 import { dec } from '../sim/format.js';
 import { gradeSVG } from './grade.js';
 import { getLang, tr } from '../i18n.js';
-import { flap, widthOf } from './flap.js';
+import { drum, drumEdition } from './drum.js';
 import { moralCompass, headingOf, WIDE } from './moralcompass.js';
 import { darkMode } from './darkmode.js';
 import { pixelRatio } from './scale.js';
@@ -25,7 +26,7 @@ import { pixelRatio } from './scale.js';
 const STAGES = ['Sans loi', 'Eaux troubles', 'Équilibre', 'Surveillées', 'Sous contrôle'];
 const stageOf = (v) => STAGES[orderBand(v) + 2];
 
-// Ce que chaque règle dit, à l'écran : tip au survol. Celles qui ont leur plaque (STRIP) : up, 'bad' quand une hausse vous coûte,
+// Ce que chaque règle dit, à l'écran : tip au survol. Celles qui ont leur tambour (STRIP) : up, 'bad' quand une hausse vous coûte,
 // 'good' quand elle vous rapporte ; side, de quel côté elle paraît (bas = côté sans loi, haut = côté ordre).
 const RULES = {
   pirates: { word: 'Pirates', tip: (k) => `☠ Pirates ×${numMax1(k)}`, up: 'bad', side: 'low' }, // plus de baisse au-dessus de 60 (2026-12-09)
@@ -63,7 +64,7 @@ const WHY = {
   contact: 'Contacts de l\'ombre tombés (QG stratégique)', trident: 'Nuit du Trident des Sept Mers',
 };
 // Les nouvelles du monde qui la bousculent (ORDER.world, sim/order.js ; clé : l'identifiant de l'événement de sim/events.js) :
-// [titre au clic, mot court sur la plaque]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
+// [titre au clic, mot court sur le tambour]. Un nouvel événement dans ORDER.world.events reçoit ici ses deux libellés.
 const WORLD = {
   pirates: ['Vague de piraterie', 'vague de piraterie'],
   secheresse: ['Sécheresse', 'sécheresse'],
@@ -118,7 +119,7 @@ function popOf(state, side, me) {
     : [`Dès ${stageOf(ORDER.high[0] + 0.1)} : les cargaisons d'État s'ouvrent à tous, payées ${pctOf(J.state.pay - 1)} de plus.`,
       `Tenu en ${stageOf(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
   return h(`span.so-pop.${side}`, [
-    h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser la boussole' : 'Ce qui fait monter la boussole'), h('small', 'poids')]),
+    h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser le cap moral' : 'Ce qui fait monter le cap moral'), h('small', 'poids')]),
     ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
       h('span.so-pop-l', [h('span', label), more ? h('em', more) : null]),
       h('span.so-pop-w', { html: gradeSVG(weight(d)) }),
@@ -134,7 +135,7 @@ function popOf(state, side, me) {
   ]);
 }
 
-// ---------- Elle bouge : chaque mouvement se dit sur la plaque de la valeur, avec sa cause ----------
+// ---------- Elle bouge : chaque mouvement se dit sur le tambour de la valeur, avec sa cause ----------
 // Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre.
 const SHORT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
@@ -146,7 +147,7 @@ const SHORT = {
 const SAY = { gap: 1100, hold: 1700, max: 4 }; // ms par cause quand une autre attend, puis pour la dernière ; au plus quatre en attente (le jeu en accéléré)
 let seen = null; // { state, ref, v, moves: { clé: { n, d } } } : le bilan du mois tel que vu à l'image précédente
 const queue = [];
-let said = null, until = 0; // la cause sur la plaque, et jusqu'à quand
+let said = null, until = 0; // la cause sur le tambour, et jusqu'à quand
 // Chaque image : ce qui a bougé depuis l'image précédente, cause par cause (le bilan du mois, sim/order.js moveOrder).
 const keyOf = (m) => `${m.why}|${m.cid ?? ''}`;
 const snap = (state, o) => ({ state, ref: o.moves, v: o.v, moves: Object.fromEntries(Object.values(o.moves).map((m) => [keyOf(m), { n: m.n, d: m.d }])) });
@@ -180,7 +181,7 @@ function enqueue(x) {
   }
   queue.push(x);
 }
-// Une cause à la fois ; la dernière reste un peu plus, puis la plaque revient à la valeur.
+// Une cause à la fois ; la dernière reste un peu plus, puis le tambour revient à la valeur.
 function speak(now) {
   if (now < until || (!queue.length && !said)) return;
   const x = queue.shift();
@@ -188,28 +189,20 @@ function speak(now) {
   until = x ? now + (queue.length ? SAY.gap : SAY.hold) : 0;
 }
 
-// ---------- Les plaques de la ligne du titre (ui/flap.js) ----------
-const PLATE = 'flap-tile low so-tile', GAP = 5; // px entre deux plaques
-// Un mot et sa flèche ; lead : la flèche d'abord (la valeur, une cause). Couleur : le côté où ça pousse, ou bon / mauvais pour vous.
-const piece = ({ ic, word, dir, tone, lead }) => {
-  const arrow = dir ? h('span.now-ar', { class: tone }, dir < 0 ? '▼' : '▲') : null;
-  return [ic ? h('span.flap-ic', ic) : null, lead ? arrow : null, h('span', word), lead ? null : arrow].filter(Boolean);
-};
-// Une plaque : elle bascule quand son texte change et s'enroule quand elle n'a plus rien à dire (x : null). Rend sa largeur.
+// ---------- Les tambours de la ligne du titre (ui/drum.js) ----------
+const LOW = 22, GAP = 8; // px : leur hauteur ; entre deux
+// Il tourne quand son texte change et se referme quand il n'a plus rien à dire (x : null). Rend la largeur qu'il prend.
+// La flèche de la valeur et des causes dit le côté où ça pousse (violet, or) et passe devant ; celle d'un effet suit son mot.
 function plate(row) {
-  const face = h('span.flap'), box = h('span', { class: `${PLATE} shut`, style: { width: '0px' } }, [face]);
-  let shown = '', width = 0;
-  row.append(box);
+  const el = h('span'), d = drum(el, LOW);
+  el.hidden = true;
+  row.append(el);
   return (x) => {
-    const key = x ? [x.ic, x.word, x.dir, x.tone].join('|') : '';
-    if (key === shown) return width;
-    const build = x && (() => piece(x)), w = x ? widthOf(PLATE, key, build) : 0;
-    if (x && !w) return 0; // barre du haut pas encore à l'écran : mesurée à la prochaine image
-    if (x) flap(face, key, { build, quiet: !shown });
-    box.classList.toggle('shut', !x);
-    box.style.width = `${w}px`;
-    shown = key;
-    return width = w;
+    if (!x) { d.close(); return 0; }
+    const arrow = x.dir ? [{ dir: x.dir, c: x.tone }] : [], word = { t: `${x.ic ? `${x.ic} ` : ''}${x.word}`, wheels: x.wheels, s: x.wheels };
+    const key = [x.ic, x.word, x.dir, x.tone].join('|');
+    d.show({ key, turn: key, pad: 7, paper: x.paper, lines: [x.lead ? [...arrow, word] : [word, ...arrow]] });
+    return d.width;
   };
 }
 
@@ -219,12 +212,12 @@ let el = null, card = null; // card : les morceaux de la carte, posés une fois
 export function initSeaOrder(app) {
   el = document.getElementById('sea-order');
   if (!el) return;
-  const title = h('span.so-title', 'Boussole morale'), now = h('span.so-now', { 'data-no-tr': '' }), fx = h('span.so-fx', { 'data-no-tr': '' });
+  const title = h('span.so-title', 'Cap moral'), now = h('span.so-now', { 'data-no-tr': '' }), fx = h('span.so-fx', { 'data-no-tr': '' });
   const head = h('span.so-head', [title, now, fx]), glass = h('canvas', { 'aria-hidden': 'true' });
   // Les deux étoiles sont dessinées sur la vitre : deux calques vides les suivent, pour leur survol (styles .so-ico, .so-pop).
   const knife = h('i.so-ico.knife'), star = h('i.so-ico.star');
   card = { title, head, glass, knife, star, compass: moralCompass(glass), value: plate(now), fx: [plate(fx), plate(fx), plate(fx)], pops: [] };
-  el.dataset.tipBox = ''; // la bulle paraît au-dessus de la carte, jamais sur ses plaques
+  el.dataset.tipBox = ''; // la bulle paraît au-dessus de la carte, jamais sur ses tambours
   el.append(head, h('span.so-glass', [glass, knife, star]));
   el.addEventListener('click', () => { if (app.mode === 'game') orderMonthDialog(app); });
 }
@@ -236,19 +229,18 @@ function effectsOf(state, band) {
   const side = band < 0 ? 'low' : 'high', job = jobsOf(band), rules = orderRules(state);
   return [{ ic: job.ic, word: tr(job.word) }, ...STRIP.map((id) => rules.find((x) => x.id === id))
     .filter((r) => RULES[r.id].side.includes(side) && r.k !== r.rest)
-    .map((r) => { const R = RULES[r.id], d = Math.sign(r.k - r.rest); return { word: tr(R.word), dir: d, tone: TONE[R.up](d) }; })];
+    .map((r) => { const R = RULES[r.id], d = Math.sign(r.k - r.rest); return { word: tr(R.word), dir: d, tone: TONE[R.up](d), paper: TONE[R.up](d) }; })];
 }
-// La ligne du titre ; faux tant que les plaques ne peuvent pas être mesurées.
+// La ligne du titre.
 function paintHead(state, v, band, dir) {
-  const say = said || { dir, word: String(Math.round(v)) }, list = effectsOf(state, band);
-  const used = card.value({ dir: say.dir, word: tr(say.word), tone: say.dir < 0 ? 'to-knife' : 'to-star', lead: true });
+  const say = said || { dir, word: String(Math.round(v)), wheels: true }, list = effectsOf(state, band);
+  const used = card.value({ dir: say.dir, word: tr(say.word), wheels: say.wheels, tone: say.dir < 0 ? 'knife' : 'star', lead: true });
   const right = card.fx.reduce((a, set, i) => a + (list[i] ? set(list[i]) + GAP : set(null)), 0);
   // La ligne est pleine : le nom laisse un instant sa place à la cause.
   card.title.classList.toggle('away', !!said && used + right + card.title.scrollWidth + 2 * GAP > GLASS);
-  return used > 0;
 }
 function tipOf(state, v, from, band, company) {
-  const lines = [`La boussole du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
+  const lines = [`Le cap moral du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
   if (v !== from) lines.push(v < from ? `En baisse ce mois-ci : ${numMax1(from)} le 1er, en pointillés` : `En hausse ce mois-ci : ${numMax1(from)} le 1er, en pointillés`);
   if (band) lines.push(jobsOf(band).say(jobMonths(band), company));
   const rules = orderRules(state);
@@ -274,18 +266,18 @@ export function stepSeaOrder(app) {
   if (card.place !== `${left}|${height}`) { card.place = `${left}|${height}`; el.style.left = `${left}px`; el.style.height = `${height}px`; }
   if (!card.glass.offsetWidth) return; // cachée au début d'une première partie (ui/firstgame.js)
   const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0;
-  const lang = getLang(), key = `${v}|${from}|${lang}|${mine}|${me?.id}`, line = `${v}|${dir}|${lang}|${said?.word}`;
+  const lang = getLang(), key = `${v}|${from}|${lang}|${mine}|${me?.id}`, line = `${v}|${dir}|${lang}|${said?.word}|${drumEdition()}`;
   if (card.key !== key) {
     card.key = key;
     card.names = STAGES.map((s) => tr(s));
     const tip = tipOf(state, v, from, band, me), pops = [popOf(state, 'knife', me), popOf(state, 'star', me)];
     for (const n of [card.head, card.glass]) n.title = tip;
-    el.setAttribute('aria-label', tr(`Boussole morale : ${Math.round(v)} sur 100, ${STAGES[band + 2]}`));
+    el.setAttribute('aria-label', tr(`Cap moral : ${Math.round(v)} sur 100, ${STAGES[band + 2]}`));
     for (const p of card.pops) p.remove();
     el.append(...pops);
     card.pops = pops;
   }
-  if (card.line !== line && paintHead(state, v, band, dir)) card.line = line;
+  if (card.line !== line) { card.line = line; paintHead(state, v, band, dir); }
   const k = pixelRatio(), w = Math.round(GLASS * k), high = Math.round((height - HEAD) * k);
   if (card.glass.width !== w || card.glass.height !== high) { card.glass.width = w; card.glass.height = high; card.glass.style.height = `${height - HEAD}px`; }
   const at = card.compass.frame(now, { v, from, names: card.names, win: victoryOn(state, 'shadow') ? VICTORY.shadowOrder : null, dark: darkMode() });
@@ -313,7 +305,7 @@ function orderMonthDialog(app) {
     h('b.to-knife', sign(-p)),
   ]);
   dialog({
-    title: 'La boussole morale ce mois-ci',
+    title: 'Le cap moral ce mois-ci',
     body: h('div.so-month', [
       h('p', `Depuis le 1er du mois : ${stageOf(m.from)} (${numMax1(m.from)}) → ${stageOf(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),

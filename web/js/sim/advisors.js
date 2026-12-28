@@ -655,15 +655,15 @@ function routeOf(state, c, id) {
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted, { count: () => [fam, all] }),
     // Dix-neuf flottes fantômes sur vingt les achetaient dès qu'elles étaient prêtes (vingt parties du 2026-12-27).
     stage('family', 'Les coups de la famille', 'Acheter un coup de la famille', 'war',
-      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter la boussole. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
+      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
       // Une étoile perdue entre-temps ferme ces coups : il redit d'abord comment la reprendre.
       () => (!shadowSet(c) ? sayOf(id, 'four') : FAMILY_IDS.some((k) => !familyCheck(state, c, k)) ? sayOf(id, 'family') : sayOf(id, 'familySave', { sum: money(Math.min(...FAMILY_IDS.map((k) => FAMILY_MOVES[k].price))) })),
       () => `Coups de la famille en cours : ${FAMILY_IDS.filter((k) => (c.family?.until?.[k] ?? 0) > state.t).length} / ${FAMILY_IDS.length}`,
       () => FAMILY_IDS.some((k) => c.family?.next?.[k]), { wait: ADVISE.wait.luck }),
-    stage('order', 'Tenir le désordre', `La boussole morale à ${VICTORY.shadowOrder}, tenue ${months} mois`, 'shadow',
-      () => `Chaque affaire noire livrée fait descendre la boussole morale, et elle remonte seule chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
+    stage('order', 'Tenir le désordre', `Le cap moral à ${VICTORY.shadowOrder}, tenu ${months} mois`, 'shadow',
+      () => `Chaque affaire noire livrée fait descendre le cap moral, et il remonte seul chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
       say('order', { n: VICTORY.shadowOrder, k: months }),
-      () => (shadowSet(c) ? `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
+      () => (shadowSet(c) ? `Cap moral : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Cap moral : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
   ];
 }
 

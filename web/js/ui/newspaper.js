@@ -20,7 +20,6 @@ import { GW, GH, bigFilm, grad, bank, shine, swell, calm, mirror, vessel, sail, 
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { worldNow, frontWorthy } from './worldnow.js';
-import { GOODS } from '../data/goods.js';
 import { formatDay } from '../sim/util.js';
 import { shipsOf } from '../sim/core.js';
 import { shipValue } from '../sim/economy.js';
@@ -134,10 +133,8 @@ function calmPicture(state, cid) {
 export const mastTitle = () => h('h1.np-title', { 'aria-label': 'Le Perroquet bourré' }, [h('span', 'Le Perroquet'), h('i.np-crest', { 'aria-hidden': 'true' }), h('span', 'bourré')]);
 export const dateLine = (t, right = h('span', `Prix : ${money(1)}`)) => h('div.np-date', [h('span', `N° ${num(Math.floor(t / D) + 1)}`), h('b', date(t)), right]);
 
-// « Pour vous » : les pastilles de la barre du haut (ui/worldnow.js) avec le nom de chaque marchandise ; rouge = cela vous coûte.
-const BARE = { '🔧': 'Réparations', '🚢': 'Navires' }; // les icônes que la barre du haut laisse sans mot
-const wordOf = (icon) => BARE[icon] || Object.values(GOODS).find((g) => g.icon === icon)?.name;
-const chip = ([icon, word, dir, tone]) => h('span.np-chip', { class: tone }, [icon ? h('i', icon) : null, h('b', word || wordOf(icon)), dir ? h('em', dir > 0 ? '▲' : '▼') : null]);
+// « Pour vous » : les pastilles de la barre du haut (ui/worldnow.js) ; rouge = cela vous coûte.
+const chip = ([icon, word, dir, tone]) => h('span.np-chip', { class: tone }, [icon ? h('i', icon) : null, h('b', word), dir ? h('em', dir > 0 ? '▲' : '▼') : null]);
 
 function leadStory(app, n, now) {
   const { state } = app, s = split(n), text = s.head ? null : headline(tr(n.text));
