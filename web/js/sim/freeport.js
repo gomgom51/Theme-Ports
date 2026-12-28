@@ -8,7 +8,7 @@
 //    contrats d'aide comme les autres (sim/dark.js charityContract), payés moins que leur coût, réservés à cette compagnie :
 //    personne ne peut les lui prendre. Chacune est à la taille d'un de ses navires ; perdue, abandonnée ou retirée par un
 //    événement, elle est proposée de nouveau tant qu'il reste du temps.
-//  Ce que ça rapporte : la vertu de chaque aide, dégressive par marchandise (aidVirtue), et son point de boussole morale. Les
+//  Ce que ça rapporte : la vertu de chaque aide, dégressive par marchandise (aidVirtue), et son point de cap moral. Les
 //    quatre arrivées, le port entier compte pour une aide de « Main tendue », et son gang part pour FREE.gone jours : ni colis,
 //    ni lots volés, ni papiers réécrits chez lui, pour personne (gangstars.js gangHere).
 //  Il en manque une à l'échéance : le gang reste, l'argent est perdu (dit avant de payer, règle n° 1).

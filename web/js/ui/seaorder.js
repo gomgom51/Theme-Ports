@@ -1,4 +1,4 @@
-// La boussole morale à l'écran (dans le code et la simulation : l'ordre des mers, sim/order.js) : une carte en bas, juste à droite
+// Le cap moral à l'écran (dans le code et la simulation : l'ordre des mers, sim/order.js) : une carte en bas, juste à droite
 // du classement et de sa hauteur (choix du propriétaire, 2026-12-08/09). Depuis le 2026-12-24, un compas de marine (« being able to
 // be named "moral compass" on top of it, makes more sense ») : la bande qui tourne derrière sa vitre est dessinée par
 // ui/moralcompass.js ; ici, la ligne du titre, les survols et le clic.
@@ -118,7 +118,7 @@ function popOf(state, side, me) {
     : [`Dès ${stageOf(ORDER.high[0] + 0.1)} : les cargaisons d'État s'ouvrent à tous, payées ${pctOf(J.state.pay - 1)} de plus.`,
       `Tenu en ${stageOf(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
   return h(`span.so-pop.${side}`, [
-    h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser la boussole' : 'Ce qui fait monter la boussole'), h('small', 'poids')]),
+    h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser le cap moral' : 'Ce qui fait monter le cap moral'), h('small', 'poids')]),
     ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
       h('span.so-pop-l', [h('span', label), more ? h('em', more) : null]),
       h('span.so-pop-w', { html: gradeSVG(weight(d)) }),
@@ -219,7 +219,7 @@ let el = null, card = null; // card : les morceaux de la carte, posés une fois
 export function initSeaOrder(app) {
   el = document.getElementById('sea-order');
   if (!el) return;
-  const title = h('span.so-title', 'Boussole morale'), now = h('span.so-now', { 'data-no-tr': '' }), fx = h('span.so-fx', { 'data-no-tr': '' });
+  const title = h('span.so-title', 'Cap moral'), now = h('span.so-now', { 'data-no-tr': '' }), fx = h('span.so-fx', { 'data-no-tr': '' });
   const head = h('span.so-head', [title, now, fx]), glass = h('canvas', { 'aria-hidden': 'true' });
   // Les deux étoiles sont dessinées sur la vitre : deux calques vides les suivent, pour leur survol (styles .so-ico, .so-pop).
   const knife = h('i.so-ico.knife'), star = h('i.so-ico.star');
@@ -248,7 +248,7 @@ function paintHead(state, v, band, dir) {
   return used > 0;
 }
 function tipOf(state, v, from, band, company) {
-  const lines = [`La boussole du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
+  const lines = [`Le cap moral du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
   if (v !== from) lines.push(v < from ? `En baisse ce mois-ci : ${numMax1(from)} le 1er, en pointillés` : `En hausse ce mois-ci : ${numMax1(from)} le 1er, en pointillés`);
   if (band) lines.push(jobsOf(band).say(jobMonths(band), company));
   const rules = orderRules(state);
@@ -280,7 +280,7 @@ export function stepSeaOrder(app) {
     card.names = STAGES.map((s) => tr(s));
     const tip = tipOf(state, v, from, band, me), pops = [popOf(state, 'knife', me), popOf(state, 'star', me)];
     for (const n of [card.head, card.glass]) n.title = tip;
-    el.setAttribute('aria-label', tr(`Boussole morale : ${Math.round(v)} sur 100, ${STAGES[band + 2]}`));
+    el.setAttribute('aria-label', tr(`Cap moral : ${Math.round(v)} sur 100, ${STAGES[band + 2]}`));
     for (const p of card.pops) p.remove();
     el.append(...pops);
     card.pops = pops;
@@ -313,7 +313,7 @@ function orderMonthDialog(app) {
     h('b.to-knife', sign(-p)),
   ]);
   dialog({
-    title: 'La boussole morale ce mois-ci',
+    title: 'Le cap moral ce mois-ci',
     body: h('div.so-month', [
       h('p', `Depuis le 1er du mois : ${stageOf(m.from)} (${numMax1(m.from)}) → ${stageOf(m.to)} (${numMax1(m.to)}), sur 100. Au repos : ${ORDER.rest}, les règles d'aujourd'hui.`),
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),

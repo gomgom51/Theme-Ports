@@ -620,10 +620,10 @@ function routeOf(state, c, id) {
       () => 'À ✮4, vous êtes de la famille : personne ne fouille plus vos navires dans la ville. Sur la liste noire, la grosse affaire de l\'année vous y attend. Prise par la douane, une affaire noire coûte une étoile ; à ✮3, seulement vos missions vers ✮4.',
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted),
-    stage('order', 'Tenir le désordre', `La boussole morale à ${VICTORY.shadowOrder}, tenue ${months} mois`, 'shadow',
-      () => `Chaque affaire noire livrée fait descendre la boussole morale, et elle remonte seule chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
+    stage('order', 'Tenir le désordre', `Le cap moral à ${VICTORY.shadowOrder}, tenu ${months} mois`, 'shadow',
+      () => `Chaque affaire noire livrée fait descendre le cap moral, et il remonte seul chaque mois. À ${VICTORY.shadowOrder}, le compte à rebours démarre. Au bout, la compagnie qui l'a le plus fait descendre en ${ORDER.pullMonths} mois gagne, avec ses quatre ✮4.`,
       say('order', { n: VICTORY.shadowOrder, k: months }),
-      () => (shadowSet(c) ? `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Boussole morale : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
+      () => (shadowSet(c) ? `Cap moral : ${Math.round(v)} → ${VICTORY.shadowOrder} · traction : ${lead.text}` : `Cap moral : ${Math.round(v)} → ${VICTORY.shadowOrder} · de la famille : ${fam} / ${all} pays`)),
   ];
 }
 
