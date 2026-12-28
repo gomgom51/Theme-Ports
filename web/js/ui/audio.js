@@ -43,6 +43,7 @@ const TRACKS = {
   tier5b: { src: 'musique/niveau5b.mp3', volume: 0.22, loop: true },
   // Autres versions (reprises faites avec Suno par l'auteur), au niveau de l'original.
   tier1v2: { src: 'musique/niveau1-2.mp3', volume: 0.25, loop: true, of: 'tier1' }, // « The Sailor's Lullaby », 2 min 19, −16,4 LUFS
+  tier1bv2: { src: 'musique/niveau1b-2.mp3', volume: 0.26, loop: true, of: 'tier1b' }, // « Empty Harbour Tavern », à la guitare, 2 min 34, −16,2 LUFS
   // Thèmes de situation (prioritaires sur le niveau quand le fichier existe) : une victoire en vue
   // (75 % du chemin), l'ordre des mers effondré, la liste noire, ou un concurrent sur le point de gagner.
   domination: { src: 'musique/domination.mp3', volume: 0.24, loop: true },
@@ -820,7 +821,8 @@ export class AudioManager {
   }
   // La chanson de la partie, dans son tour : celles du thème de situation, sinon celles du palier de la compagnie. Un palier
   // tout juste franchi joue la sienne ; sinon celle qui joue continue si elle est du tour ; sinon vient celle qu'on n'a pas
-  // entendue depuis le plus longtemps (d'abord les jamais entendues, dans l'ordre). ok(id) : son fichier existe.
+  // entendue depuis le plus longtemps (d'abord les jamais entendues, dans l'ordre), sans enchaîner deux versions du même air
+  // quand le tour en a un autre. ok(id) : son fichier existe.
   gameSong(ok) {
     const turn = (id) => [id, FIRST_SONG[id]].filter(Boolean).flatMap(versionsOf).filter(ok);
     this.songs = this.musicMood ? turn(this.musicMood) : [];
@@ -833,8 +835,9 @@ export class AudioManager {
       if (fresh && this.songs.length) return this.songs[0];
     }
     if (this.music && this.songs.includes(this.musicName)) return this.musicName;
-    const at = (id) => this.lastPlay.get(id) ?? -1;
-    return this.songs.reduce((a, b) => (at(b) < at(a) ? b : a), this.songs[0]) ?? null;
+    const at = (id) => this.lastPlay.get(id) ?? -1, tune = (id) => TRACKS[id].of || id;
+    const oldest = [...this.songs].sort((a, b) => at(a) - at(b)), last = oldest.at(-1);
+    return oldest.find((id) => at(last) < 0 || tune(id) !== tune(last)) ?? oldest[0] ?? null;
   }
   playMusic(scene, fadeIn = 2500) {
     if (!this.unlocked && !window.AndroidBridge) { this.musicScene = null; return; }

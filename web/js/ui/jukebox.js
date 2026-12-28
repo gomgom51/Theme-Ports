@@ -15,6 +15,7 @@ export const JUKEBOX = [
   { id: 'tier1', title: 'Chant des Marins', role: 'Le cagibi du quai', hint: 'Commencer une partie' },
   { id: 'tier1v2', title: 'The Sailor\'s Lullaby', role: 'Le cagibi du quai, autre version', hint: 'Commencer une partie' },
   { id: 'tier1b', title: 'Chant des Marins (II)', role: 'Le cagibi du quai, seconde chanson', hint: 'Atteindre 10 M$ de valeur nette' },
+  { id: 'tier1bv2', title: 'Empty Harbour Tavern', role: 'Le cagibi du quai, seconde chanson, autre version', hint: 'Atteindre 10 M$ de valeur nette' },
   { id: 'tier2', title: 'Harbour Festival Jig', role: 'Le bureau sur le port', hint: 'Atteindre 15 M$ de valeur nette' },
   { id: 'tier2b', title: 'Harbour Festival Jig (II)', role: 'Le bureau sur le port, seconde chanson', hint: 'Atteindre 23 M$ de valeur nette' },
   { id: 'tier3', title: 'Celtic Drive', role: 'Le siège de la compagnie', hint: 'Atteindre 35 M$ de valeur nette' },
