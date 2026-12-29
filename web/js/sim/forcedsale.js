@@ -25,11 +25,13 @@ import { leaveShow } from './boatshow.js';
 import { TAKEOVER, outOfTakeovers, mayBuy, maxOffer, takeoverOdds, takeoverPrice, sizeRatio, pendingBid, ownBid, breakOf, ownBreak, reprieveOf } from './takeover.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money } from './format.js';
+import { leaderSigned } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 // Réglages (approuvés par le propriétaire le 2026-12-25, « Let's go with A » ; pas encore mesurés). La peur des actionnaires :
 // TAKEOVER.odds.scare, scareMax et scareDays (sim/takeover.js).
 export const FORCED = {
+  name: 'Forcer une vente', // le coup au QG stratégique (sim/warroom.js MOVES.vente)
   price: 5,       // l'acheteur paie cinq fois la valeur du navire…
   owner: 0.5,     // …son propriétaire touche la moitié de cette valeur, l'équipage tout le reste
   virtue: 10,     // la vertu perdue par navire, gardé ou non par son propriétaire (comme BREAK.virtue)
@@ -111,6 +113,7 @@ export function forceSale(state, byId, targetId, shipId) {
   shipLog(state, x.ship, `${by.name} paie l'équipage pour prendre ce navire : réponse d'ici le ${formatDate(until)}`);
   news(state, `${by.name} force la vente du ${m.shipName} de ${tg.name} : ${money(m.price)}, ${FORCED.price} fois sa valeur, presque tout pour l'équipage. ${tg.name} a une semaine pour le garder.`, { company: byId, kind: 'event' });
   tell(state, tg, 'threat', `${by.name} force la vente du ${m.shipName} : l'équipage est payé pour partir avec. Sans réponse d'ici le ${formatDate(until, true)}, il change de compagnie et vous touchez ${money(m.half)}, la moitié de sa valeur. Pour le garder : ${money(m.value)} à l'équipage.`, null, { saleId: m.id });
+  leaderSigned(state, [byId], tg, FORCED.name);
   return { ok: true, move: m };
 }
 

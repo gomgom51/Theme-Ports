@@ -229,8 +229,9 @@ What slides (`ORDER.slides`, value at 0 / 60 / 100, a straight line between; `or
 Premium contracts: below 1, a premium offer does not appear with odds 1 − k; above 1, an ordinary offer is drawn again
 with odds (k − 1) / (1 − `PREMIUM_SHARE`) (29 % of open offers are premium at rest). At 60 nothing draws a random number
 more than before. Rule 1: a standing order remembers the order of the day it was given (`orders.seaOrder`); the ship
-never sails into a marked-ship fine or a pirate zone whose odds are higher than that day's (`captainStep` in
-`sim/orders.js`). Sea patrols, the transponder gap and the papers trace do not read it.
+never sails into a marked-ship fine or a pirate zone once the gauge has reached a more dangerous stage (`orderBand`, the ones
+announced to everyone) than that day's, unless the player accepts it when the captain calls (`captainStep` in
+`sim/orders.js`, [08](08-voyages-routing-ice.md)). Sea patrols, the transponder gap and the papers trace do not read it.
 
 ### Pirates against the navy (`sim/supplies.js`, `sim/navy.js`, owner's pick 2026-12-28)
 

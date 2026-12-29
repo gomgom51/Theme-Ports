@@ -21,11 +21,12 @@ import { RECORDS, SIZE_IDS, recordHolder, recordsHeld, recordWeight, legendCount
 import { PROOF, PROOF_MULT, newProof, proofDone, proofSlips, proofMonths } from './proofs.js';
 import { VICTORY, VICTORY_INFO, legendClear } from './victory.js';
 import { ownPrice, ownWhy, ownUsed } from './owntools.js';
-import { leaderSay } from './leadersay.js';
+import { leaderSay, leaderSigned } from './leadersay.js';
 import { money, num } from './format.js';
 
 const D = HOURS_PER_DAY;
 export const REOPEN = {
+  name: 'Rouvrir un record', // le coup au QG stratégique (sim/warroom.js MOVES.rouvrir)
   days: 180,    // six mois pour refaire la preuve
   half: 0.5,    // la part du record déjà faite pour pouvoir le rouvrir
   by: 2,        // le cran de la preuve du demandeur (PROOF_MULT : une fois et demie)…
@@ -97,6 +98,7 @@ export function startReopen(state, rng, byId, targetId, record, stake) {
   (state.war ??= []).push(m);
   news(state, `${by.name} fait rouvrir le record « ${R.name} » de ${tg.name} : la première des deux qui refait la preuve d'ici le ${formatDate(until, true)} le garde.`, { company: byId, kind: 'event' });
   tell(state, tg, 'threat', `${by.name} fait rouvrir votre record « ${R.name} ». Refaites la preuve avant elle, d'ici le ${formatDate(until, true)} : ${reopenAsk(state, record, 'holder', true).text}. Il lui en faut plus : ${reopenAsk(state, record, 'by', false).text}. La première garde le record ; si c'est vous, son record « ${RECORDS[stake].name} » est à vous aussi. D'ici là, ce record ne compte pas pour « ${VICTORY_INFO.legend.name} ».`, null, { warId: m.id });
+  leaderSigned(state, [byId], tg, REOPEN.name);
   return { ok: true, move: m };
 }
 

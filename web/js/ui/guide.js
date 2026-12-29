@@ -197,8 +197,10 @@ const STEPS = [
   },
   {
     id: 'vertu', ok: true, info: true,
-    when: (app) => isOpen(app, 'virtue') && !!shown($('#hud-virtue')),
-    show: () => ({ title: 'Votre nom, dans la presse', text: '💚 La vertu dit si votre nom est propre : céréales et aide d\'urgence la font monter, pétrole et affaires douteuses la font baisser. Certains chargeurs paient mieux un nom propre.', more: `Avec la confiance 🤝, elle mène à une des victoires : « ${VICTORY_INFO.reputation.name} ».`, el: shown($('#hud-virtue')) }),
+    // Le conseiller vient de dire comment on gagne avec lui : la vertu attend une semaine, et ne montre sa victoire qu'à qui la vise
+    // (2026-12-28 : dite le jour du choix, elle faisait croire que Max ou Viktor menaient à « La plus respectée »).
+    when: (app) => isOpen(app, 'virtue') && !!shown($('#hud-virtue')) && app.state.t - (company(app).advisor?.spoke ?? -1e9) >= 7 * 24,
+    show: (app) => ({ title: 'Votre nom, dans la presse', text: '💚 La vertu dit si votre nom est propre : céréales et aide d\'urgence la font monter, pétrole et affaires douteuses la font baisser. Certains chargeurs paient mieux un nom propre.', more: company(app).advisor?.id === 'grace' ? `Avec la confiance 🤝, elle mène à une des victoires : « ${VICTORY_INFO.reputation.name} ».` : null, el: shown($('#hud-virtue')) }),
   },
   {
     // Le deuxième navire, une fois le but choisi : une seule question à la fois.

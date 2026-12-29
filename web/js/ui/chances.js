@@ -18,7 +18,7 @@ import { orderK } from '../sim/order.js';
 import { shipDwt, sealedTransponder } from '../sim/tech.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { paymentBase } from '../sim/payments.js';
-import { PACT, buysLeft } from '../sim/pact.js';
+import { PACT, buysLeft, buysPledged, buysFrom } from '../sim/pact.js';
 import { SHOW, yearStart } from '../sim/boatshow.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, HONOURS, FAMILIES, hon, recordHolder, recordsHeld } from '../sim/honours.js';
 import { recordReach } from '../sim/closeness.js';
@@ -35,7 +35,7 @@ import { distressSale, chestWhy } from '../sim/chest.js';
 import { STUNT_IDS, STUNT_INFO, stuntOpen, stuntState, stuntText } from '../sim/stunts.js';
 import { rivalDocks } from '../sim/brawl.js';
 import { SUPPLY, supplyOdds, supplyPay, supplyWhy } from '../sim/supplies.js';
-import { ADVISE } from '../sim/advisors.js';
+import { wornShips } from '../sim/advisorwatch.js';
 import { openCards, showOpp, thereIn } from './opps.js';
 import { boatShowDialog } from './boatshow.js';
 import { openPayment } from './payment.js';
@@ -48,6 +48,7 @@ import { reefIcon } from './reefs.js';
 import { JOB_ICON, jobTitle } from './seajobs.js';
 
 const MOST = 3;
+const NEAR = 0.1; // un haut fait ou un record se montre dès un dixième du chemin
 const mine = (app) => shipsOf(app.state, app.ui.activeCompany);
 const quay = (s) => s.status === 'port' && !s.seized && !s.hijacked && !onOrders(s);
 const empty = (s) => quay(s) && !s.cargo && !s.dark && !s.busyWhat;
@@ -57,13 +58,15 @@ const toShip = (app, ship, tab) => () => { app.open('ship', ship.id, tab); app.f
 // ---------- Les contrats que vos navires livreraient à temps ----------
 // Un navire à quai, cales vides, ou en mer : il se libère en arrivant (sim/intel.js freeAt). Relus une fois par jour du jeu (la page
 // se redessine chaque seconde), ou quand un navire arrive, part ou charge.
+const harmless = (o) => (GOODS[o.good].pollution || 0) < 0.2; // sans ☣
 let day = {};
 function offers(app) {
   const { state, ctx } = app, ships = mine(app).filter((s) => empty(s) || (s.status === 'sea' && !s.hijacked && !s.seized && !s.orders)).slice(0, 8);
-  const grey = app.company().advisor.id === 'viktor'; // un port sous embargo marque le navire un an : seul Viktor y envoie
-  const key = `${app.ui.activeCompany}|${grey}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
+  const who = app.company().advisor.id; // un port sous embargo marque le navire un an : seul Viktor y envoie ; Grace ne propose rien de ☣
+  const fine = (o) => (who === 'viktor' || (!eco.isEmbargoedPort(o.port) && !eco.isEmbargoedPort(o.to))) && (who !== 'grace' || harmless(o));
+  const key = `${app.ui.activeCompany}|${who}|${Math.floor(state.t / D)}|${ships.map((s) => `${s.id}:${s.voyage?.to || s.port}`).join()}`;
   if (day.state !== state || day.key !== key) {
-    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && (grey || (!eco.isEmbargoedPort(o.port) && !eco.isEmbargoedPort(o.to)))).map((o) => ({ ...o, ship }))) };
+    day = { state, key, list: ships.flatMap((ship) => contractOffers(state, ctx, { ...ship, cargo: null, dark: null }).filter((o) => o.profit > 0 && !o.contract.charity && fine(o)).map((o) => ({ ...o, ship }))) };
   }
   return day.list.filter((o) => o.contract.takenBy === null && (o.contract.expires ?? Infinity) > state.t);
 }
@@ -80,7 +83,7 @@ const contract = (app, o, why) => {
     if (o.ship.port !== o.port) app.sailTo(o.ship, o.port); else app.open('ship', o.ship.id, 'contrats');
     app.focusShip(o.ship.id);
   };
-  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ' · ', h('span', why)], gain: `+${money(o.profit)}`, go };
+  return { key: `contract:${o.contract.id}`, icon: GOODS[o.good].icon, title: [h('span', portName(o.port)), ' → ', h('span', portName(o.to))], sub: [h('span', thereIn(o.ship, o.toPort)), ...[].concat(why).flatMap((x) => [' · ', h('span', x)])], gain: `+${money(o.profit)}`, go };
 };
 const contracts = (app, keep, sort, why) => best(offers(app).filter(keep).sort(sort)).map((o) => contract(app, o, why(o)));
 const byPay = (a, b) => b.perDay - a.perDay;
@@ -89,18 +92,23 @@ const early = (app) => {
   const slack = (o) => Math.floor((o.contract.deadline - app.state.t) / D - o.days);
   return contracts(app, (o) => slack(o) >= 2, byPay, (o) => `${slack(o)} jours d'avance à l'arrivée`);
 };
-const bothWays = (app) => {
-  const waits = new Map(), next = (o) => {
+// Combien de contrats attendent ce navire là où il livrerait.
+const waiting = (app) => {
+  const waits = new Map();
+  return (o) => {
     const k = `${o.ship.id}:${o.to}`;
     if (!waits.has(k)) waits.set(k, app.state.contracts.filter((c) => c.from === o.to && c.takenBy === null && !c.charity && !c.special && c.qty <= shipDwt(o.ship) && eco.holdFor(o.ship.type, c.good) && eco.fitsPort(c.to, o.ship)).length);
     return waits.get(k);
   };
-  return contracts(app, (o) => next(o) > 0, (a, b) => (next(b) > 2) - (next(a) > 2) || byPay(a, b), (o) => (next(o) === 1 ? 'un contrat l\'attend ensuite là-bas' : `${next(o)} contrats l'attendent ensuite là-bas`));
 };
-const clean = (app) => contracts(app, (o) => (GOODS[o.good].pollution || 0) < 0.2, byPay, () => 'sans ☣, elle compte pour « Mers propres »');
+const thenWaits = (n) => (n === 1 ? 'un contrat l\'attend ensuite là-bas' : `${n} contrats l'attendent ensuite là-bas`);
+const bothWays = (app) => { const next = waiting(app); return contracts(app, (o) => next(o) > 0, (a, b) => (next(b) > 2) - (next(a) > 2) || byPay(a, b), (o) => thenWaits(next(o))); };
+const clean = (app) => contracts(app, harmless, byPay, () => 'sans ☣, elle compte pour « Mers propres »');
 const newPort = (app) => {
-  const seen = app.company().portsServed || [], fresh = (o) => [o.port, o.to].filter((p) => !seen.includes(p));
-  return contracts(app, (o) => fresh(o).length > 0, (a, b) => fresh(b).length - fresh(a).length || byPay(a, b), (o) => (fresh(o).length > 1 ? 'deux ports jamais vus' : `${portName(fresh(o)[0])} : jamais vu`));
+  // D'abord ceux d'où il ne repartira pas à vide : Leo ne veut ni voyage vide, ni port déjà vu.
+  const seen = app.company().portsServed || [], fresh = (o) => [o.port, o.to].filter((p) => !seen.includes(p)), next = waiting(app);
+  return contracts(app, (o) => fresh(o).length > 0, (a, b) => !!next(b) - !!next(a) || fresh(b).length - fresh(a).length || byPay(a, b),
+    (o) => [fresh(o).length > 1 ? 'deux ports jamais vus' : `${portName(fresh(o)[0])} : jamais vu`, ...(next(o) ? [thenWaits(next(o))] : [])]);
 };
 const newGood = (app) => {
   const had = hon(app.company()).solid?.goods || {};
@@ -108,7 +116,7 @@ const newGood = (app) => {
 };
 const bigHaul = (app) => {
   const bar = Math.max(HONOURS.coup, recordHolder(app.state, 'coup')?.value || 0);
-  return contracts(app, (o) => o.profit >= bar * ADVISE.recordNear && o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
+  return contracts(app, (o) => o.profit >= bar * NEAR && o.contract.qty >= HONOURS.solidFill * shipDwt(o.ship), (a, b) => b.profit - a.profit, (o) => `${pctOf(o.profit / bar)} du record à battre`);
 };
 // Sa route croise des pirates : le risque et la chance de les repousser, avec des gardes armés, sont dits (règle n° 1).
 const pirateRoute = (app) => {
@@ -169,12 +177,12 @@ function meeting(app) {
   const t = yearStart(y) + (Date.UTC(y, PACT.month, 1) - Date.UTC(y, 0, 1)) / 3600e3, left = Math.ceil((t - state.t) / D);
   return [{ key: 'june', icon: '💼', title: 'Réunion des actionnaires', sub: [h('span', open ? `Votre promesse, avant le ${date(open.until, true)}` : 'Fin juin : vous y signez votre promesse')], gain: open ? 'Ouverte' : left > 1 ? `dans ${left} jours` : 'demain', go: () => app.open('office', null, 'actionnaires') }];
 }
-const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac >= ADVISE.recordNear).sort((a, b) => b.p.frac - a.p.frac)
+const deeds = (app) => DEED_IDS.filter((d) => !hon(app.company()).deeds?.[d]).map((d) => ({ d, p: DEEDS[d].progress(app.state, app.company()) })).filter((x) => !x.p.impossible && x.p.frac >= NEAR).sort((a, b) => b.p.frac - a.p.frac)
   .map(({ d, p }) => ({ key: `deed:${d}`, icon: DEEDS[d].icon, title: DEEDS[d].name, sub: [h('span', p.text)], gain: pctOf(p.frac), go: () => app.open('victory', 'reputation', 'hauts-faits') }));
 const toRecords = (app) => () => app.open('victory', 'legend', 'records');
 const records = (app) => {
   const { state } = app, c = app.company();
-  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k >= ADVISE.recordNear && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
+  return RECORD_IDS.map((id) => ({ id, k: recordReach(state, id, c) })).filter((x) => x.k >= NEAR && x.k < 1).sort((a, b) => b.k - a.k).map(({ id, k }) => {
     const R = RECORDS[id], held = recordHolder(state, id), v = R.value(state, c), under = R.progress && v < R.min() ? R.progress(state, c).text : null;
     return { key: `record:${id}`, icon: '🏆', title: R.name, sub: [h('span', under || (held && !R.binary ? `Vous : ${R.fmt(v)} · à battre : ${R.fmt(held.value)}` : `Vous : ${R.fmt(v)} · il faut ${R.fmt(R.min())}`))], gain: pctOf(k), go: toRecords(app) };
   });
@@ -199,11 +207,15 @@ const votes = rivals((state, c, r, k) => {
 });
 const debts = rivals((state, c, r, k) => ({ sub: [h('span', `Sa dette : ${pctOf((r.debt || 0) / Math.max(1, creditLimit(state, r)))} de sa limite`)], gain: `× ${dec(Math.max(0, k), 1)}` }));
 // Plus une tentative : aucune offre, aucune créance avant la prochaine promesse « rachats » tenue.
-const attempts = (app) => (buysLeft(app.company()) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', sub: [h('span', 'Promettez des rachats à la réunion de fin juin, et tenez la promesse')], gain: '', go: () => app.open('office', null, 'actionnaires') }]);
+const attempts = (app) => {
+  const c = app.company(), when = buysFrom(app.state, c);
+  return buysLeft(c) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', gain: '', go: () => app.open('office', null, 'actionnaires'),
+    sub: [h('span', buysPledged(c) ? `Première offre en ${when}, si vous tenez votre promesse de rachats` : `Promettez des rachats fin juin et tenez la promesse : première offre en ${when}`)] }];
+};
 const press = (app) => (defenceOn(app.state, app.company(), 'presse') ? [] : [{ key: 'press', icon: DEFENCES.presse.icon, title: DEFENCES.presse.name, sub: [h('span', 'Un doute semé contre vous pèsera moins')], gain: money(defencePrice(app.state, app.ui.activeCompany)), go: () => app.open('office', null, 'concurrents') }]);
 const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.activeCompany && CLIENTS[p.client])
   .map((p) => ({ key: `pay:${p.id}`, icon: '💰', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
-const worn = (app) => mine(app).filter((s) => s.condition < ADVISE.worn && s.status !== 'laidup').sort((a, b) => a.condition - b.condition)
+const worn = (app) => wornShips(app.state, app.company())
   .map((s) => ({ key: `worn:${s.id}`, icon: '🔧', title: name(s), sub: [h('span', 'Usé, il risque la panne et le retard : réparez-le')], gain: pct(s.condition), go: toShip(app, s, 'chantier') }));
 
 // Aider la marine (sim/navy.js) : ses cargaisons à prendre, son appel, ou l'appeler soi-même.
@@ -263,7 +275,7 @@ const all = (...fs) => (app) => fs.flatMap((f) => f(app));
 const SHARED = { time: early, 'never-late': early, loaded: bothWays, places: all(cards('auction', 'yarddeal'), broker), june: meeting };
 const STEPS = {
   petruta: { trade: all(smallest, bigger), bigger, image: all(deeds, records), block: records },
-  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
+  max: { level: bigger, prey: weigh, vote: all(attempts, votes), promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
   grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, navy, hold: all(press, navy) },
   leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, stunts, hold: all(threatened, stunts) },
   viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: all(pirates, jobs) },

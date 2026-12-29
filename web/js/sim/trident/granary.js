@@ -1,5 +1,5 @@
 // Le grenier vide (Grace) : trois ports d'un même continent manquent de grain. Tout le monde remplit le même grenier avant le
-// 31 août. Plein : de la vertu pour tous ceux qui ont aidé, et le prix à qui a fait le plus de voyages (ses trois meilleurs
+// 31 août. Plein : de la vertu pour tous ceux qui ont aidé, de l'expérience pour les équipages qui ont porté le grain, et le prix à qui a fait le plus de voyages (ses trois meilleurs
 // navires comptent). Sinon : rien pour personne, et des pirates autour des trois ports pendant un an (dit dès le 1er juin,
 // règle n° 1). Le grain se charge à cale pleine dans tout port qui en exporte, payé une part du coût (sim/dark.js CHARITY).
 import { PORTS, PORT_IDS, PORT_REGIONS, FLAGS } from '../../data/ports.js';
@@ -7,7 +7,9 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import { embargoOn } from '../../data/sanctions.js';
 import * as eco from '../economy.js';
-import { changeVirtue } from '../core.js';
+import { changeVirtue, shipById, shipLog } from '../core.js';
+import { numMax1 } from '../format.js';
+import { giveXp } from '../crew.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { isSeasonal } from '../ice.js';
 import { shipDwt } from '../tech.js';
@@ -36,7 +38,10 @@ export const GRANARY = {
     B.ships[ship.id] = (B.ships[ship.id] || 0) + 1; B.qty += qty; B.t = state.t;
     now.data.got += qty;
     const filled = now.data.full == null && now.data.got >= now.data.goal;
-    if (filled) now.data.full = state.t;
+    if (filled) {
+      now.data.full = state.t;
+      for (const [cid, X] of Object.entries(now.data.by)) for (const [id, n] of Object.entries(X.ships)) proud(state, shipById(state, +id), +cid, n);
+    } else if (now.data.full != null) proud(state, ship, company.id, 1);
     return { k: filled ? 'granaryFull' : 'grain', port, n: bestOf(B) };
   },
   rows: (state, now) => byCount(alive(state).filter((c) => now.data.by[c.id]).map((c) => {
@@ -56,12 +61,21 @@ export const GRANARY = {
     }
   },
 };
+// « Des équipages fiers » (choix du propriétaire, 2026-12-28 : un prix de plus pour ceux qui aident, pas de l'argent) : le jour où le
+// grenier est plein, chaque voyage déjà fait donne G.xp jours d'expérience à l'équipage du navire, et chaque voyage suivant au
+// déchargement. Un navire vendu entre-temps n'a rien : c'est l'équipage de la compagnie qu'on remercie.
+function proud(state, ship, cid, trips) {
+  if (ship?.owner !== cid) return;
+  const got = giveXp(ship, G.xp * trips);
+  if (got > 0) shipLog(state, ship, `Le grenier est plein : ${numMax1(got)} jours d'expérience pour l'équipage`);
+}
 const bestOf = (B) => Object.values(B.ships).sort((a, b) => b - a).slice(0, G.best).reduce((a, v) => a + v, 0);
 
 // Le grain qu'un navire libre peut charger ici pour le grenier : un contrat par port qui manque, à sa cale pleine. Il n'existe
 // dans la partie qu'une fois pris (sim/trident/acts.js takeGrain) : aucune quantité à se disputer, chacun charge le sien.
-export function grainOffers(state, ctx, ship) {
-  const now = live(state, 'granary'), hold = ship && eco.holdFor(ship.type, GRAIN), from = ship?.port;
+// from : un autre port, pour savoir ce qu'il y trouverait (sim/trident/grainplan.js).
+export function grainOffers(state, ctx, ship, from = ship?.port) {
+  const now = live(state, 'granary'), hold = ship && eco.holdFor(ship.type, GRAIN);
   if (!now || !hold || !from || !GRAIN_PORTS.includes(from) || !eco.portHandles(from, hold)) return [];
   const T = SHIP_TYPES[ship.type], qty = Math.floor(shipDwt(ship) / 10) * 10, flag = state.companies[ship.owner]?.flag || null;
   return now.data.ports.map((to) => {

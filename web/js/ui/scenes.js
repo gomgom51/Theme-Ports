@@ -34,6 +34,7 @@ import { paintBigPrice, paintBigSabotage, paintBigSugar, paintBigHired, paintBig
 import { paintBigVote, paintBigPact } from './bigboard.js';
 import { paintStoreOpen, paintStoreTheft, paintStoreWater, paintStoreFire, paintStoreRats, paintStoreStorm, paintStoreBlaze } from './bigstore.js';
 import { paintBigBought, paintBigFound, paintBigChristening, paintBigRival, paintBigCrew, paintBigSeized } from './bigfleet.js';
+import { paintBigCap, paintBigWheel } from './bighelm.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
@@ -56,6 +57,8 @@ const DARK = { armes: [paintBigArms, 10.5], drogue: [paintBigDrugs, 9.5], migran
 const DEPOT = { built: [paintStoreOpen], theft: [paintStoreTheft], water: [paintStoreWater], fire: [paintStoreFire], pests: [paintStoreRats], storm: [paintStoreStorm], blaze: [paintStoreBlaze] };
 // « Frapper ses affaires » (sim/warroom.js, note.hit.kind) : le même sabotage à quai et en mer.
 const PLOTS = { price: [paintBigPrice], sabotage: [paintBigSabotage], sabotageSea: [paintBigSugar], pirates: [paintBigHired], officials: [paintBigRedTape] };
+// Un navire gagne son capitaine : la casquette, puis la barre, chacune à son tour (choix du propriétaire, 2026-12-29).
+const HELM = { cap: [paintBigCap, 10.2], wheel: [paintBigWheel, 10.6] };
 const pick = (films, v) => films[v] || Object.values(films)[0];
 const byVariant = (films) => (g, t, o) => pick(films, o.variant)[0](g, t, o);
 const lengthOf = (films) => (v) => pick(films, v)[1];
@@ -130,6 +133,8 @@ export const SCENES = {
   newbuild: { title: 'Baptême d\'un navire neuf', mood: 'good', wait: 12, draw: paintBigChristening },
   rivalship: { title: 'Un concurrent agrandit sa flotte', mood: 'info', wait: 12, draw: paintBigRival }, // variant 'kind/new' : navire neuf ; o.own : votre compagnie
   crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', wait: 12, draw: paintBigCrew }, // variant : le niveau de l'équipage
+  // L'équipage devient vieux briscards : le capitaine à la barre est débloqué ; le bouton ouvre ses limites (captainArrives, ui/orders.js).
+  helm: { title: 'Capitaine à la barre', mood: 'good', big: true, wait: lengthOf(HELM), draw: byVariant(HELM) },
   warehouse: { title: 'Votre entrepôt', mood: 'info', draw: byVariant(DEPOT) },
   // Le vote des actionnaires sur une offre de rachat : variant = { style 'hands' | 'balls', yes, votes, buyer, target }.
   vote: { title: 'Le vote des actionnaires', mood: 'info', big: true, draw: paintBigVote },
@@ -265,6 +270,9 @@ export const setRivalScenesOn = (on) => writeFlag(KEYS.rivalScenes, on);
 // case « ne plus montrer » sur la scène, ou menu ☰ ; coupée, le point n'est plus qu'une ligne du journal.
 export const crewUpsOn = () => readFlag(KEYS.crewUps, true);
 export const setCrewUpsOn = (on) => writeFlag(KEYS.crewUps, on);
+// Préférence : la scène d'un navire qui gagne son capitaine (oui par défaut). Coupée, la notification d'avant.
+export const helmScenesOn = () => readFlag(KEYS.helmScenes, true);
+export const setHelmScenesOn = (on) => writeFlag(KEYS.helmScenes, on);
 // Préférence : la scène « le courtier a trouvé votre navire » (oui par défaut ; choix du propriétaire, 2026-11-29 : l'avis
 // passait inaperçu). Case « ne plus montrer » dans la scène ; cochée, l'alerte revient en notification avec « Voir ».
 export const brokerScenesOn = () => readFlag(KEYS.brokerScenes, true);

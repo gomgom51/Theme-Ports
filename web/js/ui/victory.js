@@ -10,6 +10,7 @@ import { closeness } from '../sim/closeness.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
 import { repCap, TRUST, imageValue, infamyTotal, doubtLeft, shipsOf } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
+import { betweenYou } from '../sim/leadersay.js';
 import { buysLeft } from '../sim/pact.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { LEADER_ROSTER, planA } from '../data/leaders.js';
@@ -162,10 +163,12 @@ function raceList(app, kind, more) {
     h('div.grow', [
       h('div.rank-top', [whoLine(state, c, me, worth), more ? h('b.rank-worth', { title: 'Valeur nette' }, money(worth)) : null]),
       ...(alive && p ? raceProgress(state, c, kind, p) : [h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name)])]),
-      ...[more?.(c, alive), kind === 'legend' && alive && p ? stuntLine(app, c) : null].flat(),
+      ...[more?.(c, alive), kind === 'legend' && alive && p ? stuntLine(app, c) : null, more && alive ? betweenLine(state, c, me) : null].flat(),
     ]),
   ])));
 }
+// Un dirigeant : ce qui s'est passé entre vous (sim/leadersay.js), au classement seulement (choix du propriétaire, 2026-12-29).
+const betweenLine = (state, c, me) => { const text = betweenYou(state, c, state.companies[me]); return text && h('div.rank-between', text); };
 /** La course d'une victoire, en haut de sa page : où en est chaque compagnie sur ce chemin. notes : ce qui passe avant elle ;
  * more : voir raceList (« Seul maître à bord », ui/rivals.js). */
 export function raceTab(app, kind, { notes = [], more = null } = {}) {

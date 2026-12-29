@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.110 (28 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.111 (29 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -122,6 +122,7 @@ that the release replaces.
 | v0.108 | 26 Dec | The Seven Seas Trident every summer, one tool per victory in the War room, a gang star that comes back faster |
 | v0.109 | 27 Dec | Thirteen more games for the Seven Seas Trident, a cargo sailing ship, your tridents in the War room |
 | v0.110 | 28 Dec | Pirates against the navy, a war chest, the Legend's stunts, the advisor's page as a sea chart, a top ribbon on paper drums, songs that take turns |
+| v0.111 | 29 Dec | A library behind each advisor, rivals who speak and remember, a captain who says why he waits and a film the day he arrives, the end of a freeze |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -147,7 +148,7 @@ The short history of the rules that moved the most. If you remember an old versi
 | « Discreet » transponder | v0.002: a switch, off at delivery<br>v0.029: also at sea, leaving a gap in the track | Always on once fitted (v0.043) |
 | Armada record | Start: the biggest fleet, 26 ships<br>v0.033: 18 ships<br>v0.037: kept 6 months and all at work together twice | 15 ships (v0.053), same proof |
 | Computer players | Start: temperaments<br>v0.014: six play styles that renew their fleets<br>v0.016: mistakes by difficulty | Four named leaders with plans A, B and C since v0.051; more computer seats than leaders fall back on the older rivals. New brains on Hard and Very hard (v0.105) |
-| Advisors | v0.030: five, two first moves each<br>v0.031: « La route » in stages<br>v0.046: Petruța replaces Prince Zafir<br>v0.060: Max and Petruța swap roles<br>v0.104: the next right move first, in about 15 words | 49 short steps with a « Show me » button (v0.100), in short lines (v0.104) |
+| Advisors | v0.030: five, two first moves each<br>v0.031: « La route » in stages<br>v0.046: Petruța replaces Prince Zafir<br>v0.060: Max and Petruța swap roles<br>v0.104: the next right move first, in about 15 words | 49 short steps with a « Show me » button (v0.100), in short lines (v0.104), never the same advice twice in a game, with 41 subjects to read behind them (v0.111) |
 | Tabs of the office | Start: nine<br>v0.001: four<br>v0.037, v0.053, v0.058: Concurrents, Actionnaires, War room added | Four: Money, Shareholders, Reputation, War room (v0.100) |
 | News in the top bar | Start: a pill on the map<br>v0.016: a scrolling line | « En ce moment » chips and « Le Perroquet bourré » (v0.027) |
 | Ships on the map | v0.006: larger<br>v0.026: three-quarter view by default<br>v0.027: side view by default | Seen from above by default since v0.031, the two others in the menu |
@@ -619,6 +620,9 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.060 | *Fix:* that level added nothing once the anti-pirate protection was fitted | |
 | v0.100 | Your company's first deal in a port gives the crew 5 days of experience | |
 | v0.107 | A gold strip on every tab of the ship's sheet reminds you of crew points to place | |
+| v0.111 | A captain at the helm compares the stages of the moral compass, asks at once when a new risk is all that stops a good cargo (« Accept this risk »), and says what he left on the quay when nothing pays | |
+| v0.111 | *Fix:* that captain refused many good cargoes as soon as the moral compass had moved a hundredth of a point since your order | |
+| v0.111 | « The empty granary »: once full, every grain trip gives 30 days of experience to its crew | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -794,6 +798,8 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.108 | They play the Trident's six games; leaders go harder for the prizes that help their own victory. They free ports and reopen records when it serves them | |
 | v0.109 | They play the thirteen new games too, with the same rules and the same clues as a player | |
 | v0.110 | They supply pirates, answer the navy, buy the company in trouble and prepare their stunts, with the same rules | |
+| v0.111 | The leaders speak on seven more occasions (ranking, golden deals, special jobs and used ships you had looked at, signed War room moves, the Trident, their purchases), three sentences each, once per game; they remember what happened between you, shown as « Between you » on the ranking page | |
+| v0.111 | They fill the empty granary together, use the lent coaster's own cash box (Hard and Very hard), and enter the makeover with one ship over the shareholders' limit | |
 
 ## 18. Advisors, first game, letters
 
@@ -838,6 +844,10 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.108 | The five advisors and Augustin host the Seven Seas Trident; Grace, Leo and Max suggest the new War room tools once a year at most | |
 | v0.110 | The advisor's page is a sea chart: a buoy per step, « Vos chances du jour » with up to three things to do now, a bubble that says what to do | |
 | v0.110 | New steps: the war chest (Max), help the navy, clean hands, repel the pirates (Grace), the stunts, tenders, two deeds for one record (Leo), the family's moves (Viktor) | |
+| v0.111 | A library of 41 subjects per advisor (facts, opinion, their own way), its own tab, and key words that open a subject | |
+| v0.111 | 18 values watched: one warning per fall with « Why? » and « Show me », then the way back; eleven moments cheered; never the same advice twice in a game | |
+| v0.111 | Max gives the real date of the first possible takeover and no longer asks for money without an attempt | |
+| v0.111 | *Fix:* with Max, Grace, Leo or Viktor, the game could freeze on the first day of a quarter for a player far behind (since v0.104) | |
 
 ## 19. Screens, menus, time
 
@@ -1039,6 +1049,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.109 | Grace's prize shows the winner convincing the maritime council, row by row; the sailing ship in both ship styles, seen from the side, from above and from the bow | |
 | v0.109 | *Fix:* a Trident film could stay frozen on its first picture when its song could not jump to the right second | |
 | v0.110 | *Fix:* captains' portraits were cut on the new game screen in small windows | |
+| v0.111 | Two films in turn the day a ship gets her captain: the cap, then the wheel | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1121,6 +1132,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.101 | *Fix:* three texts still in French, « machines » shown as "engine" in the English trading tab, and the letter Ł missing on hulls | |
 | v0.104 | A check that counts the words of every advisor line, in French and in English | |
 | v0.110 | One name for each thing in English: « takeover » (was « buyout »), Northern Sea Route, yard survey, credit limit | |
+| v0.111 | *Fix:* the dividend letter and the collections were still in French | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
@@ -1182,3 +1194,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The Seven Seas Trident: its six games, its prizes, the tenth record; « Libérer un port », « Rouvrir un record »; the gang star that comes back after two missions | v0.108 |
 | The Trident's thirteen later games, the ports they enlarge, the cargo sailing ship | v0.109 |
 | Pirates against the navy, the compass at 75 for Respect's six months, the war chest, the Legend's stunts | v0.110 |
+| The captain's stages of the compass, the crews' experience from the granary, the computers' granary, coaster and makeover | v0.111 |

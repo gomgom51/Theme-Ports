@@ -368,18 +368,21 @@ function listingSurvey(state, l) {
 }
 
 // Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
-// ou grisé, avec la somme qui manque même avec le crédit et le temps qu'il faudrait pour la gagner.
+// ou grisé, avec la somme qui manque même avec le crédit et le temps qu'il faudrait pour la gagner. Ce qu'il vous reste
+// après l'achat est dit avant de payer, comme au Négoce (choix du propriétaire 2026-12-28 : le prêt ne couvre que ce qui
+// manque, et quatre joueurs sur cinq finissaient sans un sou pour le carburant).
 function purchase(app, price, order = false) {
   const company = app.company();
   const p = act.buyingPower(app.state, company, price);
   const verb = order ? 'Commander' : 'Acheter';
   // `why` : la ligne de la carte (prêt, somme qui manque). `note` : la même pour la fenêtre d'inspection, où l'on décide,
   // avec les frais de grande flotte du navire de plus (ui/fleetcost.js ; sur la liste, la ligne en tête d'onglet les dit une fois).
-  const fee = fleetFee(app.state, company.id), out = (r) => ({ ...r, note: r.why && fee ? h('div.buy-notes', [r.why.cloneNode(true), fee]) : r.why || fee });
-  if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: null });
+  const fee = fleetFee(app.state, company.id), out = (r) => ({ ...r, note: r.why && fee ? h('div.buy-notes', [r.why.cloneNode(true), fee]) : r.why?.cloneNode(true) || fee });
+  const left = h('div', `Après l'achat, il vous reste ${money(company.cash + p.miss - price)}.`);
+  if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: h('div.card-sub.buy-why', left) });
   if (!p.short) {
     const label = order ? `Emprunter ${money(p.miss)} et commander` : `Emprunter ${money(p.miss)} et acheter`;
-    return out({ ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]) });
+    return out({ ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', [h('div', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]), left]) });
   }
   const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
   return out({ ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) });
@@ -423,6 +426,9 @@ function brokerAlertBox(app, forSale) {
 // Noms abrégés des marchandises, là où la place manque (colonnes Exporte / Importe d'un port).
 const GOOD_SHORT = { raffines: 'P. raffinés', chimie: 'P. chimiques' };
 
+// Un navire ouvert chez le courtier : si un dirigeant de l'ordinateur l'achète avant vous, il vous le dit (sim/leadersay.js leaderTook).
+const looked = (state, company, l) => { (company.seenOpps ??= {})[`used:${l.id}`] ??= state.t; };
+
 // Première partie, premier navire : trois annonces, ce qu'il faut en savoir en trois lignes, et un bouton. L'image ouvre la
 // fiche complète ; « Voir tous les navires » rend la liste entière.
 const portShare = (T) => { const all = Object.values(PORTS); return all.filter((p) => p.draft >= T.draft).length / all.length; };
@@ -434,7 +440,7 @@ function firstShips(app, list, { pick, three }) {
       const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, look: l.look, opts: [] };
       const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), danger = listingRisk(state, look);
       const away = l.port !== startPort(company.homePort);
-      const see = () => inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` });
+      const see = () => { looked(state, company, l); inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` }); };
       const buy = () => {
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -456,6 +462,7 @@ function firstShips(app, list, { pick, three }) {
               : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
             R > 0 ? risk('🔧', `Réparations à prévoir : ≈ ${money(R)}`, 'Ce que coûterait sa remise en état complète. Rien n\'oblige à tout réparer avant de partir.') : null,
           ].filter(Boolean), 3),
+          p.ok ? p.why : null,
         ]),
         h('div.card-side', [h('div.price', money(l.price)), h('button.btn.pay', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText('Acheter'))]),
       ]);
@@ -498,7 +505,8 @@ function usedTab(app) {
   // Première partie : trois navires, celui que Petruța conseille en tête (assurable, remise en état comprise).
   const first = adviseShips(app, within, (l) => ({ cost: l.price + listingRepairs(state, l), safe: listingRisk(state, { typeId: l.type, condition: l.condition, age: l.age }).insured && !listingVisit(state, l).soon }));
   if (first) return firstShips(app, list, first);
-  const shown = all ? list : within;
+  // Rien à votre portée : le moins cher reste montré, avec la somme à atteindre (« Montrez-moi » ne mène jamais à un écran vide).
+  const least = list.reduce((a, b) => (!a || b.price < a.price ? b : a), null), shown = all ? list : within.length ? within : [least].filter(Boolean);
   const filter = (on, label, n) => h('button.chip', { class: on === !!all ? 'active' : '', onclick: () => { app.form.brokerAll = on; app.refresh(); } }, `${label} (${n})`);
   // Augustin, le courtier (ui/broker.js) : sa réplique suit ce que montre la liste ; sous sa bulle, à côté du buste, les
   // deux lignes d'aide et les filtres (Abordables, Tous, Alerte).
@@ -515,7 +523,7 @@ function usedTab(app) {
       ]),
     ]),
     brokerAlertBox(app, list),
-    !shown.length ? h('p.hint', 'Aucun navire à votre portée pour l\'instant : « Tous » montre toute la liste.') : null,
+    shown.includes(least) && !within.length ? h('p.hint', `Aucun navire à votre portée. Le moins cher : le ${least.name}, ${money(least.price)} ; il vous manque ${money(act.buyingPower(state, company, least.price).short)}, crédit compris.`) : null,
     h('div.list', shown.map((l) => {
       const T = SHIP_TYPES[l.type];
       // Livrée de l'ancien propriétaire.
@@ -524,6 +532,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
+        looked(state, company, l);
         const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });

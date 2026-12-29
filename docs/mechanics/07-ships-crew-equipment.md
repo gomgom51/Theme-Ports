@@ -635,9 +635,11 @@ A new crew starts at 0 XP, or with 2 points for a company with the deed « Écol
 XP = days at sea × learnRate × the seafaring-nation home perk (`seaLearnK`, [03](03-home-ports.md)); points at `XP_STEPS` 60, 150, 270, 420, 600, 810 days (6 points, enough to max
 two skills; max rank 3 per skill); with the IA de bord, two more at 1 050 and 1 320 days (`xpSteps`). XP stops at the
 ship's last step (`xpCap`). `crewMaxed` = the 6 base points earned (an automation gate and « École de la mer », never harder with the IA).
+**Grain for the empty granary** (owner's pick 2026-12-28): 30 days per trip, the same way (`giveXp`), once the granary is full
+([19](19-trident.md)).
 **New port** (owner's pick 2026-12-22): the first deal the company makes in a port (contract signed or delivered, cargo
 bought or sold, parcel carried: `onPortDeal`, `sim/honours.js`, the moment that also gives trust and counts for « Toutes
-les escales ») gives `PORT_XP` 5 days of experience to the crew that makes it (`portXp`; flat, no learn rate, stops at
+les escales ») gives `PORT_XP` 5 days of experience to the crew that makes it (`giveXp`; flat, no learn rate, stops at
 `xpCap`). Once per port and per company, home port excluded, so 65 × 5 = 325 days at most in a game; ports that come with
 a buyout give nothing. The computer players get it too and do not chase it. A point earned that way in port sets
 `ship.crewUp`, and the next hour announces it like one earned at sea (`crewPoint` in `game.js`; no message if the player
@@ -727,7 +729,7 @@ captain at the helm always picks the cheaper option himself ([09](09-sea-risks.m
 
 A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
 (optional, ☰ → Scènes), and adds a newspaper item, see
-[01](01-architecture.md).
+[01](01-architecture.md). The point that makes them vieux briscards plays the `helm` scene: the ship gets her captain.
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player

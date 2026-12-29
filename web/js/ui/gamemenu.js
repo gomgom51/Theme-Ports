@@ -9,7 +9,7 @@ import { formatDate } from '../sim/util.js';
 import { netWorth } from '../sim/core.js';
 import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
-import { scenesOn, setScenesOn, centerFilmsOn, setCenterFilmsOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
+import { scenesOn, setScenesOn, centerFilmsOn, setCenterFilmsOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, helmScenesOn, setHelmScenesOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { choice, YES_NO } from './choice.js';
 import { looksButton } from './looks.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
@@ -47,6 +47,8 @@ function sceneRows() {
     choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
     // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).
     choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
+    // Un navire gagne son capitaine (vieux briscards) : le film au milieu, ou la notification (case de la scène).
+    choice('Capitaine à la barre', [[true, 'scène'], [false, 'notification']], helmScenesOn, setHelmScenesOn),
     // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
     choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
     // La première offre de rachat d'une rivale sur votre compagnie (une fois par partie) : la scène du bureau, ou la notification.

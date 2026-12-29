@@ -11,7 +11,7 @@ import { paymentBase } from '../sim/payments.js';
 import { advisorRoute } from '../sim/advisors.js';
 import { h, money, date, setFold, tips } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
-import { guideFace, cardSays, showMe, pickAdvisor } from './advisors.js';
+import { guideFace, cardSays, showMe, pickAdvisor, advisorSay } from './advisors.js';
 import { filmOn } from './smallfilm.js';
 import { computeAlerts } from './alerts.js';
 import { firstGame, openGate } from './firstgame.js';
@@ -54,6 +54,7 @@ const loserTip = (x) => ({ text: [h('span', `Le ${x.name} a perdu ${money(x.lost
 function show(app, c, L) {
   const G = firstGame(app), first = !!G && !G.letters, close = () => { if (G) G.letters = (G.letters || 0) + 1; waiting.delete(c.id); open = null; hideCalm('letter'); };
   const tip = (first && goalAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
+  if (tip !== L.tip && !first && L.tip) advisorSay(app, L.tip); // la place est prise : il le dit dans sa boîte, la lettre rangée
   const link = first ? { label: 'Plus tard', on: close } : L.span === 'year' ? { label: 'Toute l\'année', kind: 'link', on: () => { close(); app.form.resultsBy = 'an'; app.open('office', null, 'resultats'); } }
     : { label: L.quarter ? 'Le rapport du trimestre' : 'Tous les comptes', kind: 'link', on: () => { close(); if (L.quarter) setFold('rapport-trimestre', true); app.open('office', null, L.quarter ? 'compagnie' : 'resultats'); } };
   const who = c.advisor?.id || 'petruta', key = `letter|${c.id}|${L.t}`;

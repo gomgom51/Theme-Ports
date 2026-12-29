@@ -66,8 +66,8 @@ export function leaderHome(id, taken) {
 }
 // Ce que garde la sauvegarde (company.ai.leader) : qui, son plan, les relevés « loin derrière » de suite, son dernier
 // changement de cap, la mémoire de son cerveau (sim/brains/base.js, objets simples), et quand il a parlé à chaque joueur
-// (said, sim/leadersay.js).
-export const newLeader = (id, plan) => ({ id, plan, far: 0, switched: null, mind: {}, said: {} });
+// (said), ses phrases déjà dites (used), ce qui s'est passé entre eux (past) et qui est devant (place, sim/leadersay.js).
+export const newLeader = (id, plan) => ({ id, plan, far: 0, switched: null, mind: {}, said: {}, used: {}, past: {}, place: {} });
 
 // Le cerveau au travail, gardé d'un appel à l'autre pour cette partie (sa mémoire, elle, est dans la sauvegarde).
 const engines = new WeakMap();

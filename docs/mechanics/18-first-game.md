@@ -66,7 +66,7 @@ again. Animations off: still portrait, whole text.
 
 `navire` (first ship) → `remise` (the first ship's repair) → `contrat` → `temps` (▶) → `mer` → payment window → `porte` (a contract
 closed by trust, on its card) → `ordres` (second orders) → `escale` (condition under `WORN` 75 while idle) → `alertes` → first letter and
-the choice of a goal → `vertu` → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
+the choice of a goal → `vertu` (a week after the advisor last spoke, so it does not come on top of « how you win »; it names « La plus respectée » only with Grace, 2026-12-28) → `second` (a second ship, once a goal is picked and the cash allows 1.3 × the cheapest one) → `rivaux` →
 `commerce` → `affaires` (opportunities) → `monde` → `fin`. `repartir` comes back if the last ship is lost.
 
 **The look of the game** (`ui/lookcard.js`, owner's pick 2026-12-24 « First ship at sea »): the first time a ship of the player is at sea, time
@@ -78,6 +78,7 @@ steps aside for a window, a film, the letter, a panel or a ship that arrives, an
 - **First ship** (`adviseShips`, `firstShips`): three used ships, the cheapest once repaired first, waiting in the home port,
   insurable, no survey due; « Voir les N navires à vendre » opens the full broker. The reason of the advice sits under its ribbon
   (`.adv-why`), never among the three reasons, and a ship that waits in another port says so on its card.
+  Every ship card, here and in the full list, says what is left after buying, cash or loan (`purchase`, 2026-12-28).
 - **Repairs** (`yardWork`, `repairButtons`): a repair is only advised where the yard of that port can do it, with one button
   (« Réparer · X ») when it takes less than `REPAIR_SHARE` (60 %) of the cash, else the button opens the Chantier tab. In a port
   whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship.js`).
@@ -92,8 +93,8 @@ steps aside for a window, a film, the letter, a panel or a ship that arrives, an
 - **Payment window, everyone:** the trust gained or lost by this delivery (`payment.trust`, recorded at delivery in
   `sim/game.js`), with a sentence for the first three deliveries of a first game.
 - **Victory:** « Que voulez-vous devenir ? » after the first month (`goalAdvice` in `ui/letter.js`), five plain sentences
-  (`pathPlain`), then the advisor's own road. The payment window of the first delivery and the virtue card already name the
-  victory they lead to. Until then
+  (`pathPlain`), then the advisor's own road. The payment window of the first delivery already names the
+  victory it leads to. Until then
   only Petruța's current step, her monthly tip and what to do when the cash goes below zero are said (`early` in `sim/advisors.js`), never her other moments.
 
 ## The monthly letter (everyone)
@@ -117,7 +118,7 @@ delivery, no result and no fact sends nothing.
 | tax | taken this month | 2 |
 
 `ui/letter.js` shows it at the top left with the advisor's face, the monthly tip (said aloud by `cardSays`; the letter stays that much longer) and « Montrez-moi »; the first line's hover
-lists the accounts, « Tous les comptes » opens the office (the very first letter has « Choisir mon but » and « Plus tard » instead), « Le rapport du trimestre » the quarterly report in January,
+lists the accounts, « Tous les comptes » opens the office (the very first letter has no tip, « Choisir mon but » and « Plus tard » instead), « Le rapport du trimestre » the quarterly report in January,
 April, July and October. Time keeps running and it closes by itself after `SHOWN_MS` (14 s, the mouse keeps it); the first
 letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »
 turns the letters and « Where you left off » off (`state.settings.noLetter`).
@@ -131,7 +132,7 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
 | Summary | Where | What it says |
 |---|---|---|
 | Quarter | the letter, 24 s (`LONG_MS`) | result, deliveries, against the quarter before; after a loss, the invoice still to come; best ship and its goods; the big cost; trust; virtue; the victory aimed at (rank for « Le plus riche »), once an advisor is picked |
-| Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days. « Toute l'année » opens the results by year |
+| Year | the letter | result against the year before; best ship; the big cost; the place in the ranking; the ship that lost money (over 50 k$, owned 120 days), with its inspection when due within `LETTER.survey` days (once per game, `loser`; the monthly tip it replaces is then said in the advisor's box). « Toute l'année » opens the results by year |
 | « Là où vous en étiez » | the same card, when a save is loaded (`leftOff` in `ui/letter.js`) | ships waiting for orders, payments to collect, urgent alerts, the advisor's current step. Not in a guided first game (Petruța speaks). Goes away with any panel opened, or 14 s after time restarts. The opportunities are folded while it is there (`ui/opps.js`) |
 | A ship's year | top of its Navire tab (`shipRecap`) | what it earned after every cost, trips, laden miles; what held it back (days out of action, repairs and damage, empty miles, or days without orders); its serious defects with the logbook one click away |
 | The month in words | top of Office → Money (`monthRecap`) | the `LETTER.office` (3) facts of the last month, best ship included (`company.lastLetter`) |

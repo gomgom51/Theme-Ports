@@ -54,6 +54,8 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | The office in a scene; for a picture taken only once, wait for its images | `officeShot`, `drawOfficeShot`; `officeReady(...shots)`; to play inside the room (lamps, someone at the desk): `officeLayers(shot)` | `ui/officescene.js` |
 | A company's ship limit and bank ceiling (shareholders' pact), the cut past the limit, the share of fleet value the bank lends | `pactRoom(company)`, `cutShare(k)`, `progress`; `bankShare(company)` (read by `creditLimit`; never `0.6` by hand) | `sim/pact.js`; `sim/core.js` |
 | What an advisor says (one page per character, the owner's rule for a line at the top) | `ADVISOR_LINES`, `SHARED`, `WORDS`; never a line typed in the rules | `data/advisorlines.js` |
+| A sentence whose game words open the advisors' library; a sentence translated before it is cut into pieces (its element is `data-no-tr`) | `linkWords`, `shownText`; the words `KEYWORDS` in `data/advisorwords.js` | `ui/keywords.js` |
+| The advisors' library: a subject's texts, and every number in them | `SUBJECTS`; `bookNumbers`, never a number typed in the text | `data/advisorbook.js`, `sim/advisorbook.js` |
 | A computer rival's play style settings (debt, renewal age, tastes, attack…) | `styleOf(company)` (neutral for humans and companies with no style) | `data/aistyles.js` |
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
