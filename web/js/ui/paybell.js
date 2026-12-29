@@ -1,11 +1,11 @@
 // La cloche de bord (choix du propriétaire, 2026-12-29) : toute touche qui fait payer porte une cloche (`.btn.pay`, payText dans
-// dom.js). Quand l'argent est parti, elle sonne deux coups. La touche, elle, a souvent déjà disparu : son panneau s'est redessiné,
+// dom.js). Quand l'argent est parti, elle sonne. La touche, elle, a souvent déjà disparu : son panneau s'est redessiné,
 // sa boîte s'est fermée. Une copie inerte prend donc sa place le temps de sonner, puis s'efface ; elle n'arrête rien et ne prend
 // aucun clic. app.act (main.js) appelle ringPaid() quand l'action a réussi, et joue le son ; un refus ne sonne pas.
 import { localRect } from './scale.js';
 import { reducedMotion } from './motion.js';
 
-const RING = 880, FADE = 240; // ms : la cloche sonne (bell-ring, style.css), la copie s'efface
+const RING = 1080, FADE = 240; // ms : la cloche sonne (bell-ring, style.css), la copie s'efface
 const FRESH = 1500; // ms : au-delà, l'action ne vient plus de ce clic
 let last = null; // la dernière touche pressée, si elle fait payer : { copy, box, at }
 
