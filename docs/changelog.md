@@ -4,6 +4,60 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.111
+
+Advisors with a real library behind them, rivals who speak up and remember, a captain who no longer refuses good cargoes, and the end of a
+freeze on the first day of a quarter. **Not balance-tested**: no full game was played for the computers' new Trident habits, the crews' extra
+experience or the captain's new limits. **Not seen in Firefox yet**, nor on a real graphics card.
+
+### New: your advisor knows the whole game
+
+- **A library of 41 subjects for each of the five advisors:** the facts, with the numbers of your own game, what this advisor thinks of it, and
+  their own way to do it. It has its own tab on the advisor's page.
+- **Key words you can click.** « Win », « reputation », « trust », « virtue » and others open their subject wherever an advisor says them.
+- **One warning, then the way back.** Advisors watch 18 things (cash, debt, a worn ship, empty trips, late cargoes, a lost place…). Each fall gets one
+  warning, with « Why? » and « Show me »; a second fall names its cause and opens the way back. After that the button only lights up.
+- **They cheer you on,** at eleven moments: a level gained, 25 cargoes in a row on time, a lead over everyone, half of the road…
+- **Never the same advice twice in a game.** With nothing new to say, they keep quiet.
+- **Max says when takeovers can really start.** Before the June meeting he gives both dates, ships now or takeovers from the next July, and he no
+  longer asks for takeover money while you have no attempt in hand.
+
+### New: your rivals speak, and remember
+
+- **Lucía, Amani, Hector and Zafir speak on seven more occasions:** they pass you in the ranking or you pass them, they take a golden deal, a
+  special job or a used ship you had looked at, they sign a War room move against you, they win the Trident or you do, and they buy a ship.
+- **They remember what happened between you:** offers, claims, records, places, War room moves, Tridents. It comes back months later in what they say, and the
+  ranking page has a line « Between you » on each of their cards.
+- **Three sentences per occasion and per rival, each said once per game.** Nothing in the first month, one rival a week at most, twenty days before the same
+  one speaks again. Offers, claims and a rival close to winning still speak at once.
+
+### New: the day a ship gets her captain
+
+- **A film in the middle of the screen,** with time stopped, when a crew becomes seasoned enough to choose its own cargoes: the captain's cap for the first one, the
+  wheel for the next, in turn. « Hand over the ship » opens the captain's limits. ☰ → Scenes → Captain at the helm turns it off.
+
+### Rule changes
+
+- **The captain at the helm follows the stages of the moral compass** (25, 40, 75, 90) and no longer its exact value. Between two stages the odds of pirates or of an
+  embargo fine can drift a little without a call.
+- **He asks before a new risk.** When a more dangerous stage, or papers rewritten since your order, is all that stops a cargo that pays, he calls at once with
+  the odds. « Accept this risk » covers that risk alone, and he never asks for it twice.
+- **When nothing pays, he says what he left on the quay:** the best cargo, what it would earn, and what stopped him.
+- **« The empty granary »: proud crews.** Once the granary is full, every grain trip gives 30 days of experience to the crew that made it, trips already made
+  included. This comes on top of the five points of virtue.
+- **Computer companies play three summers of the Trident better.** They fill the granary together, each by the size of its grain ships, so it fills more often and
+  its winner needs more trips. On Hard and Very hard they trade with the lent coaster's own cash box. In the makeover, a rival with a full fleet may
+  take a wreck as one ship too many, as you can, and pays the shareholders for it.
+
+### Bug fixes
+
+- **The game could freeze on the first day of a quarter,** from the eighteenth month, for a player far behind with Max, Grace, Leo or Viktor. Cause: since
+  v0.104 the advisor's « you are far behind » line was given the wrong information and stopped the whole game. Guard: none automatic yet; games of two and a half
+  years with each of the five advisors were played for this release, past the date where v0.110 stops.
+- **The captain at the helm refused many good cargoes and « Resume » changed nothing.** Cause: he compared the moral compass with the day of your
+  order to the hundredth of a point, and it moves a little every day. Guard: he compares the announced stages.
+- **French left in the English game:** the dividend letter, the collections, and a line of the ship's journal during a summer of the Trident.
+
 ## v0.110
 
 New roads to victory (pirates against the navy, a war chest, the Legend's stunts), and an advisor's page that shows your chances of the day.
