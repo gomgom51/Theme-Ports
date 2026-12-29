@@ -178,6 +178,14 @@ against the prize's worth × its odds (one in as many companies as are left).
   needed. It is the month's ship purchase, not an extra one. Fleet full (pact or head-office costs): the least valuable ship makes room, if
   the restored wreck is worth more; a leader only trades a ship held for `K.swapDays`. No other ship is bought until she is restored
   (ordinary companies).
+- **One ship over the limit for the wreck** (`wreckOver` in `brains/base.js`, 2026-12-29): a leader at the shareholders' limit with no ship to
+  trade takes the wreck as one ship more, one only, as a player may. Only if the prize (times its chance) and what the wreck gains in value
+  are worth the shareholders' cut until 31 August (6 % of the profit), and never when a promise that looks broken would make the board sell a
+  ship at the June meeting because of it. After 31 August she is sold if the fleet is still over the limit (`mind.wreck`, `overLimit`), kept
+  if the limit has risen. Before, two rules of the leaders shut them out together (no purchase past the limit, no swap before 24 months): with a
+  full fleet none could enter in the first two summers. Sixteen saved years, June only, before and after: two companies or more enter in 6
+  then 12 of them at Normal, 8 then 14 at Very hard; nobody in 4 then 1, and 2 then 0. In eleven of them played on to October, 15 wrecks
+  were taken over the limit: 10 kept, 4 sold, 1 taken by the board (a promise broken after the purchase).
 - `tridentStays` / `sellOwn`: a ship in the running (tour, wreck) is not sold by choice before 31 August; an empty till still can.
 - `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain or go and
   fetch some, repair the wreck (on a loan if needed).
@@ -244,6 +252,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 - The granary: « Please teach the players to fill the granary as well » rather than a smaller goal (2026-12-28).
   « should we give more prize to this game in any shape? (Not.money, but something else?) »: « Proud crews », picked the same day. Turned
   down: quiet seas around the three ports (« not really interesting for shadow »).
+- The makeover (2026-12-29): a player (Tom, an AI playtester) won it alone, his two rivals at 4 ships of 4. Picked: « Yes, one ship over, like the
+  player » for rivals with a full fleet, an exception to « Never buy past the limit » and to the 24 months before a resale, for this wreck only.
 - « i would rather have time limit events where every player can participate and compete for a real prize » and « What if advisors were
   giving challenges? » (2026-12-25): one yearly challenge, interesting for every play style, hosted by the advisors. This lifts the earlier
   rule « advisors give no gameplay bonus » for this event alone.

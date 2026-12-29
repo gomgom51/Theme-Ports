@@ -110,8 +110,9 @@ const refit = (state, l) => Math.max(0, TRIDENT.makeover.need + 5 - l.condition)
 const wreckYield = (state, l) => (eco.shipValue(state, { type: l.type, builtT: state.t - l.age * 365 * D, condition: TRIDENT.makeover.need + 5, gen: l.gen }) - l.price - refit(state, l)) / l.price;
 // Une épave pour le concours : une trouvaille de juin s'il en a une, sinon l'une des cinq que son budget porte, remise en état
 // comprise, à crédit s'il le faut. Flotte pleine (`full`) : seulement si, remise en état, elle vaut mieux que `old`, le navire qui
-// lui céderait sa place (à l'appelant de le vendre). Vrai si une épave est achetée.
-export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = null } = {}) {
+// lui céderait sa place (à l'appelant de le vendre). `over` : ce que prendraient par an les actionnaires pour un navire au-delà de leur
+// limite ; elle n'est prise que si le prix et ce qu'elle gagnera en cote valent cette part jusqu'à la fin de l'été. Vrai si une épave est achetée.
+export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = null, over = 0 } = {}) {
   const now = live(state, 'makeover');
   if (!now || c.bankrupt || now.data.pick[c.id] || !makeoverOpen(state) || state.t < now.t0 + Math.floor(draw(state, now.year, 'epave', c.id) * 14) * D) return false;
   const find = (now.data.finds[c.id] || []).find((f) => shipById(state, f.ship)?.owner === c.id);
@@ -122,6 +123,7 @@ export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = n
   if (!ok.length) return false;
   // Un dirigeant dont ce trident sert la victoire prend le meilleur ; les autres, au hasard.
   const l = keen(state, c, now.host) > 0 ? ok.map((x) => ({ x, v: wreckYield(state, x) })).sort((a, b) => b.v - a.v)[0].x : ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)];
+  if (over > 0 && (over * (now.end - state.t)) / (365 * D) > prizeWorth(state, c, now.host) * odds(state, c, now.host) + Math.max(0, wreckYield(state, l) * l.price)) return false;
   if (l.price > c.cash - 300000) act.borrow(state, c.id, l.price - c.cash + 300000);
   return buyWreck(state, ctx, rng, c.id, l.i).ok;
 }
