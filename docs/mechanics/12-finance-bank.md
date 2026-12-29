@@ -304,8 +304,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   points and honours; last year's profit and cash as a share of today's assets, the base of the new promise (until
   v0.053 the profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit
   promise as safe when it wasn't). Computer players still read `risky` (= not kept), unchanged.
-  *Fewer words* (owner's picks 2026-12-29): the shareholders page says its rules in tiles, « Navires de trop 6 % · 18 % · 36 % » among them,
-  each explained on hover; where you stand is written « Actuellement : 5,90 M$ » (« You with a number doesnt mean anything »); what each coloured
+  *Fewer words* (owner's picks 2026-12-29): the shareholders page has three tiles (ships, takeover attempts, next meeting), a fourth in red once you
+  are over the limit; what the shareholders take per ship too many is on the hover of « Navires », and at the broker's before you buy; where you stand is written « Actuellement : 5,90 M$ » (« You with a number doesnt mean anything »); what each coloured
   tag means is on its hover, no legend.
   *Following the promise all year* (owner 2026-12-21: « How can i follow up on this promise all year round? »; `track` in
   `sim/pact.js`, `promiseCard` / `trackText` in `ui/pact.js`): Office → Actionnaires shows the promise card, tinted « en

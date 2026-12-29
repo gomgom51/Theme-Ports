@@ -8,7 +8,7 @@
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { h, dialog, toast, windowOpen } from './dom.js';
+import { h, dialog, toast, waitToasts, windowOpen } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { placeToasts } from './toastplace.js';
 import { animationsOn } from './motion.js';
@@ -409,7 +409,8 @@ export async function pickAdvisor(app, { change = false } = {}) {
 // La file des paroles (après les fenêtres et les scènes), la place de la boîte, la fenêtre de choix après le premier
 // contrat encaissé.
 export function advisorTick(app) {
-  placeToasts(); // les messages sous sa carte (ui/toastplace.js) ; rien à faire sans message
+  waitToasts(!!cur || (queue.length > 0 && performance.now() - hiddenAt < 1000)); // les nouvelles attendent qu'il ait fini, sa parole suivante comprise
+  placeToasts(); // les messages déjà là passent sous sa carte (ui/toastplace.js) ; rien à faire sans message
   if (app.mode !== 'game') { if (box && !box.hidden) hideBox(); return; }
   const c = app.company();
   if (cur && c?.advisor && cur.company != null && cur.company !== c.id) hideBox();

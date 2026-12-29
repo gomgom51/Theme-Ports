@@ -1,5 +1,5 @@
 // La place des messages (#toasts) : sous la carte du conseiller, la carte de Petruța ou la lettre du mois quand ils se croisent, jamais
-// dessus (choix du propriétaire, 2026-12-29 : en vingt jours à la vitesse la plus rapide, 61 messages sur 62 en cachaient une). Ailleurs,
+// dessus (les nouvelles, elles, attendent que le conseiller parte : ui/dom.js waitToasts ; choix du propriétaire, 2026-12-29 : en vingt jours à la vitesse la plus rapide, 61 messages sur 62 en cachaient une). Ailleurs,
 // leur place d'avant, celle de style.css.
 import { localRect, viewport } from './scale.js';
 

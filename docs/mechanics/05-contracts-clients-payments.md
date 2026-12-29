@@ -45,10 +45,12 @@ and Mafia banners stay above the list (players would not find them otherwise).
 **The card** (owner's pick 2026-12-22, « implement more of those at scale… having the contracts with the reason why you
 cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
 cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
-right **the profit per day in large** (owner, 2026-12-29: « The profit per day is literally the most important number to look at »), then
-« Marge ≈ … » (« Perte ≈ … » when it loses money; owner, 2026-12-29) once the voyage is paid, then the freight « Payé … ». Below, **signs
+right **the payment in large, in navy** (« because that's what you receive »), then « Marge ≈ … » (« Perte ≈ … » when it loses money) once the
+voyage is paid, then the profit per day in grey (owner's order, 2026-12-30; the day before, the per-day figure had been put first and in large
+without his asking: « revert it to the old »). Below, **signs
 instead of sentences** (`contractSigns`, `sign` / `signBad` in `ui/tile.js`, whole sentence on hover; his line-by-line picks of 2026-12-29):
-- **the shipper's name** (`shipperChip` in `ui/payment.js`; « Put the name of the companies … and let us hoover on their names to know if
+- **the shipper's logo and name** (`shipperChip` in `ui/payment.js`, logos in `ui/shipperlogo.js`: a plate in the house's colour, his pick
+  2026-12-30, also in the office's « Qui vous fait confiance »; « Put the name of the companies … and let us hoover on their names to know if
   there's an issue »): its dot is green (pays on time), amber (late or disputes), red (shaky finances); the hover says which, with the odds
   (`riskSummary`); a green edge for a loyal partner;
 - **only what is wrong, or changes a score**: the delay (⏰ days late, 💰 pay lost, 🤝 ▼ points lost, `lateTrust`; « juste à temps » under a day to
@@ -58,7 +60,7 @@ instead of sentences** (`contractSigns`, `sign` / `signBad` in `ui/tile.js`, who
 
 A fragile coast in the port where the ship waits is said once above the list (`fragileLine`), not on each card. The speed that hull and
 engine defects cost is under the condition bar only. Tags kept in the title: golden, express, urgent, avenir, ☣ polluting (with 💔 ▼ for
-oil), reserved, and the perks already in the price. The trade tile shows the profit per day in large too, and 💔 ▼ for oil.
+oil), reserved, and the perks already in the price. The trade tile keeps the same order (sum, for how many tonnes, per day in grey), and 💔 ▼ for oil.
 Emergency aid says « Vertu 💚 +6 » on its own line.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`

@@ -121,8 +121,10 @@ Read the bullet for what you are changing before you start; a change to one of t
 - **Signs instead of sentences** (owner, 2026-12-29, after a test of crowded screens and his line-by-line picks; opportunity cards, contracts):
   an icon with an arrow or a very short value, the whole sentence on hover (`sign` / `signBad` in `ui/tile.js`). Only the ones he reads at once stand
   without a word: 🤝 ▲, 💚 ▲, 💔 ▼, 🚢 with the ship's name and her days, ⏳ 6 j; any other icon keeps two or three words (« 🚧 livré en 118 j »). **A warning
-  is always written** (owner, same day, after seeing the cards all in icons: « the warnings need to be written »), rule 1. Zero is information (« Zero is not null »): « À bord : vide » stays. The
-  profit per day is the largest number of a contract or trade card. A value read against a goal says « Actuellement : X », never « vous : X ». The
+  is always written** (owner, same day, after seeing the cards all in icons: « the warnings need to be written »), rule 1. Zero is information (« Zero is not null »): « À bord : vide » stays. On
+  a contract or trade card the sum received comes first, in navy, then the margin, then the profit per day in grey (his order, 2026-12-30). **Cleaning
+  a screen never adds to it**: a sentence taken out goes to the hover, not into a new tile or a unit beside each row (« Why did the agent in charge
+  of removing text added text on Shareholders? », same day), and nothing changes place without his asking. A value read against a goal says « Actuellement : X », never « vous : X ». The
   advisor's words, second-hand dealer Augustin's included, stay readable without a hover.
 - **A change of words on a crowded screen says how many words it had before and after**, one short line in the release notes (owner's pick 2026-12-29:
   no word limit, no « one in, one out » rule). Count the page's text on the same save before and after.

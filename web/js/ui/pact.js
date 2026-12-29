@@ -43,13 +43,13 @@ export function pactTab(app) {
   }
   const over = Math.max(0, n - limit);
   // Les tuiles (choix du propriétaire, ligne par ligne, 2026-12-29) : le plafond bancaire se lit au survol des navires et sur chaque palier, la
-  // part des actionnaires seulement quand il y en a une ; ce que prendrait un navire de trop, une petite tuile au lieu d'une phrase.
+  // part des actionnaires seulement quand il y en a une ; ce que prendrait un navire de trop, au survol des navires (ni phrase ni tuile : « why did
+  // the agent in charge of removing text added text on Shareholders », 2026-12-30) et chez le courtier, avant d'acheter.
   // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) ; banque et prêts sur cargaison ensemble (core.js creditRoom).
   const bank = creditBonus(c) ? `Plafond bancaire : ${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache, prêts sur cargaison compris.` : `Plafond bancaire : ${pctOf(bankShare(c))} de la flotte, prêts sur cargaison compris.`;
   box.append(h('div.ship-stats', [
-    h('div.pact-tip', { title: bank }, statSub('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`))),
+    h('div.pact-tip', { title: tips([cutRule(), bank]) }, statSub('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`))),
     over ? h('div.pact-tip', { title: cutRule() }, statSub('Part des actionnaires', h('span.neg', pctOf(cutShare(over))), 'du bénéfice du mois')) : null,
-    h('div.pact-tip', { title: cutRule() }, statSub('Navires de trop', `${pctOf(cutShare(1))} · ${pctOf(cutShare(2))} · ${pctOf(cutShare(3))}`, 'du bénéfice du mois')),
     statSub('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
     statSub('Prochaine réunion', `fin juin ${y}`),
   ]));
@@ -178,14 +178,11 @@ function goalFace(kind, tier, worth, hold, live = false, ask = undefined) {
   if (kind === 'respect') return G.hold ? [`⭐ ${G.need}`, 'réputation à tenir, ou plus'] : [`+${g} ⭐`, g > 1 ? 'points de réputation' : 'point de réputation'];
   return [`${g} 🏆`, g > 1 ? 'distinctions (haut fait ou méfait ; un record compte double)' : 'distinction (haut fait ou méfait ; un record compte double)'];
 }
-// L'unité d'un genre de promesse, une fois en tête de sa rangée (choix du propriétaire, 2026-12-29 ; dans chacune des douze cases avant) ; la
-// phrase entière, avec la part des actifs, au survol de la case.
-const unitText = (kind, hold) => (kind === 'profit' ? 'sur l\'exercice' : kind === 'dividend' ? 'versé fin juin' : kind === 'respect' ? (hold ? 'réputation à tenir' : 'points de réputation') : 'distinctions');
 // Où vous en êtes sur ce genre de promesse (worth : les actifs de la grille, ceux sur lesquels yearStats a rapporté bénéfice et trésorerie) : « Currently: XXX$ is better and clearer » (le propriétaire, 2026-12-29).
 function nowText(kind, s, worth) {
   if (kind === 'profit') return money(s.profit * worth);
   if (kind === 'respect') return s.rep >= PACT.holdFrom ? `⭐ ${Math.floor(s.rep)}` : `${s.repGain >= 0 ? '+' : '−'}${num(Math.abs(Math.floor(s.repGain)))} ⭐`;
-  return kind === 'honours' ? `${Math.max(0, s.won)} 🏆` : `bénéfice ${money(s.profit * worth)}, trésorerie nette ${money(s.cash * worth)}`;
+  return kind === 'honours' ? `${Math.max(0, s.won)} 🏆` : money(Math.max(s.profit, s.cash) * worth);
 }
 // L'en-tête d'un palier : les navires (les nouveaux en clair), le plafond bancaire, ou les tentatives de rachat.
 function tierHead(c, i, after, reward) {
@@ -257,7 +254,7 @@ function optionsTable(state, c, { stats, worth, rep, o = null, pick = null, rewa
   const cells = [h('div.pb-corner')];
   TIER_NAMES.forEach((_, i) => cells.push(tierHead(c, i, after, reward)));
   for (const k of PACT_KINDS) {
-    cells.push(h('div.pb-kind', [h('div.pb-kind-name', [h('span.pb-icon', KIND_ICONS[k]), h('span', KIND_NAMES[k]), h('span.pb-unit', unitText(k, hold))]), h('div.pb-was', [h('span.muted', 'Actuellement :'), ' ', h('b', nowText(k, stats, worth))])]));
+    cells.push(h('div.pb-kind', [h('div.pb-kind-name', [h('span.pb-icon', KIND_ICONS[k]), h('span', KIND_NAMES[k])]), h('div.pb-was', [h('span.muted', 'Actuellement :'), ' ', h('b', nowText(k, stats, worth))])]));
     TIER_NAMES.forEach((_, i) => cells.push(promiseTile(k, i, { stats, worth, hold, live, off: after.watch && i > 0, pick })));
   }
   return h('div.pact-pickbox', h('div.pact-board', cells));

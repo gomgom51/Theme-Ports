@@ -247,9 +247,9 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
     ]),
     h('div.card-side', [
       // Le bénéfice par jour en grand : « literally the most important number to look at » (le propriétaire, 2026-12-29).
-      why ? h('div.price', money(pay)) : h('div.per-day', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('b', money(perDay)), h('span', '/j')]),
+      h('div.price', money(pay)), // ce que vous recevez, en grand ; puis la marge ; puis par jour, en gris (choix du propriétaire, 2026-12-30)
       why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'Marge ≈' : 'Perte ≈'), ' ', h('b', money(Math.abs(profit)))]),
-      why ? null : h('div.keep-day', { title: sums }, [h('span', 'Payé'), ' ', h('b', money(pay))]),
+      why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });

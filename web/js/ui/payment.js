@@ -10,6 +10,7 @@ import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance, tips
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
+import { shipperLogo } from './shipperlogo.js';
 import { signBad } from './tile.js';
 import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, denounceK, denouncedLately, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
@@ -28,7 +29,7 @@ export function clientLine(state, company, clientId) {
   if (!C) return null;
   const R = clientRel(state, clientId), n = stars(R), r = relationOf(company, clientId);
   return h('span.client', [
-    `${C.name} `,
+    shipperLogo(clientId), `${C.name} `,
     h('span.stars', { title: `Fiabilité ${Math.round(R)}/100` }, ['★'.repeat(n), h('span.stars-empty', '★'.repeat(5 - n))]),
     R < C.reliability - 3 ? h('span.neg', { title: `D'habitude ${C.reliability}/100 : sa réputation a pris un coup (redressement judiciaire ou dénonciations). Elle remonte avec le temps.` }, ' ↓') : null,
     h('span.muted', ` · ${STYLE_LABEL[C.style]}`),
@@ -67,14 +68,14 @@ export function unpaidSign(state, company, clientId, pay) {
   if (r.bankrupt < PAY_RISK_SHOWN) return null;
   return signBad('⚠', `impayé ${chance(r.bankrupt)} (perte de ${money(pay * 0.5)} à ${money(pay * 0.8)})`, 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.');
 }
-// Le chargeur d'un contrat : son nom, sur la couleur de son tempérament (« put the name of the companies […] and let us hover on their names
+// Le chargeur d'un contrat : son logo (ui/shipperlogo.js), son nom, sur la couleur de son tempérament (« put the name of the companies […] and let us hover on their names
 // to know if there's an issue », 2026-12-29). Au survol : ce qu'on sait de lui, sa fiabilité, ses risques chiffrés.
 const SHIPPER_TONE = { ponctuel: 'ok', lent: 'wary', pinailleur: 'wary', fragile: 'bad' };
 export function shipperChip(state, company, clientId, ship) {
   const C = CLIENTS[clientId];
   if (!C) return null;
   const loyal = relationOf(company, clientId).loyalty >= LOYAL;
-  return h('span.shipper', { class: loyal ? 'ok loyal' : SHIPPER_TONE[C.style], title: tips([loyal ? `${C.name}, votre partenaire fidèle` : STYLE_SAY[C.style](C.name), `Fiabilité ${Math.round(clientRel(state, clientId))}/100`, riskSummary(state, company, clientId, ship)]) }, C.name);
+  return h('span.shipper', { class: loyal ? 'ok loyal' : SHIPPER_TONE[C.style], title: tips([loyal ? `${C.name}, votre partenaire fidèle` : STYLE_SAY[C.style](C.name), `Fiabilité ${Math.round(clientRel(state, clientId))}/100`, riskSummary(state, company, clientId, ship)]) }, [shipperLogo(clientId), C.name]);
 }
 
 // Après un mauvais procédé : dénoncer ou rester discret. Les deux issues sont détaillées.
