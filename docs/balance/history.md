@@ -488,3 +488,19 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - **Correction on the granary** (2026-12-28): the 2 summers of 10 come from the test players in the four seats. The same ten summers replayed from their saves with the
     game's own Very hard leaders fill it 7 times of 10 (v0.110), 9 once they were taught to fill it together. Replays start with the leaders' memory empty, and how much of the
     gap comes from that was not measured.
+- **Do ship prices make sense?** (2026-12-29, owner's ask; no game run.) Read from the accounts of 7,865 ships kept six months or more in 40 recorded
+  leaders' games (rules around v0.062, before trade on credit was toughened), and checked with a calculation on the v0.111 formulas: one ship at a time,
+  contracts only, a normal market.
+  - **Yes overall**: over the models still built, price and yearly earnings go in the same order (rank correlation 0.90 in the games, 0.94 in the calculation). Most
+    pay for themselves in 2 to 3.5 years.
+  - **Old tanker, too dear at 35 M$**: 4.2 M$ a year, 3.2 of repairs, and about a quarter of them lost money whatever was paid. For the same 8 to 12 M$ it earned 4.5 a
+    year, an older MR tanker 11.3. The calculation is kinder (14.7 against 17.6).
+  - **LPG carrier, too dear at 58 M$**: 11.6 M$ a year, five years to pay for itself, the slowest of all.
+  - **ULCC under the VLCC, right**: 30.5 M$ a year against 44.4 in the games (24 ULCCs only), 56 against 75 in the calculation; it enters 8 ports against 13.
+  - **LNG carrier and giant container ship**: about 100 M$ a year each, more than twice the next model. Whether owning them decides who wins was not checked; no change.
+  - His pick: old tanker 35 → 20, LPG carrier 58 → 45. In the calculation a 34-year-old tanker then costs about 7 M$ instead of 12 and an LPG carrier pays for itself in 2.5
+    years instead of 3.2. A third of the old tankers for sale cost less than 5 M$, against one in ten before. **Not played.**
+  - Checked the same day on the last day of twelve robot games on v0.111 plus bug fixes (old prices; 272 ships kept six months or more, a company that never plays left
+    out): same picture. Rank correlation 0.87; old tanker 2.0 M$ a year against 10.5 for the MR; ULCC 25 against 39 for the VLCC; LNG carrier 99, giant container ship 85; not
+    one LPG carrier kept six months. Only ships still owned that day can be read. Two sums say nothing about a ship and are taken out: goods bought and still on board, and
+    the War room's price wars, booked on one ship (up to 114 M$).

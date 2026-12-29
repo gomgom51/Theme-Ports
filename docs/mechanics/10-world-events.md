@@ -20,7 +20,8 @@ to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for ne
 **A closed activity felt everywhere** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): when a port that exported
 steel, refined products or grain stops, `state.sequels.world` owes the world an event, which takes the place of the next random
 one: « Flambée de l'acier » (`acier`), « Le fuel se fait rare » (`raffinerie`) or « Le grain se fait rare » (`secheresse`), same effects
-as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`). It waits
+as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`); « Le grain se fait
+rare » stays a grain story: no coffee, fruit or meat, no extra pirates, two grain tenders. It waits
 while that event is blocked by `EVENT_MEMORY`, and is dropped if the activity reopens first.
 
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
@@ -48,8 +49,9 @@ Each wave draws one of two settings at random (owner's pick): the beach of their
 or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
 force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
-**Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
-cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
+**Shortages and surpluses bring opportunities** (`asks` on an event, or returned by its `run`; `eventOpps` in `trade.js`): a drought opens one
+cereal tender ("la sécheresse a vidé les silos", a city in need) and one for coffee and cocoa or for fruit and meat (`THIRST`, an even
+draw; only six ports buy coffee, so when none is drawn the ask falls back, `or`, on fruit and meat: coffee about four times in ten), a steel spike one steel tender, a refinery
 breakdown one refined-products tender, a record harvest two cereal bargain lots ("silos pleins"). Forced past
 `TENDER.max` / `LOT.max` but within the open cap `OPPS`; the ports actually opened are added to `you`
 ("Appels d'offres : …", "Lots soldés : …"). Serving such a tender brings the city's thanks ([06](06-trade-tenders-finance.md)).
@@ -73,7 +75,7 @@ and 63. The random stream is unchanged (no new draw).
 | raffinerie | 2 | fuel premium ×1.12–1.25; order ▼3 |
 | crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. Order ▼3 |
 | recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5; order ▲3 |
-| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`); order ▼3 |
+| secheresse | 2 | cereals ×1.15–1.35, coffee and cocoa ×1.1–1.2, fruit and meat ×1.05–1.15 (`DROUGHT`), vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`); order ▼3 |
 | pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news; order ▼3 |
 | chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3; order ▲3 |
 | chine_ralenti | 2 | ore ×0.75–0.88, coal ×0.82–0.92, vrac freight ×0.8–0.9 |
@@ -345,14 +347,14 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
 - A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
 - At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
 
-**The title line**, on small drums like the top ribbon's (`ui/drum.js`, owner's pick 2026-12-27): the name, then the value on white wheels, « ▼ 45 » or « ▲ 88 » once the
+**The title line**, on small drums like the top ribbon's (`ui/drum.js`, owner's pick 2026-12-27): the name, then the value on a white flipping tile like the money's (`ui/flap.js`, his ask 2026-12-29), « ▼ 45 » or « ▲ 88 » once the
 month moved a tenth of a point (purple toward the silver star, gold toward the gold star, never red/green). On the right what the stage changes
 for everyone, one drum each, green paper when it is good for the player, red when it is bad, cream for a job: the job it opens (☠ Convois de danger, 🏛 Cargaisons d'État), then its rules with their arrow (lawless side:
 pirates, insurance; ordered side: insurance, premium contracts). Nothing there in Équilibre.
 
-**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, turns the value's drum to its
+**Seeing it move** (owner's pick 2026-12-12, « like we do for trust and virtue »): every move, whoever made it, flips the value's tile to its
 cause (« ▼ méfait », « ▲ haut fait », « ▲ retour à l'équilibre » on the 1st), then to the new value; never over the map, no figure on the cause, no
-sound. When the line is full, the name gives way for that moment and comes back once the drum has shrunk (`.so-title`, else the drums would
+sound. When the line is full, the name gives way for that moment and comes back once the tile has shrunk (`.so-title`, else the drums would
 stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous frame (and
 `seaOrder.last` when the month closes), so nothing is saved for it; one cause at a time (`SAY`), the same cause merged, at most four waiting
 when the game runs fast.
@@ -543,7 +545,7 @@ above say how the code does it). Keep them up to date with the code like the res
   no sound, and the month's trail stays (2026-12-12, « like trust and virtue »); the silver star outlined purple, the gold star outlined white;
   hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Its title line
   takes the top ribbon's drums (2026-12-27): « The new news box design needs to be applied to the moral compass boxes too. the value of the
-  moral compass could be a white drum. » Never « mers bien
+  moral compass could be a white drum. » Since 2026-12-29 that value flips (« the moral compass number with tiles also »), its boxes stay on drums. Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
@@ -565,3 +567,6 @@ above say how the code does it). Keep them up to date with the code like the res
   require an order score to trigger the win Emergency calls, and law enforcement calls could be interesting. you could play a support role as a
   moving goods company for a big scale operation that move heavily the compass »; 2026-12-28 02:06 UTC: « ok for pirates help or fight we both agree.
   the numbers look ok »): both sides weigh the same, 8 points.
+- Drought beyond grain (owner, 2026-12-29: « drought only affects cereals? not meat, or coffee? », then « Does it make sense that these 2 products
+  move too? »; picked « Yes, coffee and meat too »): grain moves most, coffee next, fruit and meat least, because in real life meat first gets
+  cheaper (herds sold early), then dearer; the game sells fruit and meat as one good. Not measured.

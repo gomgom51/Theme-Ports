@@ -100,7 +100,7 @@ export const DIFFICULTIES = {
 // l'an 9 ou 10, docs/balance/history.md).
 export const DEFAULT_YEARS = 10;
 export const DURATIONS = [
-  { years: 2, label: '2 ans' }, { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
+  { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
 ];
 
 export function newGame(opts, ctx) {
@@ -125,6 +125,7 @@ export function newGame(opts, ctx) {
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
+    piracy: { boosts: [] }, // vagues de piraterie en cours (sim/piracy.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
@@ -320,6 +321,12 @@ function alertBroker(state, notes, fresh) {
 
 // ---------- Avancée du temps ----------
 // Renvoie la liste des notifications utiles à l'interface (navire disponible, naufrage...).
+// Filet de sécurité : dans le jeu (main.js pose ctx.onError), une erreur d'un morceau de l'heure ou du jour est signalée et
+// le reste continue, au lieu d'arrêter la partie. Sans ctx.onError (tests, robots, outils), l'erreur sort : on la voit.
+function safely(ctx, run) {
+  if (!ctx.onError) { run(); return; }
+  try { run(); } catch (e) { ctx.onError(e); }
+}
 export function tick(state, ctx, hours = 1) {
   if (state.over) return [];
   setLifted(state.embargo?.lifted); // embargos levés de cette partie (data/sanctions.js)
@@ -328,7 +335,7 @@ export function tick(state, ctx, hours = 1) {
   const notes = [];
   for (let h = 0; h < hours && !state.over; h++) {
     const before = state.companies.map((c) => c.cash);
-    stepHour(state, ctx, rng, notes);
+    safely(ctx, () => stepHour(state, ctx, rng, notes));
     lowCash(state, before, notes);
   }
   if (state.queuedNotes?.length) { notes.push(...state.queuedNotes); state.queuedNotes = []; } // étoiles des gangs (sim/mafia.js) et autres notes mises de côté
@@ -372,27 +379,28 @@ function stepHour(state, ctx, rng, notes) {
   state.t += 1;
   moveStorms(state);
   portStormHour(state, rng, notes); // ouragans sur les ports : annonce 24 h avant, fermeture, réouverture (sim/hurricanes.js)
-  for (const ship of [...state.ships]) {
-    const h = ship.hours || (ship.hours = { laden: 0, ballast: 0, port: 0, laidup: 0 });
-    if (ship.status === 'sea') h[hasCargo(ship) ? 'laden' : 'ballast']++;
-    else h[ship.status === 'laidup' ? 'laidup' : 'port']++;
-    const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
-    sh[a] = (sh[a] || 0) + 1;
-    if (ship.crewUp) { ship.crewUp = false; crewPoint(state, notes, ship); }
-    if (ship.status === 'sea') sailHour(state, ctx, rng, ship, notes);
-    else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
-  }
+  for (const ship of [...state.ships]) safely(ctx, () => shipHour(state, ctx, rng, ship, notes));
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
   boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
   forcedSales(state, notes); // ventes forcées du QG stratégique (sim/forcedsale.js) : la réponse au bout d'une semaine, puis le navire change de compagnie, cales vides
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
-  for (const ship of state.ships) {
+  for (const ship of state.ships) safely(ctx, () => {
     const c = companyOf(state, ship);
     if (!c.human && !c.bankrupt && isIdle(ship)) (leaderOf(c) ? leaderShipIdle : aiShipIdle)(state, ctx, rng, ship); // un dirigeant (sim/leaders.js) joue avec son cerveau
     else if (c.human && !c.bankrupt && ship.orders) ordersHour(state, ctx, ship, say); // ordres permanents des joueurs (sim/orders.js)
-  }
+  });
   armadaHour(state); // L'Armada : navires de chaque compagnie au travail en même temps (sim/honours.js)
   if (state.t % D === 0) daily(state, ctx, rng, notes);
+}
+function shipHour(state, ctx, rng, ship, notes) {
+  const h = ship.hours || (ship.hours = { laden: 0, ballast: 0, port: 0, laidup: 0 });
+  if (ship.status === 'sea') h[hasCargo(ship) ? 'laden' : 'ballast']++;
+  else h[ship.status === 'laidup' ? 'laidup' : 'port']++;
+  const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
+  sh[a] = (sh[a] || 0) + 1;
+  if (ship.crewUp) { ship.crewUp = false; crewPoint(state, notes, ship); }
+  if (ship.status === 'sea') sailHour(state, ctx, rng, ship, notes);
+  else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
 }
 
 // Fin des travaux : les avaries réparées quittent le carnet, les rapiécées redeviennent mineures (sim/defects.js).
@@ -919,9 +927,10 @@ function deliverContract(state, ship, rng, notes) {
       ? `Crédit moral : vos hauts faits font pardonner le retard du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`
       : `Crédit moral : vos hauts faits font pardonner la cargaison avariée du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`);
   }
+  const trustWas = company.confidence; // avant l'avarie et la livraison : la fenêtre de paiement dit la variation entière
   if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
-  const payment = createPayment(state, ship, c, penalty, damage), trustWas = company.confidence;
+  const payment = createPayment(state, ship, c, penalty, damage);
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity?.granary) note(state, notes, 'charity', ship, `Le ${ship.name} a livré du grain à ${portName(c.to)} pour le grenier vide.`);
   else if (c.charity?.reef) note(state, notes, 'reef', ship, penalty > 0 ? `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)}, mais en retard : le récif est replanté, sans gain de vertu.` : `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)} : le récif est replanté, vertu +${numMax1(aidVirtue(state, company, c))}.`);
@@ -1067,7 +1076,14 @@ function defectsDaily(state, ship, notes) {
 }
 
 // ---------- Une fois par jour ----------
+// La journée, en morceaux : une erreur dans l'un (safely) ne prive pas des autres (salaires, fin du mois, victoires…).
 function daily(state, ctx, rng, notes) {
+  safely(ctx, () => dailyWorld(state, ctx, rng, notes));
+  for (const ship of state.ships) safely(ctx, () => dailyShip(state, ship, notes));
+  for (const company of state.companies) if (!company.bankrupt) safely(ctx, () => dailyCompany(state, ctx, rng, company, notes));
+  safely(ctx, () => dailyClose(state, ctx, rng, notes));
+}
+function dailyWorld(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
   if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, reef: ev.reef || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
@@ -1108,51 +1124,51 @@ function daily(state, ctx, rng, notes) {
   worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)
   goodsArrive(state, notes); // une marchandise d'avenir tous les neuf mois
   gearArrives(state, notes); // un équipement d'avenir à sa date (IA de bord, rotors, nanomachines)
-
-  for (const ship of state.ships) {
-    const T = SHIP_TYPES[ship.type];
-    const company = companyOf(state, ship);
-    // Prime d'assurance selon la formule choisie par la compagnie.
-    const prem = premiumPerDay(state, ship, company);
-    if (prem) book(state, company, -prem, 'exploitation', ship);
-    // Salaires (les gardes armés se paient au départ, pour un voyage : sim/piracy.js GUARDS).
-    const crew = eco.crewDayCost(T, company.flag, ship.crew) * (ship.status === 'laidup' ? 0.2 : 1);
-    const opex = eco.opexDay(T, eco.ageYears(state, ship)) * (ship.status === 'laidup' ? 0.3 : 1);
-    book(state, company, -crew, 'equipage', ship);
-    book(state, company, -opex, 'exploitation', ship);
-    ordersDaily(state, ship, company); // honoraires du capitaine à la barre
-    defectsDaily(state, ship, notes); // le carnet d'avaries : aggravations, atelier de bord, nanomachines
-  }
-
-  for (const company of state.companies) {
-    if (company.bankrupt) continue;
-    if (company.debt > 0) book(state, company, -(company.debt * interestRate(company)) / 365, 'interets');
-    if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
-    // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
-    {
-      const n = ownShips(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
-      if (oh) {
-        book(state, company, -oh / 30, 'siege');
-        // La première fois (une partie reprise avec plus de FLEET.free navires, surtout) : la règle, dite une fois (règle n° 1).
-        if (company.human && !company.siegeTold) {
-          company.siegeTold = true;
-          notes.push({ kind: 'info', company: company.id, text: `Frais de grande flotte : au-delà de ${free} navires, chaque navire de plus coûte ${money(FLEET.step)} par mois de plus que le précédent. Votre flotte de ${n} navires : ${money(oh)} par mois (Bureau, Finances).` });
-        }
+}
+// Un jour d'un navire : assurance, équipage, entretien, avaries.
+function dailyShip(state, ship, notes) {
+  const T = SHIP_TYPES[ship.type];
+  const company = companyOf(state, ship);
+  // Prime d'assurance selon la formule choisie par la compagnie.
+  const prem = premiumPerDay(state, ship, company);
+  if (prem) book(state, company, -prem, 'exploitation', ship);
+  // Salaires (les gardes armés se paient au départ, pour un voyage : sim/piracy.js GUARDS).
+  const crew = eco.crewDayCost(T, company.flag, ship.crew) * (ship.status === 'laidup' ? 0.2 : 1);
+  const opex = eco.opexDay(T, eco.ageYears(state, ship)) * (ship.status === 'laidup' ? 0.3 : 1);
+  book(state, company, -crew, 'equipage', ship);
+  book(state, company, -opex, 'exploitation', ship);
+  ordersDaily(state, ship, company); // honoraires du capitaine à la barre
+  defectsDaily(state, ship, notes); // le carnet d'avaries : aggravations, atelier de bord, nanomachines
+}
+// Un jour d'une compagnie : intérêts, frais de grande flotte, banque ; et le cerveau de celles de l'ordinateur.
+function dailyCompany(state, ctx, rng, company, notes) {
+  if (company.debt > 0) book(state, company, -(company.debt * interestRate(company)) / 365, 'interets');
+  if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
+  // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
+  {
+    const n = ownShips(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
+    if (oh) {
+      book(state, company, -oh / 30, 'siege');
+      // La première fois (une partie reprise avec plus de FLEET.free navires, surtout) : la règle, dite une fois (règle n° 1).
+      if (company.human && !company.siegeTold) {
+        company.siegeTold = true;
+        notes.push({ kind: 'info', company: company.id, text: `Frais de grande flotte : au-delà de ${free} navires, chaque navire de plus coûte ${money(FLEET.step)} par mois de plus que le précédent. Votre flotte de ${n} navires : ${money(oh)} par mois (Bureau, Finances).` });
       }
     }
-    checkBank(state, ctx, company, notes);
-    checkEmpty(state, company, notes);
-    if (!company.human) tridentDay(state, ctx, rng, company); // le défi de l'été, dirigeants compris (sim/trident/minds.js)
-    if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
-    else if (!company.human) {
-      aiDaily(state, ctx, rng, company);
-      if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
-        aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
-      }
-      if (Math.round(state.t / D) % 30 === 20) { aiTakeover(state, rng, company, notes); aiForcedSale(state, company); }
-    }
   }
-
+  checkBank(state, ctx, company, notes);
+  checkEmpty(state, ctx, company, notes);
+  if (!company.human) tridentDay(state, ctx, rng, company); // le défi de l'été, dirigeants compris (sim/trident/minds.js)
+  if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
+  else if (!company.human) {
+    aiDaily(state, ctx, rng, company);
+    if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
+      aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
+    }
+    if (Math.round(state.t / D) % 30 === 20) { aiTakeover(state, rng, company, notes); aiForcedSale(state, company); }
+  }
+}
+function dailyClose(state, ctx, rng, notes) {
   const day = state.t / D;
   if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); leaderRanks(state, notes); }
   const d = dateOf(state.t);
@@ -1168,7 +1184,7 @@ function daily(state, ctx, rng, notes) {
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
   for (const c of state.companies) if (!c.bankrupt) stuntsCheck(state, c, notes); // les exploits de la légende (sim/stunts.js)
   victoryDaily(state, notes);
-  advisorsDaily(state, notes); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
+  safely(ctx, () => advisorsDaily(state, notes)); // conseillers : caps franchis, conseil du mois (après les victoires du jour)
   checkEnd(state, notes);
 }
 
@@ -1245,6 +1261,13 @@ function monthly(state, notes) {
 // La banque saisit un navire quand le découvert dépasse ce qu'elle tolère. Joueurs (règles 1 et 2) : elle tire d'abord
 // sur la ligne de crédit libre, puis laisse BANK.noticeDays jours (compte à rebours dans les notifications importantes),
 // et épargne les navires chargés tant qu'il en reste un à vide. Concurrents : saisie immédiate, comme avant.
+// En faillite : plus en course, et le navire qu'on lui prêtait pour l'été repart chez son prêteur (il restait sur la carte).
+function ruin(state, ctx, company) {
+  company.bankrupt = true;
+  for (const s of state.ships.filter((x) => x.owner === company.id && x.lent)) removeShip(state, ctx, s, 'rendu');
+  onEliminated(state, company);
+}
+
 function checkBank(state, ctx, company, notes) {
   const limit = seizureLimit(state, company);
   // Le banquier prévient dès BANK.warn de découvert, avant toute saisie, et dit où est la limite.
@@ -1285,8 +1308,7 @@ function checkBank(state, ctx, company, notes) {
     if (company.human) notes.push({ kind: 'bank', company: company.id, shipId: s.id, text: `Découvert trop important : la banque a saisi et vendu le ${s.name}.` });
     removeShip(state, ctx, s, 'saisi par la banque', price);
   } else if (company.cash < -limit) {
-    company.bankrupt = true;
-    onEliminated(state, company);
+    ruin(state, ctx, company);
     news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
     if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite.` });
   }
@@ -1296,7 +1318,7 @@ function checkBank(state, ctx, company, notes) {
 // restait en jeu, et « Seul maître à bord » ne pouvait plus être gagné). Pour tous, joueurs et ordinateurs (règles 1 et 2) :
 // BANK.emptyDays jours pour s'en sortir (acheter ou commander un navire, rembourser), compte à rebours dans les
 // notifications importantes ; au bout, les créanciers prennent la trésorerie, et la faillite si la dette reste au-delà.
-function checkEmpty(state, company, notes) {
+function checkEmpty(state, ctx, company, notes) {
   if (company.bankrupt) return;
   const limit = creditLimit(state, company);
   if (!isEmpty(state, company) || (company.debt || 0) <= limit) {
@@ -1320,8 +1342,7 @@ function checkEmpty(state, company, notes) {
     if (company.human) notes.push({ kind: 'info', company: company.id, text: `Vos créanciers ont pris ${money(pay)} dans votre trésorerie : votre dette revient à votre limite de crédit, pas de faillite.` });
     return;
   }
-  company.bankrupt = true;
-  onEliminated(state, company);
+  ruin(state, ctx, company);
   news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
   if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite : plus aucun navire, et une dette au-delà de sa limite de crédit.` });
 }

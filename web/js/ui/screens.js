@@ -1,6 +1,6 @@
 // Écrans plein écran : accueil, nouvelle partie (choix du port d'attache), fin de partie.
 import { homeTag, homeBonusBox } from './homebonus.js';
-import { getLang, setLang, registerNames, tr } from '../i18n.js';
+import { LANGS, getLang, setLang, registerNames, tr } from '../i18n.js';
 import { PORTS, PORT_IDS, FLAGS, draftParts, PORT_REGIONS, STARTER_PORTS } from '../data/ports.js';
 import { companyNameFor } from '../data/names.js';
 import { refusedName, brandFor } from '../data/eggs.js';
@@ -28,6 +28,7 @@ import { loadList } from './savelist.js';
 import { creditsScreen } from './credits.js';
 import { creditsUnlocked } from './profile.js';
 import { brandTitle } from './brand.js';
+import { segment } from './choice.js';
 import { playEndFilm } from './endfilms.js';
 import { openChronicle } from './chronicle.js';
 import { showSunset, dockSunset } from './sunsetback.js';
@@ -82,48 +83,25 @@ export function hideScreen() {
 }
 
 // ---------- Accueil ----------
-// Le navigateur n'autorise le son qu'après un premier clic : tant qu'il n'a pas
-// démarré, le bouton invite à l'activer, et ce premier clic ne le coupe pas.
-function soundToggle(app) {
+// Les deux réglages de l'accueil montrent leurs deux choix, celui qui est en cours en bleu marine (choix du propriétaire, 2026-12-29).
+// La musique seule, comme l'interrupteur du panneau (M). Jusqu'à la v0.111 ce bouton coupait tous les sons : qui les a tous coupés les retrouve tous.
+function musicToggle(app) {
   const a = app.audio;
-  const on = () => a.settings.ambience || a.settings.sfx || a.settings.music;
-  const label = () => (!on() ? '🔇 Son coupé' : a.unlocked ? '🔊 Son activé' : '🔈 Activer le son');
-  const btn = h('button.sound-toggle', {
-    title: 'Son', 'aria-label': 'Activer ou couper le son',
-    onclick: (e) => {
-      e.stopPropagation();
-      // Ce clic vient de débloquer le son : il l'active, il ne doit pas aussi le couper.
-      const unlockingClick = !!a.unlockTarget && btn.contains(a.unlockTarget);
-      a.unlockTarget = null;
-      if (!(unlockingClick && on())) {
-        const v = !on();
-        a.setAmbience(v); a.setSfx(v); a.setMusic(v);
-      }
-      btn.textContent = label();
-    },
-  }, label());
-  btn.refresh = () => { btn.textContent = label(); };
-  return btn;
+  return segment('Musique', [[true, 'Musique'], [false, 'Coupée']], () => !!a.settings.music, (on) => {
+    if (on && !a.settings.ambience && !a.settings.sfx) { a.setAmbience(true); a.setSfx(true); }
+    a.setMusic(on);
+  });
 }
 
-// Bouton de langue : affiche la langue vers laquelle il bascule, dans cette langue (écran d'accueil, menu ☰).
-export function langToggle() {
-  const label = () => (getLang() === 'fr' ? '🌐 English' : '🌐 Français');
-  const btn = h('button.lang-toggle', {
-    'data-no-tr': '', title: 'Language / Langue',
-    onclick: (e) => { e.stopPropagation(); setLang(getLang() === 'fr' ? 'en' : 'fr'); btn.textContent = label(); },
-  }, label());
-  return btn;
-}
+// La langue, chacune écrite dans la sienne (écran d'accueil, menu ☰).
+export const langToggle = () => segment('Language / Langue', Object.entries(LANGS).reverse(), getLang, setLang, { 'data-no-tr': '' });
 
 export function titleScreen(app) {
   const saves = listSaves();
   const cont = latestAuto(); // la plus récente : partie ordinaire ou aux issues définitives
-  const toggle = soundToggle(app);
-  app.audio.onUnlock = () => toggle.refresh();
   screen('title', h('div.title-card', [
     langToggle(),
-    toggle,
+    musicToggle(app),
     brandTitle('h1.logo'),
     h('div.title-buttons', [
       cont ? h('button.btn.primary.big', { onclick: () => app.loadSlot(cont) }, 'Continuer') : null,

@@ -1,7 +1,8 @@
 // La réglette de vitesse (choix du propriétaire, 2026-12-27) : votre navire sur une bande de mer, dans la place d'une ligne. On
 // le tire ; plus il va vite, plus son sillage s'allonge. La bouée rouge marque la vitesse de service. À gauche, là où l'allure
-// économique rapporte de la vertu (slowShare, sim/core.js), l'eau est à peine plus verte et des cœurs de vertu y montent en
-// bulles : d'autant plus nombreux qu'il y a de vertu à gagner. Un vrai curseur reste dessous, pour le clavier et la valeur.
+// économique rapporte de la vertu (slowShare, sim/core.js), l'eau est plus verte, assez pour voir où elle s'arrête, et quelques
+// cœurs de vertu y montent en bulles (peu à la fois : demande du propriétaire, 2026-12-29), plus nombreux là où il y a plus de vertu
+// à gagner. Un vrai curseur reste dessous, pour le clavier et la valeur.
 import { h } from './dom.js';
 import { slowShare } from '../sim/core.js';
 import { hash } from './pixel.js';
@@ -11,8 +12,9 @@ import { fittedShip } from './livingsea.js';
 const PX = 1.5, H = 20, WL = 12; // px de l'interface par pixel du dessin ; hauteur du dessin ; sa ligne d'eau
 const HULL = 48, PAD = 26; // longueur du navire ; marge à chaque bout de la course, pour qu'il ne sorte pas
 const EVERY = 50; // ms entre deux dessins
+const APART = 24; // pixels du dessin par cœur possible : plus grand = moins de cœurs
 const SKY = ['#a9d2e6', '#b9dae9', '#cae2ec', '#dceaf0', '#eef6f4'];
-const WATER = { usual: ['#4d8cab', '#37738f'], eco: ['#55969f', '#3e7f83'] }; // surface, fond
+const WATER = { usual: ['#4d8cab', '#37738f'], eco: ['#58a48c', '#3f8a70'] }; // surface, fond
 const HEARTS = [['11.11', '11111', '.111.', '..1..'], ['.11.11.', '1111111', '1111111', '.11111.', '..111..', '...1...']]; // petit, grand
 const HEART = ['#2f9a4c', '#53c46f', '#a9ecb6']; // bord (sous le ciel clair), corps, reflet
 const rnd = (a, b = 0) => hash(Math.floor(a), Math.floor(b)) / 4294967296;
@@ -67,10 +69,10 @@ export function speedStrip(app, ship, { min, max, step, service, value, label, o
     const bx = Math.round(X(service)), by = WL - 2 + Math.round(Math.sin(t * 2) * 0.6);
     for (const [c, dx, dy, w, k] of [['#8a1f19', -2, -1, 5, 4], ['#d8483d', -1, -6, 3, 6], ['#fff', -1, -4, 3, 1], ['#ffd98f', 0, -8, 1, 2]]) { g.fillStyle = c; g.fillRect(bx + dx, by + dy, w, k); }
     // Les cœurs : nés dans l'eau, ils montent en se dandinant et s'effacent dans le ciel.
-    for (let i = 0; i * 9 < W; i++) {
+    for (let i = 0; i * APART < W; i++) {
       const life = 2.2 + rnd(i, 7) * 1.6, n = t / life + rnd(i, 3), turn = Math.floor(n), k = n - turn;
-      const hx = Math.round(i * 9 + rnd(i, turn + 20) * 8), share = eco(hx + 2);
-      if (share <= 0 || rnd(i, turn + 90) > 0.3 + share * 0.6) continue;
+      const hx = Math.round(i * APART + rnd(i, turn + 20) * (APART - 1)), share = eco(hx + 2);
+      if (share <= 0 || rnd(i, turn + 90) > 0.25 + share * 0.5) continue;
       const big = rnd(i, turn + 40) < 0.35 + share * 0.3;
       heart(g, hx + Math.round(Math.sin(k * 7 + i) * 1.2), Math.round(16 - k * 17), big, Math.min(1, k * 6, (1 - k) * 4));
     }

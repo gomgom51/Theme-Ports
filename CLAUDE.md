@@ -70,6 +70,8 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   `docs/testing/analysis.md`.
 - **Tester profiles** (who to send for a test, picked by name: four expert bots, five blind player types, newcomer,
   outside designer, exploit hunter; their briefs and the browser harness `tools/playtest/`): `docs/testing/profiles.md`.
+- **QA team** (does the game hold: three robots, two AI testers, the 15-minute robot round at each release, a small check
+  left behind by each fixed bug): `docs/testing/qa.md`.
 - `node tests/fleet.test.mjs` — every ship model profitable in a normal market.
 - `node tests/strategies.test.mjs` — no strategy dominates across seeds; each
   one wins in some markets.

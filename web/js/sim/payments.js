@@ -88,7 +88,7 @@ export function resolution(state, rng, p) {
   if (p.damage > 0.005) {
     const cut = -p.pay * Math.min(0.85, p.damage * 1.15) * soft;
     saved += p.pay * Math.min(0.85, p.damage * 1.15) * (1 - soft);
-    lines.push({ label: `Marchandise avariée (${pctOf(p.damage)}) : le réceptionnaire émet des réserves`, amount: cut, kind: 'bad-event' });
+    lines.push({ label: `Marchandise avariée à ${pctOf(p.damage)} : le réceptionnaire retient ${pctOf(-cut / p.pay)} du fret`, amount: cut, kind: 'bad-event' });
     total += cut;
   }
   // Surcharge carburant si le fuel a nettement augmenté pendant le contrat.

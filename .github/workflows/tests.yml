@@ -26,6 +26,8 @@ jobs:
         run: node tests/sim.test.mjs 3 12345
       - name: Anciennes sauvegardes (elles se chargent et la partie continue)
         run: node tests/saves.test.mjs
+      - name: Bugs déjà corrigés (équipe QA ; docs/testing/qa.md)
+        run: node tests/qa-bugs.test.mjs
       - name: Version anglaise (aucun texte resté en français)
         run: node tools/i18n-check.mjs
       - name: Paroles des conseillers (18 mots au plus, dans les deux langues)

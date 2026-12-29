@@ -153,7 +153,7 @@ export function tell(state, notes, now) {
   now.told = true;
   const H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null;
   const text = team ? `« ${G.name} » : ${namesOf(state, team)} remportent ${H.of}, remis le 15 septembre.`
-    : now.data.found?.how === 'owner' ? `« ${G.name} » : personne n'a trouvé. Le tableau était à bord d'un navire de ${w.name}, qui remporte ${H.of}, remis le 15 septembre.`
+    : w && now.data.found?.how === 'owner' ? `« ${G.name} » : personne n'a trouvé. Le tableau était à bord d'un navire de ${w.name}, qui remporte ${H.of}, remis le 15 septembre.`
     : w ? `« ${G.name} » : ${w.name} remporte ${H.of}, remis le 15 septembre.`
     : now.game === 'granary' ? `« ${G.name} » : le grenier est resté vide. Personne ne gagne, et des pirates s'installent autour de ${now.data.ports.map(portName).join(', ')} pour un an.`
       : now.game === 'promise' && now.rows.length ? `« ${G.name} » : personne n'a tenu sa promesse. ${H.name} garde son argent.`

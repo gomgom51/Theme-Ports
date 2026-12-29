@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.111 (29 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.112 (29 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -123,6 +123,7 @@ that the release replaces.
 | v0.109 | 27 Dec | Thirteen more games for the Seven Seas Trident, a cargo sailing ship, your tridents in the War room |
 | v0.110 | 28 Dec | Pirates against the navy, a war chest, the Legend's stunts, the advisor's page as a sea chart, a top ribbon on paper drums, songs that take turns |
 | v0.111 | 29 Dec | A library behind each advisor, rivals who speak and remember, a captain who says why he waits and a film the day he arrives, the end of a freeze |
+| v0.112 | 29 Dec | A safety net and a team that tries to break the game, eighteen faults fixed, a brass bell on what you pay, a top ribbon on flipping tiles, two cheaper ships |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -208,6 +209,7 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.110 | « Compagnie légendaire »: three stunts out of four, drawn when the six months start; the win asks for both | |
 | v0.110 | The four victory pages share one look: the medal's moving material, a strip of the War room's console, the same race cards | |
 | v0.110 | *Fix:* the « War room » button of the « Seul maître à bord » page opened the room on another tool | |
+| v0.112 | *Fix:* « Contest a record » and « Sow doubt » did not really hold the leader's win | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -374,6 +376,8 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.109 | Your tridents stand in the War room: from the first one a long console replaces the four chairs, one place per host, the great Trident in the middle with the record « Le grand capitaine » | |
 | v0.109 | Partners of a summer (« Strange partners ») can't strike each other, nor help a strike on each other, until 31 August | |
 | v0.110 | « Libérer un port » becomes « Appeler la marine »: three cargoes in 60 days at the usual freight, against a pirate sea or a gang port, for 5 % of your value | |
+| v0.112 | *Fix:* « Appeler la marine » gives the cargoes it showed, even after a sale the same day | |
+| v0.112 | *Fix:* a ship lent by the broker could pay for a War room move | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -427,6 +431,7 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.105 | *Fix:* the shadow lender's warning only showed when bank debt was above 85 % of the limit; a dark figure on a dark tile in the promise card | |
 | v0.108 | The Trident's prize money is not taxed and stays outside the yearly promise; a ship won there does not count in the shareholders' limit | |
 | v0.109 | A ship on loan counts nowhere: not in your worth, your fleet costs, the shareholders' limit, your records or a buyout | |
+| v0.112 | A bar under your company's name fills up to the credit limit and says what is left to borrow; orange from 85 %, red when the bank lends nothing more | |
 
 ## 9. Contracts and shippers
 
@@ -467,6 +472,8 @@ How it works today: [05-contracts-clients-payments.md](mechanics/05-contracts-cl
 | v0.101 | 💚 and 🤝 sit on every contract and opportunity that gives some; oil shows a broken green heart | |
 | v0.101 | *Fix:* contracts that raise virtue often didn't say so | |
 | v0.101 | *Fix:* a postponed payment said « encaissé » although no money had come in | |
+| v0.112 | « Marge » and « Perte » on the contract card, instead of « il vous reste » and « vous perdez » | |
+| v0.112 | *Fix:* a dispute showed its verdict a month early; a damaged delivery did not say that trust goes down; the port page showed the wrong pay | |
 
 ## 10. Trade, opportunities, warehouse
 
@@ -512,6 +519,7 @@ How it works today: [06-trade-tenders-finance.md](mechanics/06-trade-tenders-fin
 | v0.105 | The mark a trade leaves on a port's price is twice as deep and fades over 60 days instead of 12 | |
 | v0.105 | The purchase window shows interest and fee for the trip, the result once the loan is paid, what recent trades did to both prices, and the credit used | |
 | v0.105 | *Fix:* a click on a port's name in the purchase window did nothing | |
+| v0.112 | *Fix:* cards offered a ship already sold or laid up; a tender heard in secret lost its public announcement after a reload; topping up a damaged cargo made it sound again | |
 
 ## 11. Ships: broker, yards, technology
 
@@ -559,6 +567,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.109 | A cargo sailing ship, kept by the winner of the Trident's race and never for sale: 5,000 t, no fuel, 6 to 10 knots by the usual winds along her road | |
 | v0.110 | Buying a ship: the buttons and the reason when one is greyed stay at the foot of the window, only the information scrolls | |
 | v0.110 | *Fix:* the refit estimate on a ship for sale left out her defects | |
+| v0.112 | Old tanker 35 → 20 M$, LPG carrier 58 → 45 M$; the ULCC's card says why it costs less than a VLCC | |
 
 ## 12. Condition, repairs, equipment
 
@@ -623,6 +632,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.111 | A captain at the helm compares the stages of the moral compass, asks at once when a new risk is all that stops a good cargo (« Accept this risk »), and says what he left on the quay when nothing pays | |
 | v0.111 | *Fix:* that captain refused many good cargoes as soon as the moral compass had moved a hundredth of a point since your order | |
 | v0.111 | « The empty granary »: once full, every grain trip gives 30 days of experience to its crew | |
+| v0.112 | A sound for each crew skill when a point is placed | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -671,6 +681,8 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.107 | *Fix:* the Sunda and Kanmon Straits were closed by accident; 224 of the 4,290 trips get shorter, none longer. Ships already at sea keep their road | |
 | v0.109 | Detours: a ship can pass through a point at sea for a Trident game. The extra days, fuel and cost are said before the yes; missing fuel is delivered at sea, in the same price | |
 | v0.110 | *Fix:* the fuel gauge was red for a ship that fills up at departure | |
+| v0.112 | A calmer speed strip: about five virtue hearts at a time, greener water where slow steaming earns virtue | |
+| v0.112 | *Fix:* letting go of the speed strip sent the long list of ports back to its top; the speed set at the quay was lost by the save | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -760,6 +772,8 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.108 | An empty granary on 31 August brings pirates around its three ports for a year | |
 | v0.109 | Thirteen more games for the Trident: the great race, the perfect streak, two cities one harbour, the great work, the call, the whale road, the same cargo for everyone, strange partners, the briefcase, who has the painting, the same bottle for everyone, the old lady still dances, the bottle at sea. None comes back before all have been played | |
 | v0.109 | A small port can grow for good: the town elected in « Two cities, one harbour », or the building site of « The great work » once its nine pieces are there | |
+| v0.112 | A drought also raises coffee and cocoa (10 to 20 %), fruit and meat (5 to 15 %), and one of its two city calls asks for them | |
+| v0.112 | *Fix:* « Who has the painting? » stopped the game when the hidden ship's company went bankrupt | |
 
 ## 17. Computer players
 
@@ -924,12 +938,17 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.105 | The news in the top bar always keep their room; the pen is off at the start, and its paper rolls up when the news need the space | |
 | v0.107 | ☰ → Scènes: small films play on the side, or in the center with time stopped | |
 | v0.108 | The newspaper's articles in a sharper font, Tinos; a special edition for the winner of the Trident | |
-| v0.110 | The top ribbon turns on pale paper drums; news that pays on green, news that costs on red; the time buttons are cream keys | |
-| v0.110 | One look for each thing: contracts for what costs money, a red ✕ to close, navy for what you chose, green and red flags for good and bad points | |
+| v0.110 | The top ribbon turns on pale paper drums; news that pays on green, news that costs on red; the time buttons are cream keys | Money, date and the compass on flipping tiles since v0.112 |
+| v0.110 | One look for each thing: contracts for what costs money, a red ✕ to close, navy for what you chose, green and red flags for good and bad points | A bell instead of the contract since v0.112 |
 | v0.110 | New game: every portrait whole, eight captains again, computer rivals picked on their portrait | |
 | v0.110 | Selling a cargo shows the money received, loan repaid, with the profit beside it | |
 | v0.110 | The help page brought up to date, with the shareholders' pact, the ship show and the Trident | |
 | v0.110 | *Fix:* a panel sliding away showed blank pictures; Buy and Order could sit below the screen | |
+| v0.112 | The keys that spend money are navy, with a brass ship's bell and the sum in brass | |
+| v0.112 | Money, date and the moral compass's number on white tiles that flip; the rest of the ribbon stays on drums | |
+| v0.112 | Language and music on the title screen show both choices; the music button cuts the music only | |
+| v0.112 | *Fix:* opening the newspaper during the summer of the distress calls stopped the game for good | |
+| v0.112 | *Fix:* two players on one computer, one bankrupt: the other gets their company back; Android's Back button blocked later windows; Space and 1 to 3 restarted time behind a window; films and guests followed you to the main menu | |
 
 ## 20. Map
 
@@ -1050,6 +1069,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.109 | *Fix:* a Trident film could stay frozen on its first picture when its song could not jump to the right second | |
 | v0.110 | *Fix:* captains' portraits were cut on the new game screen in small windows | |
 | v0.111 | Two films in turn the day a ship gets her captain: the cap, then the wheel | |
+| v0.112 | *Fix:* the Trident's June presentation lagged: the hidden map was still being drawn | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1099,6 +1119,8 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.108 | The Trident's songs, both in the jukebox: « Harbour at Dawn » in June, « A Moment of Triumph » for the whole September evening, with a crowd and fireworks | |
 | v0.110 | A level's songs take turns, and the turn is remembered; other versions at levels 1 to 5, a new song for level 4, songs of their own for the shadow offices of levels 2 and 3, two flamencos near « Seul maître à bord » | |
 | v0.110 | More hidden names, with their voices | |
+| v0.112 | A ship's bell, two strikes, when money goes out; the cash register is for money coming in | |
+| v0.112 | Seven sounds, one per crew skill | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1133,6 +1155,9 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.104 | A check that counts the words of every advisor line, in French and in English | |
 | v0.110 | One name for each thing in English: « takeover » (was « buyout »), Northern Sea Route, yard survey, credit limit | |
 | v0.111 | *Fix:* the dividend letter and the collections were still in French | |
+| v0.112 | A safety net: an error no longer stops the game, one message with a report to copy, and the save from before is kept | |
+| v0.112 | The QA team: three robots (whole games, random presses, damaged saves), two testers, a 15-minute round at each release, and a small check left by each fault | |
+| v0.112 | *Fix:* a damaged save file is refused in plain words and the current game stays; a record's advantage and a gang's name were still in French | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
@@ -1157,6 +1182,8 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.104 | Four of the captain's eight moods | Back since v0.110 |
 | v0.110 | « Libérer un port » and its four aid cargoes | « Appeler la marine » |
 | v0.110 | The songs « Harbour at Dawn (II) » and « Le dernier rachat », and level 4's first song | The other songs of the level, taking turns |
+| v0.112 | The two-year game | 5 years, 10 years or no end; a saved two-year game plays to its end |
+| v0.112 | The pale blue contract, and its pen, on the buttons that spend money | The navy key with a bell |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1195,3 +1222,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The Trident's thirteen later games, the ports they enlarge, the cargo sailing ship | v0.109 |
 | Pirates against the navy, the compass at 75 for Respect's six months, the war chest, the Legend's stunts | v0.110 |
 | The captain's stages of the compass, the crews' experience from the granary, the computers' granary, coaster and makeover | v0.111 |
+| The old tanker at 20 M$ and the LPG carrier at 45, a drought that raises coffee, cocoa, fruit and meat | v0.112 |

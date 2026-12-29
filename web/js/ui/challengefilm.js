@@ -8,6 +8,8 @@ import { h } from './dom.js';
 import { animationsOn } from './motion.js';
 
 const FW = 640, FH = 360;
+let over = null; // la scène ouverte
+export const stageShown = () => !!over?.isConnected; // une scène couvre tout l'écran : main.js ne redessine plus la carte, cachée dessous
 
 export function openStage(app) {
   const canvas = h('canvas.trif-film', { width: FW, height: FH, 'aria-hidden': 'true' }), g = canvas.getContext('2d');
@@ -19,6 +21,7 @@ export function openStage(app) {
   // La toile : le multiple de 640 × 360 le plus proche de la taille à l'écran, pour des gros pixels nets.
   const fit = () => { const r = canvas.getBoundingClientRect(), k = Math.max(1, Math.min(6, Math.round((r.width * (window.devicePixelRatio || 1)) / FW))); if (canvas.width !== FW * k) { canvas.width = FW * k; canvas.height = FH * k; } };
   document.getElementById('dialogs').append(root);
+  over = root;
   document.addEventListener('keydown', onKey, true);
   fit();
   return {
@@ -67,6 +70,7 @@ export function openStage(app) {
       return new Promise((ok) => { slot.replaceChildren(build((v) => { slot.replaceChildren(); ok(v); })); slot.querySelector('.btn.primary')?.focus({ preventScroll: true }); });
     },
     close() {
+      over = null; // la carte repart avant que la scène s'efface
       if (held) app.audio?.releaseSong?.(held);
       document.removeEventListener('keydown', onKey, true);
       if (!animationsOn()) { root.remove(); return; }

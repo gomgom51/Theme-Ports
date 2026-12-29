@@ -3,7 +3,10 @@ Sons enregistrés utilisés par le jeu
 
 pompe.mp3   pompe à carburant (extrait de 6 s de « basement water pump »,
             freesound_community, Pixabay : utilisation libre)
-caisse.mp3  caisse enregistreuse (encaissements et paiements), fourni par l'auteur du jeu
+caisse.mp3  caisse enregistreuse (l'argent qui entre), fourni par l'auteur du jeu
+cloche-achat.mp3  l'argent sort : la cloche de bord des touches qui font payer, deux coups (« ship bell two chimes »,
+            freesound_community, Pixabay n° 102730 : utilisation libre, choix de Clement 2026-12-29, à la place de la
+            caisse), fourni par l'auteur du jeu. Silence de tête retiré, 2 s, fondu de 0,6 s, -21 LUFS, joué au gain 1
 cloche.mp3  trois coups de cloche quand le temps s'arrête (« opening bell », u_7xr5ffk4oq, Pixabay :
             utilisation libre), fourni par l'auteur du jeu
             Son premier coup seul, joué un peu plus aigu, quand un conseiller surgit (en attendant son son à lui)
@@ -259,6 +262,24 @@ voile.mp3   l'onglet Appareiller s'ouvre sur une ville choisie ailleurs (double 
             libre), fourni par l'auteur du jeu le 2026-12-23, qui a demandé la première partie : le premier des trois
             mouvements de l'enregistrement, extrait de 1,22 à 1,92 s, fondus d'entrée (10 ms) et de sortie (0,22 s),
             ≈ -21 LUFS (-21,4 mesurés), 0,7 s, joué au gain 0,7
+equipage-<spécialité>.mp3  un point d'équipage est attribué (bouton « Former » d'une spécialité, fiche du navire → Équipage) : un
+            son par spécialité, choisis et fournis par l'auteur du jeu le 2026-12-29, tous de Pixabay (utilisation libre).
+            Silences coupés, fondus courts, ≈ -21 LUFS (-21,3 à -21,5 mesurés), joués au gain 0,7 (extraits de la brosse et de la grue : ses choix, le même jour) :
+            equipage-combattants.mp3     un coup de feu (« pistol shot », mrfriends, n° 233473 ; de 0,14 à 1,34 s)
+            equipage-entretien.mp3       on frotte (« cleaning oven », freesound_community, n° 69671 ; de 10,16 à 11,6 s)
+            equipage-mecaniciens.mp3     une clé à cliquet, trois crans (« ratchet socket wrench tool », freesound_community,
+                                         n° 95253 ; de 0,09 à 1,28 s)
+            equipage-contrebandiers.mp3  une porte qui grince (« creaking door 03 », universfield, n° 487855 ; de 0,05 à 1,32 s)
+            equipage-logisticiens.mp3    une grue (« crane », freesound_community, n° 52142, 5 min 38 s ; de 102 à 104,4 s : le
+                                         moteur, puis un choc)
+            equipage-parleurs.mp3        un chat qui ronronne (« cat is purring », freesound_community, n° 27823 ; de 2,58 à 5,2 s, un
+                                         ronron entier ; prise très faible, montée d'environ 22 dB, crêtes limitées)
+            equipage-briscards.mp3       une pipe qu'on allume, 4 s, montée aux repères de l'auteur : l'allumette (de 7,24 à 7,97 s)
+                                         et deux bouffées (de 8,86 à 10 s) de « zundholz und pfeife anstecken »
+                                         (freesound_community, n° 27770), une demi-seconde de silence, puis le premier souffle (de 0,13 à 1,8 s) de
+                                         « blowing_smoke_3 » (freesound_community, n° 40489). Les trois ramenés à des volumes
+                                         voisins (+16, +12 et -8 dB, crêtes limitées). Pas joué quand le point fait paraître le
+                                         film du capitaine, qui a son son
 trident-foule.mp3  la nuit du Trident (15 septembre, ui/challenge.js), le prix est reçu : une foule qui acclame et applaudit
             (« crowd cheer and applause », dragon-studio, Pixabay : utilisation libre), fournie par l'auteur du jeu le 2026-12-26.
             4,4 s, seulement coupée, jouée au gain 0,55

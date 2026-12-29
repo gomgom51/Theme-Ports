@@ -4,6 +4,75 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.112
+
+A game that no longer stops when something breaks, eighteen faults found by a new team of testers, a brass bell when you pay, a top ribbon on flipping
+tiles, and fairer prices for two ships. **Not balance-tested**: the new ship prices and the drought's new prices (« Rule changes »); no full game was
+played for them. **Not seen in Firefox yet**, except the Trident's film, nor on a real graphics card.
+
+### New: a safety net
+
+- **An error no longer stops the game.** The rest goes on, you get one message with a report to copy, and the save from before the trouble is kept.
+  If errors come back on several days, time stops and a window offers to go back to that save.
+- **A team that tries to break the game:** three robots that play whole games, press anything and damage saves, two testers who read and play, and a
+  15-minute round of the robots at each release ([testing/qa.md](testing/qa.md)).
+
+### New: what you see and hear
+
+- **The buttons that spend money are navy again, with a small brass ship's bell and the sum in brass.** The bell rings two strikes once the money has
+  gone. The cash register is kept for money coming in. The pale blue contract of v0.110 goes.
+- **Money, date and the moral compass's number are on white tiles that flip,** like a departure board, with a clack as each tile lands.
+- **What you owe has a bar.** Under your company's name, « borrowed » fills up to your credit limit and says what is left to borrow. It turns orange from
+  85 % and red when the bank lends nothing more. A click opens Office → Money.
+- **Seven sounds for seven crew skills,** when you place a point: a gunshot, a brush, a ratchet wrench, a creaking door, a crane, a purring cat, a pipe
+  being lit.
+- **« Margin » on the contract card,** instead of « you keep », and « Loss » in red when the voyage loses money.
+- **A calmer speed strip:** about five virtue hearts at a time instead of sixteen, and greener water where slow steaming earns virtue.
+- **Language and music on the title screen show both choices,** the running one in navy. The music button cuts the music only; it used to cut the sea and
+  every sound too.
+
+### Rule changes
+
+- **Old tanker: 35 → 20 M$. LPG carrier: 58 → 45 M$.** They earned too little for their price. Used prices, resale value, repairs and insurance of these
+  two models fall in the same proportion, in saved games too, so a company that owns some can borrow a little less. The ULCC keeps its price, and its
+  card says why it costs less than the smaller VLCC: it enters fewer ports.
+- **A drought raises more than grain:** coffee and cocoa by 10 to 20 %, fruit and meat by 5 to 15 %, grain by 15 to 35 % as before. One of its two city
+  calls now asks for coffee and cocoa, or for fruit and meat. A drought already running in a saved game stays a grain one.
+- **The two-year game is gone.** Nothing in the game was made to fit in it: a new game lasts 5 years, 10 years, or has no end. A saved two-year game still
+  plays to its end.
+
+### Bug fixes
+
+Each fault marked ◆ has left a small automatic check behind, which fails on v0.111.
+
+- **Opening the newspaper during the summer of the distress calls stopped the game for good,** and a save made that summer stopped again.
+  Cause: the calls went into the news as an empty entry instead of a sentence. Guard: such saves are repaired when they load. ◆
+- **The Trident's presentation in June lagged.** Cause: the map, hidden behind the film, was still being drawn at every picture. Guard: it waits for
+  the end of the film.
+- **In « Set sail », letting go of the speed strip sent the long list of ports back to its top.** Cause: the list was rebuilt at each change. Guard: it keeps
+  its place, and the strip stays under your mouse.
+- **Two players on one computer: when one went bankrupt, the other could lose their company from the screen.** A click on the company's name
+  brings it back. ◆
+- **« Contest a record » and « Sow doubt » did not really hold the leader's win.** They do while they last. ◆
+- **Android's Back button could block every window that came after.** ◆
+- **« Who has the painting? » stopped the game when the hidden ship's company went bankrupt.** ◆
+- **Opportunity cards kept offering a ship already sold or laid up.** ◆
+- **« Call the navy » did not always give the cargoes it showed,** after a sale the same day. ◆
+- **A dispute showed its verdict a month early.** ◆
+- **A damaged delivery did not say that trust goes down,** nor how much of the pay is kept back. ◆
+- **Space, 1, 2 and 3 restarted time behind a film or a window.** ◆
+- **The ship Augustin lends could pay for a War room move,** and stayed on the map after its company's bankruptcy. ◆
+- **The port page showed the wrong pay for its contracts,** and did not say how many were not listed.
+- **The speed set at the quay was lost by the save.** ◆
+- **Films, guests and waiting windows followed you to the main menu.** ◆
+- **Opening a damaged save file** is now refused in plain words, and the game you are in stays.
+- **A tender heard in secret lost its public announcement after a reload.** ◆
+- **Topping up a damaged cargo made the whole hold sound again.** ◆
+- **French left in the English game** (a record's advantage, a gang's name), a dozen small texts, the date drawn over the market boxes at the
+  largest interface size, and a page that could not start with one unreadable setting.
+- **Half of a company's name could be a link to a city** in the news (« Navegação Santos », a company in trouble for sale). Cause: those companies were
+  not on the list of names to leave whole.
+
 ## v0.111
 
 Advisors with a real library behind them, rivals who speak up and remember, a captain who no longer refuses good cargoes, and the end of a

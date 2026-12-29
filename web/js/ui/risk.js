@@ -185,7 +185,7 @@ export function spillReport(s) {
     h('p', `Votre ${s.ship} a causé une marée noire ${s.where}.`),
     h('div.spill-stats', [
       box('Polluants', `☣ ${num(s.tonnes)} t`),
-      box('Vous payez', money(s.due), { sub: s.insured ? `l'assurance paie ${money(s.liability - s.due)}` : 'sans assurance', cls: '.loss' }),
+      box('Vous payez', money(s.due), { sub: s.insured && s.liability <= s.due ? 'sous la franchise de l\'assurance' : s.insured ? `l'assurance paie ${money(s.liability - s.due)}` : 'sans assurance', cls: '.loss' }),
       box('Vertu', `💚 −${s.virtue}`, { cls: '.virtue' }),
       s.reef ? box('Récif blanchi', reefName(s.reef), { cls: '.loss' }) : null,
       port ? box('Port fermé', port.name, { sub: `jusqu'au ${date(s.until, true)}`, cls: '.loss' }) : null,

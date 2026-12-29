@@ -149,13 +149,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
-  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is
+  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). A setting with two states shows both,
+  the running one in navy (owner's pick 2026-12-29, language and music): never one button that names now what runs, now what a click would start. What pays, borrows or sells is
   never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
 - **Spending money** (owner, 2026-12-27: « something that feels like you spend your money well », « I dont think we need another color for when you
-  borrow. you still buy »): a key that buys, orders, repairs or pays is a contract, `.btn.pay` (blue banknote paper, the sum in the title
-  type, a line waiting for a signature). The pen signs only once the money has really gone (`ui/signature.js`). In a window give the button
-  `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same paper when the bank lends
-  the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
+  borrow. you still buy »; look picked 2026-12-29, replacing the pale blue contract of v0.110: « the new buying button doesnt really look good »):
+  a key that buys, orders, repairs or pays is `.btn.pay`: the navy key of `.primary`, a small brass ship's bell, the sum in brass in the title type.
+  The bell sways under the mouse and rings two strikes only once the money has really gone (`ui/paybell.js`), with its sound (`play('pay')`,
+  `sons/cloche-achat.mp3`, his file). `app.act` plays it by itself for any `.btn.pay` key; give `sound` only for another noise (fuel keeps its pump),
+  `bell: false` when nothing is paid yet (a bid at auction: the bell rings at the hammer). The cash register is for money coming in. In a window
+  give the button `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same key when the bank
+  lends the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
   the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
 - **Closing** (owner, 2026-12-27: « the red cross close this way is the obvious one »): a cream key with a red ✕, all red under the mouse. With a
   word, `kind: 'shut'` / `.btn.shut`; alone in a corner, `.dialog-close` or `.icon-btn.shut`. Only for closing, never for refusing.
@@ -164,8 +168,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - **One look per thing** (owner's picks 2026-12-27, page of 23 letters): trust 🤝 bars blue (`--trust`), virtue green; people who talk do it in one
   bubble (`.bk-line, .adv-quote, .tri-say p`), without quotation marks; names of ships, yards and companies in bold title type; links end with
   →; the promises' three tiers are the sea getting rougher (`pb-sea`: calm, swell, storm); a gang's windows are dark, the law's are light.
-- **Speed strip** (owner's pick 2026-12-27, `ui/speedstrip.js`): your own ship on a strip of sea, in the height of one line; the slow part is only
-  a touch greener (« just a small color difference »), and virtue hearts bubble up there, more of them the more there is to earn.
+- **Speed strip** (owner's pick 2026-12-27, `ui/speedstrip.js`): your own ship on a strip of sea, in the height of one line; the slow part is
+  a little greener (« just a small color difference », then 2026-12-29 « a tad greener on the color so we can see the separation »), and a few virtue
+  hearts bubble up there (« less virtue hearts »: about five at a time, `APART`), more of them where there is more to earn.
 - Section titles (owner's pick 2026-12-24): one kind, the Fleet page's: Stardos Stencil, 15 px, capitals, teal. One rule in `style.css` (`h3,
   .order-head, .goods-fam, .ps-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
 - Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
@@ -174,26 +179,29 @@ Read the bullet for what you are changing before you start; a change to one of t
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
   grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
-- Top ribbon (`ui/ribbon.js`, `ui/drum.js`, owner's picks 2026-12-23, 24 and 27): its own design, about time, never an extension of the
-  control panel. A white ribbon; everything that moves or changes is printed on a **drum of pale paper turning behind its glass**, like the
-  Moral compass (owner, 2026-12-27: « B's is perfect », in place of the black flip tiles he was « still not convinced » by); names that never
-  change are printed on the white. Two kinds, never a third: one wheel per sign, in stencil, for the money and the date (« reuse white drums
-  for the date », their neighbours peeking at the edges); one drum of one or two lines for a news item, the promise, the selected ship. The
+- Top ribbon (`ui/ribbon.js`, `ui/drum.js`, `ui/flap.js`, owner's picks 2026-12-23, 24, 27 and 29): its own design, about time, never an extension of the
+  control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
+  the white. Two kinds, never a third. **Figures flip**: the money and the date are on flat white tiles, one per sign, in stencil, cut by a hinge like
+  a departure board, as close to each other as a thin line, and heard as they land (owner, 2026-12-29: « what i actually wanted were
+  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). **Words
+  roll**: one drum of one or two lines behind its glass for a news item, the promise, the selected ship (owner, 2026-12-27: « B's is
+  perfect »; 2026-12-29: « the news can stay as drums »). The
   paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
   piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
-  the left, the debt under the name is plain print. The reputation zone is not on drums: it is printed, two named bars and the star at the
+  the left, the debt under the name is plain print, with a thin bar up to the credit limit and what is left to
+  borrow (his pick 2026-12-29). The reputation zone is not on drums: it is printed, two named bars and the star at the
   end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
-  Nothing appears or disappears out of thin air: a drum turns, opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
+  Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
   with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
-  (cash register, pump), then the wheels turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
+  (cash register, buying bell, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
   only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
-  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value is on the
-  ribbon's white wheels, the causes and the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
-  applied to the moral compass boxes too », « the value of the moral compass could be a white drum »). Purple and gold say the side it
+  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value and the cause of its moves are on a
+  white flipping tile like the ribbon's money (owner, 2026-12-29), the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
+  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). Purple and gold say the side it
   moves to; green and red paper only the effects (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)

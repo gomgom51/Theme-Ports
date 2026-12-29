@@ -100,6 +100,8 @@ says how it felt. Brief: [briefs/blind-player.md](briefs/blind-player.md) follow
 | Outside designer | Senior game designer with fresh eyes, still playing to do well | Blind | None (free play) | Agent | Design verdict: what works, what drags, what is missing, top 5 changes | About 150 tool calls | [outside-designer.md](briefs/outside-designer.md) |
 | Exploit hunter | Breaks the game on purpose, in one area: money, rules, trade or victories | Code | None | Agent with scripts | Exploits proven on 3 seeds and 2 home ports, the rule that allows each, what held up | About 50 tool calls | [exploit-hunter.md](briefs/exploit-hunter.md) |
 
+The **QA team** (three robots, the Detective, the Customer) looks for faults, not for opinions: [qa.md](qa.md).
+
 The outside designer stays on the shelf: after the 2026-12-17 run Clement found it unhelpful and weak at the game.
 Send it only when he asks for it by name.
 

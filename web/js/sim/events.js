@@ -19,6 +19,8 @@ const D = HOURS_PER_DAY;
 
 // Crise mondiale du raffinage : durée (jours) ; sa fréquence est son poids dans EVENTS.
 export const OIL_CRISIS = { days: [14, 28] };
+// Sécheresse : le cours mondial de chaque marchandise × un tirage (choix du propriétaire 2026-12-29 : le café et la viande aussi).
+export const DROUGHT = { cereales: [1.15, 1.35], cafe_cacao: [1.1, 1.2], fruits: [1.05, 1.15] };
 
 // Mémoire du monde : un événement ne revient pas avant `repeat` jours, et son contraire n'arrive pas
 // moins de `opposite` jours après lui (« le pétrole flambe » trois fois de suite, ou « trop de navires,
@@ -39,12 +41,19 @@ const recentlyBlocked = (state, e) => {
   return Object.entries(EVENT_MEMORY.against).some(([id, list]) => list.includes(e.id) && state.t - (last[id] ?? -1e9) < EVENT_MEMORY.opposite * D);
 };
 
+// Les appels d'offres d'une sécheresse. Peu de villes achètent du café : `or`, la demande de repli si aucune n'est tirée.
+const THIRST = {
+  cereales: { kind: 'tender', good: 'cereales', why: 'la sécheresse a vidé les silos', thanks: 'la ville a de nouveau de quoi faire du pain', need: true },
+  cafe_cacao: { kind: 'tender', good: 'cafe_cacao', why: 'la sécheresse a grillé les récoltes de café et de cacao', thanks: 'les cafés de la ville sont servis' },
+  fruits: { kind: 'tender', good: 'fruits', why: 'la sécheresse a vidé les vergers et les pâturages', thanks: 'les étals sont de nouveau pleins', need: true },
+};
+
 // Chaque événement modifie l'économie ; certains durent (canal fermé, grève). run rend son titre, son texte
 // et `you` : ce qu'il change pour un armateur (« Pour vous : … », règle n° 1 : bon ou mauvais pour qui ?).
 // `after` : la fin de l'histoire, annoncée dans les nouvelles quelques semaines plus tard (une tension finit
 // par retomber, une panne par être réparée) ; elle dit ce que fait déjà le marché, qui revient peu à peu à la
 // normale. `asks` : les opportunités qu'il amène (une pénurie : des appels d'offres ; un surplus : des lots),
-// dans la limite des opportunités ouvertes (trade.js OPPS).
+// dans la limite des opportunités ouvertes (trade.js OPPS) ; run peut rendre les siennes.
 export const EVENTS = [
   {
     id: 'petrole_hausse', weight: 3,
@@ -103,16 +112,19 @@ export const EVENTS = [
   {
     id: 'secheresse', weight: 2,
     run(state, rng, cause = null) {
-      state.market.world.cereales *= rng.range(1.15, 1.35);
+      state.market.world.cereales *= rng.range(...DROUGHT.cereales);
       state.market.freight.vrac *= rng.range(0.88, 0.95);
       if (cause) return { title: 'Le grain se fait rare', text: `Sans engrais, les champs autour de ${portName(cause)} n'ont rien donné : le prix des céréales grimpe.`, you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins.',
         after: 'D\'autres pays ont semé davantage : le prix des céréales se détend.', why: 'les champs sans engrais ont laissé les silos vides' };
+      for (const g of ['cafe_cacao', 'fruits']) state.market.world[g] *= rng.range(...DROUGHT[g]);
       boostPiracy(state, PIRACY.drought.zones, PIRACY.drought.k, PIRACY.drought.days); // la faim pousse à la piraterie (choix du propriétaire 2026-12-09)
-      return { title: 'Sécheresse', text: 'Mauvaises récoltes dans plusieurs pays : le prix des céréales grimpe.', you: 'les céréales à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins. Plus de pirates dans le golfe d\'Aden et le golfe de Guinée pendant deux mois.' };
+      return { title: 'Sécheresse', text: 'Mauvaises récoltes et troupeaux amaigris dans plusieurs pays : céréales, café, cacao, fruits et viandes coûtent plus cher.', you: 'les céréales, le café, le cacao, les fruits et les viandes à bord se revendent plus cher, mais en acheter coûte plus ; le fret vrac paie un peu moins. Plus de pirates dans le golfe d\'Aden et le golfe de Guinée pendant deux mois.',
+        asks: [{ ...THIRST.cereales, n: 1 }, rng.chance(0.5) ? { ...THIRST.cafe_cacao, or: THIRST.fruits } : THIRST.fruits] };
     },
-    after: { days: [60, 120], text: 'Les pluies sont revenues : les prochaines récoltes de céréales s\'annoncent normales.' },
-    // Pénurie : des villes lancent des appels d'offres de céréales (dans la limite des opportunités ouvertes).
-    asks: [{ kind: 'tender', good: 'cereales', n: 2, why: 'la sécheresse a vidé les silos', thanks: 'la ville a de nouveau de quoi faire du pain', need: true }],
+    after: { days: [60, 120], text: 'Les pluies sont revenues : les prochaines récoltes s\'annoncent normales.' },
+    // Pénurie : des villes lancent des appels d'offres (dans la limite des opportunités ouvertes). Une sécheresse en demande un de
+    // céréales et un autre (run) ; le grain qui se fait rare (cause), deux de céréales.
+    asks: [{ ...THIRST.cereales, n: 2 }],
   },
   {
     id: 'chine_relance', weight: 2,
@@ -326,11 +338,12 @@ export function dailyEvents(state, rng, spawn = null) {
     const r = ev.run(state, rng, cause);
     (state.lastEvents ??= {})[ev.id] = state.t;
     // « Pour vous » : ce que l'événement change pour un armateur, et les opportunités qu'il amène.
-    const ports = ev.asks && spawn ? spawn(r.why ? ev.asks.map((a) => ({ ...a, why: r.why })) : ev.asks) : [];
+    const asks = r.asks || ev.asks;
+    const ports = asks && spawn ? spawn(r.why ? asks.map((a) => ({ ...a, why: r.why })) : asks) : [];
     // Un coup dur ou une embellie bouscule l'ordre des mers, en Équilibre seulement (sim/order.js ORDER.world).
     const pushed = worldPush(state, ev.id, r.variant);
     if (pushed) r.you = `${r.you} ${pushed < 0 ? 'Le cap moral recule un peu.' : 'Le cap moral se raffermit un peu.'}`;
-    if (ports.length) r.you = `${r.you} ${ev.asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
+    if (ports.length) r.you = `${r.you} ${asks[0].kind === 'tender' ? `Appels d'offres : ${ports.map(portName).join(', ')}.` : `Lots soldés : ${ports.map(portName).join(', ')}.`}`;
     if (ev.after) state.followUps.push({ t: Math.round(state.t + rng.int(ev.after.days[0], ev.after.days[1]) * D), text: r.after || ev.after.text, ev: ev.id });
     for (const h of HOLD_TYPES) state.market.freight[h] = clamp(state.market.freight[h], FREIGHT_MIN, FREIGHT_MAX);
     state.market.cycle = clamp(state.market.cycle, -0.45, 0.45);

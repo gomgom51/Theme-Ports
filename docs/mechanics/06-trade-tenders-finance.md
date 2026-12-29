@@ -65,7 +65,7 @@ embargoed), loading time.
 
 ## Selling (`quoteSale` → `sellCargo`)
 
-Sound quantity = qty × (1 − damage). If the port has an open **tender** for that good, the tender
+Sound quantity = qty × (1 − damage); topping up a damaged hold keeps the tonnes already lost (`buyCargo`, 2026-12-29: 100 t more used to make the whole hold sound again). If the port has an open **tender** for that good, the tender
 part (`tenderShare`) is paid at the tender price, the rest at market (`quoteTrade(sell)`), the whole × (1 + `cargo.grade`). Old
 saves: guaranteed floor. Net = total − handling. Loan repaid from the proceeds (`loanCost`: interest, the
 short-loan fee, plus 4 % if sold elsewhere than the promised destination). Effects: `applyTrade`, cash (`negoce`),
@@ -171,7 +171,7 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   for aid calls, dubious lots or anything without the sound, and nothing with ☰ → Animations off. Column folded: the
   « Opportunités » button gets the band. `breakingNews` in `ui/opps.js`, called next to `play('opportunity')` in
   `main.js`; the effect resumes where it was when the column is redrawn.
-- **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md)): the news and the card come at
+- **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md); `t.announced` false until then, kept by the save): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
   (`tenderAhead` = the home lead). The holder of the record « L'ami des villes » is paid `PERKS.tenderPay` (10 %) more on
   the share of a sale that goes into a tender (`tenderPayK` in `quoteSale`, owner's pick 2026-12-20; a one-day lead

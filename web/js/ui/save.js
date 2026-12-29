@@ -1,15 +1,18 @@
 // Sauvegardes dans le stockage local du navigateur (ou de la WebView Android).
-import { migrate } from '../sim/migrations.js';
-import { formatDate } from '../sim/util.js';
+import { migrate, SAVE_VERSION } from '../sim/migrations.js';
+import { PORTS } from '../data/ports.js';
+import { SHIP_TYPES } from '../data/ships.js';
+import { formatDate, HOURS_PER_DAY } from '../sim/util.js';
 import { KEYS, read, readJSON, writeJSON, writePacked, remove } from './storage.js';
 
 // hardcore : la partie aux issues définitives (une seule à la fois), qui n'a que cette sauvegarde.
 // MANUAL : les dix emplacements du joueur (choix du propriétaire, 2026-12-07 ; trois avant), chacun avec le nom qu'il
 // lui donne (meta.name). Les emplacements 1 à 3 gardent leurs clés : les parties déjà enregistrées restent.
 export const MANUAL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-export const SLOTS = ['auto', 'hardcore', ...MANUAL];
+// rescue : la copie de la sauvegarde automatique d'avant un problème (saveRescue).
+export const SLOTS = ['auto', 'hardcore', 'rescue', ...MANUAL];
 export const NAME_MAX = 32;
-const FIXED = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives' };
+const FIXED = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives', rescue: 'Avant le problème' };
 // Nom montré : celui du joueur, sinon le nom de l'emplacement (sauvegardes d'avant les noms).
 export const slotLabel = (slot, m) => m?.name || FIXED[slot] || `Emplacement ${slot}`;
 
@@ -54,6 +57,22 @@ export function saveHardcore(state) {
   if (m && m.seed === state.seed && (m.seq || 0) > (state.saveSeq || 0)) return 'stale';
   state.saveSeq = (state.saveSeq || 0) + 1;
   return saveGame(state, 'hardcore');
+}
+
+// Filet de sécurité (ui/safetynet.js) : à la première erreur de la simulation, la sauvegarde automatique (au plus sept jours
+// de jeu) est mise de côté avant d'être réécrite. Tant que des erreurs reviennent, la même ou une autre, la copie reste :
+// une plus récente daterait d'après elles. Après `calm` jours de jeu sans erreur, l'ennui est passé : la suivante refait une
+// copie. Rend la fiche de la copie d'avant l'ennui (sa date), ou null s'il n'y en a pas.
+export function saveRescue(state, calm) {
+  const kept = readJSON(KEYS.saveMeta('rescue')), D = HOURS_PER_DAY;
+  if (kept?.seed === state.seed && kept.t <= state.t && state.t >= kept.badAt && state.t - kept.badAt < calm * D) {
+    if (state.t - kept.badAt >= D) writeJSON(KEYS.saveMeta('rescue'), { ...kept, badAt: state.t });
+    return kept;
+  }
+  const m = readJSON(KEYS.saveMeta('auto')), auto = m?.seed === state.seed ? readJSON(KEYS.save('auto')) : null;
+  if (!auto || auto.t > state.t) return null; // la sauvegarde automatique est d'une autre partie, ou d'après aujourd'hui
+  const copy = { ...m, t: auto.t, badAt: state.t };
+  return writePacked(KEYS.save('rescue'), auto) && writeJSON(KEYS.saveMeta('rescue'), copy) ? copy : null;
 }
 
 // « Continuer » : la plus récente des deux sauvegardes automatiques (partie ordinaire ou aux issues définitives).
@@ -109,13 +128,25 @@ export function exportFile(state) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+// Un fichier choisi par le joueur : illisible, coupé ou pas une partie, il le dit avec des mots de joueur, et la partie en
+// cours reste. Un navire d'un modèle ou d'un port inconnu, un marché sans prix : la partie planterait à l'écran.
+const whole = (s) => s?.companies?.length && Array.isArray(s.ships) && s.market?.world
+  && s.ships.every((x) => SHIP_TYPES[x.type] && s.companies[x.owner] && (x.status === 'sea' ? PORTS[x.voyage?.to] : PORTS[x.port]));
+function readGame(text) {
+  let state = null;
+  try { state = JSON.parse(text); } catch { /* pas du JSON : dit plus bas */ }
+  if (state && state.version > SAVE_VERSION) return migrate(state); // migrate dit pourquoi
+  try { state = whole(state) ? migrate(state) : null; } catch { state = null; }
+  if (!state) throw new Error('Ce fichier n\'est pas une partie de Port d\'attache, ou il est abîmé.');
+  return state;
+}
 export function importFile() {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
     input.onchange = async () => {
-      try { resolve(migrate(JSON.parse(await input.files[0].text()))); } catch (e) { reject(e); }
+      try { resolve(readGame(await input.files[0].text())); } catch (e) { reject(e); }
     };
     input.click();
   });

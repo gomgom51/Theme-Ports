@@ -226,7 +226,7 @@ function newTender(state, rng, forced = null) {
 // Le prix promis : le prix de vente du port, plus k fois l'écart naturel de la marchandise (TENDER.premium).
 export const tenderUnit = (state, port, good, k) => Math.round(eco.sellPrice(state, port, good) * clamp(1 + GOODS[good].spread * k, TENDER.premiumMin, TENDER.premiumMax));
 const makeTender = (state, spec) => ({
-  id: state.nextId++, left: spec.qty, t0: state.t, pub: state.t, told: [], commits: [], why: null, thanks: null, need: false, thanked: [],
+  id: state.nextId++, left: spec.qty, t0: state.t, pub: state.t, told: [], commits: [], why: null, thanks: null, need: false, thanked: [], announced: false,
   by: {}, credited: false, // tonnes livrées par compagnie ; compté pour « L'ami des villes » à la clôture
   served: {}, // livraisons par compagnie : bonus de confiance et de vertu dégressif (tenderBonusShare)
   ...spec,
@@ -507,7 +507,7 @@ export function eventOpps(state, rng, asks) {
     for (let i = 0; i < (a.n || 1); i++) {
       if (oppsFull(state)) return ports;
       if (a.kind === 'tender') {
-        const t = newTender(state, rng, a);
+        const t = newTender(state, rng, a) || (a.or && newTender(state, rng, a.or)); // or : le repli, si aucune ville n'achète la première marchandise
         if (t) { (state.tenders ??= []).push(t); announceTender(state, t, (state.queuedNotes ??= [])); ports.push(t.port); }
       } else if (a.kind === 'lot') {
         const l = newLot(state, rng, a);

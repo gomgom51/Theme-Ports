@@ -122,6 +122,9 @@ export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRAC
 
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
+  // L'argent sort : la cloche de bord des touches qui font payer, deux coups (« ship bell two chimes », freesound_community, Pixabay,
+  // fourni par Clement, 2026-12-29), à la place de la caisse, qui reste à l'argent qui entre.
+  pay: 'sons/cloche-achat.mp3',
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
   // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
   // elle baisse (« ahô… ahô »).
@@ -154,7 +157,7 @@ const SAMPLES = {
   // (« button click vintage sound fx », thepixelguymaker), ses médailles (« toggle button on », milanwulf), l'interrupteur
   // de la musique (« click button », universfield).
   railKey: 'sons/bouton-panneau.mp3', railMedal: 'sons/bouton-victoire.mp3', railSwitch: 'sons/interrupteur-musique.mp3',
-  // Une roue de la barre du haut s'arrête (ui/drum.js) : quatre battements d'un vrai tableau des départs (« split flap
+  // Une plaque de la barre du haut tombe (ui/flap.js) : quatre battements d'un vrai tableau des départs (« split flap
   // display », freesound_community, Pixabay, fourni par Clement, 2026-12-25), pour ne jamais entendre deux fois le même.
   flap1: 'sons/plaque-1.mp3', flap2: 'sons/plaque-2.mp3', flap3: 'sons/plaque-3.mp3', flap4: 'sons/plaque-4.mp3',
   // Le grand brassage du même enregistrement, quand plusieurs plaques basculent ensemble (son choix, 2026-12-25) : deux longueurs.
@@ -165,6 +168,12 @@ const SAMPLES = {
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
+  // On forme un équipage à une spécialité (« Former », ui/panel-ship.js) : un son par spécialité, `skill-` et son nom dans
+  // SKILLS (sim/crew.js), fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à cliquet,
+  // une porte qui grince, une grue, un chat qui ronronne, et une pipe qu'on allume (l'allumette, deux bouffées, la fumée soufflée).
+  'skill-combat': 'sons/equipage-combattants.mp3', 'skill-entretien': 'sons/equipage-entretien.mp3', 'skill-mecanique': 'sons/equipage-mecaniciens.mp3',
+  'skill-contrebande': 'sons/equipage-contrebandiers.mp3', 'skill-logistique': 'sons/equipage-logisticiens.mp3',
+  'skill-negociation': 'sons/equipage-parleurs.mp3', 'skill-briscard': 'sons/equipage-briscards.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -246,8 +255,7 @@ export class AudioManager {
     this.songs = []; // les chansons de la partie qui passent à tour de rôle en ce moment (gameSong)
     this.lastPlay = new Map(Object.entries(readJSON(KEYS.songTurn, {}))); // chanson → heure de son dernier départ, gardée d'une séance à l'autre
     this.newStep = false; // un palier vient d'être franchi : sa chanson passe avant son tour
-    this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
-    const unlock = (e) => this.unlock(e);
+    const unlock = () => this.unlock();
     document.addEventListener('pointerdown', unlock, true);
     document.addEventListener('keydown', unlock, true);
     this.probe();
@@ -267,16 +275,14 @@ export class AudioManager {
 
   save() { writeJSON(KEYS.audio, this.settings); }
 
-  // Premier geste (e) ou démarrage autorisé (sans e) : le son peut jouer.
-  unlock(e) {
+  // Premier geste ou démarrage autorisé : le son peut jouer.
+  unlock() {
     if (!this.ctx) this.setupContext();
     else if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume();
-    if (this.unlocked) { this.unlockTarget = null; return; } // un nouveau geste : ce n'est plus celui qui a débloqué le son
+    if (this.unlocked) return;
     this.unlocked = true;
-    this.unlockTarget = e?.target || null; // pour reconnaître le clic qui a débloqué le son
     this.musicScene = null;
     this.playMusic(this.sceneName);
-    this.onUnlock?.(e?.type || null);
   }
 
   setupContext() {
@@ -514,7 +520,7 @@ export class AudioManager {
     return !!c && this.settings.sfx && c.state === 'running' && (!!this.seq.batch || c.currentTime < Math.max(this.seq.end, this.tail));
   }
 
-  // Aucun bruit du jeu ne s'entend (la musique et l'ambiance ne comptent pas) : les tambours de la barre du haut attendent leur
+  // Aucun bruit du jeu ne s'entend (la musique et l'ambiance ne comptent pas) : les plaques de la barre du haut attendent leur
   // tour (ui/ribbon.js). Mesuré sur ce qui joue vraiment : la fin presque muette d'un son ne fait pas attendre.
   quiet() {
     const c = this.ctx;
@@ -656,7 +662,7 @@ export class AudioManager {
       // Un des cinq boutons-poussoirs du QG stratégique (ui/warroom.js) ; rien si le fichier manque.
       this.playSample('press', { gain: 0.7, fadeOut: 0.05 });
     } else if (name === 'flap') {
-      // Une roue s'arrête (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
+      // Une plaque tombe (ui/ribbon.js) ; arg : sa force. Un autre battement que le précédent.
       this.lastFlap = ((this.lastFlap ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4;
       this.playSample(`flap${this.lastFlap + 1}`, { gain: arg, fadeOut: 0.02, at: t + 0.04 });
     } else if (name === 'shuffle') {
@@ -671,7 +677,12 @@ export class AudioManager {
       this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });
     } else if (name === 'sail') {
       // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
-      this.playSample('sail', { gain: 0.7, fadeOut: 0.05 });
+      this.playSample('sail', { gain: 0.7, fadeOut: 0.05, at: Math.max(t, this.payEnd || 0) });
+    } else if (name === 'skill') {
+      // Un point d'équipage attribué ; arg : la spécialité. Deux points de suite : le second son coupe le premier.
+      const kept = this.skillKept ??= [];
+      this.cutCues(kept, 0.05);
+      this.playSample(`skill-${arg}`, { gain: 0.7, fadeOut: 0.05, kept });
     } else if (name === 'santa') {
       // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
       if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);
@@ -679,6 +690,8 @@ export class AudioManager {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {
       if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
+    } else if (name === 'pay' && this.playSample('pay', { gain: 1, fadeOut: 0.1 })) {
+      this.payEnd = t + 0.9; // la cloche de bord (la caisse si le fichier manque) : ses deux coups, avant la voile du départ
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'stamp') {

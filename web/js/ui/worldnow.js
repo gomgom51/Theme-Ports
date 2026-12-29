@@ -41,7 +41,7 @@ const STORY = {
   embargo_leve: [['⚖', 'Embargo levé : Iran, Venezuela', 0, null]],
   embargo_retour: [['⚖', 'Sous embargo : Iran, Venezuela', 0, null]],
   recolte_record: [[GOODS.cereales.icon, 'Céréales', -1, 'cereales'], [null, 'Fret vrac', 1, 'pay']],
-  secheresse: [[GOODS.cereales.icon, 'Céréales', 1, 'cereales'], [null, 'Fret vrac', -1, 'pay']],
+  secheresse: [[GOODS.cereales.icon, 'Céréales', 1, 'cereales'], [GOODS.cafe_cacao.icon, 'Café', 1, 'cafe_cacao'], [GOODS.fruits.icon, 'Fruits, viandes', 1, 'fruits'], [null, 'Fret vrac', -1, 'pay']],
   chine_relance: [[GOODS.minerai.icon, GOODS.minerai.name, 1, 'minerai'], [GOODS.charbon.icon, GOODS.charbon.name, 1, 'charbon'], [null, 'Fret vrac', 1, 'pay']],
   chine_ralenti: [[GOODS.minerai.icon, GOODS.minerai.name, -1, 'minerai'], [GOODS.charbon.icon, GOODS.charbon.name, -1, 'charbon'], [null, 'Fret vrac', -1, 'pay']],
   acier: [[GOODS.acier.icon, 'Acier', 1, 'acier'], ['🔧', 'Réparations', 1, 'cost']],
@@ -50,6 +50,8 @@ const STORY = {
   surcapacite: [[null, 'Fret', -1, 'pay'], ['🚢', 'Navires', -1, null]],
   reprise: [[null, 'Fret', 1, 'pay']],
 };
+// « Le grain se fait rare » (sim/events.js, cause) et les sécheresses d'avant le 2026-12-29 ne touchent que les céréales : leur texte le dit.
+const partsOf = (n) => (n.ev === 'secheresse' && !n.text.includes('café') ? STORY.secheresse.filter((p) => p[3] === 'cereales' || p[3] === 'pay') : STORY[n.ev]);
 const AFTER = new Set(EVENTS.filter((e) => e.after).map((e) => e.id));
 
 const daysLeft = (state, until, words) => { const n = Math.max(1, Math.ceil((until - state.t) / D)); return words ? `${n} ${n > 1 ? 'jours' : 'jour'}` : `${n} j`; };
@@ -166,7 +168,7 @@ export function worldNow(state, ctx, cid) {
     const legacy = AFTER.has(n.ev) && !(state.followUps || []).some((f) => f.ev); // ancienne partie : fins sans identifiant
     const live = pending || ((!AFTER.has(n.ev) || legacy) && state.t - n.t < STORY_DAYS * D);
     if (!live) continue;
-    const parts = STORY[n.ev].map(([ic, word, dir, why]) => {
+    const parts = partsOf(n).map(([ic, word, dir, why]) => {
       let tone = 'ink';
       if (why === 'cost') tone = dir > 0 ? 'bad' : 'good';
       else if (why === 'pay') tone = dir > 0 ? 'good' : 'bad';
@@ -203,7 +205,8 @@ function faceOf(state, c, words) {
   const fresh = state.t - c.t < FRESH_H, days = c.until ? tr(daysLeft(state, c.until, words)) : '', ships = c.ships ? [{ t: `🚢 ${c.ships}`, c: 'bad' }] : [];
   const piece = ([, word, dir, tone], bare) => [words && word && !bare ? { t: tr(word) } : null, dir ? { dir, c: tone } : null].filter(Boolean);
   let lines;
-  if (c.parts.length > 1) lines = [c.parts.slice(0, -1).flatMap((p) => piece(p)), piece(c.parts.at(-1))];
+  const half = Math.ceil(c.parts.length / 2);
+  if (c.parts.length > 1) lines = [c.parts.slice(0, half), c.parts.slice(half)].map((l) => l.flatMap((p) => piece(p)));
   else if (words) {
     // Un seul mot : ce qui suit « · » ou « : » passe dessous, avec les jours et vos navires.
     const [head, ...rest] = tr(c.parts[0][1]).split(/\s*[·:]\s+/), under = [rest.join(', '), days].filter(Boolean).join(', '), arrow = piece(c.parts[0], true);
@@ -232,7 +235,9 @@ export function stepWorldNow(app, now) {
   if (now - lastCheck < 500 && state === lastGame) return;
   lastCheck = now;
   const cid = app.ui.activeCompany, list = worldNow(state, app.ctx, cid), room = Math.floor(root.clientWidth - tag.offsetWidth - 20);
-  if (room < 40) return; // barre cachée (première partie) ou trop étroite
+  // Barre cachée (première partie) ou trop étroite : les tambours s'effacent, sinon ils passent sous la date.
+  row.style.display = room < 40 ? 'none' : '';
+  if (room < 40) { lastSig = ''; wide = 0; return; }
   const sig = `${cid}|${getLang()}|${room}|${drumEdition()}|${Math.floor(state.t / D)}|${list.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
   if (sig === lastSig && state === lastGame) return;
   const quiet = state !== lastGame;
@@ -259,13 +264,15 @@ function showNews(state, list, room, quiet) {
     s.el.title = '';
     s.drum.close(quiet, () => s.el.remove());
   }
-  const faces = slots.map((s) => faceOf(state, s.news, true)), sum = () => faces.reduce((a, f) => a + faceWidth(f) + GAP, 0);
+  const off = new Set(), faces = slots.map((s) => faceOf(state, s.news, true)), sum = () => faces.reduce((a, f, i) => a + (off.has(i) ? 0 : faceWidth(f) + GAP), 0);
   const order = slots.map((s, i) => i).sort((a, b) => WAIT[faces[a].paper || 'plain'] - WAIT[faces[b].paper || 'plain'] || a - b);
   const cut = [];
   for (const i of order) { if (sum() <= room) break; cut.push([i, faces[i]]); faces[i] = faceOf(state, slots[i].news, false); }
   for (const [i, full] of cut.reverse()) if (sum() - faceWidth(faces[i]) + faceWidth(full) <= room) faces[i] = full; // il reste de la place : une plus courte la prend
+  for (const i of order) { if (sum() <= room) break; off.add(i); } // même sans leurs mots, ils ne tiennent pas tous : le journal 📰 les a tous
   wide = sum();
   slots.forEach((s, i) => {
+    s.el.style.display = off.has(i) ? 'none' : '';
     if (s.el.title !== s.news.tip) s.el.title = s.news.tip || '';
     s.drum.show(faces[i], quiet);
   });

@@ -52,6 +52,7 @@
 /* La réputation : ce qui dépasse l'étoile s'efface dans le bleu nuit au lieu de briller plus que le reste. */
 #hud-trust { --seg: #4a90bb; --pale: #2c4d69; }
 #hud-virtue { --seg: #4bb06c; --pale: #28533f; }
+.hud-debt { --used-c: #6d95bd; --track: #2c4159; }
 .rep-tip { border-color: var(--line-2); }
 .rep-tip-col.trust .rep-tip-head { background: #274766; }
 .rep-tip-col.virtue .rep-tip-head { background: #245043; }
@@ -87,15 +88,12 @@
 .pb-dot.kept { --pc: var(--good-fill); } .pb-dot.short { --pc: var(--warn-fill); } .pb-dot.broken { --pc: var(--bad-fill); } /* les teintes de la légende */
 /* Les paliers du pacte gardent leur mer de jour, un peu baissée. */
 .pb-tier-name { filter: brightness(0.88); }
-/* Un contrat à signer : du papier, sous une lampe. */
-.btn.pay { --key: linear-gradient(#cfdce4, #aebfcb); --key-rim: #22384c; --key-lit: rgba(255, 255, 255, 0.55); --key-over: rgba(255, 255, 255, 0.2); --key-flat: #9fb0bc; }
-.btn.pay, .btn.pay * { font-palette: normal !important; }
 /* Étiquettes d'un port sur la carte (ui/portmarks.js) : le mot dans la teinte claire de l'état ; le vert foncé de jour était illisible. */
 .port-tag > span { color: color-mix(in srgb, var(--c) 50%, white); }
 .tab.off { color: #71879b; }
 /* Les touches (.btn) : les mêmes, de nuit ; leurs couleurs sont dans des variables, que le recolorage ne touche pas. */
 .btn, .icon-btn, .dialog-close { --key: linear-gradient(#2a4461, #1f344b); --key-rim: #0f1d2d; --key-lit: rgba(255, 255, 255, 0.14); --key-over: rgba(255, 255, 255, 0.08); }
-.btn.primary { --key: linear-gradient(#3f75a5, #2f5c86); --key-rim: #16314b; --key-lit: rgba(255, 255, 255, 0.3); }
+.btn.primary, .btn.pay { --key: linear-gradient(#3f75a5, #2f5c86); --key-rim: #16314b; --key-lit: rgba(255, 255, 255, 0.3); }
 .ship-hero-art { border-color: #0b1624; } /* le bord noir de l'image du navire */
 /* Le panneau de commande : la tôle s'éteint, les boutons, les lampes et les noms restent allumés (choix du propriétaire, 2026-12-24). */
 .rail-steel { filter: brightness(0.36) saturate(1.3); }

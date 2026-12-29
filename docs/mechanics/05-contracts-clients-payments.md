@@ -45,7 +45,7 @@ and Mafia banners stay above the list (players would not find them otherwise).
 **The card** (owner's pick 2026-12-22, « implement more of those at scale… having the contracts with the reason why you
 cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
 cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
-right the freight, « il vous reste ≈ … » once the voyage is paid and the profit per day; then at most three reasons
+right the freight, « Marge ≈ … » (« Perte ≈ … » when it loses money; owner, 2026-12-29) once the voyage is paid and the profit per day; then at most three reasons
 (`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs (pay and trust points, `lateTrust`), the shipper (usually on time, disputes,
 shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
 (`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
@@ -275,7 +275,7 @@ signed before this version has no `fate` and is drawn at collection as before. R
 [15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
-`0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the
+`0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days; the verdict is drawn at once, so « À recevoir » shows « Arbitrage en cours » and « ? » until the day). The receipt shows the odds as precisely as the
 delivering ship's crew can tell (`payment.crew`: good/average/low, ≈ rounded to 10 %, exact).
 A dispute is always in bad faith: nothing real triggers it (ship, crew, voyage and cargo play no part) and real damage
 is already the separate "réserves" line, which cannot be contested. The receipt says so plainly (playtest 2026-11-30,

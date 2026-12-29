@@ -110,11 +110,11 @@ async function incidentDialog(app, company, incident) {
 function trustBlock(app, co, p) {
   if (p.trust == null || p.charity) return null;
   const late = p.penalty > 0, now = Math.floor(co.confidence), full = firstGame(app) && co.delivered <= 3;
-  const said = late ? 'Livré en retard : la confiance baisse' : p.trust < 0.05 ? 'Livré à l\'heure : la confiance tient bon' : 'Livré à l\'heure : la confiance monte';
+  const said = late ? 'Livré en retard : la confiance baisse' : p.trust <= -0.05 ? 'Livré à l\'heure, mais abîmé : la confiance baisse' : p.trust < 0.05 ? 'Livré à l\'heure : la confiance tient bon' : 'Livré à l\'heure : la confiance monte';
   const delta = Math.abs(p.trust) >= 0.05 ? h('small', { class: p.trust >= 0 ? 'pos' : 'neg' }, ` (${p.trust >= 0 ? '+' : '−'}${num1(Math.abs(p.trust))})`) : null;
   return h('div.standing-block', { class: full ? 'full' : 'line', title: 'La confiance : peut-on compter sur vous ? Elle ouvre les meilleurs contrats et baisse le prix du crédit.' }, [
     h('span.sb-icon', { 'aria-hidden': 'true' }, '🤝'),
-    h('div', [h('b', said), full ? h('div.small', late ? 'Chaque retard éloigne les chargeurs aux meilleures cargaisons. Prenez des contrats avec quelques jours de marge.' : 'Vous avez tenu parole. Chaque livraison à l\'heure rapproche de vous les chargeurs aux meilleures cargaisons.') : null,
+    h('div', [h('b', said), full ? h('div.small', late ? 'Chaque retard éloigne les chargeurs aux meilleures cargaisons. Prenez des contrats avec quelques jours de marge.' : p.trust <= -0.05 ? 'Une cargaison abîmée éloigne les chargeurs aux meilleures cargaisons.' : 'Vous avez tenu parole. Chaque livraison à l\'heure rapproche de vous les chargeurs aux meilleures cargaisons.') : null,
       // Où mènent les notes, dit dès la première livraison (essai de la première heure, 2026-12-22).
       full && co.delivered === 1 ? h('div.small', `C'est aussi une façon de gagner la partie : la victoire « ${VICTORY_INFO.reputation.name} ».`) : null]),
     h('b.sb-val', [String(now), delta]),
@@ -205,7 +205,7 @@ export function pendingList(app) {
     ]))) : null,
     recs.length ? h('h3', `À recevoir (${recs.length})`) : null,
     recs.length ? h('div.list.compact', recs.map((r) => h('div.row', [
-      h('span.grow.small', r.label), h('span.muted.small', `attendu vers le ${date(r.due, true)}`), h('b', money(r.amount)),
+      h('span.grow.small', r.rep ? 'Arbitrage en cours contre un chargeur' : r.label), h('span.muted.small', `attendu vers le ${date(r.due, true)}`), h('b', r.rep ? '?' : money(r.amount)), // le verdict ne se lit pas avant le jour dit
     ]))) : null,
   ]);
 }
