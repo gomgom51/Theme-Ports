@@ -157,10 +157,14 @@ Chittagong, Manila about one; Houston every 2–3 years with the western Caribbe
   - **Lightning** at force 11–12 (`flashes`, `bolt`): **white** (owner, 2026-12-23: « We need to put back white lightining »; light yellow
     before), two cells at 11, three at 12, each at its own rhythm: a double flash inside the clouds and a thin forked bolt. With
     ☰ → Animations off, one bolt, still.
-  - **Slow turn you can see** (owner's pick, 2026-12-23): `FLOW` in `ui/mapstormspace.js`. A force 12 typhoon turns once in a little
-    over 1 minute, a winter storm in about 1.5. At a third of that speed (v0.103, after « i dont want rasengans every where ») the
-    clouds moved by about a pixel a second on the world view: « The clouds are not turning at all ». The water around a storm turns no
-    faster (`spiral` in `ui/mapwater.js`).
+  - **Turns with the clock** (owner's pick « A. With the clock », 2026-12-29): `TURN` in `ui/mapstorm.js`, 10° a second plus 1° per game
+    hour. A tropical storm turns once in 28 s at speed 1, 20 s at speed 2, 11 s at speed 3 and 36 s on pause; the others a quarter slower
+    (`winter`). `followStorms` adds it up in `m.turn`, for both drawings of the clouds; after a film or a hidden tab a storm goes on without
+    a jump (`gap`). Why with the hours: a storm lasts 24 to 96 s on screen at speed 1, 3 to 12 s at speed 3. History: slowed down in v0.103
+    (« i dont want rasengans every where »), three times faster in v0.104 (« The clouds are not turning at all »), and still « storms dont
+    turn » in v0.112, where a turn really took 1 min 45 (winter storm: 2 min 20), not the 67 s announced: the inside of the storm gained on
+    the outside, then lost it again in a cross-fade every 8 s. That lead (`LEAD` in `ui/mapstormspace.js`) is now small. Measure a turn over
+    25 s or more: over 2 s the loss does not show. The water around a storm turns slower than its clouds (`spiral` in `ui/mapwater.js`).
     Never animate how tightly the spiral is wound: at birth it made the middle spin 8 times faster than a grown storm at speed 1, and
     25 times at speed 3. Loose clouds fade into the finished spiral instead.
   - Without a graphics card, the clouds from before (`ui/mapstormflat.js`, owner's pick 2026-12-16 after his satellite photo: arms, loose
