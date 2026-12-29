@@ -44,7 +44,11 @@ netCash  = cash − debt − cargoLoans            (takeovers are paid from this
 
 Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
 and the rate in four tiles (`moneyTab` in `ui/panels.js`; cargo loans beside the bank debt when there are some), so they
-add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`).
+add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`). Under it (owner's pick
+2026-12-29, « so it's helping a bit more »): a bar that fills up to the credit limit and what is left to borrow (`creditRoom`,
+the same sum as « Maximum » on the Money tab), orange from `BANK.near` (85 %) of the limit, the share at which the
+important notifications warn too, red once the bank lends nothing more. The bubble gives the interest a month, the cargo loans
+and the limit; a click opens Office → Money. Nothing shows while nothing is owed.
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
 in `sim/core.js`): every honour held (deed, record, misdeed: `honoursHeld`) adds `IMAGE.k` 2 % × n² of the assets, at
