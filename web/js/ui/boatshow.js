@@ -9,7 +9,7 @@ import { HONOURS, DEEDS, hon } from '../sim/honours.js';
 import { shipsOf, portName } from '../sim/core.js';
 import { defectName } from '../sim/defects.js';
 import { h, dialog, confirmBox, money, numMax1, payText } from './dom.js';
-import { factIcon, sign } from './tile.js';
+import { but, factIcon, sign } from './tile.js';
 import { artForShip } from './shipart.js';
 import { logoBadge } from './logos.js';
 import { deedIcon } from './trophyart.js';
@@ -141,7 +141,7 @@ export function boatShowCard(app, o) {
     head: [h('span.opp-icon', '🚢'), h('b', `Salon naval · ${portName(S.port)}`)],
     sum: `💚 +${best()}`, sub: h('span', 'au mieux'),
     shut: ready.length || mine.length ? null : 'Trop loin pour le 1er janvier',
-    reasons: [mine.length ? sign('🚢', `✔ ${mine.length} / ${SHOW.max}`, `${mine.length} / ${SHOW.max} navires inscrits`) : sign('🚢', `× ${ready.length}`, ready.length > 1 ? `${ready.length} de vos navires y seront à temps` : 'Un de vos navires y sera à temps'), sign('🔧', '= ✨', 'Un navire soigné brille, un navire usé déçoit')],
+    reasons: [mine.length ? sign('🚢', `${mine.length} / ${SHOW.max} inscrits`, `${mine.length} / ${SHOW.max} navires inscrits`) : sign('🚢', ready.length > 1 ? `${ready.length} navires à temps` : '1 navire à temps', ready.length > 1 ? `${ready.length} de vos navires y seront à temps` : 'Un de vos navires y sera à temps'), but('Un navire usé déçoit le jury', 'Un navire soigné brille.')],
     facts: factIcon('⏳', `${left} j`, left > 1 ? `Défilé le 1er janvier, dans ${left} jours` : 'Défilé demain, le 1er janvier', left > 1 ? '' : 'neg'),
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => boatShowDialog(app) }, mine.length ? 'Voir' : 'Inscrire')],
     more: [

@@ -34,7 +34,7 @@ import { homeTag, wonBonusBox } from './homebonus.js';
 import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
-import { but, factIcon, lockEl, pro, reasonsEl, sign, signBad } from './tile.js';
+import { but, factIcon, lockEl, pro, reasonsEl, sign, risk } from './tile.js';
 import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
@@ -250,7 +250,7 @@ export function challengeCard(app, o) {
     head: [h('span.opp-icon', '🔱'), h('b', G.name)],
     sum, sub: h('span', sub),
     shut: null,
-    reasons: [sign('🏆', H.prize, H.prize, H.what || null), todo ? signBad('⏰', todo.v, todo.text) : null].filter(Boolean),
+    reasons: [sign('🏆', H.prize, H.prize, H.what || null), todo ? risk('⏰', todo) : null].filter(Boolean),
     facts: factIcon('⏳', `${daysLeft(state, now.end)} j`, `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`),
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => challengeDialog(app) }, 'Voir')],
     more: [h('b', `Le Trident des Sept Mers ${now.year}`), h('div', G.win), h('div', G.limit), h('div', 'Ne pas jouer ne coûte rien.')],
@@ -260,13 +260,13 @@ export function challengeCard(app, o) {
 const missed = (state, now, cid) => (enterCount(now.game) ? !enteredIds(now, cid).length && !enterOpen(state, now)
   : now.game === 'cargo' ? !oddLoad(now, cid) && !now.data.had?.[cid] && !enterOpen(state, now)
   : now.game === 'promise' ? !!sealWhy(state, cid) : now.game === 'makeover' && !now.data.pick[cid] && !makeoverOpen(state));
-// Ce qu'il reste à faire pour en être : { text, v: sa date, seule sur la carte } ; null si vous en êtes, ou si c'est trop tard.
+// Ce qu'il reste à faire pour en être, avec sa date ; null si vous en êtes, ou si c'est trop tard.
 function unsigned(state, cid) {
   const now = live(state);
-  if (now && enterCount(now.game) && !enteredIds(now, cid).length && enterOpen(state, now)) return enterCount(now.game) > 1 ? { v: '1er juillet', text: 'Choisir vos navires avant le 1er juillet' } : { v: '1er juillet', text: 'Choisir votre navire avant le 1er juillet' };
-  if (now?.game === 'cargo' && !now.data.sold[cid] && !oddLoad(now, cid) && (enterOpen(state, now) || now.data.had?.[cid])) return now.data.had?.[cid] ? { v: 'à recharger', text: 'Remettre la cargaison de Max sur un navire' } : { v: '1er juillet', text: 'Charger la cargaison de Max avant le 1er juillet' };
-  if (now?.game === 'promise' && !sealWhy(state, cid)) return { v: '10 juin', text: 'Sceller votre promesse avant le 10 juin' };
-  if (now?.game === 'makeover' && !now.data.pick[cid] && makeoverOpen(state)) return { v: '1er juillet', text: 'Acheter votre navire avant le 1er juillet' };
+  if (now && enterCount(now.game) && !enteredIds(now, cid).length && enterOpen(state, now)) return enterCount(now.game) > 1 ? 'Choisir vos navires avant le 1er juillet' : 'Choisir votre navire avant le 1er juillet';
+  if (now?.game === 'cargo' && !now.data.sold[cid] && !oddLoad(now, cid) && (enterOpen(state, now) || now.data.had?.[cid])) return now.data.had?.[cid] ? 'Remettre la cargaison de Max sur un navire' : 'Charger la cargaison de Max avant le 1er juillet';
+  if (now?.game === 'promise' && !sealWhy(state, cid)) return 'Sceller votre promesse avant le 10 juin';
+  if (now?.game === 'makeover' && !now.data.pick[cid] && makeoverOpen(state)) return 'Acheter votre navire avant le 1er juillet';
   return null;
 }
 export function challengeAlerts(state, cid, add) {
@@ -274,7 +274,7 @@ export function challengeAlerts(state, cid, add) {
   if (prizePending(state, cid)) add('watch', '🔱', 'Votre prix de la nuit du Trident vous attend : à vous de choisir.', { tridentPrize: true }, ['Trident des Sept Mers', 'un prix à choisir']);
   if (F) add('watch', '🔱', 'Vous avez trouvé la caisse de Viktor : la rendre, ou la vendre ?', { tridentCrate: true }, ['La caisse de Viktor', 'à rendre ou à vendre']);
   const todo = unsigned(state, cid);
-  if (todo) add('info', '🔱', `Le défi de l'été, « ${TRIDENT_GAMES[now.game].name} ». ${todo.text}.`, go, ['Trident des Sept Mers', todo.text]);
+  if (todo) add('info', '🔱', `Le défi de l'été, « ${TRIDENT_GAMES[now.game].name} ». ${todo}.`, go, ['Trident des Sept Mers', todo]);
   if (now && !now.closed) SUMMER[now.game]?.alerts?.(state, now, cid, add);
   const p = now && !now.closed && now.game === 'makeover' ? now.data.pick[cid] : null, s = p && shipById(state, p.ship);
   if (s?.owner === cid && s.condition < TRIDENT.makeover.need && now.end - state.t < 31 * D) add('watch', '🔱', `Le ${s.name} n'est qu'à ${num(s.condition)} % d'état : il en faut ${TRIDENT.makeover.need} % le 31 août pour le défi d'Augustin.`, { ship: s.id, tab: 'chantier' }, [s.name, `état ${num(s.condition)} % sur ${TRIDENT.makeover.need} %`]);

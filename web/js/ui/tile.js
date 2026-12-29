@@ -33,6 +33,9 @@ export function signsEl(list) {
   return shown.length ? h('div.signs', shown.map((r) => h('span.sg', { class: r.warn ? 'sg-con' : '', title: [r.text, r.title].filter(Boolean).map((x) => tr(x)).join('\n') }, [h('span.sg-i', r.s), r.v === null ? null : h('span.sg-v', r.v ?? r.text)]))) : null;
 }
 
+// Une carte de la colonne : ses signes sur une ligne, puis ses mises en garde écrites (but, risk), sans en écarter aucune.
+export const tellEl = (list) => [signsEl(list.filter((r) => r && 'v' in r)), reasonsEl(list.filter((r) => r && !('v' in r)), 9)];
+
 // Sous les signes, en gris : une quantité 📦, le temps qu'il reste ⏳ (rouge le dernier jour) ; les mots au survol.
 export const factIcon = (icon, v, title, cls = '') => h('span.sg-fact', { class: cls, title }, [h('span.sg-i', icon), h('span', v)]);
 export function leftFact(state, t, title = `Jusqu'au ${date(t, true)}`) {

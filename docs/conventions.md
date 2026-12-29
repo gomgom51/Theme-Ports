@@ -119,8 +119,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
   lines from `ui/recap.js`). Ask the owner on samples before changing another family of cards.
 - **Signs instead of sentences** (owner, 2026-12-29, after a test of crowded screens and his line-by-line picks; opportunity cards, contracts):
-  an icon with an arrow or a very short value (🤝 ▲, 💔 ▼, ⏳ 6 j), the whole sentence on hover (`sign` / `signBad` in `ui/tile.js`). What goes well is not
-  written; what goes wrong is, and a big risk keeps its words (rule 1). Zero is information (« Zero is not null »): « À bord : vide » stays. The
+  an icon with an arrow or a very short value, the whole sentence on hover (`sign` / `signBad` in `ui/tile.js`). Only the ones he reads at once stand
+  without a word: 🤝 ▲, 💚 ▲, 💔 ▼, 🚢 with the ship's name and her days, ⏳ 6 j; any other icon keeps two or three words (« 🚧 livré en 118 j »). **A warning
+  is always written** (owner, same day, after seeing the cards all in icons: « the warnings need to be written »), rule 1. Zero is information (« Zero is not null »): « À bord : vide » stays. The
   profit per day is the largest number of a contract or trade card. A value read against a goal says « Actuellement : X », never « vous : X ». The
   advisor's words, second-hand dealer Augustin's included, stay readable without a hover.
 - **A change of words on a crowded screen says how many words it had before and after**, one short line in the release notes (owner's pick 2026-12-29:
