@@ -140,6 +140,16 @@ const CHECKS = {
     }
     throw new Error('aucun achat possible');
   },
+  // L'été des appels au secours écrivait « true » au journal : la page ne s'ouvrait plus, et le jeu s'arrêtait avec elle.
+  'chaque nouvelle de l\'été des appels est une phrase'() {
+    const st = inMay(), odd = (s) => s.news.filter((n) => typeof n.text !== 'string').length;
+    summer(st, 'call'); until(st, ctx, 8, 1);
+    if (!st.trident.now.data.calls.length) throw new Error('aucun appel en deux mois : vérification à revoir');
+    same(st.news.some((n) => /^Un appel au secours/.test(n.text)), true, 'appel au journal');
+    same(odd(st), 0, 'nouvelles sans phrase');
+    st.news.unshift({ t: st.t, text: true, company: null, kind: 'event' }); // une partie sauvée cet été-là
+    same(odd(migrate(JSON.parse(JSON.stringify(st)))), 0, 'nouvelles sans phrase après chargement');
+  },
   // Un joueur loin derrière avec Max, Grace ou Leo : le jeu s'arrêtait le 1er d'un trimestre, dès le 18e mois (v0.104 à v0.110).
   'chaque conseiller parle à un joueur loin derrière'() {
     for (const id of Object.keys(advisors.ADVISOR_PATH)) {

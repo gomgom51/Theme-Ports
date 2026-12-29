@@ -66,4 +66,4 @@ Three robots (scripts, no tokens), two AI testers, one safety net in the game it
 
 | Date | Version | Found |
 | --- | --- | --- |
-| 2026-12-29 | v0.111 | 17 faults and a dozen wrong texts, no ordinary game crashed; all fixed for v0.112 ([changelog](../changelog.md)) |
+| 2026-12-29 | v0.111 | 18 faults and a dozen wrong texts; one could stop an ordinary game (the newspaper opened during the summer of the distress calls); all fixed for v0.112 ([changelog](../changelog.md)) |

@@ -89,6 +89,17 @@ export const SCREENS = {
     const raw = await p.evaluate(() => JSON.stringify(window.__app.state)); await loadGame(p, raw); const v = await p.evaluate(async (id) => { window.__app.form.speed = {}; window.__app.open('ship', id, 'depart'); await new Promise((ok) => setTimeout(ok, 300)); return +document.querySelector('#panel input[type=range]').value; }, id[0]);
     if (Math.abs(v - id[1]) > 0.11) return `réglée à ${id[1]} nœuds, ${v} après chargement`;
   },
+  'le journal s\'ouvre l\'été des appels au secours': async (T, save) => {
+    const p = await game(T, save, 'en');
+    return p.evaluate(async () => {
+      const app = window.__app, st = app.state, { CALL } = await import('./js/sim/trident/call.js'), { news } = await import('./js/sim/core.js'), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const now = { year: 2030, t0: st.t - 100 * 24, end: st.t + 60 * 24, data: { ...CALL.open(), calls: [{ id: 'appel-1', n: 1, until: st.t - 24, cid: null, over: false }] } };
+      const out = CALL.daily(st, now, app.ctx); if (!out.some((x) => x.k === 'callOver' && x.news)) return 'aucun appel fini : épreuve à revoir';
+      for (const x of out) if (x.news) news(st, x.news, { kind: 'event' });
+      app.close(); try { document.querySelector('.now-tag, #news-new')?.closest('button')?.click(); } catch { /* vu plus bas */ } await wait(500);
+      return document.querySelector('.np-mast') ? null : 'le journal ne s\'ouvre plus';
+    });
+  },
   'les nouvelles de la barre du haut ne passent pas sous la date': async (T) => {
     const { fixture } = await import('./browser.mjs');
     for (const name of ['v11-bundle64', 'v9-bundle57']) {

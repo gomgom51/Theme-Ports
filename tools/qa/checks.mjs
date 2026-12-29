@@ -46,6 +46,7 @@ export function badState(state, G) {
     if (c.debt < -1) add('dette négative', `${c.name} ${c.debt}`);
     if (c.bankrupt && state.ships.some((s) => s.owner === c.id && !s.dark)) add('faillite avec des navires', `${c.name} ${state.ships.filter((s) => s.owner === c.id).length}`);
   }
+  for (const n of state.news || []) if (typeof n.text !== 'string') add('nouvelle sans texte', `${JSON.stringify(n)}`);
   const listed = new Map();
   for (const [k, max] of [['contracts', 3000], ['news', 1000], ['payments', 3000], ['queuedNotes', 200], ['offers', 1000], ['tenders', 200], ['followUps', 500]]) {
     const n = state[k]?.length || 0; listed.set(k, n);

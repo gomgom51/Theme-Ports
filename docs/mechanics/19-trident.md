@@ -34,7 +34,8 @@ past ships, `summer` each company's profit last summer, `mark` its books on 1 Ju
 `boxes`: « A passing host » below. `now.data` belongs to the game; `last.boat` is the sailing ship the race's winner keeps.
 
 A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: `{ cid, v, t, ok }`), and what it needs among `fits`,
-`arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`.
+`arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`. What `arrived`, `daily` and
+the others return can carry `news`: the sentence for the newspaper, never `true` (checked by `tests/qa-bugs.test.mjs`).
 Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
 host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
 

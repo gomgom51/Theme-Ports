@@ -224,6 +224,7 @@ function fillDefaults(state) {
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= !(t.pub > state.t); t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
   state.sequels = { ...emptySequels(), ...state.sequels }; // les suites des opportunités (sim/sequels.js)
   state.followUps ??= []; // fins d'histoires des événements (sim/events.js)
+  state.news = (state.news || []).filter((n) => typeof n.text === 'string'); // jusqu'à la 0.111, l'été des appels au secours écrivait « true » au journal, qui ne s'ouvrait plus
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)
   state.gangsOut ??= {}; // ports que leur gang a quittés (sim/navy.js)

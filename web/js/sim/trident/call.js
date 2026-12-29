@@ -24,13 +24,14 @@ function placeNear(state, ctx, year, n, late) {
   }
   return null;
 }
+const toAll = (text) => ({ text, news: text }); // dit au joueur et écrit dans le journal
 const between = ([a, b], r) => Math.round(a + (b - a) * r);
 export const CALL = {
   id: 'call',
   open: () => ({ ship: {}, calls: [], saved: {} }), // saved : { cid: { n (personnes), t, cash } }
   daily(state, now, ctx) {
     const X = now.data, out = [];
-    for (const c of X.calls) if (openCall(c) && state.t >= c.until) { c.over = true; out.push({ k: 'callOver', quiet: true, news: true, text: `L'appel numéro ${c.n} : les garde-côtes ont ramené tout le monde.` }); }
+    for (const c of X.calls) if (openCall(c) && state.t >= c.until) { c.over = true; out.push({ k: 'callOver', quiet: true, ...toAll(`L'appel numéro ${c.n} : les garde-côtes ont ramené tout le monde.`) }); }
     for (const c of X.calls) if ((c.ask != null || c.wait) && state.t >= c.by + C.think * D) rescueChoice(state, c.cid, c.id, 'crew'); // sans réponse : l'équipage
     const n = X.calls.length + 1;
     const due = now.t0 + (C.first + (n - 1) * C.every) * D;
@@ -39,7 +40,7 @@ export const CALL = {
     if (!at) return out; // pas de tempête aujourd'hui : demain
     const people = between(C.people, draw(state, now.year, 'monde', n)), days = between(C.days, draw(state, now.year, 'jours', n));
     X.calls.push({ id: `appel-${n}`, n, ...at, people, cash: Math.max(5e4, rounded(allWorth(state) * C.share, 1e4)), t: state.t, until: Math.min(now.end, state.t + days * D), cid: null, by: null, ship: null, ask: null, how: null, over: false });
-    out.push({ k: 'call', news: true, call: n, text: `Un appel au secours : ${people} personnes sur un cargo désemparé, près d'une tempête. Elles tiendront ${days} jours.` });
+    out.push({ k: 'call', call: n, ...toAll(`Un appel au secours : ${people} personnes sur un cargo désemparé, près d'une tempête. Elles tiendront ${days} jours.`) });
     return out;
   },
   passed(state, now, ship, spot) {
