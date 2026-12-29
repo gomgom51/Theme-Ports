@@ -12,6 +12,7 @@ import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, centerFilmsOn, setCenterFilmsOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, helmScenesOn, setHelmScenesOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { choice, YES_NO } from './choice.js';
 import { looksButton } from './looks.js';
+import { RATES, frameRate, setFrameRate } from './pace.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
 import { langToggle } from './screens.js';
@@ -104,6 +105,7 @@ function panes(app, act) {
       // Taille de l'interface : « Normale » suit la taille de l'écran (pensé pour 1920 × 1080), les autres l'ajustent.
       choice('Taille', UI_SIZES.map((s) => [s.id, s.label]), () => uiSize().id, setUiSize),
       choice('Animations', YES_NO, animationsOn, setAnimationsOn), // ne suit plus le réglage de Windows
+      choice('Images par seconde', RATES, frameRate, setFrameRate), // 60 suffisent ici ; plus haut, un écran rapide glisse mieux et la machine chauffe
     ],
     scenes: sceneRows(),
     son: SOUND_ROWS.map(([kind, label]) => volume(app.audio, kind, label)),

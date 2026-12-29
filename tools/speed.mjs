@@ -1,0 +1,77 @@
+// La vitesse du jeu, dans un navigateur caché : à comparer d'une version à l'autre sur la même machine, jamais à citer comme celle
+// d'un joueur (pas de carte graphique ici : la carte du monde y coûte bien plus qu'en vrai). Règles : docs/code-health.md.
+//   node tools/speed.mjs                                   cette version
+//   node tools/speed.mjs --root /tmp/pda-main              une autre (git worktree add /tmp/pda-main origin/main)
+//   --save v9-bundle56   la partie jouée (tests/saves/)    --page fleet   la page ouverte pendant la mesure (none : aucune)
+//   --slow 4             processeur ralenti 4 fois         --seconds 12   durée de la mesure à la vitesse 3
+// Ce qu'il dit : l'accueil (ms avant sa première image), puis, en jouant : images par seconde, part du temps occupée, blocages de
+// plus de 50 ms (nombre, total, le plus long), mémoire ; et les images de la carte par seconde, temps arrêté.
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { playwright, serve, fixture } from './qa/browser.mjs';
+
+const arg = (name, or) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : or; };
+const root = resolve(arg('root', fileURLToPath(new URL('..', import.meta.url)))), save = arg('save', 'v9-bundle56'), panel = arg('page', 'fleet');
+const slow = +arg('slow', 1), seconds = +arg('seconds', 12), SPEED = 3;
+
+const site = await serve(join(root, 'web')), browser = await playwright().chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' })).newPage(), errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Performance.enable');
+if (slow > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slow });
+await page.addInitScript(() => {
+  if (!sessionStorage.getItem('speed')) { sessionStorage.setItem('speed', '1'); localStorage.setItem('pda-lang', 'en'); localStorage.setItem('pda-looks-told', '1'); }
+  window.speedLong = [];
+  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.speedLong.push(e.duration); }).observe({ entryTypes: ['longtask'] });
+});
+
+const read = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+// Joue `ms` à cette vitesse, films et fenêtres retirés pour que le temps ne s'arrête pas ; rend les images du jeu et de la carte.
+const play = (speed, ms) => page.evaluate(async ({ speed, ms }) => {
+  const app = window.__app, frame = app.map.frame, out = { images: 0, map: 0 }, end = performance.now() + ms;
+  app.map.frame = function (...a) { out.map++; return frame.apply(this, a); };
+  const count = () => { out.images++; if (performance.now() < end) requestAnimationFrame(count); };
+  requestAnimationFrame(count);
+  while (performance.now() < end) {
+    for (const e of document.querySelectorAll('.dialog-wrap, .small-film')) e.remove();
+    app.sceneQueue.length = 0;
+    if (app.speed !== speed) app.setSpeed(speed);
+    await new Promise((ok) => setTimeout(ok, 60));
+  }
+  app.setSpeed(0);
+  app.map.frame = frame;
+  return out;
+}, { speed, ms });
+
+await page.goto(`${site.url}?dev`);
+await page.waitForFunction(() => window.__app?.map);
+const first = await page.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? performance.now());
+await page.waitForTimeout(1000);
+await page.evaluate(async (raw) => {
+  const { saveGame } = await import('./js/ui/save.js'), { hideScreen } = await import('./js/ui/screens.js'), state = JSON.parse(raw);
+  state.settings.autoPause = false;
+  saveGame(state, 'auto');
+  window.__app.loadSlot('auto');
+  hideScreen();
+  for (const e of document.querySelectorAll('.intro')) e.click();
+}, fixture(save));
+await page.waitForTimeout(1500);
+const still = await play(0, 3000);
+await page.evaluate((p) => { window.__app.close(); if (p !== 'none') window.__app.open(p); }, panel);
+await page.waitForTimeout(500);
+await page.evaluate(() => { window.speedLong.length = 0; });
+const a = await read(), run = await play(SPEED, seconds * 1000), b = await read();
+const long = await page.evaluate(() => window.speedLong);
+await cdp.send('HeapProfiler.collectGarbage');
+const heap = await cdp.send('Runtime.getHeapUsage'), total = long.reduce((x, y) => x + y, 0);
+
+console.log(`${root}\npartie ${save}, page ${panel}, vitesse ${SPEED}, ${seconds} s${slow > 1 ? `, processeur ralenti ${slow} fois` : ''}`);
+console.log(`accueil            ${Math.round(first)} ms avant la première image`);
+console.log(`en jouant          ${Math.round(run.images / seconds)} images par seconde, occupé ${Math.round((b.TaskDuration - a.TaskDuration) / seconds * 100)} % du temps`);
+console.log(`blocages > 50 ms   ${long.length}, ${Math.round(total)} ms en tout, le plus long ${Math.round(Math.max(0, ...long))} ms`);
+console.log(`temps arrêté       ${Math.round(still.map / 3)} images de la carte par seconde`);
+console.log(`mémoire            ${Math.round(heap.usedSize / 1e6)} Mo d'objets, ${Math.round((heap.backingStorageSize || 0) / 1e6)} Mo de tables (routes, cartes) ; les images peintes n'y sont pas`);
+if (errors.length) { console.log(`ERREURS : ${errors.join(' ; ')}`); process.exitCode = 1; }
+await browser.close();
+site.close();

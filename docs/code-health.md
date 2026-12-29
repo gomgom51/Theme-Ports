@@ -75,6 +75,10 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Leave a game: remove its films, guests and waiting windows, so none follows on the title screen or in the next game | `dropScenes()` | `main.js` |
 | The other human player still in the game (two players on one computer) | `otherPlayer()` | `main.js` |
 | Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
+| Draw again and again (a film, a moving picture): the game's own beat, 60 pictures a second or the screen's, the player's choice; is it the map's turn | `nextFrame(run)`, never `requestAnimationFrame` for something that lasts; `mapDue` | `ui/pace.js` |
+| Is a window open (question, film, receipt), asked at every picture | `windowOpen()`, never a `querySelector` in the loop | `ui/dom.js` |
+| A picture painted once and reused (sky, glow, quay…) in a film; paint a film's first picture in small steps | `keep(key, make)`; `rehearse(paint)` | `ui/bigfilm.js` |
+| The sea routes a ship will need soon, searched in the background | `lookAhead(ctx, state)`, `routesReady()` | `ui/routeahead.js` |
 
 If a helper you need is missing, add it to the file in the table and import it. Don't write a local copy "just
 for this file". If the helper is not in the table yet, add a row.
@@ -156,9 +160,21 @@ for this file". If the helper is not in the table yet, add a row.
     - Both ship styles (fine and chunky) must keep working.
     - The vector ship and office drawings are gone: every ship and office on screen is pixel art.
     - Ask the owner before starting a new family of drawings (CLAUDE.md).
-11. **Panels are rebuilt, not patched.**
-    - `renderPanel` (`main.js`) replaces the whole panel on every refresh: about every 1.2 s while the game runs,
-      except when the player acted in the last 2.5 s or a dialog is open.
+11. **Panels are rebuilt; the refresh keeps what did not change** (`ui/panelkeep.js`, 2026-12-29).
+    - `renderPanel` (`main.js`) composes the whole panel again: on every action of the player (`app.refresh`), and by itself about
+      every 1.2 s while the game runs (`REFRESH`: less often on a slow machine), except when the player acted in the last 2.5 s
+      or a dialog is open. A panel function therefore never patches the screen itself: it returns the page as it should be now.
+    - On the refresh that comes by itself, the new page is compared with the one on screen. The same: nothing is touched. Different:
+      the whole panel is replaced, as before.
+    - A page made of blocks that each speak only of themselves (the fleet: one row per ship) may ask for its changed blocks only:
+      `patch: true` in what the panel function returns, and `'data-patch': true` on each box whose children are such blocks. **Not
+      when one block drives another** (a slider and the sum it changes, a search field and its list): one would be new and the other
+      old, and the click would act on an element no longer on screen.
+    - A page with a `canvas`, or one that takes an element back from the old page, is always replaced whole.
+    - What follows for a panel function: a click handler reads the game when it is clicked (`shipOf(id)`, `app.state`), never a
+      figure or a list captured when the page was made; and don't write in the page something that changes at every refresh without
+      meaning anything (a random number, a counter): the page would never look the same. The numbered ids of the drawings
+      (`url(#…)`) are already set aside.
     - Keep interface state (open section, chosen option, slider value) in a module variable or in `app.ui`,
       never only in the DOM.
     - A text field keeps its value and cursor only with `data-focus-key`.
@@ -173,6 +189,35 @@ for this file". If the helper is not in the table yet, add a row.
 15. ✓ **Dark mode changes colours, nothing else.** `darken()` (`ui/darkmode.js`) rewrites `css/style.css` for the night; each
     rule must come out with every one of its properties, whole. A formula cut in two (`min(…, calc(… var(…)))`) shrank the
     panels in dark mode and sent their resize handle to the far left of the screen (v0.100). The check compares both sheets.
+
+## A game that stays light (speed review, 2026-12-29)
+
+Owner's goal: « avoid having a lagging game on smaller machines ». His pick for the pace: « just make 60 fps, and give the option to go
+higher if the player wants […] we could even go 15 when something else runs ». What the review found and what holds now:
+
+| Part | Before (v0.112) | Rule now |
+|---|---|---|
+| Pictures per second | as many as the screen asks (144, 240), map redrawn each time, time stopped or not | 60, or the screen's (☰ → Affichage). Map, top bar and compass: 30 while time is stopped, 15 behind a film or a window (`PACE`, `mapPace`); at once at full pace when the player moves the map |
+| Start-up | 40 days of the demo game played before the title | nothing is computed before the first picture: the demo plays in 5 ms slices once the title is up (`DEMO`, `warmDemo`) |
+| Sea routes | one full search per port, 35 to 100 ms each, in the middle of the game; 1 MB per port kept for ever (220 MB after a year) | searched ahead in a worker (`routeahead.js`), stopped when the port is reached if the page needs one at once, kept as short lists (3 KB per port) |
+| Open page | replaced whole every 1.2 s | rule 11 |
+| Texts in English | a sentence already in English went through the dictionary again (up to 280 ms for a long one) | `tr` remembers its long results (`SENTENCE`); a hover text made of lines goes through `tips` |
+| Films | every sky and quay ever painted was kept (222 MB after the 76 films); the first picture could freeze the game 0.2 s | what has not been used for 30 s goes, past 48 MB (`KEPT`); the first picture is painted in small steps (`rehearse`) |
+
+So, when you add something:
+- **In the loop** (`loop` in `main.js`, anything called at every picture): no search through the page (`querySelector`), no size read
+  (`getBoundingClientRect`) unless something moved, no text rewritten when it has not changed. What only needs to be right « soon » is
+  checked once or twice a second. Leave at once when there is nothing to show.
+- **More than about 10 ms of computing** while time runs is felt as a jerk on a small machine (four times slower than a good PC): cut it in
+  slices, or give it to a worker (`routes-worker.js` is the smallest example), with the page able to do it alone if the worker fails.
+- **Anything kept for later** (`Map`, array of canvases) says when it goes: a size, a number of entries, or the end of what it serves.
+- **Hidden means not drawn**: nothing is painted under a full screen, in a closed panel or behind the title.
+
+To measure, always compare two versions on the same machine: `node tools/speed.mjs` (its header lists the measures), then the same with
+`--root` on a copy of the released version (`git worktree add /tmp/pda-main origin/main`). It runs a hidden browser without a graphics
+card, where the map costs far more than on a real PC: its figures only serve to compare, never quote them as a player's.
+
+Not checked by the review: a real small laptop, the graphics card's share, Firefox, a 144 Hz screen.
 
 ## Before opening a PR
 

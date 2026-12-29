@@ -7,7 +7,7 @@ import { shipsOf, shipById, netWorth, assetWorth, repLimit, portName, STANDING_D
 import { paintRespect } from './ui/respect.js';
 import { PORTS } from './data/ports.js';
 import { MapView } from './ui/map.js';
-import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
+import { h, $, money, toast, dialog, num1, dialogHooks, windowOpen } from './ui/dom.js';
 import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
 import { ringPaid } from './ui/paybell.js';
@@ -16,6 +16,10 @@ import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { sunsetShown } from './ui/sunsetback.js';
+import { countNodes, keepPanel, notePrints } from './ui/panelkeep.js';
+import { lookAhead, routesReady } from './ui/routeahead.js';
+import { letGo } from './ui/bigfilm.js';
+import { PACE, nextFrame, mapDue } from './ui/pace.js';
 import { stageShown } from './ui/challengefilm.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, blacklistSong, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
@@ -185,11 +189,22 @@ app.map = new MapView($('#map'), {
   onBuild: (id) => { if (app.mode === 'game') buildWindow(app, id); },
 });
 
-// Partie de démonstration derrière l'écran d'accueil.
+// Partie de démonstration : on ne la voit que derrière le choix du port d'attache (ailleurs, le couchant la cache). Ses 40 premiers
+// jours se jouent par petits morceaux une fois l'accueil à l'écran, ses routes cherchées d'avance : joués avant la première
+// image, ils faisaient attendre 10 s de plus sur une petite machine (revue de la vitesse, 2026-12-29).
+const DEMO = { days: 40, slice: 5, pause: 40 }; // jours d'avance ; ms de calcul à la fois ; ms laissées au reste entre deux
 function startDemo() {
   app.demo = newGame({ seed: 7, duration: 0, companies: ['rotterdam', 'singapour', 'houston', 'shanghai'].map((p, i) => ({ name: `Démo ${i}`, human: false, homePort: p })) }, ctx);
-  tick(app.demo, ctx, 24 * 40);
   app.previewState = app.demo;
+  warmDemo();
+}
+function warmDemo() {
+  if (app.demo.t >= DEMO.days * HOURS_PER_DAY) return;
+  if (app.mode === 'title') guard('demo', () => { // pendant une partie, elle attend : une seule partie avance à la fois
+    lookAhead(ctx, app.demo);
+    for (const end = performance.now() + DEMO.slice; routesReady() && performance.now() < end;) tick(app.demo, ctx, 1);
+  });
+  setTimeout(warmDemo, app.mode === 'title' ? DEMO.pause : 1000);
 }
 
 // ---------- Panneaux ----------
@@ -248,7 +263,7 @@ window.addEventListener('popstate', () => {
   if (skipPop) { skipPop = false; if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // garde retirée par la fermeture du panneau
   backGuard = false;
   if (app.boss) { if (app.mode === 'game' && app.ui.panel) armBrowserBack(); return; } // jeu caché (touche patron) : rien ne bouge
-  if (app.mode === 'game' && app.ui.panel && !document.querySelector('.dialog-wrap')) { app.back(); if (app.ui.panel) armBrowserBack(); }
+  if (app.mode === 'game' && app.ui.panel && !windowOpen()) { app.back(); if (app.ui.panel) armBrowserBack(); }
 });
 // Revenir au panneau précédent (un navire vendu ou perdu entre-temps est sauté).
 app.back = () => {
@@ -331,7 +346,8 @@ app.focusPort = (id) => {
 };
 onCityClick((id) => app.focusPort(id));
 
-function renderPanel() {
+// auto : le rafraîchissement du temps qui passe ; ce qui n'a pas changé reste en place (ui/panelkeep.js).
+function renderPanel(auto = false) {
   const p = app.ui.panel;
   if (!p || app.mode !== 'game') {
     if (app.mode === 'game') drawerOutCopy(panelEl); // le tiroir rentre sous le rail
@@ -350,7 +366,7 @@ function renderPanel() {
   }
   const what = { alerts: 'alerts', fleet: 'fleet', news: 'news' }[p.type] || (p.type === 'ship' && p.id != null ? `s${p.id}` : null);
   if (what) { markSeen(app.state, ctx, cid, what); app.alertsAt = 0; }
-  const fn = p.type === 'ship' ? shipPanel : PANELS[p.type];
+  const fn = p.type === 'ship' ? shipPanel : PANELS[p.type], whole = countNodes(panelEl);
   const def = fn(app, p.id, p.tab);
   const tabs = def.tabs || null;
   let tabId = p.tab || def.tab || (tabs ? tabs[0][0] : null);
@@ -371,14 +387,14 @@ function renderPanel() {
   p.fresh = !!motion; // l'onglet s'ouvre (pas un rafraîchissement) : Appareiller se place alors sur la ville choisie
   const outMs = motion === 'swap' ? panelSwapBegin(panelEl) : 0; // l'ancien panneau rentre d'abord
 
-  const body = h('div.panel-body');
+  const body = h('div.panel-body', { 'data-patch': !!def.patch });
   if (def.top) body.append(def.top);
   const content = tabs ? tabs.find((t) => t[0] === tabId)[2]() : def.body;
   // Panneau à décor (le Bureau) : le contenu est une feuille posée devant la pièce.
   // Le QG stratégique (def.table) : pas de feuille, ses papiers se posent sur la grande table.
   if (content) body.append(def.room && !def.table ? h('div.panel-sheet', [content]) : content);
 
-  panelEl.replaceChildren(...[
+  const pieces = [
     h('div.panel-head', { class: def.banner ? 'has-banner' : def.mast ? 'has-mast' : def.headArt ? 'has-art' : null, style: def.color ? { borderTopColor: def.color } : {} }, [
       app.ui.history?.length ? h('button.icon-btn.panel-back', { 'aria-label': 'Retour', title: 'Retour au panneau précédent', onclick: () => app.back() }, '←') : null,
       // Un titre à lui (def.mast, le journal ; def.banner, les victoires) remplace l'icône et le nom ; les boutons restent.
@@ -394,7 +410,10 @@ function renderPanel() {
       title: opt?.title || null, onclick: () => { app.ui.panel.viaTab = true; app.openTab(id); }, // un clic sur l'onglet : son entrée peut jouer (warEnter)
     }, label))) : null,
     body,
-  ].filter(Boolean));
+  ].filter(Boolean);
+  notePrints(pieces);
+  if (auto && !motion && keepPanel(panelEl, pieces, !!def.patch, whole)) return;
+  panelEl.replaceChildren(...pieces);
   panelEl.dataset.key = key;
   panelEl.dataset.ident = ident;
   panelEl.dataset.tab = curTab;
@@ -1595,7 +1614,7 @@ function awaitingOrders() {
 function autoResume() {
   if (app.mode !== 'game' || !app.state || app.state.over) { app.idleSeen = null; return; }
   const idle = awaitingOrders();
-  const blocked = app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap') || !!app.map.aim; // map.aim : on vise un point de la mer (ui/aim.js)
+  const blocked = app.sceneQueue.length > 0 || windowOpen() || !!app.map.aim; // map.aim : on vise un point de la mer (ui/aim.js)
   if (app.speed > 0 || app.idleSeen == null || app.moneyHold) { app.idleSeen = idle; return; } // coup dur : vous seul relancez le temps
   if (blocked) { if (idle > app.idleSeen) app.idleSeen = idle; return; } // on garde « il y en avait » jusqu'à la fermeture
   if (app.idleSeen > 0 && idle === 0) app.setSpeed(defaultSpeed());
@@ -1603,28 +1622,41 @@ function autoResume() {
 }
 
 // ---------- Boucle principale ----------
+// Le rythme de la carte : 15 images par seconde derrière un film ou une fenêtre, 30 quand le temps est arrêté, sinon entier (null).
+const mapPace = () => (app.map.stirred ? null : windowOpen() ? PACE.behind : app.boss || (app.mode === 'game' && app.speed === 0) ? PACE.paused : null);
+// Le panneau ouvert se redessine toutes les 1,2 s ; sur une machine lente, moins souvent : `rest` fois le temps qu'il a fallu pour
+// le composer, au moins. Une nouvelle qui arrive le redessine aussitôt.
+const REFRESH = { every: 1200, rest: 30 };
+let refreshGap = REFRESH.every;
 let last = performance.now(), acc = 0, lastRefresh = 0, lastNames = 0, lastMap = 0;
 // Chaque morceau tourne sous guard (ui/safetynet.js) et l'image suivante est demandée d'abord : une erreur dans l'un n'arrête
 // ni les autres ni le jeu.
 function loop(now) {
-  requestAnimationFrame(loop);
-  const dt = Math.min(0.25, (now - last) / 1000);
+  nextFrame(loop); // 60 images par seconde, ou autant que l'écran (ui/pace.js)
+  const step = now - last, dt = Math.min(0.25, step / 1000);
   last = now;
   // Touche patron (ui/boss.js) : la carte nue, rien d'autre ne tourne (temps, scènes, barre du haut, visite guidée).
-  if (app.boss) { guard('map', () => app.map.frame(0, false)); return; }
+  if (app.boss) { if (mapDue(now, step, mapPace())) guard('map', () => app.map.frame(0, false)); return; }
   // Noms de navires et de compagnies : la traduction les reconnaît, quels qu'ils soient.
-  if (now - lastNames > 1000) { lastNames = now; guard('names', () => { registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state, app.ui.activeCompany); }); }
+  if (now - lastNames > 1000) {
+    lastNames = now;
+    guard('names', () => { registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state, app.ui.activeCompany); });
+    guard('routes', () => lookAhead(ctx, app.mode === 'game' ? app.state : app.demo)); // les routes des prochains départs (ui/routeahead.js)
+    letGo(); // les images des films passés (ui/bigfilm.js)
+  }
   guard('time', () => playTime(dt, now));
   if (app.mode === 'game' && app.speed === 0) acc = 0;
   guard('resume', autoResume);
   guard('sounds', timeSounds);
   // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes. Sous un film du
   // Trident, le temps est arrêté et rien ne se voit : elle attend la fin, sinon elle prend plus de la moitié de chaque image dans Firefox.
-  if (!stageShown() && (!sunsetShown() || now - lastMap > 1000)) { lastMap = now; guard('map', () => app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0)); }
-  guard('top bar', updateHud);
+  // En pause ou derrière une fenêtre, elle ralentit (mapPace), et la barre du haut, le panneau de commande et la boussole avec elle.
+  const due = mapDue(now, step, mapPace());
+  if (!stageShown() && (sunsetShown() ? now - lastMap > 1000 : due)) { lastMap = now; guard('map', () => app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0)); }
+  if (due) guard('top bar', updateHud);
   guard('news', () => stepWorldNow(app, now)); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
   guard('pen', () => stepPen(app, now, app.speed > 0 ? acc : 0));
-  guard('compass', () => stepSeaOrder(app)); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  if (due) guard('compass', () => stepSeaOrder(app)); // l'ordre des mers, à droite du classement (ui/seaorder.js)
   guard('small films', () => filmTick(app, dt)); // les petits films, et la vitesse du temps pendant qu'ils jouent
   guard('letter', () => letterTick(app)); // la lettre du mois, avant la carte de la première partie : une seule à la fois
   guard('opportunities', () => oppsTick(app)); // les opportunités se replient pendant « Là où vous en étiez »
@@ -1633,9 +1665,10 @@ function loop(now) {
   guard('guest', () => passingTick(app)); // l'hôte de passage, dans un coin de la carte (ui/guestwords.js)
   guard('advisor', () => advisorTick(app)); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
 }
-// Le temps qui passe : la démonstration derrière l'accueil, ou la partie heure par heure, arrêtée par ce qui demande le joueur.
+// Le temps qui passe : la démonstration derrière le choix du port, ou la partie heure par heure, arrêtée par ce qui demande le joueur.
 function playTime(dt, now) {
-  if (app.mode === 'title' && app.demo) {
+  if (app.mode === 'title') {
+    if (sunsetShown()) { acc = 0; return; } // on ne la voit pas
     acc += dt * 10;
     const n = Math.floor(acc);
     if (n > 0) { acc -= n; tick(app.demo, ctx, n); }
@@ -1655,9 +1688,11 @@ function playTime(dt, now) {
       if (notes.length && safeNotes(notes)) { acc = 0; break; }
       if (app.speed === 0) { acc = 0; break; } // arrêté par le filet de sécurité
     }
-    if ((changed || now - lastRefresh > 1200) && now - lastInteraction > 2500 && !document.querySelector('.dialog-wrap')) {
+    if ((changed || now - lastRefresh > refreshGap) && now - lastInteraction > 2500 && !windowOpen()) {
       lastRefresh = now;
-      guard('panel', renderPanel);
+      const from = performance.now();
+      guard('panel', () => renderPanel(true));
+      refreshGap = Math.max(REFRESH.every, (performance.now() - from) * REFRESH.rest);
     }
   }
 }
@@ -1773,11 +1808,11 @@ document.addEventListener('keydown', (e) => {
     // Échap : ferme le panneau ouvert ; rien d'ouvert, il ouvre le menu ☰, et le referme comme « Reprendre ».
     const menu = document.querySelector('.game-menu');
     if (menu) { menu.querySelector('.dialog-buttons .btn.primary')?.click(); return; }
-    if (document.querySelector('.dialog-wrap')) return;
+    if (windowOpen()) return;
     if (app.ui.panel) app.close(); else gameMenu(app);
   } else if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) $('#hud-music').click(); // M : la musique, comme l'interrupteur du panneau
-  else if (e.key === 'Backspace' && app.ui.panel && !document.querySelector('.dialog-wrap')) { e.preventDefault(); app.back(); }
-  else if (e.key === 'Tab' && !document.querySelector('.dialog-wrap') && !app.sceneQueue.length) { e.preventDefault(); nextWaitingShip(e.shiftKey ? -1 : 1); }
+  else if (e.key === 'Backspace' && app.ui.panel && !windowOpen()) { e.preventDefault(); app.back(); }
+  else if (e.key === 'Tab' && !windowOpen() && !app.sceneQueue.length) { e.preventDefault(); nextWaitingShip(e.shiftKey ? -1 : 1); }
 });
 
 // Tab : sur la fiche d'un navire, le navire suivant de sa flotte, comme le bouton ❯ après son nom (demande du
@@ -1851,7 +1886,7 @@ titleScreen(app);
 playIntro(app); // au lancement seulement : le caboteur quitte le port, puis le menu
 // Juke-box, une fois par profil : les chansons méritées dans toutes les sauvegardes (même d'avant le juke-box).
 (window.requestIdleCallback || setTimeout)(() => unlockFromSaves(savedStates));
-requestAnimationFrame(loop);
+nextFrame(loop);
 // Navire d'occasion acheté : la scène de la remise des papiers (le temps repart ensuite).
 app.boughtShip = (ship) => {
   if (!scenesOn() || !ship) return;

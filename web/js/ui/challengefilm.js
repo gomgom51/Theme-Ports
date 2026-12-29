@@ -6,6 +6,7 @@
 // l'autre jusqu'à S.close(), last au dernier. sounds : [[son, seconde de la chanson, volume]], la foule et les feux, joués même sans musique. « Passer » (ou Échap) saute au film suivant ; animations coupées, une image fixe.
 import { h } from './dom.js';
 import { animationsOn } from './motion.js';
+import { nextFrame } from './pace.js';
 
 const FW = 640, FH = 360;
 let over = null; // la scène ouverte
@@ -52,9 +53,9 @@ export function openStage(app) {
             for (; sounds[cue] && start + t > sounds[cue][1] - 0.1; cue++) app.audio?.playCue?.(sounds[cue][0], sounds[cue][2], sounds[cue][1] - start - t, kept);
             fit();
             film.draw(g, t);
-            requestAnimationFrame(frame);
+            nextFrame(frame);
           };
-          requestAnimationFrame(frame);
+          nextFrame(frame);
         });
         if (song && !held) app.audio?.releaseSong?.(song);
       }

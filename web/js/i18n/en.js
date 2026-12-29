@@ -54,6 +54,8 @@ export default {
   "Taille": "Size",
   "Scènes": "Scenes",
   "Animations": "Animations",
+  "Images par seconde": "Frames per second",
+  "celles de l'écran": "as fast as the screen",
   "Portraits": "Portraits", "Pixels fins": "Fine pixels",
   "Gros pixels": "Chunky pixels", "Anime": "Anime", "Anime, gros pixels": "Chunky anime", "Bande dessinée": "Comic book", "Tatouage de marin": "Sailor tattoo",
   "Illustrations": "Event scenes",

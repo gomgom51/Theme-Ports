@@ -46,6 +46,19 @@ that reason sends the same button in its message (`slow` on the note, `main.js`)
 ## Routing
 
 - 0.5° sea/land grid; Dijkstra from the origin + string-pulling; distances in nm.
+- **How a route is searched and kept** (`sim/routing.js`, rewritten 2026-12-29 for small machines, same routes: 38,088 port pairs under 8
+  sets of closed passages and 240 roads between points at sea compared with the old search, no difference):
+  - `Search` = one Dijkstra from one point with one set of closed passages. `reach(end)` stops as soon as `end` is settled and can be
+    carried on later from there; `to(end)` gives the road. The ways through ports that are shut (`shut`) are worked out once per search.
+  - `Router.route(from, to, closed)` answers from what is known (`Router.known`), else searches just far enough. The last
+    `SEARCHES_KEPT` (6) searches stay, 3 MB each at most; before, one of 1 MB per port and per set of closed passages stayed for ever.
+  - `Router.pack(from, closed)` = every route from one port, as a short list of points (quarter degrees, about 3 KB); `learn(from, closed,
+    pack)` gives it to another router, `knows(from, closed)` says if it is there.
+  - In the game, `lookAhead` (`ui/routeahead.js`, once a second) asks a worker (`ui/routes-worker.js`) for the pack of the next port
+    one of the ships will leave from, the soonest first, one at a time. If a route is needed before, the page searches it itself: same
+    answer, only slower. Without workers, nothing else changes. Tests and tools only use `route`.
+  - A change to the search must keep the same roads (the tables of distances come from it): `npm run build:distances` must give an
+    unchanged `web/js/data/distances.js`.
 - Canals: `suez` (draft 20.1), `panama` (15.2), `nsr` Northern Sea Route (14, ice-dependent).
   Three Arctic corridors are open on the grid; the rest is pack ice.
 - **Sunda and Kanmon Straits** (`NARROWS`: `sonde`, `kanmon`; owner's picks 2026-12-26): until v0.106 both were closed by accident,

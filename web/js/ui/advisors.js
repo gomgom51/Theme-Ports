@@ -8,7 +8,7 @@
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { h, dialog, toast } from './dom.js';
+import { h, dialog, toast, windowOpen } from './dom.js';
 import { localRect, viewport } from './scale.js';
 import { animationsOn } from './motion.js';
 import { registerNames } from '../i18n.js';
@@ -206,7 +206,7 @@ let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, h
 const POP_QUIET_MS = 1500, GREET_FRAMES = 10; // les deux notes, puis une demi-seconde, avant le premier mot (images)
 const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
 const leadIn = () => (greets() ? GREET_FRAMES : 4);
-const blocked = (app) => calmOpen() || !!document.querySelector('.dialog-wrap, .scene-wrap') || !!app.sceneQueue?.length || app.mode !== 'game';
+const blocked = (app) => calmOpen() || windowOpen() || !!app.sceneQueue?.length || app.mode !== 'game';
 
 // Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
 // (line.leader, note 'leader' de sim/leadersay.js).

@@ -169,14 +169,15 @@ function stat(label, value, extra) {
 export function fleetPanel(app, _id, tab) {
   const { state } = app, cid = app.ui.activeCompany, ships = shipsOf(state, cid), n = ships.length;
   const past = !!app.company().pastShips?.length;
-  return { title: 'Ma flotte', subtitle: n ? `${n} navire${n > 1 ? 's' : ''} · valeur ${money(fleetValue(state, cid))}` : null,
+  // patch : chaque ligne ne parle que de son navire ; au rafraîchissement, seules celles qui ont changé sont refaites (ui/panelkeep.js).
+  return { title: 'Ma flotte', patch: true, subtitle: n ? `${n} navire${n > 1 ? 's' : ''} · valeur ${money(fleetValue(state, cid))}` : null,
     ...(n || past ? { tabs: [['navires', 'Navires', () => fleetList(app, ships)], ['gains', 'Gains et revente', () => shipResults(app)]], tab } : { body: fleetList(app, ships) }) };
 }
 function fleetList(app, ships) {
   const { state, ctx } = app;
   const cid = app.ui.activeCompany;
   const orders = state.orders.filter((o) => o.owner === cid);
-  const body = h('div');
+  const body = h('div', { 'data-patch': true });
   const pending = pendingList(app);
   if (pending) body.append(pending);
   if (!ships.length && !orders.length) {
@@ -195,7 +196,7 @@ function fleetList(app, ships) {
   for (const [label, list] of groups) {
     if (!list.length) continue;
     body.append(h('h3', [h('span', label), ` (${list.length})`])); // le libellé seul, pour la traduction
-    body.append(h('div.list.compact', list.map((s) => {
+    body.append(h('div.list.compact', { 'data-patch': true }, list.map((s) => {
       const T = SHIP_TYPES[s.type];
       return h('button.row.selectable.with-thumb', { onclick: () => { app.open('ship', s.id); app.focusShip(s.id); } }, [
         h('span.thumb', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }),
@@ -206,7 +207,7 @@ function fleetList(app, ships) {
   }
   if (orders.length) {
     body.append(h('h3', `En construction (${orders.length})`));
-    body.append(h('div.list.compact', orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
+    body.append(h('div.list.compact', { 'data-patch': true }, orders.map((o) => h('button.row.selectable.with-thumb', { onclick: () => buildWindow(app, o.id) }, [
       h('span.thumb', { html: buildArt(app, o, 'thumb') }),
       h('span.grow', [h('b', o.name || 'Sans nom'), ' ', typePick(state, 'span.muted.small', SHIP_TYPES[o.type].name, o.type, { gen: o.gen || 0, key: `o${o.id}` }),
         o.gen >= TECH_START + 1 ? h('span.tag', `génération ${o.gen}`) : null,

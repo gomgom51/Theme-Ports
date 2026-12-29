@@ -120,6 +120,8 @@ Details for each point (map, ship art, menu, office, medals, logo, fonts, credit
   `sim/format.js`, money booked with `book(state, …)`, storage only through `ui/storage.js`, a new saved field gets a
   default in `fillDefaults` and released saves in `tests/saves/` keep loading. `node tools/code-check.mjs` (npm test, CI)
   enforces the mechanical rules (dead code, import loops, every simulation module loading on its own).
+- **Speed on small machines** (owner, 2026-12-29): `docs/code-health.md`, « A game that stays light ». Films and moving pictures run on
+  `nextFrame` (`ui/pace.js`), not `requestAnimationFrame`; nothing heavy in the loop; what is kept in memory says when it goes.
 - In-game text is French; code comments in French. Every French text that reaches the screen gets its English entry in
   `web/js/i18n/en.js` in the same change; `node tools/i18n-check.mjs 0` checks it in a few seconds. Write templates
   plainly (`à ${port}`, `du ${ship.name}`), never glue French with `+`, never retype a number a knob holds.

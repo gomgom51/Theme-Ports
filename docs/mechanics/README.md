@@ -188,6 +188,10 @@ Key cross-links (each is explained in the target file):
 | Standing orders (gates, captain's fee, repair thresholds, call delays, captain's search range) | `ORDERS`, `canLine`, `canCaptain` in `sim/orders.js` |
 | Computer leaders (who, company, home port, plans and their odds, motto; the plan → leaning table) | `LEADER_ROSTER` in `data/leaders.js`; `PLAN_LEANING` in `sim/leaders.js`; portraits in `tools/portraits/`, then `python3 tools/portraits/bake.py`; switch of plan: `COURSE.switchAfter` / `switchEvery` / `alarm` in `sim/course.js` |
 | AI behaviour | `sim/ai.js` (+ `aiTakeover` in takeover.js, `aiPlots` in plots.js (shipper poaching), `aiWar` / `aiDefence` in warroom.js, `aiForcedSale` in forcedsale.js, dark-job AI in dark.js); play styles `AI_STYLES` in `data/aistyles.js`, fleet renewal `AI_RENEW` in `sim/ai.js` |
+| Pictures per second: by default, time stopped, behind a window; the choices in ☰ → Affichage | `PACE`, `RATES` in `ui/pace.js`; which pace when: `mapPace` in `main.js` |
+| How often an open panel refreshes by itself; which pages change block by block | `REFRESH` in `main.js`; `patch: true` in the panel function ([code-health](../code-health.md), rule 11) |
+| The demo game behind the choice of the home port: days played ahead, size of the slices | `DEMO` in `main.js` |
+| Memory: how many sea searches stay, how much the films keep and how long, from which length an English text is remembered | `SEARCHES_KEPT` in `sim/routing.js`; `KEPT` in `ui/bigfilm.js`; `SENTENCE` in `i18n.js` |
 | Player-facing text | French string in code + English entry in `web/js/i18n/en.js`, then `node tools/i18n-check.mjs` (fails on any French left in English, glued fragments included) and `node tools/i18n-screens.mjs` (same, on the real screens) |
 
 ## Glossary (French identifiers)
