@@ -25,7 +25,7 @@ import {
 } from '../sim/core.js';
 import { netCash } from '../sim/takeover.js';
 import { yearOf } from '../sim/util.js';
-import { shipStatusText, shipRoute } from './panel-ship.js';
+import { shipStatusText, shipRoute, contractPay } from './panel-ship.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { h, money, tonnes, num, num1, pct, date, bar, lineChart, dialog, searchBox, fold, tips, payText } from './dom.js';
 import { shipMarkup, artForShip } from './shipart.js';
@@ -283,8 +283,8 @@ export function portPanel(app, id) {
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
     h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
-    h('b', money(c.pay)),
-  ]))) : h('p.muted', 'Aucun pour le moment.'));
+    h('b', money(contractPay(state, app.company(), c))),
+  ])), contracts.length > 8 ? h('div.muted.small', `+${contracts.length - 8}`) : null) : h('p.muted', 'Aucun pour le moment.'));
   // Tous les navires à quai, les vôtres d'abord : sur la carte, l'étiquette d'une compagnie au bout du nom du port
   // (ui/map.js) ouvre ce port sur cette liste quand elle compte plusieurs navires.
   const me = app.ui.activeCompany;
@@ -489,7 +489,7 @@ function listingReasons(app, l, look) {
 function shortLock(app, price) {
   const q = act.buyingPower(app.state, app.company(), price), profit = bookTotal(app.company().lastMonth), months = profit > 0 ? Math.ceil(q.short / profit) : 0;
   const have = 100 * (price - q.short) / price, near = have >= 60; // la jauge seulement quand c'est à portée de quelques voyages
-  return lockEl(`Il manque ${money(q.short)}, crédit compris`, { have: near ? have : null, need: near ? 100 : null, icon: null, hint: months && months <= 24 ? `≈ ${months} mois de bénéfices comme le dernier.` : null });
+  return lockEl(`Il manque ${money(q.short)}, crédit compris`, { have: near ? have : null, need: near ? 100 : null, icon: null, hint: months === 1 ? 'Environ un mois de bénéfices comme le dernier.' : months && months <= 24 ? `≈ ${months} mois de bénéfices comme le dernier.` : null });
 }
 
 function usedTab(app) {

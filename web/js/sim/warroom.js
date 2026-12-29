@@ -24,7 +24,7 @@ import { CLIENTS } from '../data/clients.js';
 import { FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, shipsOf, ownShips, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
+import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, ownShips, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
 import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
@@ -137,8 +137,8 @@ function queue(state, company, kind, text, extra = {}) {
 }
 
 // ---------- Ressources : ce qu'on a, ce qu'on choisit, ce qu'on paie ----------
-// Un navire qu'on peut prêter : à quai, sans rien à faire (ni cargaison, ni départ, ni livraison, ni affaire louche).
-export const freeShips = (state, c) => shipsOf(state, c.id).filter((s) => s.status === 'port' && !s.busyWhat && !s.cargo && !s.plan && !s.pendingDelivery
+// Un navire qu'on peut prêter : à soi, à quai, sans rien à faire (ni cargaison, ni départ, ni livraison, ni affaire louche).
+export const freeShips = (state, c) => ownShips(state, c.id).filter((s) => s.status === 'port' && !s.busyWhat && !s.cargo && !s.plan && !s.pendingDelivery
   && !s.seized && !s.hijacked && !s.contraband && !s.dark && !s.voyage);
 const topShipper = (c) => Object.entries(c.clients || {}).filter(([id, r]) => CLIENTS[id] && (r.loyalty || 0) > 0).sort((a, b) => b[1].loyalty - a[1].loyalty)[0] || null;
 // Une étoile qu'on peut céder : là où elle peut baisser (jamais sous ✮1, ni sous ✮2 chez soi : sim/mafia.js loseStar).
@@ -156,7 +156,7 @@ export function resChoices(state, c, id) {
   const R = RES[id];
   if (R.pawn) return heldHonours(state, c, R.pawn).map((v) => ({ v, label: honourName(R.pawn, v) }));
   if (id === 'navire') return freeShips(state, c).map((s) => ({ v: s.id, label: `${s.name} (${portName(s.port)})` }));
-  if (id === 'usure') return wearShips(state, c).map((s) => ({ v: s.id, label: `${s.name} (état ${Math.round(s.condition)})` }));
+  if (id === 'usure') return wearShips(state, c).map((s) => ({ v: s.id, name: s.name, label: `${s.name} (état ${Math.round(s.condition)})` }));
   if (id === 'equipage') return crewShips(state, c).map((s) => ({ v: s.id, label: `${s.name} (${pointsEarned(s)} points d'équipage)` }));
   if (id === 'etoile') return starPorts(c).map((p) => ({ v: p, label: `${portName(p)} ✮${starAt(c, p)}` }));
   return null;
@@ -195,7 +195,7 @@ export function resCost(state, c, id, price, pick = null, bare = false) { // bar
     case 'navire': return !x ? R.name : bare ? `hors service ${WAR.shipDays} jours` : `${x.label} : hors service ${WAR.shipDays} jours`;
     case 'fidelite': { const t = topShipper(c); return t ? `${CLIENTS[t[0]].name} : fidélité −${WAR.loyalty}` : R.name; }
     case 'etoile': return !x ? R.name : bare ? `→ ✮${starAt(c, x.v) - 1}` : `${x.label} → ✮${starAt(c, x.v) - 1}`;
-    case 'usure': return !x ? R.name : bare ? `état −${WAR.wear}` : `${x.label} : état −${WAR.wear}`;
+    case 'usure': return !x ? R.name : bare ? `état −${WAR.wear}` : `${x.name} : état −${WAR.wear}`;
     case 'equipage': return !x ? R.name : bare ? 'un point de moins' : `${x.label} : un point de moins`;
     default: return R.name;
   }
@@ -363,6 +363,7 @@ export function effectText(state, f, move, tg) {
   }
   if (move === 'barrer') return `−${f.points} points de chance au vote de sa prochaine offre de rachat, d'ici le ${formatDate(f.until, true)}.`;
   if (move === 'contact') {
+    if (!f.flags.length) return 'Aucun contact à faire tomber.';
     const names = f.flags.map(countryName);
     const stars = names.length > 1 ? `une étoile de moins auprès de ${names[0]} et de ${names[1]}` : `une étoile de moins auprès de ${names[0]}`;
     return f.order ? `${stars}, et le cap moral +${f.order} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne (${MAFIA.regain} missions par gang).` : `${stars} ; le compte à rebours « ${VICTORY_INFO.shadow.name} » attend qu'il la regagne (${MAFIA.regain} missions par gang).`;

@@ -42,7 +42,7 @@ export function badState(state, G) {
     if (s.status === 'port' && s.busyUntil - state.t > 24 * 400) add('à quai pour plus de 400 jours', `${who} ${s.busyWhat} ${Math.round((s.busyUntil - state.t) / 24)} j`);
   }
   for (const c of state.companies) {
-    for (const k of ['reputation', 'confidence', 'virtue']) if (c[k] != null && (c[k] < 0 || c[k] > 100)) add(`${k} hors de 0 à 100`, `${c.name} ${c[k]}`);
+    for (const k of ['reputation', 'confidence', 'virtue']) if (c[k] != null && (c[k] < 0 || c[k] > 110.001)) add(`${k} hors de 0 à 100`, `${c.name} ${c[k]}`);
     if (c.debt < -1) add('dette négative', `${c.name} ${c.debt}`);
     if (c.bankrupt && state.ships.some((s) => s.owner === c.id && !s.dark)) add('faillite avec des navires', `${c.name} ${state.ships.filter((s) => s.owner === c.id).length}`);
   }

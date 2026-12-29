@@ -1,5 +1,7 @@
 // Sauvegardes dans le stockage local du navigateur (ou de la WebView Android).
-import { migrate } from '../sim/migrations.js';
+import { migrate, SAVE_VERSION } from '../sim/migrations.js';
+import { PORTS } from '../data/ports.js';
+import { SHIP_TYPES } from '../data/ships.js';
 import { formatDate, HOURS_PER_DAY } from '../sim/util.js';
 import { KEYS, read, readJSON, writeJSON, writePacked, remove } from './storage.js';
 
@@ -126,13 +128,25 @@ export function exportFile(state) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+// Un fichier choisi par le joueur : illisible, coupé ou pas une partie, il le dit avec des mots de joueur, et la partie en
+// cours reste. Un navire d'un modèle ou d'un port inconnu, un marché sans prix : la partie planterait à l'écran.
+const whole = (s) => s?.companies?.length && Array.isArray(s.ships) && s.market?.world
+  && s.ships.every((x) => SHIP_TYPES[x.type] && s.companies[x.owner] && (x.status === 'sea' ? PORTS[x.voyage?.to] : PORTS[x.port]));
+function readGame(text) {
+  let state = null;
+  try { state = JSON.parse(text); } catch { /* pas du JSON : dit plus bas */ }
+  if (state && state.version > SAVE_VERSION) return migrate(state); // migrate dit pourquoi
+  try { state = whole(state) ? migrate(state) : null; } catch { state = null; }
+  if (!state) throw new Error('Ce fichier n\'est pas une partie de Port d\'attache, ou il est abîmé.');
+  return state;
+}
 export function importFile() {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
     input.onchange = async () => {
-      try { resolve(migrate(JSON.parse(await input.files[0].text()))); } catch (e) { reject(e); }
+      try { resolve(readGame(await input.files[0].text())); } catch (e) { reject(e); }
     };
     input.click();
   });

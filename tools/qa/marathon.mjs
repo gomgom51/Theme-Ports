@@ -39,9 +39,12 @@ async function play(k) {
   const { newGuide } = await from('ui/guide.js').catch(() => ({}));
   const FIRST = { domination, reputation, legend, shadow }, KINDS = Object.keys(FIRST), IDS = Object.keys(PORTS), ADV = Object.keys(adv.ADVISOR_PATH), HARD = ['facile', 'normal', 'difficile', 'tresdifficile'];
   const home = IDS[k % IDS.length], advisor = ADV[k % ADV.length], kind = KINDS[(k >> 1) % 4], difficulty = HARD[(k * 3 + (k >> 2)) % 4], skilled = k % 3 !== 0, duration = [0, YEARS, 5][k % 3], hardcore = k % 7 === 3, two = k % 11 === 5;
-  const rivals = ['rotterdam', 'singapour', 'houston', 'bandar_abbas', 'vancouver', 'busan'].filter((p) => p !== home), label = `partie ${k} (${home}, ${advisor}, ${difficulty}, ${kind}${two ? ', 2 joueurs' : ''})`;
+  const second = home === 'busan' ? 'vancouver' : 'busan', label = `partie ${k} (${home}, ${advisor}, ${difficulty}, ${kind}${two ? ', 2 joueurs' : ''})`;
   const F = new Findings(), ctx = makeContext(), t0 = Date.now(), D = 24, seed = 9000 + k;
-  const seats = [{ name: 'QA & Fils', human: true, homePort: home }, ...(two ? [{ name: 'la Deuxième', human: true, homePort: rivals[4] }] : []), ...rivals.slice(0, 1 + (k % 3)).map((homePort, i) => ({ name: `IA ${i}`, human: false, homePort }))];
+  const seats = [{ name: 'QA & Fils', human: true, homePort: home, logo: 'ancre' }, ...(two ? [{ name: 'la Deuxième', human: true, homePort: second, logo: 'ancre' }] : [])];
+  // Un à trois dirigeants tirés au sort, comme l'écran de la nouvelle partie (ui/screens.js startFromSetup).
+  const { castLeaders, leaderHome } = await from('sim/leaders.js'), { LEADER_ROSTER } = await from('data/leaders.js'), taken = new Set(seats.map((s) => s.homePort));
+  for (const id of castLeaders(Array(1 + (k % 3)).fill('random'), new util.Rng(seed))) { const homePort = leaderHome(id, taken); taken.add(homePort); seats.push({ name: LEADER_ROSTER[id].company, human: false, homePort, leader: id, logo: 'ancre' }); }
   let st = newGame({ seed, duration, difficulty, hardcore, autoPause: true, victories: k % 5 === 4 ? { shadow: false } : {}, companies: seats }, ctx);
   if (k % 4 === 1 && newGuide) st.guide = newGuide(st);
   const humans = seats.map((s, i) => (s.human ? i : -1)).filter((i) => i >= 0);
@@ -72,14 +75,15 @@ async function play(k) {
     if (!existsSync(f)) writeFileSync(f, JSON.stringify(st));
   };
   // La partie rechargée doit donner la même suite que celle restée ouverte : vingt jours sans le joueur, joués deux fois, une
-  // fois sur la partie en cours (avec tout ce que le jeu garde en mémoire hors de la sauvegarde), une fois sur la rechargée.
+  // fois sur une copie exacte de la partie, une fois sur la partie enregistrée puis relue. Les deux partent sans les calculs du
+  // jour que les dirigeants gardent en mémoire (sim/brains/ahead.js marketOf) : les refaire change leurs choix, sans rien perdre.
   const replay = () => {
     try {
-      const raw = JSON.stringify(st), A = mig.migrate(JSON.parse(raw)), before = firstDiff(JSON.parse(raw), JSON.parse(JSON.stringify(A))), at = `${label}, ${day()}`, cA = makeContext();
+      const raw = JSON.stringify(st), A = mig.migrate(JSON.parse(raw)), B = structuredClone(st), before = firstDiff(JSON.parse(raw), JSON.parse(JSON.stringify(A))), at = `${label}, ${day()}`, cA = makeContext(), cB = makeContext();
       if (before) F.add({ key: `le chargement change la partie : ${before.split(' : ')[0].replace(/\.\d+/g, '[]')}`, text: before }, at);
-      for (let d = 1; d <= 20 && !st.over; d++) {
-        tick(st, ctx, D); tick(A, cA, D);
-        const diff = firstDiff(JSON.parse(JSON.stringify(st)), JSON.parse(JSON.stringify(A)));
+      for (let d = 1; d <= 20 && !B.over; d++) {
+        tick(B, cB, D); tick(A, cA, D);
+        const diff = firstDiff(JSON.parse(JSON.stringify(B)), JSON.parse(JSON.stringify(A)));
         if (diff) { F.add({ key: `partie rechargée, suite différente : ${diff.split(' : ')[0].replace(/\.\d+/g, '[]')}`, text: `au jour ${d} : ${diff}` }, at); break; }
       }
       tick(st, ctx, 0); // les repères partagés (embargos levés, ports agrandis) reviennent à cette partie

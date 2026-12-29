@@ -60,7 +60,7 @@ export function read(key, fallback = null) {
 // Lecture d'une valeur JSON, rangée telle quelle ou serrée (writePacked) ; fallback si elle manque, est illisible
 // ou si le stockage est indisponible.
 export function readJSON(key, fallback = null) {
-  try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v.startsWith(PACKED) ? unpack(v) : v); } catch { return fallback; }
+  try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v.startsWith(PACKED) ? unpack(v) : v) ?? fallback; } catch { return fallback; }
 }
 
 // Valeur serrée (les dix sauvegardes manuelles, 2026-12-07) : une partie de cinq ans pèse 1 M de caractères et le

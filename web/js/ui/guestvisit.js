@@ -19,7 +19,7 @@ const soundOf = (key) => { const n = SAID.indexOf(key); return n < 0 ? WIND : `p
 // Une apparition sur cette toile ; p : où la phrase s'écrit. Rend { leave } ; `gone` quand tout est noir de nouveau.
 function appear(app, { cv, p, side, key, text, at, gone, bye: fading }) {
   const still = !animationsOn(), px = () => Math.round(side() * pixelRatio()), sound = soundOf(key), voiced = sound !== WIND, kept = [];
-  const g = guest({ ...(at ? { at } : {}), ships: () => app.state.ships.filter((s) => s.status === 'sea').map((s) => app.ctx.shipPosition(s)).filter(Boolean) });
+  const g = guest({ ...(at ? { at } : {}), ships: () => (app.state?.ships ?? []).filter((s) => s.status === 'sea').map((s) => app.ctx.shipPosition(s)).filter(Boolean) });
   const says = still ? 0 : ARRIVE, stay = Math.max(at && !still ? 11 : 0, says + 3.5 + text.length * 0.06), t0 = performance.now();
   let begun = false, blown = false, bye = null, until = stay, last = -1;
   loadGuest(px());

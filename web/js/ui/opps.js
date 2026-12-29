@@ -9,6 +9,7 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
+import { getLang } from '../i18n.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
 import { NAVY, navyOp, navyDone, navyName } from '../sim/navy.js';
 import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
@@ -243,7 +244,7 @@ function aidCard(app, o) {
     actions: [],
     more: [
       h('b', 'Aide d\'urgence'),
-      h('div', [h('span', { 'data-no-tr': '' }, o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
+      h('div', [h('span', o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
       h('div', 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),
@@ -622,7 +623,8 @@ export function renderOpps(app) {
   root.style.top = `${above != null ? Math.round(above + 8) : 70}px`;
   root.style.width = `${Math.max(372, Math.round(r?.width || 0))}px`;
   const collapsed = aside || readFlag(KEYS.oppsCollapsed, false);
-  const key = `${cid}|${collapsed}|${Math.floor(state.t / 6)}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
+  const fleet = shipsOf(state, cid).map((s) => `${s.id}${s.status}${s.port ?? s.voyage?.to}${s.cargo?.good ?? ''}`).join(); // un navire vendu, désarmé ou parti n'est plus « déjà sur place »
+  const key = `${cid}|${getLang()}|${collapsed}|${Math.floor(state.t / 6)}|${fleet}|` + list.map((o) => `${o.key}:${o.open ?? ''}:${o.list?.length ?? ''}:${o.t ? `${o.t.left}/${o.t.commits.length}` : ''}${o.l ? `${o.l.left}/${o.l.commits?.length ?? 0}` : ''}${o.a ? `${o.a.price}` : ''}${o.s ? `${o.s.entries[cid]?.length || 0}` : ''}`).join(',');
   root.hidden = !list.length;
   if (key === lastKey) return;
   lastKey = key;

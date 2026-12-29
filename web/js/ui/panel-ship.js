@@ -503,7 +503,7 @@ function contractsBase(app, ship) {
   if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
   // Vitesse du départ (choix de Clement, 2026-12-05) : la même réglette qu'Appareiller ; durées, coûts, bénéfices et
   // retards suivent, et « Accepter » part à cette allure.
-  const speed = app.form.speed[ship.id] ?? T.speed;
+  const speed = app.form.speed[ship.id] ?? ship.pace ?? T.speed;
   const rows = list.map((c) => {
     const block = act.contractBlock(state, ctx, ship, c), why = block?.text ?? null;
     let est = null;
@@ -580,7 +580,7 @@ function blockSummary(rows) {
 
 // « Ralentir à 11,5 nœuds » : la réglette du navire à l'allure qui passe (contrat trop loin pour ses soutes, départ que la
 // caisse ne paie pas).
-const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
+const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
 
 const embargoRisk = (state, ship) => risk('⚖', taintActive(state, ship) ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an', 'Fret bien payé, mais le navire sera marqué un an : amendes possibles dans les pays qui appliquent les sanctions.');
 // Les raisons d'un contrat ouvert à ce navire (ui/tile.js) : les délais, l'embargo, le chargeur, la vertu. Les risques
@@ -590,7 +590,7 @@ function contractReasons(state, ship, c, eta, late, route, speed) {
   const gap = (c.deadline - eta) / 24, spoil = GOODS[c.good].perishable ? 'Marchandise périssable : chaque jour de retard en gâte 4 %.' : null;
   if (late > 0) {
     const n = Math.max(1, Math.round(-gap)), lost = Math.round(eco.lateTrust(late));
-    out.push(risk('⏰', n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus`, spoil));
+    out.push(risk('⏰', late < 0.005 ? `Sans doute quelques heures de retard : ${lost} points de confiance perdus` : n > 1 ? `Sans doute ${n} jours de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus` : `Sans doute 1 jour de retard : payé ${pctOf(late)} de moins, et ${lost} points de confiance perdus`, spoil));
   } else if (gap >= 3) out.push(pro(`${Math.floor(gap)} jours d'avance`, spoil));
   else out.push(but(gap >= 2 ? '2 jours de marge' : gap >= 1 ? 'Un seul jour de marge' : 'Juste à temps, sans marge', spoil));
   out.push(virtueLine(c)); // avant le chargeur et l'avenir : reasonsEl garde les premières lignes
@@ -609,7 +609,7 @@ function payTags(state, company, c) {
   const tags = [imageTag(company, c), giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
   return tags.length > 1 ? [h('span.tag.good', { title: tags.map((t) => t.title).join('\n') }, `${tags.length} avantages dans le prix`)] : tags;
 }
-const contractPay = (state, company, c) => c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
+export const contractPay = (state, company, c) => c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
 const goodsTitle = (c) => [h('span.good-icon', GOODS[c.good].icon), `${GOODS[c.good].name} — ${tonnes(c.qty)}`];
 
 // Un contrat que ce navire peut prendre : la marchandise, la route, deux ou trois raisons, la somme et ce qu'il en reste.
@@ -1706,7 +1706,7 @@ function speedControl(app, ship, speed, destNm) {
   };
   showEco(speed);
   const slider = speedStrip(app, ship, { min: act.speedMin(T), max: T.maxSpeed, step: 0.5, service: T.speed, value: speed, label: 'Vitesse',
-    oninput: (v) => { speedOut.textContent = `${num1(v)} nœuds`; showEco(v); }, onchange: (v) => { app.form.speed[ship.id] = v; app.refresh(); } });
+    oninput: (v) => { speedOut.textContent = `${num1(v)} nœuds`; showEco(v); }, onchange: (v) => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }); // pace : retrouvée au chargement
   // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
   return [h('div.speed-row.later', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
     techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
@@ -1761,7 +1761,7 @@ function departTab(app, ship) {
   let dest = app.form.dest[ship.id] || null;
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   if (contract) dest = contract.to;
-  const speed = T.sail ? (dest && act.planVoyage(state, ctx, ship, dest).speed) || T.speed : app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed; // à la voile : le vent du trajet (sim/sail.js)
+  const speed = T.sail ? (dest && act.planVoyage(state, ctx, ship, dest).speed) || T.speed : app.form.speed[ship.id] ?? ship.plan?.speed ?? ship.pace ?? T.speed; // à la voile : le vent du trajet (sim/sail.js)
   const autoRefuel = app.form.autoRefuel[ship.id] ?? true;
 
   // La carte du départ s'ouvre dans la liste, sous la ville choisie (choix de Clement, 2026-12-05) : plus besoin de
@@ -1979,7 +1979,7 @@ export function sailFromMap(app, port) {
   if (!ship || ship.owner !== app.ui.activeCompany) return false; // aucun de vos navires choisi : le zoom, comme avant
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   const T = SHIP_TYPES[ship.type];
-  const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? T.speed;
+  const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? ship.pace ?? T.speed;
   const why = ship.status === 'sea' ? `Le ${ship.name} est en mer : choisissez sa prochaine destination une fois à quai.`
     : ship.status === 'laidup' ? `Le ${ship.name} est désarmé : réarmez-le avant de lui donner un cap.`
       : onOrders(ship) ? `Le ${ship.name} suit ses ordres : reprenez la barre pour lui donner un cap vous-même.`

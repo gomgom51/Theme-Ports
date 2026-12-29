@@ -644,8 +644,7 @@ function updateHud() {
     updateAdvisorRail(app); // bouton « Conseil » : point vert s'il a du nouveau
   }
   paintRail(app); // le panneau de commande : boutons allumés, lampes, interrupteur
-  const humans = s.companies.filter((x) => x.human);
-  $('#hud-company').classList.toggle('switchable', humans.length > 1);
+  $('#hud-company').classList.toggle('switchable', otherPlayer() != null);
 }
 
 app.defaultSpeed = defaultSpeed; // lue par les boutons du temps sous une scène (ui/scenes.js)
@@ -674,11 +673,8 @@ $('#hud').addEventListener('dblclick', (e) => {
   toast(`Vitesse par défaut : ${'▶'.repeat(v)}`, { timeout: 2000 });
 });
 $('#hud-company').addEventListener('click', () => {
-  const humans = app.state.companies.filter((c) => c.human && !c.bankrupt);
-  if (humans.length > 1) {
-    const i = humans.findIndex((c) => c.id === app.ui.activeCompany);
-    switchCompany(humans[(i + 1) % humans.length].id);
-  } else app.open('office');
+  const next = otherPlayer();
+  if (next != null) switchCompany(next); else app.open('office');
 });
 // La réputation ouvre l'onglet Réputation du bureau (détail de la confiance et de la vertu).
 const openStanding = (e) => { e.stopPropagation(); app.open('office', null, 'compagnie'); };
@@ -717,6 +713,12 @@ function turnBanner(company) {
   setTimeout(() => el.remove(), 2000);
 }
 
+// À plusieurs : le joueur suivant encore en course, ou null. Une compagnie en faillite à l'écran laisse toujours la place à
+// un joueur qui reste, même seul (sinon il ne retrouvait plus sa compagnie).
+function otherPlayer() {
+  const list = app.state.companies.filter((c) => c.human && !c.bankrupt), i = list.findIndex((c) => c.id === app.ui.activeCompany);
+  return i < 0 ? list[0]?.id ?? null : list.length > 1 ? list[(i + 1) % list.length].id : null;
+}
 function switchCompany(id, { banner = true } = {}) {
   app.ui.activeCompany = id;
   app.ui.selectedShip = null;
@@ -749,8 +751,15 @@ function playScene(kind, opts, after = null) {
   if (small) smallFilm(app, kind, opts, after); else app.bigFilm(kind, opts, after);
   return small;
 }
+// La partie change (chargée, quittée) : ses fenêtres et ses films s'en vont avec elle, sans réponse. La file est neuve : celle
+// d'avant ne peut plus ni bloquer ni vider celle-ci (nextScene).
+function dropScenes() {
+  document.querySelectorAll('.scene-wrap, .trif, .passing, .passing-all').forEach((w) => w.remove());
+  app.sceneQueue = [];
+  app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false;
+}
 async function nextScene() {
-  const s = app.sceneQueue[0];
+  const queue = app.sceneQueue, s = queue[0];
   if (!s) return;
   const game = app.state;
   let holds = false;
@@ -758,7 +767,8 @@ async function nextScene() {
     const v = await s.show();
     if (s.after && app.state === game) holds = await s.after(v);
   } catch (e) { caught(e, 'window'); } // une fenêtre ou sa suite en échec ne doit jamais bloquer la file
-  if (app.state !== game) { app.sceneQueue.length = 0; app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false; return; } // partie chargée ou quittée entre-temps
+  if (app.sceneQueue !== queue) return; // partie chargée ou quittée entre-temps (dropScenes)
+  if (app.state !== game) { dropScenes(); return; }
   if (holds) app.sceneSpeed = null; // une décision qui demande la pause l'emporte sur une vitesse choisie plus tôt dans la file
   app.sceneHold = app.sceneHold || !!holds;
   app.sceneQueue.shift();
@@ -1626,7 +1636,7 @@ function playTime(dt, now) {
 
 // ---------- Démarrage d'une partie ----------
 function enterGame(state) {
-  document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
+  dropScenes();
   pruneDismissed(state);
   resetAdvisors(); // rien ne reste des paroles de la partie précédente
   resetLetters();
@@ -1702,7 +1712,7 @@ app.importSave = async () => {
 
 app.toTitle = () => {
   if (app.state && app.mode === 'game') autoSave(app.state);
-  document.querySelectorAll('.scene-wrap').forEach((w) => w.remove());
+  dropScenes();
   app.mode = 'title';
   app.state = null;
   app.ui.panel = null;
@@ -1727,6 +1737,8 @@ app.continueEndless = () => {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea')) return;
   if (app.mode !== 'game') return;
+  // Une fenêtre ou la soirée du Trident devant la carte : le temps ne repart pas derrière (les jours passaient sans être vus).
+  if ((e.key === ' ' || (e.key >= '1' && e.key <= '3')) && document.querySelector('.dialog-wrap, .trif')) { if (e.key === ' ' && !e.target.closest('button, summary, a')) e.preventDefault(); return; }
   if (e.key === ' ') { e.preventDefault(); app.setSpeed(app.speed ? 0 : defaultSpeed()); }
   else if (e.key >= '1' && e.key <= '3') pickSpeed(+e.key);
   else if (e.key === 'Escape') {
@@ -1761,8 +1773,8 @@ function chasesTender(state, cid, tenderId) {
 }
 
 window.handleBack = () => {
-  const d = document.querySelector('.dialog-wrap');
-  if (d) { d.remove(); return true; }
+  const d = [...document.querySelectorAll('.dialog-wrap')].pop();
+  if (d) { if (d.giveUp) d.giveUp(); else d.remove(); return true; } // comme Annuler : la fenêtre répond, sinon les suivantes l'attendraient toujours
   if (app.mode === 'game' && app.ui.panel) { app.back(); return true; } // panneau précédent, ou fermer
   if (app.mode === 'game') { gameMenu(app); return true; }
   if (app.mode === 'end') { app.toTitle(); return true; }
@@ -1802,7 +1814,7 @@ initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 // Le journal raccourcit ses phrases dans la langue affichée : le panneau ouvert se redessine.
-window.addEventListener('langchange', () => { app.map.dirty = true; if (app.mode === 'game' && app.ui.panel) renderPanel(); });
+window.addEventListener('langchange', () => { app.map.dirty = true; if (app.mode === 'game') app.refresh(); });
 startDemo();
 app.map.setGame(app.demo, ctx, { activeCompany: -1 });
 app.map.fitWorld();

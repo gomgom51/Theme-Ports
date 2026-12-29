@@ -926,9 +926,10 @@ function deliverContract(state, ship, rng, notes) {
       ? `Crédit moral : vos hauts faits font pardonner le retard du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`
       : `Crédit moral : vos hauts faits font pardonner la cargaison avariée du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`);
   }
+  const trustWas = company.confidence; // avant l'avarie et la livraison : la fenêtre de paiement dit la variation entière
   if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
-  const payment = createPayment(state, ship, c, penalty, damage), trustWas = company.confidence;
+  const payment = createPayment(state, ship, c, penalty, damage);
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity?.granary) note(state, notes, 'charity', ship, `Le ${ship.name} a livré du grain à ${portName(c.to)} pour le grenier vide.`);
   else if (c.charity?.reef) note(state, notes, 'reef', ship, penalty > 0 ? `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)}, mais en retard : le récif est replanté, sans gain de vertu.` : `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)} : le récif est replanté, vertu +${numMax1(aidVirtue(state, company, c))}.`);
@@ -1155,7 +1156,7 @@ function dailyCompany(state, ctx, rng, company, notes) {
     }
   }
   checkBank(state, ctx, company, notes);
-  checkEmpty(state, company, notes);
+  checkEmpty(state, ctx, company, notes);
   if (!company.human) tridentDay(state, ctx, rng, company); // le défi de l'été, dirigeants compris (sim/trident/minds.js)
   if (leaderOf(company)) leaderDaily(state, ctx, rng, company, notes); // un dirigeant : son cerveau (sim/leaders.js)
   else if (!company.human) {
@@ -1259,6 +1260,13 @@ function monthly(state, notes) {
 // La banque saisit un navire quand le découvert dépasse ce qu'elle tolère. Joueurs (règles 1 et 2) : elle tire d'abord
 // sur la ligne de crédit libre, puis laisse BANK.noticeDays jours (compte à rebours dans les notifications importantes),
 // et épargne les navires chargés tant qu'il en reste un à vide. Concurrents : saisie immédiate, comme avant.
+// En faillite : plus en course, et le navire qu'on lui prêtait pour l'été repart chez son prêteur (il restait sur la carte).
+function ruin(state, ctx, company) {
+  company.bankrupt = true;
+  for (const s of state.ships.filter((x) => x.owner === company.id && x.lent)) removeShip(state, ctx, s, 'rendu');
+  onEliminated(state, company);
+}
+
 function checkBank(state, ctx, company, notes) {
   const limit = seizureLimit(state, company);
   // Le banquier prévient dès BANK.warn de découvert, avant toute saisie, et dit où est la limite.
@@ -1299,8 +1307,7 @@ function checkBank(state, ctx, company, notes) {
     if (company.human) notes.push({ kind: 'bank', company: company.id, shipId: s.id, text: `Découvert trop important : la banque a saisi et vendu le ${s.name}.` });
     removeShip(state, ctx, s, 'saisi par la banque', price);
   } else if (company.cash < -limit) {
-    company.bankrupt = true;
-    onEliminated(state, company);
+    ruin(state, ctx, company);
     news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
     if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite.` });
   }
@@ -1310,7 +1317,7 @@ function checkBank(state, ctx, company, notes) {
 // restait en jeu, et « Seul maître à bord » ne pouvait plus être gagné). Pour tous, joueurs et ordinateurs (règles 1 et 2) :
 // BANK.emptyDays jours pour s'en sortir (acheter ou commander un navire, rembourser), compte à rebours dans les
 // notifications importantes ; au bout, les créanciers prennent la trésorerie, et la faillite si la dette reste au-delà.
-function checkEmpty(state, company, notes) {
+function checkEmpty(state, ctx, company, notes) {
   if (company.bankrupt) return;
   const limit = creditLimit(state, company);
   if (!isEmpty(state, company) || (company.debt || 0) <= limit) {
@@ -1334,8 +1341,7 @@ function checkEmpty(state, company, notes) {
     if (company.human) notes.push({ kind: 'info', company: company.id, text: `Vos créanciers ont pris ${money(pay)} dans votre trésorerie : votre dette revient à votre limite de crédit, pas de faillite.` });
     return;
   }
-  company.bankrupt = true;
-  onEliminated(state, company);
+  ruin(state, ctx, company);
   news(state, `${company.name} est en faillite.`, { company: company.id, kind: 'disaster' });
   if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite : plus aucun navire, et une dette au-delà de sa limite de crédit.` });
 }

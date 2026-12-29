@@ -43,7 +43,7 @@ async function session(k) {
     await page.evaluate(gremlin, { seed: 700 + k });
     if (old) await loadGame(page, fixture(old));
     else await page.evaluate(({ k, home, adv }) => window.__app.newGame({ seed: 500 + k, duration: 10, difficulty: ['normal', 'facile', 'tresdifficile'][k % 3], autoPause: k % 4 !== 2, guide: k % 4 === 0, hardcore: k % 8 === 6,
-      companies: [{ name: ['Gremlin & Cie', '<b>Gras</b>', '{0} "L\'Étoile"', '🚢🚢🚢'][k % 4], human: true, homePort: home, advisor: adv }, { name: 'Rivale A', human: false, homePort: 'busan' }, { name: 'Rivale B', human: k % 10 === 4, homePort: 'houston' }] }), { k, home: HOMES[k % 8], adv: ADV[k % 5] });
+      companies: [{ name: ['Gremlin & Cie', '<b>Gras</b>', '{0} "L\'Étoile"', '🚢🚢🚢'][k % 4], human: true, homePort: home, advisor: adv }, { name: 'Rivale A', human: false, homePort: 'busan', leader: ['zafir', 'akinyi', 'lucia', 'hector'][k % 4] }, k % 10 === 4 ? { name: 'La Deuxième', human: true, homePort: 'houston' } : { name: 'Rivale B', human: false, homePort: 'houston', leader: ['lucia', 'hector', 'zafir', 'akinyi'][k % 4] }] }), { k, home: HOMES[k % 8], adv: ADV[k % 5] });
     while (Date.now() - t0 < MIN * 60000) {
       before = await page.evaluate(() => (window.__app.state ? JSON.stringify(window.__app.state) : null)) || before;
       const r = await Promise.race([page.evaluate(() => window.__gremlin(40)), new Promise((ok) => setTimeout(ok, 90000, 'figée'))]);

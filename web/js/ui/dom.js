@@ -141,6 +141,7 @@ export function dialog({ title, body, buttons, vertical = false, wide = false, s
         h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, [foot, ...buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, keyText(b)))]),
       ]),
     ]);
+    wrap.giveUp = () => close(null); // le bouton retour d'Android (main.js)
     root.append(wrap);
     stampDialog(wrap, shake);
   });
@@ -165,6 +166,7 @@ export function promptBox(title, value = '', label = '') {
       ]),
     ]);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') close(input.value.trim() || null); });
+    wrap.giveUp = () => close(null);
     root.append(wrap);
     stampDialog(wrap);
     setTimeout(() => input.focus(), 30);
