@@ -1246,6 +1246,14 @@ html.no-motion .sal-reveal { animation: none; }
 .why-row { display: flex; align-items: baseline; }
 .why-sign { flex: none; width: 24px; font-weight: 800; } /* un risque garde son icône */
 .why-sign .emo, .why-sign svg { vertical-align: -3px; }
+/* Les signes d'une carte (ui/tile.js signsEl) : une icône et une valeur courte, sur le vert ou le brique des drapeaux. */
+.signs { display: flex; flex-wrap: wrap; gap: 4px 5px; margin: 5px 0 2px; }
+.sg { --flag: var(--flag-good); display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 1px 8px 1px 6px; border-radius: 7px; background: color-mix(in srgb, var(--flag) 15%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--flag) 60%, transparent); font-size: 13.5px; font-weight: 600; line-height: 1.2; cursor: help; }
+.sg-con { --flag: var(--flag-bad); }
+.sg-i { font-size: 16px; line-height: 1; }
+.sg-v { white-space: nowrap; }
+.sg-fact { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: help; }
+.sg-fact .sg-i { font-size: 14px; }
 .keep { font-size: 13px; font-weight: 600; white-space: nowrap; text-align: right; margin-top: -4px; }
 .keep b { font-weight: 800; }
 .keep-day { font-size: 12px; color: var(--muted); margin-top: -4px; white-space: nowrap; }
@@ -3591,7 +3599,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .opp .why-sign { width: 19px; }
 .opp .lock { flex: none; margin-top: 4px; } .opp .lock-why { font-size: 13px; }
 .opp .keep { font-size: 12px; margin-top: -3px; white-space: nowrap; }
-.opp .card-facts { font-size: 12.5px; margin-top: 4px; }
+.opp .card-facts { display: flex; flex-wrap: wrap; gap: 0 11px; font-size: 12.5px; margin-top: 4px; }
 .opp .opp-side .btn { margin-top: auto; }
 
 /* Les couleurs du chantier dans la fenêtre de commande (ui/panels.js paintPicker). */

@@ -10,11 +10,11 @@ import { convoyOf, piracyNow, piracyRisk, guardQuote, boardedCost, PIRACY_ZONES 
 import { hasCitadel } from '../sim/equipment.js';
 import { orderK } from '../sim/order.js';
 import { h, money, pctOf, days } from './dom.js';
-import { pro, risk } from './tile.js';
+import { pro, risk, sign, signBad } from './tile.js';
 
 export const JOB_ICON = { convoy: '☠', state: '🏛' };
 export const jobTitle = (c) => (c.special.kind === 'convoy' ? 'Convoi de danger' : 'Cargaison d\'État');
-export const jobMore = (c) => `${pctOf(jobBonus(c))} de plus que d'habitude`;
+export const jobMore = (c) => h('span.pos', { title: `${pctOf(jobBonus(c))} de plus que d'habitude` }, `▲ ${pctOf(jobBonus(c))}`);
 export const jobTag = (c) => (c.special.kind === 'convoy'
   ? h('span.tag.job-convoy', { title: `Payé ${pctOf(jobBonus(c))} de plus que d'habitude : des pirates guettent sa route.` }, '☠ convoi de danger')
   : h('span.tag.job-state', { title: `Payée ${pctOf(jobBonus(c))} de plus que d'habitude : le navire est inspecté à coup sûr à l'arrivée.` }, '🏛 cargaison d\'État'));
@@ -52,6 +52,19 @@ export function jobReasons(state, ship, c, route, speed) {
   if (!n) return [{ ...pro('Inspecté à coup sûr à l\'arrivée : rien à craindre pour ce navire', `Aucune avarie 🏛 au carnet du ${ship.name} : les inspecteurs le laisseront repartir.`), keep: true }];
   return [risk('🏛', n > 1 ? `Inspecté à coup sûr à l'arrivée : ${n} réparations à faire avant` : 'Inspecté à coup sûr à l\'arrivée : 1 réparation à faire avant',
     `Sinon, immobilisé environ ${held(hours)} : ≈ ${money(bill)} d'amende et de réparations au prix fort, à vos frais.`)];
+}
+// Les mêmes, en signes, sur la carte de la colonne (ui/opps.js) : la chance, puis ce qu'elle coûte, chacune avec son mot (règle n° 1) ;
+// la phrase entière au survol, dans le détail de la carte et sur le contrat, avant de signer.
+export function jobSigns(state, ship, c, route, speed) {
+  const say = jobReasons(state, ship, c, route, speed);
+  if (!say.length) return [];
+  if (c.special.kind === 'convoy') {
+    const cost = money(convoyRisk(state, ship, c, route, speed).cost), [odds, then] = say;
+    return [signBad('☠', `1 / ${attackIn(state.companies[ship.owner])}`, odds.text, odds.title),
+      hasCitadel(ship) ? sign('🛡', `pillage ≈ ${cost}`, then.text, then.title) : signBad(ship.guardsNext ? '🪖' : '⚠', `rançon ≈ ${cost}`, then.text, then.title)];
+  }
+  const n = stateBill(state, ship, c).holding.length;
+  return [n ? signBad('🏛', `🔧 ${n} avant d'arriver`, say[0].text, say[0].title) : sign('🏛', '✔', say[0].text, say[0].title)];
 }
 // Le détail d'une mission, déplié au survol de sa carte (ui/opps.js).
 export function jobDetails(state, ship, c, route, speed) {

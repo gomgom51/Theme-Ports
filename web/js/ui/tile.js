@@ -2,7 +2,9 @@
 // one line is huge in terms of ui »). La même règle pour toutes les cartes du jeu : ce que c'est, la somme en grand, deux ou
 // trois raisons en mots simples, un seul bouton. Les chiffres exacts se lisent au survol. Une offre fermée dit en une ligne
 // ce qui manque, et combien ; si ça s'obtient en jouant (la confiance), une jauge montre le chemin qui reste.
-import { h } from './dom.js';
+import { h, date } from './dom.js';
+import { tr } from '../i18n.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
 
 // Une raison : [texte, survol], sous un drapeau vert (pour) ou brique (à savoir) ; un risque ou un coût y ajoute son icône
 // (choix du propriétaire, 2026-12-27 : plus de ✔ bleu ni de – jaune).
@@ -18,6 +20,24 @@ export function reasonsEl(list, max = 3) {
   const n = Math.min(pros.length, Math.max(1, room - cons.length));
   const shown = [...pros.slice(0, n), ...cons.slice(0, Math.max(0, room - n)), ...kept];
   return shown.length ? h('div.why-list', shown.map((r) => h('div.why-row', { class: r.warn ? 'why-con' : 'why-pro', title: r.title }, [r.s ? h('span.why-sign', { 'aria-hidden': 'true' }, r.s) : null, h('span', r.text)]))) : null;
+}
+
+// Un signe : une icône et une valeur très courte (une flèche, un nombre, un nom) au lieu d'une phrase (choix du propriétaire,
+// 2026-12-29, sur les cartes d'opportunité : « instead of seeing 2 icons and 2 arrows »). text = la phrase entière, au survol
+// (et la seule que relit la page du conseiller, ui/chances.js) ; title = une seconde phrase, au survol aussi. signBad : sous le
+// drapeau brique ; un risque y garde un mot (règle n° 1).
+export const sign = (icon, v, text, title = null) => ({ s: icon, v, text, title });
+export const signBad = (icon, v, text, title = null) => ({ ...sign(icon, v, text, title), warn: true });
+export function signsEl(list) {
+  const shown = list.filter(Boolean);
+  return shown.length ? h('div.signs', shown.map((r) => h('span.sg', { class: r.warn ? 'sg-con' : '', title: [r.text, r.title].filter(Boolean).map((x) => tr(x)).join('\n') }, [h('span.sg-i', r.s), r.v === null ? null : h('span.sg-v', r.v ?? r.text)]))) : null;
+}
+
+// Sous les signes, en gris : une quantité 📦, le temps qu'il reste ⏳ (rouge le dernier jour) ; les mots au survol.
+export const factIcon = (icon, v, title, cls = '') => h('span.sg-fact', { class: cls, title }, [h('span.sg-i', icon), h('span', v)]);
+export function leftFact(state, t, title = `Jusqu'au ${date(t, true)}`) {
+  const n = Math.max(1, Math.ceil((t - state.t) / HOURS_PER_DAY));
+  return factIcon('⏳', `${n} j`, title, n > 1 ? '' : 'neg');
 }
 
 // La porte fermée : 🔒 la raison en une ligne, et pour ce qui se gagne (have / need sur 100), la jauge et comment l'ouvrir.
