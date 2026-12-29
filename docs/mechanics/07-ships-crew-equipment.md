@@ -841,6 +841,9 @@ tile, laying up and selling on Navire.
 - **Appareiller**: the list opens on the ports worth a look (`DEST_SHORT`: the chosen city, a prospecting lead, a dark delivery,
   the 8 nearest with a contract this ship can take, the 5 nearest that buy the cargo on board, the 5 nearest); « Tous les
   ports » and the search show the rest.
+  A redraw never moves what the player looks at (`panelPlace` in `main.js`, fixed 2026-12-29: letting go of the speed strip sent
+  the long list back to its top): a list that scrolls in its own box carries `data-scroll` and keeps its place, and the strip of
+  the chosen city's card carries `data-hold` and stays at the same height on screen, even when the new speed reorders the rows.
 - **For sale** (used and new): one line gives today's freight rate for the ship's holds, with its trend past ±2 % over a month
   (`freightLine` in `ui/panels.js`), all its holds on hover.
 - **Flotte → Gains et revente** (`ui/shipresults.js`) replaces both Office → By ship and the broker's Vendre tab: each ship's
