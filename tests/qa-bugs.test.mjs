@@ -150,6 +150,14 @@ const CHECKS = {
     st.news.unshift({ t: st.t, text: true, company: null, kind: 'event' }); // une partie sauvée cet été-là
     same(odd(migrate(JSON.parse(JSON.stringify(st)))), 0, 'nouvelles sans phrase après chargement');
   },
+  // En anglais, « Avantage : Contrats : +3 % » restait en français (pris pour un nom propre), comme le nom d'un gang.
+  async 'un record et un contact perdu s\'annoncent en anglais'() {
+    Object.defineProperty(globalThis, 'navigator', { value: { language: 'en' }, configurable: true });
+    const { setLang, tr, frenchWords } = await js('i18n.js'); setLang('en');
+    const says = Object.values(honours.RECORDS).flatMap((R) => { let f; try { f = R.fmt(320); } catch { return []; } return [`Record « ${R.name} » : ${f}. Avantage : ${R.perk}.`]; });
+    for (const flag of ['IR', 'RU']) says.push(warroom.effectText({}, { n: 1, level: 1, order: 4, flags: [flag] }, 'contact'));
+    for (const t of says) same(frenchWords(tr(t)).join(', '), '', `reste en français dans « ${tr(t)} »`);
+  },
   // Un joueur loin derrière avec Max, Grace ou Leo : le jeu s'arrêtait le 1er d'un trimestre, dès le 18e mois (v0.104 à v0.110).
   'chaque conseiller parle à un joueur loin derrière'() {
     for (const id of Object.keys(advisors.ADVISOR_PATH)) {
@@ -171,7 +179,7 @@ let failed = 0;
 for (const [name, run] of Object.entries(CHECKS)) {
   if (process.argv[2] && !name.includes(process.argv[2])) continue;
   const t0 = Date.now();
-  try { run(); console.log(`ok     ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); } catch (e) { failed++; console.log(`ÉCHEC  ${name} : ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
+  try { await run(); console.log(`ok     ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); } catch (e) { failed++; console.log(`ÉCHEC  ${name} : ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
 }
 console.log(failed ? `${failed} bug(s) revenu(s).` : 'Aucun bug revenu.');
 process.exit(failed ? 1 : 0);
