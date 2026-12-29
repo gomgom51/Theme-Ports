@@ -213,6 +213,10 @@ So, when you add something:
 - **Anything kept for later** (`Map`, array of canvases) says when it goes: a size, a number of entries, or the end of what it serves.
 - **Hidden means not drawn**: nothing is painted under a full screen, in a closed panel or behind the title.
 
+Measured on that day, v0.112 then this version, four runs each, the middle one (12 s at speed 3, a game in its tenth year, fleet page open, hidden
+browser without a graphics card): first picture 3.7 → 2.4 s; pictures per second 23 → 30; time lost in freezes over 50 ms 4.7 → 1.9 s,
+the longest 0.51 → 0.34 s; map pictures per second while time is stopped 43 → 30; route tables in memory 80 → 39 MB after half a minute.
+
 To measure, always compare two versions on the same machine: `node tools/speed.mjs` (its header lists the measures), then the same with
 `--root` on a copy of the released version (`git worktree add /tmp/pda-main origin/main`). It runs a hidden browser without a graphics
 card, where the map costs far more than on a real PC: its figures only serve to compare, never quote them as a player's.
