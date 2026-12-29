@@ -259,6 +259,18 @@ voile.mp3   l'onglet Appareiller s'ouvre sur une ville choisie ailleurs (double 
             libre), fourni par l'auteur du jeu le 2026-12-23, qui a demandé la première partie : le premier des trois
             mouvements de l'enregistrement, extrait de 1,22 à 1,92 s, fondus d'entrée (10 ms) et de sortie (0,22 s),
             ≈ -21 LUFS (-21,4 mesurés), 0,7 s, joué au gain 0,7
+equipage-<spécialité>.mp3  un point d'équipage est attribué (bouton « Former » d'une spécialité, fiche du navire → Équipage) : un
+            son par spécialité, choisis et fournis par l'auteur du jeu le 2026-12-29, tous de Pixabay (utilisation libre).
+            Silences coupés, fondus courts, ≈ -21 LUFS (-21,3 à -21,5 mesurés), joués au gain 0,7 :
+            equipage-combattants.mp3     un coup de feu (« pistol shot », mrfriends, n° 233473 ; de 0,14 à 1,34 s)
+            equipage-entretien.mp3       on frotte (« cleaning oven », freesound_community, n° 69671 ; de 8,26 à 9,74 s, six
+                                         coups réguliers entre deux silences)
+            equipage-mecaniciens.mp3     une clé à cliquet, trois crans (« ratchet socket wrench tool », freesound_community,
+                                         n° 95253 ; de 0,09 à 1,28 s)
+            equipage-contrebandiers.mp3  une porte qui grince (« creaking door 03 », universfield, n° 487855 ; de 0,05 à 1,32 s)
+            equipage-logisticiens.mp3    une grue (« crane », freesound_community, n° 52142, 5 min 38 s ; de 281 à 283,45 s : le
+                                         moteur, puis deux chocs)
+            Beaux parleurs et Vieux briscards n'ont pas de son.
 trident-foule.mp3  la nuit du Trident (15 septembre, ui/challenge.js), le prix est reçu : une foule qui acclame et applaudit
             (« crowd cheer and applause », dragon-studio, Pixabay : utilisation libre), fournie par l'auteur du jeu le 2026-12-26.
             4,4 s, seulement coupée, jouée au gain 0,55
