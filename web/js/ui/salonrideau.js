@@ -2,6 +2,7 @@
 // et, à l'est, sur tout l'écran (ui/salonopening.js) ; sa frise en haut de l'écran (ui/salonfrises.js). Fermé, le rideau
 // couvre la page ; ouvert, il ne peint plus rien.
 import { h } from './dom.js';
+import { nextFrame } from './pace.js';
 import { clamp01 } from './pixel.js';
 import { viewport } from './scale.js';
 import { PORTS } from '../data/ports.js';
@@ -41,9 +42,9 @@ export function curtainOf(state, port, year, { wide = false } = {}) {
       if (q >= 1) { if (!move.to) shutAt = now; move = null; }
     }
     if (o.w && (moving || odd)) times.paint(g, Math.max(0, now - born) / 1000, k, { ...o, shut: (now - shutAt) / 1000 });
-    if (k < 1 || move) requestAnimationFrame(frame); else on = false;
+    if (k < 1 || move) nextFrame(frame); else on = false;
   };
-  const wake = () => { if (!on) { on = true; requestAnimationFrame(frame); } };
+  const wake = () => { if (!on) { on = true; nextFrame(frame); } };
   const go = (to, ms, delay = 0) => { move = { from: k, to, ms, at: performance.now() + delay }; wake(); };
   warmCurtains(o.companies);
   if (k < 1) wake();

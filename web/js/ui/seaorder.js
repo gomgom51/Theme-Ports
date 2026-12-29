@@ -22,7 +22,7 @@ import { BIG } from '../sim/bigjob.js';
 import { h, date, dialog, numMax1, pctOf } from './dom.js';
 import { dec } from '../sim/format.js';
 import { gradeSVG } from './grade.js';
-import { getLang, tr } from '../i18n.js';
+import { getLang, tr, tips } from '../i18n.js';
 import { drum, drumEdition } from './drum.js';
 import { moralCompass, smallCompass, headingOf, WIDE } from './moralcompass.js';
 import { darkMode } from './darkmode.js';
@@ -293,7 +293,7 @@ function tipOf(state, v, from, band, company) {
   for (const id of HOVER) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
   if (victoryOn(state, 'shadow')) lines.push(`Étoile d'argent, à ${VICTORY.shadowOrder} : « La flotte fantôme » gagne`);
   lines.push('Clic : ce qui l\'a fait bouger ce mois-ci');
-  return lines.map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
+  return tips(lines);
 }
 
 // Chaque image (main.js, après le classement) : la carte suit le classement (place, hauteur) et la valeur du jour.

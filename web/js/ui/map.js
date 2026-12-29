@@ -190,6 +190,9 @@ export class MapView {
     this.dirty = true;
   }
 
+  // Le joueur la déplace, ou quelque chose y a changé : elle se dessine au rythme entier, même en pause (ui/pace.js).
+  get stirred() { return this.dirty || this.pointers.size > 0; }
+
   // Centre un point dans la partie visible de la carte (à gauche du panneau ouvert).
   centerOn(lon, lat, scale) {
     scale = Math.max(this.minScale || 1, Math.min(80, scale || Math.max(this.view.scale, 6)));

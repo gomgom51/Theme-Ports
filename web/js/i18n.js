@@ -368,6 +368,7 @@ const MONEY_ONLY = new RegExp(`^[+−-]?\\d[\\d.,\\u202f\\u00a0 ]*${SP}?(?:Md|[k
 const AMOUNTS = new RegExp(`\\d${SP}?(?:Md|[kM])?\\$|\\d${SP}?(?:t|%)(?![\\p{L}])`, 'gu');
 const onlyFormats = (t) => /\d/.test(t) && !/\p{L}/u.test(t.replace(RE_MONTH, '').replace(RE_SHORT, '').replace(AMOUNTS, ''));
 const cache = new Map();
+const SENTENCE = 40; // caractères
 // Traduit un texte français affiché dans la langue choisie (inchangé en français).
 export function tr(s) {
   if (lang === 'fr' || !s || typeof s !== 'string') return s;
@@ -377,6 +378,10 @@ export function tr(s) {
   out = m[2] ? m[1] + translate(m[2].replace(RE_MONTH_DOT, '$1\u2024')).replace(/\u2024/g, '.') + m[3] : s;
   if (cache.size > 8000) cache.clear();
   cache.set(s, out);
+  // Une phrase traduite d'avance par une page (tr) puis posée à l'écran repasse ici par l'observateur : elle est déjà en anglais.
+  // La rechercher prenait jusqu'à 0,3 s, à chaque fois (revue de la vitesse, 2026-12-29). Un mot seul peut exister dans les deux
+  // langues (« Location ») : seules les phrases sont reconnues.
+  if (out.length > SENTENCE && !cache.has(out)) cache.set(out, out);
   if (DEV && looksFrench(out)) warnFrench(s, out);
   return out;
 }
@@ -509,6 +514,12 @@ export function frenchGrammar(s) {
 // ---------- Traduction de l'écran ----------
 const ATTRS = ['title', 'aria-label', 'placeholder'];
 const texts = new WeakMap(); // nœud de texte → { fr, en }
+// Plusieurs phrases pour une seule bulle, une par ligne, traduites une à une (la traduction ne coupe pas une bulle en lignes).
+export function tips(lines) {
+  const out = lines.filter(Boolean).map((l) => tr(l)).join('\n');
+  if (lang !== 'fr') cache.set(out, out); // posée à l'écran, elle n'est pas à retraduire (comme dans tr)
+  return out;
+}
 const attrs = new WeakMap(); // élément → { attribut: { fr, en } }
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA']);
 const skipped = (el) => el && (SKIP.has(el.nodeName) || el.closest?.('[data-no-tr]'));

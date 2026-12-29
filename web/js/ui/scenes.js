@@ -9,6 +9,7 @@
 // (opts.big), et les événements du monde ont leur liste (BIG_EVENTS, scenes-world.js).
 // Les films des événements mondiaux sont dans scenes-world.js, ceux du bureau (nouveau niveau, liste noire) dans scenes-office.js.
 import { h, keyText } from './dom.js';
+import { nextFrame } from './pace.js';
 import { W, H, RES } from './pixel.js';
 import { WORLD_SCENES } from './scenes-world.js';
 import { OFFICE_SCENES } from './scenes-office.js';
@@ -38,6 +39,7 @@ import { paintBigCap, paintBigWheel } from './bighelm.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
+import { rehearse } from './bigfilm.js';
 import { timeKeys, paintTimeKeys } from './timekeys.js';
 
 // Silhouette d'un modèle pour les scènes : pétrolier, vraquier ou cargo / porte-conteneurs.
@@ -233,10 +235,15 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     ]);
     document.getElementById('dialogs').append(wrap);
     document.addEventListener('keydown', onKey, true);
-    let t0 = performance.now(), heard = false, last = null;
+    let t0 = performance.now(), heard = false, last = null, ready = false;
     const song = app.audio?.sceneSong?.(kind, variant);
+    const paint = (t) => drawFilm(g, kind, t, { ...more, color, variant, force, ship });
     const frame = (now) => {
       if (!wrap.isConnected) { close(null); return; } // retirée autrement (bouton retour Android)
+      if (!ready) { // le décor se peint par morceaux, l'image encore noire ; le film part ensuite
+        ready = rehearse(() => paint(0));
+        if (!ready) { t0 = now; nextFrame(frame); return; }
+      }
       // L'heure de l'image peut précéder t0 de quelques ms : un temps négatif donnait une bouffée de fumée au rayon NaN, et l'erreur
       // figeait le film sur sa première image (vu sur « Grève sur les quais »).
       // Une scène à chanson la suit (comme les films de fin) : recalée quand la chanson avance et s'écarte de plus de 0,08 s.
@@ -245,10 +252,10 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       const t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // le film est fini : place à la fenêtre qui suit
       if (S.sound && !heard && t >= S.sound[1]) { heard = true; app.audio?.playEgg?.({ id: kind }, 0, { file: S.sound[0] }); }
-      drawFilm(g, kind, t, { ...more, color, variant, force, ship });
-      requestAnimationFrame(frame);
+      paint(t);
+      nextFrame(frame);
     };
-    requestAnimationFrame(frame);
+    nextFrame(frame);
     app.audio?.playScene?.(kind, variant);
   });
 }

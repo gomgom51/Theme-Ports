@@ -6,6 +6,7 @@
 //    ensuite devant le port, qui reste au fond.
 // La frise des années et les petites lignes restent dans la fenêtre du courtier (ui/tech.js techShowDialog).
 import { h } from './dom.js';
+import { nextFrame } from './pace.js';
 import { portName } from '../sim/core.js';
 import { PORTS } from '../data/ports.js';
 import { SHOW } from '../sim/boatshow.js';
@@ -35,7 +36,7 @@ export function picture(paint, w, hh, o, motion, { from = 0, still = 3, half = f
     if (motion && !canvas.isConnected && performance.now() - born > 1000) return;
     odd = !odd;
     if (odd || !half || !motion) paint(g, motion ? Math.max(0, (performance.now() - t0) / 1000) : still, o);
-    if (motion) requestAnimationFrame(frame);
+    if (motion) nextFrame(frame);
   };
   canvas.jump = (s) => { t0 = Math.min(t0, performance.now() - s * 1000); };
   frame();

@@ -4,6 +4,11 @@ import { num, num1 } from '../sim/format.js';
 import { stampIn, stampOut } from './motion.js';
 import { tr } from '../i18n.js';
 
+// Une fenêtre est-elle ouverte (question, film, reçu) ? La boucle du jeu le demande plusieurs fois par image : la liste vivante du
+// navigateur répond tout de suite, là où chercher dans toute la page (querySelector) coûtait une demi-milliseconde à chaque image.
+let windows = null;
+export const windowOpen = () => (windows ||= document.getElementsByClassName('dialog-wrap')).length > 0;
+
 // h('div.card', { onclick }, [enfants...])
 export function h(tag, attrs = {}, children = []) {
   const [name, ...classes] = tag.split('.');
@@ -43,7 +48,7 @@ export function fold(key, summary, children, { open = false, cls = '' } = {}) {
 export const setFold = (key, open) => foldOpen.set(key, open);
 
 // Plusieurs phrases au survol, une par ligne, traduites une à une.
-export const tips = (lines) => lines.filter(Boolean).map((l) => tr(l)).join('\n');
+export { tips } from '../i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 // Retire les notifications portant une étiquette (ex. un paiement déjà encaissé).
