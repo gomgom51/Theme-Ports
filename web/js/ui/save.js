@@ -1,6 +1,6 @@
 // Sauvegardes dans le stockage local du navigateur (ou de la WebView Android).
 import { migrate } from '../sim/migrations.js';
-import { formatDate } from '../sim/util.js';
+import { formatDate, HOURS_PER_DAY } from '../sim/util.js';
 import { KEYS, read, readJSON, writeJSON, writePacked, remove } from './storage.js';
 
 // hardcore : la partie aux issues définitives (une seule à la fois), qui n'a que cette sauvegarde.
@@ -58,13 +58,19 @@ export function saveHardcore(state) {
 }
 
 // Filet de sécurité (ui/safetynet.js) : à la première erreur de la simulation, la sauvegarde automatique (au plus sept jours
-// de jeu) est mise de côté avant d'être réécrite. Le même problème qui revient ne remplace pas la copie : elle daterait
-// d'après lui. Rend vrai si une copie d'avant ce problème existe.
-export function saveRescue(state, problem) {
-  const m = readJSON(KEYS.saveMeta('auto')), kept = readJSON(KEYS.saveMeta('rescue'));
-  if (kept && kept.seed === state.seed && kept.problem === problem) return true;
-  const auto = m?.seed === state.seed ? readJSON(KEYS.save('auto')) : null;
-  return !!auto && writePacked(KEYS.save('rescue'), auto) && writeJSON(KEYS.saveMeta('rescue'), { ...m, problem });
+// de jeu) est mise de côté avant d'être réécrite. Tant que des erreurs reviennent, la même ou une autre, la copie reste :
+// une plus récente daterait d'après elles. Après `calm` jours de jeu sans erreur, l'ennui est passé : la suivante refait une
+// copie. Rend la fiche de la copie d'avant l'ennui (sa date), ou null s'il n'y en a pas.
+export function saveRescue(state, calm) {
+  const kept = readJSON(KEYS.saveMeta('rescue')), D = HOURS_PER_DAY;
+  if (kept?.seed === state.seed && kept.t <= state.t && state.t >= kept.badAt && state.t - kept.badAt < calm * D) {
+    if (state.t - kept.badAt >= D) writeJSON(KEYS.saveMeta('rescue'), { ...kept, badAt: state.t });
+    return kept;
+  }
+  const m = readJSON(KEYS.saveMeta('auto')), auto = m?.seed === state.seed ? readJSON(KEYS.save('auto')) : null;
+  if (!auto || auto.t > state.t) return null; // la sauvegarde automatique est d'une autre partie, ou d'après aujourd'hui
+  const copy = { ...m, t: auto.t, badAt: state.t };
+  return writePacked(KEYS.save('rescue'), auto) && writeJSON(KEYS.saveMeta('rescue'), copy) ? copy : null;
 }
 
 // « Continuer » : la plus récente des deux sauvegardes automatiques (partie ordinaire ou aux issues définitives).

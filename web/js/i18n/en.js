@@ -12562,8 +12562,8 @@ export default {
   "Copier le rapport": "Copy the report",
   "Le même problème revient": "The same problem keeps coming back",
   "Le temps est arrêté : quelque chose ne tourne plus comme prévu.": "Time is stopped: something no longer runs as it should.",
-  "Une copie de votre partie d'avant le problème est dans vos sauvegardes.": "A copy of your game from before the problem is in your saves.",
-  "Reprendre d'avant": "Go back to before",
+  "Une copie de votre partie du {0}, avant le problème, est dans vos sauvegardes.": "A copy of your game from {0}, before the problem, is in your saves.",
+  "Reprendre au {0}": "Go back to {0}",
   "Copie refusée par le navigateur.": "The browser refused the copy.",
   "Rapport copié : collez-le sur le Discord du jeu.": "Report copied: paste it on the game's Discord.",
   // Le capitaine à la barre dit ce qu'il laisse à quai et pourquoi (sim/orders.js, 2026-12-29)

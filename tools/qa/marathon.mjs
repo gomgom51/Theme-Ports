@@ -20,7 +20,7 @@ else {
   const n = +arg('--games', 66), from = +arg('--from', 0), jobs = +arg('--jobs', availableParallelism()), queue = Array.from({ length: n }, (_, i) => from + i), t0 = Date.now();
   await Promise.all(Array.from({ length: jobs }, async () => {
     for (let k = queue.shift(); k != null; k = queue.shift()) await new Promise((ok) => {
-      spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', k, '--years', YEARS, '--web', WEB, '--out', OUT], { stdio: ['ignore', 'inherit', 'inherit'] }).on('exit', (code) => { if (code) console.log(`partie ${k} : arrêtée (code ${code})`); ok(); });
+      spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', k, '--years', YEARS, '--web', WEB, '--out', OUT], { stdio: ['ignore', 'inherit', 'inherit'], timeout: (YEARS * 3 + 5) * 60000, killSignal: 'SIGKILL' }).on('exit', (code, signal) => { if (code || signal) console.log(`partie ${k} : arrêtée (${signal ? 'figée, trop longue' : `code ${code}`}), dernier jour dans day-${k}.txt`); ok(); }); // un jour qui ne finit jamais gèle la partie : le délai le voit
     });
   }));
   const all = new Findings(); let days = 0;
@@ -46,12 +46,14 @@ async function play(k) {
   if (k % 4 === 1 && newGuide) st.guide = newGuide(st);
   const humans = seats.map((s, i) => (s.human ? i : -1)).filter((i) => i >= 0);
   const brain = (i) => new (skilled ? Planner : base.Expert)(st, ctx, i, (skilled ? ROADS : FIRST)[KINDS[(KINDS.indexOf(kind) + i) % 4]], { mind: minds[i] ??= {} });
+  for (const c of st.companies) c.insurance ??= 'complete'; // la formule par défaut, que le chargement écrit noir sur blanc
   const minds = {}; let xs = humans.map(brain);
   const report = (list, at) => { for (const x of list) F.add(x, `${label}, ${at}`); };
   const texts = new Map(); let overs = 0, dayNotes = [], slow = 0;
   const day = () => util.formatDate(st.t), english = JSON.parse(readFileSync(new URL('../i18n-ignore.json', import.meta.url), 'utf8'));
   i18n.registerNames(english.names); i18n.registerNames(seats.map((s) => s.name));
   const quiet = new Set(english.texts);
+  const proper = new Set((readFileSync(join(WEB, 'js/data/names.js'), 'utf8').toLowerCase().match(/\p{L}+/gu))); // les noms tirés au sort (« Navegação Santos »)
   // Un texte de la partie : pas de trou, et rien de français une fois traduit (le même texte, aux nombres près, une fois).
   const read = (text, where) => {
     if (typeof text !== 'string') return;
@@ -59,7 +61,7 @@ async function play(k) {
     const shape = text.replace(/\d[\d\s.,]*/g, '#');
     if (texts.has(shape) || !/[A-Za-zÀ-ÿ]{3}/.test(text) || quiet.has(text)) return;
     texts.set(shape, 1);
-    const t1 = performance.now(), en = i18n.tr(text), ms = performance.now() - t1, left = i18n.frenchWords(en);
+    const t1 = performance.now(), en = i18n.tr(text), ms = performance.now() - t1, left = i18n.frenchWords(en).filter((w) => !proper.has(w.toLowerCase()));
     if (ms > 400) F.add({ key: `traduction lente ${where}`, text: `${Math.round(ms)} ms : ${text.slice(0, 160)}` }, `${label}, ${day()}`);
     report(badText(en, `${where} en anglais`), day());
     if (left.length) F.add({ key: `français resté ${where} : ${left.slice(0, 3).join(' ')}`, text: `${en.slice(0, 240)}` }, `${label}, ${day()}`);
@@ -83,6 +85,9 @@ async function play(k) {
       tick(st, ctx, 0); // les repères partagés (embargos levés, ports agrandis) reviennent à cette partie
     } catch (e) { crash(e, 'après rechargement'); }
   };
+  // Une partie sur six : un joueur qui décroche au printemps et ne passe plus qu'un jour sur dix. Loin derrière les autres, il
+  // entend et voit ce qu'un bon joueur ne voit jamais (la v0.110 gelait pour lui le premier jour d'un trimestre).
+  const absent = k % 6 === 5, awake = () => !absent || st.t < 100 * D || Math.floor(st.t / D) % 10 === 0;
   let halted = 0, replays = 0;
   while (st.t < YEARS * 365 * D && halted < 40) {
     const t1 = performance.now(); let notes = [];
@@ -91,9 +96,11 @@ async function play(k) {
     if (ms > 1500) F.add({ key: 'une heure de jeu prend plus de 1,5 s', text: `${Math.round(ms)} ms` }, `${label}, ${day()}`);
     dayNotes.push(...notes);
     for (const n of notes) for (const f of ['text', 'title', 'body', 'you']) read(n[f], `message ${n.kind}`);
-    for (const x of xs) try { if (!x.c.bankrupt) x.hour(notes); } catch (e) { crash(e, 'du robot joueur (heure)'); }
+    if (!awake() && st.t % D === 0) dayNotes = [];
+    for (const x of xs) try { if (!x.c.bankrupt && awake()) x.hour(notes); } catch (e) { crash(e, 'du robot joueur (heure)'); }
     if (st.t % D) continue;
-    for (const x of xs) try { if (!x.c.bankrupt) x.day(dayNotes); } catch (e) { crash(e, 'du robot joueur (jour)'); }
+    writeFileSync(join(OUT, `day-${k}.txt`), `${label}, ${day()}\n`);
+    for (const x of xs) try { if (!x.c.bankrupt && awake()) x.day(dayNotes); } catch (e) { crash(e, 'du robot joueur (jour)'); }
     dayNotes = [];
     // Le conseiller se choisit le deuxième mois, comme un joueur après son premier contrat ; il en change tous les 13 mois.
     const month = Math.floor(st.t / 730);

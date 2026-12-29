@@ -14,6 +14,7 @@ export const NET = {
   trail: 25, // derniers gestes du joueur écrits dans le rapport
   kept: 8, // problèmes différents écrits dans le rapport
   days: 3, within: 10, // un problème de simulation sur `days` jours de jeu différents en `within` jours : le temps s'arrête
+  calm: 30, // jours de jeu sans erreur de simulation : la prochaine refait une copie d'avant (ui/save.js, saveRescue)
   rest: 250, restMax: 5000, // ms de repos d'un morceau d'écran qui échoue, à chaque échec de plus, et au plus
 };
 const TAG = 'trouble';
@@ -64,9 +65,10 @@ export function guard(where, run) {
 
 // La simulation (ctx.onError) : une copie d'avant est gardée, sauf aux issues définitives, qui n'ont qu'une sauvegarde.
 function simFailed(e) {
-  const state = app.mode === 'game' ? app.state : null, print = caught(e, 'simulation');
+  const state = app.mode === 'game' ? app.state : null;
+  caught(e, 'simulation');
   if (!state) return;
-  const safe = !state.settings.hardcore && saveRescue(state, print), day = Math.floor(state.t / HOURS_PER_DAY);
+  const safe = state.settings.hardcore ? null : saveRescue(state, NET.calm), day = Math.floor(state.t / HOURS_PER_DAY);
   badDays = [...badDays.filter((d) => d <= day && d > day - NET.within && d !== day), day];
   if (badDays.length < NET.days || asked === state) return;
   asked = state; badDays = [];
@@ -76,10 +78,10 @@ function simFailed(e) {
     title: 'Le même problème revient',
     body: h('div', [
       h('p', 'Le temps est arrêté : quelque chose ne tourne plus comme prévu.'),
-      safe ? h('p', 'Une copie de votre partie d\'avant le problème est dans vos sauvegardes.') : null,
+      safe ? h('p', `Une copie de votre partie du ${safe.date}, avant le problème, est dans vos sauvegardes.`) : null,
       h('p', h('button.btn.small', { onclick: copyReport }, 'Copier le rapport')),
     ]),
-    buttons: [{ label: 'Continuer', value: null, kind: 'ghost' }, ...(safe ? [{ label: 'Reprendre d\'avant', value: 'back', kind: 'primary' }] : [])],
+    buttons: [{ label: 'Continuer', value: null, kind: 'ghost' }, ...(safe ? [{ label: `Reprendre au ${safe.date}`, value: 'back', kind: 'primary' }] : [])],
   }).then((v) => { if (v === 'back') app.loadSlot('rescue'); });
 }
 
