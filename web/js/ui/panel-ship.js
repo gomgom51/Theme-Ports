@@ -652,7 +652,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
     ]),
     h('div.card-side', [
       h('div.price', money(pay)),
-      why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'il vous reste ≈' : 'vous perdez ≈'), ' ', h('b', money(Math.abs(profit)))]),
+      why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'Marge ≈' : 'Perte ≈'), ' ', h('b', money(Math.abs(profit)))]),
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;

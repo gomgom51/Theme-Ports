@@ -45,7 +45,7 @@ and Mafia banners stay above the list (players would not find them otherwise).
 **The card** (owner's pick 2026-12-22, « implement more of those at scale… having the contracts with the reason why you
 cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
 cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
-right the freight, « il vous reste ≈ … » once the voyage is paid and the profit per day; then at most three reasons
+right the freight, « Marge ≈ … » (« Perte ≈ … » when it loses money; owner, 2026-12-29) once the voyage is paid and the profit per day; then at most three reasons
 (`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs (pay and trust points, `lateTrust`), the shipper (usually on time, disputes,
 shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
 (`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
