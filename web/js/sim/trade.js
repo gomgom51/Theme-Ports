@@ -507,7 +507,7 @@ export function eventOpps(state, rng, asks) {
     for (let i = 0; i < (a.n || 1); i++) {
       if (oppsFull(state)) return ports;
       if (a.kind === 'tender') {
-        const t = newTender(state, rng, a);
+        const t = newTender(state, rng, a) || (a.or && newTender(state, rng, a.or)); // or : le repli, si aucune ville n'achète la première marchandise
         if (t) { (state.tenders ??= []).push(t); announceTender(state, t, (state.queuedNotes ??= [])); ports.push(t.port); }
       } else if (a.kind === 'lot') {
         const l = newLot(state, rng, a);

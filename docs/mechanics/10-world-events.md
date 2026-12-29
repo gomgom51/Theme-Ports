@@ -20,7 +20,8 @@ to `FREIGHT_MIN/MAX` and cycle to ±0.45. Each event returns a title/text for ne
 **A closed activity felt everywhere** (owner's pick 2026-12-22, [06](06-trade-tenders-finance.md) « Follow-ups »): when a port that exported
 steel, refined products or grain stops, `state.sequels.world` owes the world an event, which takes the place of the next random
 one: « Flambée de l'acier » (`acier`), « Le fuel se fait rare » (`raffinerie`) or « Le grain se fait rare » (`secheresse`), same effects
-as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`). It waits
+as the usual event, told with that port as the cause (`run(state, rng, cause)`; its own `after` and tender reason `why`); « Le grain se fait
+rare » stays a grain story: no coffee, fruit or meat, no extra pirates, two grain tenders. It waits
 while that event is blocked by `EVENT_MEMORY`, and is dropped if the activity reopens first.
 
 **What it means for you** (owner's request): every event also returns `you`, one sentence on what it changes for the
@@ -48,8 +49,9 @@ Each wave draws one of two settings at random (owner's pick): the beach of their
 or the jetty of their hideout with barrels and a swinging lantern; a note's `variant` (`'plage'`, `'ponton'`) can
 force one. The scene plays Clement's song « Toast Beneath the Moon » in place of the music (`SCENE_SONGS`, doc [01](01-architecture.md)).
 
-**Shortages and surpluses bring opportunities** (`asks` on an event, `eventOpps` in `trade.js`): a drought opens two
-cereal tenders ("la sécheresse a vidé les silos", a city in need), a steel spike one steel tender, a refinery
+**Shortages and surpluses bring opportunities** (`asks` on an event, or returned by its `run`; `eventOpps` in `trade.js`): a drought opens one
+cereal tender ("la sécheresse a vidé les silos", a city in need) and one for coffee and cocoa or for fruit and meat (`THIRST`, an even
+draw; only six ports buy coffee, so when none is drawn the ask falls back, `or`, on fruit and meat: coffee about four times in ten), a steel spike one steel tender, a refinery
 breakdown one refined-products tender, a record harvest two cereal bargain lots ("silos pleins"). Forced past
 `TENDER.max` / `LOT.max` but within the open cap `OPPS`; the ports actually opened are added to `you`
 ("Appels d'offres : …", "Lots soldés : …"). Serving such a tender brings the city's thanks ([06](06-trade-tenders-finance.md)).
@@ -73,7 +75,7 @@ and 63. The random stream is unchanged (no new draw).
 | raffinerie | 2 | fuel premium ×1.12–1.25; order ▼3 |
 | crise_raffinage | 1.5 | **global refinery crisis** 14–28 days (`state.oilCrisis`), fuel ×1.08–1.15; removes every untaken oil contract outside embargoed countries; no new oil contracts or tenders outside embargoed countries until it ends (signed contracts honoured). Not while one is running. Order ▼3 |
 | recolte_record | 2 | cereals ×0.8–0.9, vrac freight ×1.1–1.22, cereal stocks ×1.5; order ▲3 |
-| secheresse | 2 | cereals ×1.15–1.35, vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`); order ▼3 |
+| secheresse | 2 | cereals ×1.15–1.35, coffee and cocoa ×1.1–1.2, fruit and meat ×1.05–1.15 (`DROUGHT`), vrac freight ×0.88–0.95; pirates × 1.5 in Aden and Guinea for 60 days (`PIRACY.drought`); order ▼3 |
 | pirates | 2 | **Vague de piraterie**: one active zone × 2.5 for 28–56 days, or (40 %) a dormant zone wakes for that time (`PIRACY.wave`, [09](09-sea-risks.md)); end news; order ▼3 |
 | chine_relance | 2 | ore ×1.12–1.3, coal ×1.08–1.2, vrac freight ×1.12–1.3; order ▲3 |
 | chine_ralenti | 2 | ore ×0.75–0.88, coal ×0.82–0.92, vrac freight ×0.8–0.9 |
@@ -565,3 +567,6 @@ above say how the code does it). Keep them up to date with the code like the res
   require an order score to trigger the win Emergency calls, and law enforcement calls could be interesting. you could play a support role as a
   moving goods company for a big scale operation that move heavily the compass »; 2026-12-28 02:06 UTC: « ok for pirates help or fight we both agree.
   the numbers look ok »): both sides weigh the same, 8 points.
+- Drought beyond grain (owner, 2026-12-29: « drought only affects cereals? not meat, or coffee? », then « Does it make sense that these 2 products
+  move too? »; picked « Yes, coffee and meat too »): grain moves most, coffee next, fruit and meat least, because in real life meat first gets
+  cheaper (herds sold early), then dearer; the game sells fruit and meat as one good. Not measured.
