@@ -1,0 +1,167 @@
+// Une petite vérification par bug trouvé par l'équipe QA (docs/testing/qa.md) et corrigé dans les règles du jeu : ce que le
+// joueur voyait, rejoué en quelques jours de jeu. Un bug corrigé en laisse une ici ; ceux de l'écran sont dans
+// tools/qa/saboteur.mjs. Usage : node tests/qa-bugs.test.mjs [mot du nom] ; QA_WEB=chemin/vers/web vérifie une autre version.
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const WEB = process.env.QA_WEB ? resolve(process.env.QA_WEB) : fileURLToPath(new URL('../web', import.meta.url));
+const js = (p) => import(pathToFileURL(`${WEB}/js/${p}`).href);
+const [{ makeContext }, { tick }, { migrate }, util, core, victory, honours, warroom, stunts, advisors, actions, eco, home, { TRIDENT_HOSTS }, { PORT_IDS }] = await Promise.all([
+  'sim/context.js', 'sim/game.js', 'sim/migrations.js', 'sim/util.js', 'sim/core.js', 'sim/victory.js', 'sim/honours.js', 'sim/warroom.js', 'sim/stunts.js', 'sim/advisors.js', 'sim/actions.js', 'sim/economy.js', 'sim/home.js', 'data/trident.js', 'data/ports.js'].map(js));
+const D = 24, ctx = makeContext();
+const SAVE = gunzipSync(readFileSync(new URL('./saves/v12-bundle70.json.gz', import.meta.url))).toString('utf8'); // 31 décembre 2029, cinq compagnies
+const load = () => migrate(JSON.parse(SAVE));
+// Jour par jour jusqu'à l'heure 0 du jour (mois 1 à 12, jour).
+function until(st, c, month, day, onDay) {
+  for (let i = 0; i < 800; i++) {
+    const x = util.dateOf(st.t);
+    if (i && x.getUTCMonth() + 1 === month && x.getUTCDate() === day) return;
+    tick(st, c, D); onDay?.();
+  }
+  throw new Error('ce jour ne vient jamais');
+}
+// Le jeu de l'été, choisi.
+function summer(st, game) {
+  const host = Object.keys(TRIDENT_HOSTS).find((h) => TRIDENT_HOSTS[h].games.includes(game));
+  st.trident.next = { host, ship: null }; st.trident.done = TRIDENT_HOSTS[host].games.filter((x) => x !== game);
+}
+let kept = null; // la partie en mai, partagée : chaque vérification en reçoit une copie
+const inMay = () => { if (!kept) { const st = load(); until(st, ctx, 5, 31); kept = JSON.stringify(st); } return migrate(JSON.parse(kept)); };
+const war = (target, move, more = {}) => ({ target, move, route: 'official', kinds: ['argent'], picks: {}, partner: null, record: null, ...more });
+const same = (a, b, what) => { if (a !== b) throw new Error(`${what} : ${a} au lieu de ${b}`); };
+
+const CHECKS = {
+  // « Contester un record » suspend le compte à rebours de la Légende ; elle gagnait quand même au dernier exploit.
+  'une légende contestée attend sa preuve'() {
+    const st = inMay(), L = st.companies[3], ids = ['ponctuel', 'glace', 'villes', 'produits', 'ports'];
+    L.blacklisted = false; L.defences = {}; L.contests = {};
+    for (const id of Object.keys(st.records)) if (st.records[id]?.holder === L.id) st.records[id] = { ...st.records[id], holder: 1 };
+    for (const id of ids) st.records[id] = { ...(st.records[id] || {}), holder: L.id, value: 1e6, t: st.t };
+    if (honours.legendCount(st, L) > 5) st.records.produits.holder = 1; // cinq places tout juste : celle qu'on conteste manque
+    stunts.drawStunts(st, L);
+    L.legendHold = { since: st.t - 200 * D, told: true };
+    L.stunts.list.forEach((id, i) => { if (i < 2) L.stunts.done[id] = st.t - 20 * D; });
+    Object.assign(st.companies[0], { human: true, cash: 5e8, blacklisted: false });
+    const r = warroom.launchWar(st, new util.Rng(3), 0, war(L.id, 'contester', { record: 'glace' }));
+    if (!r.ok) throw new Error(`coup refusé : ${r.msg}`);
+    L.stunts.done[L.stunts.list[2]] = st.t; st.t += D;
+    same(victory.victoryProgress(st, L, 'legend').won, false, 'gagnée pendant l\'enquête');
+    L.contests = {};
+    same(victory.victoryProgress(st, L, 'legend').won, true, 'gagnée, la preuve faite');
+  },
+  // « Semer le doute » suspend celui de la plus respectée ; même faute.
+  'une réputation mise en doute attend'() {
+    const st = inMay(), R = st.companies[1], h = honours.hon(R);
+    Object.assign(R, { blacklisted: false, infamy: 0, cash: 9e8, confidence: 100, virtue: 100, reputation: 100, level: 2, defences: {}, repHold: { since: st.t - 200 * D, below: null } });
+    h.deeds = Object.fromEntries(honours.DEED_IDS.slice(0, victory.VICTORY.repDeeds).map((id) => [id, st.t]));
+    same(victory.victoryProgress(st, R, 'reputation').won, true, 'gagnée sans doute');
+    st.companies[0].cash = 5e8;
+    const r = warroom.launchWar(st, new util.Rng(3), 0, war(1, 'doute'));
+    if (!r.ok) throw new Error(`coup refusé : ${r.msg}`);
+    st.t += D;
+    same(victory.victoryProgress(st, R, 'reputation').won, false, 'gagnée pendant le doute');
+  },
+  // « Qui a le tableau ? » : personne ne trouve le navire et sa compagnie fait faillite ; le jeu s'arrêtait le 31 août.
+  'le tableau d\'une compagnie en faillite'() {
+    const st = inMay(), errors = [], c = makeContext();
+    c.onError = (e) => errors.push(e.message);
+    summer(st, 'paint'); until(st, c, 6, 2);
+    const X = st.trident.now.data, aim = X.list.find((x) => x.cid === 1);
+    X.target = aim.id; st.companies[1].cash = -5e8;
+    until(st, c, 9, 2, () => { for (const [k, g] of Object.entries(X.sealed)) if (g.ship === X.target) delete X.sealed[k]; });
+    same(st.companies[1].bankrupt, true, 'faillite');
+    same(errors.length, 0, `erreurs (${errors[0]})`);
+  },
+  // Le navire prêté pour l'été payait un coup du QG stratégique ; il restait sur la carte après la faillite de sa compagnie.
+  'le navire prêté ne se dépense pas et part avec la faillite'() {
+    const st = inMay(), me = st.companies.find((x) => x.human) || st.companies[0], other = st.companies.find((x) => x.id !== me.id && !x.bankrupt);
+    summer(st, 'bottle'); until(st, ctx, 6, 3);
+    const lent = st.ships.find((s) => s.owner === me.id && s.lent);
+    if (!lent) throw new Error('aucun navire prêté');
+    same(warroom.resChoices(st, me, 'navire').some((x) => x.v === lent.id), false, 'proposé en paiement');
+    const c = st.ships.find((s) => s.lent && s.owner === other.id) ? other : st.companies.find((x) => x.id !== me.id && st.ships.some((s) => s.lent && s.owner === x.id));
+    c.cash = -5e8;
+    for (let i = 0; i < 80 && !c.bankrupt; i++) tick(st, ctx, D);
+    same(c.bankrupt, true, 'faillite');
+    same(st.ships.filter((s) => s.owner === c.id && !s.dark).length, 0, 'navires restés');
+  },
+  // QG stratégique, « Faire tomber un contact » : « une étoile de moins chez undefined ».
+  'aucun texte troué au QG stratégique'() {
+    const st = inMay(), me = st.companies[0]; me.cash = 5e7;
+    for (const t of st.companies) for (const move of Object.keys(warroom.WAR.moves || { contact: 1, contester: 1, doute: 1, frapper: 1 })) {
+      if (t.id === me.id || t.bankrupt) continue;
+      const plan = war(t.id, move), text = warroom.effectText(st, warroom.warForecast(st, me.id, plan), move, t);
+      if (/undefined|NaN|\[object/.test(text)) throw new Error(`${move} contre ${t.name} : ${text}`);
+    }
+  },
+  // Un appel d'offres entendu en secret (« L'oreille des villes ») perdait son annonce publique au rechargement.
+  'un appel d\'offres secret reste à annoncer après un rechargement'() {
+    const st = load(); st.companies[0].homePort = PORT_IDS.find((p) => home.portKind(p) === 'oreille');
+    let t = null;
+    for (let i = 0; i < 200 && !t; i++) { tick(st, ctx, D); t = (st.tenders || []).find((x) => x.pub > st.t && !x.relief); }
+    if (!t) throw new Error('aucun appel d\'offres secret en 200 jours');
+    const again = migrate(JSON.parse(JSON.stringify(st))).tenders.find((x) => x.id === t.id);
+    same(again.announced, false, 'annoncé');
+    const old = JSON.parse(JSON.stringify(st)); delete old.tenders.find((x) => x.id === t.id).announced; // une sauvegarde d'avant
+    same(migrate(old).tenders.find((x) => x.id === t.id).announced, false, 'annoncé (ancienne sauvegarde)');
+  },
+  // Contrat livré à l'heure mais avarié : la fenêtre disait « la confiance monte » pendant qu'elle baissait.
+  'une livraison avariée dit la vraie variation de confiance'() {
+    const st = load(), me = st.companies[0];
+    honours.hon(me).deeds = {}; // ni crédit moral, qui pardonne une avarie par an
+    me.human = true; me.confidence = 70; if (me.trustQ) me.trustQ.start = 70;
+    const s = core.shipsOf(st, 0)[0], k = st.contracts.find((x) => x.takenBy == null && !x.charity && !x.special && !x.embargo && eco.holdFor(s.type, x.good));
+    Object.assign(k, { takenBy: s.id, deadline: st.t + 90 * D });
+    Object.assign(s, { status: 'port', port: k.to, voyage: null, busyWhat: 'déchargement', busyUntil: st.t + 1, pendingDelivery: k.id, plan: null });
+    s.cargo = { good: k.good, qty: k.qty, hold: eco.holdFor(s.type, k.good), contractId: k.id, damage: 0.37, boughtAt: k.from, cost: 0, passed: [] };
+    const was = me.confidence; let pay = null;
+    for (let h = 0; h < 48 && !pay; h++) { tick(st, ctx, 1); pay = st.payments.find((p) => p.company === 0 && p.damage > 0.3) || null; }
+    if (!pay) throw new Error('aucun paiement');
+    if (!(me.confidence < was)) throw new Error('la confiance n\'a pas baissé : vérification à revoir');
+    if (!(pay.trust < 0)) throw new Error(`la fenêtre annonce ${pay.trust}, la confiance passe de ${was} à ${me.confidence}`);
+  },
+  // Une cargaison avariée redevenait intacte dès qu'on la complétait dans un port.
+  'compléter une cargaison avariée ne la répare pas'() {
+    const st = load(); st.companies[0].cash = 1e9;
+    for (const s of core.shipsOf(st, 0)) {
+      Object.assign(s, { status: 'port', voyage: null, busyWhat: null, busyUntil: 0, plan: null, cargo: null, dark: null, contraband: null });
+      for (const from of PORT_IDS) for (const good of Object.keys(st.ports[from])) {
+        if (!eco.exportsGood(from, good) || !eco.holdFor(s.type, good)) continue;
+        s.port = from; s.cargo = null; s.busyWhat = null; s.busyUntil = 0;
+        if (!actions.buyCargo(st, ctx, s.id, good, 2000).ok) continue;
+        s.busyWhat = null; s.busyUntil = 0; s.cargo.damage = 0.4;
+        const lost = s.cargo.qty * 0.4;
+        if (!actions.buyCargo(st, ctx, s.id, good, 500).ok) continue;
+        same(Math.round((s.cargo.damage || 0) * s.cargo.qty), Math.round(lost), 'tonnes perdues');
+        return;
+      }
+    }
+    throw new Error('aucun achat possible');
+  },
+  // Un joueur loin derrière avec Max, Grace ou Leo : le jeu s'arrêtait le 1er d'un trimestre, dès le 18e mois (v0.104 à v0.110).
+  'chaque conseiller parle à un joueur loin derrière'() {
+    for (const id of Object.keys(advisors.ADVISOR_PATH)) {
+      const st = load(), me = st.companies[0], top = st.companies[1]; // le 31 décembre : le conseiller juge le cap le 1er (sim/course.js courseDue)
+      Object.assign(me, { human: true, cash: 2e5, debt: 0, level: 0, confidence: 20, virtue: 20, reputation: 20, history: [], repHold: null, legendHold: null });
+      Object.assign(top, { blacklisted: false, infamy: 0, cash: 9e9, confidence: 100, virtue: 100, reputation: 100, level: 3 });
+      honours.hon(me).deeds = {}; honours.hon(top).deeds = Object.fromEntries(honours.DEED_IDS.slice(0, 6).map((k) => [k, st.t]));
+      for (const r of Object.values(st.records)) if (r?.holder === 0) r.holder = 1;
+      for (const k of Object.keys(honours.RECORDS).slice(0, 6)) st.records[k] = { ...(st.records[k] || {}), holder: 1, value: 1e6, t: st.t };
+      st.ships = st.ships.filter((s) => s.owner !== 0 || s === core.shipsOf(st, 0)[0]);
+      advisors.chooseAdvisor(st, 0, id);
+      tick(st, ctx, 2 * D);
+      if (id !== 'viktor') same(me.advisor.tip?.key, 'far', `parole de ${id}`); // sur le chemin de l'ombre, personne ne devance assez dans cette sauvegarde
+    }
+  },
+};
+
+let failed = 0;
+for (const [name, run] of Object.entries(CHECKS)) {
+  if (process.argv[2] && !name.includes(process.argv[2])) continue;
+  const t0 = Date.now();
+  try { run(); console.log(`ok     ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); } catch (e) { failed++; console.log(`ÉCHEC  ${name} : ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
+}
+console.log(failed ? `${failed} bug(s) revenu(s).` : 'Aucun bug revenu.');
+process.exit(failed ? 1 : 0);

@@ -104,7 +104,7 @@ standing log (`standingMonth`) rolls to `standingLast` and one `month` note (the
 
 ### End (`checkEnd`)
 
-Duration elapsed (`settings.duration` years; 0 = endless; `DEFAULT_YEARS` 10 picked first on the new-game screen, owner 2026-12-22, 5 before) or every human bankrupt. Victories end
+Duration elapsed (`settings.duration` years; 0 = endless; `DEFAULT_YEARS` 10 picked first on the new-game screen, owner 2026-12-22, 5 before; `DURATIONS` offers 5 years, 10 years or endless: the two-year game left the screen on 2026-12-29, owner: « nothing is designed to work there »; a two-year save still plays to its end) or every human bankrupt. Victories end
 the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on the end screen (`continueEndless` in
 `main.js`) makes the game endless and puts the sound back on the game: level songs, situation themes and the sea
 (`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).

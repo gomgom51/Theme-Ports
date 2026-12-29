@@ -3,10 +3,12 @@
 // l'autre. Il ne juge pas l'équilibre : seulement les erreurs, les valeurs impossibles, les textes troués ou restés en
 // français dans la version anglaise, les jours trop lents, et une partie rechargée qui ne donne pas la même suite.
 // Usage : node tools/qa/marathon.mjs [--games 66] [--years 10] [--from 0] [--jobs 4] [--web chemin/vers/web] [--out dossier]
+//         --keep   garde aussi la partie à son dernier jour (game-K-end.json.gz)
 //         --one K  une seule partie, la K-ième, dans ce processus (pour refaire une panne)
 // Durée : une partie de dix ans prend une à trois minutes sur un cœur. Pas dans la CI ; lancé à la demande du propriétaire.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -20,7 +22,7 @@ else {
   const n = +arg('--games', 66), from = +arg('--from', 0), jobs = +arg('--jobs', availableParallelism()), queue = Array.from({ length: n }, (_, i) => from + i), t0 = Date.now();
   await Promise.all(Array.from({ length: jobs }, async () => {
     for (let k = queue.shift(); k != null; k = queue.shift()) await new Promise((ok) => {
-      spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', k, '--years', YEARS, '--web', WEB, '--out', OUT], { stdio: ['ignore', 'inherit', 'inherit'], timeout: (YEARS * 3 + 5) * 60000, killSignal: 'SIGKILL' }).on('exit', (code, signal) => { if (code || signal) console.log(`partie ${k} : arrêtée (${signal ? 'figée, trop longue' : `code ${code}`}), dernier jour dans day-${k}.txt`); ok(); }); // un jour qui ne finit jamais gèle la partie : le délai le voit
+      spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', k, '--years', YEARS, '--web', WEB, '--out', OUT, ...(process.argv.includes('--keep') ? ['--keep'] : [])], { stdio: ['ignore', 'inherit', 'inherit'], timeout: (YEARS * 3 + 5) * 60000, killSignal: 'SIGKILL' }).on('exit', (code, signal) => { if (code || signal) console.log(`partie ${k} : arrêtée (${signal ? 'figée, trop longue' : `code ${code}`}), dernier jour dans day-${k}.txt`); ok(); }); // un jour qui ne finit jamais gèle la partie : le délai le voit
     });
   }));
   const all = new Findings(); let days = 0;
@@ -94,10 +96,10 @@ async function play(k) {
   const absent = k % 6 === 5, awake = () => !absent || st.t < 100 * D || Math.floor(st.t / D) % 10 === 0;
   let halted = 0, replays = 0;
   while (st.t < YEARS * 365 * D && halted < 40) {
-    const t1 = performance.now(); let notes = [];
+    const t1 = process.cpuUsage(); let notes = []; // le temps du processeur, pas l'attente d'un ordinateur chargé
     try { notes = tick(st, ctx, 1); } catch (e) { crash(e, 'du temps'); halted++; }
-    const ms = performance.now() - t1; slow = Math.max(slow, ms);
-    if (ms > 1500) F.add({ key: 'une heure de jeu prend plus de 1,5 s', text: `${Math.round(ms)} ms` }, `${label}, ${day()}`);
+    const ms = process.cpuUsage(t1).user / 1000; slow = Math.max(slow, ms);
+    if (ms > 1000) F.add({ key: 'une heure de jeu prend plus d\'une seconde', text: `${Math.round(ms)} ms` }, `${label}, ${day()}`);
     dayNotes.push(...notes);
     for (const n of notes) for (const f of ['text', 'title', 'body', 'you']) read(n[f], `message ${n.kind}`);
     if (!awake() && st.t % D === 0) dayNotes = [];
@@ -123,6 +125,7 @@ async function play(k) {
     }
   }
   const days = Math.round(st.t / D);
+  if (process.argv.includes('--keep')) writeFileSync(join(OUT, `game-${k}-end.json.gz`), gzipSync(JSON.stringify(st))); // la partie à son dernier jour
   writeFileSync(join(OUT, `game-${k}.json`), JSON.stringify({ k, label, days, secs: Math.round((Date.now() - t0) / 1000), slow: Math.round(slow), findings: F.list() }));
   console.log(`${label} : ${(days / 365).toFixed(1)} ans en ${Math.round((Date.now() - t0) / 1000)} s · ${overs} fin(s) · heure la plus lente ${Math.round(slow)} ms · ${core.shipsOf(st, 0).length} navires · ${F.list().length} panne(s)`);
 }

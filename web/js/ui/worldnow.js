@@ -232,7 +232,9 @@ export function stepWorldNow(app, now) {
   if (now - lastCheck < 500 && state === lastGame) return;
   lastCheck = now;
   const cid = app.ui.activeCompany, list = worldNow(state, app.ctx, cid), room = Math.floor(root.clientWidth - tag.offsetWidth - 20);
-  if (room < 40) return; // barre cachée (première partie) ou trop étroite
+  // Barre cachée (première partie) ou trop étroite : les tambours s'effacent, sinon ils passent sous la date.
+  row.style.display = room < 40 ? 'none' : '';
+  if (room < 40) { lastSig = ''; wide = 0; return; }
   const sig = `${cid}|${getLang()}|${room}|${drumEdition()}|${Math.floor(state.t / D)}|${list.map((c) => `${c.key}:${c.ships}:${c.parts.map((p) => p[3]).join('')}`).join('|')}`;
   if (sig === lastSig && state === lastGame) return;
   const quiet = state !== lastGame;
@@ -259,13 +261,15 @@ function showNews(state, list, room, quiet) {
     s.el.title = '';
     s.drum.close(quiet, () => s.el.remove());
   }
-  const faces = slots.map((s) => faceOf(state, s.news, true)), sum = () => faces.reduce((a, f) => a + faceWidth(f) + GAP, 0);
+  const off = new Set(), faces = slots.map((s) => faceOf(state, s.news, true)), sum = () => faces.reduce((a, f, i) => a + (off.has(i) ? 0 : faceWidth(f) + GAP), 0);
   const order = slots.map((s, i) => i).sort((a, b) => WAIT[faces[a].paper || 'plain'] - WAIT[faces[b].paper || 'plain'] || a - b);
   const cut = [];
   for (const i of order) { if (sum() <= room) break; cut.push([i, faces[i]]); faces[i] = faceOf(state, slots[i].news, false); }
   for (const [i, full] of cut.reverse()) if (sum() - faceWidth(faces[i]) + faceWidth(full) <= room) faces[i] = full; // il reste de la place : une plus courte la prend
+  for (const i of order) { if (sum() <= room) break; off.add(i); } // même sans leurs mots, ils ne tiennent pas tous : le journal 📰 les a tous
   wide = sum();
   slots.forEach((s, i) => {
+    s.el.style.display = off.has(i) ? 'none' : '';
     if (s.el.title !== s.news.tip) s.el.title = s.news.tip || '';
     s.drum.show(faces[i], quiet);
   });

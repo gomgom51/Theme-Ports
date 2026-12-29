@@ -671,7 +671,8 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   // Premier choix (port d'attache) : marchandise phare achetée chez soi, revendue plus cher ; une cale mêlée ne l'est plus.
   const gb = gradeBonus(company, ship.port, good);
   const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
-  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, rawT: ship.cargo?.rawT ?? 0, grade, passed: [], aim: null }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
+  const hurt = ((ship.cargo?.damage || 0) * onboard) / (onboard + qty); // une cale avariée complétée garde ses tonnes perdues
+  ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, rawT: ship.cargo?.rawT ?? 0, grade, passed: [], aim: null, ...(hurt > 0 ? { damage: hurt } : {}) }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
   if (terms) {
     ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
     if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo

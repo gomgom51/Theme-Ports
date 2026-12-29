@@ -100,7 +100,7 @@ export const DIFFICULTIES = {
 // l'an 9 ou 10, docs/balance/history.md).
 export const DEFAULT_YEARS = 10;
 export const DURATIONS = [
-  { years: 2, label: '2 ans' }, { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
+  { years: 5, label: '5 ans' }, { years: 10, label: '10 ans' }, { years: 0, label: 'Sans fin' },
 ];
 
 export function newGame(opts, ctx) {
@@ -125,6 +125,7 @@ export function newGame(opts, ctx) {
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
     seaJobs: { on: false, next: 0 }, // missions spéciales de l'ordre des mers (sim/seajobs.js)
+    piracy: { boosts: [] }, // vagues de piraterie en cours (sim/piracy.js)
     bigJobs: [], oilGlut: null, // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (events.js)
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
