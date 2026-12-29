@@ -803,8 +803,9 @@ export class Expert {
   // overLimit, sans durée de possession : ici le conseil en prend un de toute façon), hors ceux que le plan garde s'il en
   // reste d'autres.
   cede() {
-    const free = this.ships.filter((s) => !this.brain.keepShip?.(this, s));
-    return (free.length ? free : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
+    // Jamais, s'il y en a un autre, un navire en lice au Trident (tridentStays) : l'épave à peine achetée partait au conseil.
+    const out = this.ships.filter((s) => !tridentStays(this.st, s)), free = out.filter((s) => !this.brain.keepShip?.(this, s));
+    return (free.length ? free : out.length ? out : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
   }
   // La promesse part du besoin (choix du propriétaire 2026-12-19 : « why promising things that don't help her? ») : le
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le

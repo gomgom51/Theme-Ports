@@ -184,8 +184,9 @@ against the prize's worth × its odds (one in as many companies as are left).
   ship at the June meeting because of it. After 31 August she is sold if the fleet is still over the limit (`mind.wreck`, `overLimit`), kept
   if the limit has risen. Before, two rules of the leaders shut them out together (no purchase past the limit, no swap before 24 months): with a
   full fleet none could enter in the first two summers. Sixteen saved years, June only, before and after: two companies or more enter in 6
-  then 12 of them at Normal, 8 then 14 at Very hard; nobody in 4 then 1, and 2 then 0. In eleven of them played on to October, 15 wrecks
-  were taken over the limit: 10 kept, 4 sold, 1 taken by the board (a promise broken after the purchase).
+  then 12 of them at Normal, 8 then 14 at Very hard; nobody in 4 then 1, and 2 then 0. In eleven of them played on to October (Normal), 15
+  wrecks were taken over the limit: 10 kept, 5 sold, no company bankrupt. When the board sells a ship anyway, the leader names one that is
+  not in the running (`cede`): it first gave away the wreck it had just bought.
 - `tridentStays` / `sellOwn`: a ship in the running (tour, wreck) is not sold by choice before 31 August; an empty till still can.
 - `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain or go and
   fetch some, repair the wreck (on a loan if needed).
