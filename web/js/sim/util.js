@@ -37,7 +37,7 @@ export function inPoly(lon, lat, poly) {
 export const HOURS_PER_DAY = 24;
 export const START_YEAR = 2027;
 const START = Date.UTC(START_YEAR, 0, 1);
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre'];
 const MONTHS_SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 

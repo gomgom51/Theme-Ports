@@ -22,7 +22,7 @@ const BOOK = {
 const NAMES = { r: 'Thalassa', o: 'Boréalis', s: 'Mistral', p: 'Zanzibar', who: 'Petruța' };
 registerNames(Object.values(NAMES));
 const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards', ship: 'Mistral', kind: 'legend',
-  v: 38, low40: 40, over60: 60, d: 12, pct: '72 %', strict: '55 %', cost: '1,2 M$', day: '9 000 $', cut: '6 %', step: '250 k$', free: 12, black: 80, cap: 55, wake: 40, order: 75, hold: 6, up: 5, was: '1,9', w: 'La trésorerie' };
+  v: 38, low40: 40, over60: 60, d: 12, pct: '72 %', strict: '55 %', soon: 'juillet 2028', late: 'juillet 2029', when: 'juillet 2029', cost: '1,2 M$', day: '9 000 $', cut: '6 %', step: '250 k$', free: 12, black: 80, cap: 55, wake: 40, order: 75, hold: 6, up: 5, was: '1,9', w: 'La trésorerie' };
 const say = (v, x = {}) => (typeof v === 'function' ? v({ ...X, ...x }) : v);
 
 // Toutes les paroles d'un conseiller : [clé, texte].

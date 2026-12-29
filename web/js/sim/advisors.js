@@ -46,7 +46,7 @@ import { firstCatch, seizureFine, FINE_SHARE } from './shady.js';
 import { money, pctOf, dec, numMax1, oddsText } from './format.js';
 import { COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
-import { PACT, buysLeft } from './pact.js';
+import { PACT, buysLeft, buysPledged, buysFrom } from './pact.js';
 import { SHOW, showOf, showOpen, entriesOf } from './boatshow.js';
 import { warMoves, blockBites, contestable, MOVE_OF } from './warroom.js';
 import { FORCED, forceWhy, forceShips, forceForecast } from './forcedsale.js';
@@ -323,8 +323,9 @@ function basicsOf(state, c, id) {
       () => `Navires : ${n} / ${limit}`,
       () => n >= limit, { wait: ADVISE.wait.basic, count: () => [n, limit] }),
     june: stage('june', 'La promesse de juin', 'Signer une première promesse', 'pact',
-      () => 'Chaque fin juin, vous promettez un résultat pour l\'année : bénéfice, respect, dividende ou honneurs. Plus haute, elle ouvre plus de places. Rompue, elle en retire, et au-delà de la limite, le conseil vend un de vos navires.',
-      () => sayOf(id, 'june', { n: PACT.repHigh }),
+      () => (id === 'max' ? 'Chaque fin juin, vous promettez un résultat pour l\'année, et vous choisissez ce qu\'il rapporte : des places de navires le jour même, ou des tentatives de rachat un an après, si la promesse est tenue. Rompue, elle retire des places.'
+        : 'Chaque fin juin, vous promettez un résultat pour l\'année : bénéfice, respect, dividende ou honneurs. Plus haute, elle ouvre plus de places. Rompue, elle en retire, et au-delà de la limite, le conseil vend un de vos navires.'),
+      () => sayOf(id, 'june', { n: PACT.repHigh, soon: buysFrom(state, c), late: buysFrom(state, c, 1) }),
       () => (c.pact?.open ? 'La réunion est ouverte' : 'Prochaine réunion : fin juin'),
       () => c.pact?.kind != null || !!c.pact?.last,
       { wait: ADVISE.wait.luck, early: true, moment: () => juneNear(state, id === 'grace' ? ADVISE.juneFromGrace : ADVISE.juneFrom) }),
@@ -387,13 +388,16 @@ function routeOf(state, c, id) {
       if (overLimit(state, prey) && breakerOf(state, prey)?.c === c) return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · ${prey.name} est à briser`;
       return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · le plus à portée : ${prey.name}, vous pesez ${dec(Math.max(0, ratio), 1)} fois sa valeur nette`;
     };
-    const promised = c.pact?.kind != null && c.pact.reward === 'buys';
     const sizeUp = () => (prey ? sayOf(id, 'prey', { r: prey.name, need: numMax1(size), have: dec(Math.max(0, ratio), 1) }) : sayOf(id, 'noPrey'));
     // Ses actionnaires refuseraient à toute offre : le doute fait baisser une bonne réputation ; l'infamie d'une compagnie de la
     // liste noire s'efface avec la vôtre (sim/takeover.js clearedInfamy), si vos propres affaires noires la laissent monter ; sinon, la briser.
     const from = TAKEOVER.odds.cleanFrom, clean = (r) => r.blacklisted && repCap(c) > from;
+    // Sans tentative, ni offre ni créance : il dit quand elles s'ouvrent, et ne demande pas de garder l'argent d'ici là (choix du
+    // propriétaire 2026-12-29 ; un joueur avait mis 20 M$ de côté presque deux ans trop tôt).
+    const promised = buysPledged(c), opens = buysFrom(state, c), ships = { when: buysFrom(state, c, 1) };
     const vote = () => {
       if (!prey || ratio < size) return sizeUp();
+      if (tries <= 0) return sayOf(id, 'voteWait', { r: prey.name, when: opens });
       if (!sells(prey) && clean(prey)) return sayOf(id, 'voteClean', { r: prey.name, n: from });
       if (!sells(prey)) return sayOf(id, Math.max(0, prey.infamy || 0) > (prey.reputation ?? 0) ? 'voteBreak' : 'voteNever', { r: prey.name });
       return cash < price ? sayOf(id, 'voteCash', { r: prey.name, sum: money(price) }) : null;
@@ -417,7 +421,7 @@ function routeOf(state, c, id) {
         () => R.out > 0 || (!!prey && !vote()), { wait: ADVISE.wait.grow }),
       stage('promise', 'Promettre des rachats', near ? 'Une promesse de rachats aux actionnaires' : 'Une proie presque à portée, puis une promesse de rachats', 'pact',
         () => `À la réunion de fin juin, une promesse tenue rapporte des places de navires, ou ${PACT.buys[0]} à ${PACT.buys[PACT.buys.length - 1]} tentatives de rachat, gardées tant qu'elles ne servent pas. Prenez les rachats quand une proie est presque à portée, les navires avant. Chaque offre ou créance use une tentative.`,
-        () => sayOf(id, near ? 'promise' : 'promiseShips'),
+        () => sayOf(id, near ? 'promise' : 'promiseShips', ships),
         () => (promised ? 'Promesse de rachats en cours' : `Tentatives de rachat : ${tries}`),
         () => tries > 0 || promised || R.out > 0, { wait: ADVISE.wait.luck, early: true, moment: () => !!c.advisor.steps.june && juneNear(state, ADVISE.juneFrom) }),
       // Le trésor de guerre (sim/chest.js, choix du propriétaire 2026-12-28) : une seule vente par an, au premier qui paie.
@@ -428,13 +432,14 @@ function routeOf(state, c, id) {
         () => chestOf(c) > 0 || R.out > 0, { wait: ADVISE.wait.luck }),
       stage('offer', 'L\'offre', 'Racheter un premier concurrent', lv < min ? 'broker' : tries <= 0 ? 'pact' : 'rank',
         () => `Une offre va de +${pctOf(TAKEOVER.offerMin)} à +${pctOf(TAKEOVER.offerMax)} de sa valeur, plus ${pctOf(TAKEOVER.fee)} de frais à chaque tentative, même refusée. Vous reprenez ses navires et ses dettes. Après un refus, il faut attendre ${Math.round(TAKEOVER.waitDays / 30)} mois.`,
-        () => (lv < min ? sayOf(id, 'offerLevel', { n: min + 1 }) : tries <= 0 ? sayOf(id, near ? 'offerTry' : 'promiseShips')
+        () => (lv < min ? (tries > 0 ? sayOf(id, 'offerLevel', { n: min + 1 }) : sayOf(id, 'level', { sum: money(OFFICE_TIERS[min].min) }))
+          : tries <= 0 && !promised ? sayOf(id, near ? 'offerTry' : 'promiseShips', ships)
           : vote() ?? sayOf(id, 'offer', { share: pctOf(TAKEOVER.offerStep), n: Math.round(TAKEOVER.odds.offer * TAKEOVER.offerStep * 100) })),
         () => (Number.isFinite(tries) ? `Tentatives de rachat : ${tries}` : out(1)()),
         () => R.out >= 1, { count: () => [R.out, 1] }),
       stage('break', 'Racheter ou briser', 'Deux concurrents éliminés', 'war',
         () => `La créance revient à qui a le plus dépensé contre lui en un an. Il a ${BREAK.graceDays} jours pour ramener sa dette sous sa limite. Elle use une tentative et vous coûte ${BREAK.virtue} points de vertu.`,
-        say('break'),
+        () => (tries <= 0 && !promised ? sayOf(id, 'again', { when: opens }) : sayOf(id, 'break')),
         out(Math.min(2, n)), () => R.out >= Math.min(2, n), { count: () => [R.out, Math.min(2, n)] }),
       stage('door', 'Garder sa porte', 'Racheter ou briser tous vos concurrents', 'finance',
         () => `Chaque concurrent en moins rend les autres prudents, et ils vous frappent ensemble. Celui qui a le plus dépensé contre vous peut vous briser si votre dette passe votre limite. Un concurrent trop gros se brise de la même façon.`,
@@ -881,9 +886,11 @@ function pathTips(state, c) {
     if (levelOf(c) >= TAKEOVER.minLevel && !ownBreak(state, c.id)) {
       const over = activeCompanies(state).filter((r) => r.id !== c.id && overLimit(state, r));
       const mineToBreak = over.find((r) => breakerOf(state, r)?.c === c);
-      if (mineToBreak) add('rank', sayOf(id, 'breakNow', { r: mineToBreak.name }), { now: true });
+      const shut = over.length > 0 && buysLeft(c) <= 0; // une créance use une tentative, comme une offre
+      if (shut) add('pact', sayOf(id, 'breakWait', { r: (mineToBreak || over[0]).name, when: buysFrom(state, c) }));
+      else if (mineToBreak) add('rank', sayOf(id, 'breakNow', { r: mineToBreak.name }), { now: true });
       const race = over[0], who = race && breakerOf(state, race);
-      if (!mineToBreak && race && who) add('war', sayOf(id, 'breakRace', { r: race.name, o: who.c.name }));
+      if (!shut && !mineToBreak && race && who) add('war', sayOf(id, 'breakRace', { r: race.name, o: who.c.name }));
       // Un concurrent à portée, une tentative en poche, et des actionnaires qui refuseraient : forcer une vente les fait réfléchir.
       const stuck = buysLeft(c) > 0 && fresh(A, 'force') && activeCompanies(state).find((r) => r.id !== c.id && sizeRatio(state, c, r) >= TAKEOVER.size && forceHelps(state, c, r));
       if (stuck) add('war', sayOf(id, 'force', { r: stuck.name }));

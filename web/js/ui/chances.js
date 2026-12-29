@@ -18,7 +18,7 @@ import { orderK } from '../sim/order.js';
 import { shipDwt, sealedTransponder } from '../sim/tech.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { paymentBase } from '../sim/payments.js';
-import { PACT, buysLeft } from '../sim/pact.js';
+import { PACT, buysLeft, buysPledged, buysFrom } from '../sim/pact.js';
 import { SHOW, yearStart } from '../sim/boatshow.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, HONOURS, FAMILIES, hon, recordHolder, recordsHeld } from '../sim/honours.js';
 import { recordReach } from '../sim/closeness.js';
@@ -207,7 +207,11 @@ const votes = rivals((state, c, r, k) => {
 });
 const debts = rivals((state, c, r, k) => ({ sub: [h('span', `Sa dette : ${pctOf((r.debt || 0) / Math.max(1, creditLimit(state, r)))} de sa limite`)], gain: `× ${dec(Math.max(0, k), 1)}` }));
 // Plus une tentative : aucune offre, aucune créance avant la prochaine promesse « rachats » tenue.
-const attempts = (app) => (buysLeft(app.company()) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', sub: [h('span', 'Promettez des rachats à la réunion de fin juin, et tenez la promesse')], gain: '', go: () => app.open('office', null, 'actionnaires') }]);
+const attempts = (app) => {
+  const c = app.company(), when = buysFrom(app.state, c);
+  return buysLeft(c) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', gain: '', go: () => app.open('office', null, 'actionnaires'),
+    sub: [h('span', buysPledged(c) ? `Première offre en ${when}, si vous tenez votre promesse de rachats` : `Promettez des rachats fin juin et tenez la promesse : première offre en ${when}`)] }];
+};
 const press = (app) => (defenceOn(app.state, app.company(), 'presse') ? [] : [{ key: 'press', icon: DEFENCES.presse.icon, title: DEFENCES.presse.name, sub: [h('span', 'Un doute semé contre vous pèsera moins')], gain: money(defencePrice(app.state, app.ui.activeCompany)), go: () => app.open('office', null, 'concurrents') }]);
 const payments = (app) => app.state.payments.filter((p) => p.company === app.ui.activeCompany && CLIENTS[p.client])
   .map((p) => ({ key: `pay:${p.id}`, icon: '💰', title: ['À encaisser :', ' ', h('span', { 'data-no-tr': '' }, CLIENTS[p.client].name)], sub: [h('span', 'S\'il paie mal, la fenêtre propose de le dénoncer')], gain: money(paymentBase(p)), go: () => openPayment(app, p.id), label: 'Encaisser' }));
@@ -271,7 +275,7 @@ const all = (...fs) => (app) => fs.flatMap((f) => f(app));
 const SHARED = { time: early, 'never-late': early, loaded: bothWays, places: all(cards('auction', 'yarddeal'), broker), june: meeting };
 const STEPS = {
   petruta: { trade: all(smallest, bigger), bigger, image: all(deeds, records), block: records },
-  max: { level: bigger, prey: weigh, vote: votes, promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
+  max: { level: bigger, prey: weigh, vote: all(attempts, votes), promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
   grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, navy, hold: all(press, navy) },
   leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, stunts, hold: all(threatened, stunts) },
   viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: all(pirates, jobs) },

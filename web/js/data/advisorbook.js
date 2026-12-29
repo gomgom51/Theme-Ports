@@ -105,7 +105,7 @@ export const SUBJECTS = {
     facts: [
       (x) => `Il faut peser ${x.size} fois le concurrent, et être au niveau ${x.buyLv} du bureau.`,
       (x) => `Ses actionnaires votent. Chaque ${x.offerStep} au-dessus du prix ajoute ${x.offerPts} points de chance ; sa réputation en retire.`,
-      'Payé comptant, jamais à crédit. Chaque essai use une tentative, gagnée par une promesse de juin tenue.',
+      'Payé comptant, jamais à crédit. Chaque essai use une tentative, gagnée par une promesse de rachats tenue, un an après sa signature.',
     ],
     take: {
       max: 'C\'est ce qui m\'a rendu célèbre, capitaine ! Regardez, apprenez, puis faites-le mieux que moi !',
@@ -393,6 +393,7 @@ export const SUBJECTS = {
     facts: [
       (x) => `Vos places : ${x.slots}, vos navires : ${x.ships}.`,
       (x) => (x.pledge != null ? `La promesse en cours : ${x.pledge}, tenue à ${x.pace} à ce jour.` : null),
+      'En juin, elle rapporte au choix des places de navires le jour même, ou des tentatives de rachat un an après, si elle est tenue.',
       'Tenue : vos limites restent, et la promesse suivante en ajoute.',
       'Rompue : des places s\'en vont, la suivante en donne moins, et le conseil peut vendre un de vos navires.',
     ],
