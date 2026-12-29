@@ -13,8 +13,8 @@ fix (symptom for the player, cause, guard against a repeat).
 
 **Where the rest lives (owner's pick 2026-12-17: this file holds the rules every task needs; each system's design picks
 live once, in its doc):**
-- Every tuning knob and its file: `docs/mechanics/README.md` → « Where do I change… » (quick lookup) and « Every tuning
-  knob » (the full list; a new knob gets its line there).
+- Every tuning knob and its file: `docs/mechanics/README.md` → « Where do I change… » (quick lookup), and `docs/mechanics/knobs.md` (all of
+  them, file by file). That page is written from the comments in the code: comment the new knob, then run `node tools/knobs.mjs`.
 - The owner's design picks for each system: the « Owner's design notes » section at the end of its mechanics doc (table
   under Balance below). Read it before changing that system: a pick written there outranks your own idea of balance.
 - Balance lessons (what a measured run taught, and the guard): `docs/balance/lessons.md`; results: `docs/balance/history.md`.
@@ -79,7 +79,7 @@ Feature order agreed with the owner: 50 ports → pollution → grey/black trade
   runaway nor bankrupt (takeovers are counted apart).
 - `node tests/victories.test.mjs 13 1,2,…` — AI-only games (one company per leaning) stopped at the first
   victory: when it comes and which path wins (target below).
-- Tuning knobs: the full list is in `docs/mechanics/README.md` (« Every tuning knob »), the quick lookup just above it.
+- Tuning knobs: `docs/mechanics/README.md` (« Where do I change… », then « Every tuning knob » by subject) and `docs/mechanics/knobs.md` (all).
 
 ### Owner's design notes, by system
 
@@ -119,7 +119,9 @@ Details for each point (map, ship art, menu, office, medals, logo, fonts, credit
 - **Code health:** read `docs/code-health.md` before adding a helper, a setting or a saved field. Sums through
   `sim/format.js`, money booked with `book(state, …)`, storage only through `ui/storage.js`, a new saved field gets a
   default in `fillDefaults` and released saves in `tests/saves/` keep loading. `node tools/code-check.mjs` (npm test, CI)
-  enforces the mechanical rules (dead code, import loops, every simulation module loading on its own).
+  enforces the mechanical rules (dead code and styles, import loops, every simulation module loading on its own, file and function sizes).
+- **Which file draws what** (panels, ship sheet, notices): `docs/code-health.md`, « How the screen code is cut ». One file per subject, 600 lines
+  at most; a new notice goes in its `ui/notes-*.js`, a new page in its own `ui/panel-*.js`.
 - **Speed on small machines** (owner, 2026-12-29): `docs/code-health.md`, « A game that stays light ». Films and moving pictures run on
   `nextFrame` (`ui/pace.js`), not `requestAnimationFrame`; nothing heavy in the loop; what is kept in memory says when it goes.
 - In-game text is French; code comments in French. Every French text that reaches the screen gets its English entry in

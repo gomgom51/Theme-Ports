@@ -1,5 +1,5 @@
 // Une page par victoire (médailles de l'écran principal) : son en-tête (victoryHead), la course, puis ce qui s'y rattache (hauts faits, records,
-// route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panels.js).
+// route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panel-victory.js).
 import { h, date, money, num, numMax1, pctOf, dec, tips } from './dom.js';
 import { victoryArt } from './victoryart.js';
 import { leaderPortrait } from './leaders.js';

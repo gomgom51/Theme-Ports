@@ -1,6 +1,6 @@
 // Les missions spéciales de l'ordre des mers à l'écran (sim/seajobs.js, choix du propriétaire 2026-12-22 « Open special jobs ») :
 // leur étiquette, leurs raisons (ui/tile.js) et les lignes de risque du voyage. La carte de la colonne est dans ui/opps.js, le
-// contrat dans la fiche du navire (ui/panel-ship.js), la bande de la jauge dans ui/seaorder.js. Règle n° 1 : la chance, ce que
+// contrat dans la fiche du navire (ui/panel-ship-contracts.js), la bande de la jauge dans ui/seaorder.js. Règle n° 1 : la chance, ce que
 // ça coûte et comment l'éviter se lisent avant de signer, avec les formules du voyage.
 import { portName } from '../sim/core.js';
 import { withJob, jobZone, jobBonus, attackIn, stateBill } from '../sim/seajobs.js';
@@ -19,7 +19,7 @@ export const jobTag = (c) => (c.special.kind === 'convoy'
   ? h('span.tag.job-convoy', { title: `Payé ${pctOf(jobBonus(c))} de plus que d'habitude : des pirates guettent sa route.` }, '☠ convoi de danger')
   : h('span.tag.job-state', { title: `Payée ${pctOf(jobBonus(c))} de plus que d'habitude : le navire est inspecté à coup sûr à l'arrivée.` }, '🏛 cargaison d\'État'));
 
-// Sur la carte (ui/panel-ship.js mapOffers) : la mission n'avertit que si elle menace ce navire (les pirates ; une inspection
+// Sur la carte (ui/panel-ship-contracts.js mapOffers) : la mission n'avertit que si elle menace ce navire (les pirates ; une inspection
 // qui le retiendrait).
 export const jobWarn = (state, ship, c) => (!c.special ? null : c.special.kind === 'convoy' ? '☠ convoi de danger'
   : stateBill(state, ship, c).holding.length ? '🏛 cargaison d\'État' : null);

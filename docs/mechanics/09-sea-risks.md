@@ -234,7 +234,7 @@ the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 `clamp(1 − 0.75 × CONCEALMENT × crewDiscretion × conceal, 0.05, 0.9)`. Caught: the parcel fine of a port (`seizureFine`: the pay for the first catch of the year, 3 × after, 500 k$ at least, [11](11-grey-black-trade.md)),
 virtue −5 then −15 (`SEIZURE`), ship stalled 10–25 days.
 
-On screen (`main.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
+On screen (`ui/notes-ships.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
 (`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Scènes → Illustrations on, a seizure also plays the
 `patrol` scene (seal), and a search that finds nothing plays `searched` (owner's pick, 2026-11-29): the real ship as
 the launch leaves, a shutter cut to a close-up on deck where the crew bursts out laughing (person() figures at 3×, no
@@ -313,7 +313,7 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   late. City tenders, cargo loans and dark jobs keep their dates.
 - **Seen**: rival against rival, same rules, only in each ship's log (no news). When a player's ship is involved: a
   `brawl` note `{won, by, port, shipId, rivalShipId}` (the text says what decided it: « Vos combattants ont fait la
-  différence », « Pas de chance »…), a `fleet` news item, both ship logs. `main.js` plays the `brawl` film
+  différence », « Pas de chance »…), a `fleet` news item, both ship logs. `ui/notes.js` plays the `brawl` film
   (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
   ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
   toast (orange when lost). The film itself is drawn by the scenes thread.

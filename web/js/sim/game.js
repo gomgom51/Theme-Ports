@@ -345,7 +345,7 @@ export function tick(state, ctx, hours = 1) {
 }
 
 // Trésorerie qui passe sous BANK.lowCash pendant que le temps tourne (une amende, une saisie, les frais du jour ; pas un
-// achat du joueur, fait entre deux heures) : le jeu s'arrête (main.js, sans reprise automatique). Revient au-dessus, puis
+// achat du joueur, fait entre deux heures) : le jeu s'arrête (ui/pause.js, sans reprise automatique). Revient au-dessus, puis
 // repasse dessous : il s'arrête de nouveau.
 function lowCash(state, before, notes) {
   state.companies.forEach((c, i) => {
@@ -367,7 +367,7 @@ function note(state, notes, kind, ship, text) {
 }
 
 // Un point d'expérience vient d'être gagné, en mer (gainXp) ou à quai dans un port nouveau (ship.crewUp).
-// Équipage d'un joueur : un message animé (main.js) et une ligne dans le journal, comme un achat de navire ; pas de message
+// Équipage d'un joueur : un message animé (ui/notes-ships.js) et une ligne dans le journal, comme un achat de navire ; pas de message
 // si le joueur a déjà choisi la spécialité entre-temps.
 function crewPoint(state, notes, ship) {
   const co = companyOf(state, ship);
@@ -732,7 +732,7 @@ function icebergSinks(state, ctx, ship, notes, pos) {
   news(state, `Le ${ship.name} (${company.name}) a heurté un iceberg et coulé. L'équipage a été recueilli sain et sauf ; les assureurs, eux, ne paient pas.`, { company: company.id, kind: 'disaster' });
   const n0 = notes.length;
   note(state, notes, 'sunk', ship, `Le ${ship.name} a heurté un iceberg et coulé. L'équipage est sauf, l'assurance ne paie rien. À quoi vous attendiez-vous ?`);
-  if (notes.length > n0) notes[n0].titanic = true; // sa scène à lui, « Iceberg droit devant » (main.js ; le naufrage ordinaire tant qu'elle manque)
+  if (notes.length > n0) notes[n0].titanic = true; // sa scène à lui, « Iceberg droit devant » (ui/notes.js ; le naufrage ordinaire tant qu'elle manque)
   removeShip(state, ctx, ship, 'iceberg');
   (state.wrecks ??= []).push({ lon: pos.lon, lat: pos.lat, name: ship.name, t: state.t, type: T.name });
 }

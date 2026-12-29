@@ -28,7 +28,7 @@ function goTo(app, ship, port, tab) {
 // Préparer un navire pour un appel d'offres (vieux briscards, niveau PREP_RANK ; choix du propriétaire 2026-12-07) :
 // au port d'achat, l'onglet Négoce met cette marchandise en tête, la quantité réglée sur ce que l'appel d'offres prend
 // encore (cale et stock compris, `src.qty` de bestSources). L'appelant ouvre l'onglet (Négoce sur place, sinon
-// Appareiller vers le port d'achat) ; la mise en avant tient jusqu'à l'achat (ui/panel-ship.js tradeTab).
+// Appareiller vers le port d'achat) ; la mise en avant tient jusqu'à l'achat (ui/panel-ship-trade.js tradeTab).
 export const PREP_RANK = 2;
 export function prepFocus(app, ship, t, src) {
   (app.form.tradeFocus ??= {})[ship.id] = { good: t.good, port: src.port, to: t.port };

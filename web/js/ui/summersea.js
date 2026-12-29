@@ -109,7 +109,7 @@ const call = {
     if (ship && !nextSpot(ship)) for (const c of openCalls(now)) add('info', '🔱', `Appel numéro ${c.n} : ${people(c.people)}, encore ${until(state, c.until)}. Votre navire de secours n'y va pas.`, { trident: true }, ['L\'appel', `${people(c.people)}, encore ${until(state, c.until)}`]);
   },
 };
-// Premier sur place : une seule chose tient à bord (main.js, à l'arrivée ; la fenêtre du défi ; les notifications).
+// Premier sur place : une seule chose tient à bord (ui/notes-world.js, à l'arrivée ; la fenêtre du défi ; les notifications).
 export async function rescueDialog(app) {
   const { state } = app, cid = app.ui.activeCompany, now = live(state, 'call'), c = rescueAsked(now, cid);
   if (!c) return;

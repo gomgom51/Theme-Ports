@@ -3,7 +3,7 @@
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
 `game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Money (`ui/panels.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
+UI Office → Money (`ui/panel-office.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
 (Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
 the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
@@ -43,7 +43,7 @@ netCash  = cash − debt − cargoLoans            (takeovers are paid from this
 ```
 
 Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
-and the rate in four tiles (`moneyTab` in `ui/panels.js`; cargo loans beside the bank debt when there are some), so they
+and the rate in four tiles (`moneyTab` in `ui/panel-office.js`; cargo loans beside the bank debt when there are some), so they
 add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`). Under it (owner's pick
 2026-12-29, « so it's helping a bit more »): a bar that fills up to the credit limit and what is left to borrow (`creditRoom`,
 the same sum as « Maximum » on the Money tab), orange from `BANK.near` (85 %) of the limit, the share at which the
@@ -111,7 +111,7 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   player's last ship says it beforehand (`lastShipWarn` in `ui/risk.js`: the limit of an empty fleet, `creditLimit(state,
   c, 0)`, is its trust part alone). Why: the v0.055 test kept an empty company in the game for over a year (still paying
   gang contacts, nobody had spent against it so nobody could break it), and « Seul maître à bord » needs every rival out.
-- **Time stops on money blows** (`main.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
+- **Time stops on money blows** (`ui/pause.js`): cash falling under `BANK.lowCash` (100 k$) during a tick (not from the
   player's own purchase, made between ticks) sends `lowCash`; fines, seizures, sinking, oil spill and bank notes
   (`LOSS_KINDS`) set `app.moneyHold`: time stops whatever the auto-pause setting, and neither a closing scene
   (`nextScene`) nor the last waiting ship (`autoResume`) restarts it; only the player's ▶ / Space / 1–3 do (the time buttons under a scene count: an explicit pick).
@@ -138,7 +138,7 @@ tax = `taxRate(company)` × (the month's result − losses carried forward), nev
   (Jan −14.1 M$ untaxed, Feb +32.3 M$ taxed in full) instead of 2.72 M$. A save from before the rule starts with last
   month's loss, if any (`fillDefaults`).
 - **Shown before it is paid** (rule 1): one line in Office → Money (under the four tiles): « Impôts du 1er avril : environ X, 15 % du bénéfice de ce mois (Y) moins Z de pertes reportées »,
-  or why there is none, the rule on hover, in warning colour when it is more than the cash (`taxLine` in `ui/panels.js`).
+  or why there is none, the rule on hover, in warning colour when it is more than the cash (`taxLine` in `ui/panel-office.js`).
   In the last `TAX.warnDays` (7) days before the 1st, a tax larger than the cash puts a line in the important
   notifications (🏛, `ui/alerts.js`) and sends one note (`taxWarn`, `company.taxWarned` = the date warned; time stops
   if the auto-pause setting is on). A charge of `TAX.note` (500 k$) or more sends a note with its calculation (`tax`,

@@ -112,7 +112,7 @@ before `techShow`.
   `techShowDialog`): your ships, the favourite and why, the ranking.
 - **The ceremony** (`salonCeremony` in `ui/salon.js`; owner's picks 2026-12-19: an animation in the game's UI « in the
   vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
-  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
+  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`ui/notes-world.js`).
   Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
   the screen) rises slowly like a launched ship, then the year's curtain (next bullet but one) opens inside it and vanishes. Around it, a
   painted frieze across the top of the screen, matched to that curtain, and three flagpoles on each side raising the host country's
@@ -479,7 +479,7 @@ balance-measured.
   everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): eight lamps around each
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
+  panel `victory` (`victoryPanel` in `ui/panel-victory.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
   bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). The header of each of the four
@@ -613,7 +613,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   ship of yours at the quay, empty holds first, in a shady port first for the last two; none docked: the next one to arrive; `parcels` opens
   the « Offres discrètes » tab when the port has some, `gangship` the Contracts tab, where the gang's cards are),
   or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads). It changes nothing in the game. No button on a line that names no screen.
-  At the broker with nothing affordable, the list shows the cheapest ship and the sum still missing, credit included (`usedTab` in `ui/panels.js`).
+  At the broker with nothing affordable, the list shows the cheapest ship and the sum still missing, credit included (`usedTab` in `ui/panel-broker.js`).
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
@@ -795,7 +795,7 @@ four embargoed countries: rewrite them if those change. Old lines stay in `i18n/
 trading up, a level, ship families) is said three ways, each once: the normal line; « pay cash, not credit » when the average freight rate is
 `WATCH.freight.fall` (5 %) under the one of `WATCH.freight.days` (60) days before (`state.marketHistory`, the curves of the Markets page, so
 nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero. « Fill your places » always adds to keep
-enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/panels.js`). The warning on the least cost-effective ship waits too.
+enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/shipbuy.js`). The warning on the least cost-effective ship waits too.
 
 **The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whatever the advisor
 and also before the choice in a guided first game: a laden ship stuck at the quay → send it off more slowly, within the deadline; an empty one → a

@@ -201,7 +201,7 @@ export const SUMMER = {
   },
 };
 
-// « Passer à… » sur un contrat du port (ui/panel-ship.js), l'été des associés : un bouton par associée, ou rien.
+// « Passer à… » sur un contrat du port (ui/panel-ship-contracts.js), l'été des associés : un bouton par associée, ou rien.
 export function passButtons(app, cid, c) {
   const { state } = app;
   if (!live(state, 'pairs') || passWhy(state, cid, c)) return [];

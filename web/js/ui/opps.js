@@ -543,7 +543,7 @@ function yardDealCard(app, o) {
 // Dernière minute (choix du propriétaire, 2026-12-09 : le son « Maritime Alert » sonne comme un flash d'information) :
 // une carte sur laquelle vous pouvez agir arrive avec son son. La place se fait (les cartes du dessous descendent),
 // la carte entre par la gauche sous un bandeau « FLASH » à sa couleur, s'arrête net, le bandeau repart à droite et
-// la découvre ; un reflet doré la traverse et son bord clignote trois fois. Seulement quand le son joue (main.js
+// la découvre ; un reflet doré la traverse et son bord clignote trois fois. Seulement quand le son joue (ui/notes-offers.js
 // appelle breakingNews), jamais avec les animations coupées. La colonne se redessine souvent : l'effet reprend sur
 // la nouvelle carte là où il en était. Colonne repliée : le bouton « Opportunités » reçoit le flash.
 const FLASH = { ms: 2800, slot: 200, slide: 300, settle: 5, band: 1500, sheenAt: 1350, sheen: 600 };

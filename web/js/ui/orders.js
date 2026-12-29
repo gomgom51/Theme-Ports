@@ -44,7 +44,7 @@ function holdTag(ship) {
     [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
 
-// La rangée de l'état et de la cargaison (lead : la pastille d'état, panel-ship.js ; « À bord : … » au bout), puis la
+// La rangée de l'état et de la cargaison (lead : la pastille d'état, panel-ship-head.js ; « À bord : … » au bout), puis la
 // rangée « Ordres » quand une puce est gagnée : joueur à la barre, ligne régulière, capitaine à la barre (conditions au survol).
 export function ordersRow(app, ship, lead = null) {
   const { state } = app;

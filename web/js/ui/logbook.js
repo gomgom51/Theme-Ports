@@ -310,7 +310,7 @@ export function openLogbook(app, ship, tip = null) {
 // ---------- Courtier et enchères : le carnet passe avec le navire ----------
 // Tout réparer dans un grand chantier, aux cours d'aujourd'hui.
 export const listingRepairs = (state, l) => listingDefects(l, state.t).reduce((a, e) => a + DEFECT.pts[e.s] * pointCost(SHIP_TYPES[l.type], DEFECT.depth[e.s]), 0) * REPAIR_FACTOR[3] * repairIndex(state);
-// Pour la carte (panels.js listingReasons) : le nombre d'avaries graves et ce que coûterait de tout réparer.
+// Pour la carte (panel-broker.js listingReasons) : le nombre d'avaries graves et ce que coûterait de tout réparer.
 export function listingWear(state, l) {
   return { serious: listingDefects(l, state.t).filter((e) => e.s === 1).length, cost: listingRepairs(state, l) };
 }

@@ -76,7 +76,7 @@ export function rankingEl(state, now, cid) {
 const placeOf = (state, now, cid) => { if (now.game === 'promise' && !now.closed) return null; const i = tridentRows(state, now).findIndex((r) => has(r, cid) && ranked(now, r)); return i < 0 ? null : i + 1; };
 
 // ---------- Ce qu'un navire peut faire ----------
-// Le défi sur la page d'un navire (ui/panel-ship.js), ou null.
+// Le défi sur la page d'un navire (ui/panel-ship-head.js), ou null.
 export function shipChallenge(app, ship) {
   const { state } = app, now = live(state);
   if (!now || (ship.owner !== app.ui.activeCompany && now.game !== 'paint')) return null; // le tableau : chacun peut nommer le navire d'un autre
@@ -279,7 +279,7 @@ export function challengeAlerts(state, cid, add) {
   const p = now && !now.closed && now.game === 'makeover' ? now.data.pick[cid] : null, s = p && shipById(state, p.ship);
   if (s?.owner === cid && s.condition < TRIDENT.makeover.need && now.end - state.t < 31 * D) add('watch', '🔱', `Le ${s.name} n'est qu'à ${num(s.condition)} % d'état : il en faut ${TRIDENT.makeover.need} % le 31 août pour le défi d'Augustin.`, { ship: s.id, tab: 'chantier' }, [s.name, `état ${num(s.condition)} % sur ${TRIDENT.makeover.need} %`]);
 }
-// Le port gagné chez Petruța, sur la page de ce port (ui/panels.js).
+// Le port gagné chez Petruța, sur la page de ce port (ui/panel-port.js).
 export function harbourLine(state, port, cid) {
   const c = harbourOwner(state, port);
   if (!c) return null;

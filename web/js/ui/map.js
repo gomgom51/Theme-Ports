@@ -620,7 +620,7 @@ export class MapView {
     const co = this.ui?.activeCompany, docked = this.state ? dockedGroups(this.state, co) : new Map(), tags = [];
     const mine = (id) => docked.get(id)?.[0]?.co === co;
     // Vos navires en construction : une étiquette chantier 🚧 à vos couleurs au bout du nom du chantier (le nombre s'ils
-    // sont plusieurs ; pas une grue, emblème de compagnie) ; touchée, le navire qui y prend forme (panels.js buildWindow).
+    // sont plusieurs ; pas une grue, emblème de compagnie) ; touchée, le navire qui y prend forme (panel-orders.js buildWindow).
     const builds = new Map();
     for (const o of this.state?.orders || []) if (o.owner === co && PORTS[o.yard]) (builds.get(o.yard) || builds.set(o.yard, []).get(o.yard)).push(o.id);
     for (const d of dots) d.marks = this.state ? portMarks(this.state, d.id, me) : [];

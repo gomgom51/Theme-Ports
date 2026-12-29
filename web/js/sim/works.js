@@ -84,7 +84,7 @@ export function syncWorks(state) {
 export const worksAt = (state, port) => (state.works || []).find((w) => w.told && byId[w.id]?.port === port) || null;
 
 // Chaque jour : les annonces (WORKS.notice avant), puis les ouvertures. Les nouvelles vont au journal ; la compagnie
-// dont c'est le port d'attache reçoit un mot ; à l'ouverture, une note « works » pour la fenêtre du joueur (main.js).
+// dont c'est le port d'attache reçoit un mot ; à l'ouverture, une note « works » pour la fenêtre du joueur (ui/notes-world.js).
 export function worksDaily(state, notes) {
   let opened = false;
   for (const w of state.works || []) {

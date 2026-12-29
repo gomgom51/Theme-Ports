@@ -1331,7 +1331,7 @@ Chargeurs (clients des contrats de fret)
 |---|---|---|
 | `CLIENTS` | Chargeurs (clients des contrats de fret) | `beauce`, `pampa`, `prairie`, `nil`, `pilbara`, `ferro`, `huanghai`, `hunterbank`, `kalahari`, `agrifert`, `potasse`, `gulfcrest`, `bonny`, `petromar`… (30) |
 | `STYLE_LABEL` | — | `ponctuel`, `lent`, `pinailleur`, `fragile` |
-| `STYLE_SAY` | Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship.js) | `ponctuel`, `lent`, `pinailleur`, `fragile` |
+| `STYLE_SAY` | Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship-contracts.js) | `ponctuel`, `lent`, `pinailleur`, `fragile` |
 
 ### `data/defects.js`
 
