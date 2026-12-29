@@ -2,6 +2,7 @@
 // le dédommagement, la promesse de l'exercice), la ligne d'un concurrent. Le conseil est raide : il est là pour gagner de
 // l'argent, pas pour entendre des excuses. Les scènes (accueil, verdicts, lettre, auditeur) viendront du fil des scènes.
 import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold } from './dom.js';
+import { statSub } from './panel-kit.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
   yearStats, cutShare, pactRoom, provision, buysFor, fewer, saleDue, meetingShips, boardPick, meetingYear,
@@ -53,13 +54,13 @@ export function pactTab(app) {
   }
   const over = Math.max(0, n - limit);
   box.append(h('div.ship-stats', [
-    stat('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`)),
+    statSub('Navires', h('span', { class: over ? 'neg' : '' }, `${n} / ${limit}`)),
     // « Sans tache » prête sa part au-dessus du plafond (sim/perks.js creditBonus) : dite à côté, le plafond reste celui du pacte.
     // Banque et prêts sur cargaison ensemble (core.js creditRoom).
-    stat('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`, 'prêts sur cargaison compris'),
-    stat('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
-    stat('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
-    stat('Prochaine réunion', `fin juin ${y}`),
+    statSub('Plafond bancaire', creditBonus(c) ? `${pctOf(bankShare(c))} de la flotte, +${pctOf(creditBonus(c))} Sans tache` : `${pctOf(bankShare(c))} de la flotte`, 'prêts sur cargaison compris'),
+    statSub('Part des actionnaires', over ? `${pctOf(cutShare(over))} du bénéfice du mois` : 'aucune'),
+    statSub('Tentatives de rachat', P.buys ? `${P.buys} en réserve` : 'aucune'),
+    statSub('Prochaine réunion', `fin juin ${y}`),
   ]));
   box.append(h('p.hint', { title: cutRule() }, over
     ? `Au-delà de ${limit} navires, les actionnaires prennent une part du bénéfice de chaque mois : ${pctOf(cutShare(over))} pour ${over} de trop.`
@@ -94,7 +95,6 @@ export function pactTab(app) {
   box.append(fold('pact-rules', 'Les règles du conseil', rulesList()));
   return box;
 }
-function stat(label, value, sub = null) { return h('div.stat', [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]); }
 const cutRule = () => `Chaque navire au-delà de la limite prend ${pctOf(PACT.cut)} de plus que le précédent, sur le bénéfice du mois avant impôt : ${pctOf(cutShare(1))}, ${pctOf(cutShare(2))}, ${pctOf(cutShare(3))}, ${pctOf(cutShare(4))}… Les navires en trop sont comptés en moyenne sur le mois.`;
 // Ce qu'il faudra payer à la réunion de fin juin (sim/pact.js provision) : le dividende, ou le dédommagement d'un
 // bénéfice qui finirait rompu ; aussi dans les notifications importantes, de mars à la réunion (ui/alerts.js).

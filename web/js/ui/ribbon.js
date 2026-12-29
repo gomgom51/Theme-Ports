@@ -6,7 +6,7 @@ import { isSail } from '../sim/tech.js';
 import { counter, drum, signs, unroll } from './drum.js';
 import { FLAP } from './flap.js';
 import { wearAt } from './wear.js';
-import { etaOf } from './panel-ship.js';
+import { etaOf } from './panel-ship-kit.js';
 import { shownTier } from '../data/offices.js';
 import { BANK, assetWorth, cargoLoans, creditLimit, creditRoom, interestRate, shipById, portName } from '../sim/core.js';
 import { fuelToFinish } from '../sim/actions.js';

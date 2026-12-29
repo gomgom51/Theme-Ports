@@ -13,7 +13,7 @@ import { KEYS, read, write } from './storage.js';
 import { guideFace, cardSays } from './advisors.js';
 import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
-import { nearestYard } from './panel-ship.js';
+import { nearestYard } from './panel-ship-yard.js';
 
 // « Oui » d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
