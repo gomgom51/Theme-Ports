@@ -34,7 +34,8 @@ past ships, `summer` each company's profit last summer, `mark` its books on 1 Ju
 `boxes`: « A passing host » below. `now.data` belongs to the game; `last.boat` is the sailing ship the race's winner keeps.
 
 A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: `{ cid, v, t, ok }`), and what it needs among `fits`,
-`arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`.
+`arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`. What `arrived`, `daily` and
+the others return can carry `news`: the sentence for the newspaper, never `true` (checked by `tests/qa-bugs.test.mjs`).
 Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
 host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
 
@@ -130,7 +131,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 
 - **A ship on loan** (`ship.lent = { by, until }`, `sim/trident/lent.js`): works for the company but is not hers. Worth nothing in the accounts
   (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records, forced sales and takeovers (`core.ownShips`); can't be
-  sold, crew and equipment can't change. After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
+  sold or given as payment in the war room, crew and equipment can't change; if the company goes bankrupt she leaves with the rest of its fleet (`ruin` in `game.js`). After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
 - **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
   with the great works, so one game's ports never leak into another.
 - **A point at sea**: [08](08-voyages-routing-ice.md), « Through a point at sea »; a game answers in its `passed(state, now, ship, spot)`.

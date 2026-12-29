@@ -70,6 +70,10 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
 | Open a ship's Set sail tab on a city picked by another screen (sets the city, opens, plays the sail); never `form.dest` + `open` by hand | `app.sailTo(ship, port)` | `main.js` |
 | Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |
+| Run a piece of the screen or of the loop that may fail without stopping the game; report an error already caught | `guard(where, run)`, `caught(error, where)` | `ui/safetynet.js` |
+| A message that stays through a scene; what the Android Back button does to a window (`wrap.giveUp`, set by `dialog` and `promptBox`) | `toast(text, { keep: true })`; `giveUp` | `ui/dom.js` |
+| Leave a game: remove its films, guests and waiting windows, so none follows on the title screen or in the next game | `dropScenes()` | `main.js` |
+| The other human player still in the game (two players on one computer) | `otherPlayer()` | `main.js` |
 | Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
 
 If a helper you need is missing, add it to the file in the table and import it. Don't write a local copy "just

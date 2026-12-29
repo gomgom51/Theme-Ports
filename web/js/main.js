@@ -90,6 +90,7 @@ import { parcelPay, parcelPayOn } from './ui/parcelpay.js';
 import { councilDialog } from './ui/council.js';
 import { leaderPortrait } from './ui/leaders.js';
 import { LEADER_ROSTER } from './data/leaders.js';
+import { initNet, guard, caught } from './ui/safetynet.js';
 
 const HOURS_PER_SECOND = [0, 3, 8, 24];
 // Vitesse par défaut, choisie par le joueur (double-clic sur ▶, ▶▶ ou ▶▶▶) et gardée sur l'appareil : c'est à elle que
@@ -145,6 +146,7 @@ const app = {
   canImport: !isAndroid(),
   audio: new AudioManager(),
 };
+initNet(app); // une erreur n'arrête pas la partie (ui/safetynet.js) : posé avant tout le reste
 
 // Boîtes de dialogue : le bruit du tampon, calé sur le contact (volume des bruitages).
 dialogHooks.onStamp = (delay) => app.audio.play('stamp', delay);
@@ -642,8 +644,7 @@ function updateHud() {
     updateAdvisorRail(app); // bouton « Conseil » : point vert s'il a du nouveau
   }
   paintRail(app); // le panneau de commande : boutons allumés, lampes, interrupteur
-  const humans = s.companies.filter((x) => x.human);
-  $('#hud-company').classList.toggle('switchable', humans.length > 1);
+  $('#hud-company').classList.toggle('switchable', otherPlayer() != null);
 }
 
 app.defaultSpeed = defaultSpeed; // lue par les boutons du temps sous une scène (ui/scenes.js)
@@ -672,11 +673,8 @@ $('#hud').addEventListener('dblclick', (e) => {
   toast(`Vitesse par défaut : ${'▶'.repeat(v)}`, { timeout: 2000 });
 });
 $('#hud-company').addEventListener('click', () => {
-  const humans = app.state.companies.filter((c) => c.human && !c.bankrupt);
-  if (humans.length > 1) {
-    const i = humans.findIndex((c) => c.id === app.ui.activeCompany);
-    switchCompany(humans[(i + 1) % humans.length].id);
-  } else app.open('office');
+  const next = otherPlayer();
+  if (next != null) switchCompany(next); else app.open('office');
 });
 // La réputation ouvre l'onglet Réputation du bureau (détail de la confiance et de la vertu).
 const openStanding = (e) => { e.stopPropagation(); app.open('office', null, 'compagnie'); };
@@ -715,6 +713,12 @@ function turnBanner(company) {
   setTimeout(() => el.remove(), 2000);
 }
 
+// À plusieurs : le joueur suivant encore en course, ou null. Une compagnie en faillite à l'écran laisse toujours la place à
+// un joueur qui reste, même seul (sinon il ne retrouvait plus sa compagnie).
+function otherPlayer() {
+  const list = app.state.companies.filter((c) => c.human && !c.bankrupt), i = list.findIndex((c) => c.id === app.ui.activeCompany);
+  return i < 0 ? list[0]?.id ?? null : list.length > 1 ? list[(i + 1) % list.length].id : null;
+}
 function switchCompany(id, { banner = true } = {}) {
   app.ui.activeCompany = id;
   app.ui.selectedShip = null;
@@ -747,16 +751,24 @@ function playScene(kind, opts, after = null) {
   if (small) smallFilm(app, kind, opts, after); else app.bigFilm(kind, opts, after);
   return small;
 }
+// La partie change (chargée, quittée) : ses fenêtres et ses films s'en vont avec elle, sans réponse. La file est neuve : celle
+// d'avant ne peut plus ni bloquer ni vider celle-ci (nextScene).
+function dropScenes() {
+  document.querySelectorAll('.scene-wrap, .trif, .passing, .passing-all').forEach((w) => w.remove());
+  app.sceneQueue = [];
+  app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false;
+}
 async function nextScene() {
-  const s = app.sceneQueue[0];
+  const queue = app.sceneQueue, s = queue[0];
   if (!s) return;
   const game = app.state;
   let holds = false;
   try {
     const v = await s.show();
     if (s.after && app.state === game) holds = await s.after(v);
-  } catch (e) { console.error(e); } // une fenêtre ou sa suite en échec ne doit jamais bloquer la file
-  if (app.state !== game) { app.sceneQueue.length = 0; app.sceneHold = false; app.sceneSpeed = null; app.sceneTimed = false; return; } // partie chargée ou quittée entre-temps
+  } catch (e) { caught(e, 'window'); } // une fenêtre ou sa suite en échec ne doit jamais bloquer la file
+  if (app.sceneQueue !== queue) return; // partie chargée ou quittée entre-temps (dropScenes)
+  if (app.state !== game) { dropScenes(); return; }
   if (holds) app.sceneSpeed = null; // une décision qui demande la pause l'emporte sur une vitesse choisie plus tôt dans la file
   app.sceneHold = app.sceneHold || !!holds;
   app.sceneQueue.shift();
@@ -817,6 +829,18 @@ function voteSceneOpts(n, text) {
   return { title, text, color: b.color, variant: { style, yes: v.yes, votes: voteBallots(style === 'balls' ? 7 : 6, v.odds ?? 0.5, v.yes, v.id ?? 0), buyer: { color: b.color, logo: b.logo }, target: { color: t.color, logo: t.logo } } };
 }
 
+// Une notification qui échoue ne perd pas les suivantes ; le temps s'arrête, une décision a pu passer à la trappe.
+let noteAt = null;
+function safeNotes(notes) {
+  noteAt = null;
+  try { return handleNotes(notes); } catch (e) {
+    caught(e, `note ${noteAt?.kind ?? ''}`);
+    const rest = notes.slice(notes.indexOf(noteAt) + 1);
+    if (noteAt && rest.length) safeNotes(rest);
+    app.speed = 0;
+    return true;
+  }
+}
 function handleNotes(notes) {
   let paused = false, switched = false;
   const scenes = scenesOn();
@@ -830,6 +854,7 @@ function handleNotes(notes) {
   const iceChanges = []; // gel et dégel du jour : une scène par sorte (port ou passage, gel ou dégel)
   const waiting = notes.filter((n) => n.kind === 'idle' || n.kind === 'prospect' || n.kind === 'contacts'); // navires qui attendent vos ordres
   for (const n of notes) {
+    noteAt = n;
     if (quietNote(app, n)) continue; // première partie : une affaire à saisir attend que son coin de l'écran soit ouvert
     if (lossNote(n)) { app.moneyHold = true; paused = true; } // coup dur : le temps attend que vous le relanciez
     if (n.kind === 'crew') { crewUps.push(n); continue; }
@@ -1552,13 +1577,36 @@ function autoResume() {
 
 // ---------- Boucle principale ----------
 let last = performance.now(), acc = 0, lastRefresh = 0, lastNames = 0, lastMap = 0;
+// Chaque morceau tourne sous guard (ui/safetynet.js) et l'image suivante est demandée d'abord : une erreur dans l'un n'arrête
+// ni les autres ni le jeu.
 function loop(now) {
+  requestAnimationFrame(loop);
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   // Touche patron (ui/boss.js) : la carte nue, rien d'autre ne tourne (temps, scènes, barre du haut, visite guidée).
-  if (app.boss) { app.map.frame(0, false); requestAnimationFrame(loop); return; }
+  if (app.boss) { guard('map', () => app.map.frame(0, false)); return; }
   // Noms de navires et de compagnies : la traduction les reconnaît, quels qu'ils soient.
-  if (now - lastNames > 1000) { lastNames = now; registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state, app.ui.activeCompany); }
+  if (now - lastNames > 1000) { lastNames = now; guard('names', () => { registerGameNames(app.mode === 'game' ? app.state : app.demo); if (app.mode === 'game') registerStateShips(app.state, app.ui.activeCompany); }); }
+  guard('time', () => playTime(dt, now));
+  if (app.mode === 'game' && app.speed === 0) acc = 0;
+  guard('resume', autoResume);
+  guard('sounds', timeSounds);
+  // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
+  if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; guard('map', () => app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0)); }
+  guard('top bar', updateHud);
+  guard('news', () => stepWorldNow(app, now)); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
+  guard('pen', () => stepPen(app, now, app.speed > 0 ? acc : 0));
+  guard('compass', () => stepSeaOrder(app)); // l'ordre des mers, à droite du classement (ui/seaorder.js)
+  guard('small films', () => filmTick(app, dt)); // les petits films, et la vitesse du temps pendant qu'ils jouent
+  guard('letter', () => letterTick(app)); // la lettre du mois, avant la carte de la première partie : une seule à la fois
+  guard('opportunities', () => oppsTick(app)); // les opportunités se replient pendant « Là où vous en étiez »
+  if (app.mode === 'game') guard('guide', () => guideTick(app));
+  guard('look card', () => lookTick(app)); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
+  guard('guest', () => passingTick(app)); // l'hôte de passage, dans un coin de la carte (ui/guestwords.js)
+  guard('advisor', () => advisorTick(app)); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
+}
+// Le temps qui passe : la démonstration derrière l'accueil, ou la partie heure par heure, arrêtée par ce qui demande le joueur.
+function playTime(dt, now) {
   if (app.mode === 'title' && app.demo) {
     acc += dt * 10;
     const n = Math.floor(acc);
@@ -1572,39 +1620,23 @@ function loop(now) {
       const day = Math.floor(app.state.t / HOURS_PER_DAY);
       const notes = tick(app.state, ctx, 1);
       if (notes.length) changed = true;
-      if (Math.floor(app.state.t / HOURS_PER_DAY) !== day) eggsDaily(app); // œufs de Pâques : le jour dit de Cyberdyne, le pari du tour du monde
+      if (Math.floor(app.state.t / HOURS_PER_DAY) !== day) guard('eggs', () => eggsDaily(app)); // œufs de Pâques : le jour dit de Cyberdyne, le pari du tour du monde
       if (Math.floor(app.state.t / HOURS_PER_DAY) !== day && (app.state.t / HOURS_PER_DAY) % 7 === 0) autoSave(app.state);
       else if (notes.length && app.state.settings.hardcore) autoSave(app.state); // issues définitives : enregistré avant d'être montré
       if (staleTab) { acc = 0; break; }
-      if (notes.length && handleNotes(notes)) { acc = 0; break; }
+      if (notes.length && safeNotes(notes)) { acc = 0; break; }
+      if (app.speed === 0) { acc = 0; break; } // arrêté par le filet de sécurité
     }
     if ((changed || now - lastRefresh > 1200) && now - lastInteraction > 2500 && !document.querySelector('.dialog-wrap')) {
       lastRefresh = now;
-      renderPanel();
+      guard('panel', renderPanel);
     }
   }
-  if (app.mode === 'game' && app.speed === 0) acc = 0;
-  autoResume();
-  timeSounds();
-  // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
-  if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0); }
-  updateHud();
-  stepWorldNow(app, now); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
-  stepPen(app, now, app.speed > 0 ? acc : 0);
-  stepSeaOrder(app); // l'ordre des mers, à droite du classement (ui/seaorder.js)
-  filmTick(app, dt); // les petits films, et la vitesse du temps pendant qu'ils jouent
-  letterTick(app); // la lettre du mois, avant la carte de la première partie : une seule à la fois
-  oppsTick(app); // les opportunités se replient pendant « Là où vous en étiez »
-  if (app.mode === 'game') guideTick(app);
-  lookTick(app); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
-  passingTick(app); // l'hôte de passage, dans un coin de la carte (ui/guestwords.js)
-  advisorTick(app); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
-  requestAnimationFrame(loop);
 }
 
 // ---------- Démarrage d'une partie ----------
 function enterGame(state) {
-  document.querySelectorAll('.scene-wrap').forEach((w) => w.remove()); // scènes de la partie précédente
+  dropScenes();
   pruneDismissed(state);
   resetAdvisors(); // rien ne reste des paroles de la partie précédente
   resetLetters();
@@ -1680,7 +1712,7 @@ app.importSave = async () => {
 
 app.toTitle = () => {
   if (app.state && app.mode === 'game') autoSave(app.state);
-  document.querySelectorAll('.scene-wrap').forEach((w) => w.remove());
+  dropScenes();
   app.mode = 'title';
   app.state = null;
   app.ui.panel = null;
@@ -1705,6 +1737,8 @@ app.continueEndless = () => {
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input, select, textarea')) return;
   if (app.mode !== 'game') return;
+  // Une fenêtre ou la soirée du Trident devant la carte : le temps ne repart pas derrière (les jours passaient sans être vus).
+  if ((e.key === ' ' || (e.key >= '1' && e.key <= '3')) && document.querySelector('.dialog-wrap, .trif')) { if (e.key === ' ' && !e.target.closest('button, summary, a')) e.preventDefault(); return; }
   if (e.key === ' ') { e.preventDefault(); app.setSpeed(app.speed ? 0 : defaultSpeed()); }
   else if (e.key >= '1' && e.key <= '3') pickSpeed(+e.key);
   else if (e.key === 'Escape') {
@@ -1739,8 +1773,8 @@ function chasesTender(state, cid, tenderId) {
 }
 
 window.handleBack = () => {
-  const d = document.querySelector('.dialog-wrap');
-  if (d) { d.remove(); return true; }
+  const d = [...document.querySelectorAll('.dialog-wrap')].pop();
+  if (d) { if (d.giveUp) d.giveUp(); else d.remove(); return true; } // comme Annuler : la fenêtre répond, sinon les suivantes l'attendraient toujours
   if (app.mode === 'game' && app.ui.panel) { app.back(); return true; } // panneau précédent, ou fermer
   if (app.mode === 'game') { gameMenu(app); return true; }
   if (app.mode === 'end') { app.toTitle(); return true; }
@@ -1780,7 +1814,7 @@ initSeaOrder(app); // l'ordre des mers, en bas à droite du classement
 window.addEventListener('uiscale', refitRoom);
 window.addEventListener('resize', refitRoom);
 // Le journal raccourcit ses phrases dans la langue affichée : le panneau ouvert se redessine.
-window.addEventListener('langchange', () => { app.map.dirty = true; if (app.mode === 'game' && app.ui.panel) renderPanel(); });
+window.addEventListener('langchange', () => { app.map.dirty = true; if (app.mode === 'game') app.refresh(); });
 startDemo();
 app.map.setGame(app.demo, ctx, { activeCompany: -1 });
 app.map.fitWorld();
@@ -1796,4 +1830,4 @@ app.boughtShip = (ship) => {
   playScene('buyship', { text: `Le ${ship.name} est à vous : l'équipage hisse vos couleurs à ${PORTS[ship.port]?.name || ''}.`, color: companyColor(ship.owner), logo: app.state.companies[ship.owner]?.logo, ship: sceneShipOf(app.state, ship), variant: shipKind(ship.type) });
 };
 window.__app = app; // pratique pour le débogage dans la console
-app.handleNotes = handleNotes; // idem : rejouer une notification (scènes, tests)
+app.handleNotes = safeNotes; // idem : rejouer une notification (scènes, tests)

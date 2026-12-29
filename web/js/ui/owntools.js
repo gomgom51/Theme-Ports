@@ -15,7 +15,7 @@ import { MOVES, contestStops } from '../sim/warroom.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
 import { ORDER } from '../sim/order.js';
-import { portName, contractById, shipById } from '../sim/core.js';
+import { portName, contractById, shipById, shipsOf } from '../sim/core.js';
 import { GOODS } from '../data/goods.js';
 import { tr } from '../i18n.js';
 import { h, money, date, num, tonnes, confirmBox, toast } from './dom.js';
@@ -54,11 +54,13 @@ const list = (of, rows) => h('div.war-ships', { 'data-of': of }, rows);
 
 // ---------- Appeler la marine (sim/navy.js) ----------
 // Quand c'est la marine qui appelle, la même feuille répond : rien à payer, et on peut refuser. Les trois cargaisons de la cible
-// choisie sont dites avant d'accepter : leur calcul passe en revue la flotte et les ports, il n'est refait qu'une fois par jour de jeu.
-let planned = { key: null, list: [] };
+// choisie sont dites avant d'accepter : leur calcul passe en revue la flotte et les ports, il n'est refait qu'une fois par jour de jeu, ou quand la flotte change.
+let planned = { key: null, state: null, list: [] };
 function planOf(app, x) {
-  const { state } = app, cid = app.ui.activeCompany, k = `${cid}|${x.kind}|${x.at}|${Math.floor(state.t / 24)}`;
-  if (planned.key !== k) planned = { key: k, list: navyPlan(state, app.ctx, cid, x.kind, x.at) };
+  const { state } = app, cid = app.ui.activeCompany;
+  const fleet = shipsOf(state, cid).map((s) => `${s.id}:${s.status}:${s.port ?? s.voyage?.to}:${s.cargo?.good ?? ''}:${s.busyWhat ?? ''}`).join(); // un navire vendu ou parti : d'autres cargaisons
+  const k = `${cid}|${x.kind}|${x.at}|${Math.floor(state.t / 24)}|${fleet}`;
+  if (planned.key !== k || planned.state !== state) planned = { key: k, state, list: navyPlan(state, app.ctx, cid, x.kind, x.at) };
   return planned.list;
 }
 const GONE = () => MONTHS(NAVY.gone);

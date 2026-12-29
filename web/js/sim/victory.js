@@ -97,6 +97,9 @@ export const setRoad = (fn) => { roadOf = fn; };
 // les conseillers et l'ordinateur), eta (jours avant la fin du compte à rebours s'il court, sinon null) et la victoire.
 export function victoryProgress(state, company, kind) {
   const part = (label, f, text) => ({ label, frac: Math.max(0, Math.min(1, f)), text });
+  // Un compte à rebours « en attente » (enquête ouverte, doute semé) n'est jamais plein : six mois déjà tenus ne donnent pas la
+  // victoire tant que le meneur n'a pas répondu, comme l'écran le dit.
+  const waits = (on, f) => (on ? Math.min(0.99, f) : f);
   let parts;
   if (kind === 'domination') {
     // Une seule part : les concurrents en course rachetés, brisés ou en faillite. Tous : victoire.
@@ -109,7 +112,7 @@ export function victoryProgress(state, company, kind) {
       part('Réputation', company.repHold ? 1 : (company.reputation - 80) / 20, `${company.repHold ? `${Math.floor(company.reputation)} (100 atteint)` : `${Math.floor(company.reputation)} / 100`} · confiance ${Math.floor(company.confidence ?? company.reputation)}, vertu ${Math.floor(company.virtue ?? company.reputation)}`),
       part('Hauts faits', n / VICTORY.repDeeds, `${n} / ${VICTORY.repDeeds}`),
       part('Niveau', (lv + 1) / (VICTORY.repLevel + 1), `${lv + 1} / ${VICTORY.repLevel + 1}`),
-      part('Tenue', hold / VICTORY.repHoldDays, !company.repHold ? 'pas encore (atteindre 100)'
+      part('Tenue', waits(company.doubt, hold / VICTORY.repHoldDays), !company.repHold ? 'pas encore (atteindre 100)'
         : company.doubt ? (company.rumor ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
           : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : revenir à 100 (doute semé)`)
         : company.repHold.below == null ? (repLow(state) ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : cap moral à ${VICTORY.repOrder}` : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois`)
@@ -120,7 +123,7 @@ export function victoryProgress(state, company, kind) {
     const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
     parts = [
       part('Records détenus', n / VICTORY.legendRecords, b ? `${n} / ${VICTORY.legendRecords} (dont ${b} par hauts faits ou méfaits)` : `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
-      part('Tenue', hold / VICTORY.legendHoldDays, n >= VICTORY.legendRecords && legendFrozen(state, company)
+      part('Tenue', waits(legendFrozen(state, company), hold / VICTORY.legendHoldDays), n >= VICTORY.legendRecords && legendFrozen(state, company)
         ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois · en attente : la preuve d'un record contesté`
         : company.legendHold ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
       part('Exploits', stuntsDone(company) / STUNTS.drawn, company.stunts ? `${stuntsDone(company)} / ${STUNTS.drawn}` : `pas encore tirés (${VICTORY.legendRecords} records)`),

@@ -30,7 +30,7 @@ export const BOOK_LABELS = {
   mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
   entrepot: 'Entrepôt',
   actionnaires: 'Part des actionnaires',
-  divers: 'Divers',
+  divers: 'Autres', // « Divers » est aussi une cale (« General cargo » en anglais)
   trident: 'Trident des Sept Mers', // prix et droits d'un port gagné (sim/trident/prizes.js) : ni impôt, ni promesse aux actionnaires
 };
 export const emptyBook = () => Object.fromEntries(Object.keys(BOOK_LABELS).map((k) => [k, 0]));
@@ -477,6 +477,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
     crewUp: false, // un point d'équipage gagné à quai (port nouveau, sim/crew.js giveXp), annoncé à l'heure suivante
+    pace: null, // l'allure choisie par le joueur pour ses départs (ui/panel-ship.js) ; null : l'allure de service
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)
     brawlT: null, // dernière bagarre d'équipage sur les quais (sim/brawl.js : repos avant la suivante)
     defects: [], wear: { coque: 0, machines: 0, pont: 0 }, repairJobs: null, // carnet d'avaries, usure de chaque partie, travaux en cours (sim/defects.js)

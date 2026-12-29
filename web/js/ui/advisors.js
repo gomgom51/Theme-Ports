@@ -385,9 +385,10 @@ export async function pickAdvisor(app, { change = false } = {}) {
     const id = await dialog({
       title: G ? 'Que voulez-vous devenir ?' : 'Quelle victoire visez-vous ?', wide: true, cls: G ? 'adv-pick plain' : 'adv-pick',
       body: (close) => h('div', [
+        G || change || !c.delivered ? null : h('p.adv-pick-sub', 'Premier contrat livré.'),
         h('p.adv-pick-sub', G ? 'Choisissez un but : son conseiller vous y mène, une étape à la fois. Vous pourrez changer d\'avis.' : change ? 'Chaque conseiller vous guide vers une seule victoire. Les autres restent ouvertes. Changement libre une fois par mois.'
-          : !app.state.settings.duration ? 'Premier contrat livré. Quatre buts gagnent la partie, le cinquième vous met en tête du classement : choisissez le vôtre, son conseiller vous y guide. Les autres restent ouverts, et vous pourrez changer de cap une fois par mois.'
-          : 'Premier contrat livré. Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
+          : !app.state.settings.duration ? 'Quatre buts gagnent la partie, le cinquième vous met en tête du classement : choisissez le vôtre, son conseiller vous y guide. Les autres restent ouverts, et vous pourrez changer de cap une fois par mois.'
+          : 'Il y a cinq façons de gagner la partie : choisissez celle que vous visez, son conseiller vous y guide. Les autres restent ouvertes, et vous pourrez changer de cap une fois par mois.'),
         h('div.adv-pick-row', ADVISOR_IDS.map((id) => pickCard(app, id, change, close))),
         G ? null : h('p.adv-pick-foot', 'Le conseiller guide, il ne joue pas à votre place : aucun bonus. Toutes les victoires restent possibles.'),
       ]),

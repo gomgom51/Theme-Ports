@@ -69,16 +69,16 @@ export function bar(value, { good = 0.6, warn = 0.3, invert = false, label } = {
 
 // ---------- Notifications ----------
 let toastRoot;
-export function toast(text, { action, onAction, kind = 'info', timeout = 6000, tag = null } = {}) {
+export function toast(text, { action, onAction, kind = 'info', timeout = 6000, tag = null, keep = false } = {}) { // keep : les suivantes ne la chassent pas
   toastRoot = toastRoot || document.getElementById('toasts');
-  const el = h('div.toast', { class: kind, 'data-tag': tag }, [
+  const el = h('div.toast', { class: kind, 'data-tag': tag, 'data-keep': keep ? '' : null }, [
     h('div.toast-text', text),
     action ? h('button.btn.small', { onclick: (e) => { e.stopPropagation(); el.remove(); onAction?.(); } }, action) : null,
     h('button.toast-close', { 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); el.remove(); } }, '✕'),
   ]);
   toastRoot.prepend(el);
   const max = window.innerHeight < 500 ? 3 : 4;
-  while (toastRoot.children.length > max) toastRoot.lastChild.remove();
+  for (const old of [...toastRoot.children].slice(max)) if (old.dataset.keep == null) old.remove();
   if (timeout) {
     const t = { left: timeout, at: 0, id: 0 };
     toastTimers.set(el, t);
@@ -141,6 +141,7 @@ export function dialog({ title, body, buttons, vertical = false, wide = false, s
         h('div.dialog-buttons', { class: vertical ? 'vertical' : '' }, [foot, ...buttons.map((b) => h('button.btn', { ...(b.attrs || {}), class: b.kind || '', onclick: () => close(b.value) }, keyText(b)))]),
       ]),
     ]);
+    wrap.giveUp = () => close(null); // le bouton retour d'Android (main.js)
     root.append(wrap);
     stampDialog(wrap, shake);
   });
@@ -165,6 +166,7 @@ export function promptBox(title, value = '', label = '') {
       ]),
     ]);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') close(input.value.trim() || null); });
+    wrap.giveUp = () => close(null);
     root.append(wrap);
     stampDialog(wrap);
     setTimeout(() => input.focus(), 30);

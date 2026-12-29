@@ -275,7 +275,7 @@ signed before this version has no `fate` and is drawn at collection as before. R
 [15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
-`0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days). The receipt shows the odds as precisely as the
+`0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days; the verdict is drawn at once, so « À recevoir » shows « Arbitrage en cours » and « ? » until the day). The receipt shows the odds as precisely as the
 delivering ship's crew can tell (`payment.crew`: good/average/low, ≈ rounded to 10 %, exact).
 A dispute is always in bad faith: nothing real triggers it (ship, crew, voyage and cargo play no part) and real damage
 is already the separate "réserves" line, which cannot be contested. The receipt says so plainly (playtest 2026-11-30,

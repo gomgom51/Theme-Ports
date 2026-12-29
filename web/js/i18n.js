@@ -266,8 +266,8 @@ function part(v, depth) {
   const core = v.trim();
   if (!core || TOKEN_ONLY.test(core) || NAMES.has(core)) return v.replace(core, shown(core)); // un nom connu (navire « Mistral ») reste tel quel
   if (MONEY_ONLY.test(core)) return v.replace(core, englishFormats(core)); // « Prix : 12 k$ » → « Price: $12k »
-  // Un nom propre absent du dictionnaire (navire, compagnie) reste tel quel : « Île de Batz ».
-  if (looksLikeName(core) && !EXACT.has(core) && !LOWER.has(core.toLowerCase())) return v.replace(core, englishFormats(core));
+  // Un nom propre absent du dictionnaire (navire, compagnie) reste tel quel : « Île de Batz ». « Contrats : +3 % » n'en est pas un.
+  if (looksLikeName(core) && !/\s:\s/.test(core) && !EXACT.has(core) && !LOWER.has(core.toLowerCase())) return v.replace(core, englishFormats(core));
   const r = /[A-Za-zÀ-ÿ]/.test(core) ? best(core, depth) : null;
   return v.replace(core, r == null ? englishFormats(core) : r);
 }

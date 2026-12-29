@@ -226,7 +226,7 @@ function newTender(state, rng, forced = null) {
 // Le prix promis : le prix de vente du port, plus k fois l'écart naturel de la marchandise (TENDER.premium).
 export const tenderUnit = (state, port, good, k) => Math.round(eco.sellPrice(state, port, good) * clamp(1 + GOODS[good].spread * k, TENDER.premiumMin, TENDER.premiumMax));
 const makeTender = (state, spec) => ({
-  id: state.nextId++, left: spec.qty, t0: state.t, pub: state.t, told: [], commits: [], why: null, thanks: null, need: false, thanked: [],
+  id: state.nextId++, left: spec.qty, t0: state.t, pub: state.t, told: [], commits: [], why: null, thanks: null, need: false, thanked: [], announced: false,
   by: {}, credited: false, // tonnes livrées par compagnie ; compté pour « L'ami des villes » à la clôture
   served: {}, // livraisons par compagnie : bonus de confiance et de vertu dégressif (tenderBonusShare)
   ...spec,

@@ -26,13 +26,15 @@ web/                     static site (no build step), also wrapped by android/ (
                          relief, shade, and milieux.png, the satellite measures land types are read from), NASA Black
                          Marble (city lights), altitude from USGS GMTED2010 and NOAA ETOPO1
   sons/                  recorded sounds (list and sources in sons/LISEZMOI.txt)
-tests/                   balance tools (node), see CLAUDE.md; saves.test.mjs + saves/ (released games must load)
+tests/                   balance tools (node), see CLAUDE.md; saves.test.mjs + saves/ (released games must load);
+                         qa-bugs.test.mjs (one small check per fault the QA team found in the rules)
 tools/                   generators: build_world, build_distances, build_countries, build_countryshapes, build_currents,
                          i18n-extract;
                          i18n-check (guard: no French left in the English version),
                          advisor-lines (guard: an advisor's line is 18 words at most in both languages; prints them),
                          i18n-screens (same guard on the real screens, hidden browser),
                          code-check (guard: storage, formats, dead code; rules in docs/code-health.md),
+                         qa/ (the QA robots Marathon, Gremlin, Saboteur; docs/testing/qa.md),
                          save-fixture (makes a test save from any version of the game),
                          map/textures.py (the map style textures in web/cartes/: sources and commands at its top)
 docs/mechanics/          this reference
@@ -104,7 +106,7 @@ standing log (`standingMonth`) rolls to `standingLast` and one `month` note (the
 
 ### End (`checkEnd`)
 
-Duration elapsed (`settings.duration` years; 0 = endless; `DEFAULT_YEARS` 10 picked first on the new-game screen, owner 2026-12-22, 5 before) or every human bankrupt. Victories end
+Duration elapsed (`settings.duration` years; 0 = endless; `DEFAULT_YEARS` 10 picked first on the new-game screen, owner 2026-12-22, 5 before; `DURATIONS` offers 5 years, 10 years or endless: the two-year game left the screen on 2026-12-29, owner: « nothing is designed to work there »; a two-year save still plays to its end) or every human bankrupt. Victories end
 the game earlier (`victoryDaily` sets `state.over`). « Continuer à jouer » on the end screen (`continueEndless` in
 `main.js`) makes the game endless and puts the sound back on the game: level songs, situation themes and the sea
 (`audio.setScene('game')`; up to v0.044 the end screen's music, then silence, stayed on after continuing).
@@ -176,6 +178,23 @@ the order replacing it, sold at delivery), st (results tracking), log[]`.
 Any added random draw reshuffles all later events for a seed (`docs/balance/lessons.md`: compare balance
 variants on the same seeds). Ice dates and the gangs' rates for rewritten papers use a separate hash (`rand01(seed, …keys)` in
 `sim/util.js`: seed, place, year or day) so they don't consume RNG.
+
+## When something breaks (safety net)
+
+Owner's pick 2026-12-29 (« Full team plus safety net »). An error in the code no longer stops the game.
+
+- **The simulation**: `safely(ctx, run)` in `game.js` wraps each piece of an hour (every ship on its own, `shipHour`) and of a
+  day (`daily` is cut in pieces). In the real game `ctx.onError` (set in `main.js`) receives the error and the other pieces go
+  on; without it (tests, robots, tools) the error comes out, so a test still fails.
+- **The screen**: each piece of the loop runs in `guard(where, run)`; one that fails rests a little longer each time
+  (`NET.rest`, `restMax`), the others go on. The window queue moves on when a window fails. What nobody caught comes in
+  through the page's `error` and `unhandledrejection` events.
+- **What the player gets** (`ui/safetynet.js`): one message per problem, « La partie continue », with « Copier le rapport » (what
+  failed, version, date, the last `NET.trail` presses; nothing is sent anywhere). At the first simulation error the autosave
+  from before is put aside (`saveRescue`, slot `rescue`, one copy for the whole trouble until `NET.calm` quiet days). Errors
+  on `NET.days` different days within `NET.within`: time stops and a window offers to go back to that copy, by its date.
+- **Leaving a game** (`dropScenes`): its films, guests and waiting windows go with it.
+- **Importing** (`save.js` `readGame`, `whole`): a file that isn't a whole game is refused in plain words and the current game stays.
 
 ## Notifications to the UI
 
@@ -562,6 +581,7 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `tile.js` | used by contract, opportunity, broker (used and new), trade and equipment cards: the parts of a clear tile: reasons for (green flag), against (red flag) and risks with an icon, the one-line lock 🔒 ([conventions](../conventions.md)) |
 | `i18n.js` | English: every French text node, tooltip and map label is translated as it reaches the screen (`tr`, dictionary `i18n/en.js`). Pieces already looked up are remembered during one translation (`once`, 2026-12-22): long sentences used to be cut the same way thousands of times (a world-news headline froze the English game for 22 s). Known names (ships, companies, captains, shippers) are untranslatable tokens, also when a name alone fills a text node or a pattern slot (a ship « Mistral » stays « Mistral », not the wind). French: the same observer runs `frenchGrammar` on text nodes and tooltips, so templates stay plain (`à ${port}`, `du ${ship.name}`) and the screen reads « au Havre », « du Pirée », « de l'Albatros », « L'Armen »: à/de + Le/Les → au/du/aux/des, du/au/de/le/la + vowel → de l'/à l'/d'/l' (h stays aspirated, Y elides only before a consonant: « d'Ys », « de Yokohama »). The original text is kept so a switch to English translates what the code composed. Never pre-contract in a template. Numbers (`englishFormats`): « 1 234,5 M$ » → « $1,234.5M », also for an amount alone in its node (`MONEY_ONLY`: the k / M unit used to pass for a word and the amount stayed « 12.45 M$ »); a comma followed by exactly three digits is left alone, so a text translated twice (a cloned node, a tooltip set from `tr()`) keeps « $1,234 » instead of « $1.234 » (the game never writes three decimals) |
 | `save.js` | save slots (through `storage.js`), export/import, `migrate` on load; `main.js` `autoSave` warns once if the autosave fails. **Named saves, ten slots** (owner's pick 2026-12-07; three unnamed slots before): slots `1`–`10` (`MANUAL`), each with the name the player typed (`meta.name`, 32 characters at most); old unnamed saves keep their keys and read « Emplacement N » (`slotLabel`). ☰ → Sauvegarder (`savePicker` in `savelist.js`) proposes the name of this game's latest save, else the company's (`suggestName`), and marks the slot of that save, else the first free one, else the oldest (`suggestSlot`): a click saves in a slot, Enter in the marked one; writing over another game (other `seed`) asks first. ☰ → Charger and the title screen's Charger une partie share one list (`loadList`): name, companies, in-game date, and a ✕ that deletes a player's save after a confirmation (autosave and hardcore have none). A failed manual save (storage full) keeps the old save and says to delete one or export. Player slots are packed (`writePacked` in `storage.js`, about 7 times smaller, ~30–70 ms for a 5-year game) because a 5-year game weighs about 1 M characters and the browser keeps about 5 M per site; the autosave and hardcore saves, written weekly or after every event, stay plain JSON. **Hardcore outcomes** (« Issues définitives », owner's pick 2026-12-05 after the exploit hunt showed save-and-reload rerolls any bad luck): optional, ticked on the New game screen with its explanation, said in the welcome and the ☰ menu (`settings.hardcore`, chosen at the start only). Such a game has one save, slot `hardcore` (so it never wipes the ordinary autosave), written weekly, after every hour that produced a notification (before it is shown, in the loop) and after every draw made on a click (`app.withRng`); no Sauvegarder, no Exporter. `saveHardcore` numbers each save (`state.saveSeq`, `seq` in the slot's meta) and refuses to write over a newer save of the same game: a window left behind stops (« Partie continuée ailleurs ») instead of bringing the game back before a setback. Continuer opens the most recent of `auto` and `hardcore` (`latestAuto`). Chosen over fixing each voyage's luck at departure: it also stops peeking at a result and reloading to pick another voyage, and the simulation's random draws are unchanged |
+| `safetynet.js` | what happens when something breaks (section above): `guard`, `caught`, the report, the return to the copy from before |
 | `storage.js` | the only module that touches localStorage: every key in `KEYS` (original names kept), guarded reads and writes. `writePacked` stores a value packed (LZW on UTF-8 bytes, 9–16-bit codes, 15 bits per character, header `LZ1` + byte length); `readJSON` reads packed and plain values alike, so loading, `savedStates` and old saves need nothing else. `tests/saves.test.mjs` checks every released save comes back identical after `pack` / `unpack` |
 | `savelist.js` | the save screens: ☰ → Sauvegarder (`savePicker`: name field, ten slots, Enter = marked slot) and the Charger list of the ☰ menu and the title screen (`loadList`, ✕ to delete a player save). Save names are player text: `data-no-tr` on screen and registered with `registerNames` so a sentence around them still translates |
 
@@ -579,5 +599,5 @@ game, and reads the screens a two-year game never reaches (2030s ships, Mafia st
 map, countries and distance tables. To measure what a change does to players, compare versions with
 `tools/balance/compare.mjs` (see `docs/balance/README.md`).
 
-`npm test` and CI also run `tools/code-check.mjs` (code rules: storage, formats, dead code, see `docs/code-health.md`)
-and `tests/saves.test.mjs` (every save in `tests/saves/`, made by a released version, loads and plays on).
+`npm test` and CI also run `tools/code-check.mjs` (code rules: storage, formats, dead code, see `docs/code-health.md`),
+`tests/qa-bugs.test.mjs` (one small check per fault found by the QA team, [../testing/qa.md](../testing/qa.md)) and `tests/saves.test.mjs` (every save in `tests/saves/`, made by a released version, loads and plays on).
