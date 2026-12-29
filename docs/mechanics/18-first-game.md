@@ -84,7 +84,9 @@ steps aside for a window, a film, the letter, a panel or a ship that arrives, an
   whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship-yard.js`).
 - **First two contracts** (`adviseContract`): one card carries « Le conseil de Petruța » and comes first. No embargo, no
   charity, no special job, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
-  and no known foul play (`foulPlay`), then the best profit per day. The map's green tag is on the same contract (`mapOffers`).
+  and no known foul play (`foulPlay`), as long as they bring at least half as much a day as the best (`CALM_SHARE`), then the best profit per day;
+  never a shipper who will go bankrupt on it, and no card at all when what is left brings less than a quarter of the best ordinary contract (`WORTH_SHARE`; fixed
+  2026-12-29: the ring was on $2,982 in 23 days beside $82k in 4). The map's green tag is on the same contract (`mapOffers`).
 - **Never a bad contract under the ring** (`GOOD` in `ui/guide.js`): a card that warns (embargo, late, a loss: class `wary`) is not
   ringed. A good one out of fuel range at this speed: « Trop vite pour aller si loin », the ring on its « Ralentir à N nœuds »
   button. None at all: « Rien de bon ici », with two ways out, approach shippers or sail empty to a port nearby.

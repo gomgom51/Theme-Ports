@@ -302,7 +302,7 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   bankrupt company's ship. A ship that brawled sits out `BRAWL.rest` 30 days (`ship.brawlT`), so a loser kept at the
   quay is not beaten twice.
 - **Who wins** (`brawlWinner`, owner's order): more Combattants points (`rank(ship, 'combat')`), then the higher crew
-  level (`ship.crew`: de base < confirmé < chevronné < vieux briscards), then more XP points (`pointsEarned`), then the
+  level (`ship.crew`: basic < advanced < elite training < vieux briscards), then more XP points (`pointsEarned`), then the
   bigger ship (`SHIP_TYPES[type].dwt`), then a coin toss. Rivals hardly ever train Combattants (`aiPriority` in
   `sim/crew.js`: third choice for general cargo ships only), so one point already wins most brawls against them.
 - **Winner**: `BRAWL.trust` +1 trust (`changeTrust`, source « bagarres gagnées »).

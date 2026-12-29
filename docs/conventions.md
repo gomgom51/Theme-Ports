@@ -17,7 +17,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
   - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
     (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
-    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
+    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), basic / advanced / elite training (the crew levels, owner 2026-12-29) and Old hands, Shipyard tab, credit limit, « 67% » without a space.
   - French: carburant (not fuel), Inspection au chantier (the five-yearly visit), chargeur (not client), « 1er déc. ».
   - Both: Records (their trophies stand in the office), Alertes / Alerts. Scores and victory percentages are always rounded down
     (`Math.floor`, `roadPct`), so that two screens never show two numbers. The office level leaves the honours out (`assetWorth`),
@@ -118,6 +118,13 @@ Read the bullet for what you are changing before you start; a change to one of t
   nothing else ([mechanics 18](mechanics/18-first-game.md)). Done: contracts, opportunities, used and new ships, trade, equipment (his
   pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
   lines from `ui/recap.js`). Ask the owner on samples before changing another family of cards.
+- **Signs instead of sentences** (owner, 2026-12-29, after a test of crowded screens and his line-by-line picks; opportunity cards, contracts):
+  an icon with an arrow or a very short value (🤝 ▲, 💔 ▼, ⏳ 6 j), the whole sentence on hover (`sign` / `signBad` in `ui/tile.js`). What goes well is not
+  written; what goes wrong is, and a big risk keeps its words (rule 1). Zero is information (« Zero is not null »): « À bord : vide » stays. The
+  profit per day is the largest number of a contract or trade card. A value read against a goal says « Actuellement : X », never « vous : X ». The
+  advisor's words, second-hand dealer Augustin's included, stay readable without a hover.
+- **A change of words on a crowded screen says how many words it had before and after**, one short line in the release notes (owner's pick 2026-12-29:
+  no word limit, no « one in, one out » rule). Count the page's text on the same save before and after.
 - Guided first game (`web/js/ui/guide.js`): its cards ring real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
