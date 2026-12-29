@@ -346,8 +346,8 @@ load all at once (`loadSamples`), so it is ready for the first scene too. Three 
 (`SCENE_SOUNDS`) and the pirate party (its song, `SCENE_SONGS`; owner's call). Time stopped by a scene no longer rings
 the three pause bells (`timeSounds` in `main.js` skips them while a `.scene-wrap` is open), and a misdeed's single bell
 gives way to the projector when its scene plays (`honourNote`). The bell stays for notices and for time stopped without
-a scene (a ship waiting, a ransom or payment window, the player's own pause); the cash register (money in), the buying bell
-(money out, `pay`, two strikes, the sail of « Set sail » waits for them), the sinking horn and
+a scene (a ship waiting, a ransom or payment window, the player's own pause); the cash register (money in, `cash`), the
+cash drawer's ding (money out, `pay`; the sail of « Set sail » waits for it), the sinking horn and
 the other sounds that say what happened still play with their scene.
 **En ce moment** (`ui/worldnow.js`, owner's pick 2026-12-05, replacing the scrolling news line of v0.016: "I usually do not
 take the time to read it"; in one test year it carried 109 items, a third repeating the opportunity cards, a fifth ice
