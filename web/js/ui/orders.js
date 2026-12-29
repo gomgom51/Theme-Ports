@@ -193,7 +193,7 @@ export async function captainDialog(app, ship) {
       ])]),
     ]),
     h('p.muted', 'Quand rien ne paie ici, il part à vide vers le meilleur contrat à portée, le trajet à vide compté. Sa marchandise préférée passe avant tout le reste dès qu\'elle rapporte, ici ou à portée (un contrat, ou un achat comptant dans un port qui en vend), dans les limites ci-dessus.'),
-    h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).`]),
+    h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin d'élite (il fait le travail du patron).`]),
     h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans son appel : un niveau de Vieux briscards perdu.`),
   ]);
   const ok = await dialog({ title: '🧭 Capitaine à la barre', body, wide: true, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ship.orders?.kind === 'captain' ? 'Enregistrer' : 'Confier le navire', value: true, kind: 'primary' }] });

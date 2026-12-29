@@ -494,6 +494,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
+    training: null, // formation de l'équipage en cours (sim/crew.js TRAINING) : { to, until }
     crewUp: false, // un point d'équipage gagné à quai (port nouveau, sim/crew.js giveXp), annoncé à l'heure suivante
     pace: null, // l'allure choisie par le joueur pour ses départs (ui/panel-ship.js) ; null : l'allure de service
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)

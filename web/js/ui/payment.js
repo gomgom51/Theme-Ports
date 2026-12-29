@@ -166,7 +166,7 @@ export async function openPayment(app, paymentId) {
     ev?.kind === 'contestation' ? h('p.hint', [
       h('span', 'Contester lance un arbitrage d\'environ un mois : votre confiance compte, et les frais d\'avocat sont de 3 %.'), ' ',
       h('span', 'Chances de gagner :'), ' ', h('b', oddsWords(arbitrationOdds(state, co, p.client), p.crew ?? shipNow?.crew ?? 0)), '.',
-      crewHint(p.crew ?? shipNow?.crew ?? 0, ' Un équipage plus expérimenté saurait les chiffrer.'),
+      crewHint(p.crew ?? shipNow?.crew ?? 0, ' Un équipage mieux formé saurait les chiffrer.'),
     ]) : null,
   ]);
   let buttons;

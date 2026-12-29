@@ -122,7 +122,7 @@ export function briscardCard(app, ship) {
 }
 
 // Ce que rapporte chaque destination, selon l'équipage : rien de plus que le nombre de contrats (équipage de base),
-// le meilleur fret arrondi (confirmé), le bénéfice par jour exact, trajet à vide compris (chevronné et au-delà).
+// le meilleur fret arrondi (formation avancée), le bénéfice par jour exact, trajet à vide compris (formation d'élite et au-delà).
 // Renvoie une fonction (port, contrats pour ce navire) → élément à ajouter à la ligne, ou null.
 export function destPayInfo(app, ship) {
   const { state, ctx } = app;

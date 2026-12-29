@@ -40,7 +40,7 @@ export function darkAboardLine(company, ship) {
 }
 export const justWarn = (company) => (justAtRisk(company) ? h('p.warn-text', `⚖ Vous perdrez le haut fait « Le Juste » et ${HONOURS.justLoss} de vertu (il revient après ${HONOURS.handsYears} ans sans écart).`) : null);
 
-// Fourchette arrondie autour d'une valeur (équipage confirmé).
+// Fourchette arrondie autour d'une valeur (formation avancée).
 function range(p) {
   const lo = Math.max(0, p * 0.6), hi = p * 1.5;
   const r = (x) => (x < 0.01 ? Math.round(x * 1000) / 10 : Math.round(x * 100));
@@ -49,8 +49,8 @@ function range(p) {
 const LEVEL_CLASS = ['pos', '', 'warn-text', 'neg'];
 
 export function crewInfo(ship) { return CREW_LEVELS[ship.crew || 0]; }
-// Là où l'équipage ne donne qu'un mot, une petite phrase rappelle qu'un équipage plus expérimenté chiffrerait.
-export const crewHint = (level, text = ' Un équipage plus expérimenté saurait le chiffrer.') => ((level || 0) > 0 ? null : h('span.muted', text));
+// Là où l'équipage ne donne qu'un mot, une petite phrase rappelle qu'un équipage mieux formé chiffrerait.
+export const crewHint = (level, text = ' Un équipage mieux formé saurait le chiffrer.') => ((level || 0) > 0 ? null : h('span.muted', text));
 // Une chance (de gagner, de réussir) dite par l'équipage : un mot, un arrondi, ou le chiffre exact.
 export function oddsWords(p, level) {
   const info = CREW_LEVELS[level || 0]?.info ?? 0;
@@ -87,12 +87,12 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   // 2. L'avis de l'équipage sur les dangers.
   if (short && !prof.level) { /* faible : rien à dire (choix du propriétaire, 2026-12-29) */ } else if (short) {
     const lv = { class: LEVEL_CLASS[prof.level] };
-    if (crew.info === 0) out.push(h('div.risk-line', { title: 'L\'avis du capitaine. Un équipage plus expérimenté saurait le chiffrer.' }, ['🧭 Risque d\'incident : ', h('b', lv, prof.label)]));
+    if (crew.info === 0) out.push(h('div.risk-line', { title: 'L\'avis du capitaine. Un équipage mieux formé saurait le chiffrer.' }, ['🧭 Risque d\'incident : ', h('b', lv, prof.label)]));
     else if (crew.info === 1) out.push(h('div.risk-line', { title: `Vos officiers estiment ${dec(Math.max(0.1, prof.incidentsPerYear * 0.7), 1)} à ${dec(prof.incidentsPerYear * 1.4, 1)} incidents par an.` }, ['🧭 Risque de naufrage : ', h('b', lv, range(prof.sinkPerYear)), ' par an']));
     else out.push(h('div.risk-line', { title: `Le chef mécanicien compte ${dec(prof.incidentsPerYear, 2)} incident${prof.incidentsPerYear >= 2 ? 's' : ''} par an.` }, ['🧭 Risque de naufrage : ', h('b', lv, chance(prof.sinkPerYear)), ' par an']));
   } else if (crew.info === 0) {
     out.push(h('div.risk-line', ['🧭 Le capitaine juge le risque d\'incident ', h('b', { class: LEVEL_CLASS[prof.level] }, prof.label), '.',
-      h('span.muted', ' Un équipage plus expérimenté saurait le chiffrer.')]));
+      h('span.muted', ' Un équipage mieux formé saurait le chiffrer.')]));
   } else if (crew.info === 1) {
     out.push(h('div.risk-line', [`🧭 Vos officiers estiment ${dec(Math.max(0.1, prof.incidentsPerYear * 0.7), 1)} à ${dec(prof.incidentsPerYear * 1.4, 1)} incidents par an, et un risque de naufrage de `,
       h('b', { class: LEVEL_CLASS[prof.level] }, range(prof.sinkPerYear)), ' par an.']));

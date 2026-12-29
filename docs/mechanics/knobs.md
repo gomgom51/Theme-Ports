@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-543 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -392,11 +392,12 @@ Expérience de l'équipage et spécialités
 | `STOWAGE` | Logisticiens : capacité en plus par niveau (ils rangent mieux les cales, sim/tech.js shipDwt) ; au niveau 3, droits de port réduits de fees3 (economy.shipPortFee) | `hold`, `fees3` |
 | `FIGHTERS` | Combattants : au niveau `watch`, des vigies armées repèrent les pirates de loin, + `look` de défense à l'approche (sim/piracy.js, choix du propriétaire 2026-12-21 : elles remplacent les barbelés posés par… | `watch`, `look`, `reward` |
 | `CREW_CARE` | Usure de chaque partie du navire (carnet d'avaries, choix du propriétaire 2026-12-19) : − `wear` par niveau, la coque et le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts… | `wear`, `speed` |
-| `SKILLS` | Les spécialités de l'équipage : nom, icône et texte de chaque niveau | `combat`, `entretien`, `mecanique`, `contrebande`, `logistique`, `negociation`, `briscard` |
+| `SKILLS` | Les spécialités de l'équipage : nom, icône, texte de tous les niveaux (`text`, au survol) et, sur une ligne, ce que donne chaque niveau (`each`) et ce qu'un niveau y ajoute (`at` ; le 3e, « a big advantage for… | `combat`, `entretien`, `mecanique`, `contrebande`, `logistique`, `negociation`, `briscard` |
 | `BRISCARD_LEVEL` | le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité |  |
 | `MAX_RANK` | niveaux d'une spécialité |  |
 | `XP_STEPS` | jours de mer pour gagner chaque point (le 6e ajouté après les cinq d'origine) |  |
 | `PORT_XP` | Port nouveau (choix du propriétaire, 2026-12-22 : un joueur le croyait déjà) : la première affaire de la compagnie dans un port donne tant de jours d'expérience à l'équipage qui la fait (honours.onPortDeal) |  |
+| `TRAINING` | Demande du propriétaire (2026-12-29) : « since it's training, it could take a few days, but it can be done while navigating » | `days` |
 
 ### `sim/dark.js`
 
@@ -1509,7 +1510,7 @@ Les suites d'une opportunité (choix du propriétaire 2026-12-22, « B » : le p
 | `SHIP_CATEGORIES` | Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js), avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert) | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
 | `CREW_DAY_COST` | Salaire moyen d'un marin par jour (avant le coefficient du pavillon) |  |
 | `SURVEY` | Visites du chantier (sim/survey.js, choix du propriétaire, 2026-11-28) : tous les `every` ans depuis la construction, dans un port à chantier, jusqu'à `early` jours en avance sans décaler le calendrier | `every`, `early`, `remind`, `sail`, `life`, `share`, `refitAge`, `refit`, `refitStep`, `refitTo`, `refitDays`, `days`, `daysPerYear`, `graceStarter`… (17) |
-| `CREW_LEVELS` | Qualité de l'équipage : un équipage plus aguerri coûte plus cher, provoque moins d'incidents et sait mieux évaluer les dangers (le joueur voit des risques plus précis) |  |
+| `CREW_LEVELS` | Niveau de l'équipage (« let's call it training », le propriétaire, 2026-12-29 ; durées : sim/crew.js TRAINING) : mieux formé, il coûte plus cher, provoque moins d'incidents et sait mieux évaluer les dangers… |  |
 | `SHIP_NAMES` | Noms proposés pour les nouveaux navires |  |
 | `CAPTAIN_NAMES` | Noms de capitaine proposés (fiche du navire → Équipage) |  |
 

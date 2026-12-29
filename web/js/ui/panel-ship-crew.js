@@ -61,7 +61,7 @@ export function crewSkillsTab(app, ship) {
   // Une ligne : l'expérience, la barre, le point à placer. Comment l'équipage apprend, au survol.
   box.append(h('h3', 'Spécialités'), h('div.xp-line', { title: tips([
     'L\'équipage apprend en mer : à chaque palier, un point pour une spécialité.',
-    ship.crew ? `L'équipage apprend d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}).` : null,
+    ship.crew ? `Mieux formé, l'équipage apprend plus vite (${CREW_LEVELS[ship.crew].name}).` : null,
     seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite.` : null,
     `La première affaire de votre compagnie dans un port donne ${crew.PORT_XP} jours d'expérience à l'équipage.`,
     `${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
@@ -115,28 +115,31 @@ function automationLine(ship) {
   return line || cap ? h('div.chips.locked-orders', [line ? h('span.tag', { title: line }, '🔒 Ligne régulière') : null, cap ? h('span.tag', { title: cap }, '🔒 Capitaine à la barre') : null]) : h('span');
 }
 
-// Niveau d'équipage : plus cher, mais moins d'incidents et une meilleure lecture des dangers. Se change au port.
+// Le niveau de l'équipage : mieux formé, il coûte plus cher, provoque moins d'incidents et lit mieux les dangers. Monter : une formation de quelques
+// jours, au port ou en mer, payée au départ (sim/crew.js TRAINING) ; les jours sont sur la touche, puis ce qu'il en reste à côté du nom.
 function crewLevelsSection(app, ship) {
-  const { state } = app;
-  const T = SHIP_TYPES[ship.type];
-  const company = state.companies[ship.owner];
-  const inPort = ship.status === 'port' || ship.status === 'laidup';
-  return [h('h3', 'Équipage'), inPort ? null : h('p.hint', 'Le niveau d\'équipage se change au port.'), h('div.list', CREW_LEVELS.map((L, lv) => {
-    const cur = (ship.crew || 0) === lv;
-    const wage = eco.crewDayCost(T, company.flag, lv);
-    const fee = act.crewChangeFee(state, ship, lv);
+  const { state } = app, T = SHIP_TYPES[ship.type], company = state.companies[ship.owner];
+  const inPort = ship.status === 'port' || ship.status === 'laidup', goal = crew.crewGoal(ship);
+  const daysTo = (lv) => Math.max(1, Math.ceil(crew.trainDays(state, ship, lv)));
+  const button = (L, lv) => {
+    if (lv > goal && !L.unlock) return h('button.btn.small.pay', { title: 'Au port ou en mer, le navire continue son travail. Payé tout de suite ; le nouveau niveau et sa paie commencent à la fin.', onclick: () => app.act(() => act.setCrew(state, ship.id, lv)) }, payText(`Former · ${daysTo(lv)} j · ${money(act.crewChangeFee(state, ship, lv))}`));
+    if (ship.training && !L.unlock) return null;
+    return h('button.btn.small', { disabled: !inPort, title: inPort ? null : 'Au port seulement.', onclick: () => {
+      const was = automationOpen(ship);
+      app.act(() => act.setCrew(state, ship.id, lv));
+      announceAutomation(app, ship, was);
+    } }, 'Choisir');
+  };
+  return [h('h3', 'Équipage'), h('div.list', CREW_LEVELS.map((L, lv) => {
+    const cur = (ship.crew || 0) === lv, learning = !cur && lv > (ship.crew || 0) && lv <= goal && !!ship.training;
     // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
     const locked = L.unlock && !crew.briscardsUnlocked(ship);
-    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '', title: tips([L.blurb, locked ? 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (plus bas) : sans prime d\'embauche, au salaire de base.' : null]) }, [crewPic(L.icon),
+    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '', title: tips([L.blurb, locked ? 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (plus bas) : sans rien payer, au salaire de base.' : null]) }, [crewPic(L.icon),
       h('div.card-main', [
-        h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 Vieux briscards au niveau 3') : null]),
-        h('div.card-sub.muted', [h('span', `${money(wage)}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
+        h('div.card-title', [h('span', L.name), cur ? h('span.tag.good', 'à bord') : null, learning ? h('span.tag', `encore ${daysTo(lv)} j`) : null, locked ? h('span.tag', '🔒 spécialité au niveau 3') : null]),
+        h('div.card-sub.muted', [h('span', `${money(eco.crewDayCost(T, company.flag, lv))}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
       ]),
-      h('div.card-side', cur || locked || !inPort ? [] : [h('button.btn.small', { class: fee ? 'pay' : '', onclick: () => {
-        const was = automationOpen(ship);
-        app.act(() => act.setCrew(state, ship.id, lv));
-        announceAutomation(app, ship, was);
-      } }, fee ? payText(`Engager · ${money(fee)}`) : 'Engager')]),
+      h('div.card-side', cur || locked || learning ? [] : [button(L, lv)]),
     ]);
-  }))].filter(Boolean);
+  }))];
 }

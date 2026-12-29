@@ -1,6 +1,6 @@
 // Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la barre (🧭).
 // Choix du propriétaire : l'automatisation se mérite et se paie.
-//  - Ligne régulière : équipage confirmé ou mieux, expérience au maximum (les six points). Le navire fait
+//  - Ligne régulière : formation avancée ou mieux, expérience au maximum (les six points). Le navire fait
 //    la navette entre deux ports ; à chaque escale il prend le meilleur chargement pour l'autre bout
 //    (contrat, ou la marchandise de la ligne achetée comptant), sinon repart à vide si la boucle paie.
 //  - Capitaine à la barre : équipage de vieux briscards (4e niveau). Le capitaine choisit lui-même contrats et
@@ -42,7 +42,7 @@ export const ORDERS = {
   repairTo: 92, // état visé par les réparations
   callWorn: 45, // ligne : trop usé et aucun chantier aux deux bouts : il appelle
   lineWaitDays: 3, // ligne : aucun chargement depuis tant de jours : il appelle
-  // Capitaine à la barre : honoraires par jour = captainFee fois le salaire d'un seul marin du niveau captainLevel (chevronné).
+  // Capitaine à la barre : honoraires par jour = captainFee fois le salaire d'un seul marin du niveau captainLevel (formation d'élite).
   // Choix du propriétaire : « il fait le travail du patron », mais la somme reste marginale face à ce que rapporte le navire.
   captainFee: 3,
   captainLevel: 2,
@@ -66,7 +66,7 @@ export const nothingAllowed = (state, ship, L) => !favourChoices(state, ship).so
 export const canLine = (ship) => (ship.crew || 0) > 0 && crewMaxed(ship);
 export const canCaptain = (ship) => (ship.crew || 0) === BRISCARD_LEVEL;
 export const lineWhy = (ship) => (canLine(ship) ? null : (ship.crew || 0) === 0
-  ? 'Il faut un équipage confirmé ou mieux (onglet Équipage), avec l\'expérience au maximum (six points).'
+  ? 'Il faut la formation avancée ou mieux (onglet Équipage), avec l\'expérience au maximum (six points).'
   : 'Il faut un équipage à l\'expérience maximale : les six points gagnés en mer.');
 export const captainWhy = (ship) => (canCaptain(ship) ? null
   : 'Il faut un équipage de vieux briscards : la spécialité Vieux briscards au niveau 3 (onglet Équipage).');

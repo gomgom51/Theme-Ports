@@ -242,7 +242,7 @@ export function departTab(app, ship) {
   }; };
   // Ce que rapporte chaque port, chiffré selon l'équipage (avec une phrase qui le rappelle quand il ne chiffre pas tout).
   const pay = destPayInfo(app, ship);
-  if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage plus expérimenté saurait chiffrer ce que paient ces contrats.' : 'Un équipage chevronné saurait chiffrer le bénéfice par jour de chaque port.'));
+  if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage mieux formé saurait chiffrer ce que paient ces contrats.' : 'Un équipage d\'élite saurait chiffrer le bénéfice par jour de chaque port.'));
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
   const destList = h('div.list.compact.dest-list', { 'data-scroll': `dest${ship.id}` }, rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {

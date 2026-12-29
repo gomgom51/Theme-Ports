@@ -239,7 +239,7 @@ export const respect = Object.assign(Object.create(reputation), {
   // Un équipage formé part avec son navire (« École de la mer »).
   swapLoss(x, s) { return this.deedTarget(x, 'ecole') ? x.worthOfGain((DEED / HONOURS.school) * Math.min(1, pointsEarned(s) / XP_STEPS.length)) : 0; },
   // Un bon équipage apprend plus vite : une fois l'argent là, tous, tant que « École de la mer » compte.
-  // Petite, elle choisit ses équipages comme les autres (base.js crew) : un confirmé sur chaque caboteur mangeait sa croissance.
+  // Petite, elle choisit ses équipages comme les autres (base.js crew) : la formation avancée sur chaque caboteur mangeait sa croissance.
   crewLevel(x, sh) { const small = 1 - (this.deedTarget(x, 'ecole') ? x.wealth() : this.ready(x) * 0.7), p = SHIP_TYPES[sh.type].price; return p >= 120 * small ? 2 : p >= 55 * small ? 1 : 0; },
   respectAhead(x) { const h = x.mem.rep || []; return h.length > 6 ? Math.max(3, ((x.c.reputation - h[0]) * 9) / (h.length - 1)) : 5; },
   // Le service de presse (sim/warroom.js DEFENCES), avant le cinquième haut fait : dès qu'il ne manque que la fin du dernier, au prix des

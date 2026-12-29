@@ -195,7 +195,7 @@ function offerCard(app, ship, o, { street, steps }) {
   const card = h('div.card.parcel-card', { class: ship.contraband ? 'disabled' : null }, [
     h('div.parcel-top', [parcelScene({ ...o, pay }, { street }), parcelTag(o.to)]),
     h('div.parcel-row', [
-      h('div.parcel-risk', { title: `Risque de fouille à l'arrivée, et à chaque escale en route.${level ? '' : ' Un équipage plus expérimenté saurait le chiffrer.'}` }, [
+      h('div.parcel-risk', { title: `Risque de fouille à l'arrivée, et à chaque escale en route.${level ? '' : ' Un équipage mieux formé saurait le chiffrer.'}` }, [
         h('span', 'Risque de fouille :'), ' ', h('b', { class: levelClass(p) }, riskWords(p, level)), ' ', h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
       h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)),
     ]),

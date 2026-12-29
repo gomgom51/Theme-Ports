@@ -2,7 +2,7 @@
 import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, greenVirtueK, shadowHome, taxDue, taxDay, taxDateText, TAX } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
-import { SHIP_TYPES, SURVEY, pickLook, yardLook } from '../data/ships.js';
+import { SHIP_TYPES, CREW_LEVELS, SURVEY, pickLook, yardLook } from '../data/ships.js';
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
@@ -21,7 +21,7 @@ import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
 import { leaderRanks } from './leadersay.js';
 import { closenessMonthly } from './closeness.js';
-import { ordersHour, ordersDaily, onOrders } from './orders.js';
+import { ordersHour, ordersDaily, onOrders, canLine } from './orders.js';
 import { pointAlong } from './routing.js';
 import { HURRICANE, hurricaneHour, crossingHit, skipOf, stormThe, portStormHour, portClosed, portStormOf } from './hurricanes.js';
 import { CANAL_NAMES } from './context.js';
@@ -49,7 +49,7 @@ import { yardDealDaily } from './yarddeal.js';
 import { resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
-import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair } from './crew.js';
+import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair, trainingHour } from './crew.js';
 import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder, tankOf, isElectric, goodOpen, goodGen } from './tech.js';
 import { boatShowDaily } from './boatshow.js';
 import { newPassage, newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
@@ -366,6 +366,16 @@ function note(state, notes, kind, ship, text) {
   notes.push({ kind, shipId: ship.id, company: company.id, text });
 }
 
+// Une formation de l'équipage se termine (sim/crew.js trainingHour) : une ligne dans le carnet du navire, et un message court à son joueur, avec
+// la ligne régulière si ce niveau vient de l'ouvrir.
+function crewTrained(state, notes, ship) {
+  const line = canLine(ship), level = trainingHour(state, ship);
+  if (level == null) return;
+  const { name } = CREW_LEVELS[level];
+  shipLog(state, ship, `Équipage : ${name.toLowerCase()}`);
+  note(state, notes, 'trained', ship, !line && canLine(ship) ? `${ship.name} : ${name.toLowerCase()} terminée. La ligne régulière est débloquée (rangée Ordres, en haut de sa fiche).` : `${ship.name} : ${name.toLowerCase()} terminée.`);
+}
+
 // Un point d'expérience vient d'être gagné, en mer (gainXp) ou à quai dans un port nouveau (ship.crewUp).
 // Équipage d'un joueur : un message animé (ui/notes-ships.js) et une ligne dans le journal, comme un achat de navire ; pas de message
 // si le joueur a déjà choisi la spécialité entre-temps.
@@ -400,6 +410,7 @@ function shipHour(state, ctx, rng, ship, notes) {
   const sh = shipTrack(state, ship).h, a = activityOf(ship); // emploi du temps détaillé
   sh[a] = (sh[a] || 0) + 1;
   if (ship.crewUp) { ship.crewUp = false; crewPoint(state, notes, ship); }
+  if (ship.training) crewTrained(state, notes, ship);
   if (ship.status === 'sea') sailHour(state, ctx, rng, ship, notes);
   else if (ship.status === 'port') portHour(state, ctx, rng, ship, notes);
 }
