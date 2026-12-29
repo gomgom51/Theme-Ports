@@ -180,7 +180,7 @@ const WAVES = {
 };
 export function drawWaves(map, g, taken) {
   if (reducedMotion()) return;
-  const t = performance.now() / 1000, { cx, cy, scale } = map.view, ui = mapSize().ui;
+  const t = map.animT || 0, { cx, cy, scale } = map.view, ui = mapSize().ui; // le temps des sillages : rien ne bouge en pause
   const step = WAVES.spacing * ui / scale;
   const lon0 = cx - map.w / 2 / scale - step, lon1 = cx + map.w / 2 / scale + step;
   const lat0 = -(cy + map.h / 2 / scale) - step, lat1 = -(cy - map.h / 2 / scale) + step;

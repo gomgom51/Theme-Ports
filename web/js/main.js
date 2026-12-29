@@ -525,6 +525,9 @@ function musicMood(s, c) {
 // cause n'apparaissent qu'à chaque point cumulé.
 const standingSeen = new WeakMap();
 function standingFloats(c) {
+  // Première partie : la livraison qui ouvre la barre de la confiance (ui/firstgame.js) l'annonçait avant qu'elle soit à l'écran, et le chiffre
+  // sortait coupé dans le coin en haut à gauche. Il attend qu'elle y soit.
+  if (c.standingPings && !localRect($('#hud-rep')).width) return;
   const pings = c.standingPings || {};
   c.standingPings = null;
   const prev = standingSeen.get(c);

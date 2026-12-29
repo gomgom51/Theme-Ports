@@ -21,6 +21,7 @@ const LAGOON = {
   out: 13, in: 12, on: 0.6, wisp: 5, drift: 33, coast: 1.5, // le fondu, comme WATER (ui/mapzones.js)
   most: 3, area: 2.4e6, // tout grandit moins vite que la carte, × most au plus ; pixels d'une toile, au plus
   net: 118, net2: 0.73, speed: [[2.6, 1.3], [-1.9, 1.8]], // les deux filets de lumière : côté du motif, px par seconde
+  pale: 0.8, // tout le récif un peu plus pâle (choix du propriétaire, 2026-12-29)
   steps: { pixel: 6, fine: 9 }, // cartes en pixels : marches du fondu (16 sur une grille plus fine)
   step: 7.4, bank: [4.6, 9], keep: 0.56, beds: [0.43, 0.592], // l'écart entre deux bancs de corail, leur rayon, la part gardée, et sur quels fonds
   spots: 26, rose: 3, // taches claires d'un banc, dont une sur trois rose
@@ -204,7 +205,7 @@ export function drawReefs(map, g, lines, t, pale = 1) {
     look: (z) => `${mapStyle()}|${map.dpr}|${mapSize().ui}|${isGrey(map, z)}`,
     paint: (z, Z, o) => paint(map, z, Z, { ...o, grey: isGrey(map, z) }),
     ripple: (Z) => ripple(Z, t, lines, key),
-  }, pale);
+  }, pale * LAGOON.pale);
 }
 
 // ---------- Le pavillon et le nom ----------
