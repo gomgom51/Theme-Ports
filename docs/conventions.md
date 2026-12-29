@@ -149,7 +149,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
-  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). What pays, borrows or sells is
+  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). A setting with two states shows both,
+  the running one in navy (owner's pick 2026-12-29, language and music): never one button that names now what runs, now what a click would start. What pays, borrows or sells is
   never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
 - **Spending money** (owner, 2026-12-27: « something that feels like you spend your money well », « I dont think we need another color for when you
   borrow. you still buy »): a key that buys, orders, repairs or pays is a contract, `.btn.pay` (blue banknote paper, the sum in the title

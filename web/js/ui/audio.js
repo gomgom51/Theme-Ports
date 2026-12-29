@@ -246,8 +246,7 @@ export class AudioManager {
     this.songs = []; // les chansons de la partie qui passent à tour de rôle en ce moment (gameSong)
     this.lastPlay = new Map(Object.entries(readJSON(KEYS.songTurn, {}))); // chanson → heure de son dernier départ, gardée d'une séance à l'autre
     this.newStep = false; // un palier vient d'être franchi : sa chanson passe avant son tour
-    this.onUnlock = null; // rappel de l'interface (accueil : bouton « Son », voile « Embarquer »)
-    const unlock = (e) => this.unlock(e);
+    const unlock = () => this.unlock();
     document.addEventListener('pointerdown', unlock, true);
     document.addEventListener('keydown', unlock, true);
     this.probe();
@@ -267,16 +266,14 @@ export class AudioManager {
 
   save() { writeJSON(KEYS.audio, this.settings); }
 
-  // Premier geste (e) ou démarrage autorisé (sans e) : le son peut jouer.
-  unlock(e) {
+  // Premier geste ou démarrage autorisé : le son peut jouer.
+  unlock() {
     if (!this.ctx) this.setupContext();
     else if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume();
-    if (this.unlocked) { this.unlockTarget = null; return; } // un nouveau geste : ce n'est plus celui qui a débloqué le son
+    if (this.unlocked) return;
     this.unlocked = true;
-    this.unlockTarget = e?.target || null; // pour reconnaître le clic qui a débloqué le son
     this.musicScene = null;
     this.playMusic(this.sceneName);
-    this.onUnlock?.(e?.type || null);
   }
 
   setupContext() {

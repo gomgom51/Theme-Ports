@@ -46,7 +46,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | The words of a key that spends money (sum in the title type, line to sign) | `payText`, `kind: 'pay'`, `confirmBox(…, { pay: true })` | `ui/dom.js` |
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
 | A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player, Augustin, the banker, sailors, pirates, camera moves: `captain`, `augustin`, `pullBack`, `cut`…; never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcast.js` |
-| A row of settings (name, then its buttons) | `choice(label, options, get, set)`, `YES_NO` | `ui/choice.js` |
+| A row of settings (name, then its buttons), or the buttons alone | `choice(label, options, get, set)`, `YES_NO`; `segment(label, options, get, set)` | `ui/choice.js` |
 | Pick an emblem, a company colour, a captain (new game, look panel) | `emblemGrid`, `colorGrid`, `moodGrid` | `ui/identity.js` |
 | Ready-made looks as pictures to click, or set several settings of look at once | `readyLooks(app)`, `pose(set)` | `ui/looks.js` |
 | A talking portrait on screen (size, style picked by the player, repainted when the setting changes) | `fitFace`, `drawFace`, `portraitImage`, `shownStyle` in the key of a kept picture (`leaderPortrait`, `advisorPortrait`, `companyFigure` do it all) | `ui/portraits.js` |

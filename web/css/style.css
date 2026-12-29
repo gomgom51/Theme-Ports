@@ -1735,7 +1735,6 @@ button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px)
 .dialog.game-menu { width: min(560px, 100%); }
 .menu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .menu-head h2 { margin: 0; }
-.menu-head .lang-toggle { position: static; flex: none; }
 .menu-sub { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
 .menu-tabs { margin: 0 -20px; padding: 0 12px; }
 .menu-tabs .tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 14.5px; }
@@ -1893,16 +1892,10 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .title-buttons { display: flex; flex-direction: column; gap: 10px; }
 .title-card .list { margin-bottom: 12px; }
 .credits { color: var(--muted); font-size: 11px; margin-top: 16px; }
-.sound-toggle {
-  position: absolute; z-index: 2; top: 10px; right: 10px; border: 1px solid var(--line); background: var(--paper-2);
-  color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font-size: 12px;
-}
-.sound-toggle:hover { color: var(--ink); border-color: var(--teal); }
-.lang-toggle {
-  position: absolute; z-index: 2; top: 10px; left: 10px; border: 1px solid var(--line); background: var(--paper-2);
-  color: var(--ink-2); border-radius: 999px; padding: 4px 10px; font-size: 12px;
-}
-.lang-toggle:hover { color: var(--ink); border-color: var(--teal); }
+/* Accueil : la langue à gauche, la musique à droite, dans les coins de la carte. */
+.title-card > .seg { position: absolute; z-index: 2; top: 10px; left: 10px; }
+.title-card > .seg ~ .seg { left: auto; right: 10px; }
+.title-card > .seg button { padding: 4px 9px; font-size: 12px; }
 /* Intro au lancement : le caboteur quitte le port au coucher du soleil (ui/intro.js). */
 .intro {
   position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: var(--cursor-click);
