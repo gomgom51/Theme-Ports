@@ -1290,6 +1290,7 @@ function crewSkillsTab(app, ship) {
         const res = app.act(() => crew.train(state, ship.id, id));
         // Vieux briscards : le film dit que le capitaine est là ; scènes coupées, les notifications d'avant.
         if (res?.promoted && captainArrives(app, ship, () => announceAutomation(app, ship, { ...was, captain: true }))) return;
+        if (res?.ok) app.audio.play('skill', id); // le son de la spécialité (ui/audio.js) ; pas sous le film du capitaine, qui a le sien
         if (res?.promoted) app.toast(`🧔 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
         announceAutomation(app, ship, was);
       } }, 'Former')] : []),

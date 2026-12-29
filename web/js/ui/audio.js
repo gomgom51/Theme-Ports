@@ -165,6 +165,12 @@ const SAMPLES = {
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
+  // On forme un équipage à une spécialité (« Former », ui/panel-ship.js) : un son par spécialité, `skill-` et son nom dans
+  // SKILLS (sim/crew.js), fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à cliquet,
+  // une porte qui grince, une grue, un chat qui ronronne, et une pipe qu'on allume (l'allumette, deux bouffées, la fumée soufflée).
+  'skill-combat': 'sons/equipage-combattants.mp3', 'skill-entretien': 'sons/equipage-entretien.mp3', 'skill-mecanique': 'sons/equipage-mecaniciens.mp3',
+  'skill-contrebande': 'sons/equipage-contrebandiers.mp3', 'skill-logistique': 'sons/equipage-logisticiens.mp3',
+  'skill-negociation': 'sons/equipage-parleurs.mp3', 'skill-briscard': 'sons/equipage-briscards.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire
@@ -669,6 +675,11 @@ export class AudioManager {
     } else if (name === 'sail') {
       // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
       this.playSample('sail', { gain: 0.7, fadeOut: 0.05 });
+    } else if (name === 'skill') {
+      // Un point d'équipage attribué ; arg : la spécialité. Deux points de suite : le second son coupe le premier.
+      const kept = this.skillKept ??= [];
+      this.cutCues(kept, 0.05);
+      this.playSample(`skill-${arg}`, { gain: 0.7, fadeOut: 0.05, kept });
     } else if (name === 'santa') {
       // Un clic pendant qu'il parle ne le fait pas parler deux fois à la fois.
       if (t >= (this.santaEnd || 0)) this.santaEnd = t + (this.playSample('santa', { gain: 0.7, fadeOut: 0.2 }) || 0);

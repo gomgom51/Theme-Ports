@@ -721,6 +721,13 @@ with a spanner between an officer and the captain), 👴 vieux briscards (two be
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
 
+Placing a point (« Former ») plays the sound of that skill (owner's picks 2026-12-29, his files): a gunshot for combat, a
+scrubbing brush for entretien, a ratchet wrench for mecanique, a creaking door for contrebande, a crane for logistique, a purring
+cat for negociation, a pipe being lit for briscard (match, two puffs, half a second, smoke blown out). `play('skill', id)` in `ui/audio.js`
+(`skill-<id>` in `SAMPLES`, files `web/sons/equipage-*.mp3`), called by the button in `ui/panel-ship.js` only: a rival's crew makes
+no sound. A second point placed at once cuts the first sound. The point that opens the captain's film (`captainArrives`) leaves
+the film its own sound.
+
 Decisions (Équipage tab, under the crew levels; owner's pick 2026-12-14, « the crew handles decisions »): « Ouragan sur
 la route » — Me demander / Toujours contourner / Toujours traverser (`ship.hurricane`, `setHurricaneChoice` in
 `sim/hurricanes.js`, `hurricaneSetting` in `ui/hurricane.js`). A kept choice is per ship; the crew still asks when
