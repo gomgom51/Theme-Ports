@@ -17,11 +17,12 @@ import { unlockTracks } from './profile.js';
 
 const SECRET_LEN = 1.6; // secondes entre le son d'un nom reconnu et le son propre de l'œuf
 const humanOwned = (state, ship) => !!state.companies[ship.owner]?.human;
-export const shipEgg = (ship) => eggFor(ship.name, 'ship');
-export const captainEgg = (ship) => eggFor(ship.captainName, 'captain');
-const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
+// co : la compagnie du navire, pour les noms qui n'ont d'effet que chez l'une d'elles (data/eggs.js, `only`).
+export const shipEgg = (ship, co = null) => eggFor(ship.name, 'ship', co?.name);
+export const captainEgg = (ship, co = null) => eggFor(ship.captainName, 'captain', co?.name);
+export const companyEgg = (co) => (co?.human ? eggFor(co.name, 'company') : null);
 // Pour la voix seulement : l'œuf du nom du navire, ou celui d'un capitaine de ce nom (« Goku » ; data/eggs.js, voiceEggFor).
-const shipVoice = (ship) => voiceEggFor(ship.name, 'ship');
+const shipVoice = (ship, co = null) => voiceEggFor(ship.name, 'ship', co?.name);
 
 // Son de départ un départ sur `every` : le premier après le baptême, puis tous les `every` (compteur de voyages du
 // navire, `st.n`). Le baptême est retenu pour la séance ; après un rechargement, le compte part du premier voyage.
@@ -58,10 +59,10 @@ export function nameRefused(app, ship, name) {
 
 // Navire baptisé ou rebaptisé (✎ sur sa fiche).
 export function shipNamed(app, ship) {
-  const egg = shipVoice(ship);
-  if (!egg || !humanOwned(app.state, ship)) return;
+  const co = app.state.companies[ship.owner], egg = shipVoice(ship, co);
+  if (!egg || !co?.human) return;
   app.audio.play('secret'); // tout nom reconnu : le son du secret trouvé, puis le son de l'œuf s'il en a un
-  const combo = egg.mirror ? null : comboFor(egg, captainEgg(ship));
+  const combo = egg.mirror ? null : comboFor(egg, captainEgg(ship, co));
   christen(app, egg, combo);
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0);
   if (egg.cash) cashCount.delete(ship.id); // un navire « Flint » : le perroquet parle au premier encaissement qui suit
@@ -70,7 +71,7 @@ export function shipNamed(app, ship) {
   const to = egg.pickRoute ? pickRoute(app, ship) : null;
   const line = combo?.toast || (egg.pickRoute && !to ? egg.toastBusy : egg.toast);
   if (line) app.toast(`✨ ${line}`, { timeout: 5000 });
-  if (egg.news) news(app.state, egg.news(ship, app.state.companies[ship.owner]), { company: ship.owner, kind: 'fleet' });
+  if (egg.news) news(app.state, egg.news(ship, co), { company: ship.owner, kind: 'fleet' });
   if (to) app.sailTo(ship, to);
 }
 
@@ -102,10 +103,10 @@ function pickRoute(app, ship) {
 
 // Capitaine baptisé ou rebaptisé (fiche du navire → Équipage).
 export function captainNamed(app, ship) {
-  const egg = captainEgg(ship);
-  if (!egg || !humanOwned(app.state, ship)) return;
+  const co = app.state.companies[ship.owner], egg = captainEgg(ship, co);
+  if (!egg || !co?.human) return;
   app.audio.play('secret');
-  const combo = comboFor(shipEgg(ship), egg);
+  const combo = comboFor(shipEgg(ship, co), egg);
   christen(app, egg, combo);
   if (egg.every || egg.arriveEvery) namedAt.set(namedKey(ship, egg), ship.st?.n ?? 0); // sa voix au premier départ (ou à la première arrivée) qui suit
   const line = combo?.toast || egg.toast;
@@ -175,6 +176,24 @@ export function companiesNamed(app) {
     christen(app, egg);
     if (egg.toast) app.toast(`✨ ${egg.toast}`, { timeout: 8000 });
     if (egg.news) news(app.state, egg.news(co), { company: co.id, kind: 'fleet' });
+  }
+}
+
+// Compagnie « Expedition 33 » (`farewell`, choix du propriétaire, 2026-12-29) : sa phrase, dite et écrite, quand un de ses
+// navires vient de se perdre en mer (shipId, celui de la note 'sunk', delay : après le bruit du naufrage), ou, sans shipId, quand
+// une action du joueur vient de vendre un navire de plus de `farewell` voyages. Une fois par navire.
+const LOST = new Set(['naufrage', 'iceberg']);
+const honoured = new WeakSet();
+export function farewell(app, { shipId = null, delay = 0.8 } = {}) {
+  const { companies, t } = app.state;
+  for (const co of companies) {
+    const p = co.human && (shipId === null ? co.pastShips?.[0] : co.pastShips?.find((s) => s.id === shipId));
+    if (!p || honoured.has(p) || (shipId === null && (p.end !== t || p.why !== 'vendu'))) continue;
+    const egg = companyEgg(co);
+    if (!egg?.farewell || !(LOST.has(p.why) || p.n > egg.farewell)) continue;
+    honoured.add(p);
+    app.audio.playEgg(egg, delay);
+    app.toast(`✨ ${egg.toast}`, { timeout: 8000 });
   }
 }
 

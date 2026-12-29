@@ -53,7 +53,7 @@ import { stepPen } from './ui/hudpen.js';
 import { paintTimeKeys } from './ui/timekeys.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { brawlVoices, companiesNamed, eggsDaily, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
+import { brawlVoices, companiesNamed, eggsDaily, farewell, piratesAttacked, searchQuip, shipHome } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { SCENES, showScene, scenesOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, hostileScenesOn, campaignScenesOn, darkNewsOn, councilScenesOn, depotScenesOn, hurricaneScenesOn, brawlScenesOn, voteScenesOn, playsSmall, nextPaid, shipKind } from './ui/scenes.js';
 import { nextVoteStyle, voteBallots } from './ui/bigboard.js';
@@ -326,6 +326,7 @@ app.act = (fn, opts = {}) => {
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
   if (r?.ok && sound) app.audio.play(typeof sound === 'function' ? sound(r) : sound);
+  if (r?.ok && app.state) farewell(app); // un ancien vendu
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
@@ -1497,7 +1498,7 @@ function handleNotes(notes) {
     // « Arrivé et décharge » : le son suffit, l'encaissement le dira (le message reste en cas de grève au port).
     if (n.kind === 'arrival') { const sh = shipById(app.state, n.shipId); if (!sh || !(app.state.strikes[sh.port] > app.state.t)) continue; }
     if (n.noFuelCash) app.audio.play('nofuel'); // départ programmé impossible : pas de quoi payer le plein
-    if (n.kind === 'sunk') app.audio.play('sunk');
+    if (n.kind === 'sunk') { app.audio.play('sunk'); farewell(app, { shipId: n.shipId, delay: 4 }); }
     // Scène illustrée : naufrage, marée noire, détention ou saisie, banquier, et tempête quand
     // elle compte : cyclone tropical, force 11 et plus, ou cargaison avariée (un simple coup de
     // vent sans dégâts ne mérite pas d'arrêter le jeu). L'image suit la force de la tempête.

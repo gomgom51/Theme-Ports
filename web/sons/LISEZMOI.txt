@@ -168,6 +168,16 @@ oeufs/ackbar-fr.mp3, oeufs/ackbar-en.mp3, oeufs/ackbar-bagarre-*.mp3, oeufs/etoi
             Candid » pour le navire) ; Ackbar au début de chaque bagarre et de chaque attaque de pirates, « Je le savais ! »
             (voix « Zion Aquila » / « Arthur - Mature & Articulate »). Nos répliques, faites avec ElevenLabs comme
             ci-dessus (une prise par réplique et par langue), silences coupés, -21 LUFS
+La compagnie « Expedition 33 » et son équipage (2026-12-29) : nos répliques, faites avec ElevenLabs comme ci-dessus (une prise
+            par voix et par langue, découpée aux silences, fr / en), -21 LUFS ; seule la phrase de la compagnie vient du jeu qui
+            l'inspire (choix de l'auteur), dite par une voix de la bibliothèque :
+oeufs/ceux-qui-viendront-*.mp3  la compagnie : au début, à la perte d'un navire en mer, à la vente d'un ancien (voix « Morgane -
+            Gentle » / « Aurora - British female resonant, wise »)
+oeufs/gustave-*.mp3, oeufs/lumiere-*.mp3  le capitaine à la retraite / le vieux docker (mêmes voix que plus haut)
+oeufs/verso-fr.mp3, oeufs/esquie-fr.mp3  la patronne du café ; oeufs/esquie-en.mp3  le vieux docker
+oeufs/lune-*.mp3, oeufs/expedition-34-*.mp3, oeufs/verso-en.mp3  l'employée de la capitainerie
+oeufs/maelle-*.mp3, oeufs/monoco-*.mp3  le jeune matelot
+oeufs/sciel-*.mp3, oeufs/verso-esquie-*.mp3  l'habitué du bar
 oeufs/tatiana-*.mp3  voix des œufs « Tatiana » (choix de l'auteur), enregistrées par l'auteur du jeu, une prise pour
             les deux langues : navire (au baptême « bateau » ou « beau », au hasard ; « bon-vent » au premier départ
             après le baptême puis un sur dix), capitaine (« capitaine » au baptême, « bon-vent » aux départs comme le
