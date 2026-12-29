@@ -56,10 +56,9 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
   if (leg >= 1) fills.unshift({ label: `Assez pour ${portName(G.to)}`, want: leg, leg: true });
   const fill = (want, btns) => {
     const before = ship.fuel;
-    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
+    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false, sound: 'fuel' });
     if (!r?.ok) return;
     btns.forEach((b) => { b.disabled = true; });
-    app.audio.play('fuel');
     animateTank(gauge, (before + r.qty) / tank, 1700);
     const start = performance.now();
     const tick = () => {

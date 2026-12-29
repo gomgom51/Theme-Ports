@@ -10,7 +10,7 @@ import { MapView } from './ui/map.js';
 import { h, $, money, toast, dialog, num1, dialogHooks } from './ui/dom.js';
 import { place } from './ui/places.js';
 import { drawerIn, drawerOutCopy, panelSwapBegin, wipeTab, slideTabLine, applyMotionClass } from './ui/motion.js';
-import { signIt } from './ui/signature.js';
+import { ringPaid } from './ui/paybell.js';
 import { shipPanel, mapOffers, nextShip, sailFromMap } from './ui/panel-ship.js';
 import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
@@ -281,13 +281,15 @@ app.withRng = (fn) => {
   if (app.state.settings.hardcore) autoSave(app.state); // issues définitives : le résultat est gardé avant d'être montré
   return r;
 };
-// Exécute une action et affiche son erreur éventuelle.
+// Exécute une action et affiche son erreur éventuelle. Lancée par une touche qui fait payer (.btn.pay), sa cloche sonne, sauf si
+// `sound` dit un autre son (null : aucun) ; `bell: false`, rien n'est encore payé (une enchère).
 app.act = (fn, opts = {}) => {
   const r = fn();
-  if (r?.ok) signIt(); // payé depuis un contrat : l'encre se trace sur sa ligne
+  const paid = r?.ok && opts.bell !== false && ringPaid();
+  const { sound = paid ? 'pay' : null } = opts;
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
-  if (r?.ok && opts.sound) app.audio.play(typeof opts.sound === 'function' ? opts.sound(r) : opts.sound);
+  if (r?.ok && sound) app.audio.play(typeof sound === 'function' ? sound(r) : sound);
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };

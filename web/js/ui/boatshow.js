@@ -81,7 +81,7 @@ function fireBlock(app, S, redraw) {
   const why = fireshipWhy(state, cid);
   const send = async () => {
     if (!(await confirmBox('Saboter l\'écluse ?', `${money(F.price)} tout de suite. ${caught}`, `Saboter · ${money(F.price)}`, { dark: true }))) return;
-    app.act(() => sendFireship(state, cid));
+    app.act(() => sendFireship(state, cid), { sound: 'pay' });
     redraw();
   };
   return h('div.bs-fire', [

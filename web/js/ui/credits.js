@@ -21,6 +21,7 @@ const SECTIONS = [
   ['Bruitages', [
     ['Pompe à carburant', '« basement water pump », freesound_community'],
     ['Cloche', '« opening bell », u_7xr5ffk4oq'],
+    ['Cloche des achats', '« ship bell two chimes », freesound_community'],
     ['Tic-tac', '« clock ticking sound effect »'],
     ['Tasse vide', '« empty cup », freesound_community'],
     ['Strike au bowling', '« bowling strike », freesound_community'],

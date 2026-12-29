@@ -2967,6 +2967,7 @@ export default {
   "Pompe à carburant": "Fuel pump",
   "Cloche": "Bell",
   "Tic-tac": "Ticking clock",
+  "Cloche des achats": "Buying bell",
   "Tasse vide": "Empty cup",
   "Strike au bowling": "Bowling strike",
   "Corbeau": "Crow",
