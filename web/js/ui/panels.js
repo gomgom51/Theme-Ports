@@ -426,6 +426,9 @@ function brokerAlertBox(app, forSale) {
 // Noms abrégés des marchandises, là où la place manque (colonnes Exporte / Importe d'un port).
 const GOOD_SHORT = { raffines: 'P. raffinés', chimie: 'P. chimiques' };
 
+// Un navire ouvert chez le courtier : si un dirigeant de l'ordinateur l'achète avant vous, il vous le dit (sim/leadersay.js leaderTook).
+const looked = (state, company, l) => { (company.seenOpps ??= {})[`used:${l.id}`] ??= state.t; };
+
 // Première partie, premier navire : trois annonces, ce qu'il faut en savoir en trois lignes, et un bouton. L'image ouvre la
 // fiche complète ; « Voir tous les navires » rend la liste entière.
 const portShare = (T) => { const all = Object.values(PORTS); return all.filter((p) => p.draft >= T.draft).length / all.length; };
@@ -437,7 +440,7 @@ function firstShips(app, list, { pick, three }) {
       const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, look: l.look, opts: [] };
       const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), danger = listingRisk(state, look);
       const away = l.port !== startPort(company.homePort);
-      const see = () => inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` });
+      const see = () => { looked(state, company, l); inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)}. Il vous attend dans ce port.` }); };
       const buy = () => {
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -529,6 +532,7 @@ function usedTab(app) {
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
       const mine = act.reservedFor(state, l) === company.id;
       const buy = async () => {
+        looked(state, company, l);
         const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });

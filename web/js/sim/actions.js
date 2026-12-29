@@ -42,6 +42,7 @@ import { tourUnload } from './stunts.js';
 import { farOpen } from './far.js';
 import { say } from '../data/guest.js';
 import { syncCondition, handlingK } from './defects.js';
+import { leaderTook, leaderBought } from './leadersay.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -562,6 +563,11 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   if (c.special) (state.queuedNotes ??= []).push({ kind: 'jobTaken', contractId: c.id, by: ship.owner, text: c.special.kind === 'convoy'
     ? `${companyOf(state, ship).name} a pris le convoi de danger de ${portName(c.from)} à ${portName(c.to)}.`
     : `${companyOf(state, ship).name} a pris la cargaison d'État de ${portName(c.from)} à ${portName(c.to)}.` });
+  // Un joueur l'avait vue : le dirigeant qui la prend le lui dit (sim/leadersay.js).
+  if (c.golden || c.special) {
+    const port = portName(c.from), what = c.golden ? `L'affaire en or de ${port}` : c.special.kind === 'convoy' ? `Le convoi de danger de ${port}` : `La cargaison d'État de ${port}`;
+    leaderTook(state, companyOf(state, ship), c.golden ? [`golden:${c.id}`] : [`convoy:${c.id}`, `state:${c.id}`], 'took', { what, port });
+  }
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
   if (c.special) ship.cargo.special = { kind: c.special.kind, zone: c.special.zone || null, to: c.to, t: state.t, hit: false }; // convoi de danger ou cargaison d'État : son risque voyage avec elle
   if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
@@ -897,19 +903,20 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   state.used = state.used.filter((x) => x !== l);
   shipLog(state, ship, `Acheté d'occasion à ${portName(l.port)} pour ${money(l.price)}`);
   news(state, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, { company: companyId, kind: 'fleet' });
-  notifyRivals(state, company, ship, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, false);
+  notifyRivals(state, company, ship, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, false, leaderTook(state, company, [`used:${l.id}`], 'tookShip', { ship: ship.name }));
   return { ok: true, ship };
 }
 
 // Un concurrent agrandit sa flotte : les joueurs humains le voient (scène « à la longue-vue »).
 // Navire neuf : toujours ; occasion : au plus une fois par mois, pour ne pas interrompre la
 // partie à chaque achat (le journal les montre tous). Partie à plusieurs : les
-// joueurs partagent l'écran, l'achat d'un humain a déjà sa propre scène.
-export function notifyRivals(state, company, ship, text, newbuild) {
+// joueurs partagent l'écran, l'achat d'un humain a déjà sa propre scène. Un dirigeant y dit sa phrase (say), sauf s'il vient de
+// parler de ce navire à un joueur qui le regardait (spoke).
+export function notifyRivals(state, company, ship, text, newbuild, spoke = false) {
   if (company.human || !state.companies.some((c) => c.human && !c.bankrupt)) return;
   if (!newbuild && state.t - (state.rivalSeen ?? 0) < 30 * HOURS_PER_DAY) return; // pas avant le 2e mois (achats de départ)
   state.rivalSeen = state.t;
-  (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text });
+  (state.queuedNotes ??= []).push({ kind: 'rivalship', rival: company.id, color: company.color, shipId: ship.id, shipType: ship.type, newbuild, text, say: spoke ? null : leaderBought(state, company) });
 }
 
 // Ce que la spécialité du chantier laisse au navire livré (game.js deliverOrder) : option offerte (hors cote),

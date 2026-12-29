@@ -52,6 +52,7 @@ export function formatDay(t) {
   const d = dateOf(t);
   return `${dayOf(d)} ${MONTHS_SHORT[d.getUTCMonth()]}`;
 }
+export const monthName = (t) => MONTHS[dateOf(t).getUTCMonth()];
 export function monthOf(t) { return dateOf(t).getUTCMonth(); }
 export function yearOf(t) { return dateOf(t).getUTCFullYear(); }
 

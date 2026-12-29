@@ -1819,6 +1819,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 @keyframes scene-next { to { width: 100%; } }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
+.scene-say, .scene-text .scene-say { margin: 5px 0 7px; padding-left: 10px; border-left: 3px solid; font-style: italic; color: var(--ink); } /* la phrase du dirigeant qui achète, à sa couleur (main.js rivalship) */
 /* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
    la vertu garde sa couleur (💚, étiquette, teinte) mais le chiffre perdu est rouge comme toute perte. */
 .spill-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 8px 0; }
@@ -3032,6 +3033,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-who { font-size: 12.5px; color: var(--muted); cursor: help; }
 .rank-worth { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rank-card > .grow > .tag { justify-self: start; }
+.rank-between { font-size: 12.5px; line-height: 1.35; color: var(--ink-2); } /* « Entre vous » (sim/leadersay.js betweenYou) */
 .rank-door { margin: 0; }
 .rank-door > summary { padding: 2px 0; color: var(--ink); font-weight: 500; }
 .rank-door > :not(summary) { margin-top: 8px; }
