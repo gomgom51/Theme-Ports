@@ -500,3 +500,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - **LNG carrier and giant container ship**: about 100 M$ a year each, more than twice the next model. Whether owning them decides who wins was not checked; no change.
   - His pick: old tanker 35 → 20, LPG carrier 58 → 45. In the calculation a 34-year-old tanker then costs about 7 M$ instead of 12 and an LPG carrier pays for itself in 2.5
     years instead of 3.2. A third of the old tankers for sale cost less than 5 M$, against one in ten before. **Not played.**
+  - Checked the same day on the last day of twelve robot games on v0.111 plus bug fixes (old prices; 272 ships kept six months or more, a company that never plays left
+    out): same picture. Rank correlation 0.87; old tanker 2.0 M$ a year against 10.5 for the MR; ULCC 25 against 39 for the VLCC; LNG carrier 99, giant container ship 85; not
+    one LPG carrier kept six months. Only ships still owned that day can be read. Two sums say nothing about a ship and are taken out: goods bought and still on board, and
+    the War room's price wars, booked on one ship (up to 114 M$).
