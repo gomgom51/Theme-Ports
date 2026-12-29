@@ -6,7 +6,7 @@
 // « A quaterly maybe? », « Add all five ») : une seule lettre par mois, jamais deux. Périodes : sim/periods.js.
 import { bookTotal, shipById, STANDING_DRIFT, ON_TIME } from './core.js';
 import { yearOf, dateOf } from './util.js';
-import { advisorGoal } from './advisors.js';
+import { advisorGoal, sayOnce } from './advisors.js';
 import { activeCompanies } from './victory.js';
 import { surveyDaysLeft } from './survey.js';
 import { newMarks, periodOf, turnMarks, spanDue, shipGoods } from './periods.js';
@@ -99,10 +99,11 @@ function spanFacts(state, c, span, P, M, goal, rank) {
   }
   return facts.filter(Boolean);
 }
-// Le navire qui a le plus perdu dans l'année, et son inspection si elle approche : le conseil de la lettre du 1er janvier.
-function loserOf(state, P) {
+// Le navire qui a le plus perdu dans l'année, et son inspection si elle approche : le conseil de la lettre du 1er janvier, une
+// fois par partie (le conseiller ne redit rien, sim/advisors.js).
+function loserOf(state, c, P) {
   const x = P.ships.length > 1 ? P.ships.reduce((a, b) => (b.r < a.r ? b : a)) : null;
-  if (!x || x.r > -50000 || (state.t - x.from) / D < 120) return null;
+  if (!x || x.r > -50000 || (state.t - x.from) / D < 120 || !shipById(state, x.id) || !sayOnce(c.advisor, 'loser')) return null;
   const s = shipById(state, x.id), left = surveyDaysLeft(state, s);
   return { ship: x.id, name: x.name, lost: -x.r, survey: left > 0 && left <= LETTER.survey ? s.surveyDue : null };
 }
@@ -124,7 +125,7 @@ export function closeLetter(state, c, { runs, tax = null } = {}) {
   const best = bestFact(state, P, c.marks.m.t), said = facts.slice(0, best ? LETTER.office - 1 : LETTER.office);
   c.lastLetter = { ...when, runs, result, facts: best ? [...said, best] : said };
   const rank = rankNow(state, c), goal = goalNow(state, c, rank), M = span === 'year' ? c.marks.y : c.marks.q, S = span === 'month' ? null : periodOf(state, c, M);
-  const letter = S ? { ...when, span, runs: S.runs, result: S.result, book: S.book, was: M.prev?.result ?? null, facts: spanFacts(state, c, span, S, M, goal, rank), loser: span === 'year' ? loserOf(state, S) : null }
+  const letter = S ? { ...when, span, runs: S.runs, result: S.result, book: S.book, was: M.prev?.result ?? null, facts: spanFacts(state, c, span, S, M, goal, rank), loser: span === 'year' ? loserOf(state, c, S) : null }
     : { ...when, span, runs, result, facts: facts.slice(0, LETTER.rows) };
   turnMarks(state, c, { extra: { rank, goal }, quarter: span === 'month' ? null : span === 'quarter' ? S : periodOf(state, c, c.marks.q), year: span === 'year' ? S : null });
   return letter.runs || letter.result || (!S && letter.facts.length) ? letter : null;

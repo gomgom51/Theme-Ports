@@ -28,7 +28,6 @@ export const COURSE = {
   pace: 12,           // mois de valeur nette lus pour ce rythme
   endless: 36,        // partie sans fin : la « date limite » de ce calcul, en mois devant
   road: 0.25,         // un autre chemin ne « semble meilleur » qu'avec déjà 25 points dessus (pas un chemin où personne n'avance)
-  say: 6,             // mois : le conseiller ne redit pas « loin derrière » avant
   switchAfter: 2,     // relevés « loin derrière » de suite avant qu'un dirigeant change de plan
   switchEvery: 24,    // mois entre deux changements de plan d'un dirigeant
 };

@@ -626,10 +626,11 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) if (c.golden && c.takenBy === null) keepGoldenAhead(state, ctx, c);
 }
 
-// Retard : 3 % de pénalité par jour, plafonnée à 60 %.
+// Retard : pénalité par jour (part de la paie), plafonnée.
+export const LATE = { day: 0.03, max: 0.6 };
 export function latePenalty(contract, t) {
   const daysLate = Math.max(0, (t - contract.deadline) / HOURS_PER_DAY);
-  return Math.min(0.6, daysLate * 0.03);
+  return Math.min(LATE.max, daysLate * LATE.day);
 }
 // Les points de confiance que coûte ce retard (sim/game.js deliverContract), dits sur la carte du contrat avant de signer.
 export const lateTrust = (penalty) => 2 + penalty * 10;

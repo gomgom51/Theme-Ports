@@ -278,7 +278,7 @@ function fillDefaults(state) {
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix
-    if (c.advisor) { c.advisor.route ??= null; c.advisor.said ??= {}; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours, annoncée une fois au chargement ; les deux actions n'existent plus ; said : les paroles datées (affaires noires de Viktor 0.033, conseil de rentabilité 0.036)
+    if (c.advisor) { c.advisor.route ??= null; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours ; les deux actions n'existent plus
     if (c.hon) c.hon.dealt ??= 0;
     if (c.hon) c.hon.forgiven ??= []; // crédit moral (0.037) : livraisons pardonnées par les hauts faits
     if (c.hon) c.hon.deedsEver ??= Object.fromEntries(Object.keys(c.hon.deeds || {}).map((id) => [id, true])); // hauts faits déjà comptés pour l'ordre des mers // « Le fossoyeur » : pertes infligées par vos campagnes (compte à partir de cette version)
@@ -286,12 +286,10 @@ function fillDefaults(state) {
     // 0.059) ; même voie, même route ; ses paroles du carnet prennent le visage de Max.
     if (c.advisor?.id === 'zafir') c.advisor.id = 'max';
     for (const l of c.advisor?.log || []) if (l.id === 'zafir') l.id = 'max';
-    if (c.advisor) c.advisor.bigSaid ??= null; // Viktor : la grosse affaire déjà annoncée (sa date de prochaine affaire, sim/advisors.js)
     if (c.advisor) c.advisor.course ??= null; // le cap (sim/course.js) : le dernier relevé pour le chemin du conseiller, sur sa carte (0.051)
-    if (c.advisor) c.advisor.lead ??= null; // qui mène, dit par le conseiller (sim/advisors.js leadLine, 0.051)
     // La route pas à pas (0.100) : une ancienne route comptait ses étapes par leur rang ; l'étape en cours se retrouve au
-    // prochain jour et se dit une fois. steps : les étapes franchies ; cues : les moments dits ; hit : le dernier coup subi dit.
-    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.cues ??= {}; c.advisor.hit ??= 0; c.advisor.seen ??= null; }
+    // prochain jour et se dit une fois. steps : les étapes franchies ; hit : le dernier coup subi dit.
+    if (c.advisor) { if (c.advisor.route && !c.advisor.route.key) c.advisor.route = null; c.advisor.steps ??= {}; c.advisor.hit ??= 0; c.advisor.seen ??= null; }
     if (c.advisor) delete c.advisor.snaps; // relevés mensuels de l'ancien conseil « perte sur six mois » (remplacé par la rentabilité depuis l'achat, 0.036)
     // Étoiles de la Mafia (sim/mafia.js, 0.037) : une partie en cours les tire de l'ancienne confiance des gangs (✮2 pour un
     // gang qui vous faisait confiance, ✮3 pour le plus confiant d'un pays où une affaire noire est livrée).
@@ -306,9 +304,24 @@ function fillDefaults(state) {
     }
     c.favours ??= []; // services trouvés par les contacts, en attente de réponse
     c.mafiaLoans ??= []; // prêts aux gangs encore dus ({ id, port, amount, back, due, late })
-    // Viktor : les villes et l'étoile qu'il a déjà dites ({ port: étoile }, 0.037) ; une partie en cours compte les étoiles
-    // déjà là, pour ne pas toutes les redire au chargement (l'ancienne liste de villes aussi).
-    if (c.advisor && (!c.advisor.gangs || Array.isArray(c.advisor.gangs))) c.advisor.gangs = c.advisor.id === 'viktor' ? Object.fromEntries(darkPorts().map((p) => [p, starAt(c, p)]).filter(([, n]) => n >= 2)) : {};
+    // Un conseil ne se dit qu'une fois par partie (sim/advisors.js, 0.111) : heard, ceux déjà dits. Une partie d'avant ne le sait que
+    // des paroles qui se disaient déjà une fois, et des étoiles de Viktor ; les dates et les moments gardés avant s'en vont.
+    if (c.advisor && !c.advisor.heard) {
+      const A = c.advisor, was = A.done || {}, star = Math.max(0, ...darkPorts().map((p) => starAt(c, p)));
+      A.heard = was.oneWay ? { oneWay: true } : {};
+      for (const k of ['sealed', 'officer', 'officerNo', 'fronts']) if (was[k]) A.heard[`viktor:${k}`] = true;
+      if (A.id === 'viktor') [[2, 'services'], [3, 'dark'], [4, 'star4']].forEach(([n, k]) => { if (star >= n) A.heard[`viktor:${k}`] = true; });
+      A.spoke = A.said?.spoke ?? null;
+      for (const k of ['said', 'cues', 'gangs', 'bigSaid', 'lead']) delete A[k];
+      if (A.route) { delete A.route.t; delete A.route.mood; }
+    }
+    // Ce que les conseillers surveillent et fêtent (sim/advisorwatch.js, sim/advisorcheer.js, 0.111) : une partie d'avant part de zéro ;
+    // cheers null : les moments déjà passés le sont sans un mot, au prochain jour.
+    if (c.advisor) {
+      const A = c.advisor;
+      A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null;
+      delete A.watch; // les concurrents à 75 % : la mise en garde « rival »
+    }
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)

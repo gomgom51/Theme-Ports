@@ -201,7 +201,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   player picks what it pays in (`.pact-reward` chips « des navires » / « des rachats », `rewardOn` in `ui/pact.js`).
   Ships: the extra ships above, from the signing. Buyouts (`buys`): no extra ship (the limit stays at last year's, and a
   short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
-  grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`), stored in `pact.buys`
+  grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`; `buysFrom` says from which July a first offer is possible: the meeting that judges a takeover promise, or a year after the next meeting when none is signed), stored in `pact.buys`
   on top of those left, and kept until used (owner's pick 2026-12-24; they were lost at the next meeting before). Each takeover offer or claim on a rival uses one, won
   or lost ([14](14-rivalry-takeovers.md)). At the meeting, the verdict says they are handed over when the next promise is
   signed (`grantLine`), and until then the companies page counts them as waiting (`grantedNext`; owner 2026-12-24, « Keep it at the
