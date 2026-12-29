@@ -20,7 +20,7 @@
 //   choix du joueur (option retenue par le propriétaire sur la carte du 2026-12-23, face à « tous les navires au-delà de
 //   la limite ») ; sans choix, le dernier acheté. Les navires encore au-delà paient la part des actionnaires, comme avant.
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
-import { HOURS_PER_DAY, dateOf } from './util.js';
+import { HOURS_PER_DAY, MONTHS, dateOf } from './util.js';
 import { assetWorth, ownShips, shipById, removeShip, hasCargo, book, bookTotal, bookNow, changeTrust, news, cargoLoans } from './core.js';
 import { salePrice } from './economy.js';
 import { money, pctOf, numMax1 } from './format.js';
@@ -97,6 +97,14 @@ export const pactShips = (state, cid) => ownShips(state, cid).filter((s) => !s.g
 export const pactRoom = (c) => c.pact?.limit ?? Infinity;
 // Tentatives de rachat qu'il reste à la compagnie (sans pacte : aucune limite).
 export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
+// L'année de la prochaine réunion (fin juin) : celle-ci avant juillet, la suivante après.
+export const meetingYear = (state) => { const d = dateOf(state.t); return d.getUTCFullYear() + (d.getUTCMonth() >= PACT.month ? 1 : 0); };
+// Une promesse « rachats » est signée : ses tentatives viendront à la réunion qui la juge, si elle est tenue.
+export const buysPledged = (c) => c.pact?.kind != null && c.pact.reward === 'buys';
+// Quand une première offre sera possible, au plus tôt, pour qui n'a plus de tentative (« juillet 2029 ») : à la prochaine réunion si
+// des rachats sont promis, sinon un an après celle où on les promettra. later : des navires promis d'abord, donc un an de plus.
+// Une réunion ouverte (PACT.pickDays jours) est encore celle où l'on choisit.
+export const buysFrom = (state, c, later = 0) => `${MONTHS[PACT.month]} ${meetingYear(state) - (c.pact?.open ? 1 : 0) + (buysPledged(c) ? 0 : 1) + later}`;
 // Tentatives qu'accorde, à la réunion, une promesse « rachats » d'un palier selon son verdict final (outcome).
 export const buysFor = (grade, tier) => (grade === 'kept' ? PACT.buys[tier] : grade === 'short' ? Math.max(0, PACT.buys[tier] - 1) : 0);
 // Tentatives gagnées par la promesse jugée, qui attendent la signature de la prochaine (settle les remet alors).

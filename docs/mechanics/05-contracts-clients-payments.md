@@ -175,7 +175,7 @@ An emergency push button, never a routine tactic: the same high price every time
   3 slips in reliability, see [13](13-reputation.md)), a stain for the « Sans tache » deed (`onStain`), and the
   shipper refuses the company for `ABANDON.grudgeDays` 180 days with its loyalty back to 0 (`abandonGrudge`; the
   client record keeps `grudgeWhy: 'abandon'` so the refusal says why, `'denonce'` or absent = a denunciation).
-- Late delivery always costs less: the late penalty stops at 60 % of the pay (`latePenalty`), still paid 40 %.
+- Late delivery always costs less: the late penalty stops at 60 % of the pay (`LATE`, `latePenalty` in `sim/economy.js`), still paid 40 %.
   This keeps the button out of two abuses: dropping a contract that will be very late, and swapping a signed
   contract for a golden deal (pay × 1.6–2.2) found afterwards.
 - The cargo goes back to the shipper at the quay: `ABANDON.unloadHours` 12 h of unloading (crew Logisticiens

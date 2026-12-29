@@ -484,4 +484,7 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - **Money prizes**: a tenth of all companies' worth is commonly 20 to 60 % of its winner's own. In a first summer Leo's ship is worth 6.4 to 8.4 M$, more than the tenth
     (`yearShip` gives the cheapest new ship when none fits), for companies of 4 to 14 M$; two of its five winners won the game.
   - **A flaw of the computer players**: in *The message in a bottle* they often sail the lent coaster empty until its box is spent (all four at a loss in 2 summers of 6, three
-    of four in another). The planner values the port of arrival as if the ship had the company's whole purse, while she only has her own box. Not fixed here.
+    of four in another). The planner values the port of arrival as if the ship had the company's whole purse, while she only has her own box. Fixed on 2026-12-28 ([19](../mechanics/19-trident.md)).
+  - **Correction on the granary** (2026-12-28): the 2 summers of 10 come from the test players in the four seats. The same ten summers replayed from their saves with the
+    game's own Very hard leaders fill it 7 times of 10 (v0.110), 9 once they were taught to fill it together. Replays start with the leaders' memory empty, and how much of the
+    gap comes from that was not measured.

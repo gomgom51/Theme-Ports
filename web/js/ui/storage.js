@@ -12,6 +12,7 @@ export const KEYS = {
   brokerScenes: 'pda-broker-scenes', // ui/scenes.js (scène des alertes du courtier, ou une notification)
   rivalScenes: 'pda-rival-scenes', // ui/scenes.js (scène des navires des concurrents, ou une ligne de nouvelles)
   crewUps: 'pda-crew-ups', // ui/scenes.js (point d'équipage : scène, ou une ligne de nouvelles)
+  helmScenes: 'pda-helm-scenes', // ui/scenes.js (un navire gagne son capitaine : scène, ou une notification)
   worldScenes: 'pda-world-scenes', // ui/scenes.js (événements du monde, gel et dégel : scène, ou une ligne de nouvelles)
   saleReceipt: 'pda-sale-receipt', // ui/salereceipt.js (bilan du négoce à la vente, ou la vente en un clic)
   parcelPay: 'pda-parcel-pay', // ui/parcelpay.js (paie discrète en main propre : papier sans reçu, enveloppe ; ou le message)

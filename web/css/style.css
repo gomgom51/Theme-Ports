@@ -1819,6 +1819,7 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 @keyframes scene-next { to { width: 100%; } }
 .scene-text p { margin: 0 0 6px; }
 .scene-text .scene-you { font-weight: 600; color: var(--ink); }
+.scene-say, .scene-text .scene-say { margin: 5px 0 7px; padding-left: 10px; border-left: 3px solid; font-style: italic; color: var(--ink); } /* la phrase du dirigeant qui achète, à sa couleur (main.js rivalship) */
 /* Marée noire de votre navire : les chiffres en cases (ui/risk.js spillReport). Rouge = ce qui vous coûte ; la case de
    la vertu garde sa couleur (💚, étiquette, teinte) mais le chiffre perdu est rouge comme toute perte. */
 .spill-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 8px 0; }
@@ -3032,6 +3033,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-who { font-size: 12.5px; color: var(--muted); cursor: help; }
 .rank-worth { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rank-card > .grow > .tag { justify-self: start; }
+.rank-between { font-size: 12.5px; line-height: 1.35; color: var(--ink-2); } /* « Entre vous » (sim/leadersay.js betweenYou) */
 .rank-door { margin: 0; }
 .rank-door > summary { padding: 2px 0; color: var(--ink); font-weight: 500; }
 .rank-door > :not(summary) { margin-top: 8px; }
@@ -3266,7 +3268,12 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-line-title { margin: 0 0 6px; }
 .adv-line-title:empty { display: none; }
 .adv-text { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--ink); margin: 0; min-height: 4.5em; padding-bottom: 14px; } /* la place du ▼ sous la dernière ligne */
-.adv-show { align-self: flex-start; margin: 0 28px 4px 0; --key-rim: var(--vic-text, var(--navy)); color: var(--vic-text, var(--navy)); }
+.adv-asks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 28px 4px 0; }
+.adv-asks[hidden] { display: none; }
+.adv-asks .btn { --key-rim: var(--vic-text, var(--navy)); color: var(--vic-text, var(--navy)); }
+/* Un mot du jeu dans une phrase de conseiller (ui/keywords.js) : il ouvre son sujet dans la bibliothèque. */
+.adv-word { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--vic-text, var(--navy)); text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: var(--cursor-click); }
+.adv-word:hover { text-decoration-style: solid; }
 .adv-next { position: absolute; right: 8px; bottom: 2px; font-size: 16px; font-weight: 700; color: var(--vic-text, var(--navy)); animation: adv-blink 1s steps(2) infinite; }
 .adv-close { position: absolute; top: 6px; right: 6px; }
 .adv-box.compact { padding: 10px; }
@@ -3391,6 +3398,18 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .sea-ship { position: absolute; image-rendering: pixelated; pointer-events: none; }
 @container (max-width: 600px) { .sea-name:not(.now, .on) { display: none; } .sea-end { font-size: 64px; } .sea-ship { display: none; } }
 @container (max-width: 600px) { .vt-in > .adv-who { left: 170px; } .adv-who small { display: none; } .vt-in > .adv-say { left: 170px; padding: 8px 14px; } .adv-say p { font-size: 16px; } .vt-in > .adv-cut-btn { left: -50px; } } /* l'en-tête d'un panneau rétréci à la main */
+/* La bibliothèque (ui/advisorbook.js) : un sujet, ses faits puis sa méthode ; ou tous les sujets, par chapitre. */
+.adv-road .link-btn { margin-left: auto; font-size: 14px; }
+.adv-facts { margin: 0; padding: 0 0 2px 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.42; }
+.adv-facts li::marker { color: var(--vic-line); }
+.adv-way .adv-step-n { width: 28px; height: 28px; font-size: 14px; }
+.adv-way .adv-chance-t p { margin: 0; font-size: 15px; line-height: 1.4; }
+.adv-shelf .adv-h { margin: 6px 0; }
+.adv-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 7px; }
+.adv-bookbtn { position: relative; padding: 9px 14px; text-align: left; font: 600 15px/1.25 var(--sans); color: var(--ink); background: #fffdf6; border: 1.5px solid color-mix(in srgb, var(--vic-line) 45%, transparent); border-left: 5px solid var(--vic-line); border-radius: 7px; cursor: var(--cursor-click); }
+.adv-bookbtn:hover { border-color: var(--vic-line); }
+.adv-bookbtn.hot::after { content: ''; position: absolute; top: 6px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+.adv-log-row .link-btn { padding: 0; font-size: 13px; }
 .adv-note { margin: 6px 0 0; padding: 8px 10px; background: var(--paper-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
 .adv-log-row { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .adv-log-date { color: var(--ink-2); font-size: 12px; margin-right: 8px; }

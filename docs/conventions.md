@@ -12,7 +12,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - In-game text is French; code comments in French.
 - An advisor's line (owner's rule 2026-12-24): the next right move first, then why, about 15 words, 18 at most in both languages;
   flavour after it, five words at most, never a story about their life ([15](mechanics/15-victories-honours.md), « What they say »;
-  `node tools/advisor-lines.mjs`).
+  `node tools/advisor-lines.mjs`). Big moments (how you win, a cheer, what he thinks of a library subject) get 25 words, and the advisors speak as the stars and coaches
+  they are (owner, 2026-12-28). Never a gender for the captain in French.
 - One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
   - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
     (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a

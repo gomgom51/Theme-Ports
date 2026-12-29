@@ -4,7 +4,7 @@
 import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold } from './dom.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
-  yearStats, cutShare, pactRoom, provision, buysFor, fewer, saleDue, meetingShips, boardPick,
+  yearStats, cutShare, pactRoom, provision, buysFor, fewer, saleDue, meetingShips, boardPick, meetingYear,
 } from '../sim/pact.js';
 import { shipsOf, assetWorth, bankShare, tradeStock, portName } from '../sim/core.js';
 import { salePrice } from '../sim/economy.js';
@@ -15,8 +15,6 @@ import { drum, broken } from './drum.js';
 import { tr, getLang } from '../i18n.js';
 
 const TIER_NAMES = PACT.tiers.map((T) => T.id);
-// L'année de la prochaine réunion (fin juin) : celle-ci avant juillet, la suivante après.
-const meetingYear = (state) => { const d = dateOf(state.t); return d.getUTCFullYear() + (d.getUTCMonth() >= PACT.month ? 1 : 0); };
 
 // Une promesse en mots, chiffrée pour cette compagnie (worth : valeur des actifs au départ de l'exercice).
 export function goalText(kind, tier, worth, hold) {
