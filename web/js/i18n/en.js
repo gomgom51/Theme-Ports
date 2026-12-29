@@ -11186,4 +11186,14 @@ export default {
   "Aucun rival à quai près des vôtres": "No rival docked next to your crews",
   "Rien aujourd'hui : une compagnie en difficulté est à vendre une fois par an, à partir de la troisième année.": "Nothing today: a company in trouble is for sale once a year, from the third year on.",
   "Rien aujourd'hui : vos exploits sont tirés quand votre compte à rebours démarre.": "Nothing today: your stunts are drawn when your countdown starts.",
+  // Filet de sécurité (ui/safetynet.js)
+  "Avant le problème": "Before the problem",
+  "Quelque chose a mal tourné, mais la partie continue. Le rapport aide à le corriger.": "Something went wrong, but the game goes on. The report helps to fix it.",
+  "Copier le rapport": "Copy the report",
+  "Le même problème revient": "The same problem keeps coming back",
+  "Le temps est arrêté : quelque chose ne tourne plus comme prévu.": "Time is stopped: something no longer runs as it should.",
+  "Une copie de votre partie d'avant le problème est dans vos sauvegardes.": "A copy of your game from before the problem is in your saves.",
+  "Reprendre d'avant": "Go back to before",
+  "Copie refusée par le navigateur.": "The browser refused the copy.",
+  "Rapport copié : collez-le sur le Discord du jeu.": "Report copied: paste it on the game's Discord.",
 };

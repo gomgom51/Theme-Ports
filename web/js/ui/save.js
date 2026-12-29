@@ -7,9 +7,10 @@ import { KEYS, read, readJSON, writeJSON, writePacked, remove } from './storage.
 // MANUAL : les dix emplacements du joueur (choix du propriétaire, 2026-12-07 ; trois avant), chacun avec le nom qu'il
 // lui donne (meta.name). Les emplacements 1 à 3 gardent leurs clés : les parties déjà enregistrées restent.
 export const MANUAL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-export const SLOTS = ['auto', 'hardcore', ...MANUAL];
+// rescue : la copie de la sauvegarde automatique d'avant un problème (saveRescue).
+export const SLOTS = ['auto', 'hardcore', 'rescue', ...MANUAL];
 export const NAME_MAX = 32;
-const FIXED = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives' };
+const FIXED = { auto: 'Sauvegarde automatique', hardcore: 'Issues définitives', rescue: 'Avant le problème' };
 // Nom montré : celui du joueur, sinon le nom de l'emplacement (sauvegardes d'avant les noms).
 export const slotLabel = (slot, m) => m?.name || FIXED[slot] || `Emplacement ${slot}`;
 
@@ -54,6 +55,16 @@ export function saveHardcore(state) {
   if (m && m.seed === state.seed && (m.seq || 0) > (state.saveSeq || 0)) return 'stale';
   state.saveSeq = (state.saveSeq || 0) + 1;
   return saveGame(state, 'hardcore');
+}
+
+// Filet de sécurité (ui/safetynet.js) : à la première erreur de la simulation, la sauvegarde automatique (au plus sept jours
+// de jeu) est mise de côté avant d'être réécrite. Le même problème qui revient ne remplace pas la copie : elle daterait
+// d'après lui. Rend vrai si une copie d'avant ce problème existe.
+export function saveRescue(state, problem) {
+  const m = readJSON(KEYS.saveMeta('auto')), kept = readJSON(KEYS.saveMeta('rescue'));
+  if (kept && kept.seed === state.seed && kept.problem === problem) return true;
+  const auto = m?.seed === state.seed ? readJSON(KEYS.save('auto')) : null;
+  return !!auto && writePacked(KEYS.save('rescue'), auto) && writeJSON(KEYS.saveMeta('rescue'), { ...m, problem });
 }
 
 // « Continuer » : la plus récente des deux sauvegardes automatiques (partie ordinaire ou aux issues définitives).
