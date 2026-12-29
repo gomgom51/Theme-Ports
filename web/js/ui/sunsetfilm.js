@@ -49,6 +49,24 @@ export function noise(x, y) {
     q = TAB[a + d] + (TAB[b + d] - TAB[a + d]) * f;
   return p + (q - p) * g;
 }
+// Le même bruit sur une ligne de l'image : out[x] = noise(x0 + x * dx, y), de x = from à to - 1. y ne bouge pas, et les quatre coins d'une case
+// ne se relisent qu'en changeant de case : plus léger qu'un appel par pixel.
+export function noiseRow(out, from, to, x0, dx, y) {
+  const j = Math.floor(y), c = (j & 63) * N, d = ((j + 1) & 63) * N;
+  let g = y - j, was = NaN, p = 0, k = 0;
+  g = g * g * (3 - 2 * g);
+  for (let x = from; x < to; x++) {
+    const X = x0 + x * dx, i = Math.floor(X);
+    if (i !== was) {
+      was = i;
+      const a = i & 63, b = (i + 1) & 63, A = TAB[a + c], C = TAB[a + d], h = TAB[b + c] - A;
+      p = A + (C - A) * g;
+      k = h + (TAB[b + d] - C - h) * g;
+    }
+    const f = X - i;
+    out[x] = p + k * (f * f * (3 - 2 * f));
+  }
+}
 
 export const SAIL_SECONDS = 12; // traversée jusqu'au soleil (7.5 s avant le 2026-12-14 : le propriétaire la voulait plus lente)
 const CAM = 17; // notre œil, en mètres au-dessus de l'eau : tailles et distances en découlent, rien ne peut flotter en l'air
@@ -98,7 +116,7 @@ export class SunsetFilm {
     this.buf = new Uint32Array(this.im.data.buffer);
     this.boats = new Map();
     // Ciel : clair seulement autour du soleil, violet sombre ailleurs.
-    const sky = (this.sky = new Float32Array(W * (HZ + 1))),
+    const sky = new Float32Array(W * (HZ + 1)),
       glow = (this.glow = new Float32Array(W * (HZ + 1))),
       SY = (this.SY = HZ - Math.round(SR * 0.35));
     for (let y = 0; y <= HZ; y++)
@@ -120,6 +138,13 @@ export class SunsetFilm {
         sky[y * W + x] = clamp(r, 0, 13);
       }
     this.town();
+    // Ce qui ne bouge jamais, peint une fois : le ciel, et le port posé devant (la place et la couleur de chaque pixel).
+    const { port, portV, WLP } = this, shade = (v, x, y, k = 1) => RAMP[clamp(v + BAY[(y & 3) * 4 + (x & 3)] * k, 0, 13) | 0], at = [];
+    this.skyPx = Uint32Array.from({ length: W * HZ }, (_, i) => shade(sky[i], i % W, (i / W) | 0));
+    for (let i = 0; i < W * H; i++) if (port[i] !== 255 && !(((i / W) | 0) > WLP && port[i] < 3)) at.push(i);
+    this.portAt = Uint32Array.from(at);
+    this.portPx = Uint32Array.from(at, (i) => shade(portV[i], i % W, (i / W) | 0, 0.9));
+    this.rows = [0, 1, 2].map(() => new Float64Array(W)); // le bruit d'une ligne de mer
   }
   // Le port d'attache, à gauche : la colline et ses maisons au loin, le vieux quai, puis la jetée et son phare, près de nous.
   town() {
@@ -486,7 +511,7 @@ export class SunsetFilm {
   }
   // t : secondes depuis le lancement (vagues, lampes qui s'allument) ; sail : secondes depuis le départ, ou null à quai.
   draw(t, sail) {
-    const { W, H, HZ, SX, SR, sky, glow, buf, port, portV, WLP, u } = this;
+    const { W, H, HZ, SX, SR, glow, buf, port, WLP, u } = this;
     // Le cargo : route droite à vitesse constante, en vraie perspective (taille = profondeur sous l'horizon / hauteur de l'œil).
     const p = clamp((sail ?? 0) / SAIL_SECONDS),
       q = p < 0.12 ? (p * p) / 0.24 : p - 0.06,
@@ -508,12 +533,7 @@ export class SunsetFilm {
         b = y - by;
       return a >= 0 && b >= 0 && a < B.w && b < B.h ? B.m[b * B.w + a] : 0;
     };
-    // Ciel.
-    for (let y = 0; y < HZ; y++)
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        buf[i] = RAMP[Math.min(13, sky[i] + BAY[(y & 3) * 4 + (x & 3)]) | 0];
-      }
+    buf.set(this.skyPx); // le ciel
     // Quelques étoiles en haut, à mesure que le soir tombe.
     for (let i = 0; i < 26; i++) {
       const x = (rnd(i + 300) * W) | 0,
@@ -521,7 +541,7 @@ export class SunsetFilm {
       if (rnd(i) * 14 < t + 2 && Math.sin(t * (1 + rnd(i + 8) * 2) + i) > -0.5) buf[y * W + x] = RAMP[rnd(i + 5) > 0.7 ? 8 : 5];
     }
     // Mer : le ciel renversé, plus sombre, brisé par des vagues qui grandissent vers nous ; le chemin du soleil au milieu.
-    const D = H - HZ;
+    const D = H - HZ, [N1, N2, N3] = this.rows;
     for (let y = HZ; y < H; y++) {
       const d = (y - HZ + 0.5) / D,
         sx = 1 / (2.6 + 62 * d),
@@ -529,26 +549,29 @@ export class SunsetFilm {
         my = clamp(HZ - 1 - (y - HZ) * 1.35, 0, HZ - 1) | 0,
         sw = (4 + 40 * d ** 0.8) * u + SR * 0.5,
         row = y * W,
-        yy = (y - HZ) * sy;
+        yy = (y - HZ) * sy,
+        reach = 1.8 * sw + 9 * d * u, // plus loin du soleil, son chemin de lumière ne se voit plus
+        boat = y >= wlR && (y - wlR) / 0.82 < 44 * m;
+      noiseRow(N1, 0, W, t * 0.32, sx, yy * 1.6 - t * 0.55);
+      noiseRow(N2, 0, W, 31 - t * 0.5, sx * 2.3, yy * 2.7 + t * 0.3);
+      noiseRow(N3, Math.max(0, Math.floor(SX - reach)), Math.min(W, Math.ceil(SX + reach) + 1), 11, sx * 1.5, yy * 3.1 - t * 1.25);
       for (let x = 0; x < W; x++) {
-        const w1 = noise(x * sx + t * 0.32, yy * 1.6 - t * 0.55),
-          w2 = noise(x * sx * 2.3 - t * 0.5 + 31, yy * 2.7 + t * 0.3),
-          n = w1 * 0.6 + w2 * 0.4 - 0.5;
+        const w2 = N2[x], n = N1[x] * 0.6 + w2 * 0.4 - 0.5;
         let v = glow[my * W + x] * 0.56 - 0.5 - d * 0.9 + n * (1.6 + 2.6 * d);
         if (y === HZ) v = Math.max(v, glow[(HZ - 1) * W + x] * 0.62);
         const g = (x - SX + n * 18 * d * u) / sw,
-          gl = Math.exp(-g * g);
+          gl = g * g < 3.22 ? Math.exp(-g * g) : 0;
         if (gl > 0.04) {
-          const s = noise(x * sx * 1.5 + 11, yy * 3.1 - t * 1.25) * 0.62 + w2 * 0.38;
+          const s = N3[x] * 0.62 + w2 * 0.38;
           if (s > 0.86 - gl * 0.47 + d * 0.07) v = 8.2 + gl * 3.6 + (s - 0.5) * 2 - d * 1.6;
           else v += gl * 1.6 * (1 - d * 0.5);
         }
         // Le reflet du cargo part de sa flottaison et se défait vers le bas.
-        if (y >= wlR) {
+        if (boat) {
           const dy = y - wlR,
             r = dy / 0.82,
             wob = Math.round(n * (1 + dy * 0.34) * 2.4);
-          if (r < 44 * m && ship(x + wob, Math.round(wlR - 1 - r)))
+          if (ship(x + wob, Math.round(wlR - 1 - r)))
             v = n > 0.12 - (r / (46 * m)) * 0.3 && dy > 0 ? v : Math.min(v, lerp(1.7, 2.8, clamp(r / (20 * m))));
         }
         // Le reflet de la jetée.
@@ -613,12 +636,8 @@ export class SunsetFilm {
       }
     }
     // Le port devant ; lampes et fenêtres s'allument l'une après l'autre.
-    for (let i = 0; i < W * H; i++)
-      if (port[i] !== 255) {
-        const y = (i / W) | 0;
-        if (y > WLP && port[i] < 3) continue;
-        buf[i] = RAMP[clamp(portV[i] + BAY[(y & 3) * 4 + ((i % W) & 3)] * 0.9, 0, 13) | 0];
-      }
+    const { portAt, portPx } = this;
+    for (let i = 0; i < portAt.length; i++) buf[portAt[i]] = portPx[i];
     for (const l of this.lit) {
       if (t < l.on) continue;
       if (port[l.y * W + l.x] !== [0, 3, 2][l.s === 0 ? 0 : l.s === 1 ? 1 : 2]) continue;
