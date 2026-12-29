@@ -130,7 +130,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 
 - **A ship on loan** (`ship.lent = { by, until }`, `sim/trident/lent.js`): works for the company but is not hers. Worth nothing in the accounts
   (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records, forced sales and takeovers (`core.ownShips`); can't be
-  sold, crew and equipment can't change. After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
+  sold or given as payment in the war room, crew and equipment can't change; if the company goes bankrupt she leaves with the rest of its fleet (`ruin` in `game.js`). After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
 - **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
   with the great works, so one game's ports never leak into another.
 - **A point at sea**: [08](08-voyages-routing-ice.md), « Through a point at sea »; a game answers in its `passed(state, now, ship, spot)`.

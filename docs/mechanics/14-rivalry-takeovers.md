@@ -30,8 +30,8 @@ rule: never slow a victory with waiting time).
 
 | Move | Aims at | Effect by step (×1 / ×1.5 / ×2) | What the target does |
 |---|---|---|---|
-| 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts |
-| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost. Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
+| 🏆 Contester un record | Compagnie légendaire | an inquiry into one record it holds; proof = the counts below × the step (rounded up) | proves the record again; its legend countdown waits while fewer than five of its record places are free of any inquiry (`legendFrozen`, `legendClear` in `victory.js`), never restarts. Six months already held don't win meanwhile either (`waits` in `victory.js`, fixed 2026-12-29: the win fell the day the last stunt came in) |
+| 🌟 Semer le doute | La plus respectée | trust (official) or virtue (under the table) −4 / −6 / −8 (`WAR.doubt`; × `pressK`, « Grand pavois » halves it) | during its 100 hold, the hold waits until it is back at 100 (`c.doubt`), no 30-day grace lost; no win meanwhile, even with six months held (fixed 2026-12-29). Official: ten on-time contracts give the trust back (`TRUST.answer`, [13](13-reputation.md)); the screen counts the ones left |
 | 🚩 Barrer ses rachats | Seul maître à bord | −15 / −22 / −30 odds points at the vote of its next buyout offer within 6 months (`c.voteMalus`, `takeoverOdds` part `barred`) | offers about 19 / 28 / 38 % more, or waits out the six months |
 | 🗡 Faire tomber un contact | La flotte fantôme | one gang star lost in one country (its top star there, every port at that level: `loseStar`), only on a company with ✮4 in all four countries, and once per country in the game (`contactFlags`, `company.contactHit`); ×1.5 also the order of the seas +4 (`WAR.order`, `moveOrder 'contact'`); ×2 two countries | wins the star back with any `MAFIA.regain` (2) missions for that gang, parcel, favour or dark job ([11](11-grey-black-trade.md)); the shadow countdown waits until then (`c.contactDebt`, `shadowFrozen`) |
 | 💣 Frapper ses affaires | every path (money) | loses 2 / 3 / 4 × the money price (`WAR.hit`) on its ships, in two hits within 30 days; under the table × (1 + Mafia ties) | nothing to undo: counted against it for a claim |
@@ -126,7 +126,7 @@ one of the two kinds of target.
 
 - The sheet (`navyOrder`, `ui/owntools.js`): the nine pirate seas, then the 15 gang ports outside the four embargoed countries
   (`freeablePorts`), each with why not (`navyRows`); once a target is picked, the three cargoes with their tons, ports and freight, before
-  you commit (`navyPlan`, worked out once per game day). While it runs: where each cargo waits, or the ship that carries it.
+  you commit (`navyPlan`, worked out once per game day and again when the fleet changes). While it runs: where each cargo waits, or the ship that carries it.
 - One opportunity card for the operation, seen by you alone; an important notification with the deadline, orange in the last month.
 
 ### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)

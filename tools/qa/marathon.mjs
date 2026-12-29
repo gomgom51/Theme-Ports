@@ -66,7 +66,7 @@ async function play(k) {
     const shape = text.replace(/\d[\d\s.,]*/g, '#');
     if (texts.has(shape) || !/[A-Za-zÀ-ÿ]{3}/.test(text) || quiet.has(text)) return;
     texts.set(shape, 1);
-    const t1 = performance.now(), en = i18n.tr(text), ms = performance.now() - t1, left = i18n.frenchWords(en).filter((w) => !proper.has(w.toLowerCase()));
+    const t1 = process.cpuUsage(), en = i18n.tr(text), ms = process.cpuUsage(t1).user / 1000, left = i18n.frenchWords(en).filter((w) => !proper.has(w.toLowerCase()));
     if (ms > 400) F.add({ key: `traduction lente ${where}`, text: `${Math.round(ms)} ms : ${text.slice(0, 160)}` }, `${label}, ${day()}`);
     report(badText(en, `${where} en anglais`), day());
     if (left.length) F.add({ key: `français resté ${where} : ${left.slice(0, 3).join(' ')}`, text: `${en.slice(0, 240)}` }, `${label}, ${day()}`);
