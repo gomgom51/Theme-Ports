@@ -69,3 +69,4 @@ Three robots (scripts, no tokens), two AI testers, one safety net in the game it
 | Date | Version | Found |
 | --- | --- | --- |
 | 2026-12-29 | v0.111 | 18 faults and a dozen wrong texts; one could stop an ordinary game (the newspaper opened during the summer of the distress calls); all fixed for v0.112 ([changelog](../changelog.md)). Played again on the corrected version: 54 whole games, 4 Gremlin sessions, 34 old saves, 30 extreme situations; the only error left was the newspaper, fixed since |
+| 2026-12-29 | v0.112 (release round) | 8 whole games of three years, 3 Gremlin sessions (3,855 presses), 11 screen checks: nothing |

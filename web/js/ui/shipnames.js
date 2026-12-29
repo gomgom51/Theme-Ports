@@ -47,7 +47,7 @@ export function registerStateShips(state, me = null) {
   if (!state) return;
   registerShipNames([...(state.ships || []).map((s) => s.name), ...(state.used || []).map((l) => l.name)]);
   const n0 = PLAIN.size;
-  for (const n of [...(state.companies || []).flatMap((c) => [c.name, c.captain]), ...(state.ships || []).map((s) => s.captainName)]) {
+  for (const n of [...(state.companies || []).flatMap((c) => [c.name, c.captain]), ...(state.ships || []).map((s) => s.captainName), ...(state.distress?.names || [])]) { // distress : les compagnies en difficulté mises en vente (sim/chest.js)
     if (typeof n === 'string' && n.trim().length >= 2 && !CITY.has(n.trim())) PLAIN.add(n.trim());
   }
   if (PLAIN.size !== n0) re = null;

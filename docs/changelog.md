@@ -70,6 +70,8 @@ Each fault marked ◆ has left a small automatic check behind, which fails on v0
 - **Topping up a damaged cargo made the whole hold sound again.** ◆
 - **French left in the English game** (a record's advantage, a gang's name), a dozen small texts, the date drawn over the market boxes at the
   largest interface size, and a page that could not start with one unreadable setting.
+- **Half of a company's name could be a link to a city** in the news (« Navegação Santos », a company in trouble for sale). Cause: those companies were
+  not on the list of names to leave whole.
 
 ## v0.111
 
