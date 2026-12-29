@@ -723,7 +723,7 @@ the Appareiller tab, as a small dusk badge).
 
 Placing a point (« Former ») plays the sound of that skill (owner's picks 2026-12-29, his files): a gunshot for combat, a
 scrubbing brush for entretien, a ratchet wrench for mecanique, a creaking door for contrebande, a crane for logistique, a purring
-cat for negociation, a pipe being lit for briscard (match, one puff, smoke blown out). `play('skill', id)` in `ui/audio.js`
+cat for negociation, a pipe being lit for briscard (match, two puffs, smoke blown out). `play('skill', id)` in `ui/audio.js`
 (`skill-<id>` in `SAMPLES`, files `web/sons/equipage-*.mp3`), called by the button in `ui/panel-ship.js` only: a rival's crew makes
 no sound. A second point placed at once cuts the first sound. The point that opens the captain's film (`captainArrives`) leaves
 the film its own sound.
