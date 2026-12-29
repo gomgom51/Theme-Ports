@@ -4,7 +4,7 @@ import { portName, shipById, shipsOf } from '../sim/core.js';
 import { boatShowDialog } from './boatshow.js';
 import { h, toast } from './dom.js';
 import { front, muteBox, onSee, say, sceneOpts, seeKey, textOf } from './notekit.js';
-import { breakingNews, jobServable, lotServable, tenderServable } from './opps.js';
+import { breakingNews, jobServable, lotServable, shortOf, tenderServable } from './opps.js';
 import { playScene } from './popups.js';
 import { brokerScenesOn, setBrokerScenesOn } from './scenes.js';
 import { LISTING_COLOR, sceneListing } from './sceneship.js';
@@ -28,6 +28,7 @@ function newCard(app, n, key, timeout = 9000) {
   if (key) breakingNews(app, n.company, key);
   say(app, n, { timeout });
 }
+const inReach = (app, n, kind) => !!(kind === 'auction' ? app.state.auction : app.state.yardDeal) && shortOf(app.state, app.state.companies[n.company], kind) <= 0;
 // Un concurrent s'engage sur un appel d'offres ou le livre : seulement pour un appel d'offres que vous suivez (carte vue)
 // ou visez (engagement, marchandise à bord) : moins de messages.
 function tenderNews(app, n) {
@@ -106,10 +107,11 @@ export const OFFER_NOTES = {
     const l = (app.state.dubiousLots || []).find((x) => x.id === n.lotId);
     if (l && lotServable(app.state, n.company, l)) say(app, n, { kind: 'warn', timeout: 9000 });
   },
-  // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne.
-  auction(app, n) { newCard(app, n, app.state.auction && `auction:${app.state.auction.id}`, 10000); },
-  // Commande annulée dans un chantier (sim/yarddeal.js) : de même.
-  yarddeal(app, n) { newCard(app, n, app.state.yardDeal && `yarddeal:${app.state.yardDeal.id}`, 10000); },
+  // Vente aux enchères d'un navire (très rare) : un coup de cloche, la carte attend dans la colonne. Trop chère : la carte seule, sans
+  // son, ni flash, ni message (choix du propriétaire, 2026-12-29).
+  auction(app, n) { if (inReach(app, n, 'auction')) newCard(app, n, `auction:${app.state.auction.id}`, 10000); },
+  // Commande annulée dans un chantier (sim/yarddeal.js) : sa carte seule, sans message ; le son et le flash si vous pouvez la payer.
+  yarddeal(app, n) { if (inReach(app, n, 'yarddeal')) { app.audio.play('opportunity'); breakingNews(app, n.company, `yarddeal:${app.state.yardDeal.id}`); } },
   // Une ville vous remercie d'avoir servi son appel d'offres ; si elle était dans le besoin, la scène du quai.
   thanks(app, n, q) {
     if (n.need && q.scenes) playScene(app, 'charity', sceneOpts(app, n, { title: `${portName(n.port)} vous remercie` }));

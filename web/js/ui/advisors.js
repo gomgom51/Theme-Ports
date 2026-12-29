@@ -10,6 +10,7 @@ import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { h, dialog, toast, windowOpen } from './dom.js';
 import { localRect, viewport } from './scale.js';
+import { placeToasts } from './toastplace.js';
 import { animationsOn } from './motion.js';
 import { registerNames } from '../i18n.js';
 import { linkWords, shownText } from './keywords.js';
@@ -408,6 +409,7 @@ export async function pickAdvisor(app, { change = false } = {}) {
 // La file des paroles (après les fenêtres et les scènes), la place de la boîte, la fenêtre de choix après le premier
 // contrat encaissé.
 export function advisorTick(app) {
+  placeToasts(); // les messages sous sa carte (ui/toastplace.js) ; rien à faire sans message
   if (app.mode !== 'game') { if (box && !box.hidden) hideBox(); return; }
   const c = app.company();
   if (cur && c?.advisor && cur.company != null && cur.company !== c.id) hideBox();

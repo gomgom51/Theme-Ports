@@ -2,6 +2,7 @@
 import { formatDate } from '../sim/util.js';
 import { num, num1 } from '../sim/format.js';
 import { stampIn, stampOut } from './motion.js';
+import { placeToasts } from './toastplace.js';
 import { tr } from '../i18n.js';
 
 // Une fenêtre est-elle ouverte (question, film, reçu) ? La boucle du jeu le demande plusieurs fois par image : la liste vivante du
@@ -84,6 +85,7 @@ export function toast(text, { action, onAction, kind = 'info', timeout = 6000, t
     h('button.toast-close', { 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); el.remove(); } }, '✕'),
   ]);
   toastRoot.prepend(el);
+  placeToasts();
   const max = window.innerHeight < 500 ? 3 : 4;
   for (const old of [...toastRoot.children].slice(max)) if (old.dataset.keep == null) old.remove();
   if (timeout) {

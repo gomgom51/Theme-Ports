@@ -502,10 +502,13 @@ function dubiousCard(app, o) {
   };
 }
 
+// Ce qui manque à une compagnie pour l'enchère en cours (comptant) ou la commande annulée (crédit compris) ; 0 ou moins : à sa portée. Aussi
+// pour ne pas sonner devant une affaire trop chère (ui/notes-offers.js ; choix du propriétaire, 2026-12-29).
+export const shortOf = (state, c, kind) => (kind === 'auction' ? nextBid(state.auction) - c.cash : buyingPower(state, c, yardDealPrice(state, state.yardDeal, c.id)).short);
 // Vente aux enchères : un navire sans armateur, à quai ; les enchères s'ouvrent quand on clique.
 function auctionCard(app, o) {
   const { state } = app;
-  const a = o.a, T = SHIP_TYPES[a.type], bid = nextBid(a), short = bid - app.company().cash, resale = auctionResale(state, a);
+  const a = o.a, T = SHIP_TYPES[a.type], bid = nextBid(a), short = shortOf(state, app.company(), 'auction'), resale = auctionResale(state, a);
   return {
     head: [h('span.opp-icon', '🏛'), h('b', `Enchères · ${portName(a.port)}`)],
     sum: money(a.leader ? a.price : a.start), sub: h('span', a.leader ? 'enchère en cours' : 'mise à prix'),
@@ -528,7 +531,7 @@ function auctionCard(app, o) {
 // Commande annulée : un navire à moitié construit, au chantier ; la fenêtre ouvre sa salle, bassin à moitié vidé.
 function yardDealCard(app, o) {
   const { state } = app;
-  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = buyingPower(state, app.company(), price).short;
+  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = shortOf(state, app.company(), 'yarddeal');
   return {
     head: [h('span.opp-icon.yard-mark', { html: yardMark(d.yard) }), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
     sum: money(price), ...underSub(pctOf(YARD_DEAL.cut), `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),

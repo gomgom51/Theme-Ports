@@ -91,10 +91,13 @@ export const WORLD_NOTES = {
     if (loud) app.audio.play('bell');
     say(app, n, { kind, timeout: loud ? 15000 : 9000, action: step === 'favour' ? null : 'Voir', onAction: () => { here(); if (!challengeDialog(app)) app.open('news'); } });
   },
-  // La marine demande de l'aide (sim/navy.js) : la feuille d'ordre du QG stratégique répond.
+  // La marine demande de l'aide (sim/navy.js) : la feuille d'ordre du QG stratégique répond. Grace le dit le jour même sur sa carte : avec
+  // elle pour conseillère, pas de message en plus (choix du propriétaire, 2026-12-29) ; sinon, le message est seul à prévenir.
   navy(app, n, q) {
-    app.audio.play('opportunity');
-    say(app, n, { timeout: 15000, action: 'Répondre', onAction: () => { front(app, n.company); openTool(app, 'libere'); } });
+    if (app.state.companies[n.company]?.advisor?.id !== 'grace') {
+      app.audio.play('opportunity');
+      say(app, n, { timeout: 15000, action: 'Répondre', onAction: () => { front(app, n.company); openTool(app, 'libere'); } });
+    }
     q.autoPause();
   },
   order(app, n) { say(app, n, { kind: n.up ? 'info' : 'warn', timeout: 12000 }); }, // ordre des mers : palier franchi (sim/order.js)
