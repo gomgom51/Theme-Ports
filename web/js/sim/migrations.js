@@ -33,6 +33,7 @@ import { farMarket } from './far.js';
 import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
+import { ORDER } from './order.js';
 
 export const SAVE_VERSION = 12;
 
@@ -192,6 +193,7 @@ function fillDefaults(state) {
   state.auction ??= null; // vente aux enchères d'un navire (sim/auction.js)
   state.yardDeal ??= null; // commande annulée dans un chantier (sim/yarddeal.js)
   state.seaOrder ??= null; // ordre des mers (sim/order.js) : absent = au repos (60), créé au premier mouvement
+  if (state.seaOrder) { state.seaOrder.rest ??= ORDER.rest; state.seaOrder.kept ??= []; } // point neutre (ORDER.neutral), 60 avant qu'il puisse bouger
   if (state.seaOrder) state.seaOrder.pull ??= {}; // traction de chaque compagnie sur la jauge (victoire « La flotte fantôme »)
   state.seaJobs ??= { on: false, next: 0 }; // missions spéciales de l'ordre des mers (sim/seajobs.js, 0.100)
   state.council ??= null; // conseil maritime (sim/council.js) : absent = siège libre, aucune mesure

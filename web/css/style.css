@@ -508,15 +508,26 @@ html.no-motion .pen-tag { transition: none; }
 /* ---------- Le cap moral (ui/seaorder.js), à droite du classement et de sa hauteur ----------
    Choix du propriétaire 2026-12-24 : le compas qui tourne derrière sa vitre (dessiné par ui/moralcompass.js), sur la même carte
    de papier que le classement ; au-dessus, son nom et ce qui change, sur les tambours de la barre du haut.
+   Repliée (.so-small, son choix du 2026-12-29), une seule ligne ; .open : la carte entière, du même coin, par-dessus la carte du monde.
    left, height : posés par le module d'après #standings. */
 .sea-order {
   position: fixed; z-index: 8; left: calc(408px + var(--safe-l)); bottom: calc(46px + var(--safe-b));
-  display: none; flex-direction: column; box-sizing: border-box; width: 604.5px; padding: 4px 6.5px 0;
+  display: none; flex-direction: column; box-sizing: border-box; height: 46px; padding: 0 10px 0 6px;
   text-align: left; cursor: var(--cursor-click); color: var(--ink); font: inherit;
   background: rgba(251, 248, 241, 0.95); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
 }
 .in-game .sea-order:not([hidden]) { display: flex; }
 .sea-order:hover { border-color: var(--teal); }
+.sea-order.open { width: 604.5px; padding: 4px 6.5px 0; animation: so-open 0.2s ease-out; }
+@keyframes so-open { from { clip-path: inset(calc(100% - 46px) calc(100% - 300px) 0 0 round 10px); } to { clip-path: inset(0 round 10px); } }
+.sea-order.open .so-small, .sea-order:not(.open) :is(.so-head, .so-glass, .so-pop) { display: none; }
+.so-small { display: flex; align-items: center; gap: 10px; height: 100%; }
+.so-small canvas { display: block; }
+.so-small > canvas { width: 132px; height: 34px; border: 1.4px solid #1c2a33; border-radius: 5px; }
+.so-stage { display: flex; flex-direction: column; max-width: 190px; margin-right: 2px; overflow: hidden; white-space: nowrap; line-height: 1.15; transition: max-width 0.3s 0.36s, margin 0.3s 0.36s, opacity 0.15s 0.5s; }
+.so-stage small { font: 600 11.5px/1.2 var(--sans); color: var(--ink-2); }
+.so-stage b { font: 700 15px/1.2 var(--stencil); letter-spacing: 0.03em; }
+.so-stage.away { max-width: 0; margin-right: -10px; opacity: 0; transition-delay: 0s; }
 .so-head { display: flex; align-items: center; flex: none; height: 31px; padding: 0 2px 4px; box-sizing: border-box; white-space: nowrap; }
 /* Le nom revient une fois le tambour rétréci (0,36 s, ui/drum.js) : plus tôt, la ligne dépasserait de la carte. */
 .so-title { flex: none; max-width: 220px; margin-right: 11px; overflow: hidden; font: 700 15px/1.2 var(--stencil); letter-spacing: 0.03em; transition: max-width 0.3s 0.36s, margin 0.3s 0.36s, opacity 0.15s 0.5s; }
@@ -524,15 +535,16 @@ html.no-motion .pen-tag { transition: none; }
 .so-now, .so-fx { display: flex; }
 .so-fx { gap: 8px; margin-left: auto; }
 /* Plus petits que ceux de la barre : un cadre plus mince. */
-.so-head .drum { border-radius: 5px; box-shadow: 0 0 0 1.3px #1c2a33, 0 0 0 2.4px var(--drum-lip), 0 0 0 3.2px var(--drum-rim); }
+:is(.so-head, .so-small) .drum { border-radius: 5px; box-shadow: 0 0 0 1.3px #1c2a33, 0 0 0 2.4px var(--drum-lip), 0 0 0 3.2px var(--drum-rim); }
 .so-glass { position: relative; display: block; line-height: 0; }
 .so-glass canvas { display: block; width: 589.5px; }
 /* Les deux étoiles, dessinées sur la vitre : un calque vide les suit, pour leur survol. */
 .so-ico { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; }
-html.no-motion .so-title { transition: none; }
+html.no-motion :is(.so-title, .so-stage) { transition: none; }
+html.no-motion .sea-order.open { animation: none; }
 .so-moves { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-move { display: flex; justify-content: space-between; gap: 16px; }
-.so-move b { font-variant-numeric: tabular-nums; }
+.so-move b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .so-move b.to-star { color: #9a6b10; }
 .so-move b.to-knife { color: #5b3a8c; }
 .so-h { margin: 14px 0 2px; font-size: 14px; }

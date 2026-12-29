@@ -18,6 +18,7 @@ import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { darkSong } from './dark.js';
 import { coverLine } from './cover.js';
+import { restText } from './seaorder.js';
 
 
 // Ce qui arrive le jour dit, en une phrase entière par affaire (la traduction lit des phrases entières).
@@ -84,7 +85,7 @@ export async function bigOfferDialog(app, note) {
     concealEl(ship, steps),
     parcelAboardLine(company, ship, o.from),
     justWarn(company),
-    h('p.warn-text', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, le cap moral perd ${Math.abs(BIG.order)} points.`),
+    h('p.warn-text', [h('span', `☠ Infamie +${BIG.infamy} : confiance et vertu plafonnées à ${cap}/100. Le jour de l'événement, le cap moral perd ${Math.abs(BIG.order)} points.`), ' ', h('span', restText(state, -1))]),
     !risk ? h('p', 'En retard : plus de paie ni d\'événement, mais chez vous, on passe l\'éponge.') : h('p', `En retard : plus de paie ni d'événement, et ${gangName(o.from)} vous en voudra ${risk.grudgeDays} jours.`),
     h('p.hint', 'Une seule par an : la suivante viendra un an après celle-ci. Pas maintenant : rien à craindre, elle reviendra à votre prochaine escale dans un port noir qui vous fait confiance.'),
   ])]);

@@ -179,8 +179,8 @@ also avoids oil (`VIRTUOUS_OIL_PENALTY`).
 
 ## The order of the seas (`sim/order.js`, owner's pick 2026-12-08)
 
-One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), at rest at
-`ORDER.rest` = 60, which is the game as it played before. One rule to learn: dark jobs wear it down, good deeds build
+One gauge for the whole world, `state.seaOrder.v` from 0 (Sans loi, lawless) to 100 (Sous contrôle, under control), starting at
+`ORDER.rest` = 60, which is the game as it played before, and going back on its own to its **neutral point** (`restOf`, 60 until a major action moves it, below). One rule to learn: dark jobs wear it down, good deeds build
 it up, and six rules of the sea slide with it for everyone. The module only reads the state; each rule calls it where
 it is computed (screen and roll agree, humans and rivals alike). On screen it is the « Moral compass » (« Cap moral » in French), a card at the bottom, just right of the ranking (`ui/seaorder.js`, below).
 
@@ -194,7 +194,7 @@ grey trade by a company not on the blacklist, full weight from the first time (o
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
 an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
-gauge is under its rest (60), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
+gauge is under 60 (`ORDER.rest`, wherever the neutral point is), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
 `ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
 « what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
@@ -204,9 +204,18 @@ navy operation completed +8 (`navy`): « Pirates against the navy » below. A bl
 costs −10 in all: −1.5 as a dark job at delivery, the rest (`'bigjob'`, `BIG.order` minus the dark job's move) on the
 day its event fires; a job dumped or late moves nothing more. A dark job or big job **caught by customs** (`darkCaught` in
 `sim/dark.js`, owner's pick 2026-12-09) raises the gauge `caught` (+3) and takes as much off the carrier's pull (`cutPull`,
-from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward 60: `ORDER.drift`
-(1) point a month, from above or below (a harder pull-back below 60 was tried in PR 179 and removed, owner's pick
+from its latest months, never below 0): one catch undoes two deliveries. Each month it drifts back toward its neutral point: `ORDER.drift`
+(1) point a month, from above or below, near or far (a harder pull-back below 60 was tried in PR 179 and removed, owner's pick
 2026-12-09: it made the line at 10 a wall that a committed shadow could never reach).
+**The neutral point: the world remembers** (owner's pick 2026-12-29, `ORDER.neutral`, `restOf`, `restMove`, `shiftRest`; saved as `seaOrder.rest`, 60 in
+an older save). Five major actions move it `step` (5) points to the side they push the gauge, on top of their own move: a maritime council measure when it
+begins and a navy operation completed (up), the pirates supplied and the shadow's yearly big job on the day of its event (down), Grace's Trident prize (the side
+she pushes). It stays there for good, always between `min` 45 and `max` 65, so inside Équilibre: from 65 a Respect player alone still needs two navy operations to
+pass 75. What stays at 60 on purpose: the middle of the six sliding rules, the lift of respected companies (so two of them can hold a world whose neutral
+point has fallen), and the start of the Shadow's percentage. The last `keep` (6) moves are saved in `seaOrder.kept` ({t, why, cid, d, to}) for the month's window.
+Rule 1: each of the five says it before the choice (`restText` in `ui/seaorder.js`: council window, « Call the navy », supplying the pirates, the big job, Grace's
+prize; nothing when the point is at its limit). Computer players do not count it in their choices; it always goes the way of the move they already count. Not
+balance-tested: only counted again on the recorded moves of six older games (10 reached the same day or at most a month later).
 **World news** (owner's pick 2026-12-15, `ORDER.world`, `worldPush`): hard times (pirate wave, drought, recession, refinery
 crisis or breakdown, oil surge, Suez closed by tensions) push it 3 points down, good times (record harvest, recovery,
 Asian stimulus, container rush, oil glut, a foreign tanker's spill) 3 up, only inside Équilibre and never out of it, with
@@ -324,11 +333,18 @@ searchlight, the arriving tanker stops and turns back, and the terminal goes dar
 
 ### The card on screen: the « Moral compass » (`ui/seaorder.js`, drawn by `ui/moralcompass.js`)
 
+**Small, then whole** (owner's pick 2026-12-29: « it has only a situational importance, and maybe it should take less space on the screen »). At rest the card is one
+line, 46 px high, at the foot of the ranking: the band around the needle (`smallCompass`: the same drawing at `SMALL.k`, cropped), the stage's name and the value's
+white flipping tile, 85 % less surface than the whole card. When a move says its cause on the tile, the stage's name gives way (`.so-stage.away`). The whole
+card below opens over the map, from the same corner (`.sea-order.open`), when the mouse has pointed at it for `OPEN.wait` ms (closing `OPEN.leave` after it goes), at
+a touch (a second one is the click, a touch elsewhere closes it), and by itself for `OPEN.news` (6 s) when the world changes stage: the band then turns from where the
+month began to today's value, and the seconds wait while a window or a film covers the map. It does not open at every move: it moves every month.
+
 **Name.** Players read « Cap moral » in French (owner's pick 2026-12-27; « Boussole morale » from 2026-12-24 until then) and « Moral compass » in
 English, in every text; « order of the seas » stays the name in the code and in these docs. News printed in a save before a change of name keep the
 old one in French (their keys stay in `en.js`).
 
-A paper card at the bottom of the screen, just right of the ranking (`#standings`) and of its height (`stepSeaOrder` reads its place and size
+The whole card: paper, at the bottom of the screen, just right of the ranking (`#standings`) and of its height (`stepSeaOrder` reads its place and size
 every frame; never lower than `LEAST`). Its look is the owner's pick of 2026-12-24: a ship's compass, its band turning behind glass in front of
 one big needle. Units of the drawing: 784 across, the width of the glass on the reference screen (`WIDE`); a taller card gives a taller band.
 
@@ -339,7 +355,7 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
 |---|---|---|
 | Sans loi | under 25 | dark purple |
 | Eaux troubles | 25 to 40 | light purple |
-| Équilibre | 40 to 75 (rest 60) | grey |
+| Équilibre | 40 to 75 (neutral point 60, 45 to 65) | grey |
 | Surveillées | 75 to 90 | white |
 | Sous contrôle | over 90 | gold |
 
@@ -347,6 +363,8 @@ one big needle. Units of the drawing: 784 across, the width of the glass on the 
   its foot, so the foot always stands on the exact value. Under 17 and over 83 (`STOPS`) the band stops and the needle walks on.
 - **The two stars**: the Mafia's silver star, purple edge, on `VICTORY.shadowOrder` (10) with its silver line (at 0 without a line when « La
   flotte fantôme » is switched off), and the gold star, white edge, on 100. Out of the glass they wait in the two end posts.
+- **The neutral point**: a teal wedge at the foot of the scale, outlined in cream; it slides when a major action moves it, and the needle stands on it when
+  the gauge is back there. In the small card too.
 - **The month's trail**: a dotted line where it stood on the 1st (`orderMonth().from`), and the bars hatched from there to now. Resets on the 1st.
 - A name or a figure that the edge would cut slides a little, then fades whole; a figure under the needle hides.
 - At rest the band floats a little, about two pixels a second, so ten images a second are enough; with animations off nothing moves and it is drawn only when it changes.
@@ -364,17 +382,18 @@ stick out of the card). `watchMoves` compares `seaOrder.moves` with the previous
 when the game runs fast.
 
 **Hover.** The card: « Le cap moral du monde entier : 60 sur 100, Équilibre » (the world's, not the player's own virtue), where it stood on the
-1st, how often the stage's job comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included.
+1st, its neutral point, how often the stage's job comes, what it pays and risks, then the six rules of the day (`orderRules`), customs and embargo fines included.
 The two stars (owner's ask 2026-12-09, « the gauge does not indicate how it can move »): what lowers it / what raises it, each cause with its
 weight on the rising-bars scale (`weight`: one bar for half a point, one more each time the move doubles, read from `ORDER.moves`,
 `ORDER.world.step`, `COUNCIL.order`, `SANCTION.order`, `BIG.order`), then what the stages open. The silver star's also gives the player's own
 weight (`shadyWeight`: n of the `ORDER.ramp` jobs in 12 months, a parcel a quarter), which is why a few parcels barely move it.
 
 **Click**: what moved it since the 1st of the month, by cause and company (`orderMonth`), each push in the colour of its side, and last month's
-change. Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) », every company's pull (`pullOf`,
+change. Then « Point neutre : 55 », the rule in one paragraph (`neutralRule`, also in the game's help) and the last actions that moved it, with their company and date.
+Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) », every company's pull (`pullOf`,
 `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that can win it (`shadowReady` in `sim/victory.js`).
 
-In a guided first game the card stays hidden until the gauge first leaves Équilibre ([18](18-first-game.md)). No ⚖ anywhere on the card: it means
+In a guided first game the card stays hidden until the gauge first leaves Équilibre, and appears open that day ([18](18-first-game.md)). No ⚖ anywhere on the card: it means
 embargo. A new cause key for `moveOrder` gets its label in `WHY` and its short word in `SHORT`; a world event added to `ORDER.world.events` gets
 both in `WORLD` (its title in the month's list, a short word on the tile).
 
@@ -401,7 +420,7 @@ once, outside its yearly turn (`councilSession` → `{ urgent: true, seat }`). T
 or more, not blacklisted, sits; no deed needed. Same three measures, same notice, length and +10 order; the measure
 carries `urgent` and the news, window, toast and notification say « d'urgence ». It does not move the yearly turn
 (`council.next`). Once per fall (`council.fall`): any session held under 40 (yearly or emergency, a measure or a pass)
-uses it, and it is reset when the gauge is back at 60. The yearly turn comes first when both are open; a measure running
+uses it, and it is reset when the gauge is back at its neutral point (at 60 when that point is higher). The yearly turn comes first when both are open; a measure running
 when the gauge drops under 40 makes the emergency wait until it ends (and only if the gauge is still under 40).
 
 Picture (owner's ask 2026-12-08, "an assembly of respectable people from the world sea trade"): with scenes on and
@@ -535,7 +554,9 @@ above say how the code does it). Keep them up to date with the code like the res
   mechanics doc 10): one world gauge 0 (Sans loi) to 100 (Sous contrôle), five named stages, at rest at 60 = the rules as they were. Dark jobs,
   parcels (weighted by how many the company chained in 12 months, owner's pick 2026-12-09: a neutral player's odd job barely
   shows), misdeeds and blacklist months wear it down; aid, denunciations, deeds and months at reputation 90 build it up;
-  it drifts back toward 60 by 1 point each month (a harder pull-back below 60 was measured and removed, owner's pick
+  it drifts back toward its neutral point by 1 point each month (60 at first; owner's pick 2026-12-29, « The world remembers », over leaving it at
+  60, on his question « making some major actions could move the neutral point rather than just impacting the compass value »: both are moved, because moving only the
+  neutral point would have taken the immediate effect away from good deeds and the council; a harder pull-back below 60 was measured and removed, owner's pick
   2026-12-09: it made the line at 10 a wall). Six rules slide with it for everyone (embargo-mark fine odds, customs finds,
   worn-ship inspections, pirates (lawless side only; new pirate zones wake under 40 and 25), insurance, premium contracts). Rule 1: what is rolled on the way uses the order of the
   departure day, what is taken on board keeps the day it was taken, standing orders never take odds higher than the day
@@ -549,12 +570,13 @@ above say how the code does it). Keep them up to date with the code like the res
   no sound, and the month's trail stays (2026-12-12, « like trust and virtue »); the silver star outlined purple, the gold star outlined white;
   hover = the six rules, hover a star = what lowers or raises it, click = the month's moves and each company's 12-month pull. Its title line
   takes the top ribbon's drums (2026-12-27): « The new news box design needs to be applied to the moral compass boxes too. the value of the
-  moral compass could be a white drum. » Since 2026-12-29 that value flips (« the moral compass number with tiles also »), its boxes stay on drums. Never « mers bien
+  moral compass could be a white drum. » Since 2026-12-29 that value flips (« the moral compass number with tiles also »), its boxes stay on drums. Since the same day
+  the card is small, the whole one opening when pointed at or at a new stage (« maybe it should take less space on the screen »; shown and not picked: small in Équilibre only). Never « mers bien
   tenues » (owner: bad name), and no red (domination) or ⚖ (embargo) for the gauge itself. The reputation leader's move is the maritime council
   (`sim/council.js`): reputation 90 with three deeds, one measure a year for six months announced 30 days ahead
   (inspections everywhere, « chasse aux trafics », clean cargo charter), +10 order; a player may pass (rule 2). Below 40
   it meets in emergency session (owner's pick 2026-12-09, so the reputation player can answer a shadow surge): the best
-  reputation at 75 or more, no deed needed, picks one more measure, once per fall (the gauge must get back to 60).
+  reputation at 75 or more, no deed needed, picks one more measure, once per fall (the gauge must get back to its neutral point, 60 at most).
   The shadow leader's big job belongs to the shadow-trade thread. Not measured.
 - Special jobs (owner's ask 2026-12-22: « what could we do with the current order of the sea gauge, without disrupting the
   win condition of shadow? I would really like to see being usefull »; his pick on the card « Open special jobs », over better
