@@ -3,7 +3,10 @@ Sons enregistrés utilisés par le jeu
 
 pompe.mp3   pompe à carburant (extrait de 6 s de « basement water pump »,
             freesound_community, Pixabay : utilisation libre)
-caisse.mp3  caisse enregistreuse (encaissements et paiements), fourni par l'auteur du jeu
+caisse.mp3  caisse enregistreuse (l'argent qui entre), fourni par l'auteur du jeu
+cloche-achat.mp3  l'argent sort : la cloche de bord des touches qui font payer, deux coups (« ship bell two chimes »,
+            freesound_community, Pixabay n° 102730 : utilisation libre, choix de Clement 2026-12-29, à la place de la
+            caisse), fourni par l'auteur du jeu. Silence de tête retiré, 2 s, fondu de 0,6 s, -21 LUFS, joué au gain 1
 cloche.mp3  trois coups de cloche quand le temps s'arrête (« opening bell », u_7xr5ffk4oq, Pixabay :
             utilisation libre), fourni par l'auteur du jeu
             Son premier coup seul, joué un peu plus aigu, quand un conseiller surgit (en attendant son son à lui)

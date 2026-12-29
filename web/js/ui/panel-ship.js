@@ -1071,9 +1071,8 @@ function refuelChip(app, ship, cashFor, full, setQty) {
     ? (electric ? `Charge la batterie ici pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}, puis met le curseur sur ce que la caisse paie encore comptant.`)
     : (electric ? `Charge la batterie ici pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.` : `Fait le plein ici : ${tonnes(want)} pour ${money(bill)}. Il ne restera pas de quoi acheter comptant.`);
   return h('button.btn.pay.small', { title, onclick: () => {
-    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false });
+    const r = app.act(() => act.buyFuel(state, ship.id, want), { refresh: false, sound: 'fuel' });
     if (!r?.ok) return;
-    app.audio.play('fuel');
     if (after >= 100) setQty(after); // le curseur, retenu pour cette marchandise, se pose au nouveau maximum
     app.refresh();
   } }, payText(label));

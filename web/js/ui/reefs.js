@@ -27,7 +27,7 @@ export const reefCause = (state, r) => h('span', [h('span', `Blanchi le ${date(r
 export function reefWindow(app, id) {
   const { state } = app, z = reefById(id), co = app.company();
   const pay = (close) => {
-    if (!app.act(() => payReef(state, co, id), { sound: 'cash' })?.ok) return;
+    if (!app.act(() => payReef(state, co, id), { sound: 'pay' })?.ok) return;
     app.toast(`Récif replanté : ses couleurs reviennent vers le ${date(state.reefs[id].until, true)}, vertu +${REEF.payVirtue}.`, { kind: 'money' });
     close(true);
   };

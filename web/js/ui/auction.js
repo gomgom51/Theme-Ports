@@ -38,16 +38,16 @@ export async function auctionDialog(app) {
   };
   const place = () => {
     if (busy || done) return;
-    const r = app.act(() => app.withRng((rng) => auctionBid(state, rng, cid)), { refresh: false });
+    const r = app.act(() => app.withRng((rng) => auctionBid(state, rng, cid)), { refresh: false, bell: false }); // rien n'est payé avant l'adjudication
     if (!r?.ok) return;
     say(`Vous : ${money(r.price - (r.outcome === 'raised' ? a.step : 0))}`, 'mine');
     busy = true; draw();
-    app.audio.expect(ANSWER_MS); // la salle répond d'abord, la caisse sonne, puis la somme change en haut
+    app.audio.expect(ANSWER_MS); // la salle répond d'abord, la cloche sonne, puis la somme change en haut
     setTimeout(() => {
       for (const who of r.dropped) say(`Se retire : ${who}.`, 'muted');
       if (r.outcome === 'won') {
         done = true;
-        app.audio.play('cash');
+        app.audio.play('pay');
         say(`Adjugé ! Le ${r.ship.name} est à vous pour ${money(r.price)}, à quai à ${portName(a.port)}.`, 'pos');
         now.replaceChildren(h('b.pos', 'Adjugé !'));
         actions.replaceChildren(h('button.btn.primary', { onclick: () => { close(); app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); } }, 'Voir le navire'));

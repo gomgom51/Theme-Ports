@@ -122,6 +122,9 @@ export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRAC
 
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
+  // L'argent sort : la cloche de bord des touches qui font payer, deux coups (« ship bell two chimes », freesound_community, Pixabay,
+  // fourni par Clement, 2026-12-29), à la place de la caisse, qui reste à l'argent qui entre.
+  pay: 'sons/cloche-achat.mp3',
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
   // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
   // elle baisse (« ahô… ahô »).
@@ -674,7 +677,7 @@ export class AudioManager {
       this.playSample(name, { gain: name === 'railKey' ? 1 : 0.7, fadeOut: 0.03 });
     } else if (name === 'sail') {
       // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
-      this.playSample('sail', { gain: 0.7, fadeOut: 0.05 });
+      this.playSample('sail', { gain: 0.7, fadeOut: 0.05, at: Math.max(t, this.payEnd || 0) });
     } else if (name === 'skill') {
       // Un point d'équipage attribué ; arg : la spécialité. Deux points de suite : le second son coupe le premier.
       const kept = this.skillKept ??= [];
@@ -687,6 +690,8 @@ export class AudioManager {
       this.playSample('secret', { gain: 0.75, fadeOut: 0.3 });
     } else if (name === 'gold') {
       if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
+    } else if (name === 'pay' && this.playSample('pay', { gain: 1, fadeOut: 0.1 })) {
+      this.payEnd = t + 0.9; // la cloche de bord (la caisse si le fichier manque) : ses deux coups, avant la voile du départ
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'stamp') {
