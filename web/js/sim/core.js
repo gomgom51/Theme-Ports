@@ -257,7 +257,7 @@ export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === 
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
 // emptyDays : sans navire ni commande et la dette au-delà de la limite de crédit, les jours avant la faillite (game.checkEmpty).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30, overdraft: 0.2, near: 0.85 }; // lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut)
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30, overdraft: 0.2, near: 0.85, dear: 0.03 }; // lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut) et le prêt coûte `dear` de plus (loanRate)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
 // la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.
@@ -283,6 +283,21 @@ export function interestRate(company) {
   // La banque : le taux du pays, plus jusqu'à 6 points selon la confiance (un prêteur de l'ombre au quota manqué aussi).
   const rate = shadowRate(company) ?? FLAGS[company.flag].rate + ((100 - standing(company).confidence) / 100) * 0.06;
   return Math.max(0.01, rate - loanCut(company)); // haut fait « Le Juste » : 2 points de moins (sim/perks.js)
+}
+// Une dette lourde coûte plus cher (choix du propriétaire, 2026-12-29, « heavy debt costs more ») : BANK.dear de plus sur tout le prêt
+// de la banque tant que ce qu'on doit, prêts sur cargaison compris, dépasse BANK.near du plafond. Pour toutes les compagnies et tous les
+// prêteurs, celui de l'ombre compris. heavyFrom : la dette bancaire à partir de laquelle ça commence.
+export const heavyFrom = (state, company) => creditLimit(state, company) * BANK.near - cargoLoans(state, company.id);
+export const heavyDebt = (state, company, debt = company.debt || 0) => debt > heavyFrom(state, company);
+// Le taux du prêt, pour la dette d'aujourd'hui ou une autre (ce qu'on s'apprête à devoir). interestRate : le taux de base, sans ce surcoût.
+export const loanRate = (state, company, debt = company.debt || 0) => interestRate(company) + (heavyDebt(state, company, debt) ? BANK.dear : 0);
+// La caisse est vide : sous zéro, ou le crédit libre paie depuis (sim/loan.js coverCash) et elle n'est pas remontée à BANK.lowCash. Lu par les conseillers.
+export const dry = (company) => company.cash < 0 || !!company.creditOn;
+// Ce que coûterait par an d'emprunter `more` de plus, le surcoût sur la dette déjà là compris : une fonction, pour peser une liste de navires.
+export function borrowCost(state, company) {
+  const base = interestRate(company), from = heavyFrom(state, company), owed = company.debt || 0;
+  const year = (debt) => debt * (base + (debt > from ? BANK.dear : 0));
+  return (more) => (more > 0 ? year(owed + more) - year(owed) : 0);
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.
 // Réputation = la plus basse de deux notes, pour qu'on ne puisse pas n'en pousser qu'une

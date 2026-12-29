@@ -6,7 +6,7 @@ import { DEFECT } from '../data/defects.js';
 import { SURVEY } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
 import { PORT_IDS } from '../data/ports.js';
-import { netWorth, shipsOf, ownShips, standing, infamyTotal, repCap, interestRate, creditLimit, seizureLimit, fleetFree, BANK, FLEET, REP_BASE_CAP, STANDING, VIRTUE_SOURCES, activeCompanies } from './core.js';
+import { netWorth, shipsOf, ownShips, standing, infamyTotal, repCap, loanRate, creditLimit, seizureLimit, fleetFree, BANK, FLEET, REP_BASE_CAP, STANDING, VIRTUE_SOURCES, activeCompanies } from './core.js';
 import { LATE, EMBARGO_PREMIUM } from './economy.js';
 import { VICTORY } from './victory.js';
 import { HONOURS, IMAGE, BADGES, DEEDS, DEED_IDS, RECORD_IDS, imageFor } from './honours.js';
@@ -51,7 +51,7 @@ const rules = () => ({
   portsN: PORT_IDS.length, repelN: HONOURS.repelled, reportN: HONOURS.denounce, schoolN: HONOURS.school, loyalN: HONOURS.loyal, handsY: HONOURS.handsYears, seasY: HONOURS.seasYears, seasN: HONOURS.seasDeliveries,
   cleanM: monthsOf(HONOURS.cleanDays), cleanLv: HONOURS.cleanLevel + 1, righteous: DEEDS.mainspropres.name, cleanSeas: DEEDS.merspropres.name, spotless: DEEDS.sanstache.name, creditUp: pctOf(PERKS.credit),
   // L'argent et la flotte.
-  over: pctOf(BANK.overdraft), notice: BANK.noticeDays, days30: 30, debtAt: pctOf(WATCH.debt.back), loanD: FINANCE.dueDays, chestY: CHEST.from + 1, makeGood: numMax1(PACT.makeGood), repHigh: PACT.repHigh,
+  over: pctOf(BANK.overdraft), heavyAt: pctOf(BANK.near), heavyBy: numMax1(100 * BANK.dear), notice: BANK.noticeDays, days30: 30, debtAt: pctOf(WATCH.debt.back), loanD: FINANCE.dueDays, chestY: CHEST.from + 1, makeGood: numMax1(PACT.makeGood), repHigh: PACT.repHigh,
   cut1: pctOf(cutShare(1)), cut2: pctOf(cutShare(2)), step1: money(FLEET.step), step2: money(2 * FLEET.step), lv2: money(OFFICE_TIERS[1].min), lv3: money(OFFICE_TIERS[2].min), lv4: money(OFFICE_TIERS[3].min), lv5: money(OFFICE_TIERS[4].min),
   lateDay: pctOf(LATE.day), slowAt: pctOf(VIRTUE_SOURCES.slowStart), slowBy: pctOf(0.1), eco: pctOf(1 - EQUIPMENT.economiseur.mods.burn), stow: pctOf(STOWAGE.hold), fdays: WATCH.freight.days,
   gravePts: DEFECT.pts[1], smallPts: DEFECT.pts[0], strict: pct(WORN.below), strictOld: pct(WORN.belowOld), oldAge: WORN.oldAge, insMin: pct(SEAWORTHY), sink: pct(STORM_SINK_BELOW), heldT: -HULL_CHECK.trust, heldMore: pctOf(DETENTION.yard - 1), fake: Math.round(1 / SURVEY.fake.odds),
@@ -73,7 +73,7 @@ function today(state, c) {
   return {
     endless: !state.settings.duration,
     place: rankOf(state, c), of: activeCompanies(state).length, behind: gap > 0 ? money(gap) : null,
-    cash: money(c.cash), costs: money(30 * day), seize: money(seizureLimit(state, c)), debt: money(c.debt || 0), limit: money(creditLimit(state, c)), rate: `${numMax1(100 * interestRate(c))} %`,
+    cash: money(c.cash), costs: money(30 * day), seize: money(seizureLimit(state, c)), debt: money(c.debt || 0), limit: money(creditLimit(state, c)), rate: `${numMax1(100 * loanRate(state, c))} %`,
     slots: c.pact?.limit ?? free, ships: ownShips(state, c.id).length, free, pledge: T && KIND_NAMES[T.kind], pace: T && pctOf(promisePace(T)),
     fdown: f && f.d < 0 ? pctOf(-f.d) : null,
     worst: worst?.name ?? null, worstAt: worst && pct(Math.round(worst.condition)), weak: weak?.s.name ?? null, weakGet: weak && pctOf(weak.f.annual), weakMid: weak && pctOf(weak.mid),

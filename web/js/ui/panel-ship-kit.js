@@ -163,7 +163,7 @@ export function tripCash(state, ship, est) {
 export function shortCash(left, trip) {
   if (left == null || left >= trip.total) return null;
   return trip.fuel > 0 && left < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
-    : `Il vous resterait ${money(left)}, et le voyage coûte ${money(trip.total)} avant la vente : vous finiriez à découvert`;
+    : `Il vous resterait ${money(left)}, et le voyage coûte ${money(trip.total)} avant la vente : vous passeriez sous zéro`;
 }
 // Les pirates de la route d'une destination du négoce, en une raison ; l'attaque se chiffre au survol et dans la fenêtre d'achat.
 export function pirateReason(app, ship, est) {

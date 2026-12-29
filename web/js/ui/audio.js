@@ -125,6 +125,9 @@ const SAMPLES = {
   // L'argent sort : le tiroir-caisse qui s'ouvre et son « ding » (« cash register open ding », universfield, Pixabay,
   // fourni par Clement, 2026-12-29), à la place de l'autre caisse, qui reste à l'argent qui entre.
   pay: 'sons/caisse-achat.mp3',
+  // On emprunte à la banque (ui/signature.js) : un stylo qui signe (« signature », oxidvideos, Pixabay, fourni par Clement, 2026-12-30).
+  // Ses trois gestes (l'initiale, le nom, le paraphe) donnent leurs temps à l'encre qui se trace.
+  sign: 'sons/signature.mp3',
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
   // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
   // elle baisse (« ahô… ahô »).

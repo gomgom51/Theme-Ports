@@ -57,6 +57,9 @@ in the comments of `web/js` and in `tools/`: each mention « `x` in `ui/y.js` »
 | Cash minus bank debt and cargo loans | `netCash(state, company)` | `sim/core.js` |
 | The month's number since year 0, the hour a year starts, a longitude brought next to another, a value kept between two others | `monthIndex(t)`, `yearStart(y)`, `nearLon(lon, ref)`, `clamp(v, a, b)` | `sim/util.js` |
 | Days written in months. **Two ways, on purpose apart**: `monthsOf` by the calendar (what the advisors say), `monthsOf30` by slices of 30 days (victory pages, war room). They can differ by a month: ask the owner before making them one | `monthsOf`, `monthsOf30` | `sim/format.js` |
+| The words of a key that only borrows (a credit contract to sign) | `signText`, on a `.btn.sign` | `ui/signature.js` |
+| What a company's loan costs (rate today or at another debt; what borrowing more adds a year); is its debt heavy; is its cash box empty | `loanRate`, `borrowCost`; `heavyDebt`; `dry` (never `interestRate` alone: it leaves out the 3 points of a heavy debt) | `sim/core.js` |
+| What a month costs a company; what it promised its shareholders in cash | `monthCosts`; `promisedCash` | `sim/loan.js` |
 | How far a company is on its best road to victory (0 to 1) | `bestFrac(state, company)` | `sim/victory.js` |
 | A pirate zone from its id; the odds and price of a watched big job; the veterans' crew level open | `zoneById`; `watchedOdds`, `watchPrice`; `briscardsUnlocked` | `sim/piracy.js`; `sim/bigjob.js`; `sim/crew.js` |
 | A ship model's family (its first hold); a polluting good; a good's name inside a sentence | `familyOf`; `dirtyGood`, `goodName` | `data/ships.js`; `data/goods.js` |

@@ -10,7 +10,7 @@
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { WARN } from '../data/advisorwatch.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, BANK, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead, activeCompanies, rivalsOf } from './core.js';
+import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, dry, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead, activeCompanies, rivalsOf } from './core.js';
 import { BALLAST_HOLD, fixedDayCost } from './economy.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
 import { hon, recordsHeld, recordHolder, RECORDS } from './honours.js';
@@ -157,8 +157,8 @@ export const WATCHES = {
     const day = dayCosts(c);
     if (day <= 0) return null;
     // Sous zéro, c'est brokeLine qui parle (sim/advisors.js) : pas « -122 jours de caisse », ni « plus que 3 jours » en remontant.
-    const quiet = c.cash < 0, d = Math.floor(c.cash / day);
-    return { bad: d < WATCH.cash.days, good: d >= WATCH.cash.back, quiet, x: { d, rate: pctOf(BANK.overdraft) }, go: 'finance' };
+    const quiet = dry(c), d = Math.floor(c.cash / day);
+    return { bad: d < WATCH.cash.days, good: d >= WATCH.cash.back, quiet, x: { d }, go: 'finance' };
   } },
   rival: { book: 'rival', now: true, read(state, c, m) {
     // Les alertes officielles (75 et 90 % d'une victoire, sim/victory.js) : la première phrase à la première, la seconde à la seconde.
@@ -220,7 +220,7 @@ export const WATCHES = {
     const w = worstShip(state, c);
     if (!w || (m.ship != null && m.on && w.s.id !== m.ship)) return { bad: false, good: true }; // vendu, ou repassé devant
     m.ship = w.s.id;
-    return { bad: true, good: false, mute: c.cash < 0 || !!freightFalls(state), x: { s: w.s.name, have: pctOf(w.f.annual), need: pctOf(w.mid) }, go: 'results' }; // le remplacer, c'est acheter : pas la caisse vide, pas quand le fret baisse
+    return { bad: true, good: false, mute: dry(c) || !!freightFalls(state), x: { s: w.s.name, have: pctOf(w.f.annual), need: pctOf(w.mid) }, go: 'results' }; // le remplacer, c'est acheter : pas la caisse vide, pas quand le fret baisse
   } },
   empty: { book: 'empty', glad: true, read(state, c) {
     if (c.blacklisted && c.advisor.id === 'viktor') return null; // ses affaires noires viennent aux navires qui attendent vides à quai

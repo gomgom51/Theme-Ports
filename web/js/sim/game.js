@@ -8,14 +8,15 @@ import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
-  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, interestRate,
+  book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
-  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, isEmpty, hasCargo,
+  shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, creditRoom, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
 import { setLifted } from '../data/sanctions.js';
 import { onTimeTrust, closeTrustQuarter } from './trust.js';
 import { closeLetter } from './letter.js';
+import { coverCash, loansMonthly } from './loan.js';
 import { newMarks } from './periods.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
@@ -175,7 +176,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human, mood: c.mood || null,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
@@ -350,7 +351,10 @@ export function tick(state, ctx, hours = 1) {
 function lowCash(state, before, notes) {
   state.companies.forEach((c, i) => {
     if (c.human && !c.bankrupt && before[i] >= BANK.lowCash && c.cash < BANK.lowCash) {
-      notes.push({ kind: 'lowCash', company: c.id, text: `Trésorerie sous ${money(BANK.lowCash)} : le temps s'arrête. Encaissez, empruntez au Bureau ou vendez avant de repartir.` });
+      const room = creditRoom(state, c);
+      notes.push({ kind: 'lowCash', company: c.id, text: room >= BANK.lowCash
+        ? `Trésorerie sous ${money(BANK.lowCash)} : le temps s'arrête. Encaissez ou vendez avant de repartir ; sous zéro, votre crédit libre (${money(room)}) paiera la suite.`
+        : `Trésorerie sous ${money(BANK.lowCash)} : le temps s'arrête. Encaissez ou vendez avant de repartir : votre crédit est épuisé, et un découvert coûte ${pctOf(BANK.overdraft)} par an.` });
     }
   });
 }
@@ -1143,8 +1147,7 @@ function dailyShip(state, ship, notes) {
 }
 // Un jour d'une compagnie : intérêts, frais de grande flotte, banque ; et le cerveau de celles de l'ordinateur.
 function dailyCompany(state, ctx, rng, company, notes) {
-  if (company.debt > 0) book(state, company, -(company.debt * interestRate(company)) / 365, 'interets');
-  if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert
+  if (company.debt > 0) book(state, company, -(company.debt * loanRate(state, company)) / 365, 'interets');
   // Frais de grande flotte : au-delà de FLEET.free navires (core.js ; un de plus pour le détenteur de « L'Armada »), un trentième du mois chaque jour.
   {
     const n = ownShips(state, company.id).length, free = fleetFree(state, company.id), oh = fleetOverhead(n, free);
@@ -1157,6 +1160,8 @@ function dailyCompany(state, ctx, rng, company, notes) {
       }
     }
   }
+  coverCash(state, company, notes); // caisse sous zéro : le crédit libre d'abord (sim/loan.js)
+  if (company.cash < 0) book(state, company, (company.cash * BANK.overdraft) / 365, 'interets'); // découvert : ce que le crédit ne couvre plus
   checkBank(state, ctx, company, notes);
   checkEmpty(state, ctx, company, notes);
   if (!company.human) tridentDay(state, ctx, rng, company); // le défi de l'été, dirigeants compris (sim/trident/minds.js)
@@ -1175,6 +1180,7 @@ function dailyClose(state, ctx, rng, notes) {
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
   pactDaily(state, notes); // pacte des actionnaires (sim/pact.js) : part au-delà de la limite, réunion de fin juin, lettres du conseil
+  if (d.getUTCDate() === 1) loansMonthly(state, notes); // le prêt qui se rembourse tout seul, après l'impôt et la part des actionnaires (sim/loan.js)
   taxWarn(state, notes); // impôt du 1er plus gros que la trésorerie : prévenu une semaine avant
   levelsDaily(state, notes); // maturité des compagnies (niveaux acquis)
   honoursDaily(state, notes); // hauts faits, records, méfaits
@@ -1222,7 +1228,7 @@ function taxWarn(state, notes) {
     const T = taxDue(state, c);
     if (T.tax <= Math.max(0, c.cash)) continue;
     c.taxWarned = due;
-    notes.push({ kind: 'taxWarn', company: c.id, text: `Impôts du ${taxDateText(state)} : environ ${money(T.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(c.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.` });
+    notes.push({ kind: 'taxWarn', company: c.id, text: `Impôts du ${taxDateText(state)} : environ ${money(T.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(c.cash)}). Encaissez ou vendez une cargaison avant, sinon votre crédit libre paiera le reste, puis le découvert.` });
   }
 }
 function monthly(state, notes) {
@@ -1259,9 +1265,6 @@ function monthly(state, notes) {
   }
 }
 
-// La banque saisit un navire quand le découvert dépasse ce qu'elle tolère. Joueurs (règles 1 et 2) : elle tire d'abord
-// sur la ligne de crédit libre, puis laisse BANK.noticeDays jours (compte à rebours dans les notifications importantes),
-// et épargne les navires chargés tant qu'il en reste un à vide. Concurrents : saisie immédiate, comme avant.
 // En faillite : plus en course, et le navire qu'on lui prêtait pour l'été repart chez son prêteur (il restait sur la carte).
 function ruin(state, ctx, company) {
   company.bankrupt = true;
@@ -1269,6 +1272,9 @@ function ruin(state, ctx, company) {
   onEliminated(state, company);
 }
 
+// La banque saisit un navire quand le découvert dépasse ce qu'elle tolère. Joueurs (règles 1 et 2) : le crédit libre a déjà tout
+// couvert (sim/loan.js coverCash) ; elle laisse BANK.noticeDays jours (compte à rebours dans les notifications importantes),
+// et épargne les navires chargés tant qu'il en reste un à vide. Concurrents : saisie immédiate, comme avant.
 function checkBank(state, ctx, company, notes) {
   const limit = seizureLimit(state, company);
   // Le banquier prévient dès BANK.warn de découvert, avant toute saisie, et dit où est la limite.
@@ -1278,12 +1284,9 @@ function checkBank(state, ctx, company, notes) {
   } else if (company.cash > -BANK.warn / 2) company.bankerWarned = false;
   if (company.cash >= -limit) { company.bankNotice = 0; return; }
   if (company.human) {
-    const drawn = act.borrow(state, company.id, Math.ceil(-company.cash / 10000) * 10000).amount || 0;
-    if (drawn) notes.push({ kind: 'bankDraw', company: company.id, text: `Découvert au-delà de ${money(limit)} : la banque a tiré ${money(drawn)} sur votre ligne de crédit pour le couvrir.` });
-    if (company.cash >= -limit) { company.bankNotice = 0; return; }
     if (!company.bankNotice) {
       company.bankNotice = state.t + BANK.noticeDays * D;
-      notes.push({ kind: 'banker', company: company.id, text: `Découvert de ${money(-company.cash)}, au-delà des ${money(limit)} que tolère la banque. Elle vous laisse jusqu'au ${formatDate(company.bankNotice)} pour revenir sous la limite : empruntez, vendez une cargaison ou un navire. Sinon, elle saisira un navire.` });
+      notes.push({ kind: 'banker', company: company.id, text: `Découvert de ${money(-company.cash)}, au-delà des ${money(limit)} que tolère la banque. Elle vous laisse jusqu'au ${formatDate(company.bankNotice)} pour revenir sous la limite : votre crédit est épuisé, encaissez, vendez une cargaison ou un navire. Sinon, elle saisira un navire.` });
       return;
     }
     if (state.t < company.bankNotice) return;

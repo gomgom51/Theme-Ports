@@ -2,11 +2,11 @@
 // chiffres repliés), ce que l'achat change à vos comptes, le prêt, la somme qui manque.
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { bookTotal, shipsOf } from '../sim/core.js';
+import { BANK, bookTotal, shipsOf } from '../sim/core.js';
 import { isElectric, rangeDays, shipDraft, shipDwt, techBurn, techKnots } from '../sim/tech.js';
 import { HOLDS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { dialog, fold, h, money, num, num1, pct, tonnes } from './dom.js';
+import { dialog, fold, h, money, num, num1, pct, pctOf, tonnes } from './dom.js';
 import { fleetFee } from './fleetcost.js';
 import { radarSVG, shipStats } from './radar.js';
 import { shipMarkup } from './shipart.js';
@@ -87,6 +87,9 @@ export function compareSets(app, typeId, used) {
   return out;
 }
 
+// Un emprunt qui fait passer la dette dans la zone chère (core.loanRate) : dit avant de signer (règle n° 1).
+export const heavyLine = () => h('div.warn-text', `Vous devrez plus de ${pctOf(BANK.near)} de votre plafond : tout votre prêt coûtera ${num(BANK.dear * 100)} points de plus par an.`);
+
 // Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
 // ou grisé, avec la somme qui manque même avec le crédit et le temps qu'il faudrait pour la gagner. Ce qu'il vous reste
 // après l'achat est dit avant de payer, comme au Négoce (choix du propriétaire 2026-12-28 : le prêt ne couvre que ce qui
@@ -97,7 +100,8 @@ export function purchase(app, price, order = false) {
   const verb = order ? 'Commander' : 'Acheter';
   // `why` : la ligne de la carte (prêt, somme qui manque). `note` : la même pour la fenêtre d'inspection, où l'on décide,
   // avec les frais de grande flotte du navire de plus (ui/fleetcost.js ; sur la liste, la ligne en tête d'onglet les dit une fois).
-  const fee = fleetFee(app.state, company.id), out = (r) => ({ ...r, note: r.why && fee ? h('div.buy-notes', [r.why.cloneNode(true), fee]) : r.why?.cloneNode(true) || fee });
+  const fee = fleetFee(app.state, company.id), heavy = p.heavy && !p.short ? heavyLine() : null;
+  const out = (r) => ({ ...r, note: r.why && (fee || heavy) ? h('div.buy-notes', [r.why.cloneNode(true), heavy, fee]) : r.why?.cloneNode(true) || fee });
   const left = h('div', `Après l'achat, il vous reste ${money(company.cash + p.miss - price)}.`);
   if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: h('div.card-sub.buy-why', left) });
   if (!p.short) {

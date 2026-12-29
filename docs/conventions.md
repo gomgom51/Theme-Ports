@@ -160,8 +160,12 @@ Read the bullet for what you are changing before you start; a change to one of t
   with a ship's bell sound). `app.act` plays it by itself for any `.btn.pay` key; give `sound` only for another noise (fuel keeps its pump),
   `bell: false` when nothing is paid yet (a bid at auction: the bell rings at the hammer). The other cash register (`cash`, `sons/caisse.mp3`) is for money coming in. In a window
   give the button `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same key when the bank
-  lends the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
+  lends the money (« Emprunter X et acheter » buys). A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
   the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
+- **Borrowing** (owner, 2026-12-29: « I would probably like the signing buttons to borrow, the ones we dismissed to buy. can you make them look like you
+  are signing a credit contract? »): a key that only borrows is `.btn.sign`, a cream credit contract with a green title, a line to sign and a fountain pen
+  (`signText(…)` in `ui/signature.js`). Once the money is lent the pen signs a copy of it in time with his sound (`sign`, `sons/signature.mp3`); `app.act` does it by itself.
+  Night colours in `dark.css`: the paper stays cream. Repaying is a plain `.primary`, silent.
 - **Closing** (owner, 2026-12-27: « the red cross close this way is the obvious one »): a cream key with a red ✕, all red under the mouse. With a
   word, `kind: 'shut'` / `.btn.shut`; alone in a corner, `.dialog-close` or `.icon-btn.shut`. Only for closing, never for refusing.
 - **Navy = what you chose** (owner, 2026-12-27: « We stick with Navy for the game. I'm fine with Teal for the display menu »): any chosen

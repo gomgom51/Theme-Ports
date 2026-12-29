@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-543 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -346,7 +346,7 @@ Fonctions communes à toute la simulation : comptabilité, nouvelles, flotte
 | `FLEET` | Choix du propriétaire (2026-12-08 : « au-delà de 20 navires, c'est un cauchemar pour un joueur ») | `free`, `step` |
 | `LOAN_FEE` | Frais de prêt court d'un prêt sur cargaison (choix du propriétaire 2026-12-24 : « what if the loan companies had a % fee for each loan bigger for shorter loans? ») : `share` du prêt, de moins en moins chaque… | `share`, `days` |
 | `SHADOW_BANK` | Liste noire : la banque de l'ombre prête sa part de la flotte, pacte ou non (choix du propriétaire 2026-12-20 : « make it 40% and this perk will raise it to 60% ») ; le détenteur du méfait « Ennemi public… | `credit`, `full` |
-| `BANK` | lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut) | `lowCash`, `warn`, `limit`, `limitFleet`, `noticeDays`, `lend`, `emptyDays`, `overdraft`, `near` |
+| `BANK` | lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut) et le prêt… | `lowCash`, `warn`, `limit`, `limitFleet`, `noticeDays`, `lend`, `emptyDays`, `overdraft`, `near`, `dear` |
 | `SHADOW_LENDER` | Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis) | `rate`, `star`, `from`, `quota`, `days` |
 | `REP_BASE_CAP` | Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation |  |
 | `STANDING` | Conduite propre : la vertu monte doucement chaque mois sans geste gris ou noir ni marée noire depuis cleanDays jours (gain mensuel × (1 − vertu / 110)) | `cleanMonthly`, `cleanDays`, `forgiveTo`, `forgiveMonthly` |
@@ -635,6 +635,14 @@ La lettre du mois (choix du propriétaire, 2026-12-22 : « just focusing on the 
 | `LETTER` | the subject of the file, just above | `rows`, `standing`, `cost`, `costUsual`, `days`, `stock`, `unpaid`, `spanCost`, `office`, `survey` |
 | `COSTS` (inside this file only) | Les postes dont on parle quand ils sortent de l'ordinaire |  |
 | `SHIP_COST` (inside this file only) | — | `reparations`, `sinistres` |
+
+### `sim/loan.js`
+
+Le prêt de la banque au fil des jours (choix du propriétaire, 2026-12-29) : la caisse vide que le crédit libre couvre, et le prêt qui se rembourse tout seul le 1er du mois
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LOAN` | le prêt qui se rembourse seul : les mois de frais à garder en caisse, au choix ; un mois compte au moins `floor` ; `step` : la tranche de la banque | `months`, `floor`, `step` |
 
 ### `sim/lowrespect.js`
 

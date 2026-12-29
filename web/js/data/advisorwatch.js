@@ -19,7 +19,7 @@ export const WARN = {
   },
   cash: {
     max: [(x) => `Plus que ${x.d} jours de caisse, capitaine ! Sous zéro, la banque nous mange ! Personne ne mange mon capitaine !`, (x) => `Encore à sec dans ${x.d} jours, capitaine ! Même adversaire, même garde : on encaisse avant d'acheter !`],
-    petruta: [(x) => `Votre caisse tient ${x.d} jours. … Sous zéro, c'est ${x.rate} par an. Regardez ça ce soir, pas demain.`, (x) => `La caisse, encore. … ${x.d} jours. Gardez toujours un mois d'avance, je ne le dirai pas trois fois.`],
+    petruta: [(x) => `Votre caisse tient ${x.d} jours. … Après, vous vivez à crédit. Regardez ça ce soir, pas demain.`, (x) => `La caisse, encore. … ${x.d} jours. Gardez toujours un mois d'avance, je ne le dirai pas trois fois.`],
     grace: [(x) => `Notre caisse tient encore ${x.d} jours, équipages compris. Asseyez-vous avec moi, on a le temps d'arranger ça !`, (x) => `La caisse ne tient plus que ${x.d} jours. On l'a déjà redressée une fois, on recommence ensemble !`],
     leo: [(x) => `${x.d} jours de caisse. Un coffre vide arrête tous les records. Temps mort : on change de tactique.`, (x) => `${x.d} jours de caisse, encore. Deuxième temps mort. Un champion n'en demande pas trois.`],
     viktor: [(x) => `${x.d} jours de caisse. Ensuite, vous appartenez à une banque. Les miens n'appartiennent à personne.`, (x) => `${x.d} jours de caisse. Encore. La banque commence à vous saluer. Mauvais signe.`],
