@@ -11189,8 +11189,8 @@ export default {
   // Le capitaine à la barre dit ce qu'il laisse à quai et pourquoi (sim/orders.js, 2026-12-29)
   "▶ Accepter ce risque": "▶ Accept this risk",
   "Il vous appelle si rien ne convient depuis {0} jours, si un risque a changé depuis votre accord ou si une décision vous revient. Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire.": "The captain calls you if nothing has fitted for {0} days, if a risk has changed since you agreed, or if a decision is yours. Taking the helm back without a call: the old hand leaves the ship.",
-  "un risque a changé depuis votre accord. Laissé à quai : {0}, mais {1}": "a risk has changed since you agreed. Left on the quay: {0}, but {1}",
-  "rien ne paie dans vos limites depuis {0} jours. Laissé à quai : {1}, mais {2}": "nothing has paid within your limits for {0} days. Left on the quay: {1}, but {2}",
+  "un risque a changé depuis votre accord ; laissé à quai : {0}, mais {1}": "a risk has changed since you agreed; left on the quay: {0}, but {1}",
+  "rien ne paie dans vos limites depuis {0} jours ; laissé à quai : {1}, mais {2}": "nothing has paid within your limits for {0} days; left on the quay: {1}, but {2}",
   "rien ne paie depuis {0} jours, ici ou à moins de {1} jours de mer à vide, même hors de vos limites": "nothing has paid for {0} days, here or within {1} days at sea empty, even outside your limits",
   "rien ne paie ici depuis {0} jours, même hors de vos limites": "nothing has paid here for {0} days, even outside your limits",
   "{0} pour {1} ({2} à gagner)": "{0} for {1} ({2} to earn)",

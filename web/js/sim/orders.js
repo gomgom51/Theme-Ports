@@ -498,12 +498,12 @@ function captainStep(state, ctx, ship, o, call) {
   const ask = left.find((r) => ASKS[r.why]);
   if (ask) {
     o.asks = ASKS[ask.why];
-    call(`un risque a changé depuis votre accord. Laissé à quai : ${leftText(ask)}, mais ${askText(ask)}`);
+    call(`un risque a changé depuis votre accord ; laissé à quai : ${leftText(ask)}, mais ${askText(ask)}`);
     return;
   }
   if (late) {
     const n = ORDERS.callDays;
-    call(left.length ? `rien ne paie dans vos limites depuis ${n} jours. Laissé à quai : ${leftText(left[0])}, mais ${whyText(left[0])}`
+    call(left.length ? `rien ne paie dans vos limites depuis ${n} jours ; laissé à quai : ${leftText(left[0])}, mais ${whyText(left[0])}`
       : L.search ? `rien ne paie depuis ${n} jours, ici ou à moins de ${L.search} jours de mer à vide, même hors de vos limites`
         : `rien ne paie ici depuis ${n} jours, même hors de vos limites`);
     return;

@@ -214,7 +214,7 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing: he
   rechecks every `recheckH` and calls after `callDays` 5 (search 0 = he never sails empty to look), **with his reason**
   (2026-12-29): `refused` looks again without his limits and names the best job he left, what it would earn and what
-  stopped him (« Laissé à quai : acier pour Alexandrie (283 k$ à gagner), mais il faut passer par les pirates »; `refuse`
+  stopped him (« laissé à quai : acier pour Alexandrie (283 k$ à gagner), mais il faut passer par les pirates »; `refuse`
   gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry (a tanker with oil refused:
   `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
