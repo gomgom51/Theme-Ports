@@ -165,6 +165,9 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   wins show. Pointing at a place gives the years and games of that host's wins. The room's pictures are painted in advance
   ([14](14-rivalry-takeovers.md)), the tridents drawn on them with `tridentImage`, the same ones as in the films.
 - Scenes or animations off: no film, the windows and cards alone.
+- While a film or its card covers the screen, the map behind it is not drawn (`stageShown` in `ui/challengefilm.js`, read by `loop` in `main.js`).
+  The owner saw the presentation lag on v0.111: the hidden map took more than half of every picture in Firefox (measured 2026-12-29 without a
+  graphics card: 12 to 24 pictures a second with it, 43 to 56 without it and with the sea and the sunset computed row by row, `noiseRow`).
 - The films' own words are bilingual inside their files (`tools/i18n-ignore.json`, `files`).
 
 ## Computer companies (`sim/trident/minds.js`, `plans.js`, `seaplans.js`)

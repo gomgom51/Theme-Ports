@@ -16,6 +16,7 @@ import { PANELS, buildWindow } from './ui/panels.js';
 import { titleScreen, hideScreen, endScreen } from './ui/screens.js';
 import { playIntro } from './ui/intro.js';
 import { sunsetShown } from './ui/sunsetback.js';
+import { stageShown } from './ui/challengefilm.js';
 import { saveGame, saveHardcore, loadGame, savedStates, exportFile, importFile, isAndroid } from './ui/save.js';
 import { unlockEarned, unlockFromSaves, endSong, blacklistSong, LAWLESS_SONG_ORDER } from './ui/jukebox.js';
 import { AudioManager } from './ui/audio.js';
@@ -1617,8 +1618,9 @@ function loop(now) {
   if (app.mode === 'game' && app.speed === 0) acc = 0;
   guard('resume', autoResume);
   guard('sounds', timeSounds);
-  // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes.
-  if (!sunsetShown() || now - lastMap > 1000) { lastMap = now; guard('map', () => app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0)); }
+  // Cachée par le couchant (accueil, fin de partie), la carte ne se dessine qu'une fois par seconde : ses tuiles restent prêtes. Sous un film du
+  // Trident, le temps est arrêté et rien ne se voit : elle attend la fin, sinon elle prend plus de la moitié de chaque image dans Firefox.
+  if (!stageShown() && (!sunsetShown() || now - lastMap > 1000)) { lastMap = now; guard('map', () => app.map.frame(app.mode === 'game' && app.speed > 0 ? acc : 0, app.mode === 'game' && app.speed > 0)); }
   guard('top bar', updateHud);
   guard('news', () => stepWorldNow(app, now)); // les nouvelles, puis la plume, qui prend la place qu'elles laissent
   guard('pen', () => stepPen(app, now, app.speed > 0 ? acc : 0));
