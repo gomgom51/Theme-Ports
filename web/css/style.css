@@ -909,6 +909,12 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Sa note de dégustation sur chaque carte d'occasion : sa voix (Saira, comme sa bulle), en italique, filet de laiton. */
 .bk-taste { margin: 1px 0 3px; padding-left: 9px; border-left: 3px solid #b8913f; font-style: italic; font-weight: 500; font-size: 14px; line-height: 1.35; color: #5a4a2e; }
 /* la mise en garde du vieux pétrolier à simple coque (brokerTaste) : rouge, en gras */
+.bk-note b { white-space: nowrap; }
+.bk-note { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; }
+.bk-note .bk-taste { margin: 0; font-size: 17px; }
+.broker-means { align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.broker-means:empty { display: none; }
+.pact-tip > .stat { height: 100%; }
 .bk-taste.warn { border-left-color: var(--bad); color: #8f3a22; font-weight: 600; cursor: help; }
 .rs-list { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
 .rs-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
@@ -1683,9 +1689,10 @@ html.no-motion .verdict-seal { animation: none; }
 .pb-tier-get { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
 .pb-tier-bank { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
 .pb-kind { padding: 6px 2px; align-self: center; }
+.pb-unit { font-size: 12.5px; font-weight: 400; text-transform: none; color: var(--ink-2); }
 .pb-kind-name { font-weight: 800; font-size: 15px; text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
 .pb-icon { font-size: 18px; }
-.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; font: inherit; color: var(--ink);
+.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: center; width: 100%; text-align: left; font: inherit; color: var(--ink);
   background: var(--pb); border: 1px solid var(--pl); border-radius: 10px; padding: 7px 10px 8px; }
 /* Case unie : seule l'étiquette porte la couleur du risque (propriétaire 2026-12-21 « remove the coloring, and keep only the tag »). */
 .pb-cell.safe { --pc: #1d5e37; }
@@ -1705,17 +1712,6 @@ button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px)
 .pb-big.t2 { background: #0c2c45; color: #fff; }
 .pb-tag { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--pc); color: #fff; white-space: nowrap; }
 .pb-small { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
-.pb-legend { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
-.pb-legend > span:first-child { margin-right: 4px; }
-.pb-leg { white-space: nowrap; }
-.pb-leg + .pb-leg::before { content: ' · '; }
-.pb-leg .pb-key { margin-right: 4px; }
-.pb-key { display: inline-block; font-weight: 800; padding: 0 7px; border-radius: 999px; color: #fff; }
-.pb-key.safe { background: #1d5e37; }
-.pb-key.kept { background: var(--good); }
-.pb-key.far { background: #8a1f19; }
-.pb-key.short { background: var(--warn); }
-.pb-key.broken { background: var(--bad); }
 /* La promesse en cours, à suivre toute l'année (ui/pact.js promiseCard) : teintée par ce qui s'annonce. */
 .pact-track { --pc: var(--good); --pb: #eef6f0; --pl: #b9dcc6; background: var(--pb); border: 1px solid var(--pl); border-left: 6px solid var(--pc);
   border-radius: 12px; padding: 10px 14px 12px; margin: 10px 0; }

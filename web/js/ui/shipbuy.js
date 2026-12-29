@@ -6,7 +6,7 @@ import { bookTotal, shipsOf } from '../sim/core.js';
 import { isElectric, rangeDays, shipDraft, shipDwt, techBurn, techKnots } from '../sim/tech.js';
 import { HOLDS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { dialog, fold, h, money, num, num1, pct, tonnes } from './dom.js';
+import { dialog, fold, h, money, num, num1, pct, tips, tonnes } from './dom.js';
 import { fleetFee } from './fleetcost.js';
 import { radarSVG, shipStats } from './radar.js';
 import { shipMarkup } from './shipart.js';
@@ -110,9 +110,10 @@ export function purchase(app, price, order = false) {
 // Le pied des fenêtres d'achat : cette note à gauche des boutons, qui ne défilent jamais (dialog({ foot }), ui/dom.js).
 export const buyFoot = (note) => h('div.buy-foot', note);
 export const resaleEl = (v) => h('div.resale', ['revente ', h('b', money(v))]);
-// Trop cher : la somme qui manque en une ligne, et la part déjà couverte par la trésorerie et le crédit.
+// Trop cher : la somme qui manque, seule (choix du propriétaire, 2026-12-29) ; le temps qu'il faudrait pour la gagner, au survol.
 export function shortLock(app, price) {
   const q = act.buyingPower(app.state, app.company(), price), profit = bookTotal(app.company().lastMonth), months = profit > 0 ? Math.ceil(q.short / profit) : 0;
-  const have = 100 * (price - q.short) / price, near = have >= 60; // la jauge seulement quand c'est à portée de quelques voyages
-  return lockEl(`Il manque ${money(q.short)}, crédit compris`, { have: near ? have : null, need: near ? 100 : null, icon: null, hint: months === 1 ? 'Environ un mois de bénéfices comme le dernier.' : months && months <= 24 ? `≈ ${months} mois de bénéfices comme le dernier.` : null });
+  const el = lockEl(`Il vous manque ${money(q.short)}`);
+  el.title = tips(['Trésorerie et crédit compris.', months === 1 ? 'Environ un mois de bénéfices comme le dernier.' : months && months <= 24 ? `≈ ${months} mois de bénéfices comme le dernier.` : null]);
+  return el;
 }

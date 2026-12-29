@@ -10,11 +10,11 @@ import { PORTS } from '../data/ports.js';
 import { SHIP_CATEGORIES, SHIP_TYPES } from '../data/ships.js';
 import { alertLabel, alertPicker } from './alertmenu.js';
 import { BOTTLE } from './bottlepx.js';
-import { brokerDesk, brokerLine, brokerTaste } from './broker.js';
+import { BROKER, brokerDesk, brokerLine, brokerTaste } from './broker.js';
 import { typePick } from './cargolist.js';
-import { date, h, money, num, payText, pct, tonnes } from './dom.js';
+import { date, h, money, num, payText, pct, tips, tonnes } from './dom.js';
 import { adviceRibbon, adviseShips } from './firstgame.js';
-import { fleetHint } from './fleetcost.js';
+import { fleetTags } from './fleetcost.js';
 import { listingLogbook, listingRepairs, listingWear } from './logbook.js';
 import { LOGO_IDS } from './logos.js';
 import { freightLine } from './panel-markets.js';
@@ -133,9 +133,9 @@ function firstShips(app, list, { pick, three }) {
 }
 
 // Une annonce en trois raisons (ui/tile.js) : le meilleur atout du modèle, son défaut, puis tout ce qu'il faudra payer ou
-// craindre (règle n° 1 : un risque n'est jamais écarté, même s'il fait une ligne de plus).
+// craindre (règle n° 1 : un risque n'est jamais écarté, même s'il fait une ligne de plus). Les réparations : sous le prix, « remis en état ».
 function listingReasons(app, l, look) {
-  const { state } = app, R = SHIP_ROLES[l.type], V = listingVisit(state, l), W = listingWear(state, l), danger = listingRisk(state, look);
+  const { state } = app, R = SHIP_ROLES[l.type], V = listingVisit(state, l), danger = listingRisk(state, look);
   const due = date(V.fake.surveyDue, true), fee = money(surveyEstimate(state, V.fake).cost);
   return [
     pro(R.pros[0]), but(R.cons[0]),
@@ -143,9 +143,10 @@ function listingReasons(app, l, look) {
     danger.insured ? danger.level >= 2 ? risk('⚠', `Risque d'incident ${danger.label}`, 'Avis de l\'expert maritime. Le réparer le fait baisser.') : null
       : risk('⚠', 'Trop usé pour être assuré : réparez-le d\'abord', 'Sans assurance, un naufrage ne serait pas remboursé.'),
     SHIP_TYPES[l.type].singleHull ? risk('⚠', 'Simple coque : amendes dans les ports exigeants', SINGLE_HULL) : null,
-    W.cost > 0 ? risk('🔧', W.serious > 1 ? `Réparations à prévoir, dont ${W.serious} graves : ≈ ${money(W.cost)}` : W.serious ? `Réparations à prévoir, dont ${W.serious} grave : ≈ ${money(W.cost)}` : `Réparations à prévoir : ≈ ${money(W.cost)}`, 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.') : null,
   ];
 }
+
+const wearText = (W) => (W.serious > 1 ? `Réparations à prévoir, dont ${W.serious} graves : ≈ ${money(W.cost)}` : W.serious ? `Réparations à prévoir, dont ${W.serious} grave : ≈ ${money(W.cost)}` : `Réparations à prévoir : ≈ ${money(W.cost)}`);
 
 function usedTab(app) {
   const { state, ctx } = app;
@@ -170,25 +171,28 @@ function usedTab(app) {
   const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
     brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
-      h('p.hint', { title: `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)` }, `Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}. Un navire d'occasion vous attend dans le port où il est à vendre.`),
-      fleetHint(state, company.id),
+      // Une ligne : ce que vous pouvez dépenser, le pacte (choix du propriétaire, 2026-12-29).
+      h('div.chips.broker-means', [h('span', { title: tips([`Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}.`, 'Un navire d\'occasion vous attend dans le port où il est à vendre.', `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)`]) },
+        [h('span', 'Vous pouvez dépenser'), ' ', h('b', money(Math.max(0, company.cash) + room))]), ...fleetTags(state, company.id)]),
       h('div.chips.broker-bar', [
         filter(false, 'Abordables', within.length), filter(true, 'Tous', list.length),
         h('button.chip.ba-open', { class: app.form.alertOpen ? 'active' : '', title: 'Le courtier vous prévient dès qu\'un navire du modèle ou de la catégorie choisis est à vendre', onclick: () => { app.form.alertOpen = !app.form.alertOpen; app.refresh(); } }, '🔔 Alerte'),
       ]),
     ]),
     brokerAlertBox(app, list),
-    shown.includes(least) && !within.length ? h('p.hint', `Aucun navire à votre portée. Le moins cher : le ${least.name}, ${money(least.price)} ; il vous manque ${money(act.buyingPower(state, company, least.price).short)}, crédit compris.`) : null,
     h('div.list', shown.map((l) => {
       const T = SHIP_TYPES[l.type];
       // Livrée de l'ancien propriétaire.
       const look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, look: l.look, opts: [] };
       const p = purchase(app, l.price);
       const resale = eco.resaleAt(state, l.type, { age: l.age, condition: l.condition, gen: l.gen || 0 });
-      const mine = act.reservedFor(state, l) === company.id;
+      const mine = act.reservedFor(state, l) === company.id, wear = listingWear(state, l);
+      // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre : dans la grande fiche, au premier clic (« should
+      // still be visible when having the full ship on screen […] I personally read it more than the rest », le propriétaire, 2026-12-29).
+      const taste = brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted);
       const buy = async () => {
         looked(state, company, l);
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [h('div.bk-note', [h('b', BROKER.name), taste.cloneNode(true)]), listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }
@@ -197,8 +201,6 @@ function usedTab(app) {
         h('button.card-art', { title: 'Inspecter le navire', 'aria-label': `Inspecter le ${l.name}`, onclick: buy, html: shipMarkup(l.type, { ...look, slot: 'card', room: BOTTLE }) }),
         h('div.card-main', [
           h('div.card-title', [alerted(l) ? h('span.tag.good', '🔔 votre alerte') : null, h('span.nm', l.name), typePick(state, 'span.tag', T.name, l.type, { gen: l.gen || 0, key: `l${l.id}` }), l.gen ? h('span.tag', `génération ${l.gen}`) : null, mine ? h('span.tag.good', `réservé pour vous · ${Math.ceil((l.forUntil - state.t) / 24)} j`) : null]),
-          // La note de dégustation d'Augustin (ui/broker.js), tirée de ce que la carte montre.
-          brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted),
           reasonsEl(listingReasons(app, l, look), 3),
           h('div.card-facts', { title: typeSpecs(T, l.gen ? { type: l.type, gen: l.gen, opts: [] } : null) }, [`${num(Math.round(l.age))} ans · état ${pct(l.condition)} · ${tonnes(T.dwt)} · à ${portName(l.port)}`, l.port === company.homePort ? ' ' : null, l.port === company.homePort ? h('span.tag.good', 'votre port') : null]),
           freightLine(state, T),
@@ -207,7 +209,7 @@ function usedTab(app) {
         ]),
         h('div.card-side', [
           h('div.price', { title: `Revente aujourd'hui : ${money(resale)}` }, money(l.price)),
-          listingRepairs(state, l) > 0 ? h('div.keep', { title: 'Le prix, plus les réparations à prévoir.' }, [h('span', 'remis en état ≈'), ' ', h('b', money(l.price + listingRepairs(state, l)))]) : null,
+          wear.cost > 0 ? h('div.keep', { title: tips(['Le prix, plus les réparations à prévoir.', wearText(wear), 'Le carnet d\'avaries passe avec le navire : la liste dans la fenêtre d\'inspection. Prix : tout réparer dans un grand chantier, aux cours d\'aujourd\'hui.']) }, [h('span', 'remis en état ≈'), ' ', h('b', money(l.price + wear.cost))]) : null,
           h('button.btn.pay.small', { 'data-guide': 'buy', disabled: !p.ok, onclick: buy }, payText(p.label)),
         ]),
       ]);
