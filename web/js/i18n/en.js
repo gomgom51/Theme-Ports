@@ -12286,7 +12286,7 @@ export default {
   // trésor de guerre (sim/chest.js), exploits de la légende (sim/stunts.js)
   "Payer la marine · {0}": "Pay the navy · {0}",
   "Réputation 100, {0} hauts faits et le niveau {1}, tenue {2} mois, le cap moral à {3} ou plus.": "Reputation 100, {0} deeds and level {1}, held {2} months, with the moral compass at {3} or more.",
-  "{0} des {1} records en même temps, gardés {2} mois, et {3} exploits à réussir. {4}": "{0} of the {1} records at the same time, kept {2} months, and {3} stunts to pull off. {4}",
+  "{0} records à tenir en même temps.": "{0} records to hold at the same time.",
   "{0}, en difficulté, est à vendre jusqu'au {1} : {2}, et {3} de plus dans votre trésor de guerre pour racheter vos concurrents. La première qui paie l'a.": "{0}, in trouble, is for sale until {1}: {2}, and {3} more in your war chest to take over your rivals. The first to pay gets it.",
   "à vendre · jusqu'au {0}": "for sale · until {0}",
   "Le cap moral est à {0} : le compte à rebours de « {1} » attend qu'il remonte à {2}. Les jours déjà tenus restent acquis.": "The moral compass is at {0}: the “{1}” countdown waits for it to climb back to {2}. The days already held stay yours.",
