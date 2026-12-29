@@ -130,7 +130,8 @@ const ACTIONS = {
     const under = shipsOf(state, cid).filter((s) => s.cargo?.contractId && contractById(state, s.cargo.contractId)?.charity?.granary === now.year);
     const btn = (s, o) => h('button.tri-grain', { disabled: o.late, title: o.late ? 'Il arriverait après le 31 août.' : null, onclick: () => { const r = app.act(() => takeGrain(state, ctx, s.id, o.to)); if (r?.ok) redraw(); } }, [h('b', `Vers ${portName(o.to)}`), h('span.small', o.late ? 'trop tard' : `${date(o.eta, true)} · payé ${money(o.pay)}`), h('span.small.neg', `coûte environ ${money(o.pay / TRIDENT.granary.pay)}`)]);
     return [h('h3', 'Le grenier, pour tout le monde'), h('div.tri-fill', [bar(fill, { good: 0, warn: 0 }), h('b', `${tonnes(X.got)} sur ${tonnes(X.goal)}`)]),
-      h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé. Le prix se joue encore jusque-là.` : `Il manque du grain à ${X.ports.map(portName).join(', ')}.`),
+      h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.` : `Il manque du grain à ${X.ports.map(portName).join(', ')}.`),
+      X.full != null ? null : h('p.small', `S'il se remplit : ${TRIDENT.granary.virtue} points de vertu pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage.`),
       X.full != null ? null : h('p.small.warn-text', `⚠ S'il n'est pas plein le 31 août : personne ne gagne, et des pirates s'installent un an autour de ces trois ports.`),
       h('h3', 'Charger du grain'),
       ...(free.length ? free.map(({ s, list }) => row(state, s, `à quai à ${portName(s.port)} · ${tonnes(list[0].qty)}`, h('div.tri-grains', list.map((o) => btn(s, o))))) : [h('p.muted.small', 'Aucun de vos navires libres n\'est dans un port à grain, cales vides.')]),

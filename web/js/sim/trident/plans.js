@@ -18,6 +18,7 @@ import { pieceOf, pieceWhy } from './light.js';
 import { loadOdd, oddLoad, oddPrice } from './cargo.js';
 import { loadPiece, passContract, passWhy, sellOddHere, setErrand } from './acts.js';
 import { SEA_PLANS } from './seaplans.js';
+import { granary } from './grainplan.js';
 
 const D = HOURS_PER_DAY;
 // Partir à vide vers ce port pour le défi, sa course cochée.
@@ -146,6 +147,6 @@ const wait = {
     return goFor(state, ctx, ship, X.port, 'cales vides');
   },
 };
-export const PLANS = { known, wait, streak, dance, bottle, cities, light, cargo, pairs, ...SEA_PLANS };
+export const PLANS = { known, wait, streak, dance, bottle, cities, light, cargo, pairs, granary, ...SEA_PLANS };
 // Le navire qui porte la cargaison de Max ou une pièce : il ne se vend pas avec.
 export const planShip = (now, ship) => isEntered(now, ship) || (oddLoad(now, ship.owner)?.ship === ship.id && !now.data.sold[ship.owner]) || !!pieceOf(now, ship);

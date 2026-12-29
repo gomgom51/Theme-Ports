@@ -341,4 +341,5 @@ A new knob gets its line here in the PR that adds it.
   enter: `ships` in `TRIDENT_GAMES`; [19](19-trident.md)) in `web/js/data/trident.js`; what a good summer is worth to a computer company in
   those games (`LEG`, `SUMMER`, `VOTES`, `PIECES` in `web/js/sim/trident/plans.js`; `CREW`, `SIGHTS`, `FAR`, `STRETCH`, `GOOD` in
   `web/js/sim/trident/seaplans.js`); what its prizes are worth to a leader's own victory (`AIM`: `point`, `near`, `most`, `spare`, `star`) in
-  `web/js/sim/trident/aims.js`, and the steps of a good summer (`STEPS`) in `web/js/sim/trident/minds.js`.
+  `web/js/sim/trident/aims.js`, and the steps of a good summer (`STEPS`) in `web/js/sim/trident/minds.js`; how far they go to fill the granary (`PLAN`: `care`,
+  `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew`) in `web/js/sim/trident/grainplan.js`.

@@ -4,14 +4,14 @@
 // la victoire qu'il vise (aims.js) : il met plus dans les jeux qui la servent. Les jeux de la deuxième vague : plans.js.
 //  tridentDay : les engagements (choisir son navire, sceller) et la course de chaque navire en mer.
 //  tridentWreck : l'épave d'Augustin, avec ce que la compagnie s'accorde pour un navire (un dirigeant : Expert.budget).
-//  tridentMove : un navire libre à quai (fouiller ici, charger du grain, aller fouiller, réparer l'épave), avant de chercher du fret.
+//  tridentMove : un navire libre à quai (fouiller ici, aller fouiller, réparer l'épave ; le grain : grainplan.js), avant de chercher du fret.
 //  tridentLure : ce qu'un voyage vers ce port vaut de plus pour le défi, en dollars ; jamais de quoi prendre un voyage à perte.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { bookTotal, contractById, creditRoom, fleetFree, portName, shipById, shipLog, shipsOf, ownShips, shipYield } from '../core.js';
+import { bookTotal, creditRoom, fleetFree, portName, shipById, shipLog, shipsOf, ownShips, shipYield } from '../core.js';
 import { pointCost } from '../defects.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt } from '../tech.js';
@@ -21,11 +21,10 @@ import { alive, allWorth, draw, live, summerProfit } from './kit.js';
 import { plainWorth } from './prizes.js';
 import { prizeAim, starAim, virtueAim } from './aims.js';
 import { flagAt, flagsLeft, flagWhy } from './ten.js';
-import { grainOffers } from './granary.js';
 import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
-import { buyWreck, searchPort, sells, setErrand, takeGrain } from './acts.js';
+import { buyWreck, searchPort, sells, setErrand } from './acts.js';
 import { daysTo, enterBest } from './plankit.js';
 import { boxOf, farOf } from '../far.js';
 import { stuntStays } from '../stunts.js';
@@ -111,8 +110,9 @@ const refit = (state, l) => Math.max(0, TRIDENT.makeover.need + 5 - l.condition)
 const wreckYield = (state, l) => (eco.shipValue(state, { type: l.type, builtT: state.t - l.age * 365 * D, condition: TRIDENT.makeover.need + 5, gen: l.gen }) - l.price - refit(state, l)) / l.price;
 // Une épave pour le concours : une trouvaille de juin s'il en a une, sinon l'une des cinq que son budget porte, remise en état
 // comprise, à crédit s'il le faut. Flotte pleine (`full`) : seulement si, remise en état, elle vaut mieux que `old`, le navire qui
-// lui céderait sa place (à l'appelant de le vendre). Vrai si une épave est achetée.
-export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = null } = {}) {
+// lui céderait sa place (à l'appelant de le vendre). `over` : ce que prendraient par an les actionnaires pour un navire au-delà de leur
+// limite ; elle n'est prise que si le prix et ce qu'elle gagnera en cote valent cette part jusqu'à la fin de l'été. Vrai si une épave est achetée.
+export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = null, over = 0 } = {}) {
   const now = live(state, 'makeover');
   if (!now || c.bankrupt || now.data.pick[c.id] || !makeoverOpen(state) || state.t < now.t0 + Math.floor(draw(state, now.year, 'epave', c.id) * 14) * D) return false;
   const find = (now.data.finds[c.id] || []).find((f) => shipById(state, f.ship)?.owner === c.id);
@@ -123,6 +123,7 @@ export function tridentWreck(state, ctx, rng, c, budget, { full = false, old = n
   if (!ok.length) return false;
   // Un dirigeant dont ce trident sert la victoire prend le meilleur ; les autres, au hasard.
   const l = keen(state, c, now.host) > 0 ? ok.map((x) => ({ x, v: wreckYield(state, x) })).sort((a, b) => b.v - a.v)[0].x : ok[Math.floor(draw(state, now.year, 'choix', c.id) * ok.length)];
+  if (over > 0 && (over * (now.end - state.t)) / (365 * D) > prizeWorth(state, c, now.host) * odds(state, c, now.host) + Math.max(0, wreckYield(state, l) * l.price)) return false;
   if (l.price > c.cash - 300000) act.borrow(state, c.id, l.price - c.cash + 300000);
   return buyWreck(state, ctx, rng, c.id, l.i).ok;
 }
@@ -160,7 +161,6 @@ export function tridentMove(state, ctx, c, ship) {
   if (!now || ship.cargo || ship.dark) return false;
   if (PLANS[now.game]) return PLANS[now.game].move?.(state, ctx, now, c, ship, SHARED) || false;
   if (now.game === 'crate') return hunt(state, ctx, now, c, ship);
-  if (now.game === 'granary') return grain(state, ctx, now, c, ship);
   // L'épave d'Augustin : remise au-dessus de l'état exigé au premier chantier.
   if (now.game === 'makeover' && now.data.pick[c.id]?.ship === ship.id && ship.condition < TRIDENT.makeover.need + 2 && PORTS[ship.port].repair >= 1) {
     const rc = act.repairQuote(state, ship, TRIDENT.makeover.need + 5);
@@ -197,20 +197,6 @@ function hunt(state, ctx, now, c, ship) {
   shipLog(state, ship, `En route pour fouiller ${portName(best.p)}`);
   return true;
 }
-// Un chargement de grain : le premier navire d'une compagnie vaut la vertu de l'aide ; chacun compte pour le prix, plus il
-// paraît possible de remplir le grenier d'ici fin août.
-function grain(state, ctx, now, c, ship) {
-  const best = grainOffers(state, ctx, ship).filter((o) => !o.late).sort((a, b) => a.eta - b.eta)[0];
-  if (!best) return false;
-  const X = now.data, days = (best.eta - state.t) / D, loss = best.pay / TRIDENT.granary.pay - best.pay + days * dayWorth(state, c, ship) * 0.6;
-  const hope = Math.min(1, X.got / X.goal + 0.3 * (1 - passed(state, now))), G = TRIDENT.granary, virtue = X.by[c.id] ? 0 : G.virtue * (c.ai?.leaning === 'vertueux' ? 400000 : 150000);
-  // Un dirigeant : la vertu de l'aide une seule fois, et le prix pour ses trois meilleurs navires seulement, ceux en route compris.
-  const going = shipsOf(state, c.id).filter((s) => contractById(state, s.cargo?.contractId)?.charity?.granary === now.year).map((s) => String(s.id));
-  const mine = new Set([...Object.keys(X.by[c.id]?.ships || {}), ...going]), counts = mine.size < G.best || mine.has(String(ship.id));
-  if (hope * (virtue + (mine.size ? 0 : virtueAim(state, c, G.virtue)) + (counts ? stepWorth(state, now, c, going.length) : 0)) < loss) return false;
-  return !!takeGrain(state, ctx, ship.id, best.to).ok;
-}
-
 // o : un chargement (jobOptions, brains) : { to, days, profit, c ou qty }.
 export function tridentLure(state, ship, o) {
   const now = live(state), c = state.companies[ship.owner], port = o.to;

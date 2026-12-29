@@ -30,8 +30,8 @@ import * as act from '../actions.js';
 import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
 import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
 import { closeness } from '../closeness.js';
-import { pactRoom, cutShare, pickPact, progress as pactProgress, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
-import { sellOwn, tridentDay, tridentLure, tridentMove, tridentWreck } from '../trident/minds.js';
+import { pactRoom, cutShare, pickPact, progress as pactProgress, track as pactTrack, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
+import { sellOwn, tridentDay, tridentLure, tridentMove, tridentStays, tridentWreck } from '../trident/minds.js';
 import { SHOW, showOf, showOpen, entered, entriesOf, enterShow, canEnter, showAnchors, afterRepair, reachT, fireshipWhy, fireshipOdds, sendFireship } from '../boatshow.js';
 import { jobOptions, bestOutlet, carryCargo, aiShowMove } from '../ai.js';
 import { inspectionThreshold, strictRisk, INCIDENT_BASE, wearRisk } from '../incidents.js';
@@ -384,8 +384,9 @@ export class Expert {
     if (PORTS[ship.port].repair < 1) return false;
     const age = eco.ageYears(st, ship), th = inspectionThreshold(age);
     const near = ship.condition < th + 6;
-    if (!near && (nearOnly || ship.condition >= K.repairBelow)) return false;
-    const to = Math.max(K.repairTo, th + 12);
+    // Un navire prêté se répare juste ce qu'il faut pour rester en règle : le neuf partirait avec lui le 31 août.
+    if (!near && (nearOnly || ship.lent || ship.condition >= K.repairBelow)) return false;
+    const to = ship.lent ? th + 12 : Math.max(K.repairTo, th + 12);
     const rc = eco.repairCost(st, ship, ship.port, to);
     if (!rc || rc.points <= 5) return false;
     // Une vieille coque dont la remise en état coûte plus du double de ce qu'elle vaudrait : vendue.
@@ -476,8 +477,19 @@ export class Expert {
     this.withRng((rng) => {
       if (this.c.human) tridentDay(this.st, this.ctx, rng, this.c);
       const full = this.fleetCount() >= this.shipTarget(), old = full ? this.wreckSwap() : null;
-      if (tridentWreck(this.st, this.ctx, rng, this.c, this.wreckMoney(), { full, old }) && old) this.retire.add(old.id);
+      if (tridentWreck(this.st, this.ctx, rng, this.c, this.wreckMoney(), { full, old })) { if (old) this.retire.add(old.id); return; }
+      const over = full ? this.wreckOver() : null;
+      if (over != null && tridentWreck(this.st, this.ctx, rng, this.c, this.wreckMoney(), { over })) this.mind.wreck = this.st.trident.now.data.pick[this.cid].ship;
     });
+  }
+  // Flotte pleine et aucun navire à échanger : l'épave prend une place de plus que la limite des actionnaires, une seule, comme un
+  // joueur peut le faire (choix du propriétaire, 2026-12-29 : un joueur s'était retrouvé seul dans ce défi, ses deux rivales à 4 navires
+  // sur 4). Rend ce que les actionnaires en prendraient par an ; null si la place existe, ou si une promesse qui s'annonce rompue leur
+  // ferait vendre un navire fin juin à cause d'elle (sim/pact.js saleDue). Vendue après l'été si elle est encore de trop (overLimit).
+  wreckOver() {
+    const { st, c } = this, P = c.pact, n = this.fleetCount();
+    if (!P || n !== pactRoom(c)) return null;
+    return pactTrack(st, c)?.tone === 'broken' && n <= P.prevLimit ? null : this.cutFor(1, 0, this.yearProfit());
   }
   wreckMoney() { return this.budget(); }
   // Flotte pleine : le navire qui céderait sa place à l'épave, le moins cher de ceux qu'on peut échanger (K.swapDays à soi).
@@ -791,8 +803,9 @@ export class Expert {
   // overLimit, sans durée de possession : ici le conseil en prend un de toute façon), hors ceux que le plan garde s'il en
   // reste d'autres.
   cede() {
-    const free = this.ships.filter((s) => !this.brain.keepShip?.(this, s));
-    return (free.length ? free : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
+    // Jamais, s'il y en a un autre, un navire en lice au Trident (tridentStays) : l'épave à peine achetée partait au conseil.
+    const out = this.ships.filter((s) => !tridentStays(this.st, s)), free = out.filter((s) => !this.brain.keepShip?.(this, s));
+    return (free.length ? free : out.length ? out : this.ships).map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0]?.s || null;
   }
   // La promesse part du besoin (choix du propriétaire 2026-12-19 : « why promising things that don't help her? ») : le
   // palier le plus bas qui donne les navires voulus (pactNeed) et, sans prêteur de l'ombre (qui ignore le pacte), le
@@ -885,7 +898,12 @@ export class Expert {
   // ainsi, après 165 jours en médiane. En attendant, la part des actionnaires se paie. Le même jour, second choix : l'armateur
   // n'achète plus au-delà de la limite (grow), la vente ne sert plus qu'aux flottes qui la dépassent autrement.
   overLimit() {
-    const k = this.ships.filter((s) => !s.lent).length - pactRoom(this.c);
+    const k = this.ships.filter((s) => !s.lent).length - pactRoom(this.c), wreck = this.mind.wreck;
+    // L'épave d'Augustin prise en plus (wreckOver) : l'été jugé, elle repart si elle est encore de trop, sinon elle reste.
+    if (wreck != null && !tridentStays(this.st, { id: wreck, owner: this.cid })) {
+      delete this.mind.wreck;
+      if (k > 0 && this.ships.some((s) => s.id === wreck)) { this.retire.add(wreck); this.note('vendra l\'épave d\'Augustin remise à neuf : l\'été est fini, et elle dépasse la limite du pacte'); return; }
+    }
     if (k <= 0 || this.retire.keys().length) return;
     const weak = this.ships.filter((s) => !s.lent && !this.brain.keepShip?.(this, s) && shipYield(this.st, s).days >= this.K.swapDays)
       .map((s) => ({ s, y: this.shipAverage(s) })).sort((a, b) => a.y - b.y)[0];

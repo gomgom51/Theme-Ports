@@ -257,7 +257,7 @@ export function tridentUnload(state, what) {
   told(state, null, { ...ev, text: ev.text ?? unloadText(state, now, ev, company, ship) }, company, ship, port);
   if (ev.k === 'flag' && ev.over != null && state.companies[ev.over]?.human) say(state, null, 'flagLost', `${company.name} plante son drapeau à ${portName(port)} : le vôtre est tombé.`, { port }, ev.over);
   if (ev.k === 'granaryFull') {
-    const all = `« ${TRIDENT_GAMES.granary.name} » : le grenier est plein. ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé ; le prix se joue encore jusque-là.`;
+    const all = `« ${TRIDENT_GAMES.granary.name} » : le grenier est plein. Chaque voyage de grain donne ${TRIDENT.granary.xp} jours d'expérience à son équipage. Fin août, ${TRIDENT.granary.virtue} points de vertu pour tous ceux qui ont aidé ; le prix se joue encore jusque-là.`;
     news(state, all, { kind: 'event' });
     say(state, null, 'granaryFull', all);
   }

@@ -20,7 +20,7 @@ import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, chron, shipLog, changeReputation, changeVirtue, changeTrust, standing, shipsOf, ownShips, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
-import { pointsEarned, XP_STEPS, portXp } from './crew.js';
+import { pointsEarned, XP_STEPS, giveXp } from './crew.js';
 import { MAX_LOYALTY } from './clients.js';
 import { money, num, num1, numMax1, pctOf, tonnes } from './format.js';
 import { goodGen } from './tech.js';
@@ -219,7 +219,7 @@ export function onPortDeal(state, company, port, ship) {
   if (!port || !PORTS[port] || served.includes(port)) return;
   served.push(port);
   changeTrust(company, 0.5 * (1 - standing(company).confidence / 110), 'nouveaux ports');
-  const got = portXp(ship);
+  const got = giveXp(ship);
   if (got > 0) shipLog(state, ship, `Première affaire à ${PORTS[port].name} : ${numMax1(got)} jours d'expérience pour l'équipage`);
 }
 export function onDenounce(company) { hon(company).denounced++; }
