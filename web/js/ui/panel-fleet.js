@@ -1,4 +1,4 @@
-// Panneau Flotte : vos navires, leurs jauges, ce qu'ils attendent.
+// Panneau Flotte : vos navires sur leur route (une ligne chacun : ui/fleetrow.js), ceux en construction, l'assurance.
 import { fleetValue, portName, shipsOf } from '../sim/core.js';
 import { fleetPremium, planOf } from '../sim/insurance.js';
 import { waitsForOrders } from '../sim/orders.js';
@@ -6,13 +6,10 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { BUILD_OPTIONS, TECH_START } from '../data/tech.js';
 import { typePick } from './cargolist.js';
 import { bar, date, h, money } from './dom.js';
-import { fuelCaption, fuelTitle, gaugeInfo, hullBarEl, hullCaption, hullTitle, tankEl } from './gauge.js';
-import { buildArt, buildShare, buildWindow, ordersBadge } from './panel-orders.js';
-import { shipRoute, shipStatusText } from './panel-ship-kit.js';
+import { byArrival, dayFigure, fleetRow } from './fleetrow.js';
+import { buildArt, buildShare, buildWindow } from './panel-orders.js';
 import { pendingList } from './payment.js';
-import { embargoStamp } from './shady.js';
-import { artForShip } from './shipart.js';
-import { shipResults } from './shipresults.js';
+import { fleetPerDay, shipResults } from './shipresults.js';
 import { optionName } from './tech.js';
 
 // ---------- Flotte ----------
@@ -22,7 +19,10 @@ export function fleetPanel(app, _id, tab) {
   const { state } = app, cid = app.ui.activeCompany, ships = shipsOf(state, cid), n = ships.length;
   const past = !!app.company().pastShips?.length;
   // patch : chaque ligne ne parle que de son navire ; au rafraîchissement, seules celles qui ont changé sont refaites (ui/panelkeep.js).
-  return { title: 'Ma flotte', patch: true, subtitle: n ? `${n} navire${n > 1 ? 's' : ''} · valeur ${money(fleetValue(state, cid))}` : null,
+  // À côté de la valeur de la flotte, ce qu'elle rapporte par jour (choix du propriétaire, 2026-12-29).
+  const day = fleetPerDay(state, ships), worth = n ? h('span', `${n} navire${n > 1 ? 's' : ''} · valeur ${money(fleetValue(state, cid))}`) : null;
+  const sub = day == null ? worth : [worth, ' · ', dayFigure(day, 'Bénéfice par jour de la flotte, en moyenne depuis l\'achat de chaque navire')];
+  return { title: 'Ma flotte', patch: true, subtitle: sub,
     ...(n || past ? { tabs: [['navires', 'Navires', () => fleetList(app, ships)], ['gains', 'Gains et revente', () => shipResults(app)]], tab } : { body: fleetList(app, ships) }) };
 }
 function fleetList(app, ships) {
@@ -42,20 +42,13 @@ function fleetList(app, ships) {
   const groups = [
     ['Attendent vos ordres', ships.filter(waitsForOrders)],
     ['Au port, occupés', ships.filter((s) => s.status === 'port' && !waitsForOrders(s))],
-    ['En mer', ships.filter((s) => s.status === 'sea')],
+    ['En mer', byArrival(state, ctx, ships.filter((s) => s.status === 'sea'))],
     ['Désarmés', ships.filter((s) => s.status === 'laidup')],
   ];
   for (const [label, list] of groups) {
     if (!list.length) continue;
     body.append(h('h3', [h('span', label), ` (${list.length})`])); // le libellé seul, pour la traduction
-    body.append(h('div.list.compact', { 'data-patch': true }, list.map((s) => {
-      const T = SHIP_TYPES[s.type];
-      return h('button.row.selectable.with-thumb', { onclick: () => { app.open('ship', s.id); app.focusShip(s.id); } }, [
-        h('span.thumb', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }),
-        h('span.grow', [h('b.nm', s.name), embargoStamp(state, s), ordersBadge(s), ' ', typePick(state, 'span.muted.small', T.name, s.type, { gen: s.gen || 0, key: `f${s.id}` }), h('div.small.muted', shipStatusText(state, ctx, s)), shipRoute(state, ctx, s, true)]),
-        fleetGauges(state, ctx, s),
-      ]);
-    })));
+    body.append(h('div.list.compact', { 'data-patch': true }, list.map((s) => fleetRow(app, s))));
   }
   if (orders.length) {
     body.append(h('h3', `En construction (${orders.length})`));
@@ -75,16 +68,4 @@ function fleetList(app, ships) {
     h('button.btn.small', { onclick: () => app.open('office', null, 'assurance') }, 'Changer'),
   ]));
   return body;
-}
-
-// Cuve et barre de coque d'une ligne de la flotte (ui/gauge.js) ; le détail au survol.
-function fleetGauges(state, ctx, s) {
-  const G = gaugeInfo(state, ctx, s);
-  return h('span.fleet-gauges', [
-    h('span', { title: fuelTitle(state, ctx, s, G) }, tankEl(s, G, { w: 26, h: 50 })),
-    h('span.fg-col', [
-      h('span', { title: fuelTitle(state, ctx, s, G) }, fuelCaption(state, s, G)),
-      h('span.fg-hull', { title: hullTitle(state, s, G) }, [h('span.g-ic', '🔧'), hullBarEl(s, G), hullCaption(s, G)]),
-    ]),
-  ]);
 }

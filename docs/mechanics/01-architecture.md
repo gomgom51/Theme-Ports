@@ -461,7 +461,8 @@ Rivals' `lotCommit` / `lotSold` toasts show only for a lot whose card the viewer
 | `pause.js` | when time stops and starts again: `PAUSE_KINDS`, `LOSS_KINDS` (money blows, `app.moneyHold`), `awaitingOrders`, `openWaitingShip`, `autoResume`, `defaultSpeed`, the sounds of time (`timeSounds`) |
 | `notes.js`, `notes-ships.js`, `notes-offers.js`, `notes-office.js`, `notes-rivals.js`, `notes-shadow.js`, `notes-world.js`, `notekit.js` | the simulation's notices on screen, one file per subject (« On screen » above; the header of `notes.js` says where a new one goes) |
 | `panels.js` | **which file draws which panel**: the table `PANELS` that `renderPanel` reads; a new panel is one line there and one file. What the pages share (figure tile, « name: value » line, a company's emblem): `panel-kit.js` |
-| `panel-fleet.js` | fleet: your ships, their gauges, what they wait for |
+| `panel-fleet.js` | fleet: your ships by what they do, those being built, the insurance; the fleet's value and profit per day under the title |
+| `fleetrow.js` | one ship of the Fleet list on her route (`fleetRow`), ships at sea by arrival (`byArrival`), a profit per day in figures (`dayFigure`; [07](07-ships-crew-equipment.md)) |
 | `panel-port.js` | a port (plaque from `portplaque.js`; « Navires à quai » lists every company's ships in port, yours first, in `.port-docked`, the focus a map tag of several ships opens) |
 | `panel-broker.js`, `panel-orders.js`, `shipbuy.js` | the broker: second-hand ships, first ships advised, alert; new builds, their order window `orderWindow` (colours, options) and the build tracker `buildWindow`; buying either (`purchase`, `buyFoot`: price, loan, what is missing, the big sheet) |
 | `panel-office.js` | office: finances incl. shadow lender, results, company, shippers, reputation; the shareholders' pact comes from `pact.js`, the rivals from `rivals.js`, the war room from `warroom.js` |

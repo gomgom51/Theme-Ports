@@ -61,6 +61,13 @@ export function shipFigures(state, ship) {
   };
 }
 
+// Ce que la flotte rapporte par jour, ici et en tête de Ma flotte : la somme de ses navires, sans ceux qu'il est trop tôt pour
+// juger (le premier plein d'un navire acheté hier vaudrait des centaines de milliers de dollars par jour) ; null : aucun à juger.
+export function fleetPerDay(state, ships) {
+  const judged = ships.map((s) => shipYield(state, s)).filter((y) => y.days >= MIN_DAYS);
+  return judged.length ? judged.reduce((a, y) => a + y.perDay, 0) : null;
+}
+
 // Moyenne de la profession pour un modèle : bénéfice par jour des autres navires du même modèle
 // (toutes compagnies), suivis depuis assez longtemps.
 function modelAverage(state, type, except) {
@@ -89,11 +96,11 @@ export function shipResults(app) {
   else {
     // Vue d'ensemble de la flotte.
     const judged = ships.filter((x) => !x.f.early && x.f.perDay != null);
-    const fleetDay = ships.reduce((a, x) => a + (x.f.perDay || 0), 0);
+    const fleetDay = fleetPerDay(state, ships.map((x) => x.ship));
     const best = judged.length > 1 ? judged.reduce((a, b) => (b.f.perDay > a.f.perDay ? b : a)) : null;
     const worst = judged.length > 1 ? judged.reduce((a, b) => (b.f.perDay < a.f.perDay ? b : a)) : null;
     box.append(h('div.ship-stats', [
-      statSub('Flotte', h('span', { class: fleetDay >= 0 ? 'pos' : 'neg' }, `${money(fleetDay, true)}/jour`), `${ships.length > 1 ? `${ships.length} navires` : `${ships.length} navire`} · moyenne depuis l'achat`),
+      statSub('Flotte', fleetDay == null ? '—' : h('span', { class: fleetDay >= 0 ? 'pos' : 'neg' }, `${money(fleetDay, true)}/jour`), `${ships.length > 1 ? `${ships.length} navires` : `${ships.length} navire`} · moyenne depuis l'achat`),
       best ? statSub('Meilleur', best.ship.name, perDayText(best.f)) : null,
       worst ? statSub('Moins bon', worst.ship.name, perDayText(worst.f)) : null,
     ]));

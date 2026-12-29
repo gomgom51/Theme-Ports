@@ -604,6 +604,15 @@ then its sheet, what it earned since bought, what makes it different, lay up or 
 condition and fuel side by side under it, « Faire le plein » at the right of the tank (under it in a narrow panel). The ships of the Fleet
 list stay bare, without sea or sky (« I think the ships without the sea and sky is better »).
 
+**The Fleet list** (`ui/fleetrow.js`, owner's pick 2026-12-29, « Voyages »): one row per ship, placed on a dashed line at the point her
+trip has reached (`voyage.progress` over the length of the route, to the hundredth). The part already sailed is in the company's
+colour. On the left the port she left, or the one she is in; on the right the port she is bound for and the arrival (day and
+month; red when the contract will be late; « deliver by » is on hover), or what she is doing alongside and for how long. Ships at
+sea are listed by arrival, the next one first. Above the line: name, badges, model, the cargo as an icon (« À vide » when empty),
+and on the right her profit per day (`shipFigures`, the figure of « Gains et revente »; « — » while it is too early to judge).
+A sentence appears only when the row can't tell it by itself (`oddity`: canal blocked, breakdown, ice, seizure, kidnapped crew,
+standing orders). The fleet's profit per day is beside its value, under the title.
+
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"); its hover gives the logbook counts and
@@ -613,7 +622,7 @@ vertical tank: the blue line and arrow are what the current leg needs (at sea: `
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
 mer". In port, when the planned departure will buy the missing fuel by itself and the cash covers it (`topUp`), nothing is red:
 the caption reads "plein au départ". « Ravitaillement automatique » is only the name of the 2030 technology. Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
-short). Used in the ship sheet header (under the picture), every fleet row, and the Port call pump, where the tank
+short). Used in the ship sheet header (under the picture), every fleet row (there the captions show only when something is wrong), and the Port call pump, where the tank
 replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
 automatic refuel's margin, `fuelForLeg`).
 
@@ -862,7 +871,9 @@ tile, laying up and selling on Navire.
 - **For sale** (used and new): one line gives today's freight rate for the ship's holds, with its trend past ±2 % over a month
   (`freightLine` in `ui/panel-markets.js`), all its holds on hover.
 - **Flotte → Gains et revente** (`ui/shipresults.js`) replaces both Office → By ship and the broker's Vendre tab: each ship's
-  earnings, its resale price, a sort by it, and the sell button in the detail.
+  earnings, its resale price, a sort by it, and the sell button in the detail. The fleet's profit per day (`fleetPerDay`, also
+  under the title of My fleet) adds up the ships followed for `MIN_DAYS` (15) days at least: the first days of a new ship, one
+  fuel bill or one freight over two or three days, would swing it by hundreds of thousands of dollars.
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
 
@@ -878,6 +889,9 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- The Fleet list (owner's pick 2026-12-29, « Voyages »; a player had found the panel « a bit bland »): ships on their route, next
+  arrivals first, tank and hull bar kept, profit per day of each ship and of the fleet. Turned down on the same card: « Name boards »
+  (two large cards a row, the name on a board in the hull's colour). The ships stay bare, without sea or sky behind them (2026-12-24).
 - Ship prices (owner's ask 2026-12-29, « tell us if ship pricing is currently making sense »): old tanker 35 → 20 M$, LPG carrier
   58 → 45 M$, every other price kept, and the ULCC's card says why it costs less than the smaller VLCC. Prices follow what a
   ship earns in the game, not what she costs in the real world (his decision of 2026-12-05). Not balance-tested.

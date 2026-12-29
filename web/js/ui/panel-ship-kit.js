@@ -95,13 +95,13 @@ function handlingSaved(ship) {
 }
 
 // Destination, arrivée et date limite du contrat d'un navire (en mer, ou départ programmé).
-export function shipRoute(state, ctx, ship, compact = false) {
+export function shipRoute(state, ctx, ship) {
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   if (ship.status === 'sea') {
     const eta = etaOf(state, ctx, ship);
-    return routeChip(ship.voyage.to, { eta, deadline: contract?.deadline ?? null, late: !!contract && eta > contract.deadline, compact });
+    return routeChip(ship.voyage.to, { eta, deadline: contract?.deadline ?? null, late: !!contract && eta > contract.deadline });
   }
-  if (ship.plan) return routeChip(ship.plan.to, { deadline: contract?.deadline ?? null, compact });
+  if (ship.plan) return routeChip(ship.plan.to, { deadline: contract?.deadline ?? null });
   return null;
 }
 export function etaOf(state, ctx, ship) {
