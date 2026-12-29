@@ -1288,9 +1288,9 @@ function crewSkillsTab(app, ship) {
       h('div.card-side', free && r < crew.MAX_RANK ? [h('button.btn.small.primary', { onclick: () => {
         const was = automationOpen(ship);
         const res = app.act(() => crew.train(state, ship.id, id));
-        if (res?.ok) app.audio.play('skill', id); // le son de la spécialité (ui/audio.js), si elle en a un
         // Vieux briscards : le film dit que le capitaine est là ; scènes coupées, les notifications d'avant.
         if (res?.promoted && captainArrives(app, ship, () => announceAutomation(app, ship, { ...was, captain: true }))) return;
+        if (res?.ok) app.audio.play('skill', id); // le son de la spécialité (ui/audio.js) ; pas sous le film du capitaine, qui a le sien
         if (res?.promoted) app.toast(`🧔 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
         announceAutomation(app, ship, was);
       } }, 'Former')] : []),

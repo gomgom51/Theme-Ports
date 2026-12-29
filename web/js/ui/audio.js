@@ -166,10 +166,11 @@ const SAMPLES = {
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
   // On forme un équipage à une spécialité (« Former », ui/panel-ship.js) : un son par spécialité, `skill-` et son nom dans
-  // SKILLS (sim/crew.js), cinq fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à
-  // cliquet, une porte qui grince, une grue. Beaux parleurs et Vieux briscards n'en ont pas : silence.
+  // SKILLS (sim/crew.js), fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à cliquet,
+  // une porte qui grince, une grue, un chat qui ronronne, et une pipe qu'on allume (l'allumette, une bouffée, la fumée soufflée).
   'skill-combat': 'sons/equipage-combattants.mp3', 'skill-entretien': 'sons/equipage-entretien.mp3', 'skill-mecanique': 'sons/equipage-mecaniciens.mp3',
   'skill-contrebande': 'sons/equipage-contrebandiers.mp3', 'skill-logistique': 'sons/equipage-logisticiens.mp3',
+  'skill-negociation': 'sons/equipage-parleurs.mp3', 'skill-briscard': 'sons/equipage-briscards.mp3',
 };
 // Corne de départ : un son par famille de navires (même fonction), joué plus grave pour un
 // gros navire et plus aigu pour un petit (hauteur selon le port en lourd, par rapport au navire

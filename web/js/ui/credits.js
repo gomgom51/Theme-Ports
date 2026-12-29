@@ -43,6 +43,8 @@ const SECTIONS = [
     ['Mécaniciens experts', '« ratchet socket wrench tool », freesound_community'],
     ['Contrebandiers', '« creaking door 03 », universfield'],
     ['Logisticiens', '« crane », freesound_community'],
+    ['Beaux parleurs', '« cat is purring », freesound_community'],
+    ['Vieux briscards', '« zundholz und pfeife anstecken », « blowing_smoke_3 », freesound_community'],
     ['Feux d\'artifice', '« firework display », freesound_community'],
     ['Feux d\'artifice (explosions)', '« fireworks 08 », dragon-studio'],
     ['Foule du Trident', '« crowd cheer and applause », dragon-studio'],
