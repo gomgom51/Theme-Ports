@@ -165,8 +165,9 @@ Read the bullet for what you are changing before you start; a change to one of t
 - **One look per thing** (owner's picks 2026-12-27, page of 23 letters): trust 🤝 bars blue (`--trust`), virtue green; people who talk do it in one
   bubble (`.bk-line, .adv-quote, .tri-say p`), without quotation marks; names of ships, yards and companies in bold title type; links end with
   →; the promises' three tiers are the sea getting rougher (`pb-sea`: calm, swell, storm); a gang's windows are dark, the law's are light.
-- **Speed strip** (owner's pick 2026-12-27, `ui/speedstrip.js`): your own ship on a strip of sea, in the height of one line; the slow part is only
-  a touch greener (« just a small color difference »), and virtue hearts bubble up there, more of them the more there is to earn.
+- **Speed strip** (owner's pick 2026-12-27, `ui/speedstrip.js`): your own ship on a strip of sea, in the height of one line; the slow part is
+  a little greener (« just a small color difference », then 2026-12-29 « a tad greener on the color so we can see the separation »), and a few virtue
+  hearts bubble up there (« less virtue hearts »: about five at a time, `APART`), more of them where there is more to earn.
 - Section titles (owner's pick 2026-12-24): one kind, the Fleet page's: Stardos Stencil, 15 px, capitals, teal. One rule in `style.css` (`h3,
   .order-head, .goods-fam, .ps-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
 - Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
