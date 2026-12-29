@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { availableParallelism, tmpdir } from 'node:os';
 import { playwright, serve, openGame, loadGame, fixtures, fixture } from './browser.mjs';
 import { Findings, crashOf } from './checks.mjs';
+import { SCREENS } from './screens.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const WEB = resolve(arg('--web', fileURLToPath(new URL('../../web', import.meta.url)))), OUT = resolve(arg('--out', join(tmpdir(), 'saboteur'))), ONLY = arg('--only', '');
@@ -130,6 +131,7 @@ const push = (p, name) => p.evaluate(async ({ src }) => {
 // ---------- Tout lancer ----------
 const site = await serve(WEB), F = new Findings(), t0 = Date.now(), done = [], jobs = [];
 for (const [name, run] of Object.entries(PAGE)) jobs.push([`sauvegardes : ${name}`, async (T) => { const r = await run(T); if (r) T.add({ key: `${name}`, text: r }); }]);
+for (const [name, run] of Object.entries(SCREENS)) jobs.push([`écran : ${name}`, async (T) => { const r = await run(T, fixture('v12-bundle70')); if (r) T.add({ key: name, text: r }); }]); // les bugs déjà corrigés, sur la partie où ils ont été prouvés
 for (const name of Object.keys(EXTREMES)) for (const save of [LAST, LONG]) jobs.push([`extrême : ${name}${EXTREMES[name].real ? '' : ' (fabriqué)'}, ${save}`, async (T) => {
   const p = await T.open(save === LONG ? 'fr' : 'en'); await loadGame(p, fixture(save)); await push(p, name);
   for (const f of await sweep(p, save === LONG)) T.add(f); await pass(p, 45); for (const f of await sweep(p, true)) T.add(f);
