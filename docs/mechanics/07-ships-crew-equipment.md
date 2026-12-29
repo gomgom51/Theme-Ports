@@ -222,7 +222,7 @@ compare with the same model new (used listings) or with one of the player's own 
 
 Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
 **Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (the same
-contract key as a purchase in cash, owner's pick 2026-12-27, with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
+navy key with the brass bell as a purchase in cash, with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
