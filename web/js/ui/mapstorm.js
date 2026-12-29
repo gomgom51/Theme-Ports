@@ -21,6 +21,14 @@ const LIFE = {
   rest: 0.6, // tant que la simulation garde la tempête, il en reste des traînées (un vent faible y souffle encore)
   tag: 0.4, // secondes pour que l'étiquette et la trajectoire apparaissent : elles préviennent dès le premier jour
 };
+// Combien une tempête tourne (choix du propriétaire, 2026-12-29 : « A. With the clock ») : avec les secondes, et avec les heures du
+// jeu. Un cyclone fait un tour en 28 s à la vitesse 1, 20 s à la 2, 11 s à la 3, 36 s à l'arrêt : une tempête ne reste que quelques
+// secondes à l'écran à la vitesse 3, un tour d'une durée fixe ne s'y voyait pas.
+const TURN = {
+  second: 10, hour: 1, // degrés par seconde, et par heure du jeu
+  winter: 0.75, // une tempête d'hiver tourne d'un quart moins vite qu'un cyclone
+  gap: 0.25, // secondes comptées entre deux images, au plus : après un film ou un onglet caché, elle reprend sans sauter
+};
 const TAU = Math.PI * 2, SANS = 'PdaIcons, Saira, system-ui, sans-serif'; // la police de la carte (ui/map.js)
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -39,17 +47,18 @@ const stretch = (s) => 1 / Math.max(0.2, Math.cos((s.lat * Math.PI) / 180));
 const between = ([lon, lat], [lon1, lat1], k) => [lon + (((lon1 - lon + 540) % 360) - 180) * k, lat + (lat1 - lat) * k];
 
 // Suit les tempêtes de la partie, une fois par image, avant la mer (ui/mapsea.js) : leur vie avance avec les heures du jeu,
-// jamais plus vite que LIFE.least ; une tempête disparue de la simulation finit de se défaire. frac : l'heure entamée. La
+// jamais plus vite que LIFE.least, et elles tournent (m.turn, en radians) ; une tempête disparue de la simulation finit de se défaire. frac : l'heure entamée. La
 // simulation ne déplace une tempête qu'à chaque heure : entre deux, elle glisse vers sa place suivante, comme les navires
 // (sinon elle sautait, trois fois par seconde à la vitesse 1). m.s : la tempête telle qu'on la dessine ; m.sim : la vraie.
 export function followStorms(map, frac) {
   const { state } = map, now = performance.now() / 1000, still = reducedMotion(), known = map.stormLives, first = known?.state !== state;
-  const K = first ? (map.stormLives = { state, at: now, all: new Map() }) : known, dt = now - K.at, t = state.t + frac;
+  const t = state.t + frac, K = first ? (map.stormLives = { state, at: now, t, all: new Map() }) : known, dt = now - K.at;
+  const turned = still ? 0 : ((Math.min(dt, TURN.gap) * TURN.second + Math.max(0, Math.min(t - K.t, TURN.gap * 24)) * TURN.hour) * Math.PI) / 180; // 24 : heures par seconde, à la vitesse 3
   const go = (v, to, secs) => (still || first ? Math.max(v, to) : Math.min(Math.max(v, to), v + dt / secs));
-  K.at = now;
+  Object.assign(K, { at: now, t });
   for (const m of K.all.values()) m.live = false;
   for (const s of state.storms) {
-    const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0 }, next = { ...s };
+    const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0, turn: (s.id * 7.3) % TAU }, next = { ...s };
     stepStorm(next);
     const [lon, lat] = between([s.lon, s.lat], [next.lon, next.lat], frac);
     Object.assign(m, { s: { ...s, lon, lat }, sim: s, frac, live: true, born: go(m.born, clamp((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
@@ -58,6 +67,7 @@ export function followStorms(map, frac) {
   for (const [id, m] of K.all) {
     if (!m.live) { m.dying = go(m.dying, 1, LIFE.least); m.said -= dt / LIFE.tag; if (m.dying >= 1) { K.all.delete(id); continue; } }
     m.life = lifeOf(m.born, m.dying);
+    m.turn += turned * (isTropical(m.s) ? 1 : TURN.winter);
   }
 }
 // Les tempêtes en vue : centre et rayon à l'écran, étirement, sens de rotation (inverse au sud). reach : ce qui compte autour, en rayons.
@@ -90,7 +100,7 @@ export function drawStorms(map, g) {
       else {
         flat = true;
         g.save(); g.globalAlpha = life.amount; g.translate(x, y); g.scale(wide, 1);
-        drawFlat(g, r, s, { now: still ? 0 : now, u, dpr: map.dpr, dir, tropical, hue });
+        drawFlat(g, r, s, { now: still ? 0 : now, turn: m.turn, u, dpr: map.dpr, dir, tropical, hue });
         g.restore();
       }
       for (const f of cells) {
@@ -212,13 +222,13 @@ function drawTrack(map, g, { sim: s0, frac }, u) {
 // Les nuages d'avant (ui/mapstormflat.js, choix du propriétaire 2026-12-16), autour de (0, 0). Sous la force d'un ouragan : un
 // halo teinté selon la force ; à partir d'elle, la mer assombrie et la pluie sur la zone de danger, sans trait de bord.
 // Petite à l'écran : le symbole météo du cyclone (deux crochets) ou de la tempête (deux arcs).
-function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
-  const wild = s.force >= HURRICANE.force, from = s.id * 7.3 % TAU; // jamais d'après sa place : elle change sans cesse
+function drawFlat(g, r, s, { now, turn, u, dpr, dir, tropical, hue }) {
+  const wild = s.force >= HURRICANE.force;
   const halo = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.1), [ink, a, b, mid] = wild ? ['38,62,104', 0.3, 0.15, 0.6] : [hue, 0.36, 0.16, 0.55];
   halo.addColorStop(0, `rgba(${ink},${a})`); halo.addColorStop(mid, `rgba(${ink},${b})`); halo.addColorStop(1, `rgba(${ink},0)`);
   g.fillStyle = halo; g.beginPath(); g.arc(0, 0, r * 1.1, 0, TAU); g.fill();
   if (r < 22) {
-    const rot = dir * now * (tropical ? 0.45 : 0.25) + from;
+    const rot = dir * now * (tropical ? 0.45 : 0.25) + s.id * 7.3; // jamais d'après sa place : elle change sans cesse
     g.strokeStyle = `rgb(${hue})`; g.lineCap = 'round'; g.lineWidth = tropical ? 2.6 : 1.8;
     for (let k = 0; k < 2; k++) {
       g.beginPath();
@@ -237,8 +247,7 @@ function drawFlat(g, r, s, { now, u, dpr, dir, tropical, hue }) {
     }
     g.strokeStyle = 'rgba(48,66,96,0.36)'; g.lineWidth = 1.1 * u; g.stroke();
   }
-  // Les nuages, qu'on fait tourner (un tour en 1 min pour un cyclone, 1 min et demie pour une tempête : choix du
-  // propriétaire, 2026-12-23), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
-  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * now * (tropical ? 0.105 : 0.07) + from, off = Math.max(1.5, r * 0.03);
+  // Les nuages, qu'on fait tourner (turn : comme ceux vus de l'espace, TURN), leur ombre dessous. Bras à 92 % du rayon : les paquets détachés restent dans la zone de danger.
+  const R0 = r * 0.92, cl = stormCloud(s, R0 * dpr, dir, tropical), size = (cl.size * R0) / cl.R, spin = dir * turn, off = Math.max(1.5, r * 0.03);
   for (const [cv, dx, dy] of [[cl.shadow, off, off * 1.3], [cl.canvas, 0, 0]]) { g.save(); g.translate(dx, dy); g.rotate(spin); g.drawImage(cv, -size / 2, -size / 2, size, size); g.restore(); }
 }

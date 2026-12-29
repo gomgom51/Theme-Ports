@@ -243,7 +243,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
-  game's hours glides between two hours (`frac`), as the ships do. Clouds turn slowly but visibly: a turn in 1 to 1.5 minutes.
+  game's hours glides between two hours (`frac`), as the ships do. Clouds turn with the clock (`TURN`, his pick of
+  2026-12-29): a turn in 28 s at speed 1, 11 s at speed 3, 36 s on pause; a storm is too short on screen for a slower one to be seen.
 - Portraits, anime style (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
   flat faces of 2026-12-22): leaders, advisors, the ship broker and the player's captain share one style: the face of a 1990s anime (own
   proportions, sharp jaws, real ages, never everyone young and pretty), black outline, flat tones, a backdrop with the light and the
