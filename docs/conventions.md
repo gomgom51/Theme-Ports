@@ -179,26 +179,28 @@ Read the bullet for what you are changing before you start; a change to one of t
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
   grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
-- Top ribbon (`ui/ribbon.js`, `ui/drum.js`, owner's picks 2026-12-23, 24 and 27): its own design, about time, never an extension of the
-  control panel. A white ribbon; everything that moves or changes is printed on a **drum of pale paper turning behind its glass**, like the
-  Moral compass (owner, 2026-12-27: « B's is perfect », in place of the black flip tiles he was « still not convinced » by); names that never
-  change are printed on the white. Two kinds, never a third: one wheel per sign, in stencil, for the money and the date (« reuse white drums
-  for the date », their neighbours peeking at the edges); one drum of one or two lines for a news item, the promise, the selected ship. The
+- Top ribbon (`ui/ribbon.js`, `ui/drum.js`, `ui/flap.js`, owner's picks 2026-12-23, 24, 27 and 29): its own design, about time, never an extension of the
+  control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
+  the white. Two kinds, never a third. **Figures flip**: the money and the date are on flat white tiles, one per sign, in stencil, cut by a hinge like
+  a departure board, as close to each other as a thin line, and heard as they land (owner, 2026-12-29: « what i actually wanted were
+  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). **Words
+  roll**: one drum of one or two lines behind its glass for a news item, the promise, the selected ship (owner, 2026-12-27: « B's is
+  perfect »; 2026-12-29: « the news can stay as drums »). The
   paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
   piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
   the left, the debt under the name is plain print. The reputation zone is not on drums: it is printed, two named bars and the star at the
   end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
-  Nothing appears or disappears out of thin air: a drum turns, opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
+  Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
   with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
-  (cash register, buying bell, pump), then the wheels turn (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
+  (cash register, buying bell, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
   only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
-  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value is on the
-  ribbon's white wheels, the causes and the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
-  applied to the moral compass boxes too », « the value of the moral compass could be a white drum »). Purple and gold say the side it
+  the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value and the cause of its moves are on a
+  white flipping tile like the ribbon's money (owner, 2026-12-29), the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
+  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). Purple and gold say the side it
   moves to; green and red paper only the effects (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)

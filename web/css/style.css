@@ -136,8 +136,9 @@ html.boss #map, html.boss #map * { visibility: visible !important; }
 html.boss, html.boss * { cursor: default !important; }
 
 /* ---------- Barre du haut ---------- */
-/* Un ruban blanc sur le temps qui passe (choix du propriétaire, 2026-12-24) : ce qui change tourne sur des tambours derrière leur
-   vitre (ui/drum.js, son choix du 2026-12-27), ce qui ne change pas est imprimé sur le ruban ; la réputation garde son dessin. */
+/* Un ruban blanc sur le temps qui passe (choix du propriétaire, 2026-12-24) : l'argent et la date sont sur des plaques qui
+   basculent (ui/flap.js, son choix du 2026-12-29), les boîtes à mots sur des tambours derrière leur vitre (ui/drum.js, son choix du
+   2026-12-27), ce qui ne change pas est imprimé sur le ruban ; la réputation garde son dessin. */
 :root { --drum-lip: #fffefa; --drum-rim: #c3b79c; }
 .hud {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
@@ -155,11 +156,12 @@ html.boss, html.boss * { cursor: default !important; }
 .hud-company-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: none; text-align: left; line-height: 1.15; }
 .hud-company-name { font-family: var(--stencil); font-weight: 700; font-size: 15px; letter-spacing: 0.03em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
 
-/* Tambours : la fenêtre découpée dans le ruban (un trait d'encre, un biseau), et la vitre devant le dessin. */
+/* Tambours et plaques : la fenêtre découpée dans le ruban (un trait d'encre, un biseau), et la vitre devant le dessin. */
 .drum { position: relative; display: block; flex: none; line-height: 0; border-radius: 6px; box-shadow: 0 0 0 1.6px #1c2a33, 0 0 0 3px var(--drum-lip), 0 0 0 4px var(--drum-rim); }
 .drum canvas { display: block; border-radius: inherit; }
 .drum::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 3px 4px rgba(28, 20, 8, 0.45), inset 0 -1px 2px rgba(28, 20, 8, 0.25);
   background: linear-gradient(102deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0.18) 31%, rgba(255, 255, 255, 0.07) 44%, rgba(255, 255, 255, 0) 45%); }
+.drum.flat::after { background: none; box-shadow: inset 0 2px 2px rgba(28, 20, 8, 0.28); } /* des plaques à plat : pas de vitre */
 .drum[hidden] { display: none; }
 
 /* Les touches crème en relief : 📰 et ☰. */

@@ -2,8 +2,8 @@
 // du classement et de sa hauteur (choix du propriétaire, 2026-12-08/09). Depuis le 2026-12-24, un compas de marine (« being able to
 // be named "moral compass" on top of it, makes more sense ») : la bande qui tourne derrière sa vitre est dessinée par
 // ui/moralcompass.js ; ici, la ligne du titre, les survols et le clic.
-// La ligne du titre : le nom, puis la valeur exacte sur un tambour blanc, les mêmes roues que l'argent (ui/drum.js ; choix du
-// propriétaire, 2026-12-27) ; à chaque mouvement il tourne sur sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du
+// La ligne du titre : le nom, puis la valeur exacte sur des plaques qui basculent, comme l'argent (ui/flap.js ; choix du
+// propriétaire, 2026-12-29) ; à chaque mouvement elles basculent sur sa cause (▼ ou ▲, sans chiffre, sans son, jamais sur la carte du
 // monde), puis sur la nouvelle valeur. À droite, ce que le palier change pour tout le monde, sur les mêmes petits tambours que les
 // nouvelles : verts, bon pour vous, rouges, mauvais. Survol : les six règles du jour ; sur les deux étoiles, ce qui la fait tomber ou monter. Clic : ce qui
 // l'a fait bouger ce mois-ci. L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
@@ -194,17 +194,17 @@ function speak(now) {
   until = x ? now + (queue.length ? SAY.gap : SAY.hold) : 0;
 }
 
-// ---------- Les tambours de la ligne du titre (ui/drum.js) ----------
+// ---------- Les tambours et la plaque de la ligne du titre (ui/drum.js) ----------
 const LOW = 22, GAP = 8; // px : leur hauteur ; entre deux
-// Il tourne quand son texte change et se referme quand il n'a plus rien à dire (x : null). Rend la largeur qu'il prend.
+// Il change quand son texte change et se referme quand il n'a plus rien à dire (x : null) ; flip : il bascule (la valeur). Rend la largeur qu'il prend.
 // La flèche de la valeur et des causes dit le côté où ça pousse (violet, or) et passe devant ; celle d'un effet suit son mot.
-function plate(row) {
-  const el = h('span'), d = drum(el, LOW);
+function plate(row, flip = false) {
+  const el = h('span'), d = drum(el, LOW, { flip });
   el.hidden = true;
   row.append(el);
   return (x) => {
     if (!x) { d.close(); return 0; }
-    const arrow = x.dir ? [{ dir: x.dir, c: x.tone }] : [], word = { t: `${x.ic ? `${x.ic} ` : ''}${x.word}`, wheels: x.wheels, s: x.wheels };
+    const arrow = x.dir ? [{ dir: x.dir, c: x.tone }] : [], word = { t: `${x.ic ? `${x.ic} ` : ''}${x.word}`, tiles: x.tiles, s: x.tiles };
     const key = [x.ic, x.word, x.dir, x.tone].join('|');
     d.show({ key, turn: key, pad: 7, paper: x.paper, lines: [x.lead ? [...arrow, word] : [word, ...arrow]] });
     return d.width;
@@ -221,7 +221,7 @@ export function initSeaOrder(app) {
   const head = h('span.so-head', [title, now, fx]), glass = h('canvas', { 'aria-hidden': 'true' });
   // Les deux étoiles sont dessinées sur la vitre : deux calques vides les suivent, pour leur survol (styles .so-ico, .so-pop).
   const knife = h('i.so-ico.knife'), star = h('i.so-ico.star');
-  card = { title, head, glass, knife, star, compass: moralCompass(glass), value: plate(now), fx: [plate(fx), plate(fx), plate(fx)], pops: [] };
+  card = { title, head, glass, knife, star, compass: moralCompass(glass), value: plate(now, true), fx: [plate(fx), plate(fx), plate(fx)], pops: [] };
   el.dataset.tipBox = ''; // la bulle paraît au-dessus de la carte, jamais sur ses tambours
   el.append(head, h('span.so-glass', [glass, knife, star]));
   el.addEventListener('click', () => { if (app.mode === 'game') orderMonthDialog(app); });
@@ -238,8 +238,8 @@ function effectsOf(state, band) {
 }
 // La ligne du titre.
 function paintHead(state, v, band, dir) {
-  const say = said || { dir, word: String(Math.round(v)), wheels: true }, list = effectsOf(state, band);
-  const used = card.value({ dir: say.dir, word: tr(say.word), wheels: say.wheels, tone: say.dir < 0 ? 'knife' : 'star', lead: true });
+  const say = said || { dir, word: String(Math.round(v)), tiles: true }, list = effectsOf(state, band);
+  const used = card.value({ dir: say.dir, word: tr(say.word), tiles: say.tiles, tone: say.dir < 0 ? 'knife' : 'star', lead: true });
   const right = card.fx.reduce((a, set, i) => a + (list[i] ? set(list[i]) + GAP : set(null)), 0);
   // La ligne est pleine : le nom laisse un instant sa place à la cause.
   card.title.classList.toggle('away', !!said && used + right + card.title.scrollWidth + 2 * GAP > GLASS);
