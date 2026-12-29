@@ -35,44 +35,48 @@ function captainCard(app, ship) {
     if (v) { ship.captainName = v.slice(0, 30); captainNamed(app, ship); app.refresh(); }
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-  return h('div.card.captain-card', [crewPic('🧑‍✈️'), h('div.card-main', [
-    h('div.card-title', 'Un capitaine qui a fait ses preuves'),
-    h('div.card-sub', 'Son équipage vient de gagner son premier point d\'expérience : donnez-lui un nom (facultatif, modifiable plus tard).'),
-    h('div.captain-form', [input,
-      h('button.btn.small', { title: 'Proposer un nom', onclick: () => { input.value = (free.length ? free : CAPTAIN_NAMES)[Math.floor(Math.random() * (free.length || CAPTAIN_NAMES.length))]; input.focus(); } }, '🎲'),
-      h('button.btn.small.primary', { onclick: save }, 'Baptiser')]),
-  ])]);
+  return h('p.captain-line.captain-form', [crewPic('🧑‍✈️'), h('span', { title: 'Son équipage vient de gagner son premier point d\'expérience. Facultatif, modifiable plus tard.' }, 'Donnez un nom au capitaine'), input,
+    h('button.btn.small', { title: 'Proposer un nom', onclick: () => { input.value = (free.length ? free : CAPTAIN_NAMES)[Math.floor(Math.random() * (free.length || CAPTAIN_NAMES.length))]; input.focus(); } }, '🎲'),
+    h('button.btn.small.primary', { onclick: save }, 'Baptiser')]);
+}
+// Une spécialité, en une ligne : ce que donne le prochain point, et le 3e niveau, toujours écrit ; tous les niveaux au survol. Les barres
+// disent de quel niveau on parle.
+function skillGains(id, r) {
+  const at = (n, cls) => h('span.sk-gain', { class: cls }, [gradeEl(n, { max: crew.MAX_RANK, title: `Niveau ${n}` }), h('span', crew.rankGives(id, n).map((x, i) => (i ? [' · ', h('span', x)] : h('span', x))).flat())]);
+  const top = crew.SKILLS[id].at?.[crew.MAX_RANK];
+  if (r >= crew.MAX_RANK) return h('div.card-sub.sk-line', at(r, 'has'));
+  return h('div.card-sub.sk-line', [at(r + 1), top && r + 1 < crew.MAX_RANK ? h('span.sk-gain.top', [gradeEl(crew.MAX_RANK, { max: crew.MAX_RANK, title: `Niveau ${crew.MAX_RANK}` }), h('span', top)]) : null]);
 }
 export function crewSkillsTab(app, ship) {
   const { state } = app;
   const box = h('div');
   const xp = ship.xp || 0, next = crew.nextStep(ship), free = crew.pointsFree(ship);
   const steps = crew.xpSteps(ship), prev = [0, ...steps].filter((x) => x <= xp).pop();
-  // Le niveau d'équipage (embauche) vit ici avec les spécialités (revue débutants, 2026-11-30 : il était sous Escale).
+  // Le capitaine en haut de la page (demande du propriétaire, 2026-12-29), puis l'équipage à engager, ses décisions, ses spécialités.
+  const cap = captainCard(app, ship);
+  if (cap) box.append(cap); // pas encore de premier point : pas de ligne (et surtout pas le mot « null »)
   box.append(...crewLevelsSection(app, ship));
   // L'équipage décide (choix du propriétaire 2026-12-14) : devant un ouragan, le choix gardé pour ce navire.
   box.append(h('h3', 'Décisions'), hurricaneSetting(app, ship));
-  box.append(h('h3', 'Spécialités'));
-  box.append(h('p.hint', { title: tips([
+  // Une ligne : l'expérience, la barre, le point à placer. Comment l'équipage apprend, au survol.
+  box.append(h('h3', 'Spécialités'), h('div.xp-line', { title: tips([
+    'L\'équipage apprend en mer : à chaque palier, un point pour une spécialité.',
     ship.crew ? `L'équipage apprend d'autant plus vite qu'il est expérimenté (${CREW_LEVELS[ship.crew].name}).` : null,
     seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite.` : null,
     `La première affaire de votre compagnie dans un port donne ${crew.PORT_XP} jours d'expérience à l'équipage.`,
     `${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
     steps.length > crew.XP_STEPS.length ? `L'IA de bord en permet ${steps.length - crew.XP_STEPS.length} de plus, à gagner en mer.` : null,
-  ]) }, 'L\'équipage apprend en mer : à chaque palier, un point pour une spécialité.'));
-  const cap = captainCard(app, ship);
-  if (cap) box.append(cap); // pas encore de premier point : pas de carte (et surtout pas le mot « null »)
-  box.append(h('div.xp-line', [
-    h('span', next ? `${Math.floor(xp)} jours d'expérience · prochain point à ${next}` : `${Math.floor(xp)} jours d'expérience · tous les points sont gagnés`),
+  ]) }, [
+    h('span', next ? `${Math.floor(xp)} / ${next} jours d'expérience` : `${Math.floor(xp)} jours d'expérience · tous les points sont gagnés`),
     bar(next ? (xp - prev) / (next - prev) : 1, { good: 0, warn: 0 }),
+    free ? h('b.pos', free === 1 ? '1 point à placer' : `${free} points à placer`) : null,
   ]));
-  if (free) box.append(h('p.pos', free === 1 ? 'Un point à attribuer : choisissez une spécialité.' : `${free} points à attribuer : choisissez des spécialités.`));
   const card = (id) => {
     const S = crew.SKILLS[id], r = crew.rank(ship, id);
-    return h('div.card', { class: r ? 'owned' : '' }, [crewPic(S.icon),
+    return h('div.card', { class: r ? 'owned' : '', title: S.text }, [crewPic(S.icon),
       h('div.card-main', [
         h('div.card-title', [h('span', S.name), gradeEl(r, { max: crew.MAX_RANK, title: `Niveau ${r} sur ${crew.MAX_RANK}` })]),
-        h('div.card-sub', S.text),
+        skillGains(id, r),
       ]),
       h('div.card-side', free && r < crew.MAX_RANK ? [h('button.btn.small.primary', { onclick: () => {
         const was = automationOpen(ship);
@@ -105,11 +109,10 @@ function announceAutomation(app, ship, was) {
   if (now.line && !was.line) app.toast(`↻ Ligne régulière débloquée pour le ${ship.name} : elle apparaît dans la rangée Ordres, en haut de sa fiche.`, { kind: 'money', timeout: 8000 });
   if (now.captain && !was.captain) app.toast(`🧭 Capitaine à la barre débloqué pour le ${ship.name} : il apparaît dans la rangée Ordres, en haut de sa fiche.`, { kind: 'money', timeout: 8000 });
 }
+// Pas encore gagnés : deux étiquettes, ce qu'il faut au survol ; gagnés, leurs puces sont en haut de la fiche (ui/orders.js).
 function automationLine(ship) {
-  return h('div.risk-box.compact', [
-    h('div.risk-line', [h('b', '↻ Ligne régulière : '), canLine(ship) ? 'débloquée (rangée Ordres, en haut de la fiche).' : lineWhy(ship)]),
-    h('div.risk-line', [h('b', '🧭 Capitaine à la barre : '), canCaptain(ship) ? 'débloqué (rangée Ordres, en haut de la fiche).' : captainWhy(ship)]),
-  ]);
+  const line = lineWhy(ship), cap = captainWhy(ship);
+  return line || cap ? h('div.chips.locked-orders', [line ? h('span.tag', { title: line }, '🔒 Ligne régulière') : null, cap ? h('span.tag', { title: cap }, '🔒 Capitaine à la barre') : null]) : h('span');
 }
 
 // Niveau d'équipage : plus cher, mais moins d'incidents et une meilleure lecture des dangers. Se change au port.
@@ -124,12 +127,10 @@ function crewLevelsSection(app, ship) {
     const fee = act.crewChangeFee(state, ship, lv);
     // 4e niveau : on ne l'engage pas, la spécialité Vieux briscards au niveau 3 le débloque (montré d'avance).
     const locked = L.unlock && !crew.briscardsUnlocked(ship);
-    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '' }, [crewPic(L.icon),
+    return h('div.card', { class: cur ? 'owned' : locked ? 'locked' : '', title: tips([L.blurb, locked ? 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (plus bas) : sans prime d\'embauche, au salaire de base.' : null]) }, [crewPic(L.icon),
       h('div.card-main', [
-        h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 spécialité') : null]),
-        h('div.card-sub', L.blurb),
+        h('div.card-title', [L.name, cur ? h('span.tag.good', 'à bord') : null, locked ? h('span.tag', '🔒 Vieux briscards au niveau 3') : null]),
         h('div.card-sub.muted', [h('span', `${money(wage)}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
-        locked ? h('div.card-why', 'Débloqué quand la spécialité Vieux briscards atteint le niveau 3 (plus bas) : sans prime d\'embauche, au salaire de base.') : null,
       ]),
       h('div.card-side', cur || locked || !inPort ? [] : [h('button.btn.small', { class: fee ? 'pay' : '', onclick: () => {
         const was = automationOpen(ship);

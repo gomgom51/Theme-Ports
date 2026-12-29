@@ -1297,7 +1297,15 @@ html.no-motion .sal-reveal { animation: none; }
   0%, 100% { box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); }
   50% { box-shadow: 0 0 0 4px rgba(255, 200, 50, 0.95), 0 0 18px rgba(255, 200, 50, 0.75); background: #fff1bf; }
 }
-.xp-line { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); }
+.xp-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.xp-line .bar { flex: 1; }
+/* Une spécialité en une ligne : les barres du niveau, ce qu'il donne ; le 3e niveau à la suite. */
+.sk-line { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.sk-gain { display: inline-flex; align-items: baseline; gap: 6px; }
+.sk-gain .grade { align-self: center; }
+.sk-gain.has { color: var(--good); }
+.sk-gain.top { color: var(--ink); font-weight: 600; }
+.locked-orders { margin-top: 10px; }
 /* Échelle de notation du jeu (ui/grade.js) : barres montantes, la même partout. */
 .grade { display: inline-flex; vertical-align: -1px; color: var(--teal); line-height: 0; }
 .grade.good { color: var(--good); }
@@ -2679,8 +2687,7 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
-.captain-card { margin-bottom: 10px; }
-.captain-form { display: flex; gap: 6px; margin-top: 6px; }
+.captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Crise mondiale du raffinage (onglet Contrats des pétroliers). */
