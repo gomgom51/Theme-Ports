@@ -16,12 +16,12 @@ import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
 import { ORDER } from '../sim/order.js';
 import { portName, contractById, shipById, shipsOf } from '../sim/core.js';
+import { monthsOf30 } from '../sim/format.js';
 import { GOODS } from '../data/goods.js';
 import { tr } from '../i18n.js';
 import { h, money, date, num, tonnes, confirmBox, toast } from './dom.js';
 import { restText } from './seaorder.js';
 
-const MONTHS = (days) => Math.round(days / 30);
 // La rangée, dans l'ordre des chemins : le nom d'un bouton, son icône, sa couleur (data-vic, comme les coups d'au-dessus).
 export const OWN_TOOLS = {
   vente: { name: MOVES.vente.name, icon: MOVES.vente.icon, vic: 'domination' },
@@ -64,7 +64,7 @@ function planOf(app, x) {
   if (planned.key !== k || planned.state !== state) planned = { key: k, state, list: navyPlan(state, app.ctx, cid, x.kind, x.at) };
   return planned.list;
 }
-const GONE = () => MONTHS(NAVY.gone);
+const GONE = () => monthsOf30(NAVY.gone);
 const won = (x) => (x.kind === 'sea' ? `Les ${NAVY.cargoes} cargaisons arrivées, plus de pirates pendant ${GONE()} mois (${navyName(x)}).` : `Les ${NAVY.cargoes} cargaisons arrivées, le gang quitte ${navyName(x)} pour ${GONE()} mois.`);
 const TO_YOU = 'Les cargaisons sont à vous seul. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
@@ -85,11 +85,11 @@ export function navyOrder(app, fire) {
     x && ready ? h('div.small', [h('span', `À porter avant le ${date(state.t + NAVY.days * 24, true)} :`), ...plan.map((k) => h('div', [GOODS[k.good].icon, ' ', h('span', `${GOODS[k.good].name} : ${tonnes(k.qty)}, de ${portName(k.from)} à ${portName(k.to)}`), ' · ', h('b', money(k.pay))]))]) : null,
     x && !ready ? h('div.small.warn-text', `Vos navires ne pourraient pas livrer les ${NAVY.cargoes} cargaisons à temps.`) : null,
     x && x.kind === 'sea' ? h('div.small', 'Un navire déjà en mer garde le risque de son départ. De nouvelles armes livrées aux pirates finiraient le calme.') : x ? h('div.small', 'Là-bas, plus de colis, de marchandise volée ni de papiers réécrits, pour personne.') : null,
-    x ? h('div.small.warn-text', call ? `S'il en manque une dans ${MONTHS(NAVY.days)} mois, rien ne change là-bas.` : `S'il en manque une dans ${MONTHS(NAVY.days)} mois, rien ne change là-bas et votre argent est perdu.`) : null,
+    x ? h('div.small.warn-text', call ? `S'il en manque une dans ${monthsOf30(NAVY.days)} mois, rien ne change là-bas.` : `S'il en manque une dans ${monthsOf30(NAVY.days)} mois, rien ne change là-bas et votre argent est perdu.`) : null,
     why ? h('div.small.warn-text', why) : null,
     fire(call ? 'Aider la marine' : x ? `Lancer · ${money(price)}` : 'Lancer', ready, () => (call ? go(app, x, () => answerNavy(state, app.ctx, me.id, x.kind, x.at)) : askNavy(app, x, price))),
     call ? h('button.war-chip', { type: 'button', title: 'Elle demandera à la compagnie suivante. Cela ne vous coûte rien.', onclick: () => app.act(() => refuseNavy(state, me.id)) }, 'Refuser') : null,
-  ], [h('span', call ? 'Une réponse et une opération à la fois.' : `Une fois par an ; la marine appelle aussi d'elle-même, tous les ${MONTHS(NAVY.every)} mois, la compagnie la mieux réputée (${NAVY.rep} ou plus).`), ' ', h('span', TO_YOU)]);
+  ], [h('span', call ? 'Une réponse et une opération à la fois.' : `Une fois par an ; la marine appelle aussi d'elle-même, tous les ${monthsOf30(NAVY.every)} mois, la compagnie la mieux réputée (${NAVY.rep} ou plus).`), ' ', h('span', TO_YOU)]);
 }
 // En cours : chaque cargaison, où elle se charge, et ce qui est déjà arrivé ; un clic mène à son port, ou au navire qui la porte.
 function navyRunning(app, op, fire) {
@@ -154,7 +154,7 @@ export function reopenOrder(app, c, k, what, fire) {
     pays('Ce que vous laissez', !stakes.length ? 'Un de vos records de taille, en gage.' : stakes.length === 1 ? ['🏆 ', h('b', S), ' ', h('span', 'en gage')]
       : [h('select', { onchange: (e) => { k.stake = stakes[e.target.selectedIndex]; app.refresh(); } }, stakes.map((id) => h('option', { selected: id === k.stake ? true : null }, RECORDS[id].name))), ' ', h('span', 'en gage')]),
   ], [
-    x ? h('div', [h('b', `La première à refaire la preuve en ${MONTHS(REOPEN.days)} mois garde « ${R.name} ».`)])
+    x ? h('div', [h('b', `La première à refaire la preuve en ${monthsOf30(REOPEN.days)} mois garde « ${R.name} ».`)])
       : h('div', [h('div.war-line', what), why ? null : h('b', 'Choisissez un record.')]),
     x ? h('div.small', `Vous : ${reopenAsk(state, x.id, 'by', true).text}. ${c.name} : ${reopenAsk(state, x.id, 'holder', false).text}. D'ici là, aucun des deux records ne compte pour une victoire.`) : null,
     x ? h('div.small.warn-text', `Si ${c.name} est la première, elle prend aussi votre « ${S} ». Si personne n'y arrive, votre argent est perdu.`) : null,
@@ -208,7 +208,7 @@ const councilLine = (state) => (councilAhead(state)
   : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
     : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si le cap moral passe sous ${ORDER.low[0]}.`);
 export function familyOrder(app, fire) {
-  const { state } = app, me = state.companies[app.ui.activeCompany], ready = shadowReady(me), months = MONTHS(FAMILY.lasts);
+  const { state } = app, me = state.companies[app.ui.activeCompany], ready = shadowReady(me), months = monthsOf30(FAMILY.lasts);
   const until = (id) => { const u = me.family?.until?.[id] ?? 0; return u > state.t ? u : null; };
   const id = FAMILY_IDS.includes(app.ui.familyMove) && !familyCheck(state, me, app.ui.familyMove) ? app.ui.familyMove : null, M = id && FAMILY_MOVES[id];
   return sheet([

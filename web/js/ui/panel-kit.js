@@ -6,4 +6,6 @@ import { logoBadge } from './logos.js';
 export const stat = (label, value, extra) => h('div.stat', [h('div.stat-label', label), h('div.stat-value', value), extra || null]);
 export const statSub = (label, value, sub = null) => stat(label, value, sub && h('div.stat-sub', sub));
 export const kv = (label, value, sub = null) => h('div.kv', [h('span.kv-label', label), h('span.kv-value', value), sub ? h('span.kv-sub', sub) : null]);
+// Le nom d'une compagnie dans une phrase (jamais traduit), « ? » si on ne la connaît pas.
+export const companyName = (state, id) => h('b', { 'data-no-tr': '' }, state.companies[id]?.name || '?');
 export const badge = (c, size = 28) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, size) });

@@ -1,7 +1,7 @@
 // Notifications des affaires noires (table de ui/notes.js) : gangs, services, saisies, liste noire, colis payés.
-import { bigJob, watchPrice } from '../sim/bigjob.js';
+import { bigJob, watchPrice, watchPrice as supplyWatchPrice } from '../sim/bigjob.js';
 import { shipById } from '../sim/core.js';
-import { supplyJob, supplyWatchPrice } from '../sim/supplies.js';
+import { supplyJob } from '../sim/supplies.js';
 import { PORTS } from '../data/ports.js';
 import { bigOfferDialog, dumpDialog, watchDialog } from './bigjob.js';
 import { darkOfferDialog, seizedDialog, takeDialog, vendettaDialog } from './dark.js';

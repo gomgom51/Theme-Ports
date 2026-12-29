@@ -7,7 +7,7 @@ import { FAR_IDS, MAP_IDS, PORT_IDS, PORTS } from '../data/ports.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { PROJECTS, WORKS } from '../data/works.js';
 import { SEQUEL } from '../data/sequels.js';
-import { Rng, START_YEAR, HOURS_PER_DAY as D, formatDate } from './util.js';
+import { Rng, HOURS_PER_DAY as D, formatDate, yearStart } from './util.js';
 import { news, portName } from './core.js';
 import { clearPortCaches } from './economy.js';
 import { numMax1 } from './format.js';
@@ -17,14 +17,13 @@ export const projectOf = (w) => byId[w.id];
 // Les ports, tels que data/ports.js les décrit.
 const BASE = Object.fromEntries(Object.entries(PORTS).map(([id, P]) => [id, { draft: P.draft, size: P.size, repair: P.repair, terminals: [...P.terminals], exp: { ...P.exp }, imp: { ...P.imp } }]));
 const SIZE_MAX = Math.max(...Object.values(BASE).map((P) => P.size));
-const yearT = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 
 // Les projets d'une partie, tirés à part (la suite aléatoire de la partie ne bouge pas) : ouverture entre `from` +
 // WORKS.lead jours et la fin (WORKS.last, ou la fin d'une partie limitée moins WORKS.endGap jours), annonce WORKS.notice
 // jours plus tôt (jamais avant `from`). Une fenêtre plus courte que WORKS.span ans en reçoit moins.
 export function drawWorks(seed, from, years) {
   const rng = new Rng((seed ^ 0x6a7c3d) >>> 0);
-  const end = Math.min(yearT(WORKS.last + 1), years ? years * 365 * D - WORKS.endGap * D : Infinity);
+  const end = Math.min(yearStart(WORKS.last + 1), years ? years * 365 * D - WORKS.endGap * D : Infinity);
   const t0 = from + WORKS.lead * D;
   if (end <= t0) return [];
   const n = Math.min(PROJECTS.length, Math.round(WORKS.count * Math.min(1, (end - t0) / (WORKS.span * 365 * D))));

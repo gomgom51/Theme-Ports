@@ -19,10 +19,9 @@ import { ROADS } from './mapsummer.js';
 import { currentLook, setCurrentLook } from './mapcurrents.js';
 import { but, pro, reasonsEl } from './tile.js';
 import { h, confirmBox, date, days, dialog, money, num, num1, pctOf } from './dom.js';
-import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs } from './summerkit.js';
+import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs, line } from './summerkit.js';
 
 const D = 24;
-const line = (...kids) => h('div.tri-line', kids.filter(Boolean));
 const kind = (s) => `${SHIP_TYPES[s.type].name} · ${num1(SHIP_TYPES[s.type].speed)} nœuds · ${reach(SHIP_TYPES[s.type])}`;
 const shipButton = (app, s, text = 'Le navire') => h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, text);
 const until = (state, t) => days(Math.max(0, (t - state.t) / D));

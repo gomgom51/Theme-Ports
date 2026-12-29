@@ -26,12 +26,13 @@ import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
 import { tourUnload } from './stunts.js';
 import { closeSuez, oilGlut } from './events.js';
-import { bestFrac, tipK } from './plots.js';
+import { tipK } from './plots.js';
 import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { iceOpenTill } from './ice.js';
 import { aiMisses } from '../data/aistyles.js';
 import { money, pctOf } from './format.js';
+import { bestFrac } from './victory.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });

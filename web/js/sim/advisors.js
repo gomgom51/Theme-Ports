@@ -13,14 +13,14 @@
 // Règle n° 1 : les alertes officielles (75 % et 90 % d'une victoire) restent celles de sim/victory.js ; une étape qu'une
 // scène du jeu fête déjà (niveau, haut fait, record, liste noire) n'a pas de parole de victoire : le conseiller explique
 // seulement l'étape suivante, après la scène.
-import { HOURS_PER_DAY, dateOf, formatDate } from './util.js';
+import { HOURS_PER_DAY, dateOf, formatDate, monthIndex } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
 import { WARN } from '../data/advisorwatch.js';
 import { SUBJECTS } from '../data/advisorbook.js';
 import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, oneWay, rankOf } from './advisorwatch.js';
-import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths, holdMonthsOf } from './advisorcheer.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST } from './core.js';
-import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
+import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST, activeCompanies } from './core.js';
+import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits } from './council.js';
@@ -43,7 +43,7 @@ import { inspectionThreshold } from './incidents.js';
 import { sealedTransponder, shipDwt } from './tech.js';
 import { bigReady } from './bigjob.js';
 import { firstCatch, seizureFine, FINE_SHARE } from './shady.js';
-import { money, pctOf, dec, numMax1, oddsText } from './format.js';
+import { money, pctOf, dec, numMax1, oddsText, monthsOf } from './format.js';
 import { COURSE_WORDS, courseDue, courseOpen, standOn, lagOn, otherRoad } from './course.js';
 import { threatTo } from './closeness.js';
 import { PACT, buysLeft, buysPledged, buysFrom } from './pact.js';
@@ -149,7 +149,6 @@ export const ADVISE = {
 export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], route: null, steps: {}, heard: {}, spoke: null, hit: 0, seen: null, course: null, watches: {}, warned: null, cheers: null, glad: [], struck: 0, year: null });
 
 // ---------- Changement libre, une fois par mois ----------
-const monthIndex = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 export const canChange = (state, c) => c.advisor?.changed == null || monthIndex(c.advisor.changed) !== monthIndex(state.t);
 // Le premier jour du mois qui suit le dernier changement (date à afficher sur la carte).
 export function nextChange(c) {
@@ -188,8 +187,8 @@ export function chooseAdvisor(state, companyId, id) {
 // Comment on gagne avec lui, en une phrase ; les nombres viennent des règles.
 const winOf = (state, id) => sayOf(id, id === 'petruta' && !state.settings.duration ? 'winEndless' : 'win', {
   max: { sum: money(OFFICE_TIERS[TAKEOVER.minLevel].min) },
-  grace: { n: VICTORY.repDeeds, k: holdMonthsOf(VICTORY.repHoldDays) },
-  leo: { n: VICTORY.legendRecords, k: RECORD_IDS.length, m: holdMonthsOf(VICTORY.legendHoldDays) },
+  grace: { n: VICTORY.repDeeds, k: monthsOf(VICTORY.repHoldDays) },
+  leo: { n: VICTORY.legendRecords, k: RECORD_IDS.length, m: monthsOf(VICTORY.legendHoldDays) },
 }[id]);
 
 // ---------- Les paroles de moments (sans liste sur la carte) ----------
@@ -448,7 +447,7 @@ function routeOf(state, c, id) {
     ];
   }
   if (id === 'grace') {
-    const months = holdMonthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, deeds = deedCount(c), had = H.deeds || {};
+    const months = monthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, deeds = deedCount(c), had = H.deeds || {};
     const cheated = Object.values(c.clients || {}).reduce((k, r) => k + (r.incidents || 0), 0), show = showOf(state), up = VICTORY.repLevel;
     const near = () => nearDeed(state, c);
     const call = aidCall(state, c);
@@ -520,7 +519,7 @@ function routeOf(state, c, id) {
   if (id === 'leo') {
     // Les collections d'abord (choix du propriétaire 2026-12-24) : elles restent au premier qui les complète. « Le coup de
     // l'année » attend de grands navires : aucun des huit dirigeants de la légende ne l'a eu en premier (run-bundle-33b972a).
-    const n = legendCount(state, c), need = VICTORY.legendRecords, months = holdMonthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
+    const n = legendCount(state, c), need = VICTORY.legendRecords, months = monthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
     const prog = (k) => () => `Records : ${n} / ${k}`, count = (rid) => RECORDS[rid].value(state, c), mine = recordsHeld(state, c.id);
     const badges = deedCount(c) + recordsHeld(state, c.id, 'evil').length; // hauts faits et méfaits (BADGES)
     // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.

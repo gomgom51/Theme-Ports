@@ -18,7 +18,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { assetWorth, news, chron, levelOf, doubtLeft } from './core.js';
+import { assetWorth, news, chron, levelOf, doubtLeft, activeCompanies } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, legendCount, badgePlaces, recordWeight, RECORD_IDS, doublesNote, badgesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
@@ -58,7 +58,6 @@ export const VICTORY_INFO = {
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
 export const victoryOn = (state, kind) => !state.victoryClaimed && (state.settings.victories?.[kind] ?? true)
   && (kind !== 'domination' || state.companies.length > 1);
-export const activeCompanies = (state) => state.companies.filter((c) => !c.bankrupt);
 export { levelOf }; // (défini dans core.js)
 
 // Concurrents qui comptent pour « Seul maître à bord » : tous (choix du propriétaire 2026-12-20 : une compagnie de la
@@ -147,6 +146,8 @@ export function victoryProgress(state, company, kind) {
   const frac = won ? 1 : road ? Math.min(0.99, road.frac) : parts.reduce((a, p) => a + p.frac, 0) / parts.length;
   return { parts, frac, eta: won ? 0 : road?.eta ?? null, won };
 }
+// Le chemin le plus avancé d'une compagnie, de 0 à 1.
+export const bestFrac = (state, c) => Math.max(0, ...VICTORY_KINDS.filter((k) => victoryOn(state, k)).map((k) => victoryProgress(state, c, k).frac));
 
 // Le % affiché, arrondi vers le bas : 75 % ne se lit qu'une fois tout prêt (sim/closeness.js).
 export const roadPct = (f) => Math.floor(Math.max(0, Math.min(1, f)) * 100 + 1e-6);

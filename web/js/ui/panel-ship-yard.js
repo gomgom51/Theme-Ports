@@ -18,14 +18,14 @@ import { SHIP_TYPES, SURVEY } from '../data/ships.js';
 import { TECH_START } from '../data/tech.js';
 import { typePick } from './cargolist.js';
 import { seizedDialog } from './dark.js';
-import { confirmBox, date, days, duration, fold, h, money, num, num1, payText, pct, pctOf, tonnes } from './dom.js';
+import { capital, confirmBox, date, days, duration, fold, h, money, num, num1, payText, pct, pctOf, tonnes } from './dom.js';
 import { gearPic, gearWorth, shipBuffs } from './gear.js';
 import { portStormText } from './hurricane.js';
 import { repairTipCard } from './intel.js';
 import { logbookEl } from './logbook.js';
 import { takeBackFlow } from './orders.js';
 import { stat } from './panel-kit.js';
-import { cap, shipStatusText } from './panel-ship-kit.js';
+import { shipStatusText } from './panel-ship-kit.js';
 import { portPlaque } from './portplaque.js';
 import { radarEl, shipStats } from './radar.js';
 import { shipRecap } from './recap.js';
@@ -272,7 +272,7 @@ export function busyTab(app, ship) {
   const { state, ctx } = app;
   const left = Math.max(0, ship.busyUntil - state.t);
   if (ship.seized) return h('div', [h('p', shipStatusText(state, ctx, ship) + '.'), h('div.chips', [h('button.btn.small.danger', { onclick: () => seizedDialog(app, ship.id) }, 'Décider')])]);
-  const box = h('div', [h('p', `${cap(ship.busyWhat)} : encore ${duration(left)} (fin le ${date(ship.busyUntil, true)}).`)]);
+  const box = h('div', [h('p', `${capital(ship.busyWhat)} : encore ${duration(left)} (fin le ${date(ship.busyUntil, true)}).`)]);
   if (act.heldForRepair(ship)) {
     // Le joueur garde la main : les travaux exigés sont en cours, il peut en demander plus (le carnet) ou vendre le navire
     // en l'état.

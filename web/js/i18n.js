@@ -27,7 +27,7 @@ export const getLang = () => lang;
 const EXACT = new Map();
 const LOWER = new Map();
 const PATTERNS = [];
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const reEscape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // un texte à chercher tel quel dans une expression
 // Fin de phrase : point suivi d'une majuscule ou d'un pourcentage (« … avariée. 18 % de … »),
 // mais pas d'une année (« 16 janv. 2027 »).
 const SENTENCE_BREAK = /[.!?…]\s+(?:[A-ZÀ-ÖØ-Þ«"]|\d+\s?%)/;
@@ -35,7 +35,7 @@ function learn(fr, en) {
   if (/\{\d+\}/.test(fr)) {
     const parts = fr.split(/\{\d+\}/);
     const order = (fr.match(/\{(\d+)\}/g) || []).map((m) => +m.slice(1, -1));
-    const re = new RegExp(`^${parts.map(esc).join('(.*?)')}$`, 's');
+    const re = new RegExp(`^${parts.map(reEscape).join('(.*?)')}$`, 's');
     const chunk = parts.reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
     // Variables collées l'une à l'autre (« …{3}{4} ») : la coupure se décide après coup.
     const glued = parts.slice(1, -1).map((p, k) => (p === '' ? k : -1)).filter((k) => k >= 0);
@@ -117,7 +117,7 @@ let nameReCI = null;
 function nameRegex() {
   if (nameRe) return nameRe;
   nameList = [...NAMES].sort((a, b) => b.length - a.length);
-  const src = `(^|[^\\p{L}\\p{N}])(${nameList.map(esc).join('|')})(?=[^\\p{L}\\p{N}]|$)`;
+  const src = `(^|[^\\p{L}\\p{N}])(${nameList.map(reEscape).join('|')})(?=[^\\p{L}\\p{N}]|$)`;
   nameRe = nameList.length ? new RegExp(src, 'gu') : null;
   nameReCI = nameList.length ? new RegExp(src, 'giu') : null; // noms écrits en capitales (« OCÉANE » sur la coque)
   return nameRe;
@@ -235,7 +235,7 @@ function fromMatch(p, got, depth) {
 }
 // Mêmes motifs, une partie variable « gourmande » à la fois (construits à la demande).
 function greedyForms(p) {
-  return (p.greedy ??= p.order.map((_, k) => new RegExp(`^${p.parts.map(esc).reduce((a, b, i) => a + (i - 1 === k ? '(.*)' : '(.*?)') + b)}$`, 's')));
+  return (p.greedy ??= p.order.map((_, k) => new RegExp(`^${p.parts.map(reEscape).reduce((a, b, i) => a + (i - 1 === k ? '(.*)' : '(.*?)') + b)}$`, 's')));
 }
 // Nom propre (navire, compagnie, client) : majuscule initiale, pas deux mots courants à la suite.
 // (au plus six mots, chacun avec une majuscule ou un petit mot de liaison : « Étoile du Nord », « Vent d'Ouest »).
@@ -439,7 +439,7 @@ function properNames() {
   for (const c of COUNTRIES) KNOWN.add(c.n).add(EXACT.get(c.n));
   for (const F of Object.values(FLAGS)) KNOWN.add(F.name).add(EXACT.get(F.name));
   const all = [...KNOWN].filter((x) => x && x.length > 1).sort((a, b) => b.length - a.length);
-  knownRe = new RegExp(`(^|[^\\p{L}])(${all.map(esc).join('|')})(?=[^\\p{L}]|$)`, 'gu');
+  knownRe = new RegExp(`(^|[^\\p{L}])(${all.map(reEscape).join('|')})(?=[^\\p{L}]|$)`, 'gu');
   return knownRe;
 }
 // Le texte sans les noms propres (navires, compagnies, ports, pays) : pour les contrôles de traduction.

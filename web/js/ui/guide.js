@@ -8,7 +8,7 @@
 import { VICTORY_INFO } from '../sim/victory.js';
 import { shipsOf, hasCargo, portName } from '../sim/core.js';
 import { listingOpen, repairQuote, repair } from '../sim/actions.js';
-import { toast, money, pct, date } from './dom.js';
+import { toast, money, pct, date, $ } from './dom.js';
 import { KEYS, read, write } from './storage.js';
 import { guideFace, cardSays } from './advisors.js';
 import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
@@ -22,7 +22,6 @@ const remember = () => write(KEYS.guideDone, '1');
 const DAY = 24;
 const GAP = 3 * DAY; // jours de jeu entre deux cartes qui expliquent (celles à « Compris ») : jamais deux d'affilée
 const WORN = 75, REPAIR_SHARE = 0.6; // état sous lequel on conseille le chantier ; part de la caisse qu'une remise en état peut prendre
-const $ = (sel) => document.querySelector(sel);
 // L'élément, s'il est réellement visible : dans l'écran, et dans la zone visible de ce qui le fait défiler.
 function shown(el) {
   if (!el) return null;

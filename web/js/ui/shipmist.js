@@ -3,7 +3,8 @@
 // couvre le profil, la vue change dessous, puis elle se retire vers la gauche, le quai d'abord, le navire ensuite.
 // Lente exprès (« apply the mist slowly and uncover it at a slower pace ») : un peu moins de 3 s en tout, et seulement
 // quand le dessin n'est pas déjà prêt. pixelship.js mène le passage (veils), ce module dit où en est la brume et la peint.
-import { bay, toInt } from './pixelship.js';
+import { toInt } from './pixelship.js';
+import { bay } from './pixmath.js';
 
 // Durées en ms : le profil seul, la brume qui monte, au plus épais (la vue change au milieu), la brume qui se lève.
 const MIST_MS = { hold: 200, cover: 1000, peak: 280, clear: 1400 };

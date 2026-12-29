@@ -21,7 +21,7 @@
 //   la limite ») ; sans choix, le dernier acheté. Les navires encore au-delà paient la part des actionnaires, comme avant.
 // La réunion du 30 juin se tient au premier jour de juillet, une fois le mois de juin compté (game.daily).
 import { HOURS_PER_DAY, MONTHS, dateOf } from './util.js';
-import { assetWorth, ownShips, shipById, removeShip, hasCargo, book, bookTotal, bookNow, changeTrust, news, cargoLoans } from './core.js';
+import { assetWorth, ownShips, shipById, removeShip, hasCargo, book, bookTotal, bookNow, changeTrust, news, netCash } from './core.js';
 import { salePrice } from './economy.js';
 import { money, pctOf, numMax1 } from './format.js';
 
@@ -122,7 +122,6 @@ const cutBase = (b) => Math.max(0, monthResult(b) - (b.impots || 0) - (b.actionn
 // Un achat n'est donc pas une perte avant la vente, et une cargaison achetée en juin, vendue en juillet, ne met que sa marge
 // sur le nouvel exercice. live : avec le mois en cours, entamé.
 const promiseProfit = (state, c, live) => c.pact.profit + (live ? monthResult(bookNow(state, c)) : 0);
-const netCashOf = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 // Réputation lue par le conseil : un navire de plus à repHigh, un de moins sous repLow (jamais sous +0).
 const repShips = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.repLow ? -1 : 0);
 
@@ -337,7 +336,7 @@ export function yearStats(state, c, live = false) {
   const profit = promiseProfit(state, c, live && months < 1); // le mois en cours, entamé, ne se porte pas à l'année
   return {
     profit: (profit * k) / worth, repGain: (c.reputation - S.rep) * k, rep: c.reputation, won: ((c.hon?.won ?? 0) - S.won) * k,
-    cash: Math.max(0, netCashOf(state, c)) / worth,
+    cash: Math.max(0, netCash(state, c)) / worth,
   };
 }
 // Ce qu'aurait reçu l'exercice clos pour une promesse (la couleur de chaque case de la grille, ui/pact.js) : le verdict,
@@ -382,7 +381,7 @@ function meeting(state, c, notes) {
   }
   // L'ordinateur : il dédommage s'il en a largement les moyens, puis choisit d'après son exercice clos.
   // Si le conseil vend un navire (saleDue), il lui désigne le moins cher, comme le ferait un joueur qui limite sa perte.
-  const pay = verdict?.makeGood != null && netCashOf(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
+  const pay = verdict?.makeGood != null && netCash(state, c) >= verdict.makeGood * 2 && c.cash >= verdict.makeGood;
   const cheap = ownShips(state, c.id).map((s) => ({ s, p: salePrice(state, s) })).sort((a, b) => a.p - b.p)[0]?.s;
   settle(state, c, { verdict, start, makeGood: pay, ship: cheap?.id ?? null, ...aiPick(state, c, stats) });
 }

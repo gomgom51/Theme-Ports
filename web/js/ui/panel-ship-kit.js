@@ -16,7 +16,7 @@ import { GOODS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
-import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes } from './dom.js';
+import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes, capital } from './dom.js';
 import { openGate } from './firstgame.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
@@ -76,8 +76,8 @@ export function shipStatusText(state, ctx, ship) {
       const left = Math.max(0, ship.busyUntil - state.t);
       const plan = ship.plan ? `, puis départ pour ${portName(ship.plan.to)}` : '';
       const saved = handlingSaved(ship);
-      if (saved >= 1) return `${cap(ship.busyWhat)} à ${portName(ship.port)} (encore ${duration(left)} · logisticiens −${duration(saved)})${plan}`;
-      return `${cap(ship.busyWhat)} à ${portName(ship.port)} (encore ${duration(left)})${plan}`;
+      if (saved >= 1) return `${capital(ship.busyWhat)} à ${portName(ship.port)} (encore ${duration(left)} · logisticiens −${duration(saved)})${plan}`;
+      return `${capital(ship.busyWhat)} à ${portName(ship.port)} (encore ${duration(left)})${plan}`;
     }
     if (ship.orders?.calling) return `À quai à ${portName(ship.port)} — le capitaine vous appelle`;
     if (onOrders(ship)) return ship.orders.kind === 'line' ? `À quai à ${portName(ship.port)} — ligne régulière, il repart seul` : `À quai à ${portName(ship.port)} — le capitaine cherche un chargement`;
@@ -88,7 +88,6 @@ export function shipStatusText(state, ctx, ship) {
   if (v.stalledUntil > state.t) return `Avarie en mer, réparation en cours (cap sur ${portName(v.to)})`;
   return 'En mer'; // la destination et l'arrivée s'affichent à part, bien en vue (shipRoute)
 }
-export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Heures gagnées par les logisticiens sur le chargement ou le déchargement en cours (cargaison encore à bord).
 function handlingSaved(ship) {
   if (!['chargement', 'déchargement'].includes(ship.busyWhat) || !ship.cargo || !crew.rank(ship, 'logistique')) return 0;

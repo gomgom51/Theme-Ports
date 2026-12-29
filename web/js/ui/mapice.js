@@ -9,6 +9,7 @@ import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
 import { mapSize } from './mapships.js';
 import { darkMode } from './darkmode.js';
 import { keptLayer, dropLayer } from './maplayer.js';
+import { clamp01 } from './pixmath.js';
 import { GRID } from '../data/world.js';
 import { Rng } from '../sim/util.js';
 
@@ -122,7 +123,6 @@ function blendFor(dpr, t) {
   return blends[key];
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // Couleur la plus proche parmi les cinq de la carte pixel (par la clarté : la banquise va du blanc au bleu des ombres).
 const lum = (c) => c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2;
 const PIXEL_LUM = PIXEL_INK.map(lum);

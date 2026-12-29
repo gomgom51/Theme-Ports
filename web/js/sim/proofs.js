@@ -3,7 +3,7 @@
 // record (sim/honours.js openProof), dans company.contests (une enquête) ou company.duels (un record rouvert), un objet simple par
 // record : { by, t, level, done, need, got… }.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { SHIP_TYPES } from '../data/ships.js';
+import { familyOf } from '../data/ships.js';
 import { GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { HOURS_PER_DAY } from './util.js';
 import { shipsOf, portName } from './core.js';
@@ -20,7 +20,6 @@ const D = HOURS_PER_DAY;
 // Des cibles nommées quand un simple compte serait trop facile (marchandises, ports).
 export const PROOF = { ponctuel: 80, glace: 8, villes: 5, coup: 1, coupShare: 0.9, produits: 5, ports: 7, familles: 2, armada: 2, avenir: 0.25 };
 export const PROOF_MULT = [0, 1, 1.5, 2]; // par cran : une, deux ou trois sortes payées (WAR.mult)
-const familyOf = (type) => SHIP_TYPES[type].holds[0];
 
 const need = (n, level) => Math.ceil(n * PROOF_MULT[level]);
 // Les ports d'une enquête « Toutes les escales » : un par mer (regions.js), puis un deuxième par mer, parmi ceux qui lui
@@ -116,7 +115,6 @@ export const proofDone = (state, tg, id, k) => {
   if (id === 'armada') return shipsOf(state, tg.id).length >= k.size && p.have >= shipsOf(state, tg.id).length;
   return p.have >= p.need;
 };
-
 
 // « L'Armada » : une flotte passée sous la taille demandée remet la preuve à zéro ; vrai le jour où cela arrive.
 export function proofSlips(state, c, id, k) {

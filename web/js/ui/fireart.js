@@ -1,9 +1,9 @@
 // Le feu et la fumée des films : plume (colonne de fumée éclairée d'en bas), blaze (flammes), embers (braises), et les mélanges
 // de couleurs mixc et along. L'incendie à bord lui-même : bigevents.js.
 import { hash, rgb, puff } from './pixel.js';
+import { toHex } from './pixmath.js';
 
-const hexOf = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
-export const mixc = (a, b, k) => { const A = rgb(a), B = rgb(b); return hexOf(A.map((v, i) => v + (B[i] - v) * k)); };
+export const mixc = (a, b, k) => { const A = rgb(a), B = rgb(b); return toHex(A.map((v, i) => v + (B[i] - v) * k)); };
 // couleur le long d'une échelle, en paliers (peu de teintes, pour garder le grain du pixel)
 export const along = (cols, k, n = 10) => { k = Math.round(Math.max(0, Math.min(0.999, k)) * n) / n; const f = k * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(f)); return mixc(cols[i], cols[i + 1], f - i); };
 

@@ -27,8 +27,8 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
+import { Rng, HOURS_PER_DAY, dateOf, monthIndex } from '../util.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield, netCash } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, track as pactTrack, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { sellOwn, tridentDay, tridentLure, tridentMove, tridentStays, tridentWreck } from '../trident/minds.js';
@@ -43,7 +43,7 @@ import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
 import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
-import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
+import { askReprieve, ownBid, ownBreak } from '../takeover.js';
 import { aiForce, forceSale, saleOn, wouldKeep, keepForced } from '../forcedsale.js';
 import { ownPrice, ownWhy } from '../owntools.js';
 import { aiReopen, startReopen } from '../reopen.js';
@@ -560,7 +560,7 @@ export class Expert {
   // trésorerie de sécurité est faite et que la flotte ne grandit plus (les navires qui paient passent d'abord). Jamais plus
   // que ce que la caisse a au-dessus de la sécurité (un remboursement de la dette la réduit d'autant).
   purseMonth() {
-    const { st, c } = this, M = this.mind, d = dateOf(st.t), key = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    const { st, c } = this, M = this.mind, key = monthIndex(st.t);
     if (M.purseM === key) return;
     M.purseM = key;
     if (!this.report) this.spent = {}; // (le relevé des outils le vide à chaque feuille du mois)

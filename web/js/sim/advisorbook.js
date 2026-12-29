@@ -6,9 +6,9 @@ import { DEFECT } from '../data/defects.js';
 import { SURVEY } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
 import { PORT_IDS } from '../data/ports.js';
-import { netWorth, shipsOf, ownShips, standing, infamyTotal, repCap, interestRate, creditLimit, seizureLimit, fleetFree, BANK, FLEET, REP_BASE_CAP, STANDING, VIRTUE_SOURCES } from './core.js';
+import { netWorth, shipsOf, ownShips, standing, infamyTotal, repCap, interestRate, creditLimit, seizureLimit, fleetFree, BANK, FLEET, REP_BASE_CAP, STANDING, VIRTUE_SOURCES, activeCompanies } from './core.js';
 import { LATE, EMBARGO_PREMIUM } from './economy.js';
-import { VICTORY, activeCompanies } from './victory.js';
+import { VICTORY } from './victory.js';
 import { HONOURS, IMAGE, BADGES, DEEDS, DEED_IDS, RECORD_IDS, imageFor } from './honours.js';
 import { TAKEOVER } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
@@ -33,9 +33,8 @@ import { PERKS } from './perks.js';
 import { PACT, KIND_NAMES, track, cutShare } from './pact.js';
 import { WATCH, WAKE, NOTE_NAMES, promisePace, dayCosts, freightMove, idleDay, idleShip, isIdle, lateRuns, lowNote, rankOf, recentTrips, worstShip } from './advisorwatch.js';
 import { nearDeed } from './advisors.js';
-import { money, pct, pctOf, numMax1 } from './format.js';
+import { money, pct, pctOf, numMax1, monthsOf } from './format.js';
 
-const months = (days) => Math.round(days / 365 * 12);
 const top = TRUSTED.steps[TRUSTED.steps.length - 1];
 
 // Les règles : les mêmes pour tous.
@@ -43,14 +42,14 @@ const rules = () => ({
   // La course.
   buyLv: TAKEOVER.minLevel + 1, buySum: money(OFFICE_TIERS[TAKEOVER.minLevel].min), size: numMax1(TAKEOVER.size), clean: TAKEOVER.odds.cleanFrom,
   offerStep: pctOf(TAKEOVER.offerStep), offerPts: Math.round(TAKEOVER.odds.offer * TAKEOVER.offerStep * 100),
-  deeds: VICTORY.repDeeds, repLv: VICTORY.repLevel + 1, hold: months(VICTORY.repHoldDays), order: VICTORY.repOrder, graceDays: VICTORY.repHoldGrace,
+  deeds: VICTORY.repDeeds, repLv: VICTORY.repLevel + 1, hold: monthsOf(VICTORY.repHoldDays), order: VICTORY.repOrder, graceDays: VICTORY.repHoldGrace,
   recs: VICTORY.legendRecords, recs1: VICTORY.legendRecords + 1, allRecs: RECORD_IDS.length, allDeeds: DEED_IDS.length, low: VICTORY.shadowOrder, alert: pctOf(VICTORY.alerts[0]),
   stunts: STUNTS.drawn, allStunts: STUNT_IDS.length, photo: STUNTS.photo, img1: pctOf(imageFor(1)), img2: pctOf(imageFor(2)), img3: pctOf(imageFor(3)), imgCap: pctOf(IMAGE.cap),
   per: BADGES.per, trident: TRIDENT.record, gala: TRIDENT.gala.day, warPct: pctOf(WAR.share), leak: Math.round(WAR.leak * 10), underV: WAR.virtue, leakV: WAR.leakVirtue,
   // Records et hauts faits.
   streakN: HONOURS.streak, citiesN: HONOURS.cities, goodsN: HONOURS.goods, famN: HONOURS.families, armadaN: HONOURS.armada, armadaFree: PERKS.freeShips, iceN: HONOURS.ice, darkN: HONOURS.dark,
   portsN: PORT_IDS.length, repelN: HONOURS.repelled, reportN: HONOURS.denounce, schoolN: HONOURS.school, loyalN: HONOURS.loyal, handsY: HONOURS.handsYears, seasY: HONOURS.seasYears, seasN: HONOURS.seasDeliveries,
-  cleanM: months(HONOURS.cleanDays), cleanLv: HONOURS.cleanLevel + 1, righteous: DEEDS.mainspropres.name, cleanSeas: DEEDS.merspropres.name, spotless: DEEDS.sanstache.name, creditUp: pctOf(PERKS.credit),
+  cleanM: monthsOf(HONOURS.cleanDays), cleanLv: HONOURS.cleanLevel + 1, righteous: DEEDS.mainspropres.name, cleanSeas: DEEDS.merspropres.name, spotless: DEEDS.sanstache.name, creditUp: pctOf(PERKS.credit),
   // L'argent et la flotte.
   over: pctOf(BANK.overdraft), notice: BANK.noticeDays, days30: 30, debtAt: pctOf(WATCH.debt.back), loanD: FINANCE.dueDays, chestY: CHEST.from + 1, makeGood: numMax1(PACT.makeGood), repHigh: PACT.repHigh,
   cut1: pctOf(cutShare(1)), cut2: pctOf(cutShare(2)), step1: money(FLEET.step), step2: money(2 * FLEET.step), lv2: money(OFFICE_TIERS[1].min), lv3: money(OFFICE_TIERS[2].min), lv4: money(OFFICE_TIERS[3].min), lv5: money(OFFICE_TIERS[4].min),
@@ -58,7 +57,7 @@ const rules = () => ({
   gravePts: DEFECT.pts[1], smallPts: DEFECT.pts[0], strict: pct(WORN.below), strictOld: pct(WORN.belowOld), oldAge: WORN.oldAge, insMin: pct(SEAWORTHY), sink: pct(STORM_SINK_BELOW), heldT: -HULL_CHECK.trust, heldMore: pctOf(DETENTION.yard - 1), fake: Math.round(1 / SURVEY.fake.odds),
   // Le nom.
   cap: REP_BASE_CAP, low40: LOW_RESPECT.from, lowPay: pctOf(10 * LOW_RESPECT.perPoint), silver: LOW_RESPECT.perStar, over60: TRUSTED.steps[0][0], topPay: pctOf(top[1]), topAt: top[0], abandon: ABANDON.trust, forgive: STANDING.forgiveTo,
-  aidV: CHARITY.rep, rep1: DENOUNCE_REP, grudgeM: months(GRUDGE_DAYS), oil: VIRTUE_SOURCES.oil, caughtV: SEIZURE.next.virtue, black: BLACKLIST.infamy,
+  aidV: CHARITY.rep, rep1: DENOUNCE_REP, grudgeM: monthsOf(GRUDGE_DAYS), oil: VIRTUE_SOURCES.oil, caughtV: SEIZURE.next.virtue, black: BLACKLIST.infamy,
   // Les dangers et l'ombre.
   aidO: ORDER.moves.aid, deedO: ORDER.moves.deed, rest: ORDER.rest, pull: ORDER.pullMonths, ramp: ORDER.ramp, wake: WAKE, lift: EMBARGO_LIFT.at, liftM: EMBARGO_LIFT.months, navyN: NAVY.cargoes, navyUp: NAVY.order, supply: -SUPPLY.order,
   par2: MAFIA.ladder[1].parcel, fav3: MAFIA.ladder[2].favour, dark4: MAFIA.ladder[3].dark, guard: money(GUARDS.day), ransom: pctOf(PIRACY.ask.ship), tenth: pctOf(FINE_SHARE.show), embFine: money(SANCTION.min), embMore: pctOf(EMBARGO_PREMIUM - 1),

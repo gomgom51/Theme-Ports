@@ -1,7 +1,8 @@
 // À quoi ressemble la côte de chaque port : le relief, la ville, le monument qu'on reconnaît, les couleurs des entrepôts et
 // des grues. Le port vivant (livingharbour.js) le montre derrière son quai, et la mer vivante (livingsea.js) à l'horizon au
 // départ et à l'arrivée ; elle y ajoute les caps que la route double (SEAMARKS). Rien ici ne vient de la simulation.
-import { Duo, F, L, R, rnd, shade } from './livingstage.js';
+import { Duo, F, L, R, shade } from './livingstage.js';
+import { rnd } from './pixmath.js';
 
 // ---------- Le crayon : mètres au-dessus du sol, tailles réduites ensemble (k), éloignement (al) ----------
 export class Pen {

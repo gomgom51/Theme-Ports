@@ -19,7 +19,7 @@
 // avantage à qui le prend). Celui qui mène ne se contre pas lui-même (il est seul devant). Un dirigeant de
 // l'ordinateur qui se met à contrer un joueur humain le lui dit (sim/leadersay.js, règle n° 1 : le risque se voit).
 import { PORTS, PORT_IDS } from '../../data/ports.js';
-import { SHIP_TYPES } from '../../data/ships.js';
+import { familyOf } from '../../data/ships.js';
 import { threatTo, recordReach, LEAD_RULE, ROAD } from '../closeness.js';
 import { VICTORY_INFO, victoryOn, dominationRivals } from '../victory.js';
 import { ownBid, ownBreak } from '../takeover.js';
@@ -34,7 +34,6 @@ import { familyOn } from '../order.js';
 import { HOURS_PER_DAY } from '../util.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice));
-const fam = (type) => SHIP_TYPES[type].holds[0];
 
 export const COUNTER = {
   full: 0.7,      // effort plein à cette proximité d'une victoire (il commence à closeness.js LEAD_RULE.front ; 0,9 aux
@@ -160,7 +159,7 @@ export function counterDay(x) {
   } else if (k.kind === 'legend' && k.record) {
     // Les records de flotte se battent en achetant, à leur vrai prix (base.js buyPlan) : une famille qui manque, ou des
     // navires pour l'Armada (le temps de la tenir).
-    if (k.record === 'familles') { const have = new Set(x.ships.map((s) => fam(s.type))); x.buyPlan((l) => !have.has(fam(l.type)), { why: 'contre' }); }
+    if (k.record === 'familles') { const have = new Set(x.ships.map((s) => familyOf(s.type))); x.buyPlan((l) => !have.has(familyOf(l.type)), { why: 'contre' }); }
     if (k.record === 'armada') { const h = recordHolder(st, 'armada'); if (h && x.ships.length <= h.value) x.buyPlan(() => true, { why: 'contre', months: HONOURS.armadaDays / 30, score: (l, y) => y.yearly / Math.max(1, l.price) }); }
   }
 }

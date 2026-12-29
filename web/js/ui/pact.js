@@ -1,7 +1,7 @@
 // Pacte des actionnaires (sim/pact.js, doc 12) : l'onglet Bureau → Actionnaires, la réunion de fin juin (le verdict,
 // le dédommagement, la promesse de l'exercice), la ligne d'un concurrent. Le conseil est raide : il est là pour gagner de
 // l'argent, pas pour entendre des excuses. Les scènes (accueil, verdicts, lettre, auditeur) viendront du fil des scènes.
-import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold } from './dom.js';
+import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold, plural } from './dom.js';
 import { statSub } from './panel-kit.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
@@ -108,7 +108,6 @@ export function provisionLine(v) {
 // le trait du rythme du jour), ce qu'il reste à faire par mois, la couleur de ce qui s'annonce, ce qu'il faudra payer,
 // et ce que coûterait de la manquer. Les notifications importantes en reprennent la ligne (ui/alerts.js).
 const TRACK_TAGS = { kept: 'en bonne voie', short: 'à la limite', broken: 'en retard' };
-const plural = (n, one, many) => (n > 1 ? many : one);
 // Où en est la promesse, puis ce qu'il reste à faire (t : sim/pact.js track).
 export function trackText(t) {
   const n = Math.max(0, Math.floor(t.have)), rest = Math.ceil(t.left);

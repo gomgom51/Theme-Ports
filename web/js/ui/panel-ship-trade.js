@@ -12,6 +12,7 @@ import {
   buyableStock, buysHere, cargoUnitNow, DUBIOUS, dubiousAt, dubiousRisk, dubiousSellable, dubiousStory, FINANCE, financedShare, lenderTerms, loanQuote,
   lotAt, priceSwing, quoteSellNow, tenderRoom, tenderSeen, tradeVerdict,
 } from '../sim/trade.js';
+import { briscardsUnlocked } from '../sim/crew.js';
 import { GOODS, HOLDS, OIL_GOODS } from '../data/goods.js';
 import { PORT_IDS, PORTS } from '../data/ports.js';
 import { gangName } from '../data/sanctions.js';
@@ -20,7 +21,7 @@ import { depotShipBox } from './depot.js';
 import { confirmBox, date, days, dialog, h, money, num, numMax1, payText, pct, tonnes } from './dom.js';
 import { cashQuip } from './eggs.js';
 import { flagEl } from './flags.js';
-import { feelsTrend, hasFlair, trendReason, trendTag } from './intel.js';
+import { feelsTrend, trendReason, trendTag } from './intel.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
@@ -38,7 +39,7 @@ import { but, lockEl, pro, reasonsEl, risk } from './tile.js';
 // briscards au niveau 3 (ui/intel.js trendTag).
 const swingPct = (g, nDays) => Math.max(1, Math.round(priceSwing(g, nDays) * 100));
 function swingHint(state, ship, g) {
-  const flair = hasFlair(ship), record = !flair && feelsTrend(state, ship);
+  const flair = briscardsUnlocked(ship), record = !flair && feelsTrend(state, ship);
   return h('p.hint.small', [`Cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, 30)} % en un mois de mer.`, flair || record ? ' ' : null,
     flair ? h('span', 'Vos vieux briscards en sentent la tendance (▲ ▼).') : record ? h('span', 'Votre record « Tout ce qui flotte » en montre la tendance (▲ ▼).') : null]);
 }

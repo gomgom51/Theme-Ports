@@ -46,6 +46,7 @@ export const PIRACY_ZONES = [
   { id: 'venezuela', name: 'Côtes du Venezuela', lon: -66, lat: 11.5, rate: 0.0052, strength: [1, 4], level: 'faible',
     poly: [[-71.6, 12.2], [-68.5, 12.8], [-65.5, 12.4], [-62.5, 11.9], [-61.2, 11.2], [-61.4, 10.2], [-62.8, 10.4], [-64.6, 10.0], [-66.6, 10.4], [-68.4, 10.3], [-69.6, 11.2], [-71.3, 10.9]] },
 ];
+export const zoneById = (id) => PIRACY_ZONES.find((z) => z.id === id);
 // Pirates autour d'un port que personne n'a aidé (sim/sequels.js) : un cercle de `radius` milles autour de lui. odds : chance
 // d'être attaqué en le traversant une fois, à `knots` nœuds (le taux par jour en est tiré) ; step : les routes y sont relues
 // tous les `step` milles (50 ailleurs), il est petit.

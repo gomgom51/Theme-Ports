@@ -65,6 +65,7 @@ export const FOSSIL_GOODS = ['brut', 'raffines', 'charbon', 'gpl', 'gnl'];
 export const USEFUL_GOODS = ['cereales', 'cafe_cacao', 'fruits', 'bois', 'vaccins'];
 // Le pétrole (brut et produits raffinés) : chaque départ chargé coûte un peu de vertu (sim/core.js, oilVirtueLoss).
 export const OIL_GOODS = ['brut', 'raffines'];
+export const dirtyGood = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
 export const isCleanGood = (g) => !FOSSIL_GOODS.includes(g) && (GOODS[g]?.pollution || 0) < 0.2;
 
 export const HOLDS = {
@@ -88,6 +89,7 @@ export const HOLD_NEEDS = {
 };
 
 export const GOOD_IDS = Object.keys(GOODS);
+export const goodName = (g) => GOODS[g].name.toLowerCase(); // au milieu d'une phrase
 // Marchandises des marchés (sans celles d'avenir, qui ne voyagent que sous contrat).
 export const MARKET_GOODS = GOOD_IDS.filter((g) => !GOODS[g].future);
 export const FUTURE_GOODS = GOOD_IDS.filter((g) => GOODS[g].future);

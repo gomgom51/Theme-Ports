@@ -7,7 +7,7 @@ import { dateOf } from '../sim/util.js';
 import { shipYear } from '../sim/periods.js';
 import { defectName } from '../sim/defects.js';
 import { roadPct } from '../sim/victory.js';
-import { h, money, pct, pctOf, date } from './dom.js';
+import { h, money, pct, pctOf, date, plural } from './dom.js';
 import { pathName } from './advisors.js';
 import { openLogbook } from './logbook.js';
 
@@ -22,9 +22,8 @@ const COST = {
 const TRUST_IS = 'La confiance : peut-on compter sur vous ? Elle ouvre les contrats et baisse le prix du crédit.', VIRTUE_IS = 'La vertu : votre nom dans la presse. Certains chargeurs paient mieux un nom propre.';
 const signed = (n) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
 const tone = (n) => (n > 0 ? 'pos' : n < 0 ? 'neg' : '');
-const count = (n, one, many) => (n > 1 ? many : one);
 export const letterRow = (icon, text, sub, val, cls, title) => h('div.letter-row', { title: title || null }, [h('span.letter-icon', { 'aria-hidden': 'true' }, icon), h('span.letter-what', [h('b', text), sub ? h('span', sub) : null]), val ? h('b.letter-val', { class: cls || null }, val) : null]);
-export const deliveries = (n) => (n === 0 ? 'aucune livraison' : count(n, '1 livraison', `${n} livraisons`));
+export const deliveries = (n) => (n === 0 ? 'aucune livraison' : plural(n, '1 livraison', `${n} livraisons`));
 // Des morceaux séparés par des virgules, chacun dans son nœud (traduisibles un par un).
 const listed = (parts) => parts.filter(Boolean).flatMap((p, i) => (i ? [', ', h('span', p)] : [h('span', p)]));
 const note = (f, delta) => [String(f.now), ' ', delta ? h('small', `(${signed(f.delta)})`) : null];
@@ -41,7 +40,7 @@ export function factRow(f, span = 'month') {
   const before = span === 'year' ? (m) => `contre ${m} l'année d'avant` : (m) => `contre ${m} le trimestre d'avant`;
   if (f.k === 'confidence') return letterRow('🤝', f.delta > 0 ? 'La confiance monte' : 'La confiance baisse', f.why, note(f, true), tone(f.delta), TRUST_IS);
   if (f.k === 'virtue') return letterRow('💚', f.delta > 0 ? 'La vertu monte' : 'La vertu baisse', f.why, note(f, true), tone(f.delta), VIRTUE_IS);
-  if (f.k === 'trustQ') return letterRow('🤝', f.delta > 0 ? 'La confiance monte' : f.delta < 0 ? 'La confiance baisse' : 'La confiance ne bouge pas', f.late && f.delta <= 0 ? count(f.late, '1 livraison en retard', `${f.late} livraisons en retard`) : f.onTime && f.delta >= 0 ? count(f.onTime, '1 livraison à l\'heure', `${f.onTime} livraisons à l'heure`) : null, note(f, f.delta), tone(f.delta), TRUST_IS);
+  if (f.k === 'trustQ') return letterRow('🤝', f.delta > 0 ? 'La confiance monte' : f.delta < 0 ? 'La confiance baisse' : 'La confiance ne bouge pas', f.late && f.delta <= 0 ? plural(f.late, '1 livraison en retard', `${f.late} livraisons en retard`) : f.onTime && f.delta >= 0 ? plural(f.onTime, '1 livraison à l\'heure', `${f.onTime} livraisons à l'heure`) : null, note(f, f.delta), tone(f.delta), TRUST_IS);
   if (f.k === 'virtueQ') return letterRow('💚', f.delta > 0 ? 'La vertu monte' : f.delta < 0 ? 'La vertu baisse' : 'La vertu ne bouge pas', virtueSub(f), note(f, f.delta), tone(f.delta), VIRTUE_IS);
   if (f.k === 'rank') return letterRow(f.now < f.was ? '📈' : '📉', placed(f.now, f.was), null, `${f.was} → ${f.now}`, f.now < f.was ? 'pos' : 'neg');
   if (f.k === 'place') return letterRow(f.was != null && f.now > f.was ? '📉' : '📈', placed(f.now, f.was), null, f.was != null && f.was !== f.now ? `${f.was} → ${f.now}` : `${f.now} / ${f.of}`, f.was == null ? '' : tone(f.was - f.now), 'Selon la valeur de chaque compagnie.');
@@ -50,7 +49,7 @@ export function factRow(f, span = 'month') {
   if (f.k === 'owed') return letterRow('⏳', 'Facture encore à venir', `le client paie vers le ${date(f.due, true)}`, `+${money(f.amount)}`, 'pos', 'Livré, mais le client paie plus tard : le résultat ne le compte pas encore.');
   if (f.k === 'bought') return letterRow('📦', 'Marchandises encore à vendre', 'comptées au prix payé', money(f.amount), '', 'Ce que vous avez acheté de plus que vendu, dans vos cales ou à l\'entrepôt. L\'argent est sorti de la caisse, mais ce n\'est pas une perte : le résultat ne bouge qu\'à la vente, de votre marge.');
   if (f.k === 'tax') return letterRow('🏛', 'Impôts du mois', null, `−${money(f.amount)}`, '', f.how);
-  if (f.k === 'best') return letterRow('🚢', `Meilleur navire : ${f.name}`, f.goods.length ? listed(f.goods.map((g) => GOODS[g].name)) : f.runs ? count(f.runs, '1 voyage', `${f.runs} voyages`) : null, money(f.amount, true), 'pos', 'Ce qu\'il a rapporté, toutes ses dépenses payées, la marchandise à bord comptée à son prix d\'achat.');
+  if (f.k === 'best') return letterRow('🚢', `Meilleur navire : ${f.name}`, f.goods.length ? listed(f.goods.map((g) => GOODS[g].name)) : f.runs ? plural(f.runs, '1 voyage', `${f.runs} voyages`) : null, money(f.amount, true), 'pos', 'Ce qu\'il a rapporté, toutes ses dépenses payées, la marchandise à bord comptée à son prix d\'achat.');
   if (f.k === 'big') return letterRow(COST[f.book][0], COST[f.book][2], f.ship ? `surtout le ${f.ship}` : f.was ? before(money(f.was)) : null, `−${money(f.amount)}`, 'neg', 'En plus du carburant, des équipages, de l\'entretien et des impôts.');
   if (f.k === 'goal' && f.path === 'riche') return letterRow('🏆', `Votre victoire : ${pathName(f.path)}`, f.was != null && f.was !== f.at ? `place ${f.was} il y a trois mois` : null, `${f.at} / ${f.of}`, f.was == null ? '' : tone(f.was - f.at));
   if (f.k === 'goal') { const now = pct(roadPct(f.at)), was = f.was == null ? null : pct(roadPct(f.was)); return letterRow('🏆', `Votre victoire : ${pathName(f.path)}`, was && was !== now ? `${was} il y a trois mois` : null, now, was && was !== now ? tone(f.at - f.was) : ''); }
@@ -78,7 +77,7 @@ export function shipRecap(app, ship) {
   return h('div.card.recap', h('div.card-main', [
     h('div.card-title', Y.bought ? 'Depuis l\'achat' : from.getUTCFullYear() === dateOf(state.t).getUTCFullYear() && !from.getUTCMonth() ? 'Cette année' : `Depuis le ${date(Y.from, true)}`),
     h('div.letter-rows', [
-      letterRow('💰', Y.r >= 0 ? 'Gagné, toutes dépenses payées' : 'Perdu, toutes dépenses payées', listed([count(Y.n, '1 voyage', `${Y.n} voyages`), miles ? `chargé sur ${pctOf(Y.laden / miles)} de ses milles` : null]), money(Y.r, true), tone(Y.r), 'La marchandise encore à bord compte à son prix d\'achat.'),
+      letterRow('💰', Y.r >= 0 ? 'Gagné, toutes dépenses payées' : 'Perdu, toutes dépenses payées', listed([plural(Y.n, '1 voyage', `${Y.n} voyages`), miles ? `chargé sur ${pctOf(Y.laden / miles)} de ses milles` : null]), money(Y.r, true), tone(Y.r), 'La marchandise encore à bord compte à son prix d\'achat.'),
       drag,
     ]),
     grave.length ? h('p.letter-tip', [h('span', `À réparer : ${grave.map(defectName).join(', ')}.`), ' ', h('button.btn.small', { onclick: () => openLogbook(app, ship) }, 'Voir les avaries')]) : null,

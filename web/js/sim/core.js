@@ -122,6 +122,17 @@ export function news(state, text, opts = {}) {
   if (state.news.length > 160) state.news.length = 160;
 }
 
+// Un message à un joueur (rien pour les autres compagnies), que main.js montre : ui/notes.js, une notification par `kind`. tellPlayer :
+// dans la liste du jour quand on l'a (`notes`), sinon avec la prochaine journée ; queueNote : toujours avec la prochaine journée (celui
+// qu'on vise est peut-être en train de jouer).
+export function tellPlayer(state, company, kind, text, notes, extra = {}) {
+  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
+}
+export function queueNote(state, company, kind, text, extra = {}) {
+  if (!company?.human) return;
+  (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
+}
+
 // La chronique d'une compagnie : les grands moments que le reste de la sauvegarde ne garde pas jusqu'au bout (le journal
 // n'a que 160 nouvelles, pastShips les 30 derniers départs). Seule « La une de la partie » la lit, à la fin (ui/chronicle.js) :
 // elle ne change aucune règle. Entrées { t, k, … } : 'ship' premier navire, 'sunk' naufrage, 'best' plus beau voyage
@@ -143,6 +154,7 @@ export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner =
 // flotte, ni dans ses frais, ni dans une vente.
 export const ownShips = (state, companyId) => shipsOf(state, companyId).filter((s) => !s.lent);
 // Concurrents encore en lice (ni la compagnie elle-même, ni les faillites).
+export const activeCompanies = (state) => state.companies.filter((c) => !c.bankrupt); // celles qui jouent encore
 export const rivalsOf = (state, companyId) => state.companies.filter((c) => c.id !== companyId && !c.bankrupt);
 // Niveau de bureau acquis (0 à 4) : rachats, victoire de la réputation, pression de la banque.
 export const levelOf = (company) => company.level ?? 0;
@@ -216,6 +228,8 @@ export function cargoLoans(state, companyId) {
   for (const s of state.ships) if (s.owner === companyId && s.cargo?.loan) v += loanOwedAt(s.cargo.loan, state.t);
   return v;
 }
+// La caisse, une fois rendues les dettes : prêt de la banque et prêts sur cargaison.
+export const netCash = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 
 // Part de la valeur de la flotte que prête la banque : celle du pacte des actionnaires (sim/pact.js, choix du propriétaire
 // 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous

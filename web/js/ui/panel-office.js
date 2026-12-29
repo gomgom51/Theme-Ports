@@ -4,8 +4,7 @@ import * as act from '../sim/actions.js';
 import { clientDemand, clientDown, clientRel, clientState, imageFactor, LOYAL, relationOf, RESERVE_LOYALTY } from '../sim/clients.js';
 import {
   assetWorth, BANK, BOOK_LABELS, bookNow, bookTotal, cargoLoans, creditLimit, creditRoom, creditShare, fleetValue, imageValue, interestRate, netWorth,
-  portName, repLimit, SHADOW_LENDER, shadowRateAt, shadowStar, shipsOf, standing, trustCap, virtueCap,
-} from '../sim/core.js';
+  portName, repLimit, SHADOW_LENDER, shadowRateAt, shadowStar, shipsOf, standing, trustCap, virtueCap, netCash } from '../sim/core.js';
 import { pctOf } from '../sim/format.js';
 import { embargoedPort, greenTaxCut, HOME, homeKind, setLender, taxDateText, taxDue, taxRate } from '../sim/home.js';
 import { honoursHeld, IMAGE, recordsHeld } from '../sim/honours.js';
@@ -13,7 +12,6 @@ import { fleetPremium, PLAN_IDS, planOf, PLANS } from '../sim/insurance.js';
 import { periodOf } from '../sim/periods.js';
 import { creditBonus, loanCut, PERKS } from '../sim/perks.js';
 import { BLACKLIST } from '../sim/shadow.js';
-import { netCash } from '../sim/takeover.js';
 import { CLIENTS } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { MUSIC_LOW, OFFICE_TIERS, shownTier } from '../data/offices.js';

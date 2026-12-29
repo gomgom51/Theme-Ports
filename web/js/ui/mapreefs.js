@@ -13,7 +13,8 @@ import { mapStyle, pixelStyle, pixelSize } from './mapstyle.js';
 import { tiledNoise } from './mapice.js';
 import { distances, clearings, growth, sheet, drawZoneSheets, zoneLabel } from './mapzones.js';
 import { drawReefFlag, flagReach } from './mapflag.js';
-import { BAYER, clamp01 } from './pixel.js';
+import { BAYER } from './pixel.js';
+import { smoothstep } from './pixmath.js';
 
 // Tailles en px à 1920 × 1080, à la vue du monde.
 const LAGOON = {
@@ -36,7 +37,6 @@ const ATOLLS = {
 };
 const FLAG = { w: 28, step: 0.25, most: 1.75, from: 1.4, name: 12, nameFrom: 1.7 }; // largeur ; à partir de ce zoom (× la vue du monde), puis son nom
 
-const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, k) => a + (b - a) * k, mix3 = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 const css = (c, a = 1) => `rgba(${c.map(Math.round).join()},${a})`;
 
@@ -54,7 +54,7 @@ function caustics() {
       const q = P[((j + b + N) % N) * N + ((i + a + N) % N)], d = Math.hypot(i + a + q[0] - X, j + b + q[1] - Y);
       if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
     }
-    im.data[(y * TILE + x) * 4 + 3] = 255 * (0.7 * (1 - smooth(0, 0.1, f2 - f1)) + 0.3 * (1 - smooth(0, 0.42, f2 - f1))) * smooth(0.3, 0.75, soft(x, y));
+    im.data[(y * TILE + x) * 4 + 3] = 255 * (0.7 * (1 - smoothstep(0, 0.1, f2 - f1)) + 0.3 * (1 - smoothstep(0, 0.42, f2 - f1))) * smoothstep(0.3, 0.75, soft(x, y));
   }
   g.putImageData(im, 0, 0);
   return (net = c);
@@ -133,10 +133,10 @@ function paint(map, z, Z, { k, look, dots, grey }) {
   const img = new ImageData(cw, ch), steps = LAGOON.steps[mapStyle()] || 16;
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
     const n = j * cw + i, o = n * 4, U = (i * e) / LAGOON.drift, V = (j * e) / LAGOON.drift, d = D[n] * e + 2 * wisp * noise(U + V * 0.4, V * 1.25 - U * 0.2);
-    const near = d < 0 ? LAGOON.on * smooth(-out, 0, d) : LAGOON.on + (1 - LAGOON.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2), b = bed(i * e, j * e);
-    let a = (near + smooth(-out, inn, d)) / 2, deep = smooth(0.5, 0.78, b) * smooth(2, 14, d), sand = smooth(0.46, 0.26, b) * smooth(0, 9, d) * 0.85;
+    const near = d < 0 ? LAGOON.on * smoothstep(-out, 0, d) : LAGOON.on + (1 - LAGOON.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2), b = bed(i * e, j * e);
+    let a = (near + smoothstep(-out, inn, d)) / 2, deep = smoothstep(0.5, 0.78, b) * smoothstep(2, 14, d), sand = smoothstep(0.46, 0.26, b) * smoothstep(0, 9, d) * 0.85;
     if (pix) { const B = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16; a = stair(a, steps, B); deep = stair(deep, steps, B); sand = stair(sand, steps, B); }
-    let col = mix3(mix3(mix3(P.far, P.mid, smooth(-out * 0.5, 5, d)), P.deep, deep), P.sand, sand);
+    let col = mix3(mix3(mix3(P.far, P.mid, smoothstep(-out * 0.5, 5, d)), P.deep, deep), P.sand, sand);
     if (grey) col = mix3(col, P.grey, 0.84);
     img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255 * a * P.a;
   }

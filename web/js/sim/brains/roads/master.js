@@ -12,8 +12,8 @@
 //   taille, un point de vertu a pour lui un prix (cleanWorth), et le pétrole, les amendes et les colis lui coûtent ce prix-là. Aux
 //   48 parties du 2026-12-25, c'est la vertu qui tenait sa réputation basse neuf mois sur dix, et le pétrole d'abord.
 import * as eco from '../../economy.js';
-import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue } from '../../core.js';
-import { canTakeover, makeBid, netCash, raidCash, chestOf, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
+import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue, netCash } from '../../core.js';
+import { canTakeover, makeBid, raidCash, chestOf, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
 import { saleOn } from '../../forcedsale.js';
 import { buysLeft, PACT } from '../../pact.js';
 import { dateOf } from '../../util.js';

@@ -168,6 +168,8 @@ Object.defineProperty(SHIP_TYPES, 'voilier', { enumerable: false, value: {
   blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de carburant : le vent décide du reste.',
 } });
 
+export const familyOf = (type) => SHIP_TYPES[type].holds[0]; // la famille d'un modèle : sa première cale
+
 // Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur
 // le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de
 // construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
