@@ -67,7 +67,8 @@ export const WAR = {
   hit: [0, 2, 3, 4], hitDays: 30, // Frapper ses affaires : il perd 2, 3 ou 4 fois l'argent, en deux coups sous 30 jours
   aiEvery: 90,                  // un ordinateur : un coup par trimestre au plus
 };
-export const ROUTES = { official: 'Officiel', under: 'Sous la table' };
+export const ROUTES = { official: 'Officiel', under: 'Sous la table' }; // les deux façons de payer un coup
+// Les coups contre un rival : le chemin visé, et ce qu'on peut payer, officiellement ou sous la table.
 export const MOVES = {
   contester: { name: 'Contester un record', icon: '🏆', path: 'legend', official: ['argent', 'record', 'confiance'], under: ['argent', 'vertu', 'mefait'],
     get line() { return `Une enquête sur un de ses records : s'il lui en reste moins de ${VICTORY.legendRecords} sûrs, son compte à rebours attend qu'il refasse la preuve.`; } },
@@ -88,6 +89,7 @@ export const MOVES = {
 };
 // Le coup qui vise chaque chemin de victoire.
 export const MOVE_OF = { legend: 'contester', reputation: 'doute', domination: 'barrer', shadow: 'contact' };
+// Ce qui paie un coup.
 export const RES = {
   argent: { name: 'Argent', icon: '💰' },
   confiance: { name: 'Confiance', icon: '🤝' },

@@ -382,6 +382,10 @@ export function changeTrust(company, delta, src) {
 // elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
 export const START_TRUST = 50;
 export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
+// La confiance vise une cible (sim/trust.js) : base, plus rivals × l'écart de fiabilité avec le marché (adouci tant qu'il y a peu de
+// livraisons : prior), plus deed par haut fait ; jamais sous floor, ni plus de overshoot points au-dessus du plafond. Une livraison à
+// l'heure en rapproche d'une part step. Une perte de slip points compte comme un faux pas, maxSlip au plus ; memory : ce que les
+// chargeurs en gardent d'un mois à l'autre.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3, answer: 10 };
 // answer : « Semer le doute » (sim/warroom.js) prend des points de confiance d'un coup ; ce nombre de livraisons à l'heure les rend
 // (choix du propriétaire, 2026-12-25 ; sowDoubt). Avant, ils ne revenaient qu'au pas ordinaire (step) : aux 48 parties du

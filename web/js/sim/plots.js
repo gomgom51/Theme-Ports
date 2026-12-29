@@ -18,10 +18,10 @@ import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 export const EXPOSE = { poach: 0.15 }; // débauchage d'un chargeur : risque que l'affaire s'ébruite
-export const SCANDAL = { poach: { rep: 6, fine: 0 } };
+export const SCANDAL = { poach: { rep: 6, fine: 0 } }; // ce que coûte l'affaire quand elle s'ébruite : points de vertu, amende
 export const TIP_DETECT = 0.8; // fouille quasi certaine d'un navire dénoncé
 export const TIP_REWARD = 0.15; // prime de l'informateur : part de l'amende
-export const TIP_DAYS = 60;
+export const TIP_DAYS = 60; // jours où un navire dénoncé reste attendu par la douane
 // Dénoncer une cargaison noire (choix du propriétaire 2026-12-09 : l'outil d'une compagnie honnête contre l'ombre, « it
 // needs to be reasonable ») : × k les chances de fouille, au plus cap (jamais moins que sans tuyau), pendant days jours ;
 // prix fixe, vertu gagnée, une fois par an et par rivale, un seul tuyau à la fois sur une compagnie.

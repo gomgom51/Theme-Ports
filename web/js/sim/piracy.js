@@ -74,6 +74,7 @@ export function regionZone(port) {
   }
   return nearestZone.get(port);
 }
+// Qui attaque, selon sa force : le premier dont la force ne dépasse pas `max`.
 export const ATTACKERS = [
   { max: 2.5, name: 'des pirates en skiff' },
   { max: 5, name: 'un commando armé' },

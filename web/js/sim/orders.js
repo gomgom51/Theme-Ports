@@ -52,9 +52,9 @@ export const ORDERS = {
   // favour : la marchandise préférée, prise dès qu'elle rapporte, ici ou à portée (choix du propriétaire, 2026-12-21).
   limits: { pirates: false, embargo: false, polluting: false, oil: false, maxDays: 30, trade: 2e6, repairBelow: 65, search: 7, favour: null },
 };
-export const MAX_DAYS_CHOICES = [10, 20, 30, 45, 60];
-export const TRADE_CHOICES = [0, 1e6, 2e6, 5e6, 10e6];
-export const SEARCH_CHOICES = [0, 3, 7, 15];
+export const MAX_DAYS_CHOICES = [10, 20, 30, 45, 60]; // voyage le plus long, en jours
+export const TRADE_CHOICES = [0, 1e6, 2e6, 5e6, 10e6]; // négoce au comptant, jusqu'à cette somme
+export const SEARCH_CHOICES = [0, 3, 7, 15]; // jours de mer à vide pour chercher du travail
 // Les marchandises que ce navire peut porter aujourd'hui (celles de l'avenir une fois arrivées) : le choix de la
 // marchandise préférée du capitaine.
 export const favourChoices = (state, ship) => Object.keys(GOODS).filter((g) => eco.holdFor(ship.type, g) && (!GOODS[g].future || goodOpen(state, g)));

@@ -57,8 +57,8 @@ export const PACT = {
   buys: [1, 2, 3],      // tentatives de rachat d'une promesse « rachats » tenue, par palier (une de moins si elle est à la limite)
   aiSight: 0.8,         // l'ordinateur sans dirigeant promet des rachats quand un concurrent est à 80 % de la taille requise
 };
-export const REWARDS = ['ships', 'buys'];
-export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours'];
+export const REWARDS = ['ships', 'buys']; // ce qu'une promesse tenue rapporte : des navires de plus, ou des tentatives de rachat
+export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours']; // les quatre promesses
 export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
 export const GRADE_NAMES = { kept: 'tenue', short: 'à la limite', broken: 'rompue' }; // « à la limite », pas « à la limite » (propriétaire 2026-12-21)
 

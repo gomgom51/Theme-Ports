@@ -175,6 +175,7 @@ export const familyOf = (type) => SHIP_TYPES[type].holds[0]; // la famille d'un 
 // construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
 // Par âge : le dessin du modèle, un ancien, un récent. Un chantier ne construit plus l'ancien.
 const BY_AGE = [{ from: 2010 }, { to: 2013 }, { from: 2019 }];
+// Les années où chaque allure d'un modèle se construit, dans l'ordre de ses dessins (LOOKS, ui/shipshapes.js).
 export const SHIP_LOOKS = {
   caboteur: [{}, { from: 2010 }, { to: 2012 }, { from: 2000 }],
   polyvalent: [{}, { from: 2008 }, { to: 2012 }, { from: 2004 }],

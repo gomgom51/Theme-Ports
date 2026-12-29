@@ -25,7 +25,7 @@ import { spare } from './trident/favour.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
 const D = HOURS_PER_DAY;
-export const TAINT_DAYS = 365;
+export const TAINT_DAYS = 365; // jours pendant lesquels un navire garde la trace d'un port sous embargo
 // Jours d'immobilisation quand la douane trouve un colis discret (écrits tels quels avant de le prendre, règle n° 1).
 export const PARCEL_HOLD = [10, 25];
 // Ce que coûte un colis trouvé, au port ou en mer : k fois sa paie (au moins min) et de la vertu (lus aussi par un dirigeant

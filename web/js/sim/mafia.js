@@ -66,7 +66,7 @@ export const MAFIA = {
   tiesMax: 0.8,     // …jusqu'à +80 %
   ai: { contacts: 0.6, loanCash: 4, hideout: 0.7, envelope: 0.9 },
 };
-export const STAR_NAMES = ['Inconnu', 'Coursier', 'Homme de confiance', 'Associé', 'De la famille'];
+export const STAR_NAMES = ['Inconnu', 'Coursier', 'Homme de confiance', 'Associé', 'De la famille']; // ce que vous êtes pour un gang, de zéro à quatre étoiles
 // L'avantage de chaque étoile dans sa ville (cumulés), pour l'écran.
 export const STAR_PERKS = {
   1: 'Deux colis discrets partis d\'ici, et le gang vous fera confiance.', // ✮1 dite par le partenariat (le premier colis la donne sans un mot)

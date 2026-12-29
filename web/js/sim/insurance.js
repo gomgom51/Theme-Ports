@@ -4,7 +4,8 @@
 import { shipValue } from './economy.js';
 import { orderK } from './order.js';
 
-export const SEAWORTHY = 40;
+export const SEAWORTHY = 40; // état du navire (%) sous lequel l'assureur ne paie rien
+// Les formules : prime par an (rate, part de la valeur du navire) et ce que chacune rembourse : la coque (hull), les dommages aux tiers (pi), la cargaison (cargo).
 export const PLANS = {
   complete: {
     name: 'Formule complète', rate: 0.012, hull: 0.8, pi: true, cargo: 0.7,

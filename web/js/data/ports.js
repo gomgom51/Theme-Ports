@@ -76,6 +76,7 @@ export const FLAGS = {
 //              ferme alors son port aux pétroliers sans coque renforcée (voir sim/pollution.js, FRAGILE)
 const STD = ['vrac', 'liquide', 'divers', 'conteneurs'];
 
+// Les ports : leur place, leur taille, leurs terminaux, ce qu'ils vendent et ce qu'ils achètent.
 export const PORTS = {
   rotterdam: {
     name: 'Rotterdam', flag: 'NL', lat: 51.95, lon: 4.05, size: 5, draft: 24,

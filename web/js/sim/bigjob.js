@@ -53,6 +53,7 @@ export const BIG = {
   aiDump: 0.5,           // une IA jette la cargaison quand la douane surveillée la trouverait une fois sur deux
   keep: 60,              // jours pendant lesquels une affaire finie reste en mémoire (nouvelles, rapport)
 };
+// Les trois grosses affaires : les ports, la durée de l'événement qu'elles déclenchent, leur film.
 export const BIG_KINDS = {
   milice: { name: 'Armes pour une milice de la mer Rouge', icon: '💣', tanker: false, dests: ['djibouti', 'djeddah'], region: 'Mer Rouge', days: 21, film: 'armes' },
   brut: { name: 'Brut volé, vendu sous le manteau', icon: '🛢', tanker: true, dests: ['karachi', 'mumbai', 'port_klang', 'ho_chi_minh'], days: 30, k: 0.75 },

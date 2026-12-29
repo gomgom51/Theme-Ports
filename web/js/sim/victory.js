@@ -47,7 +47,8 @@ export const VICTORY = {
   retell: 90,           // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
-export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
+export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow']; // les quatre chemins
+// Le nom, l'icône et le texte de chaque victoire (ses nombres : VICTORY, plus haut).
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus : en dessous, le compte à rebours attend. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon il repart de zéro.`; } },

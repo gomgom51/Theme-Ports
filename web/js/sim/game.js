@@ -90,6 +90,7 @@ import { newPact, pactDaily, boardSales } from './pact.js';
 const D = HOURS_PER_DAY;
 export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15']; // ui/logos.js COLORS
 export const COMPANY_LOGOS = ['ancre', 'phare', 'barre', 'rose'];
+// Les niveaux de difficulté : la caisse de départ, l'habileté des concurrents (aiSkill, lue par sim/ai.js) et leurs ratés (data/aistyles.js).
 export const DIFFICULTIES = {
   facile: { label: 'Facile', cash: 12e6, aiSkill: 0.7, text: '12 M$ au départ, concurrents prudents' },
   normal: { label: 'Normal', cash: 8e6, aiSkill: 1, text: '8 M$ au départ' },
