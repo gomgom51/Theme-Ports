@@ -175,7 +175,7 @@ barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm
 review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
 the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
 (« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
-the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, since, seaOrder}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md)); `null`
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, asks, since, seaOrder, seen}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md); `seen`: the lowest and highest levels the player has said yes to since; `asks`: the new risk a call asks about, `compass` or `papers`); `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |
@@ -212,16 +212,23 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   in time from there. Around him he looks at contracts only, plus buying the favoured good cash where it is sold (the
   `goods` filter of `jobOptions` keeps that search light). He sails there at service speed and logs « Le capitaine part
   à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing: he
-  rechecks every `recheckH` and calls after `callDays` 5 (« rien ne paie ici ni à moins de N jours de mer à vide »;
-  search 0 = he never sails empty to look). Limits that leave the ship nothing to carry (a tanker with oil refused:
+  rechecks every `recheckH` and calls after `callDays` 5 (search 0 = he never sails empty to look), **with his reason**
+  (2026-12-29): `refused` looks again without his limits and names the best job he left, what it would earn and what
+  stopped him (« Laissé à quai : acier pour Alexandrie (283 k$ à gagner), mais il faut passer par les pirates »; `refuse`
+  gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry (a tanker with oil refused:
   `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
   embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
-  strict port makes it call (`newRisk`). The captain never takes a risk outside the limits, and skips enforcing ports
-  when the ship's papers were rewritten after the order was given. Seizures, hijacks, dark
+  strict port makes it call (`newRisk`). The captain never takes a risk outside the limits. A risk that grew since the
+  order (papers rewritten after it; the moral compass one **stage** more dangerous than what the player agreed to, lower
+  for pirates, higher for embargo fines) is asked about at once when it is all that stops a paying job: the call gives the
+  odds, before and after for the compass, the chip reads « ▶ Accepter ce risque » and `resumeOrders` accepts that risk alone (`asks`, `seen`), so he never
+  asks twice. Stages (`orderBand`), not the exact level: the gauge moves a little every day, and comparing it to the point
+  made him refuse most routes the day after the order (bug found in the 2026-12-28 playtest: 6 to 9 of 27 ports shut by a
+  move of 0.01). Pirate waves, and pirates around an unaided port, stay refused. Seizures, hijacks, dark
   cargo: `ordersHour` does nothing, the usual decision windows apply.
 - **Calling** (`o.calling` = the reason): the ship stops, logs "Appel du capitaine", and emits an `idle` note
-  "Le X vous appelle : …" so time stops and its sheet opens. The orders box shows the reason with ▶ Relancer
+  "Le X vous appelle : …" so time stops and its sheet opens. The orders box shows the reason with ▶ Relancer or ▶ Accepter ce risque
   (`resumeOrders`), Reprendre la barre (free) and, for the captain, the limits. A manual departure of a calling ship
   drops its orders (free). Laying up a ship under orders asks to take control back first.
 - While on orders and idle in port, the sheet shows an "Ordres" tab instead of Contracts / Trade / Set sail; the

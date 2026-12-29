@@ -68,10 +68,10 @@ export function ordersRow(app, ship, lead = null) {
     box.append(h('div.risk-box.compact.orders-box', [
       h('div.risk-line', { title: o.kind === 'line'
         ? 'Il s\'arrête et vous appelle si la marge passe sous zéro, si un nouveau risque apparaît sur la route, si l\'argent manque ou si une décision vous revient.'
-        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
+        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours, si un risque a changé depuis votre accord ou si une décision vous revient. Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
       o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la barre : sans frais, puisqu\'il vous a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
       o.calling ? h('div.chips', [
-        h('button.chip', { onclick: () => app.act(() => O.resumeOrders(state, ship.id)) }, '▶ Relancer'),
+        h('button.chip', { onclick: () => app.act(() => O.resumeOrders(state, ship.id)) }, o.asks ? '▶ Accepter ce risque' : '▶ Relancer'),
         o.kind === 'captain' ? h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites') : null,
         h('button.chip', { onclick: () => takeBackFlow(app, ship) }, 'Reprendre la barre'),
       ]) : o.kind === 'captain' ? h('div.chips', [h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites')]) : null,
